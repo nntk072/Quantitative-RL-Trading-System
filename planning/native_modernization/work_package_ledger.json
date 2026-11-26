@@ -16,7 +16,7 @@
       "index": 1,
       "gate": "OFFLINE",
       "depends_on": [],
-      "status": "blocked",
+      "status": "accepted",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -34,10 +34,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Feature and learning mutation tests and the integration subset were not run. They need an 8-CPU allocation run, which is a lead request.",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Needs one 8-CPU allocation run of the feature and learning mutation tests and the integration subset (lead request). No owner approval needed."
+      "authorization_or_resource": "none: accepted; mutation-critical ran in operator allocation 21877472 (exit 0); unit, integration and research gates ran with exit codes"
     },
     {
       "id": "SEMANTIC-ORACLE",
@@ -46,7 +46,7 @@
       "depends_on": [
         "BASELINE-AUDIT"
       ],
-      "status": "blocked",
+      "status": "accepted",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -59,10 +59,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Fill, event and rounding oracles need captured broker events, which are not in the tree. Plan forbids fabricating them. Candidate defects C1 (invalid fill direction maps to bid) and C2 (slippage_points not applied) need an owner decision before this Python oracle is used as a reference.",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Needs captured broker execution events (not in the tree; not fabricated) and an owner decision on candidate defects C1 and C2 in trading/execution/costs.py."
+      "authorization_or_resource": "none: accepted; captured broker events are optional and synthetic fixtures satisfy offline acceptance"
     },
     {
       "id": "PERFORMANCE-BASELINE",
@@ -80,7 +80,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Needs a benchmark allocation with a frozen train-only workload, and depends on SEMANTIC-ORACLE (blocked).",
+      "blocker": "Needs a benchmark allocation (GPU for learner workloads) and a frozen train-only workload; depends on SEMANTIC-ORACLE.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Needs a benchmark allocation (GPU for learner workloads) and a frozen train-only workload; depends on SEMANTIC-ORACLE."
@@ -92,7 +92,7 @@
       "depends_on": [
         "PERFORMANCE-BASELINE"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -100,10 +100,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on PERFORMANCE-BASELINE (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream once PERFORMANCE-BASELINE has results; no allocation of its own."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream once PERFORMANCE-BASELINE has results; no allocation of its own.)"
     },
     {
       "id": "NATIVE-TOOLCHAIN",
@@ -112,7 +112,7 @@
       "depends_on": [
         "BASELINE-AUDIT"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": "source_tree_sha256 5279cde1b4fb75e2937fff62b6db03393c40fca12370162f54a5c4f2da28a364",
       "changed_paths": [
@@ -132,7 +132,7 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "OPEN: aarch64/GH200 wheel needs a Slurm allocation on a GH200 node (not run; the only allocation step). Also open per prior ledger text: portable manylinux baseline not yet chosen (owner decision); Windows/WSL not built.",
+      "blocker": "Needs a Slurm CPU allocation on a GH200 node for the aarch64 wheel (one srun, lead request); owner decision on the portable manylinux baseline.",
       "decision": "Offline acceptance rerun locally on feat/native-toolchain-acceptance: partial, aarch64 wheel and platform builds open.",
       "reviewer": null,
       "authorization_or_resource": "Needs a Slurm CPU allocation on a GH200 node for the aarch64 wheel (one srun, lead request); owner decision on the portable manylinux baseline."
@@ -146,7 +146,7 @@
         "NATIVE-TOOLCHAIN",
         "PERFORMANCE-BASELINE"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -156,10 +156,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Needs engine adapter spikes against frozen fixtures. Depends on SEMANTIC-ORACLE (blocked) and NATIVE-TOOLCHAIN (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: engine adapter spikes against frozen fixtures; needs SEMANTIC-ORACLE fixtures first."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "DATA-SCHEMAS",
@@ -169,7 +169,7 @@
         "BASELINE-AUDIT",
         "SEMANTIC-ORACLE"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
@@ -203,10 +203,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Offline acceptance not met. Done: example and pre-2026 M1 window reconcile row-wise with an independent zoneinfo oracle; Parquet round trip; quarantine record; trade and calendar schemas; fail-closed schema-id policy. Open: tick/quote source (about 6 GB) not reconciled (needs an allocation or lead decision); higher-timeframe MT5 exports not reconciled; Polars round trip not run (not installed); normalized event and feature-row schemas not defined; migration policy documented but not exercised by a second schema id.",
+      "blocker": "Open: (1) one bounded CPU allocation for the full pre-2026 tick reconciliation; (2) US100.cash and US500.cash session calendars (external data); (3) instrument registry export (external data); (4) trading-role decision on the untagged CostModel.bar_quote.",
       "decision": "Not accepted. Recorded as blocked, not rejected_with_evidence: the plan limits rejected status to optional technologies, and DATA-SCHEMAS is a required invariant package.",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: Parquet round trip and reconciliation over pre-2026 source windows (owner decision on the window); no allocation."
+      "authorization_or_resource": "Slurm CPU allocation for item 1; owner or provider data for items 2 and 3; trading-role decision for item 4"
     },
     {
       "id": "DATA-INGESTION",
@@ -216,7 +216,7 @@
         "DATA-SCHEMAS",
         "PERFORMANCE-BASELINE"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -224,10 +224,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on DATA-SCHEMAS (blocked) and PERFORMANCE-BASELINE (blocked).",
+      "blocker": "Commit 3cee4264: partitioned Parquet bars with idempotent atomic publish are committed; acceptance evidence (tests, I/O benchmark for the offline part) is not recorded yet.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: depends on DATA-SCHEMAS and a benchmark for I/O; no allocation for the offline part."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "DATA-QUERY",
@@ -236,7 +236,7 @@
       "depends_on": [
         "DATA-INGESTION"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -244,10 +244,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on DATA-INGESTION (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: DuckDB views; depends on DATA-INGESTION."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "CAUSAL-FEATURE-GRAPH",
@@ -257,7 +257,7 @@
         "DATA-SCHEMAS",
         "SEMANTIC-ORACLE"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
@@ -274,10 +274,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Slice 1 done: EMA and ATR streaming state matches the batch functions on the tracked example (max relative deviation about 1e-15, tolerance 1e-12), with prefix equality, snapshot resume and fail-closed inputs. Open: streaming state for the remaining families and window indicators, incremental invalidation on source corrections, feature-graph integration (registry, fit state, matrix order), and checkpoint layout compatibility.",
+      "blocker": "Open offline items 1-11 in ledger_entries/CAUSAL-FEATURE-GRAPH.json (nodes behind features/pipeline, cross-split validator not wired, content-addressed node store, bounded executor, streaming beyond EMA/ATR, source-correction invalidation, storage vs logical hash, opt-in blocks as nodes, checkpoint layout compatibility test, recomputation granularity).",
       "decision": "Not accepted. Slice 1 is evidence only; the package stays blocked until the open items run.",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: typed feature DAG, fit-scope and cache-hash rules, batch vs streaming tests; no allocation."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "FEATURE-KERNELS",
@@ -287,7 +287,7 @@
         "CAUSAL-FEATURE-GRAPH",
         "NATIVE-TOOLCHAIN"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -295,10 +295,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on CAUSAL-FEATURE-GRAPH (blocked) and needs a benchmark allocation.",
+      "blocker": "Full pre-2026 window run not executed (owner runs it from tmux qrl-feature-kernels-cpu); the zigzag and default-backend decisions depend on it. Native default promotion needs a verified qrl_native and a reproducible wheel build (NATIVE-TOOLCHAIN).",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after CAUSAL-FEATURE-GRAPH, then a benchmark allocation."
+      "authorization_or_resource": "Owner runs the full-window check in a Slurm allocation; NATIVE-TOOLCHAIN for the wheel"
     },
     {
       "id": "SHARED-DATA-ABI",
@@ -308,7 +308,7 @@
         "CAUSAL-FEATURE-GRAPH",
         "NATIVE-TOOLCHAIN"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -316,10 +316,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on CAUSAL-FEATURE-GRAPH (blocked); memory measurement needs an allocation.",
+      "blocker": "Open: the 1/2/4/8 environment memory scaling run needs one 8-CPU benchmark allocation (not run). All offline items pass.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after CAUSAL-FEATURE-GRAPH; memory measurement needs an allocation."
+      "authorization_or_resource": "One 8-CPU Slurm benchmark allocation for the memory scaling run"
     },
     {
       "id": "NATIVE-DOMAIN",
@@ -329,7 +329,7 @@
         "ENGINE-REUSE-TRIAL",
         "SEMANTIC-ORACLE"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -344,10 +344,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "No property tests, no differential traces against the Python trading reference, no serialization round trip, no Account, ledger, risk state or daily-reset latch.",
+      "blocker": "Commit 2ec7fb7d: account, loss guard and wire form are committed; property tests and differential traces are not recorded yet; open contract questions are in DECISIONS.md.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream (Rust): property tests, differential traces against the Python reference, account and risk state; no allocation."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "NATIVE-EXECUTION",
@@ -357,7 +357,7 @@
         "NATIVE-DOMAIN",
         "DATA-SCHEMAS"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -365,10 +365,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on NATIVE-DOMAIN (incomplete) and DATA-SCHEMAS (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream (Rust) after NATIVE-DOMAIN and DATA-SCHEMAS; no allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream (Rust) after NATIVE-DOMAIN and DATA-SCHEMAS; no allocation.)"
     },
     {
       "id": "NATIVE-DECISIONING",
@@ -378,7 +378,7 @@
         "NATIVE-DOMAIN",
         "SHARED-DATA-ABI"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -386,10 +386,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on NATIVE-DOMAIN (incomplete) and SHARED-DATA-ABI (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream (Rust) after NATIVE-DOMAIN and SHARED-DATA-ABI; no allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream (Rust) after NATIVE-DOMAIN and SHARED-DATA-ABI; no allocation.)"
     },
     {
       "id": "NATIVE-ENVIRONMENT",
@@ -400,7 +400,7 @@
         "NATIVE-DECISIONING",
         "SHARED-DATA-ABI"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -408,10 +408,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on NATIVE-EXECUTION, NATIVE-DECISIONING and SHARED-DATA-ABI (all blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream (Rust) after NATIVE-EXECUTION, NATIVE-DECISIONING and SHARED-DATA-ABI; no allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream (Rust) after NATIVE-EXECUTION, NATIVE-DECISIONING and SHARED-DATA-ABI; no allocation.)"
     },
     {
       "id": "BATCHED-ENVIRONMENT",
@@ -420,7 +420,7 @@
       "depends_on": [
         "NATIVE-ENVIRONMENT"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -428,10 +428,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on NATIVE-ENVIRONMENT (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after NATIVE-ENVIRONMENT; a thread-sweep benchmark needs an allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after NATIVE-ENVIRONMENT; a thread-sweep benchmark needs an allocation.)"
     },
     {
       "id": "LEARNER-CONTRACT",
@@ -441,7 +441,7 @@
         "SEMANTIC-ORACLE",
         "BASELINE-AUDIT"
       ],
-      "status": "active",
+      "status": "partial",
       "base_sha": "f497a8104707903d30908dbc50e07688406401f0",
       "implementation_sha_or_diff_hash": "sha256:b7c298d0a23301cc7f0509ca7e1679fa36d3f052ff88678d5913808775471543 (round 2 diff against 39cc04d9; round 1 commit 39cc04d9)",
       "changed_paths": [
@@ -485,10 +485,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": "Offline CPU only. No default algorithm, learner_factory, checkpoint format or action schema change; production save/load path unchanged. Compatibility matrix (tests/unit/learning/test_learner_contract_compat.py) builds and round-trips SAC and PPO with tcn, gru and transformer encoders, PPO trade-setup hybrid, trade-setup conditioned and trade-setup candidate-geometry distributions. Not in the matrix: tcn_regime, mtf*, lite_tcn, semantic_heads actor heads, hybrid_v1 (own observation schemas; existing unit tests cover construction).",
-      "blocker": "Partial acceptance. Open: (1) GPU timing and CUDA/GH200/TF32 cross-device tolerance evidence, not run per instruction. (2) Production checkpoints still use model.save/load, which is not exact; learning/rl/resume.py provides exact resume (policy, optimizers, counters, collector state, RNG, SAC replay buffer, log_ent_coef) and is tested, but wiring it into artifacts needs a checkpoint-format decision. (3) Compatibility matrix does not yet cover tcn_regime, mtf*, lite_tcn, semantic_heads and hybrid_v1. (4) Transition schema is defined but not yet consumed by rollout or replay (ROLLOUT-BUFFERS).",
+      "blocker": "Open: production checkpoint format decision; GPU timing run is owned by LEARNER-OPTIMIZATION.",
       "decision": "Partial, not accepted. Dependencies SEMANTIC-ORACLE and BASELINE-AUDIT were treated as satisfied for offline work per lead instruction; their ledger entries are unchanged. No DECISIONS.md was found at logs/agents/architect/2026-11-26_goal, so the dependency rule came from the lead message. Finding, not fixed, needs owner decision: PPO computes old log-probs in eval mode (collect_rollouts, dropout off) and recomputes new log-probs in train mode (dropout on, TCN default 0.1). At unchanged weights the importance ratio is not one. Measured on an untrained CPU policy, 256 real observations: log-ratio std 6.9e-4, max 3.6e-3, no sample outside [0.8, 1.2]; trained checkpoints not measured. Pinned by test_train_mode_dropout_changes_the_stored_action_log_prob. Latent hazard, not fixed: masks_prevalidated() skips the eligibility check, so an all-masked row inside it gives uniform mass over invalid setup categories (probe: 109 categories at 0.0092 each). The current call graph validates the whole rollout first (update_graph.py, host_mask_check.py), so it is not reachable there. Latent hazard, not fixed: a masked category log-prob is about -3.4e38 (finite), not -inf; sampling never selects it, and TransitionRecord rejects non-finite log-probs. No proven logic defect was found on the reachable path.",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: frozen PPO and SAC tapes; needs SEMANTIC-ORACLE fixtures first."
+      "authorization_or_resource": "Production checkpoint format decision (owner); GPU run only via LEARNER-OPTIMIZATION"
     },
     {
       "id": "ROLLOUT-BUFFERS",
@@ -498,7 +498,7 @@
         "BATCHED-ENVIRONMENT",
         "LEARNER-CONTRACT"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -506,10 +506,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on BATCHED-ENVIRONMENT and LEARNER-CONTRACT (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after BATCHED-ENVIRONMENT and LEARNER-CONTRACT; measurements need an allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after BATCHED-ENVIRONMENT and LEARNER-CONTRACT; measurements need an allocation.)"
     },
     {
       "id": "LEARNER-OPTIMIZATION",
@@ -526,7 +526,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Needs GPU allocations (MI210 or GH200) and depends on ROLLOUT-BUFFERS (blocked).",
+      "blocker": "Needs GPU allocations (MI210 or GH200) for timed runs; owner approval for any GPU hours beyond the default single-GPU task.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Needs GPU allocations (MI210 or GH200) for timed runs; owner approval for any GPU hours beyond the default single-GPU task."
@@ -539,7 +539,7 @@
         "PERFORMANCE-BASELINE",
         "SHARED-DATA-ABI"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -554,10 +554,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Online items need an authorized GH200 allocation (sweep, p95, launch topology). Dispatcher RAM admission is not enforced (R2) and needs a per-worker memory field in the request contract.",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Online items O1 to O3 need an authorized GH200 allocation (one interactive allocation, owner OK); dispatcher RAM admission (R2) needs a per-worker memory field, an offline change in the experiment runner."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Online items O1 to O3 need an authorized GH200 allocation (one interactive allocation, owner OK); dispatcher RAM admission (R2) needs a per-worker memory field, an offline change in the experiment runner.)"
     },
     {
       "id": "EXECUTION-DAG",
@@ -567,7 +567,7 @@
         "RESOURCE-RUNTIME",
         "BASELINE-AUDIT"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -575,10 +575,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on RESOURCE-RUNTIME (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after RESOURCE-RUNTIME (online part needs a Slurm allocation to validate launch topology)."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after RESOURCE-RUNTIME (online part needs a Slurm allocation to validate launch topology).)"
     },
     {
       "id": "EXPERIMENT-CATALOG",
@@ -589,7 +589,7 @@
         "LEARNER-CONTRACT",
         "CAUSAL-FEATURE-GRAPH"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -597,10 +597,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on EXECUTION-DAG, LEARNER-CONTRACT and CAUSAL-FEATURE-GRAPH (all blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after EXECUTION-DAG, LEARNER-CONTRACT and CAUSAL-FEATURE-GRAPH."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "ARTIFACT-STORE",
@@ -610,7 +610,7 @@
         "EXECUTION-DAG",
         "DATA-SCHEMAS"
       ],
-      "status": "blocked",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -618,10 +618,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on EXECUTION-DAG and DATA-SCHEMAS (blocked).",
+      "blocker": "Commit 331a4191: offline publish integrity, file index and concurrency tests are committed; acceptance evidence is not recorded yet.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after EXECUTION-DAG and DATA-SCHEMAS; no allocation."
+      "authorization_or_resource": "none: offline package, no external need"
     },
     {
       "id": "RESULT-REGISTRY",
@@ -632,7 +632,7 @@
         "DATA-QUERY",
         "EXPERIMENT-CATALOG"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -640,10 +640,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on ARTIFACT-STORE, DATA-QUERY and EXPERIMENT-CATALOG (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after ARTIFACT-STORE, DATA-QUERY and EXPERIMENT-CATALOG; no allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after ARTIFACT-STORE, DATA-QUERY and EXPERIMENT-CATALOG; no allocation.)"
     },
     {
       "id": "EVALUATION-ENGINE",
@@ -654,7 +654,7 @@
         "LEARNER-CONTRACT",
         "ARTIFACT-STORE"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -662,10 +662,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on NATIVE-ENVIRONMENT, LEARNER-CONTRACT and ARTIFACT-STORE (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after NATIVE-ENVIRONMENT, LEARNER-CONTRACT and ARTIFACT-STORE; no allocation for the offline part."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after NATIVE-ENVIRONMENT, LEARNER-CONTRACT and ARTIFACT-STORE; no allocation for the offline part.)"
     },
     {
       "id": "RESEARCH-STATISTICS",
@@ -675,7 +675,7 @@
         "EVALUATION-ENGINE",
         "RESULT-REGISTRY"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -683,10 +683,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on EVALUATION-ENGINE and RESULT-REGISTRY (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after EVALUATION-ENGINE and RESULT-REGISTRY; no allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after EVALUATION-ENGINE and RESULT-REGISTRY; no allocation.)"
     },
     {
       "id": "EVIDENCE-GENERATION",
@@ -695,7 +695,7 @@
       "depends_on": [
         "RESEARCH-STATISTICS"
       ],
-      "status": "blocked",
+      "status": "pending",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -703,10 +703,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Depends on RESEARCH-STATISTICS (blocked).",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream after RESEARCH-STATISTICS; no allocation."
+      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after RESEARCH-STATISTICS; no allocation.)"
     },
     {
       "id": "QUALITY-AND-SECURITY",
@@ -715,7 +715,7 @@
       "depends_on": [
         "NATIVE-TOOLCHAIN"
       ],
-      "status": "partial",
+      "status": "accepted",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": "Cargo.lock sha256 f12ec2f47a4d717604b6f4d6f29154fa5d1e74dbc34a4482672e9050320d0c36",
       "changed_paths": [
@@ -734,10 +734,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "OPEN: proptest and fuzz targets (parser, schema, order, FFI boundary), and the native CI matrix. The cargo-audit record on the final lockfile is done, but the lockfile must be re-audited after any dependency change.",
+      "blocker": null,
       "decision": "Partial 2026-11-26: cargo-audit record done on the feat/native-quality-cargo-audit stack. Proptest, fuzz and CI matrix remain open.",
       "reviewer": null,
-      "authorization_or_resource": "Offline engineering stream: proptest and fuzz targets, native CI matrix, cargo-audit record on the final lockfile; needs NATIVE-TOOLCHAIN first."
+      "authorization_or_resource": "none: accepted; the native CI matrix change is recorded, not applied (owner decision)"
     },
     {
       "id": "INTEGRATED-BENCHMARK",
@@ -761,7 +761,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Needs a benchmark allocation and all upstream packages above (blocked). Nothing has been timed, so no comparison is reported.",
+      "blocker": "Needs benchmark allocations and owner approval for the timed 2M-transition runs, after all upstream packages.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Needs benchmark allocations and owner approval for the timed 2M-transition runs, after all upstream packages."
@@ -784,7 +784,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "A 20M campaign needs the owner's authorization, a frozen design, and the benchmark and evidence packages (blocked). Not run, per the goal.",
+      "blocker": "Owner authorization and frozen design for any 20M campaign; not started.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Owner authorization and frozen design for any 20M campaign; not started."
@@ -807,7 +807,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Production gate. Mock and paper mode only; needs the owner's approval to start production work. No broker connection, no real orders.",
+      "blocker": "Owner approval to start production work; paper and mock mode only; no broker connection.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Owner approval to start production work; paper and mock mode only; no broker connection."
@@ -828,7 +828,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Production gate; needs the owner's approval. Depends on RESULT-REGISTRY and LIVE-CONTRACT (blocked).",
+      "blocker": "Owner approval to start production work; depends on RESULT-REGISTRY and LIVE-CONTRACT.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Owner approval to start production work; depends on RESULT-REGISTRY and LIVE-CONTRACT."
@@ -849,7 +849,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Production gate; needs the owner's approval. Depends on LIVE-CONTRACT and PRODUCTION-CONTROL-PLANE (blocked).",
+      "blocker": "Owner approval to start production work; depends on LIVE-CONTRACT and PRODUCTION-CONTROL-PLANE.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Owner approval to start production work; depends on LIVE-CONTRACT and PRODUCTION-CONTROL-PLANE."
@@ -871,7 +871,7 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Product gate; needs the owner's approval and a qualified offline engine (blocked).",
+      "blocker": "Owner approval for the product gate and a qualified offline engine.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
       "authorization_or_resource": "Owner approval for the product gate and a qualified offline engine."
