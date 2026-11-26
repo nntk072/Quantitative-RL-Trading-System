@@ -1,0 +1,33 @@
+{
+ "host": "login5",
+ "kind": "login-host smoke timing, not a benchmark",
+ "omp_num_threads": "2",
+ "python": "3.12.14",
+ "result": [
+  {
+   "batch_environments": 1,
+   "engine": "minimal",
+   "reps": 5,
+   "us_per_environment_decision_max": 15.012848488360392,
+   "us_per_environment_decision_median": 11.675319039583707,
+   "us_per_environment_decision_min": 11.00921893821043
+  },
+  {
+   "batch_environments": 8,
+   "engine": "minimal",
+   "reps": 5,
+   "us_per_environment_decision_max": 38.178715397048144,
+   "us_per_environment_decision_median": 10.851727961953886,
+   "us_per_environment_decision_min": 10.70492432801006
+  },
+  {
+   "batch_environments": 32,
+   "engine": "minimal",
+   "reps": 5,
+   "us_per_environment_decision_max": 11.195363460975393,
+   "us_per_environment_decision_median": 10.830681459702348,
+   "us_per_environment_decision_min": 10.443159921765876
+  }
+ ],
+ "schema_version": "engine-reuse-smoke-timing.v1"
+}
