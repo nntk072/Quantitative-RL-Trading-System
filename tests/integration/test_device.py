@@ -328,8 +328,7 @@ def test_scale_training_cfg_cpu_keeps_n_envs(monkeypatch: pytest.MonkeyPatch) ->
 
     from compute.environment import device as device_mod
 
-    monkeypatch.setattr(device_mod, "_read_meminfo", lambda: (256 * _GiB, 200 * _GiB))
-    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: None)
+    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: (256 * _GiB, 56 * _GiB))
     monkeypatch.setattr(device_mod, "_read_slurm_memory_limit", lambda: None)
     cfg = OmegaConf.create(
         {
@@ -352,8 +351,7 @@ def test_scale_training_cfg_preserves_configured_sac_batch_size(
 
     from compute.environment import device as device_mod
 
-    monkeypatch.setattr(device_mod, "_read_meminfo", lambda: (256 * _GiB, 200 * _GiB))
-    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: None)
+    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: (256 * _GiB, 56 * _GiB))
     monkeypatch.setattr(device_mod, "_read_slurm_memory_limit", lambda: None)
     monkeypatch.setattr(device_mod, "_read_cgroup_cpu_count", lambda: 48)
     monkeypatch.setenv("QUANT_RL_MAX_N_ENVS", "8")
@@ -385,8 +383,7 @@ def test_scale_training_cfg_preserves_exact_quality_geometry(
 
     from compute.environment import device as device_mod
 
-    monkeypatch.setattr(device_mod, "_read_meminfo", lambda: (256 * _GiB, 200 * _GiB))
-    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: None)
+    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: (256 * _GiB, 56 * _GiB))
     monkeypatch.setattr(device_mod, "_read_slurm_memory_limit", lambda: None)
     cfg = OmegaConf.create(
         {
@@ -408,7 +405,8 @@ def test_scale_training_cfg_exact_geometry_rejects_explicit_env_cap(
 
     from compute.environment import device as device_mod
 
-    monkeypatch.setattr(device_mod, "_read_meminfo", lambda: (256 * _GiB, 200 * _GiB))
+    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: (256 * _GiB, 56 * _GiB))
+    monkeypatch.setattr(device_mod, "_read_slurm_memory_limit", lambda: None)
     monkeypatch.setenv("QUANT_RL_MAX_N_ENVS", "8")
     cfg = OmegaConf.create(
         {
@@ -434,7 +432,8 @@ def test_scale_training_cfg_uses_bundle_worker_budget(monkeypatch: pytest.Monkey
         return original(**kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(device_mod, "suggest_n_envs", capture_worker_budget)
-    monkeypatch.setattr(device_mod, "_read_meminfo", lambda: (256 * _GiB, 200 * _GiB))
+    monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: (256 * _GiB, 56 * _GiB))
+    monkeypatch.setattr(device_mod, "_read_slurm_memory_limit", lambda: None)
     cfg = OmegaConf.create(
         {
             "env": {"n_envs": 4, "data_source": "bundle"},

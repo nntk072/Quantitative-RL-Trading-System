@@ -353,7 +353,7 @@
         "../../../../experiments/runs/reporting.py#L482",
         "../../../../artifacts/layout.py#L235",
         "../../../../tests/unit/compute/test_worker_dispatch_parsing.py#L601",
-        "../../../../compute/slurm/worker_dispatch.py#L395",
+        "../../../../compute/slurm/worker_dispatch.py#L515",
         "../../../../artifacts/layout.py#L285",
         "../../../../experiments/runs/status.py#L340",
         "../../../../artifacts/layout.py#L180",
@@ -475,8 +475,8 @@
         "../../../../tests/integration/test_device.py#L31",
         "../../../../tests/integration/test_device.py#L35",
         "../../../../compute/environment/device.py#L174",
-        "../../../../tests/integration/test_device.py#L341",
-        "../../../../tests/integration/test_device.py#L374"
+        "../../../../tests/integration/test_device.py#L340",
+        "../../../../tests/integration/test_device.py#L372"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/compute/compute__environment__device.md",
@@ -2811,7 +2811,7 @@
     {
       "links": [
         "../../../../models/runtime/precision.py#L13",
-        "../../../../tests/integration/test_device.py#L472",
+        "../../../../tests/integration/test_device.py#L471",
         "../../../../learning/rl/agent.py#L1045"
       ],
       "orphan_status": "in toctree",

@@ -46,3 +46,25 @@ def test_apply_torch_threads_sets_both_pools_on_the_given_module() -> None:
 
     assert apply_torch_threads(2, torch_module=fake_torch) == (2, 1)
     assert calls == [("intra", 2), ("inter", 1)]
+
+
+def test_process_torch_threads_are_applied_once_per_process(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from compute.slurm import thread_limits
+
+    calls: list[tuple[str, int]] = []
+
+    class FakeTorch:
+        def set_num_threads(self, count: int) -> None:
+            calls.append(("intra", count))
+
+        def set_num_interop_threads(self, count: int) -> None:
+            calls.append(("inter", count))
+
+    monkeypatch.setattr(thread_limits, "_PROCESS_TORCH_THREADS", None)
+    monkeypatch.setattr(thread_limits.importlib, "import_module", lambda _name: FakeTorch())
+
+    assert thread_limits.apply_process_torch_threads(6) == (6, 1)
+    assert thread_limits.apply_process_torch_threads(2) == (6, 1)
+    assert calls == [("intra", 6), ("inter", 1)]

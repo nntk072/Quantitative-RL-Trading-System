@@ -1,0 +1,176 @@
+{
+  "id": "RESOURCE-RUNTIME",
+  "scope": "Offline part only: resource inventory, admission with headroom, bounded thread pools, manager ready/timeout/cancel/completion paths, oversized and no-device GPU refusal. No srun, sbatch, salloc or scancel was run. No heavy compute ran on the login host.",
+  "gate": "OFFLINE (GPU and NUMA benchmarks are BENCH and blocked, see blocker)",
+  "depends_on": [
+    "PERFORMANCE-BASELINE",
+    "SHARED-DATA-ABI"
+  ],
+  "status": "partial",
+  "base_sha": "ff3e407270b5d6eae18c1d4b8dca8219de814e40",
+  "implementation_sha_or_diff_hash": null,
+  "worktree": "/scratch/work/nguyenl37/worktrees/resource-stream (detached, removed after this entry was committed)",
+  "changed_paths": [
+    "compute/environment/device.py",
+    "compute/slurm/README.md",
+    "compute/slurm/thread_limits.py",
+    "compute/slurm/worker_dispatch.py",
+    "training/cli.py",
+    "training/runner/training.py",
+    "tests/integration/test_device.py",
+    "tests/unit/compute/test_device_granted_memory.py",
+    "tests/unit/compute/test_worker_admission.py",
+    "tests/unit/compute/test_thread_limits.py",
+    "planning/native_modernization/resource_runtime/coverage_of_acceptance.md",
+    "planning/native_modernization/ledger_entries/RESOURCE-RUNTIME.json",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "docs/api/usage/artifacts/artifacts__layout.md",
+    "docs/api/usage/compute/compute__environment__device.md",
+    "docs/api/usage/decisioning/decisioning__actions.md",
+    "docs/api/usage/decisioning/decisioning__trade_setup.md",
+    "docs/api/usage/market_data/market_data__news__guard.md",
+    "docs/api/usage/models/models__runtime__precision.md",
+    "docs/api/usage/simulation/simulation__environment__env.md",
+    "docs/documentation_inventory.json"
+  ],
+  "behaviour_changes": [
+    "compute/environment/device.py: scale_training_cfg no longer reads host MemTotal/MemAvailable. With no visible cgroup or Slurm memory limit it admits one environment worker (previously it sized from host RAM), and exact-geometry runs are refused on such hosts. Local non-cgroup runs are affected; Slurm and cgroup v2 runs are unchanged.",
+    "compute/slurm/worker_dispatch.py: a claimed request whose CPUs overlap a running child now waits instead of launching. A request with a malformed cpu_ids list is refused with status 127. A request with EXPERIMENT_RUN_WORKER_MEMORY_BYTES set waits or is refused by RAM headroom. Requests without that variable behave as before.",
+    "training/runner/training.py and training/cli.py: PyTorch intra-op and inter-op pools are set once per process from the granted CPU count (inter-op becomes 1 instead of the PyTorch default)."
+  ],
+  "tests_executed": [
+    {
+      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest tests/unit/compute -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "212 passed (baseline at ff3e4072: 171 passed)"
+    },
+    {
+      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest tests/integration/test_device.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "37 passed"
+    },
+    {
+      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest tests/unit/training tests/integration/test_device.py tests/architecture -q -p no:cacheprovider",
+      "exit_code": 1,
+      "result": "494 passed, 1 failed. Failure is test_documentation_contracts.py::test_generated_public_api_inventory_matches_source: 18 Google-style docstring gaps in market_data/native_abi.py (file unchanged from HEAD; owned by SHARED-DATA-ABI). This run was started before the docs were regenerated; the architecture run below is after regeneration."
+    },
+    {
+      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest tests/architecture -q -p no:cacheprovider",
+      "exit_code": 1,
+      "result": "68 passed, 1 failed (the same public API docstring-gap test)"
+    },
+    {
+      "command": ".venv-x86/bin/python -m ruff format --check <9 touched Python files>",
+      "exit_code": 0,
+      "result": "9 files already formatted"
+    },
+    {
+      "command": ".venv-x86/bin/python -m ruff check <9 touched Python files>",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": ".venv-x86/bin/python -m mypy compute/environment/device.py compute/slurm/worker_dispatch.py compute/slurm/thread_limits.py training/cli.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 4 source files. The venv mypy launcher has a broken interpreter path, so the module form was used."
+    },
+    {
+      "command": ".venv-x86/bin/python -m tools.documentation.public_api --write",
+      "exit_code": 0,
+      "result": "693/693 callables documented"
+    },
+    {
+      "command": ".venv-x86/bin/python -m tools.documentation.api_usage --write",
+      "exit_code": 0,
+      "result": "179 API usage pages"
+    },
+    {
+      "command": ".venv-x86/bin/python -m tools.documentation.inventory --write",
+      "exit_code": 0,
+      "result": "docs/documentation_inventory.json written"
+    },
+    {
+      "command": ".venv-x86/bin/python -m tools.documentation.public_api --check",
+      "exit_code": 1,
+      "result": "Inventory is current, but fails on 18 Google-style docstring gaps in market_data/native_abi.py (pre-existing, not in this package)"
+    },
+    {
+      "command": ".venv-x86/bin/python -m tools.documentation.api_usage --check",
+      "exit_code": 0,
+      "result": "Function API usage guides are current (179 navigable pages)"
+    },
+    {
+      "command": ".venv-x86/bin/python -m tools.documentation.inventory --check",
+      "exit_code": 0,
+      "result": "Documentation inventory is current (492 pages; no orphans)"
+    }
+  ],
+  "evidence_refs": [
+    "planning/native_modernization/resource_runtime/coverage_of_acceptance.md",
+    "tests/unit/compute/test_worker_admission.py",
+    "tests/unit/compute/test_device_granted_memory.py",
+    "tests/unit/compute/test_thread_limits.py",
+    "tests/unit/compute/test_worker_runtime_contracts.py",
+    "tests/unit/compute/test_worker_dispatch_parsing.py",
+    "tests/unit/compute/test_resource_inventory.py",
+    "tests/unit/compute/test_admission_control.py",
+    "tests/integration/test_device.py"
+  ],
+  "acceptance": {
+    "resource unit fixtures": "covered offline (fake cgroup v2 tree, patched sched_getaffinity, fake CUDA_VISIBLE_DEVICES)",
+    "no GPU request without device": "covered offline (admission gpu_device refusal; dispatcher launch-time device check)",
+    "timeout / ready / cancel / manager completion tests": "covered offline on the latest commit; cancel-before-launch, running cancel with SIGTERM then SIGKILL, ready timeout, completion and launch-failure records",
+    "oversized request rejected": "covered offline for ResourceAdmission and, new in this package, for manager RAM budgets above limit minus headroom",
+    "no short-step fanout proven by launch topology and permitted sacct checks": "partial: offline one-request-per-shim test only; launch topology and sacct need an allocation (O2)",
+    "bounded memory and CPU threads": "covered offline for thread pools (all five native pools and torch intra/inter) and for CPU and RAM grants",
+    "sweep thread counts, concurrency, p95 usage, throughput": "blocked (O3)",
+    "never claim GH200 inventory without live inspection": "no inventory claim made; all capacity values in tests are fixtures"
+  },
+  "benchmark_ids": [],
+  "compatibility": "Public APIs unchanged except thread_limits.apply_process_torch_threads (new) and the new __all__ entry. The manager's request payload gains an optional memory_bytes key that is absent unless the requester exports EXPERIMENT_RUN_WORKER_MEMORY_BYTES. Scheduler command policy unchanged: no scancel, no new srun, one manager per node.",
+  "blocker": [
+    {
+      "item": "O1: live inventory and the real signal path (shim-to-manager SIGTERM through srun --overlap, real CUDA_VISIBLE_DEVICES binding, read_inventory() inside an allocation)",
+      "reason": "Cgroup membership, the real Slurm CPU and GPU binding, and the cancel signal path only exist inside a running allocation. Fixtures cannot prove them, and no allocation was requested or used here.",
+      "allocation": "Explicit user authorization under .agents/rules/triton-slurm.md is required. From the login node, read-only sinfo first to confirm the GH200 partition, then: SKIP_PICK=1 PARTITION=<confirmed GH200 partition> GPUS=gh200:1 CPUS=48 MEM=512G bash scripts/compute/slurm/attach_or_alloc.sh (one allocation, one GPU, 48 CPUs, 512G, TIME left to the script default of 12:00:00 or 6:00:00 per its MaxTime rule). Inside that existing shell: run read_inventory() and the manager and shim against a fixture queue. No new srun steps beyond the existing shell."
+    },
+    {
+      "item": "O2: launch topology and sacct step count (one manager per node, one shim step per worker, no short-step fanout)",
+      "reason": "Step counts are scheduler facts. They exist only for a real job and cannot be produced offline.",
+      "allocation": "The same O1 allocation (1 GH200, 48 CPUs, 512G). Afterwards run the read-only command sacct -j <jobid> --format=JobID,State,ElapsedRaw. No scancel and no new allocation."
+    },
+    {
+      "item": "O3: thread-count and concurrency sweep within the granted allocation, p95 CPU and RAM usage, throughput, NUMA locality, GH200 CPU/GPU memory placement, pinned vs pageable transfers, page faults",
+      "reason": "These are engineering benchmarks. They need real CPU, RAM and GPU hardware and a benchmark run, so they cannot be done offline.",
+      "allocation": "The same O1 allocation, with a benchmark run inside it that the benchmark owner defines (ml_engineer). Do not start any run outside the authorized envelope. Requires explicit user authorization."
+    },
+    {
+      "item": "R2b: the experiment runner does not yet export EXPERIMENT_RUN_WORKER_MEMORY_BYTES, so RAM admission is inert for real requests",
+      "reason": "The per-worker RAM estimate comes from the runner (plan_worker_capacity). Editing that caller is outside this package's edit scope.",
+      "allocation": "No allocation. Owner: the experiment-run owner (ml_engineer) sets the variable from plan_worker_capacity estimated_worker_memory_gib * 2^30 when launching a shim."
+    },
+    {
+      "item": "R2c: memory.current includes reclaimable page cache, so a budgeted request can wait longer than necessary and may never start on a node whose cache is full",
+      "reason": "A working-set measure (memory.current minus inactive_file from memory.stat) is a policy and measurement decision. It needs a live node to confirm the cache behaviour.",
+      "allocation": "Confirming the measure needs the O1 allocation. Decision owner: the architect (policy)."
+    },
+    {
+      "item": "R1: the shim waits for its result with no deadline; if the manager dies, the shim blocks until the Slurm step ends",
+      "reason": "A deadline or heartbeat changes the semantics for long workers. It is a policy decision, not an offline defect.",
+      "allocation": "No allocation. Decision owner: the architect."
+    },
+    {
+      "item": "R4: public API --check still fails on 18 Google-style docstring gaps in market_data/native_abi.py",
+      "reason": "The file belongs to SHARED-DATA-ABI and is unchanged from HEAD. Fixing its docstrings is outside this package's ownership.",
+      "allocation": "No allocation. Owner: the SHARED-DATA-ABI owner adds Args and Returns sections to those helpers, then regenerates the public API docs."
+    },
+    {
+      "item": "R8: per-request scratch bandwidth, dependency, expected wall time and checkpoint margin are not in ResourceRequest",
+      "reason": "Dependency and timing belong to EXECUTION-DAG. Scratch bandwidth needs an on-node measurement of node-local disk.",
+      "allocation": "Scratch bandwidth needs the O1 allocation (a read-only or small write probe on node-local disk). Dependency and timing: owner EXECUTION-DAG."
+    }
+  ],
+  "decision": "partial. The offline acceptance items are covered by tests on this commit, except that the launch-topology and sacct checks and the thread, NUMA and GPU benchmarks need an allocation. The dispatcher admission and the granted-only memory sizing are new in this pass.",
+  "reviewer": null
+}

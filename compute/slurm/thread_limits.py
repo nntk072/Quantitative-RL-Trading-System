@@ -83,4 +83,32 @@ def apply_torch_threads(granted_cpus: int, torch_module: Any | None = None) -> t
     return intra, inter
 
 
-__all__ = ["THREAD_ENV_KEYS", "apply_torch_threads", "thread_environment", "torch_thread_counts"]
+_PROCESS_TORCH_THREADS: tuple[int, int] | None = None
+
+
+def apply_process_torch_threads(granted_cpus: int) -> tuple[int, int]:
+    """Apply PyTorch thread counts once per process, at a process entry point.
+
+    PyTorch raises if the inter-op count is set twice, so an entry point that may be
+    called repeatedly in one process (tests, nested CLI dispatch) gets the first counts
+    back unchanged instead of re-applying them.
+
+    Args:
+        granted_cpus: Cores granted to this process; used only on the first call.
+
+    Returns:
+        The ``(intra_op, inter_op)`` counts applied in this process.
+    """
+    global _PROCESS_TORCH_THREADS
+    if _PROCESS_TORCH_THREADS is None:
+        _PROCESS_TORCH_THREADS = apply_torch_threads(granted_cpus)
+    return _PROCESS_TORCH_THREADS
+
+
+__all__ = [
+    "THREAD_ENV_KEYS",
+    "apply_process_torch_threads",
+    "apply_torch_threads",
+    "thread_environment",
+    "torch_thread_counts",
+]

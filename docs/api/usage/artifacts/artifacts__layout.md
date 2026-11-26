@@ -1276,7 +1276,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_manager`](../../../../compute/slurm/worker_dispatch.py#L395)
+2. [production caller: `_manager`](../../../../compute/slurm/worker_dispatch.py#L515)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -51,31 +51,48 @@ run recorded at the end of this file.
   marker now appears at launch time, so the test still exercises a running
   worker, and its expected signal sequence is unchanged.
 
-## Residual gaps (offline, not fixed here)
+## Residual gaps after the native-modernization offline pass
+
+Resolved in the offline pass (see the ledger entry `planning/native_modernization/ledger_entries/RESOURCE-RUNTIME.json`):
+
+- R2 (resolved). The manager now admits each claimed request. A request whose CPUs
+  overlap a running child waits. A request that exports `EXPERIMENT_RUN_WORKER_MEMORY_BYTES`
+  reserves that budget against measured cgroup usage minus the admission headroom,
+  and is refused when it can never fit or when the limit or usage is unmeasured. Tests:
+  `tests/unit/compute/test_worker_admission.py`.
+- R3 (resolved). `compute/environment/device.py::scale_training_cfg` no longer reads
+  host `MemTotal`/`MemAvailable`. Available RAM comes only from the cgroup or Slurm limit.
+  With no visible limit it admits one environment worker, as the worker planner does, and
+  exact-geometry runs are refused. Host CPU count is the affinity mask. Tests:
+  `tests/unit/compute/test_device_granted_memory.py`, and `tests/integration/test_device.py`
+  (fixtures now patch the cgroup limit).
+- R6 (resolved). `apply_process_torch_threads` is called once per process at the two real
+  entry points, `training/runner/training.py` (`__main__`) and `training/cli.py::main`.
+  It is idempotent because PyTorch refuses a second inter-op change in one process.
+  Tests: `tests/unit/compute/test_thread_limits.py`.
+
+Still open (offline, not fixed here):
 
 - R1. `_request` waits for its result with no deadline. If the manager dies, the
   shim blocks until the Slurm step ends. A deadline or heartbeat changes
   semantics for long workers, so this needs a policy decision.
-- R2. The dispatcher does not run `ResourceAdmission`. Requests carry no RAM
-  budget, and the manager has no release accounting for finished children.
-  Enforcing RAM admission needs the request contract to carry a per-worker
-  memory budget from the experiment runner. That is outside this package's edit scope.
-- R3. `compute/environment/device.py::scale_training_cfg` falls back to
-  `/proc/meminfo` MemAvailable when no cgroup or Slurm memory limit is visible.
-  That is host-total inference. Failing closed would change local, non-cgroup
-  runs, so it is left for a decision. `os.cpu_count()` in the same function is
-  dead (the value is unused), so it is not changed.
-- R4. `tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source`
-  fails at HEAD already, because `docs/reference/public_api.{json,md}` is stale.
-  New public names in `compute/slurm` keep it stale. Regenerating needs a write
-  under `docs/`, which is outside this package's scope.
+- R2b. The experiment runner does not yet export `EXPERIMENT_RUN_WORKER_MEMORY_BYTES`.
+  The admission path is inert for requests without it. The owner of the runner must set it from
+  `plan_worker_capacity` estimates. `memory.current` also includes reclaimable page cache, so a
+  budgeted request can wait longer than needed. A working-set measure from `memory.stat` is not
+  implemented.
+- R4. `tests/architecture/test_documentation_contracts.py` is still failing. The public API
+  check (`python -m tools.documentation.public_api --check`) now fails only on 18 Google-style
+  docstring gaps in `market_data/native_abi.py`, which belongs to SHARED-DATA-ABI and is outside
+  this package. `api_usage` and `inventory` were regenerated in this pass.
 - R5. `tests/architecture/test_project_identity.py::test_current_project_files_use_neutral_identity`
   fails at HEAD already: `planning/native_modernization/ARCHITECTURE_MODERNIZATION_PLAN.md`
   contains the word "research" seven times. Not touched here.
-- R6. `apply_torch_threads` has no caller in `compute/`. The training entry point
-  must call it at process start, before parallel work. That file is outside this package's scope.
 - R7. cgroup v1 memory is not read by the new inventory, so it reports `None`
   and admission refuses memory. This fails closed; the cluster is cgroup v2.
+- R8. Per-request scratch bandwidth, dependency, expected wall time and checkpoint margin are
+  not in `ResourceRequest`. EXECUTION-DAG owns dependency and timing, and bandwidth needs an
+  on-node measurement (online).
 
 ## Online-only items and the allocation the lead must request
 

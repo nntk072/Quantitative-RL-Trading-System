@@ -20,6 +20,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from compute.slurm.inventory import read_inventory
+from compute.slurm.thread_limits import apply_process_torch_threads
 from evaluation.reporting.run_manifest import file_sha256
 from training.configuration.survival_gate import build_survival_gate
 from training.runner.configuration_stage import _prepare_training_configuration
@@ -228,4 +230,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # Size PyTorch's pools from the cores this process was granted, before any parallel work.
+    apply_process_torch_threads(max(1, read_inventory().granted_cpus))
     main()
