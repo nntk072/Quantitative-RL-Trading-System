@@ -21,24 +21,28 @@ caller_paths:
 - experiments/runs/preflight_migration.py
 - learning/rl/agent.py
 - tests/integration/test_device.py
-- tests/unit/compute/test_compute_contracts.py
-- tests/unit/compute/test_triton_resource_sampler.py
-- tests/unit/compute/test_worker_resources.py
-- tests/unit/experiments/test_experiment_run_artifacts.py
-- tests/unit/experiments/test_triton_experiment_run_continuation.py
-- tests/unit/experiments/test_triton_experiment_run_worker_dispatch.py
-- training/runner/configuration_stage.py
-- training/runner/lstm_baseline.py
-- training/runner/vae.py
-- tests/unit/compute/test_compute_cli.py
 - tests/unit/compute/test_admission_control.py
+- tests/unit/compute/test_compute_cli.py
+- tests/unit/compute/test_compute_contracts.py
 - tests/unit/compute/test_continuation_handoff.py
+- tests/unit/compute/test_device_granted_memory.py
 - tests/unit/compute/test_device_sizing.py
 - tests/unit/compute/test_resource_inventory.py
 - tests/unit/compute/test_thread_limits.py
+- tests/unit/compute/test_triton_resource_sampler.py
+- tests/unit/compute/test_worker_admission.py
 - tests/unit/compute/test_worker_capacity_plan.py
-- tests/unit/compute/test_worker_runtime_contracts.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
+- tests/unit/compute/test_worker_resources.py
+- tests/unit/compute/test_worker_runtime_contracts.py
+- tests/unit/experiments/test_experiment_run_artifacts.py
+- tests/unit/experiments/test_triton_experiment_run_continuation.py
+- tests/unit/experiments/test_triton_experiment_run_worker_dispatch.py
+- training/cli.py
+- training/runner/configuration_stage.py
+- training/runner/lstm_baseline.py
+- training/runner/training.py
+- training/runner/vae.py
 source_scopes:
   - {path: compute/environment, study_ids: [compute.device_and_precision_selection]}
   - {path: compute/slurm, study_ids: [compute.resource_and_worker_contract]}

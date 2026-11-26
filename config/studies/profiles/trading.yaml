@@ -41,12 +41,6 @@ api_paths:
 - trading/positions/multi_tp.py
 - trading/risk/execution_reserve.py
 caller_paths:
-- tests/unit/trading/test_semantic_oracle_limits_sizing.py
-- tests/unit/trading/test_semantic_oracle_costs.py
-- tests/unit/trading/test_semantic_oracle_fixture_replay.py
-- tests/unit/trading/test_semantic_oracle_properties.py
-- tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py
-- tests/unit/simulation/test_semantic_oracle_backtest_target_legs.py
 - evaluation/candidate_execution.py
 - evaluation/plotting/chart_levels.py
 - evaluation/plotting/order_chart_data.py
@@ -61,10 +55,10 @@ caller_paths:
 - simulation/backtest/cross_validation/run.py
 - simulation/backtest/event_driven_backtest.py
 - simulation/backtest/policy_actions.py
-- simulation/backtest/quotes.py
 - simulation/backtest/protective_events.py
-- simulation/backtest/protective_management.py
 - simulation/backtest/protective_liquidation.py
+- simulation/backtest/protective_management.py
+- simulation/backtest/quotes.py
 - simulation/backtest/runtime.py
 - simulation/entry_evidence.py
 - simulation/environment/account_policy_initialization.py
@@ -116,12 +110,14 @@ caller_paths:
 - tests/integration/test_lstm_classifier.py
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_strategy_integration.py
+- tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_cost_decomposition.py
 - tests/unit/evaluation/test_order_chart.py
 - tests/unit/evaluation/test_plots_export.py
 - tests/unit/evaluation/test_trade_note.py
 - tests/unit/models/test_hybrid_actor.py
+- tests/unit/native_execution/reference_oracle.py
 - tests/unit/research/test_numerical_report_verifier.py
 - tests/unit/simulation/test_backtest_management_modes.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py
@@ -140,6 +136,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_protective_level_runtime.py
 - tests/unit/simulation/test_environment/test_risk_alignment.py
+- tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py
 - tests/unit/simulation/test_environment/test_strategy_env.py
 - tests/unit/simulation/test_environment/test_tick_fill_reconciliation.py
 - tests/unit/simulation/test_environment/test_tp_action_contracts.py
@@ -151,6 +148,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_trading_env_decomposition.py
 - tests/unit/simulation/test_environment/test_trailing_stop_causality.py
 - tests/unit/simulation/test_environment/test_year_episode_survival.py
+- tests/unit/simulation/test_semantic_oracle_backtest_target_legs.py
 - tests/unit/trading/test_account_state_snapshots.py
 - tests/unit/trading/test_cash_hold.py
 - tests/unit/trading/test_classical_baselines.py
@@ -166,6 +164,10 @@ caller_paths:
 - tests/unit/trading/test_risk_policy_contract.py
 - tests/unit/trading/test_risk_properties.py
 - tests/unit/trading/test_rule_based_baselines_causality.py
+- tests/unit/trading/test_semantic_oracle_costs.py
+- tests/unit/trading/test_semantic_oracle_fixture_replay.py
+- tests/unit/trading/test_semantic_oracle_limits_sizing.py
+- tests/unit/trading/test_semantic_oracle_properties.py
 - tests/unit/trading/test_signal_series_strategy.py
 - tests/unit/trading/test_step_indexed_strategy.py
 - tests/unit/trading/test_stop_management.py
@@ -176,7 +178,6 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/seed_runtime.py
 - training/setup/environments.py
-- tests/unit/decisioning/test_native_decisioning_fixture.py
 source_scopes:
 - path: trading/account
   study_ids:
