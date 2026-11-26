@@ -1,0 +1,88 @@
+{
+  "id": "BATCHED-ENVIRONMENT",
+  "status": "partial",
+  "base_sha": "70833571",
+  "changed_paths": [
+    "Cargo.lock",
+    "native/environment/Cargo.toml",
+    "native/environment/src/batch.rs",
+    "native/environment/src/env.rs",
+    "native/environment/src/lib.rs",
+    "native/environment/tests/batch.rs",
+    "native/execution/src/model.rs",
+    "native/python/src/batch_environment.rs",
+    "native/python/src/environment.rs",
+    "native/python/src/lib.rs",
+    "tests/unit/native_environment/test_batch_environment_parity.py",
+    "planning/native_modernization/ledger_entries/BATCHED-ENVIRONMENT.json"
+  ],
+  "scope_of_change": {
+    "offline_core": "qrl-environment::batch: BatchEnvironment with reset(indices, seeds), step(actions, active), snapshot(indices), restore(indices, snapshots), drain_events(), close(); explicit row-major action matrix [intent, lots, stop_ticks, target_ticks]; bounded Rayon pool with an explicit thread count (1..=64); atomic batch-level refusal before any change; row-level refused/failed outcomes with stable status and reason codes. PyO3 class qrl_native.BatchTradingEnvironment with GIL release around reset, step and restore.",
+    "cross_crate_change": "native/execution/src/model.rs: ExecutionModel trait gains a Send supertrait so that TradingEnvironment is Send and can move to pool threads. Type-level bound only; no runtime or semantic change. NATIVE-EXECUTION tests (qrl-execution 4 + 2 + 3 + 25 tests) pass unchanged.",
+    "kernel_additions": "native/environment/src/env.rs: is_closed() accessor. native/environment/src/lib.rs: EnvError::InvalidBatch variant and module exports. No change to step, reset, snapshot, restore, observation, reward or ledger semantics; NATIVE-ENVIRONMENT differential fixture unchanged and passing.",
+    "dependency_added": "rayon = 1.12.0 in native/environment (resolved offline from the local registry cache; rayon-core 1.13.0, crossbeam-*, either 1.18.0 already cached). Not yet recorded in planning/native_modernization/upstream_reuse_register.md; cross-platform build evidence (aarch64 and x86_64) is not produced here."
+  },
+  "acceptance_evidence": {
+    "1_vs_N_fixed_action_replay": "Rust: batch_rows_equal_single_environments_on_every_fixture_case (all 12 committed fixture cases, 3 rows each, exact equality of outcomes, observations, ledgers and snapshots); mixed_tapes_match_their_own_singles_for_every_shape. Python: test_batch_rows_equal_single_native_environments and test_rows_with_different_tapes_match_their_own_singles over every build_cases() case.",
+    "batch_equals_single_exactly": "Ledgers, rewards, equity, flags, decision indices and observations are compared with exact equality against the single native environment run in lockstep. Observed divergence: none (both paths run the same kernel). Against the Python reference (run_reference), observations use the NATIVE-ENVIRONMENT tolerance 1e-6 relative and rewards 1e-12 relative; all cases pass.",
+    "deterministic_order_across_batch_sizes_and_threads": "results_are_independent_of_batch_size_and_thread_count (Rust, shapes (3,1), (3,2), (7,3), (16,8), (5,1)); test_row_results_do_not_depend_on_batch_size_or_threads (Python, sizes 1, 2, 5 and threads 1, 3). Results are written to the output slot of their row, so scheduling cannot reorder them.",
+    "resets_independent": "resetting_one_row_leaves_the_other_rows_unchanged; reset_is_per_row_and_closed_rows_are_refused_alone; test_inactive_rows_are_idle_and_their_ledgers_stay_empty.",
+    "snapshot_restore_batch": "batch_snapshot_and_restore_continue_the_same_episodes; corrupt_snapshots_refuse_the_whole_restore; per_row_seeds_are_recorded_in_each_snapshot; Python test_snapshot_and_restore_continue_the_same_episodes, test_corrupt_snapshots_refuse_the_whole_restore, test_per_row_seeds_are_recorded_in_each_snapshot.",
+    "invalid_batch_refusal": "malformed_batches_are_refused_before_any_change (short or long matrix, short mask, NaN in active and idle rows, infinite level, intent 3, intent -1, intent 0.5, payload on hold, fractional lots, lots beyond 2^53, reset and snapshot and restore index and length errors, all leave the batch unchanged); the_row_decoder_fails_closed; constructor_bounds_are_enforced_before_allocation; Python test_malformed_batches_raise_and_change_nothing. A row whose engine validation fails (stop_ticks 0) is a row refusal with reason 3, not a batch refusal: invalid_levels_refuse_one_row_not_the_batch.",
+    "events_and_close": "drained_events_account_for_every_ledger_entry_across_resets; close_refuses_further_work_and_keeps_events; Python test_drained_events_survive_resets_and_are_delivered_once, test_closed_batch_refuses_rows_and_keeps_snapshots_and_events.",
+    "randomized": "proptest random_batches_equal_their_singles (24 cases; random row count 1..6, threads 1..4, seeds, tapes up to 44 steps)."
+  },
+  "mutation_check": {
+    "A_accept_fractional_lots": "exit 101, caught by the batch test binary (1 failing test)",
+    "B_drop_archived_events": "exit 101, caught (1 failing test)",
+    "C_shared_reset_seed_before_seed_test": "exit 0, NOT caught: the kernel draws nothing and the seed was not asserted",
+    "C_shared_reset_seed_after_seed_test": "exit 101, caught by per_row_seeds_are_recorded_in_each_snapshot",
+    "note": "Source restored byte-identical after each mutant (cmp)."
+  },
+  "tests_executed": [
+    "cargo fmt --all -- --check: exit 0 (final state)",
+    "cargo clippy --workspace --all-targets --offline -j 2 -- -D warnings: exit 0 (final state; earlier runs failed on chunks_exact, redundant closure and needless_range_loop lints and were fixed)",
+    "cargo test --workspace --offline -j 2: exit 0 (final state; qrl-environment batch 15 passed, differential 1, properties 5, semantics 9; qrl-execution 4, 2, 3, 25; qrl-domain and qrl-decisioning suites pass)",
+    "cargo test -p qrl-environment --offline -j 2 --test batch: exit 0, 15 passed (after the seed test was added)",
+    "cargo build -p qrl-native --offline -j 2 with PYO3_PYTHON=/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python: exit 0; cdylib copied to /scratch/work/nguyenl37/cargo-target-batched-env/pyext/qrl_native.so (scratch, not committed)",
+    "PYTHONPATH=<worktree>:<pyext> python -m pytest tests/unit/native_environment -q -p no:cacheprovider: exit 0, 66 passed (module built)",
+    "PYTHONPATH=<worktree>:<pyext> python -m pytest native/python/tests -q -p no:cacheprovider: exit 0, 115 passed, 4 warnings (module built; warnings pre-existing in that suite)",
+    "PYTHONPATH=<worktree> python -m pytest tests/unit/native_environment -q -p no:cacheprovider: exit 0, 11 passed, 2 skipped (module absent; batch module skipped at import)",
+    "python -m pytest tests/architecture -q -p no:cacheprovider: exit 0, 69 passed",
+    "ruff format --check tests/unit/native_environment/test_batch_environment_parity.py: exit 0",
+    "ruff check tests/unit/native_environment/test_batch_environment_parity.py: exit 0",
+    "python -m mypy tests/unit/native_environment/test_batch_environment_parity.py (with pyext on PYTHONPATH): exit 0, no issues in 1 source file",
+    "exit codes and logs: logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt (ignored tree, main checkout)"
+  ],
+  "evidence_refs": [
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/cargo_test_workspace.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/cargo_clippy.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_batch_with_module.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_batch_without_module.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_native_python_tests.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_architecture.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/env_batch_tests3.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/A_accept_fractional_lots.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/B_drop_archived_events.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/C_shared_reset_seed.log",
+    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/C_shared_reset_seed_retest.log"
+  ],
+  "findings": [
+    "Kernel doc/semantics mismatch (not changed; NATIVE-ENVIRONMENT owner decides): TradingEnvironment::close documents that calls other than snapshot are refused, but snapshot() also refuses a closed environment (Phase::Closed returns NotReady 'nothing to snapshot'). The batch follows the code: snapshots of closed rows are refused. The batch binding docs were written to match the code.",
+    "Restore semantics chosen here: a restored episode's replayed ledger is not reported by drain_events (the drain cursor is set to the restored ledger length). Documented in batch.rs.",
+    "Reset semantics chosen here: undrained ledger entries of a replaced episode are archived and delivered by the next drain, so no event is lost by reset or restore.",
+    "Rayon propagates a panic raised inside a row to the caller; the batch does not catch it, so an environment touched by a panic is in an unspecified state. Not covered by this stream."
+  ],
+  "blocker": [
+    "1. Throughput and thread-count sweep (acceptance: benchmark batch-size and thread sweep and complete rollout; publish selected geometry per hardware shape). Exact reason: requires measured wall-clock on allocated CPUs; this stream may not run srun, sbatch or scancel and must not run heavy work on the login host. Exact allocation needed: one bounded CPU-only Slurm allocation on the Triton CPU partition, requested through the resource operator spool, sized by current repository limits, with the allocated CPU set and RAM recorded; sweep batch sizes {1, 8, 64, 512} and thread counts {1, 2, 4, 8, allocated}, with a complete rollout loop as the workload. No per-environment Slurm worker.",
+    "2. Soak memory stability and data-race stress (acceptance: stable memory under soak; no data races under stress). Exact reason: a multi-hour soak and a parallel stress run on real cores cannot be run on the login host and were not started. Races are excluded by construction in the safe Rust code (unsafe_code forbidden; Send and Sync enforced by the compiler), but no run was performed. Exact allocation needed: the same bounded CPU allocation as item 1, with a duration cap fixed in the request, RSS sampled per interval (for example via the existing resource monitor), and repeated runs at thread counts 1 and allocated.",
+    "3. One bounded process-wide Rayon pool with an assigned CPU set (plan: one bounded Rayon pool per process with assigned CPU set). Implemented: a pool per BatchEnvironment with an explicit thread count, bounded to 1..=64. Not implemented: process-wide sharing and CPU-set assignment. Exact reason: CPU affinity needs a platform call (no unsafe code is permitted in this workspace) or an affinity crate; the offline cargo registry cache does not contain one (checked: only libc is cached among affinity-related crates); validating an assigned CPU set needs item 1's allocation. Exact allocation needed: the same allocation as item 1, to confirm the assigned CPU list; the crate addition needs a registry fetch that this offline stream does not perform.",
+    "4. Array-typed Python API (plan: return arrays for observations, rewards, flags, masks; NumPy and Torch array reuse). Implemented: Python lists in columnar dicts; rewards, flags and statuses are exact. Not implemented: zero-copy NumPy arrays. Exact reason: the numpy (rust-numpy) crate is absent from the offline cargo registry cache, so the binding cannot return arrays without a registry fetch. No compute allocation needed.",
+    "5. Gymnasium vector API and SB3 VecEnv adapters (including TimeLimit.truncated and terminal observation semantics) and TorchRL adapter. Exact reason: not part of this stream's offline core scope; no adapter code was written. Offline work, no allocation needed; a separate stream should take it, using truncated=True on the last-bar transition as the terminal observation (the batch does not auto-reset).",
+    "6. Worker failure as a fault domain: a panic inside a row is propagated by Rayon and is not converted to a per-row failed outcome. Exact reason: catching panics requires unwind-safe state handling that was not designed here. Offline work, no allocation needed.",
+    "7. Diagnostics levels (full, standard, benchmark) and the typed sparse diagnostics batch: not implemented; the drain returns ledger entries only. Inherited from NATIVE-ENVIRONMENT item 8. Offline work, no allocation needed.",
+    "8. Upstream register: rayon is adopted here but planning/native_modernization/upstream_reuse_register.md still reads 'cloned, not evaluated' for rayon-rs/rayon; cross-platform builds on aarch64 and x86_64 are not produced by this stream. Offline record update, no allocation needed; the aarch64 build needs an aarch64 host or cross toolchain not present here."
+  ],
+  "authorization_or_resource": "items 1 and 2 need one bounded CPU Slurm allocation through the resource operator spool (no srun, sbatch or scancel by this stream); item 3 needs the same allocation to confirm the CPU set plus a dependency fetch; item 4 needs a dependency fetch; items 5, 6, 7 and 8 are offline work. No real orders, deployment or data publication are involved."
+}

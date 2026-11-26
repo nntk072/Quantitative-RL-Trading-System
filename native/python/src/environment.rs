@@ -67,7 +67,7 @@ fn parse_terminal(name: &str) -> PyResult<TerminalPolicy> {
     }
 }
 
-fn parse_spec(spec: &Bound<'_, PyDict>) -> PyResult<EnvSpec> {
+pub(crate) fn parse_spec(spec: &Bound<'_, PyDict>) -> PyResult<EnvSpec> {
     let execution: Bound<'_, PyDict> = required(spec, "execution")?;
     let rule: Bound<'_, PyDict> = required(&execution, "lot_rule")?;
     let config = ExecutionConfig {
@@ -105,7 +105,7 @@ fn parse_spec(spec: &Bound<'_, PyDict>) -> PyResult<EnvSpec> {
     })
 }
 
-fn parse_bar(bar: &Bound<'_, PyDict>) -> PyResult<BarEvent> {
+pub(crate) fn parse_bar(bar: &Bound<'_, PyDict>) -> PyResult<BarEvent> {
     Ok(BarEvent {
         key: EventKey {
             time_ns: required(bar, "time_ns")?,
@@ -195,7 +195,10 @@ fn reason_name(reason: Reason) -> &'static str {
     }
 }
 
-fn ledger_dict<'py>(py: Python<'py>, entry: &LedgerEntry) -> PyResult<Bound<'py, PyDict>> {
+pub(crate) fn ledger_dict<'py>(
+    py: Python<'py>,
+    entry: &LedgerEntry,
+) -> PyResult<Bound<'py, PyDict>> {
     let dict = PyDict::new(py);
     dict.set_item("time_ns", entry.key.time_ns)?;
     dict.set_item("seq", entry.key.seq)?;

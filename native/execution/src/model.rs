@@ -38,7 +38,7 @@ pub const fn adverse(side: Side, price: i64, slippage_ticks: i64) -> i64 {
 }
 
 /// The data semantics of one execution mode.
-pub trait ExecutionModel: std::fmt::Debug {
+pub trait ExecutionModel: std::fmt::Debug + Send {
     /// The mode this model implements.
     fn mode(&self) -> ExecutionMode;
 

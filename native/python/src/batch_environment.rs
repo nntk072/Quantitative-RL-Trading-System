@@ -1,0 +1,317 @@
+//! Python binding for the batched native environment (BATCHED-ENVIRONMENT, offline core).
+//!
+//! Conversions, error mapping and the GIL release only. The semantics live in
+//! `qrl_environment::batch`. Outputs are columnar dicts of lists aligned with the row order of the
+//! call; rows without an observation carry zeros and a status code.
+
+use std::sync::Arc;
+
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
+use qrl_domain::Side;
+use qrl_environment::batch::{decode_action, reason_code, StepOutcome, ACTION_WIDTH};
+use qrl_environment::{
+    Action, BatchEnvironment, Dataset, EnvError, EnvSpec, Observation, Snapshot,
+    ENVIRONMENT_SEMANTICS_VERSION,
+};
+
+use crate::environment::{ledger_dict, parse_bar, parse_spec};
+
+fn to_py_err(error: EnvError) -> PyErr {
+    match error {
+        EnvError::NotReady(_) | EnvError::Truncated | EnvError::BreachNotModelled => {
+            PyRuntimeError::new_err(error.to_string())
+        }
+        _ => PyValueError::new_err(error.to_string()),
+    }
+}
+
+fn encode_action(action: &Action) -> [f64; ACTION_WIDTH] {
+    match action {
+        Action::Hold => [0.0; ACTION_WIDTH],
+        Action::Enter {
+            side,
+            lots,
+            stop_ticks,
+            target_ticks,
+        } => {
+            let code = match side {
+                Side::Buy => 1.0,
+                Side::Sell => 2.0,
+            };
+            [code, *lots as f64, *stop_ticks as f64, *target_ticks as f64]
+        }
+    }
+}
+
+/// Columns of observations, one row per entry of the call. Rows without an observation hold zeros
+/// and `decision_index == -1`.
+struct ObservationColumns {
+    status: Vec<u32>,
+    reason: Vec<u32>,
+    decision_index: Vec<i64>,
+    seq: Vec<Vec<f64>>,
+    seq_mask: Vec<Vec<f64>>,
+    account: Vec<Vec<f64>>,
+}
+
+impl ObservationColumns {
+    fn with_capacity(rows: usize) -> Self {
+        Self {
+            status: Vec::with_capacity(rows),
+            reason: Vec::with_capacity(rows),
+            decision_index: Vec::with_capacity(rows),
+            seq: Vec::with_capacity(rows),
+            seq_mask: Vec::with_capacity(rows),
+            account: Vec::with_capacity(rows),
+        }
+    }
+
+    fn push_empty(&mut self, spec: &EnvSpec, status: u8, reason: u8) {
+        self.status.push(u32::from(status));
+        self.reason.push(u32::from(reason));
+        self.decision_index.push(-1);
+        self.seq
+            .push(vec![0.0; spec.obs_window * spec.feature_width]);
+        self.seq_mask.push(vec![0.0; spec.obs_window]);
+        self.account.push(vec![0.0; 6]);
+    }
+
+    fn push_observation(&mut self, observation: &Observation, status: u8) {
+        self.status.push(u32::from(status));
+        self.reason.push(0);
+        self.decision_index.push(observation.decision_index as i64);
+        self.seq.push(observation.seq.clone());
+        self.seq_mask.push(observation.seq_mask.clone());
+        self.account.push(observation.account.to_vec());
+    }
+
+    fn into_dict<'py>(self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("status", self.status)?;
+        dict.set_item("reason", self.reason)?;
+        dict.set_item("decision_index", self.decision_index)?;
+        dict.set_item("seq", self.seq)?;
+        dict.set_item("seq_mask", self.seq_mask)?;
+        dict.set_item("account", self.account)?;
+        Ok(dict)
+    }
+}
+
+fn parse_snapshot(dict: &Bound<'_, PyDict>) -> PyResult<Snapshot> {
+    let version: String = required(dict, "semantics_version")?;
+    if version != ENVIRONMENT_SEMANTICS_VERSION {
+        return Err(PyValueError::new_err(format!(
+            "snapshot semantics version {version:?} differs from {ENVIRONMENT_SEMANTICS_VERSION:?}"
+        )));
+    }
+    let rows: Vec<Vec<f64>> = required(dict, "actions")?;
+    let actions = rows
+        .iter()
+        .map(|row| decode_action(row).map_err(to_py_err))
+        .collect::<PyResult<Vec<Action>>>()?;
+    Ok(Snapshot {
+        semantics_version: ENVIRONMENT_SEMANTICS_VERSION,
+        spec_digest: required(dict, "spec_digest")?,
+        dataset_digest: required(dict, "dataset_digest")?,
+        seed: required(dict, "seed")?,
+        actions,
+        decision_index: required(dict, "decision_index")?,
+        trajectory_digest: required(dict, "trajectory_digest")?,
+    })
+}
+
+fn required<'py, T>(dict: &Bound<'py, PyDict>, key: &str) -> PyResult<T>
+where
+    T: for<'a> FromPyObject<'a, 'py>,
+{
+    match dict.get_item(key)? {
+        Some(value) => value.extract::<T>().map_err(Into::into),
+        None => Err(PyValueError::new_err(format!("missing key {key}"))),
+    }
+}
+
+fn snapshot_dict<'py>(py: Python<'py>, snapshot: &Snapshot) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("semantics_version", snapshot.semantics_version)?;
+    dict.set_item("spec_digest", snapshot.spec_digest)?;
+    dict.set_item("dataset_digest", snapshot.dataset_digest)?;
+    dict.set_item("seed", snapshot.seed)?;
+    let rows: Vec<[f64; ACTION_WIDTH]> = snapshot.actions.iter().map(encode_action).collect();
+    dict.set_item("actions", rows)?;
+    dict.set_item("decision_index", snapshot.decision_index)?;
+    dict.set_item("trajectory_digest", snapshot.trajectory_digest)?;
+    Ok(dict)
+}
+
+/// A batch of independent native trading environments over one shared dataset.
+///
+/// Row `i` is environment `i`. Actions are flat row-major lists of `size * 4` values
+/// `[intent, lots, stop_ticks, target_ticks]` with intent 0 hold, 1 buy and 2 sell. Status codes:
+/// 0 idle, 1 stepped or reset, 2 refused (environment unchanged), 3 failed (environment closed).
+/// Reason codes: 0 none, 1 not ready or closed, 2 truncated, 3 invalid action, 4 breach not
+/// modelled, 5 execution error, 6 other.
+#[pyclass(name = "BatchTradingEnvironment", module = "qrl_native", unsendable)]
+pub struct PyBatchTradingEnvironment {
+    inner: BatchEnvironment,
+}
+
+#[pymethods]
+impl PyBatchTradingEnvironment {
+    #[new]
+    #[pyo3(signature = (spec, bars, features, count, threads, session_ids=None))]
+    fn new(
+        spec: &Bound<'_, PyDict>,
+        bars: &Bound<'_, PyList>,
+        features: Vec<Vec<f64>>,
+        count: usize,
+        threads: usize,
+        session_ids: Option<Vec<i64>>,
+    ) -> PyResult<Self> {
+        let spec = parse_spec(spec)?;
+        let bars = bars
+            .iter()
+            .map(|item| parse_bar(item.cast::<PyDict>()?))
+            .collect::<PyResult<Vec<_>>>()?;
+        let flat: Vec<f64> = features.into_iter().flatten().collect();
+        let dataset =
+            Dataset::new(bars, flat, spec.feature_width, session_ids).map_err(to_py_err)?;
+        let inner =
+            BatchEnvironment::new(spec, Arc::new(dataset), count, threads).map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    /// Number of environments in the batch.
+    #[getter]
+    fn size(&self) -> usize {
+        self.inner.len()
+    }
+
+    /// Number of worker threads of the batch pool.
+    #[getter]
+    fn threads(&self) -> usize {
+        self.inner.threads()
+    }
+
+    /// Starts an episode in each selected environment. Returns columns in the order of `indices`.
+    fn reset<'py>(
+        &mut self,
+        py: Python<'py>,
+        indices: Vec<usize>,
+        seeds: Vec<u64>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let outcomes = py
+            .detach(|| self.inner.reset(&indices, &seeds))
+            .map_err(to_py_err)?;
+        let spec = *self.inner.spec();
+        let mut columns = ObservationColumns::with_capacity(outcomes.len());
+        for outcome in &outcomes {
+            match outcome {
+                Ok(observation) => columns.push_observation(observation, 1),
+                Err(error) => columns.push_empty(&spec, 2, reason_code(error)),
+            }
+        }
+        columns.into_dict(py)
+    }
+
+    /// Applies one action per row to the rows selected by `active`. Malformed batches raise and
+    /// change nothing. Returns per-row status, reason, reward, flags, equity, decision index and
+    /// observations.
+    fn step<'py>(
+        &mut self,
+        py: Python<'py>,
+        actions: Vec<f64>,
+        active: Vec<bool>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let outcomes = py
+            .detach(|| self.inner.step(&actions, &active))
+            .map_err(to_py_err)?;
+        let spec = *self.inner.spec();
+        let rows = outcomes.len();
+        let mut columns = ObservationColumns::with_capacity(rows);
+        let mut reward = Vec::with_capacity(rows);
+        let mut terminated = Vec::with_capacity(rows);
+        let mut truncated = Vec::with_capacity(rows);
+        let mut equity_cents = Vec::with_capacity(rows);
+        for outcome in &outcomes {
+            match outcome {
+                StepOutcome::Idle => {
+                    columns.push_empty(&spec, outcome.status_code(), 0);
+                    reward.push(0.0);
+                    terminated.push(false);
+                    truncated.push(false);
+                    equity_cents.push(0_i64);
+                }
+                StepOutcome::Stepped(transition) => {
+                    columns.push_observation(&transition.observation, outcome.status_code());
+                    reward.push(transition.reward);
+                    terminated.push(transition.terminated);
+                    truncated.push(transition.truncated);
+                    equity_cents.push(transition.equity_cents);
+                }
+                StepOutcome::Refused(error) | StepOutcome::Failed(error) => {
+                    columns.push_empty(&spec, outcome.status_code(), reason_code(error));
+                    reward.push(0.0);
+                    terminated.push(false);
+                    truncated.push(false);
+                    equity_cents.push(0_i64);
+                }
+            }
+        }
+        let dict = columns.into_dict(py)?;
+        dict.set_item("reward", reward)?;
+        dict.set_item("terminated", terminated)?;
+        dict.set_item("truncated", truncated)?;
+        dict.set_item("equity_cents", equity_cents)?;
+        Ok(dict)
+    }
+
+    /// Captures a replay recipe of each selected environment. Fails as a whole.
+    fn snapshot<'py>(
+        &self,
+        py: Python<'py>,
+        indices: Vec<usize>,
+    ) -> PyResult<Vec<Bound<'py, PyDict>>> {
+        self.inner
+            .snapshot(&indices)
+            .map_err(to_py_err)?
+            .iter()
+            .map(|snapshot| snapshot_dict(py, snapshot))
+            .collect()
+    }
+
+    /// Replays snapshots into the selected environments. Fails as a whole, changing nothing.
+    fn restore(
+        &mut self,
+        py: Python<'_>,
+        indices: Vec<usize>,
+        snapshots: &Bound<'_, PyList>,
+    ) -> PyResult<()> {
+        let snapshots = snapshots
+            .iter()
+            .map(|item| parse_snapshot(item.cast::<PyDict>()?))
+            .collect::<PyResult<Vec<Snapshot>>>()?;
+        py.detach(|| self.inner.restore(&indices, &snapshots))
+            .map_err(to_py_err)
+    }
+
+    /// Returns the ledger entries not yet drained, each with its environment index.
+    fn drain_events<'py>(&mut self, py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
+        self.inner
+            .drain_events()
+            .iter()
+            .map(|(index, entry)| {
+                let dict = ledger_dict(py, entry)?;
+                dict.set_item("env_index", *index)?;
+                Ok(dict)
+            })
+            .collect()
+    }
+
+    /// Ends every environment. Resets, steps and snapshots are refused afterwards; drained events
+    /// remain available.
+    fn close(&mut self) {
+        self.inner.close();
+    }
+}

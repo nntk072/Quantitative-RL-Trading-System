@@ -329,6 +329,11 @@ impl TradingEnvironment {
         self.phase = Phase::Closed;
     }
 
+    /// Whether the environment is closed, explicitly or by a failed transition.
+    pub fn is_closed(&self) -> bool {
+        self.phase == Phase::Closed
+    }
+
     /// The execution ledger of the episode in clock order.
     pub fn ledger(&self) -> &[LedgerEntry] {
         self.engine.ledger()

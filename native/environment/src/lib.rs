@@ -26,6 +26,7 @@
 //! recipes: a snapshot is restored by replaying its actions and checking the trajectory digest.
 
 pub mod action;
+pub mod batch;
 pub mod dataset;
 pub mod env;
 pub mod observation;
@@ -33,6 +34,7 @@ pub mod rng;
 pub mod spec;
 
 pub use action::Action;
+pub use batch::{BatchEnvironment, StepOutcome};
 pub use dataset::Dataset;
 pub use env::{Snapshot, TradingEnvironment, Transition};
 pub use observation::{Observation, ACCOUNT_WIDTH};
@@ -67,6 +69,10 @@ pub enum EnvError {
     BreachNotModelled,
     /// A snapshot does not match the spec, the dataset or its own replay.
     SnapshotMismatch(&'static str),
+    /// A batch call is malformed: lengths disagree, an index is out of range or repeated, an
+    /// action value is not finite or not an exact integer, an intent code is out of range, or a
+    /// batch size or thread count is out of bounds. Nothing in the batch changed.
+    InvalidBatch(&'static str),
 }
 
 impl From<ExecError> for EnvError {
@@ -91,6 +97,7 @@ impl std::fmt::Display for EnvError {
                 )
             }
             EnvError::SnapshotMismatch(reason) => write!(f, "snapshot mismatch: {reason}"),
+            EnvError::InvalidBatch(reason) => write!(f, "invalid batch: {reason}"),
         }
     }
 }
