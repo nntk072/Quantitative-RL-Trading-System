@@ -8,8 +8,12 @@ artifact means from which workflow created it.
 |---|---|
 | `identity.py`, `contracts.py` | Stable artifact identity and typed references. |
 | `manifest.py`, `config_snapshot.py` | Provenance and resolved configuration metadata. |
-| `atomic.py` | Safe write/replace behavior. |
+| `atomic.py` | Safe write/replace behavior, with directory and tree flushes. |
+| `integrity.py` | Per-file SHA-256 index with typed missing, checksum, and unlisted-file errors. |
+| `blobs.py` | Write-once content-addressed blob store keyed by SHA-256. |
+| `mirror.py` | Verified copy of a local run tree onto durable storage before it is published. |
 | `layout.py`, `retention.py` | Directory conventions and retention policy. |
+| `inventory.py` | Read-only retention inventory: ownership, symlink state, hashes, index and manifest validity. |
 | `promotion.py` | Explicit handling of artifacts selected for downstream use. |
 
 Runs should record enough information to recover data, configuration, source,

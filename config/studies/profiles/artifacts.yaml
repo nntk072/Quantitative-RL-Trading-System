@@ -9,6 +9,8 @@ api_paths:
 - artifacts/identity.py
 - artifacts/layout.py
 - artifacts/manifest.py
+- artifacts/blobs.py
+- artifacts/inventory.py
 caller_paths:
 - market_data/partitioned_bars.py
 - tests/unit/artifacts/test_artifact_store_offline.py
@@ -53,6 +55,10 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_lifecycle.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/artifacts/test_artifact_promotion.py
+- tests/unit/artifacts/test_artifact_blobs.py
+- tests/unit/artifacts/test_artifact_durability.py
+- tests/unit/artifacts/test_artifact_inventory.py
+- tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/research/test_representation_paired_seed_payload.py
@@ -78,6 +84,9 @@ source_scopes:
   - {path: artifacts/promotion.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/config_snapshot.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/__init__.py, study_ids: [artifacts.identity_and_atomic_storage, artifacts.manifest_and_promotion]}
+  - {path: artifacts/blobs.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/mirror.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/inventory.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: research_tools/artifacts, study_ids: [artifacts.identity_and_atomic_storage, artifacts.manifest_and_promotion]}
 config_paths: []
 test_paths: [tests/unit/artifacts]
