@@ -319,6 +319,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "qrl-execution"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "qrl-domain",
+ "serde_json",
+]
+
+[[package]]
 name = "qrl-native"
 version = "0.1.0"
 dependencies = [

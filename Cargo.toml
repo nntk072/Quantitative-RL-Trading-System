@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["native/domain", "native/decisioning", "native/python"]
+members = ["native/domain", "native/decisioning", "native/execution", "native/python"]
 
 [workspace.package]
 edition = "2021"
