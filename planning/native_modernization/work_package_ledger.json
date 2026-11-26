@@ -618,10 +618,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Commit 331a4191: offline publish integrity, file index and concurrency tests are committed; acceptance evidence is not recorded yet.",
+      "blocker": "Open items, each recorded in ledger_entries/ARTIFACT-STORE.json: logical dataset fingerprint (depends on DATA-SCHEMAS); typed attempt/run manifest schema; chunked Parquet ledgers (EVALUATION-ENGINE); checkpoint full-resume vs inference-only declaration and safetensors (learning owners); allocation-exit stage-and-verify hook (needs a live Slurm node-local allocation); formal storage backend interface; typed retention classes; reanalysis and checkpoint validation (evaluation and learning owners); no-evidence-loss audit on real roots.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "none: offline package, no external need"
+      "authorization_or_resource": "Live Slurm node-local allocation for the allocation-exit hook; the remaining items are offline and owned by EVALUATION-ENGINE and learning owners"
     },
     {
       "id": "RESULT-REGISTRY",
