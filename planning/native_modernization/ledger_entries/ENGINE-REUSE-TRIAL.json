@@ -1,0 +1,374 @@
+{
+  "id": "ENGINE-REUSE-TRIAL",
+  "package_id": "ENGINE-REUSE-TRIAL",
+  "gate": "OFFLINE/BENCH",
+  "status": "partial",
+  "base_sha": "ff3e407270b5d6eae18c1d4b8dca8219de814e40",
+  "implementation_commits": [
+    "a4718da915ba3c049d937d9b4fa9299dd7586fd1"
+  ],
+  "ledger_commit": "the commit that adds this ledger entry and engine_selection.md (see git log)",
+  "changed_paths": [
+    "planning/native_modernization/engine_reuse/__init__.py",
+    "planning/native_modernization/engine_reuse/contract.py",
+    "planning/native_modernization/engine_reuse/engine_selection.md",
+    "planning/native_modernization/engine_reuse/existing_backend.py",
+    "planning/native_modernization/engine_reuse/fixture.py",
+    "planning/native_modernization/engine_reuse/fixtures/MANIFEST.json",
+    "planning/native_modernization/engine_reuse/fixtures/micro_ambiguous_v1.csv",
+    "planning/native_modernization/engine_reuse/fixtures/micro_expectations.json",
+    "planning/native_modernization/engine_reuse/fixtures/micro_gap_breach_v1.csv",
+    "planning/native_modernization/engine_reuse/fixtures/micro_gap_stop_sibling_v1.csv",
+    "planning/native_modernization/engine_reuse/fixtures/micro_session_gap_target_v1.csv",
+    "planning/native_modernization/engine_reuse/fixtures/tape_m1_120.csv",
+    "planning/native_modernization/engine_reuse/fixtures/tape_main_random_119.json",
+    "planning/native_modernization/engine_reuse/fixtures/tape_main_structured_119.json",
+    "planning/native_modernization/engine_reuse/fixtures/tape_micro_ambiguous_v1.json",
+    "planning/native_modernization/engine_reuse/fixtures/tape_micro_gap_breach_v1.json",
+    "planning/native_modernization/engine_reuse/fixtures/tape_micro_gap_stop_sibling_v1.json",
+    "planning/native_modernization/engine_reuse/fixtures/tape_micro_session_gap_target_v1.json",
+    "planning/native_modernization/engine_reuse/minimal_engine.py",
+    "planning/native_modernization/engine_reuse/nautilus_engine.py",
+    "planning/native_modernization/engine_reuse/nautilus_probes.py",
+    "planning/native_modernization/engine_reuse/results/cmp_main_random_119.json",
+    "planning/native_modernization/engine_reuse/results/cmp_main_structured_119.json",
+    "planning/native_modernization/engine_reuse/results/cmp_main_structured_floor18.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_ambiguous_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_gap_breach_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_gap_maxloss_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_gap_stop_sibling_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_session_gap_target_v1.json",
+    "planning/native_modernization/engine_reuse/results/nautilus_probe_output.txt",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_minimal.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_minimal_batch.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_nautilus.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_trading_env.json",
+    "planning/native_modernization/engine_reuse/results/snapshot_probe.json",
+    "planning/native_modernization/engine_reuse/results/trial_summary.json",
+    "planning/native_modernization/engine_reuse/rules.py",
+    "planning/native_modernization/engine_reuse/spike.py",
+    "planning/native_modernization/engine_reuse/tape.py",
+    "planning/native_modernization/engine_reuse/timing.py",
+    "planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json",
+    "tests/unit/native_modernization/test_engine_reuse_existing.py",
+    "tests/unit/native_modernization/test_engine_reuse_fixture.py",
+    "tests/unit/native_modernization/test_engine_reuse_minimal.py",
+    "tests/unit/native_modernization/test_engine_reuse_nautilus.py"
+  ],
+  "packages_installed": [
+    {
+      "venv": "/scratch/work/nguyenl37/engine_stream_venvs/nautilus (created with uv venv from /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python, CPython 3.12.14)",
+      "package": "nautilus-trader",
+      "version": "2.0.0rc6",
+      "install": "uv pip install --python <venv>/bin/python --only-binary nautilus_trader nautilus_trader (the sdist build of 1.231.0 failed: clang missing; the install that succeeded is the --only-binary one)"
+    },
+    {
+      "venv": "trial venv",
+      "package": "numpy",
+      "version": "2.2.6",
+      "install": "uv pip install --python <venv>/bin/python numpy==2.2.6 pandas==2.3.2 pyarrow==25.0.0 pytest"
+    },
+    {
+      "venv": "trial venv",
+      "package": "pandas",
+      "version": "2.3.2",
+      "install": "same"
+    },
+    {
+      "venv": "trial venv",
+      "package": "pyarrow",
+      "version": "25.0.0",
+      "install": "same"
+    },
+    {
+      "venv": "trial venv",
+      "package": "pytest",
+      "version": "9.2.0",
+      "install": "same"
+    },
+    {
+      "venv": "trial venv",
+      "package": "transitive: iniconfig 2.3.1, packaging 26.4, pluggy 1.7.0, pygments 2.21.0, python-dateutil 4.0.0, pytz 2026.6, tzdata 2026.6",
+      "version": "as resolved",
+      "install": "resolved by uv with the commands above"
+    }
+  ],
+  "shared_venv": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86 was not changed. A uv dry-run showed that installing nautilus_trader there would upgrade pandas 2.3.2 to 3.1.1 and change fsspec, pytz and tzdata, so it was not applied.",
+  "tests_executed": [
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check planning/native_modernization/engine_reuse tests/unit/native_modernization",
+      "exit_code": 0,
+      "result": "14 files already formatted"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check planning/native_modernization/engine_reuse tests/unit/native_modernization",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy planning/native_modernization/engine_reuse tests/unit/native_modernization",
+      "exit_code": 0,
+      "result": "Success: no issues found in 15 source files"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider tests/unit/native_modernization/test_engine_reuse_fixture.py tests/unit/native_modernization/test_engine_reuse_minimal.py tests/unit/native_modernization/test_engine_reuse_existing.py",
+      "exit_code": 0,
+      "result": "34 passed"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m pytest -q -p no:cacheprovider --noconftest tests/unit/native_modernization/test_engine_reuse_nautilus.py",
+      "exit_code": 0,
+      "result": "15 passed (trial venv only)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider tests/unit/research_tools/test_study_catalog.py tests/unit/research_tools/test_study_audits.py tests/unit/research_tools/test_study_runner.py",
+      "exit_code": 0,
+      "result": "28 passed (regression check; no catalog change)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider tests/unit/simulation/test_environment/test_semantic_oracle_env_trace.py tests/unit/simulation/test_environment/test_trading_env_golden_traces.py",
+      "exit_code": 0,
+      "result": "8 passed (no simulation/ code changed; oracle checks)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario micro_ambiguous_v1 --root <worktree> --out <scratch>/min_micro_ambiguous_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario micro_ambiguous_v1 --root <worktree> --out <scratch>/naut_micro_ambiguous_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_micro_ambiguous_v1.json --right <scratch>/naut_micro_ambiguous_v1.json --out results/cmp_micro_ambiguous_v1.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_micro_ambiguous_v1.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario micro_gap_breach_v1 --root <worktree> --out <scratch>/min_micro_gap_breach_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario micro_gap_breach_v1 --root <worktree> --out <scratch>/naut_micro_gap_breach_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_micro_gap_breach_v1.json --right <scratch>/naut_micro_gap_breach_v1.json --out results/cmp_micro_gap_breach_v1.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_micro_gap_breach_v1.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario micro_gap_maxloss_v1 --root <worktree> --out <scratch>/min_micro_gap_maxloss_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario micro_gap_maxloss_v1 --root <worktree> --out <scratch>/naut_micro_gap_maxloss_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_micro_gap_maxloss_v1.json --right <scratch>/naut_micro_gap_maxloss_v1.json --out results/cmp_micro_gap_maxloss_v1.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_micro_gap_maxloss_v1.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario micro_gap_stop_sibling_v1 --root <worktree> --out <scratch>/min_micro_gap_stop_sibling_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario micro_gap_stop_sibling_v1 --root <worktree> --out <scratch>/naut_micro_gap_stop_sibling_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_micro_gap_stop_sibling_v1.json --right <scratch>/naut_micro_gap_stop_sibling_v1.json --out results/cmp_micro_gap_stop_sibling_v1.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_micro_gap_stop_sibling_v1.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario micro_session_gap_target_v1 --root <worktree> --out <scratch>/min_micro_session_gap_target_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario micro_session_gap_target_v1 --root <worktree> --out <scratch>/naut_micro_session_gap_target_v1.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_micro_session_gap_target_v1.json --right <scratch>/naut_micro_session_gap_target_v1.json --out results/cmp_micro_session_gap_target_v1.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_micro_session_gap_target_v1.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario main_structured_119 --root <worktree> --out <scratch>/min_main_structured_119.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario main_structured_119 --root <worktree> --out <scratch>/naut_main_structured_119.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_main_structured_119.json --right <scratch>/naut_main_structured_119.json --out results/cmp_main_structured_119.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_main_structured_119.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario main_random_119 --root <worktree> --out <scratch>/min_main_random_119.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario main_random_119 --root <worktree> --out <scratch>/naut_main_random_119.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_main_random_119.json --right <scratch>/naut_main_random_119.json --out results/cmp_main_random_119.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_main_random_119.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike run --engine minimal --scenario main_structured_floor18 --root <worktree> --out <scratch>/min_main_structured_floor18.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.spike run --engine nautilus --scenario main_structured_floor18 --root <worktree> --out <scratch>/naut_main_structured_floor18.json",
+      "exit_code": 0,
+      "result": "run"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.spike compare --left <scratch>/min_main_structured_floor18.json --right <scratch>/naut_main_structured_floor18.json --out results/cmp_main_structured_floor18.json",
+      "exit_code": 0,
+      "result": "steps compared and zero field mismatches (results/cmp_main_structured_floor18.json)"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.timing --engine minimal --reps 7 --root <worktree> --out results/smoke_timing_minimal.json",
+      "exit_code": 0,
+      "result": "smoke timing only, not a benchmark"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.timing --engine minimal_batch --reps 5 --root <worktree> --out results/smoke_timing_minimal_batch.json",
+      "exit_code": 0,
+      "result": "smoke timing only"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m planning.native_modernization.engine_reuse.timing --engine existing --reps 7 --root <worktree> --out results/smoke_timing_trading_env.json",
+      "exit_code": 0,
+      "result": "smoke timing only"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 timeout 900 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.timing --engine nautilus --reps 7 --root <worktree> --out results/smoke_timing_nautilus.json",
+      "exit_code": 0,
+      "result": "smoke timing only"
+    },
+    {
+      "command": "PYTHONPATH=/scratch/work/nguyenl37/worktrees/engine-stream OMP_NUM_THREADS=2 /scratch/work/nguyenl37/engine_stream_venvs/nautilus/bin/python -m planning.native_modernization.engine_reuse.nautilus_probes > results/nautilus_probe_output.txt",
+      "exit_code": 0,
+      "result": "probes P1-P8 printed"
+    }
+  ],
+  "evidence_refs": [
+    "planning/native_modernization/engine_reuse/engine_selection.md",
+    "planning/native_modernization/engine_reuse/results/trial_summary.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_ambiguous_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_gap_breach_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_gap_maxloss_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_gap_stop_sibling_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_micro_session_gap_target_v1.json",
+    "planning/native_modernization/engine_reuse/results/cmp_main_structured_119.json",
+    "planning/native_modernization/engine_reuse/results/cmp_main_random_119.json",
+    "planning/native_modernization/engine_reuse/results/cmp_main_structured_floor18.json",
+    "planning/native_modernization/engine_reuse/results/nautilus_probe_output.txt",
+    "planning/native_modernization/engine_reuse/results/snapshot_probe.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_minimal.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_minimal_batch.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_trading_env.json",
+    "planning/native_modernization/engine_reuse/results/smoke_timing_nautilus.json",
+    "planning/native_modernization/engine_reuse/fixtures/MANIFEST.json",
+    "planning/native_modernization/engine_reuse/fixtures/micro_expectations.json",
+    "planning/native_modernization/semantic_oracle/fixtures/env_trace.v1.json",
+    "logs/agents/quantitative_trading_engineer/20261126_engine_reuse_trial/ (gitignored run logs and exit codes)"
+  ],
+  "benchmark_ids": [],
+  "compatibility": {
+    "primary": "minimal_event_engine: research backend variant; not wired into training or evaluation",
+    "comparator": "nautilus_trader_2.0.0rc6: offline cross-check only",
+    "baseline": "TradingEnv unchanged"
+  },
+  "blocker": "OPEN ITEMS (status partial). (1) BENCH benchmark leg not run: the stream may not run srun/sbatch/scancel; needs one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 min) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for minimal, nautilus (one process per engine) and existing, and batch sizes 1,2,4,8,16,32. (2) Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE are blocked in work_package_ledger.json, so this package cannot be accepted yet; PERFORMANCE-BASELINE needs the allocation in (1) plus a frozen train-only workload. (3) Stable Nautilus 1.x not testable here: 1.230.0 and 1.231.0 need manylinux_2_35 wheels and this host has glibc 2.34; the sdist needs clang, which is not installed. Needed: glibc 2.35+ or clang (toolchain request, not an allocation). (4) Nautilus stepped multi-lane batching parity not built: two engines in one process do not reproduce the reference (probe P7), and the two-venue probe (P8) is not stepped parity. Needed: a phase scheduler that feeds lane quotes in global time order (offline work, no allocation). (5) Native (Rust) port of the minimal engine not written: NATIVE-TOOLCHAIN is blocked. (6) Breach-liquidation branch is not exercised and is unreachable under the fixed-stop capacity gate (an entry needs capacity >= stop loss, and the loss at the close stays below the stop distance). Offline owner decision: keep as defensive path or remove. (7) SimulationBackend does not exist in the repository; the trial defines it in planning/native_modernization/engine_reuse/contract.py. Owner decision on adoption in simulation/. (8) TradingEnv is compared only with its frozen oracle trace (env_trace.v1), not with the explicit tape; explicit-tape support needs a new action path in simulation/environment (owner decision). (9) Backtrader and LEAN not run or installed; reasons in engine_selection.md section 1. Backtrader is in the repository and could run as a second comparator (offline follow-up if the owner wants it). (10) Fixtures are synthetic (120-bar tape plus micro scenarios); no captured broker quotes. Needed: captured broker quotes for CFD parity, to be supplied by the owner.",
+  "decision": "Primary engine: minimal_event_engine (research backend variant on the existing primitives). Independent comparator: NautilusTrader 2.0.0rc6 (offline only). Retained baseline: TradingEnv. Rejected or documented, not installed: HftBacktest (L2 book, not CFD bar/quote data), LEAN (C# runtime, no measured reason), Backtrader (bar-only; not run). See engine_selection.md.",
+  "reviewer": null,
+  "authorization_or_resource": "BENCH allocation required (see blocker 1). Offline items need no allocation. No push, PR or branch was created.",
+  "open_items": [
+    {
+      "id": 1,
+      "item": "benchmark leg",
+      "reason": "stream may not run srun/sbatch/scancel; not run",
+      "allocation": "1 task, 8 CPUs, 16 GiB, 60 min CPU-only compute node, started by resource operator"
+    },
+    {
+      "id": 2,
+      "item": "plan dependencies",
+      "reason": "NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE blocked in ledger",
+      "allocation": "PERFORMANCE-BASELINE needs item 1 plus a frozen workload"
+    },
+    {
+      "id": 3,
+      "item": "stable Nautilus 1.x",
+      "reason": "manylinux_2_35 wheels vs glibc 2.34; sdist needs clang",
+      "allocation": "none; glibc 2.35+ or clang"
+    },
+    {
+      "id": 4,
+      "item": "Nautilus stepped multi-lane batching",
+      "reason": "two engines in one process do not reproduce the reference (P7); no phase scheduler",
+      "allocation": "none (offline)"
+    },
+    {
+      "id": 5,
+      "item": "native port of minimal engine",
+      "reason": "NATIVE-TOOLCHAIN blocked",
+      "allocation": "none until unblocked"
+    },
+    {
+      "id": 6,
+      "item": "breach liquidation branch",
+      "reason": "unreachable under fixed-stop capacity gate; not exercised",
+      "allocation": "none (owner decision)"
+    },
+    {
+      "id": 7,
+      "item": "SimulationBackend interface placement",
+      "reason": "name absent from repository",
+      "allocation": "none (owner decision)"
+    },
+    {
+      "id": 8,
+      "item": "explicit tape for TradingEnv",
+      "reason": "TradingEnv takes schema actions and feature-derived levels",
+      "allocation": "none (owner decision)"
+    },
+    {
+      "id": 9,
+      "item": "second comparator",
+      "reason": "Backtrader and LEAN not run",
+      "allocation": "none (offline follow-up)"
+    },
+    {
+      "id": 10,
+      "item": "captured broker quotes",
+      "reason": "none in tree; fixtures synthetic",
+      "allocation": "owner-supplied data"
+    }
+  ],
+  "changed_paths_note": "changed_paths lists commit a4718da9 plus this commit's report, ledger, trial summary and the re-run smoke timing files; the timing files were regenerated by the final verification run."
+}
