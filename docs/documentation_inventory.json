@@ -1,5 +1,5 @@
 {
-  "page_count": 489,
+  "page_count": 492,
   "pages": [
     {
       "links": [
@@ -182,12 +182,12 @@
     },
     {
       "links": [
-        "../../../../artifacts/atomic.py#L75",
+        "../../../../artifacts/atomic.py#L111",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L160",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L170",
-        "../../../../artifacts/atomic.py#L41",
+        "../../../../artifacts/atomic.py#L77",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L159",
-        "../../../../artifacts/atomic.py#L96"
+        "../../../../artifacts/atomic.py#L132"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/artifacts/artifacts__atomic.md",
@@ -197,6 +197,38 @@
       "section": "api",
       "status": "current",
       "title": "Artifacts \u00b7 `atomic`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../artifacts/blobs.py#L64",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L38",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L54",
+        "../../../../artifacts/blobs.py#L87",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L43",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L66",
+        "../../../../artifacts/blobs.py#L99",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L40",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L65",
+        "../../../../artifacts/blobs.py#L121",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L56",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L187",
+        "../../../../artifacts/blobs.py#L171",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L47",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L59",
+        "../../../../artifacts/blobs.py#L79",
+        "../../../../artifacts/blobs.py#L153",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L48",
+        "../../../../tests/unit/artifacts/test_artifact_blobs.py#L204"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/artifacts/artifacts__blobs.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Artifacts \u00b7 `blobs`",
       "type": "reference"
     },
     {
@@ -224,7 +256,7 @@
         "../../../../docs/subjects/E_evaluation_research/examples/artifacts-evidence-lineage.ipynb",
         "../../../../artifacts/identity.py#L47",
         "../../../../tests/integration/backtest/test_local_trace_source_clock.py#L120",
-        "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L36"
+        "../../../../tests/unit/artifacts/test_artifact_inventory.py#L67"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/artifacts/artifacts__identity.md",
@@ -234,6 +266,29 @@
       "section": "api",
       "status": "current",
       "title": "Artifacts \u00b7 `identity`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../artifacts/inventory.py#L30",
+        "../../../../artifacts/inventory.py#L196",
+        "../../../../artifacts/inventory.py#L76",
+        "../../../../artifacts/inventory.py#L240",
+        "../../../../artifacts/inventory.py#L212",
+        "../../../../artifacts/inventory.py#L62",
+        "../../../../artifacts/inventory.py#L87",
+        "../../../../tests/unit/artifacts/test_artifact_inventory.py#L85",
+        "../../../../tests/unit/artifacts/test_artifact_inventory.py#L102",
+        "../../../../artifacts/inventory.py#L95"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/artifacts/artifacts__inventory.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Artifacts \u00b7 `inventory`",
       "type": "reference"
     },
     {
@@ -339,6 +394,20 @@
       "section": "api",
       "status": "current",
       "title": "Artifacts \u00b7 `manifest`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../artifacts/mirror.py#L22"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/artifacts/artifacts__mirror.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Artifacts \u00b7 `mirror`",
       "type": "reference"
     },
     {
@@ -2105,7 +2174,7 @@
       "links": [
         "../../../../artifacts/identity.py#L47",
         "../../../../tests/integration/backtest/test_local_trace_source_clock.py#L120",
-        "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L36"
+        "../../../../tests/unit/artifacts/test_artifact_inventory.py#L67"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/artifacts__identity.md",
@@ -6231,14 +6300,28 @@
         "../../artifacts/layout.py#L27",
         "../../artifacts/manifest.py#L14",
         "../../artifacts/promotion.py#L19",
+        "../../artifacts/blobs.py#L64",
         "../../artifacts/layout.py#L129",
+        "../../artifacts/inventory.py#L30",
         "../../artifacts/retention.py#L6",
+        "../../artifacts/inventory.py#L76",
         "../../artifacts/identity.py#L31",
         "../../artifacts/identity.py#L47",
+        "../../artifacts/inventory.py#L212",
+        "../../artifacts/mirror.py#L22",
         "../../artifacts/promotion.py#L100",
         "../../artifacts/config_snapshot.py#L13",
-        "../../artifacts/atomic.py#L75",
-        "../../artifacts/atomic.py#L41",
+        "../../artifacts/atomic.py#L111",
+        "../../artifacts/atomic.py#L77",
+        "../../artifacts/blobs.py#L87",
+        "../../artifacts/blobs.py#L99",
+        "../../artifacts/blobs.py#L121",
+        "../../artifacts/blobs.py#L171",
+        "../../artifacts/blobs.py#L79",
+        "../../artifacts/blobs.py#L153",
+        "../../artifacts/inventory.py#L62",
+        "../../artifacts/inventory.py#L87",
+        "../../artifacts/inventory.py#L95",
         "../../artifacts/layout.py#L100",
         "../../artifacts/layout.py#L74",
         "../../artifacts/layout.py#L66",

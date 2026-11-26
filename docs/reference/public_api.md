@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 723 |
+| stable | 737 |
 | experimental | 0 |
 | compatibility-only | 10 |
 | cross-package internal | 513 |
-| private implementation | 1117 |
+| private implementation | 1128 |
 
 ## Public package exports
 
@@ -26,14 +26,28 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `ArtifactLayout` | class | [artifacts.layout](../../artifacts/layout.py#L27) | stable |
 | `ArtifactManifest` | class | [artifacts.manifest](../../artifacts/manifest.py#L14) | stable |
 | `BaselineValidation` | class | [artifacts.promotion](../../artifacts/promotion.py#L19) | stable |
+| `BlobStore` | class | [artifacts.blobs](../../artifacts/blobs.py#L64) | stable |
 | `ExperimentRunArtifactLayout` | class | [artifacts.layout](../../artifacts/layout.py#L129) | stable |
+| `InventoryEntry` | class | [artifacts.inventory](../../artifacts/inventory.py#L30) | stable |
 | `RetentionClass` | class | [artifacts.retention](../../artifacts/retention.py#L6) | stable |
+| `RetentionInventory` | class | [artifacts.inventory](../../artifacts/inventory.py#L76) | stable |
 | `artifact_id` | function | [artifacts.identity](../../artifacts/identity.py#L31) | stable |
 | `file_sha256` | function | [artifacts.identity](../../artifacts/identity.py#L47) | stable |
+| `inventory_tree` | function | [artifacts.inventory](../../artifacts/inventory.py#L212) | stable |
+| `mirror_verified_tree` | function | [artifacts.mirror](../../artifacts/mirror.py#L22) | stable |
 | `promote_to_baseline` | function | [artifacts.promotion](../../artifacts/promotion.py#L100) | stable |
 | `write_config_snapshot` | function | [artifacts.config_snapshot](../../artifacts/config_snapshot.py#L13) | stable |
-| `write_json_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L75) | stable |
-| `write_text_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L41) | stable |
+| `write_json_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L111) | stable |
+| `write_text_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L77) | stable |
+| `BlobStore.path_for` | method | [artifacts.blobs](../../artifacts/blobs.py#L87) | stable |
+| `BlobStore.put_bytes` | method | [artifacts.blobs](../../artifacts/blobs.py#L99) | stable |
+| `BlobStore.put_file` | method | [artifacts.blobs](../../artifacts/blobs.py#L121) | stable |
+| `BlobStore.read_bytes` | method | [artifacts.blobs](../../artifacts/blobs.py#L171) | stable |
+| `BlobStore.root` | method | [artifacts.blobs](../../artifacts/blobs.py#L79) | stable |
+| `BlobStore.verified_path` | method | [artifacts.blobs](../../artifacts/blobs.py#L153) | stable |
+| `InventoryEntry.is_problem` | method | [artifacts.inventory](../../artifacts/inventory.py#L62) | stable |
+| `RetentionInventory.problems` | method | [artifacts.inventory](../../artifacts/inventory.py#L87) | stable |
+| `RetentionInventory.to_dict` | method | [artifacts.inventory](../../artifacts/inventory.py#L95) | stable |
 | `ArtifactLayout.evaluation` | method | [artifacts.layout](../../artifacts/layout.py#L100) | stable |
 | `ArtifactLayout.experiment_run` | method | [artifacts.layout](../../artifacts/layout.py#L74) | stable |
 | `ArtifactLayout.experiment_runs` | method | [artifacts.layout](../../artifacts/layout.py#L66) | stable |
