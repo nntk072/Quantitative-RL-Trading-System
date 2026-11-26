@@ -375,23 +375,19 @@ def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None
             assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
 ```
 
-2. [test fixture: `test_candidate_geometry_trace_records_selected_slot_snapshot_and_decoded_action`](../../../../tests/unit/evaluation/test_rollout.py#L125)
+2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L675)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-        candidate_geometry_slot_semantics,
-    )
-
-    selected_id = 5
-    slot = candidate_geometry_slot(selected_id, "limit")
-    count = candidate_geometry_slot_count()
-    candidate_ids = np.asarray(
-        [candidate_geometry_slot_semantics(index)[0] for index in range(count)],
-        dtype=np.int64,
-    )
-    features = np.zeros((count, len(CANDIDATE_GEOMETRY_FEATURE_NAMES)), dtype=np.float32)
+def _catalog_entries() -> dict[str, Any]:
+    slots = []
+    for slot in range(candidate_geometry_slot_count()):
+        setup_id, entry = candidate_geometry_slot_semantics(slot)
+        slots.append([setup_id, entry])
+    return {
+        "category_count": TRADE_SETUP_CATEGORY_COUNT,
+        "slot_count": candidate_geometry_slot_count(),
 # … caller assertions omitted …
 ```
 
@@ -440,23 +436,20 @@ def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None
             assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
 ```
 
-2. [test fixture: `test_candidate_geometry_trace_records_selected_slot_snapshot_and_decoded_action`](../../../../tests/unit/evaluation/test_rollout.py#L127)
+2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L676)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-
-    selected_id = 5
-    slot = candidate_geometry_slot(selected_id, "limit")
-    count = candidate_geometry_slot_count()
-    candidate_ids = np.asarray(
-        [candidate_geometry_slot_semantics(index)[0] for index in range(count)],
-        dtype=np.int64,
-    )
-    features = np.zeros((count, len(CANDIDATE_GEOMETRY_FEATURE_NAMES)), dtype=np.float32)
-    features[slot] = np.arange(len(CANDIDATE_GEOMETRY_FEATURE_NAMES), dtype=np.float32) + 0.5
-    mask = np.zeros(count, dtype=np.bool_)
+def _catalog_entries() -> dict[str, Any]:
+    slots = []
+    for slot in range(candidate_geometry_slot_count()):
+        setup_id, entry = candidate_geometry_slot_semantics(slot)
+        slots.append([setup_id, entry])
+    return {
+        "category_count": TRADE_SETUP_CATEGORY_COUNT,
+        "slot_count": candidate_geometry_slot_count(),
+        "no_trade_id": NO_TRADE_ID,
 # … caller assertions omitted …
 ```
 
@@ -494,7 +487,29 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_entry_execution_action_decodes_market_and_conditional_limit_controls`](../../../../tests/unit/decisioning/test_trade_setup_contract.py#L106)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L486)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        )
+        for _ in range(4):
+            values = [float(v) for v in rng.uniform(-1.0, 1.0, schema.width)]
+            entry = None
+            if flags["has_entry_execution"]:
+                choice = decode_trade_setup_execution_choice(
+                    values, schema, max_limit_offset_atr=2.0, max_limit_ttl_bars=5
+                )
+                entry = {
+                    "order_type": choice.order_type,
+                    "limit_offset_atr": choice.limit_offset_atr,
+                    "ttl_bars": choice.ttl_bars,
+                }
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_entry_execution_action_decodes_market_and_conditional_limit_controls`](../../../../tests/unit/decisioning/test_trade_setup_contract.py#L106)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -517,22 +532,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert market.ttl_bars == 1
 
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_entry_execution_decoder_rejects_invalid_bounds`](../../../../tests/unit/decisioning/test_trade_setup_contract.py#L139)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_entry_execution_decoder_rejects_invalid_bounds(offset: float, ttl: int) -> None:
-    schema = build_trade_setup_action_schema(has_entry_execution=True)
-    with pytest.raises(ValueError):
-        decode_trade_setup_execution_choice(
-            [0.0] * schema.width,
-            schema,
-            max_limit_offset_atr=offset,
-            max_limit_ttl_bars=ttl,
-        )
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -572,7 +571,33 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_setup_geometry_decoder_maps_stop_target_and_exit_coordinates`](../../../../tests/unit/decisioning/test_trade_setup_contract.py#L154)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L494)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                entry = {
+                    "order_type": choice.order_type,
+                    "limit_offset_atr": choice.limit_offset_atr,
+                    "ttl_bars": choice.ttl_bars,
+                }
+            geometry = decode_trade_setup_geometry_choice(
+                values,
+                schema,
+                allow_ema_exit=True,
+                default_sl_mode="fixed",
+                default_tp_mode="fixed",
+            )
+            tape.append(
+                {
+                    "flags": flags,
+                    "values": values,
+                    "entry": entry,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_setup_geometry_decoder_maps_stop_target_and_exit_coordinates`](../../../../tests/unit/decisioning/test_trade_setup_contract.py#L154)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -590,25 +615,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert choice.target_selections is None
     assert choice.simplex_logits is None
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_setup_geometry_decoder_preserves_multi_target_slots_and_simplex_inputs`](../../../../tests/unit/decisioning/test_trade_setup_contract.py#L183)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        "z1": -0.25,
-        "z2": 0.5,
-    }.items():
-        action[schema.indices[name]] = value
-
-    choice = decode_trade_setup_geometry_choice(action, schema)
-
-    assert choice.stop_anchor_fraction == pytest.approx(0.0)
-    assert choice.target_fraction == pytest.approx(0.875)
-    assert choice.target_selections == pytest.approx((0.25, 0.5, 0.875))
-    assert choice.simplex_logits == pytest.approx((0.375, 0.75))
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -1192,20 +1198,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `to_dict`](../../../../decisioning/trade_setup.py#L252)
+2. [test fixture: `_overlay_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L373)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-        return {
-            "kind": "trade_setup_overlay",
-            "version": self.version,
-            "key": self.key,
-            "width": self.width,
-            "coordinates": list(self.names),
-            "categorical_coordinates": [
-                name
-                for name in ("trade_setup", "sl_mode", "tp_mode", "entry_execution", "exit")
+# … caller setup omitted …
+    return {
+        "flags": flags,
+        "allow_ema_exit": allow_ema,
+        "schema": {
+            "version": expected_schema.version,
+            "key": expected_schema.key,
+            "width": expected_schema.width,
+            "names": list(expected_schema.names),
+        },
+        "params": _overlay_params(env, flags),
+        "cases": cases,
 # … caller assertions omitted …
 ```
 

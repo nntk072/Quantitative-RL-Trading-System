@@ -39,6 +39,7 @@ api_paths:
 - market_data/schema_migration.py
 - market_data/native_abi.py
 - market_data/dataset_views.py
+- market_data/dataset_sql.py
 caller_paths:
 - evaluation/__init__.py
 - evaluation/candidate_execution.py
@@ -143,6 +144,7 @@ caller_paths:
 - tests/unit/market_data/test_arrow_schemas.py
 - tests/unit/market_data/test_data_split.py
 - tests/unit/market_data/test_dataset_source_contract.py
+- tests/unit/market_data/test_dataset_sql.py
 - tests/unit/market_data/test_dataset_views.py
 - tests/unit/market_data/test_discover.py
 - tests/unit/market_data/test_event_schemas.py
@@ -195,6 +197,9 @@ source_scopes:
   study_ids:
   - market_data.bar_ingestion_and_row_validity
 - path: market_data/dataset_views.py
+  study_ids:
+  - market_data.bar_ingestion_and_row_validity
+- path: market_data/dataset_sql.py
   study_ids:
   - market_data.bar_ingestion_and_row_validity
 - path: market_data/arrow_schemas.py
