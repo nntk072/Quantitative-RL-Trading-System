@@ -2,6 +2,7 @@ module_id: compute
 source_roots: [compute, research_tools/compute]
 api_paths:
 - compute/__init__.py
+- compute/cli.py
 - compute/contracts.py
 - compute/environment/__init__.py
 - compute/environment/capabilities.py
@@ -15,10 +16,11 @@ api_paths:
 - compute/slurm/thread_limits.py
 - compute/slurm/worker_dispatch.py
 - compute/slurm/worker_resources.py
-- compute/cli.py
 caller_paths:
 - experiments/runs/execution.py
 - experiments/runs/preflight_migration.py
+- experiments/runs/task_controller.py
+- experiments/runs/task_graph.py
 - learning/rl/agent.py
 - tests/integration/test_device.py
 - tests/unit/compute/test_admission_control.py
@@ -36,6 +38,9 @@ caller_paths:
 - tests/unit/compute/test_worker_resources.py
 - tests/unit/compute/test_worker_runtime_contracts.py
 - tests/unit/experiments/test_experiment_run_artifacts.py
+- tests/unit/experiments/test_task_controller.py
+- tests/unit/experiments/test_task_graph.py
+- tests/unit/experiments/test_task_state.py
 - tests/unit/experiments/test_triton_experiment_run_continuation.py
 - tests/unit/experiments/test_triton_experiment_run_worker_dispatch.py
 - training/cli.py

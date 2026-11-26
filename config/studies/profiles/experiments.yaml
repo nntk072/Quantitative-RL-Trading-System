@@ -14,6 +14,10 @@ api_paths:
 - experiments/runs/source_snapshot.py
 - experiments/runs/state_store.py
 - experiments/runs/status.py
+- experiments/runs/task_commit.py
+- experiments/runs/task_controller.py
+- experiments/runs/task_graph.py
+- experiments/runs/task_state.py
 - experiments/runs/variant_worker.py
 - experiments/variants/__init__.py
 - experiments/variants/variant_ablation_runner.py
@@ -32,6 +36,10 @@ caller_paths:
 - tests/unit/experiments/test_orchestration_weekly.py
 - tests/unit/experiments/test_preflight_migration.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/unit/experiments/test_task_commit.py
+- tests/unit/experiments/test_task_controller.py
+- tests/unit/experiments/test_task_graph.py
+- tests/unit/experiments/test_task_state.py
 - tests/unit/experiments/test_triton_experiment_run_recovery.py
 - tests/unit/experiments/test_triton_report_experiment_run_status.py
 - tests/unit/experiments/test_weekly_orchestration_cli.py
