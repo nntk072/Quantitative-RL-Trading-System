@@ -17589,6 +17589,18 @@
       "source_path": "market_data/contracts.py"
     },
     {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.dataset_views",
+      "kind": "value",
+      "name": "_UTC_NS",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 31,
+      "source_module": "market_data.dataset_views",
+      "source_path": "market_data/dataset_views.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": false,
       "exported_from": "market_data.event_schemas",
@@ -18256,7 +18268,19 @@
       "name": "_NS_PER_DAY",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 30,
+      "source_line": 31,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "value",
+      "name": "_PARTITION_PATTERN",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 32,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -18268,7 +18292,7 @@
       "name": "_canonical_manifest",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 119,
+      "source_line": 166,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -18280,7 +18304,7 @@
       "name": "_ipc_bytes",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 77,
+      "source_line": 109,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -18292,7 +18316,7 @@
       "name": "_partitions",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 93,
+      "source_line": 140,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -18304,7 +18328,7 @@
       "name": "_sha256",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 65,
+      "source_line": 97,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
