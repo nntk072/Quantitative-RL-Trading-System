@@ -308,7 +308,7 @@
         "CAUSAL-FEATURE-GRAPH",
         "NATIVE-TOOLCHAIN"
       ],
-      "status": "partial",
+      "status": "accepted",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -316,10 +316,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Open: the 1/2/4/8 environment memory scaling run needs one 8-CPU benchmark allocation (not run). All offline items pass.",
+      "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "One 8-CPU Slurm benchmark allocation for the memory scaling run"
+      "authorization_or_resource": "none: accepted; the 1/2/4/8 memory scaling ran in operator allocation 21884904 (both data sources exit 0). Steady tree PSS at 8 envs: frames 11540 MiB, bundle 9033 MiB; per-worker PSS about 449 vs 96 MiB; per-env pickled payload 34,976,596 vs 15,790 bytes. Caveat: pipeline_denominator_register.json does not exist, so the run identity records data_identity_reference as null."
     },
     {
       "id": "NATIVE-DOMAIN",
@@ -378,7 +378,7 @@
         "NATIVE-DOMAIN",
         "SHARED-DATA-ABI"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -386,10 +386,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "[\"SHARED-DATA-ABI is not on origin/main-native: native/domain/src/abi/ and native/python/src/abi.rs exist only on feat/shared-data-abi (commits 2ebe994d, 8ee0d245, d6433ab3), and this stream did not import them. Reason: this stream was told not to create branches, and carrying another stream's unmerged commits would mix ownership. Effect: the decoders do not use the ABI SchemaId, batch constructors or typed buffer boundary, and the schema check is an FNV-1a fingerprint of canonical text. Re-open the ABI boundary once SHARED-DATA-ABI lands on main-native.\", \"Batch parity at reset and step (acceptance item 'batch rows and observation at reset/step parity'): not done. Reason: the batched environment (BATCHED-ENVIRONMENT) and native environment (NATIVE-ENVIRONMENT) do not exist on the base, and there is no native observation assembly to compare.\", 'Historical checkpoint deterministic inference compatibility, or explicit migration rejection, for retained artifacts: not done. Reason: no checkpoint file is tracked in the repository (git ls-files finds no .pt, .pth, .zip, .safetensors or .ckpt), and the policy forward pass must stay in Python because the native domain may not embed a learned policy. Only the schema-identity refusal (FingerprintMismatch) exists; no checkpoint reader or adapter was written.', \"Observation assembly and account-state v2 formulas (decisioning/observations.py account_state_v2 and the regime observation builder) are not ported; only the ordered names and widths are pinned. Reason: the work package allows a port only where a benchmark justifies it, and offline work cannot run one: srun, sbatch and scancel are prohibited for this stream and benchmarks go through the resource operator's spool, which only the lead requests. Preallocated observation, validity and candidate arrays therefore also remain open.\", 'Candidate-geometry gather (candidate_features and candidate_mask construction in simulation/environment/candidate_geometry_observation.py) and the entry candidate lifecycle are not ported. Reason: they compute features from quotes, ATR and feature rows, which is feature and environment code owned outside this stream, and porting them needs NATIVE-ENVIRONMENT.', 'Overlay direction and intensity gating (the discrete_action decision in ActionRuntime._decode_strategy_action, which calls strategy.context_direction and entry_intensity_threshold) is not decoded natively. Reason: it depends on strategy context and feature rows. The overlay tapes therefore check the coordinate arithmetic only, and the direction field is excluded from the comparison.', 'The trade-setup env tapes run the real TradingEnv action runtime with two test seams: the eligibility mask is patched per case, and per-timeframe entry-idea feature columns are zero-filled so the constructor accepts the frame. Feature-driven eligibility from real feature rows is therefore not verified by these tapes. Reason: the eligibility source is feature-dependent and a faithful feature frame is out of scope for this offline package.', 'PyO3 binding for decisioning is not built: native/python exposes no decisioning function, and qrl_native is not importable from .venv-x86. Reason: the binding needs a maturin wheel build for the target CPU, which is part of NATIVE-TOOLCHAIN and the benchmark path. Python-side native import tests are therefore not run.', 'Python divergence, not changed here: simulation/environment/action_runtime.py _decode_discrete_action maps every integer outside 0..19 to hold (fail-open), and Python list indexing wraps negative indices. The native discrete decoder refuses them instead (UnknownDiscreteAction). This is a deliberate fail-closed difference that needs the owner of simulation/environment to confirm or fix the Python side.', 'Python divergence, deliberate: decisioning/trade_setup.py and the environment treat any mask value greater than zero as eligible. The native boundary requires binary values in {0, 1}, mask[0] equal to 1, finite values and length 109, and refuses anything else. The Python reference still accepts those masks, so the two differ for malformed masks only.', 'Performance is not measured. decode_action allocates a Vec for the clipped action, and no allocation or throughput benchmark exists. Reason: BENCH work needs an allocation that this stream may not request.']",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream (Rust) after NATIVE-DOMAIN and SHARED-DATA-ABI; no allocation.)"
+      "authorization_or_resource": "none: offline package, no external need; PyO3 build and benchmarks depend on NATIVE-TOOLCHAIN and the resource operator"
     },
     {
       "id": "NATIVE-ENVIRONMENT",
