@@ -1,0 +1,175 @@
+{
+  "id": "NATIVE-EXECUTION",
+  "status": "partial",
+  "gate": "OFFLINE",
+  "depends_on": [
+    "NATIVE-DOMAIN",
+    "DATA-SCHEMAS"
+  ],
+  "base_sha": "ff3e407270b5d6eae18c1d4b8dca8219de814e40",
+  "base_ref": "main-native (detached worktree /scratch/work/nguyenl37/worktrees/execution-stream; no branch created)",
+  "implementation_sha": "9e8a37b75fba50a38a85b7ca486b520a69863ba5",
+  "semantics_version": "native-execution.v1",
+  "changed_paths": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "native/execution/Cargo.toml",
+    "native/execution/src/lib.rs",
+    "native/execution/src/clock.rs",
+    "native/execution/src/market.rs",
+    "native/execution/src/config.rs",
+    "native/execution/src/model.rs",
+    "native/execution/src/engine.rs",
+    "native/execution/src/ledger.rs",
+    "native/execution/src/tape.rs",
+    "native/execution/fixtures/execution_differential_v1.json",
+    "native/execution/tests/common/mod.rs",
+    "native/execution/tests/differential.rs",
+    "native/execution/tests/semantics.rs",
+    "native/execution/tests/properties.rs",
+    "tests/unit/native_execution/__init__.py",
+    "tests/unit/native_execution/reference_oracle.py",
+    "tests/unit/native_execution/differential_cases.py",
+    "tests/unit/native_execution/test_native_execution_differential.py",
+    "planning/native_modernization/ledger_entries/NATIVE-EXECUTION.json"
+  ],
+  "tests_executed": [
+    {
+      "command": "cargo test --workspace --offline (baseline tree ff3e4072, before NATIVE-EXECUTION changes)",
+      "exit_code": 0,
+      "result": "baseline workspace green before the changes"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0,
+      "result": "clean"
+    },
+    {
+      "command": "cargo clippy --workspace --all-targets --offline -- -D warnings",
+      "exit_code": 0,
+      "result": "no warnings"
+    },
+    {
+      "command": "cargo test --workspace --offline",
+      "exit_code": 0,
+      "result": "230 passed, 0 failed results; qrl-execution: unit 4, differential 2, properties 3, semantics 25"
+    },
+    {
+      "command": "cargo test -p qrl-execution --offline --test differential (mutant: adverse slippage sign flipped in model.rs)",
+      "exit_code": 101,
+      "result": "mutant detected (divergence reported); source restored byte-identical"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/native_execution -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "7 passed (fixture equals fresh oracle run; hand calculations; oracle refusals; every case ends flat)"
+    },
+    {
+      "command": "QRL_REGENERATE_NATIVE_EXECUTION_FIXTURE=1 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/native_execution -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "regenerated fixture; subsequent unmodified run passed"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/ruff format --check tests/unit/native_execution/",
+      "exit_code": 0,
+      "result": "4 files already formatted"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/ruff check tests/unit/native_execution/",
+      "exit_code": 0,
+      "result": "all checks passed"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy <3 touched Python files>",
+      "exit_code": 0,
+      "result": "no issues in 3 source files"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/architecture -q -p no:cacheprovider",
+      "exit_code": 1,
+      "result": "68 passed, 1 failed: test_generated_public_api_inventory_matches_source (pre-existing on base, see blocker 13)"
+    },
+    {
+      "command": "python -m tools.documentation.public_api --check on exported base ff3e4072",
+      "exit_code": 2,
+      "result": "same staleness without this change: market_data/native_abi.py is not in docs/reference/public_api.{json,md}"
+    }
+  ],
+  "generated_docs": "Not regenerated: no product Python public API changed (only tests/unit/native_execution and the native crate were added). The public_api --write / api_usage / inventory runs were not needed for this change; the pre-existing staleness is recorded in blocker 13.",
+  "research_scripts_registered": "none (the oracle and tape generator are test helpers, not research scripts)",
+  "evidence_refs": [
+    "native/execution/fixtures/execution_differential_v1.json",
+    "native/execution/tests/differential.rs",
+    "native/execution/tests/semantics.rs",
+    "native/execution/tests/properties.rs",
+    "tests/unit/native_execution/reference_oracle.py",
+    "tests/unit/native_execution/differential_cases.py",
+    "tests/unit/native_execution/test_native_execution_differential.py",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/exit_codes.txt",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/cargo_test_workspace.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/cargo_clippy_workspace.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/cargo_test_workspace_baseline_before_changes.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/mutation_slippage_sign_differential.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/pytest_native_execution.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/ruff_format_check.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/ruff_check.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/mypy_touched.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_execution/pytest_architecture.log"
+  ],
+  "acceptance": {
+    "event-by-event equivalence on same semantics": "partial: native ledger equals the Python oracle entry-by-entry on 9 fixture tapes covering bar reference, conservative interval, quote replay, forced exit, expiry, lot rejection, protection-side cancel, pending at data end, and terminal liquidation (committed fixture, Rust differential test). The oracle mirrors the Python primitives and bar sequencing, not simulation/backtest/event_driven_backtest.py end to end (blocker 1).",
+    "independent expected ledger": "partial: hand calculations in tests/unit/native_execution/test_native_execution_differential.py (stop gap fill and loss, ambiguous bound 10000 cents) and in native/execution/tests/semantics.rs (24 hand-calculated cases; expected values are computed in comments). The fixture's expected ledger is produced by the oracle, not by hand.",
+    "gap and ambiguous bar fixtures": "met: long stop gap-through with recorded spread; ambiguous bar in bar reference (silent) and conservative interval (flagged, with bound).",
+    "identical ordering under batching": "partial: drain via SliceSource equals tape replay on event-only random tapes (proptest, fixed seed). Batched multi-environment ordering belongs to BATCHED-ENVIRONMENT and is not in this package.",
+    "rejected/cancelled order and partial fill tests": "met: lot-constraint rejection, protection-side cancel, expiry cancel, terminal no-fill cancel, position-closed cancel of a partially filled entry, liquidity-capped partial fills with lot conservation (proptest), partial target exits.",
+    "data exhaustion and terminal close behavior": "met: pending entry at data end cancelled; open position liquidated at last close quote with market slippage or left open by policy; final mark only after liquidation.",
+    "explicit semantic-version bump": "met for the new contract: EXECUTION_SEMANTICS_VERSION = native-execution.v1 is in the crate, the fixture and the run manifest. No prior execution version exists to compare against.",
+    "no report treats order request as fill": "met at ledger level: accepted, rejected, cancelled and expired entries are distinct from fill entries. No report layer exists in this package."
+  },
+  "implementation_items_not_done": [
+    "MarketEventSource adapters from DATA-SCHEMAS Arrow/Parquet or the MT5 CSV (only the trait and in-memory SliceSource exist)",
+    "recorded broker reconciliation",
+    "latency model",
+    "feature-availability and action/fill clock validation against features",
+    "run manifest persistence into artifacts (ExecutionConfig::manifest() exists)",
+    "PyO3 binding for the execution crate",
+    "limit and stop-entry pending orders",
+    "margin, trade-risk guardrail, FTMO budget and daily-loss breach latch",
+    "benchmark of ExecutionEngine::process throughput"
+  ],
+  "known_divergences_from_python_backtest": [
+    {
+      "id": "D1",
+      "status": "open, not reconciled",
+      "description": "Decision made on the final bar of the data. simulation/backtest/event_driven_backtest.py sets fill_instant = bar_time and fill_row = row when i + 1 >= n_bars, so the decision fills at that last bar's own open. The native engine cancels the pending entry with terminal_no_fill at data end. The oracle encodes the native rule, so the differential does not detect this. Changing either side changes the reference semantics, so the choice belongs to the trading role."
+    },
+    {
+      "id": "D2",
+      "status": "native-only by design",
+      "description": "Quote replay fills a take-profit at the level minus or plus protective slippage with no price improvement, a conservative choice. The Python bar path has no quote-mode analogue, so there is no reference to compare against."
+    },
+    {
+      "id": "D3",
+      "status": "not modelled",
+      "description": "Python multi-target management (breakeven, slot re-pricing in management modes), margin and trade-risk rejections, tick-book fills (TickBook, randomized latency) and partial entry averaging are not modelled. The oracle refuses liquidity caps, adding to an open position and reversal."
+    }
+  ],
+  "blocker": [
+    "1. End-to-end equivalence with simulation/backtest/event_driven_backtest.py is not tested. Reason: the oracle is a harness over trading/execution primitives and the bar sequencing, and the backtester needs feature rows and decision callbacks that this offline package does not load.",
+    "2. Known divergence D1 (final-bar decision fill) is open. Reason: it changes the reference semantics and needs a trading-role decision; both sides currently encode cancellation.",
+    "3. Recorded broker reconciliation is not implemented. Reason: no captured broker execution report exists in the tracked repository (git ls-files over broker, fill, execution-report and reconcil names shows only adapter docs and reconciliation code for market data), so there is nothing real to reconcile against; fabricated broker fills are not allowed.",
+    "4. MarketEventSource adapters from DATA-SCHEMAS are not implemented. Reason: DATA-SCHEMAS is partial (its ledger blocks on the one-allocation pre-2026 tick reconciliation, the US100/US500 cash session calendars and the instrument registry export), so the canonical event schema is not frozen.",
+    "5. Feature availability and action/fill clock validation against features is not implemented. Reason: feature availability is owned by CAUSAL-FEATURE-GRAPH and NATIVE-DECISIONING; this engine checks clock order only.",
+    "6. Latency model is not implemented; the manifest states latency none_modelled_next_event. Reason: there is no measured or captured latency evidence in the repository to calibrate a model.",
+    "7. Run manifest persistence into run artifacts is not implemented. Reason: artifact writing belongs to artifacts/ and ARTIFACT-STORE, outside this stream; ExecutionConfig::manifest() is the producer.",
+    "8. Limit and stop-entry pending orders are not implemented. Reason: trading/execution has no reference primitive for them, and an unreferenced fill rule would be unverified semantics.",
+    "9. Margin, trade-risk guardrails, FTMO budget and the daily-loss breach latch are not applied. Reason: outside the offline execution core (reference trading/risk/guardrails.py). The NATIVE-DOMAIN ledger names defects in DailyLossGuard and remaining_daily_capacity recorded in DECISIONS.md; that file is not tracked in this checkout and is not under logs/agents/architect in this checkout, so those defects could not be read. The execution core does not call DailyLossGuard or remaining_daily_capacity, so they do not affect the results here. No native/domain semantics were changed.",
+    "10. Partial entry fills with a liquidity cap, and multi-fill average entry, are native-only and are not covered by the differential. Reason: the Python reference has no partial entry model, so only the native lot-conservation property and hand calculations cover them.",
+    "11. PyO3 binding for the execution crate is not built. Reason: the Python side reaches the crate only through the committed fixture; the in-process binding belongs with NATIVE-ENVIRONMENT.",
+    "12. Benchmark not run. Reason: benchmarks need an allocation and this stream may not run srun, sbatch or scancel. Required allocation: one bounded Slurm CPU allocation on the Triton CPU partition for ExecutionEngine::process throughput over the fixture tapes and generated tapes, requested through the resource operator's spool.",
+    "13. Pre-existing failure of tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source on the base ff3e4072 (the same check exits 2 on an exported base snapshot). Reason: market_data/native_abi.py (commit ed400623, SHARED-DATA-ABI work) is absent from docs/reference/public_api.json and public_api.md. Not caused by this change, and not regenerated here because that inventory belongs to the SHARED-DATA-ABI change and this stream changed no product Python API."
+  ],
+  "decision": "Recorded as partial. The offline engine, the committed differential against the Python oracle, the hand-calculated semantics and the fixed-seed properties are done and verified. Acceptance items on full backtester equivalence, batching across environments and the rest of the blocker list cannot be completed offline in this stream.",
+  "reviewer": null,
+  "authorization_or_resource": "Benchmark: one bounded Slurm CPU allocation (Triton CPU partition) via the resource operator's spool, not run here. Decision D1 (final-bar decision fill): trading-role decision. DATA-SCHEMAS items: owner data and calendar exports."
+}
