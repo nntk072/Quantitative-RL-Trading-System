@@ -176,6 +176,7 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/seed_runtime.py
 - training/setup/environments.py
+- tests/unit/decisioning/test_native_decisioning_fixture.py
 source_scopes:
 - path: trading/account
   study_ids:
