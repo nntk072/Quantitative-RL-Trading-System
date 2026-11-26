@@ -52,7 +52,10 @@
     "ruff format --check tests/unit/native_environment/test_batch_environment_parity.py: exit 0",
     "ruff check tests/unit/native_environment/test_batch_environment_parity.py: exit 0",
     "python -m mypy tests/unit/native_environment/test_batch_environment_parity.py (with pyext on PYTHONPATH): exit 0, no issues in 1 source file",
-    "exit codes and logs: logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt (ignored tree, main checkout)"
+    "exit codes and logs: logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt (ignored tree, main checkout)",
+    "ruff format --check . (full tree, .venv-x86): exit 0, 1578 files already formatted (run after the implementation commit)",
+    "ruff check . (full tree, .venv-x86): exit 0, all checks passed",
+    "mypy . (full tree, .venv-x86 with PYTHONPATH=<worktree>:<pyext>): exit 1, 7 errors in 3 files, all in tests/unit/compute/test_thread_limits.py, test_device_granted_memory.py and test_worker_admission.py (module attribute and object attribute errors). None of those files or the compute modules they import changed in this branch (git diff 70833571 lists only the paths in changed_paths), so the errors are not introduced here; a base-tree run was not performed. The full-tree mypy gate of git-commit-rules is therefore NOT green for this branch."
   ],
   "evidence_refs": [
     "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt",
@@ -72,7 +75,8 @@
     "Kernel doc/semantics mismatch (not changed; NATIVE-ENVIRONMENT owner decides): TradingEnvironment::close documents that calls other than snapshot are refused, but snapshot() also refuses a closed environment (Phase::Closed returns NotReady 'nothing to snapshot'). The batch follows the code: snapshots of closed rows are refused. The batch binding docs were written to match the code.",
     "Restore semantics chosen here: a restored episode's replayed ledger is not reported by drain_events (the drain cursor is set to the restored ledger length). Documented in batch.rs.",
     "Reset semantics chosen here: undrained ledger entries of a replaced episode are archived and delivered by the next drain, so no event is lost by reset or restore.",
-    "Rayon propagates a panic raised inside a row to the caller; the batch does not catch it, so an environment touched by a panic is in an unspecified state. Not covered by this stream."
+    "Rayon propagates a panic raised inside a row to the caller; the batch does not catch it, so an environment touched by a panic is in an unspecified state. Not covered by this stream.",
+    "Commit gate: the full-tree mypy gate exits 1 on three compute test files untouched by this branch (see tests_executed). The commit was made under the stream instruction with the failure recorded here; the failure is not fixed by this stream."
   ],
   "blocker": [
     "1. Throughput and thread-count sweep (acceptance: benchmark batch-size and thread sweep and complete rollout; publish selected geometry per hardware shape). Exact reason: requires measured wall-clock on allocated CPUs; this stream may not run srun, sbatch or scancel and must not run heavy work on the login host. Exact allocation needed: one bounded CPU-only Slurm allocation on the Triton CPU partition, requested through the resource operator spool, sized by current repository limits, with the allocated CPU set and RAM recorded; sweep batch sizes {1, 8, 64, 512} and thread counts {1, 2, 4, 8, allocated}, with a complete rollout loop as the workload. No per-environment Slurm worker.",
@@ -82,7 +86,8 @@
     "5. Gymnasium vector API and SB3 VecEnv adapters (including TimeLimit.truncated and terminal observation semantics) and TorchRL adapter. Exact reason: not part of this stream's offline core scope; no adapter code was written. Offline work, no allocation needed; a separate stream should take it, using truncated=True on the last-bar transition as the terminal observation (the batch does not auto-reset).",
     "6. Worker failure as a fault domain: a panic inside a row is propagated by Rayon and is not converted to a per-row failed outcome. Exact reason: catching panics requires unwind-safe state handling that was not designed here. Offline work, no allocation needed.",
     "7. Diagnostics levels (full, standard, benchmark) and the typed sparse diagnostics batch: not implemented; the drain returns ledger entries only. Inherited from NATIVE-ENVIRONMENT item 8. Offline work, no allocation needed.",
-    "8. Upstream register: rayon is adopted here but planning/native_modernization/upstream_reuse_register.md still reads 'cloned, not evaluated' for rayon-rs/rayon; cross-platform builds on aarch64 and x86_64 are not produced by this stream. Offline record update, no allocation needed; the aarch64 build needs an aarch64 host or cross toolchain not present here."
+    "8. Upstream register: rayon is adopted here but planning/native_modernization/upstream_reuse_register.md still reads 'cloned, not evaluated' for rayon-rs/rayon; cross-platform builds on aarch64 and x86_64 are not produced by this stream. Offline record update, no allocation needed; the aarch64 build needs an aarch64 host or cross toolchain not present here.",
+    "9. Full-tree mypy gate (git-commit-rules, ci-verification): exit 1 with 7 errors in tests/unit/compute/test_thread_limits.py, test_device_granted_memory.py and test_worker_admission.py. Exact reason: pre-existing attribute and type errors in compute test code outside this stream's ownership. Exact allocation needed: none; offline owner action in the compute area (or a base-tree mypy run to confirm they predate this branch)."
   ],
   "authorization_or_resource": "items 1 and 2 need one bounded CPU Slurm allocation through the resource operator spool (no srun, sbatch or scancel by this stream); item 3 needs the same allocation to confirm the CPU set plus a dependency fetch; item 4 needs a dependency fetch; items 5, 6, 7 and 8 are offline work. No real orders, deployment or data publication are involved."
 }
