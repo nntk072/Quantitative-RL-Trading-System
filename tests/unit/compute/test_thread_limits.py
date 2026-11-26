@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from types import SimpleNamespace
 
 import pytest
@@ -63,7 +64,7 @@ def test_process_torch_threads_are_applied_once_per_process(
             calls.append(("inter", count))
 
     monkeypatch.setattr(thread_limits, "_PROCESS_TORCH_THREADS", None)
-    monkeypatch.setattr(thread_limits.importlib, "import_module", lambda _name: FakeTorch())
+    monkeypatch.setattr(importlib, "import_module", lambda _name: FakeTorch())
 
     assert thread_limits.apply_process_torch_threads(6) == (6, 1)
     assert thread_limits.apply_process_torch_threads(2) == (6, 1)

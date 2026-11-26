@@ -6,14 +6,14 @@ import os
 
 import pytest
 import torch
-from omegaconf import OmegaConf
+from omegaconf import DictConfig, OmegaConf
 
 from compute.environment import device as device_mod
 
 _GiB = 1024**3
 
 
-def _cfg(n_envs: int) -> object:
+def _cfg(n_envs: int) -> DictConfig:
     return OmegaConf.create(
         {
             "env": {"n_envs": n_envs, "data_source": "frames"},

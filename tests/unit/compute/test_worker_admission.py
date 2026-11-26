@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import signal
+import sys
+import time
+import uuid
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -181,7 +185,7 @@ def test_manager_holds_a_cpu_overlapping_request_until_the_running_worker_exits(
         return SimpleNamespace(pid=1, poll=lambda: 0)
 
     monkeypatch.setattr(worker_dispatch, "_launch", launch)
-    monkeypatch.setattr(worker_dispatch.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(time, "sleep", lambda _s: None)
 
     assert worker_dispatch._manager() == 0
 
@@ -230,10 +234,10 @@ def test_shim_exports_the_optional_memory_budget_into_its_request(
     results.mkdir(parents=True)
     request_id = "0" * 32
     (results / f"{request_id}.json").write_text('{"returncode": 0}', encoding="utf-8")
-    monkeypatch.setattr(worker_dispatch.uuid, "uuid4", lambda: SimpleNamespace(hex=request_id))
-    monkeypatch.setattr(worker_dispatch.signal, "signal", lambda *_args: None)
+    monkeypatch.setattr(uuid, "uuid4", lambda: SimpleNamespace(hex=request_id))
+    monkeypatch.setattr(signal, "signal", lambda *_args: None)
     monkeypatch.setattr(
-        worker_dispatch.sys,
+        sys,
         "argv",
         [
             "worker_dispatch.py",
