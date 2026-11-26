@@ -18,6 +18,21 @@ lifecycle checks are under training and integration suites. See the
 [reproducibility](../../docs/concepts/reproducibility.md), and
 [run an experiment](../../docs/how-to/run_experiment.md).
 
+## Task graph (offline, not yet launch-wired)
+
+`task_graph.py` validates immutable task specs (ingest through publish), rejects
+cycles and unknown or duplicate identifiers, and deduplicates identical arms by
+an idempotency key over kind, parameters, required inputs and dependency keys.
+`task_state.py` holds the state machine, leases and the controller-owned
+`run_state.json`, which is refused when it belongs to another frozen graph.
+`task_commit.py` is the worker side: a result is committed only after its outputs,
+`manifest.json` and `_COMPLETE.json` verify. `task_controller.py` is the single
+writer; it takes a file lock, reconciles, applies the retry policy, propagates
+failures, dispatches within capacity and a deadline, and offers a dry resolve
+through `python -m experiments.runs.task_controller resolve`. The production
+launch path in `execution.py` does not use it yet; wiring it in needs a launcher
+adapter and a live run, as recorded in the EXECUTION-DAG ledger entry.
+
 ## UML module view
 
 ```mermaid
