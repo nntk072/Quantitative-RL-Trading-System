@@ -1,0 +1,153 @@
+{
+  "id": "EVALUATION-ENGINE",
+  "package_id": "EVALUATION-ENGINE",
+  "gate": "OFFLINE/BENCH",
+  "status": "partial",
+  "base_sha": "708335711d5c73b68cc319fa40e992fe70cc1e6f",
+  "implementation_commits": [
+    "54f846ca4ce133947ff23d6a6d316199bf1fe1cb"
+  ],
+  "changed_paths": [
+    "config/studies/profiles/artifacts.yaml",
+    "config/studies/profiles/evaluation.yaml",
+    "docs/api/usage/evaluation/evaluation__ledger__engine.md",
+    "docs/api/usage/evaluation/evaluation__ledger__reader.md",
+    "docs/api/usage/evaluation/evaluation__ledger__record.md",
+    "docs/api/usage/evaluation/evaluation__ledger__schema.md",
+    "docs/api/usage/evaluation/evaluation__ledger__writer.md",
+    "docs/api/usage/evaluation/evaluation__metrics__performance.md",
+    "docs/api/usage/evaluation/index.md",
+    "docs/api/usage/index.md",
+    "docs/documentation_inventory.json",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "evaluation/README.md",
+    "evaluation/ledger/__init__.py",
+    "evaluation/ledger/accumulators.py",
+    "evaluation/ledger/engine.py",
+    "evaluation/ledger/reader.py",
+    "evaluation/ledger/record.py",
+    "evaluation/ledger/schema.py",
+    "evaluation/ledger/writer.py",
+    "tests/unit/evaluation/ledger_engine_support.py",
+    "tests/unit/evaluation/test_ledger_engine_differential.py",
+    "tests/unit/evaluation/test_ledger_engine_metrics.py",
+    "tests/unit/evaluation/test_ledger_engine_outcomes.py",
+    "tests/unit/evaluation/test_ledger_engine_reader.py"
+  ],
+  "tests_executed": [
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider tests/unit/evaluation -o addopts=\"\"",
+      "exit_code": 0,
+      "result": "705 passed, 3 warnings (122 s); includes the 78 new ledger-engine tests"
+    },
+    {
+      "command": "... -m pytest -q -p no:cacheprovider tests/unit/evaluation/test_ledger_engine_differential.py tests/unit/evaluation/test_ledger_engine_metrics.py tests/unit/evaluation/test_ledger_engine_outcomes.py tests/unit/evaluation/test_ledger_engine_reader.py -o addopts=\"\"",
+      "exit_code": 0,
+      "result": "78 passed (committed tree, rerun)"
+    },
+    {
+      "command": "... -m pytest -q -p no:cacheprovider tests/unit/tooling tests/architecture -o addopts=\"\"",
+      "exit_code": 0,
+      "result": "155 passed"
+    },
+    {
+      "command": "... -m pytest -q -p no:cacheprovider tests/unit/research_tools -o addopts=\"\"",
+      "exit_code": 1,
+      "result": "10 failed, 51 passed. All 10 fail identically on the exported base tree 70833571 (git archive) with the caller-inventory error: artifacts profile lacks experiments/runs/task_commit.py, task_graph.py, task_state.py (commit e23f969d); this stream's own gap (evaluation/ledger/reader.py, writer.py, test_ledger_engine_reader.py) is fixed. Not caused by this stream."
+    },
+    {
+      "command": "... -m pytest tests/unit/research_tools/test_study_catalog.py on exported base tree 70833571",
+      "exit_code": 1,
+      "result": "8 failed, 13 passed (same as the worktree with this stream's changes)"
+    },
+    {
+      "command": "... -m ruff format --check <touched python files>",
+      "exit_code": 0,
+      "result": "12 files already formatted"
+    },
+    {
+      "command": "... -m ruff check <touched python files>",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "... -m mypy <touched python files>",
+      "exit_code": 0,
+      "result": "Success: no issues found in 12 source files (strict)"
+    },
+    {
+      "command": "... -m tools.documentation.public_api --write; api_usage --write; inventory --write; then each with --check",
+      "exit_code": 0,
+      "result": "public API 704/704 documented; 184 usage pages current; 497 pages no orphans"
+    },
+    {
+      "command": "mutation probes (script, file restored byte-identical): M1 drop cross-chunk return carry; M2 skip chunk checksum; M3 None split treated as complete; M4 breakeven counted as gain",
+      "exit_code": 0,
+      "result": "each mutation failed tests (2, 1, 1, 2 failures); originals restored and cmp-verified"
+    }
+  ],
+  "evidence_refs": [
+    "commit 54f846ca4ce133947ff23d6a6d316199bf1fe1cb on detached worktree evaluation-stream (base 70833571)",
+    "evaluation/ledger/ (schema, writer, reader, accumulators, engine, record)",
+    "tests/unit/evaluation/test_ledger_engine_{differential,metrics,outcomes,reader}.py and ledger_engine_support.py",
+    "existing path reused without modification: evaluation/metrics/performance.py (compute_metrics, calculate_metrics, completed_position_trade_pnls, METRIC_DEFINITION_VERSION qrl.performance_metrics.v4)",
+    "docs/reference/public_api.{md,json}, docs/api/usage/evaluation/*, docs/documentation_inventory.json (regenerated)",
+    "config/studies/profiles/evaluation.yaml, config/studies/profiles/artifacts.yaml (module and test registration)"
+  ],
+  "benchmark_ids": [],
+  "compatibility": "No existing output file, CLI, or metric definition changed. evaluation/metrics/performance.py is unmodified. The engine is a new subpackage evaluation/ledger/. Chunked ledger schema qrl.episode_ledger.v1 and record schema qrl.evaluation_record.v1 are new. Numerical equivalence to the existing path is to floating-point rounding for mean, variance and Sharpe/Sortino/daily-std (Chan pairwise merge across chunks); drawdown, counts, statuses and availability strings are exact. The engine deliberately differs in two ways: invalid equity yields an invalid record where the existing path raises ValueError, and outcome flags are added without filtering.",
+  "decision": "partial. Offline core implemented and differentially checked against the existing path on 14 valid and 4 invalid fixture episodes; hand-calculated metric fixtures pass; chunk and batch invariance hold. Acceptance items below remain open and are listed in blocker.",
+  "reviewer": null,
+  "authorization_or_resource": "Offline part needs no allocation. BENCH measurement requires a Slurm allocation, which this stream may not request (no srun/sbatch/scancel).",
+  "blocker": [
+    {
+      "item": "Batched independent episodes and batch-vs-serial parity (Implement and Acceptance)",
+      "reason": "The engine evaluates one ledger (one episode path). No batch entry point, no shared-data batching, and no parity test exist. Depends on BATCHED-ENVIRONMENT, which is not accepted."
+    },
+    {
+      "item": "Decision tape, deterministic inference reference, independent baselines (always-no-trade, random eligible) and Backtrader or external comparator with matched assumptions",
+      "reason": "No rollout writes the chunked v1 ledger. evaluation/rollout still writes CSVs through reporting/run_artifact_writer.py. Producing the ledger from rollouts and running comparators is not implemented in this stream."
+    },
+    {
+      "item": "Full event ledger: decision, order, fill, risk and exit-reason tables",
+      "reason": "Schema v1 holds only equity, trades (lifecycle rows), account_state and breach_events. Exit reasons are not represented, so exact exit-reason counts cannot be checked. Adding tables changes the shared schema and needs the NATIVE-ENVIRONMENT and EXECUTION owners."
+    },
+    {
+      "item": "Reconciliation against the account path and account_state_trace_reconciliation",
+      "reason": "Not implemented. The engine checks chronological and session contiguity inside the ledger only; it does not reconcile against the existing reconciliation module or the simulator."
+    },
+    {
+      "item": "Converter from existing run artifacts (equity.csv, trades.csv, account_state_trace.csv, breach_events.csv) to the v1 ledger, and reanalysis from retained artifacts",
+      "reason": "No converter exists. Legacy CSV trades without a position_complete column cannot be represented in v1 (the writer always writes the marker), so the existing legacy completion-inference rule is not exercised. Real run artifacts may not be used offline, so a fixture-based converter test would be the only verification."
+    },
+    {
+      "item": "Stress variants for execution cost, latency and ambiguity (predeclared, distinguished from observed data)",
+      "reason": "Not implemented. Stress variants require the execution model and rollout ledger from the items above."
+    },
+    {
+      "item": "Vectorised aggregation in DuckDB or Polars",
+      "reason": "Not used. The engine uses streaming NumPy accumulators (exact for drawdown; Chan merge for moments). Switching to a DuckDB or Polars projection is an open design choice and would need an equivalence test."
+    },
+    {
+      "item": "Chunk compaction of small files",
+      "reason": "No compaction utility. The writer produces one Parquet file per chunk with a configurable chunk size only."
+    },
+    {
+      "item": "Logical dataset fingerprint and content-addressed storage of ledger chunks (ARTIFACT-STORE dependency)",
+      "reason": "The ledger identity is the SHA-256 of ledger.json, which pins every chunk hash. The DATA-SCHEMAS logical dataset fingerprint does not exist. Chunks are not written through artifacts.BlobStore."
+    },
+    {
+      "item": "Dependency on NATIVE-ENVIRONMENT and LEARNER-CONTRACT outputs",
+      "reason": "The engine consumes only the ledger format and does not read native or learner outputs. The native kernel does not export episode traces: NATIVE-ENVIRONMENT blocker item 8 records that snapshot and multi-episode traces are not exposed through PyO3."
+    },
+    {
+      "item": "Performance benchmark of the full evidence path (BENCH)",
+      "reason": "Needs a Slurm allocation to measure. This stream may not run srun, sbatch or scancel, and no benchmark was run."
+    },
+    {
+      "item": "Research-tools study catalog and tests (tests/unit/research_tools, 10 failures)",
+      "reason": "Pre-existing on base 70833571, not caused by this stream. Artifacts profile lacks experiments/runs/task_commit.py, task_graph.py and task_state.py (commit e23f969d). Decisioning profile lacks tests/unit/native_environment/reference_env_oracle.py. Owners of those streams must register the callers."
+    }
+  ]
+}
