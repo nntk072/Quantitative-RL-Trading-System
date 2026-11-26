@@ -17770,13 +17770,13 @@
     },
     {
       "classification": "private implementation",
-      "documented": false,
+      "documented": true,
       "exported_from": "market_data.dataset_sql",
       "kind": "function",
       "name": "_coverage_table",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 348,
+      "source_line": 382,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17788,7 +17788,7 @@
       "name": "_date_bound",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 343,
+      "source_line": 370,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17800,7 +17800,7 @@
       "name": "_find_scan",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 432,
+      "source_line": 482,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17812,7 +17812,7 @@
       "name": "_fingerprint",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 158,
+      "source_line": 162,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17824,7 +17824,7 @@
       "name": "_populate",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 205,
+      "source_line": 223,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17836,7 +17836,7 @@
       "name": "_remove_database_files",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 279,
+      "source_line": 302,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17848,7 +17848,7 @@
       "name": "_stored_fingerprint",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 189,
+      "source_line": 200,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -17860,7 +17860,7 @@
       "name": "_utc_day_bounds",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 422,
+      "source_line": 464,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -18424,7 +18424,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 320,
+      "source_line": 368,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18436,7 +18436,7 @@
       "name": "_float",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 154,
+      "source_line": 194,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18448,7 +18448,7 @@
       "name": "_int64",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 138,
+      "source_line": 162,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18460,7 +18460,7 @@
       "name": "_non_null",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 125,
+      "source_line": 133,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18472,7 +18472,7 @@
       "name": "_ns",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 133,
+      "source_line": 149,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18484,7 +18484,7 @@
       "name": "_nullable_float",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 143,
+      "source_line": 175,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18508,7 +18508,7 @@
       "name": "bar_inputs",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 201,
+      "source_line": 249,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18520,7 +18520,7 @@
       "name": "feature_block_inputs",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 236,
+      "source_line": 284,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18532,7 +18532,7 @@
       "name": "quote_inputs",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 159,
+      "source_line": 207,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18544,7 +18544,7 @@
       "name": "read_cache",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 308,
+      "source_line": 356,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },
@@ -18556,7 +18556,7 @@
       "name": "write_cache_atomic",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 284,
+      "source_line": 332,
       "source_module": "market_data.native_abi",
       "source_path": "market_data/native_abi.py"
     },

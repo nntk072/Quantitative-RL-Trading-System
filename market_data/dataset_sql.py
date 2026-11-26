@@ -125,7 +125,11 @@ class DateRangePlan:
 
 
 def _configure(con: duckdb.DuckDBPyConnection) -> None:
-    """Pin session settings that affect timestamp text, without persisting them."""
+    """Pin session settings that affect timestamp text, without persisting them.
+
+    Args:
+        con: Open DuckDB connection to configure.
+    """
     con.execute(_SESSION_SQL)
 
 
@@ -156,7 +160,14 @@ def writer_lock(db_path: Path) -> Iterator[None]:
 
 
 def _fingerprint(datasets: Sequence[ResolvedDataset]) -> list[tuple[Any, ...]]:
-    """Return the sorted rows a read model built from these datasets must contain."""
+    """Return the sorted rows a read model built from these datasets must contain.
+
+    Args:
+        datasets: Resolved datasets whose manifests define the read model.
+
+    Returns:
+        Sorted fingerprint rows.
+    """
     rows: list[tuple[Any, ...]] = [("meta", "version", READ_MODEL_VERSION)]
     for dataset in datasets:
         root = str(dataset.root.resolve())
@@ -187,7 +198,14 @@ def _fingerprint(datasets: Sequence[ResolvedDataset]) -> list[tuple[Any, ...]]:
 
 
 def _stored_fingerprint(con: duckdb.DuckDBPyConnection) -> list[tuple[Any, ...]]:
-    """Return the same rows as :func:`_fingerprint` from an open read model."""
+    """Return the same rows as :func:`_fingerprint` from an open read model.
+
+    Args:
+        con: Open read-only connection to the read model.
+
+    Returns:
+        Fingerprint rows stored in the read model.
+    """
     rows: list[tuple[Any, ...]] = []
     for key, value in con.execute(_FINGERPRINT_META_SQL).fetchall():
         rows.append(("meta", key, value))
@@ -203,7 +221,12 @@ def _stored_fingerprint(con: duckdb.DuckDBPyConnection) -> list[tuple[Any, ...]]
 
 
 def _populate(con: duckdb.DuckDBPyConnection, datasets: Sequence[ResolvedDataset]) -> None:
-    """Create the schema and fill it from resolved manifests only."""
+    """Create the schema and fill it from resolved manifests only.
+
+    Args:
+        con: Connection to the database being built.
+        datasets: Resolved datasets to load.
+    """
     _configure(con)
     for statement in _SCHEMA_STATEMENTS:
         con.execute(statement)
@@ -277,7 +300,11 @@ def rebuild_read_model(db_path: Path, datasets: Sequence[ResolvedDataset]) -> Pa
 
 
 def _remove_database_files(path: Path) -> None:
-    """Delete a DuckDB database file and its write-ahead log, if present."""
+    """Delete a DuckDB database file and its write-ahead log, if present.
+
+    Args:
+        path: Database file path.
+    """
     path.unlink(missing_ok=True)
     path.with_name(path.name + ".wal").unlink(missing_ok=True)
 
@@ -341,11 +368,26 @@ def open_read_model(db_path: Path) -> duckdb.DuckDBPyConnection:
 
 
 def _date_bound(value: str | None) -> str | None:
-    """Validate an optional ISO date and return it in canonical form."""
+    """Validate an optional ISO date and return it in canonical form.
+
+    Args:
+        value: Optional ISO date string, or None.
+
+    Returns:
+        Canonical ISO date, or None.
+    """
     return date.fromisoformat(value).isoformat() if value is not None else None
 
 
 def _coverage_table(rows: list[tuple[str, int, int, int]]) -> pa.Table:
+    """Build the coverage table from per-day rows.
+
+    Args:
+        rows: Per-day coverage rows.
+
+    Returns:
+        Arrow table of coverage rows.
+    """
     return pa.table(
         {
             "date": pa.array([row[0] for row in rows], type=pa.string()),
@@ -420,7 +462,15 @@ def bar_gaps_sql(
 
 
 def _utc_day_bounds(start_date: str, end_date: str) -> tuple[str, str]:
-    """Return inclusive-start and exclusive-end UTC timestamps for a date range."""
+    """Return inclusive-start and exclusive-end UTC timestamps for a date range.
+
+    Args:
+        start_date: First day, inclusive, as an ISO date.
+        end_date: Last day, inclusive, as an ISO date.
+
+    Returns:
+        Inclusive start and exclusive end timestamps in UTC text.
+    """
     start = date.fromisoformat(start_date)
     end = date.fromisoformat(end_date)
     if start > end:
@@ -430,7 +480,14 @@ def _utc_day_bounds(start_date: str, end_date: str) -> tuple[str, str]:
 
 
 def _find_scan(node: Any) -> dict[str, Any] | None:
-    """Return the first plan node whose extra info reports scanned filenames."""
+    """Return the first plan node whose extra info reports scanned filenames.
+
+    Args:
+        node: Plan node to search from.
+
+    Returns:
+        First matching plan node, or None.
+    """
     if isinstance(node, dict):
         extra = node.get("extra_info")
         if isinstance(extra, dict) and "Filename(s)" in extra:
