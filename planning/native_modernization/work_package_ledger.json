@@ -236,7 +236,7 @@
       "depends_on": [
         "DATA-INGESTION"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -244,10 +244,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "Open items. (1) DuckDB analytical views and their SQL-to-Python parity tests: duckdb is not installed in /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86 (ModuleNotFoundError: No module named 'duckdb'), it is not declared in pyproject.toml or requirements.txt, and the venv has no pip. The PyPI simple index answered HTTP 200 from this host, but no install was attempted: adding a dependency changes the locked set and the shared venv and needs lead authorization. (2) EXPLAIN/query-plan evidence: depends on item 1; offline pruning evidence is the manifest-level spy test test_date_range_prunes_partitions_without_opening_them. (3) Persistent DuckDB read model, its single-writer connection model and its rebuild path: depends on item 1; the current views are recomputed per call from manifests, so no read model exists to corrupt. (4) Quote-quality view: DATA-INGESTION publishes only event_kind=bar datasets; no quote partitions exist to query on this base. (5) Feature-coverage view: no partitioned feature-row dataset publisher exists on this base. (6) Ledger and run-metrics views: no partitioned ledger or run data exists; these depend on ARTIFACT-STORE and RESULT-REGISTRY, which are outside this stream. (7) Benchmark of direct Polars scan vs DuckDB vs current path: BENCH work that must go to the resource operator spool, and the DuckDB leg is blocked by item 1. (8) Parameterized SQL, dynamic-SQL rules, no-BLOB storage and the shared-writer rules are not applicable until item 1 lands; no SQL is executed in this commit. (9) CLI exposure: exposed as a research_tools script only; market_data/cli.py was not changed because its command choices are a public CLI surface.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "none: offline package, no external need"
+      "authorization_or_resource": "Owner approval to add duckdb to the locked dependency set and the shared .venv-x86 (DuckDB views, parity and query plans); the other open items need DATA-INGESTION partition publishers, ARTIFACT-STORE and RESULT-REGISTRY, not an external approval"
     },
     {
       "id": "CAUSAL-FEATURE-GRAPH",
