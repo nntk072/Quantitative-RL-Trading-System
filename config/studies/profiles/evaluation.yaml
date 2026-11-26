@@ -8,6 +8,13 @@ api_paths:
 - evaluation/candidate_proposals.py
 - evaluation/candidate_quote_coverage.py
 - evaluation/contracts.py
+- evaluation/ledger/__init__.py
+- evaluation/ledger/accumulators.py
+- evaluation/ledger/engine.py
+- evaluation/ledger/reader.py
+- evaluation/ledger/record.py
+- evaluation/ledger/schema.py
+- evaluation/ledger/writer.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
 - evaluation/metrics/decision_diversity.py
@@ -89,6 +96,11 @@ caller_paths:
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_runner.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
+- tests/unit/evaluation/ledger_engine_support.py
+- tests/unit/evaluation/test_ledger_engine_differential.py
+- tests/unit/evaluation/test_ledger_engine_metrics.py
+- tests/unit/evaluation/test_ledger_engine_outcomes.py
+- tests/unit/evaluation/test_ledger_engine_reader.py
 - tests/unit/evaluation/test_active_prior.py
 - tests/unit/evaluation/test_baseline_signal_actions.py
 - tests/unit/evaluation/test_candidate_eligibility.py
@@ -169,6 +181,7 @@ source_scopes:
   - {path: evaluation/candidate_proposals.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_quote_coverage.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/contracts.py, study_ids: [evaluation.metrics_and_inference]}
+  - {path: evaluation/ledger, study_ids: [evaluation.metrics_and_inference, evaluation.reporting_and_exports]}
   - {path: evaluation/cli.py, study_ids: [evaluation.reporting_and_exports]}
   - {path: evaluation/__init__.py, study_ids: [evaluation.metrics_and_inference]}
   - {path: research_tools/evaluation, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
@@ -179,7 +192,7 @@ studies:
     type: code_check
     question: Are metric sources, estimands, pairing, uncertainty, multiplicity, and valid outcome states explicit?
     source_paths: [evaluation/metrics/performance.py, evaluation/metrics/matched_comparison.py, evaluation/metrics/bootstrap.py]
-    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py]
+    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/evaluation/test_ledger_engine_differential.py, tests/unit/evaluation/test_ledger_engine_metrics.py, tests/unit/evaluation/test_ledger_engine_outcomes.py]
     outputs: [metric_and_inference_check]
   - id: evaluation.cohorts_and_baseline_matching
     type: code_check
@@ -197,7 +210,7 @@ studies:
     type: code_check
     question: Do tables, trade exports, plots, and outcome labels derive from verified result artifacts and preserve missing evidence?
     source_paths: [evaluation/reporting/run_artifact_writer.py, evaluation/reporting/trade_event_export.py, evaluation/reporting/box_table.py]
-    checks: [tests/unit/evaluation/test_run_artifact_writer_limits.py, tests/unit/evaluation/test_evaluation_report_dataset.py]
+    checks: [tests/unit/evaluation/test_run_artifact_writer_limits.py, tests/unit/evaluation/test_evaluation_report_dataset.py, tests/unit/evaluation/test_ledger_engine_reader.py]
     outputs: [report_and_export_check]
   - id: evaluation.candidate_geometry_value
     type: empirical

@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 737 |
+| stable | 752 |
 | experimental | 0 |
 | compatibility-only | 10 |
 | cross-package internal | 532 |
-| private implementation | 1199 |
+| private implementation | 1220 |
 
 ## Public package exports
 
@@ -225,6 +225,21 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `sharpe_stat` | function | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L188) | stable |
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L217) | stable |
 | `sweep_delay_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L88) | stable |
+| `ENGINE_VERSION` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L20) | stable |
+| `EpisodeLedger` | class | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L53) | stable |
+| `EpisodeLedgerError` | class | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L72) | stable |
+| `EpisodeLedgerSpec` | class | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L77) | stable |
+| `EpisodeMetrics` | class | [evaluation.ledger.record](../../evaluation/ledger/record.py#L24) | stable |
+| `EvaluationRecord` | class | [evaluation.ledger.record](../../evaluation/ledger/record.py#L97) | stable |
+| `LEDGER_SCHEMA_VERSION` | value | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L28) | stable |
+| `LedgerChunk` | class | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L38) | stable |
+| `OutcomeStatus` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L17) | stable |
+| `RECORD_SCHEMA_VERSION` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L19) | stable |
+| `evaluate_episode_ledger` | function | [evaluation.ledger.engine](../../evaluation/ledger/engine.py#L48) | stable |
+| `open_episode_ledger` | function | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L140) | stable |
+| `write_episode_ledger` | function | [evaluation.ledger.writer](../../evaluation/ledger/writer.py#L34) | stable |
+| `EpisodeLedger.iter_batches` | method | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L72) | stable |
+| `EvaluationRecord.to_dict` | method | [evaluation.ledger.record](../../evaluation/ledger/record.py#L137) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L18) | stable |
 | `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L756) | compatibility-only |
 | `LIMIT_EXECUTION_SENSITIVITY_SCHEMA` | value | [evaluation.metrics.limit_execution_sensitivity](../../evaluation/metrics/limit_execution_sensitivity.py#L11) | stable |

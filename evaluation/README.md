@@ -12,6 +12,7 @@ action, execution, and account semantics.
 | `plotting/`, `reporting/` | Render equity, trade, and summary outputs. |
 | `metrics/trade_setup_policy.py`, `reporting/trade_setup_plots.py` | Analyze and plot setup choice and execution behavior. |
 | `reanalysis/` | Recompute analysis from preserved run evidence. |
+| `ledger/` | Chunked, checksummed episode ledgers and the offline engine that turns one into a typed `EvaluationRecord` with explicit invalid, breached, incomplete, and no-trade outcomes. Shares metric definitions with `metrics/performance.py`. |
 | `cli.py` | Evaluation command entry point. |
 
 Evaluation should reconcile from trade/equity ledgers. It reports observed

@@ -20,6 +20,8 @@ caller_paths:
 - evaluation/reanalysis/datasets.py
 - evaluation/reanalysis/provenance.py
 - evaluation/reanalysis/validation.py
+- evaluation/ledger/reader.py
+- evaluation/ledger/writer.py
 - evaluation/reporting/diagnostics.py
 - evaluation/reporting/evaluation_manifest.py
 - evaluation/reporting/matched_setup_baseline_bundle.py
@@ -73,6 +75,7 @@ caller_paths:
 - training/runner/seed_runtime.py
 - training/runner/survival_campaign.py
 - training/runner/walk_forward_validation.py
+- tests/unit/evaluation/test_ledger_engine_reader.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}

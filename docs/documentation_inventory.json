@@ -1,5 +1,5 @@
 {
-  "page_count": 492,
+  "page_count": 497,
   "pages": [
     {
       "links": [
@@ -836,6 +836,91 @@
     },
     {
       "links": [
+        "../../../../evaluation/ledger/engine.py#L48"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__engine.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.engine`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/reader.py#L53",
+        "../../../../evaluation/ledger/reader.py#L188",
+        "../../../../evaluation/ledger/reader.py#L38",
+        "../../../../evaluation/ledger/reader.py#L243",
+        "../../../../evaluation/ledger/reader.py#L140",
+        "../../../../evaluation/ledger/engine.py#L66",
+        "../../../../evaluation/ledger/reader.py#L72",
+        "../../../../evaluation/ledger/engine.py#L68"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__reader.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.reader`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/record.py#L24",
+        "../../../../evaluation/ledger/engine.py#L309",
+        "../../../../evaluation/ledger/record.py#L97",
+        "../../../../evaluation/ledger/engine.py#L216",
+        "../../../../evaluation/ledger/record.py#L137"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__record.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.record`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/schema.py#L72",
+        "../../../../evaluation/ledger/reader.py#L89",
+        "../../../../evaluation/ledger/reader.py#L133",
+        "../../../../evaluation/ledger/schema.py#L77",
+        "../../../../evaluation/ledger/reader.py#L167"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__schema.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.schema`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/writer.py#L34"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__writer.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.writer`",
+      "type": "reference"
+    },
+    {
+      "links": [
         "../../../../evaluation/metrics/bootstrap.py#L62",
         "../../../../evaluation/metrics/bootstrap.py#L108",
         "../../../../evaluation/metrics/bootstrap.py#L167",
@@ -918,11 +1003,13 @@
         "../../../../evaluation/metrics/performance.py#L54",
         "../../../../evaluation/metrics/performance.py#L722",
         "../../../../evaluation/metrics/performance.py#L785",
+        "../../../../tests/unit/evaluation/ledger_engine_support.py#L198",
         "../../../../evaluation/metrics/performance.py#L814",
         "../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L269",
+        "../../../../tests/unit/evaluation/ledger_engine_support.py#L191",
         "../../../../evaluation/metrics/performance.py#L553",
+        "../../../../tests/unit/evaluation/ledger_engine_support.py#L221",
         "../../../../docs/learn/tutorials/05_evaluation.ipynb",
-        "../../../../evaluation/metrics/performance.py#L888",
         "../../../../evaluation/metrics/performance.py#L759",
         "../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L314",
         "../../../../evaluation/metrics/performance.py#L450",
@@ -933,11 +1020,13 @@
         "../../../../evaluation/metrics/performance.py#L54",
         "../../../../evaluation/metrics/performance.py#L722",
         "../../../../evaluation/metrics/performance.py#L785",
+        "../../../../tests/unit/evaluation/ledger_engine_support.py#L198",
         "../../../../evaluation/metrics/performance.py#L814",
         "../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L269",
+        "../../../../tests/unit/evaluation/ledger_engine_support.py#L191",
         "../../../../evaluation/metrics/performance.py#L553",
+        "../../../../tests/unit/evaluation/ledger_engine_support.py#L221",
         "../../../../docs/learn/tutorials/05_evaluation.ipynb",
-        "../../../../evaluation/metrics/performance.py#L888",
         "../../../../evaluation/metrics/performance.py#L759",
         "../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L314",
         "../../../../evaluation/metrics/performance.py#L450",
@@ -6479,6 +6568,21 @@
         "../../evaluation/metrics/bootstrap.py#L188",
         "../../evaluation/metrics/performance.py#L217",
         "../../evaluation/metrics/temporal.py#L88",
+        "../../evaluation/ledger/record.py#L20",
+        "../../evaluation/ledger/reader.py#L53",
+        "../../evaluation/ledger/schema.py#L72",
+        "../../evaluation/ledger/schema.py#L77",
+        "../../evaluation/ledger/record.py#L24",
+        "../../evaluation/ledger/record.py#L97",
+        "../../evaluation/ledger/schema.py#L28",
+        "../../evaluation/ledger/reader.py#L38",
+        "../../evaluation/ledger/record.py#L17",
+        "../../evaluation/ledger/record.py#L19",
+        "../../evaluation/ledger/engine.py#L48",
+        "../../evaluation/ledger/reader.py#L140",
+        "../../evaluation/ledger/writer.py#L34",
+        "../../evaluation/ledger/reader.py#L72",
+        "../../evaluation/ledger/record.py#L137",
         "../../evaluation/metrics/performance.py#L18",
         "../../evaluation/metrics/performance.py#L756",
         "../../evaluation/metrics/limit_execution_sensitivity.py#L11",
