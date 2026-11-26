@@ -319,6 +319,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "qrl-environment"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "qrl-domain",
+ "qrl-execution",
+ "serde_json",
+]
+
+[[package]]
 name = "qrl-execution"
 version = "0.1.0"
 dependencies = [
@@ -333,6 +343,8 @@ version = "0.1.0"
 dependencies = [
  "pyo3",
  "qrl-domain",
+ "qrl-environment",
+ "qrl-execution",
 ]
 
 [[package]]

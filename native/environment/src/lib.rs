@@ -1,0 +1,112 @@
+//! Deterministic single-instrument trading environment kernel (NATIVE-ENVIRONMENT, offline part).
+//!
+//! One decision per bar: [`TradingEnvironment::step`] receives an explicit [`Action`] decided on
+//! bar `t` (features and close of `t` are known) and applies it at the open of bar `t + 1`. The
+//! execution engine then processes bar `t + 1` in its fixed order (expiry, pending fill, protective
+//! levels, forced exit, mark). The observation and reward of the transition are taken after that
+//! mark. A position opened by the action therefore never sees price movement before its fill.
+//!
+//! Semantics, version [`ENVIRONMENT_SEMANTICS_VERSION`]:
+//! - Units follow `qrl-execution`: prices and spreads in integer ticks, cash, fees and PnL in
+//!   integer cents, quantities in lot steps. The price of one tick is declared by the spec.
+//! - Equity is the execution engine's mark at the close of the current bar. Balance is the initial
+//!   cash plus realized gross PnL minus fees over the ledger; open PnL is equity minus balance.
+//! - `truncated` is set when the transition reaches the last bar. Decisions are taken only on bars
+//!   `0 .. n - 1`, so the last bar is never a decision bar. The end-of-data behavior is the
+//!   engine's terminal policy. `terminated` is never set: a breach or ruin path is not modelled and
+//!   an equity at or below zero is refused as an error.
+//! - The sequence window contains the feature rows strictly before the current bar, clipped to the
+//!   current session when session identifiers are supplied, and left-padded with a mask. This is
+//!   the window of the Python `TradingEnv._get_observation`.
+//!
+//! Scope and limits (see the ledger entry for the open items): no intent decoding, position sizing
+//! or structural level construction (those stay in `decisioning` and the Python risk runtime), no
+//! DSR reward, no breach latch, no entry state machine, no multi-position or reversal, no
+//! observation feature-channel preparation (the feature matrix is an input). Snapshots are replay
+//! recipes: a snapshot is restored by replaying its actions and checking the trajectory digest.
+
+pub mod action;
+pub mod dataset;
+pub mod env;
+pub mod observation;
+pub mod rng;
+pub mod spec;
+
+pub use action::Action;
+pub use dataset::Dataset;
+pub use env::{Snapshot, TradingEnvironment, Transition};
+pub use observation::{Observation, ACCOUNT_WIDTH};
+pub use rng::Stream;
+pub use spec::{EnvSpec, RewardSpec, MAX_FEATURE_WIDTH, MAX_OBS_WINDOW};
+
+use qrl_execution::ExecError;
+
+/// Version of the environment semantics. Bump it when an observation coordinate, reward formula,
+/// clock order or snapshot meaning changes; the fixture and every snapshot carry it.
+pub const ENVIRONMENT_SEMANTICS_VERSION: &str = "native-environment.v1";
+
+/// Failure of an environment operation.
+///
+/// A refused call leaves the environment unchanged. A failure after the execution engine admitted
+/// an event closes the environment, which then refuses further calls.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EnvError {
+    /// The execution engine refused an operation.
+    Exec(ExecError),
+    /// The environment specification is invalid.
+    InvalidSpec(&'static str),
+    /// The dataset is malformed.
+    InvalidDataset(&'static str),
+    /// The action is malformed or does not apply in the current state.
+    InvalidAction(&'static str),
+    /// The environment is not reset, or was closed or failed.
+    NotReady(&'static str),
+    /// The episode has reached its last bar; reset before stepping again.
+    Truncated,
+    /// Equity at or below zero: the breach path is not modelled.
+    BreachNotModelled,
+    /// A snapshot does not match the spec, the dataset or its own replay.
+    SnapshotMismatch(&'static str),
+}
+
+impl From<ExecError> for EnvError {
+    fn from(error: ExecError) -> Self {
+        EnvError::Exec(error)
+    }
+}
+
+impl std::fmt::Display for EnvError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            EnvError::Exec(error) => write!(f, "execution error: {error}"),
+            EnvError::InvalidSpec(reason) => write!(f, "invalid environment spec: {reason}"),
+            EnvError::InvalidDataset(reason) => write!(f, "invalid dataset: {reason}"),
+            EnvError::InvalidAction(reason) => write!(f, "invalid action: {reason}"),
+            EnvError::NotReady(reason) => write!(f, "environment not ready: {reason}"),
+            EnvError::Truncated => write!(f, "episode truncated at the last bar; reset first"),
+            EnvError::BreachNotModelled => {
+                write!(
+                    f,
+                    "equity at or below zero; the breach path is not modelled"
+                )
+            }
+            EnvError::SnapshotMismatch(reason) => write!(f, "snapshot mismatch: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for EnvError {}
+
+/// The FNV-1a offset basis, the starting value of [`fold`].
+pub(crate) const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// Folds one 64-bit word into a running FNV-1a digest. Used for replay and identity digests, not
+/// for security.
+pub(crate) fn fold(hash: u64, word: u64) -> u64 {
+    let mut hash = hash;
+    for byte in word.to_le_bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
+}
