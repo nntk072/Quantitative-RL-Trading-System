@@ -146,7 +146,7 @@
         "NATIVE-TOOLCHAIN",
         "PERFORMANCE-BASELINE"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -156,10 +156,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "OPEN ITEMS (status partial). (1) BENCH benchmark leg not run: the stream may not run srun/sbatch/scancel; needs one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 min) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for minimal, nautilus (one process per engine) and existing, and batch sizes 1,2,4,8,16,32. (2) Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE are blocked in work_package_ledger.json, so this package cannot be accepted yet; PERFORMANCE-BASELINE needs the allocation in (1) plus a frozen train-only workload. (3) Stable Nautilus 1.x not testable here: 1.230.0 and 1.231.0 need manylinux_2_35 wheels and this host has glibc 2.34; the sdist needs clang, which is not installed. Needed: glibc 2.35+ or clang (toolchain request, not an allocation). (4) Nautilus stepped multi-lane batching parity not built: two engines in one process do not reproduce the reference (probe P7), and the two-venue probe (P8) is not stepped parity. Needed: a phase scheduler that feeds lane quotes in global time order (offline work, no allocation). (5) Native (Rust) port of the minimal engine not written: NATIVE-TOOLCHAIN is blocked. (6) Breach-liquidation branch is not exercised and is unreachable under the fixed-stop capacity gate (an entry needs capacity >= stop loss, and the loss at the close stays below the stop distance). Offline owner decision: keep as defensive path or remove. (7) SimulationBackend does not exist in the repository; the trial defines it in planning/native_modernization/engine_reuse/contract.py. Owner decision on adoption in simulation/. (8) TradingEnv is compared only with its frozen oracle trace (env_trace.v1), not with the explicit tape; explicit-tape support needs a new action path in simulation/environment (owner decision). (9) Backtrader and LEAN not run or installed; reasons in engine_selection.md section 1. Backtrader is in the repository and could run as a second comparator (offline follow-up if the owner wants it). (10) Fixtures are synthetic (120-bar tape plus micro scenarios); no captured broker quotes. Needed: captured broker quotes for CFD parity, to be supplied by the owner.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "none: offline package, no external need"
+      "authorization_or_resource": "BENCH allocation required (see blocker 1). Offline items need no allocation. No push, PR or branch was created."
     },
     {
       "id": "DATA-SCHEMAS",
@@ -400,7 +400,7 @@
         "NATIVE-DECISIONING",
         "SHARED-DATA-ABI"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -408,10 +408,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "[\"1. Trade-level parity with the real TradingEnv is not checked: Discrete(20) decoding (action_runtime), sizing (compute_lots, FTMO guardrails) and structural SL/TP from features are not ported. Porting work; no allocation.\", \"2. DSR reward (default reward_mode='dsr') is not ported; only equity_log_growth and equity_delta_r.\", \"3. Breach and terminal path (breach penalty, terminated=True, survival mode) is not modelled; the native kernel returns an error.\", \"4. Feature-channel preparation, NaN handling, validity channels and the entry-state one-hot are not ported; features are an input.\", \"5. Divergence D1 (inherited from NATIVE-EXECUTION): Python fills a last-bar decision at that bar's open; native takes no decision on the last bar. Needs a trading-role decision.\", \"6. Python terminal liquidation (_liquidate_position_at_episode_end) is not compared with the native convention.\", \"7. Python open_pnl convention (broker unrealised) is not verified; native uses equity minus balance.\", \"8. Snapshot/restore is not exposed through PyO3; multi-episode traces, reward components and diagnostics levels are not implemented.\", \"9. Env step throughput (PERFORMANCE-POLICY) is not measured: needs one bounded Triton CPU Slurm allocation through the resource operator spool.\", \"10. Batched environment and Gymnasium/SB3 adapters are out of scope (BATCHED-ENVIRONMENT).\", \"11. Session clipping is exercised only by synthetic fixtures, not the real TradingEnv.\"]",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream (Rust) after NATIVE-EXECUTION, NATIVE-DECISIONING and SHARED-DATA-ABI; no allocation.)"
+      "authorization_or_resource": "none for items 1, 2, 3, 4, 6, 7, 8, 10 and 11 (offline porting work); item 5 needs a trading-role decision; item 9 needs one bounded Slurm CPU allocation via the resource operator"
     },
     {
       "id": "BATCHED-ENVIRONMENT",
