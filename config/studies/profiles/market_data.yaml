@@ -38,16 +38,8 @@ api_paths:
 - market_data/timeframe_reconciliation.py
 - market_data/schema_migration.py
 - market_data/native_abi.py
+- market_data/dataset_views.py
 caller_paths:
-- tests/unit/features/test_feature_build_layout.py
-- tests/unit/market_data/test_partitioned_bars.py
-- tests/unit/market_data/test_discover.py
-- tests/unit/market_data/test_arrow_schemas.py
-- tests/unit/market_data/test_mt5_export_to_bars.py
-- tests/unit/features/test_causal_prefix_invariance.py
-- tests/unit/trading/test_semantic_oracle_fixture_replay.py
-- tests/unit/trading/test_semantic_oracle_properties.py
-- tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py
 - evaluation/__init__.py
 - evaluation/candidate_execution.py
 - evaluation/contracts.py
@@ -70,12 +62,12 @@ caller_paths:
 - features/context/reachability.py
 - features/pipeline/feature_build_inputs.py
 - features/pipeline/feature_matrix_builder.py
+- features/pipeline/feature_registry.py
 - features/pipeline/po3_stage.py
 - features/pipeline/session_stage.py
 - features/po3/po3_phase_state.py
 - features/po3/trigger_rules.py
 - features/po3/zones.py
-- features/pipeline/feature_registry.py
 - features/technical/htf_sweeps.py
 - features/technical/indicators.py
 - features/technical/structure.py
@@ -85,8 +77,8 @@ caller_paths:
 - simulation/backtest/event_driven_backtest.py
 - simulation/backtest/policy_actions.py
 - simulation/backtest/protective_events.py
-- simulation/backtest/protective_management.py
 - simulation/backtest/protective_liquidation.py
+- simulation/backtest/protective_management.py
 - simulation/backtest/quotes.py
 - simulation/backtest/runtime.py
 - simulation/environment/bundles.py
@@ -133,7 +125,9 @@ caller_paths:
 - tests/unit/experiments/test_triton_prebuild_cache.py
 - tests/unit/features/test_alignment_properties.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py
+- tests/unit/features/test_causal_prefix_invariance.py
 - tests/unit/features/test_feature_build_inputs.py
+- tests/unit/features/test_feature_build_layout.py
 - tests/unit/features/test_feature_registry.py
 - tests/unit/features/test_feature_registry_values.py
 - tests/unit/features/test_htf_alignment.py
@@ -146,29 +140,45 @@ caller_paths:
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py
+- tests/unit/market_data/test_arrow_schemas.py
 - tests/unit/market_data/test_data_split.py
 - tests/unit/market_data/test_dataset_source_contract.py
+- tests/unit/market_data/test_dataset_views.py
+- tests/unit/market_data/test_discover.py
+- tests/unit/market_data/test_event_schemas.py
 - tests/unit/market_data/test_helsinki_ny_sessions.py
 - tests/unit/market_data/test_market_data_ingestion.py
+- tests/unit/market_data/test_mt5_export_to_bars.py
 - tests/unit/market_data/test_mt5_server_protective_fills.py
+- tests/unit/market_data/test_native_abi.py
 - tests/unit/market_data/test_news_calendar.py
 - tests/unit/market_data/test_news_fred.py
 - tests/unit/market_data/test_news_guard.py
+- tests/unit/market_data/test_partitioned_bars.py
+- tests/unit/market_data/test_partitioned_bars_resolution.py
 - tests/unit/market_data/test_quality_audit.py
+- tests/unit/market_data/test_reconciliation.py
+- tests/unit/market_data/test_schema_migration.py
 - tests/unit/market_data/test_session_schedule.py
+- tests/unit/market_data/test_tick_reconciliation.py
 - tests/unit/market_data/test_ticks.py
+- tests/unit/market_data/test_timeframe_reconciliation.py
 - tests/unit/market_data/test_walkforward.py
 - tests/unit/market_data/test_walkforward_properties.py
+- tests/unit/research_tools/test_query_partitioned_bars.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
 - tests/unit/simulation/test_environment/test_env_step_tick_golden_trace.py
 - tests/unit/simulation/test_environment/test_news_spike_guard_env.py
 - tests/unit/simulation/test_environment/test_ny_steps_eod.py
+- tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py
 - tests/unit/simulation/test_environment/test_sl_tp_fill.py
 - tests/unit/simulation/test_environment/test_tick_fill_reconciliation.py
 - tests/unit/simulation/test_environment/test_tp_execution.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_year_episode_survival.py
+- tests/unit/trading/test_semantic_oracle_fixture_replay.py
+- tests/unit/trading/test_semantic_oracle_properties.py
 - tests/unit/training/test_tick_execution_preflight.py
 - training/runner/backtest.py
 - training/runner/baselines.py
@@ -180,14 +190,11 @@ caller_paths:
 - training/runner/walk_forward_validation.py
 - training/setup/learner.py
 - training/setup/tick_execution_preflight.py
-- tests/unit/market_data/test_event_schemas.py
-- tests/unit/market_data/test_reconciliation.py
-- tests/unit/market_data/test_tick_reconciliation.py
-- tests/unit/market_data/test_timeframe_reconciliation.py
-- tests/unit/market_data/test_schema_migration.py
-- tests/unit/market_data/test_native_abi.py
 source_scopes:
 - path: market_data/partitioned_bars.py
+  study_ids:
+  - market_data.bar_ingestion_and_row_validity
+- path: market_data/dataset_views.py
   study_ids:
   - market_data.bar_ingestion_and_row_validity
 - path: market_data/arrow_schemas.py

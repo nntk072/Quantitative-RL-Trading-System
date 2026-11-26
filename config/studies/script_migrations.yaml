@@ -668,6 +668,14 @@ scripts:
   entrypoint: cli
   tests: *id002
   migration_state: complete
+- path: scripts/research/analysis/market_data/query_partitioned_bars.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.query_partitioned_bars
+  entrypoint: cli
+  tests:
+  - tests/unit/research_tools/test_query_partitioned_bars.py
+  - tests/unit/market_data/test_partitioned_bars_resolution.py
+  migration_state: complete
 - path: scripts/research/analysis/market_data/build_reconstructed_quote_coverage.py
   owner_module: market_data
   target: research_tools.market_data.market_data.build_reconstructed_quote_coverage
