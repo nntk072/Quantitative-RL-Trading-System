@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.walkfor
 
 **Purpose:** Refit normalization on one fold with causal warm-up bars.
 
-**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:13](../../../../features/pipeline/walkforward_feature_fitting.py#L13)
+**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:32](../../../../features/pipeline/walkforward_feature_fitting.py#L32)
 
 **Inputs and outputs:**
 
@@ -55,7 +55,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Refit normalization on one fold with causal warm-up bars.
 
-**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:13](../../../../features/pipeline/walkforward_feature_fitting.py#L13)
+**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:32](../../../../features/pipeline/walkforward_feature_fitting.py#L32)
 
 **Inputs and outputs:**
 

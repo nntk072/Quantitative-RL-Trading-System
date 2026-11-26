@@ -18,7 +18,7 @@ from omegaconf import DictConfig
 
 from configuration.configuration_loader import load_config
 from features import build_features
-from features.registry import PRIMARY, registry_nodes
+from features.pipeline.feature_registry import PRIMARY, registry_nodes
 from features.technical import indicators as ind
 from features.technical.structure import detect_session_levels
 from market_data.arrow_schemas import mt5_export_to_bars
@@ -155,6 +155,8 @@ def test_higher_timeframe_warmup_bounds_the_leading_nulls_of_their_own_bars(bars
     for node in registry_nodes(cfg.features):
         if node.timeframe not in HTF or not node.outputs:
             continue
+        if node.validity == "finite_after_first_confirmation":
+            continue  # covered by the first-confirmation test below
         block = ind.build_indicators(resample(bars, cast(TF, node.timeframe)), cfg.features)
         for column in node.outputs:
             name = column.name[len(node.timeframe) + 1 :]

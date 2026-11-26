@@ -6,14 +6,18 @@ caller can resume from any prefix. The recursions match the batch definitions in
 ``ewm(alpha=1/period, adjust=False)`` mean of the true range against the previous close.
 
 This slice covers EMA and ATR on finite inputs only. Missing values are refused rather than
-carried forward. Window-based indicators, the registry integration and the checkpoint layout are
-not implemented here.
+carried forward. :class:`StreamCheckpoints` records the state after each bar, keyed by bar time, so a
+source correction invalidates only the snapshots at or after the corrected bar and replays from the
+last unchanged one. Window-based indicators and the registry integration are not implemented here.
 """
 
 from __future__ import annotations
 
+import bisect
 import math
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from typing import Generic, TypeVar
 
 
 def _require_finite(name: str, value: float) -> None:
@@ -184,4 +188,123 @@ class StreamingAtr:
         return self.mean.value
 
 
-__all__ = ["RecursiveMeanState", "StreamingAtr", "StreamingEma"]
+StateT = TypeVar("StateT")
+PayloadT = TypeVar("PayloadT")
+
+
+class StreamCheckpoints(Generic[StateT]):
+    """Append-only snapshots of a streaming state, keyed by strictly increasing bar time.
+
+    The snapshots are the states after each bar. ``invalidate_from`` discards the snapshots at or
+    after a corrected bar, so a later replay starts from the last snapshot that the correction did
+    not touch.
+    """
+
+    __slots__ = ("_keys", "_start", "_states")
+
+    def __init__(self, start: StateT) -> None:
+        """Create an empty checkpoint log whose initial state is ``start``.
+
+        Args:
+            start: State before the first bar.
+        """
+        self._start = start
+        self._keys: list[int] = []
+        self._states: list[StateT] = []
+
+    def __len__(self) -> int:
+        """Return the number of recorded snapshots.
+
+        Returns:
+            Count of snapshots currently held.
+        """
+        return len(self._keys)
+
+    @property
+    def latest(self) -> StateT:
+        """Return the most recent snapshot, or the start state when none is held.
+
+        Returns:
+            The state after the last recorded bar.
+        """
+        return self._states[-1] if self._states else self._start
+
+    def record(self, key: int, state: StateT) -> None:
+        """Append the state after the bar at ``key``.
+
+        Args:
+            key: Bar time in integer units. Must be greater than every recorded key.
+            state: State after consuming that bar.
+
+        Raises:
+            ValueError: If ``key`` does not follow the last recorded key (append-only).
+        """
+        if self._keys and key <= self._keys[-1]:
+            raise ValueError(f"checkpoints are append-only: key {key} follows {self._keys[-1]}")
+        self._keys.append(key)
+        self._states.append(state)
+
+    def state_before(self, key: int) -> StateT:
+        """Return the state after the last bar strictly before ``key``.
+
+        Args:
+            key: Bar time of the first bar whose state is needed again.
+
+        Returns:
+            The last snapshot with a smaller key, or the start state.
+        """
+        index = bisect.bisect_left(self._keys, key)
+        return self._states[index - 1] if index > 0 else self._start
+
+    def invalidate_from(self, key: int) -> None:
+        """Discard every snapshot at or after ``key``.
+
+        Args:
+            key: Bar time of the corrected bar.
+        """
+        index = bisect.bisect_left(self._keys, key)
+        del self._keys[index:]
+        del self._states[index:]
+
+
+def replay_after_correction(
+    checkpoints: StreamCheckpoints[StateT],
+    corrected_key: int,
+    rows: Iterable[tuple[int, PayloadT]],
+    update: Callable[[StateT, PayloadT], StateT],
+) -> StateT:
+    """Invalidate from a corrected bar and replay the corrected rows from that bar onward.
+
+    The caller supplies every row from ``corrected_key`` to the end of the stream, with corrected
+    values. Snapshots before ``corrected_key`` are kept, so the replay costs only the rows after the
+    correction.
+
+    Args:
+        checkpoints: Checkpoint log to repair in place.
+        corrected_key: Bar time of the earliest corrected bar.
+        rows: ``(bar time, payload)`` pairs from ``corrected_key`` onward, in time order.
+        update: Function that consumes one payload and returns the next state.
+
+    Returns:
+        The state after the last replayed row.
+
+    Raises:
+        ValueError: If a row precedes ``corrected_key``.
+    """
+    checkpoints.invalidate_from(corrected_key)
+    state = checkpoints.latest
+    for key, payload in rows:
+        if key < corrected_key:
+            raise ValueError(f"replayed row {key} precedes the correction at {corrected_key}")
+        state = update(state, payload)
+        checkpoints.record(key, state)
+    return state
+
+
+__all__ = [
+    "RecursiveMeanState",
+    "StreamCheckpoints",
+    "StreamingAtr",
+    "StreamingEma",
+    "replay_after_correction",
+]

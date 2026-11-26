@@ -38,6 +38,7 @@ api_paths:
 - market_data/timeframe_reconciliation.py
 - market_data/schema_migration.py
 caller_paths:
+- tests/unit/features/test_feature_build_layout.py
 - tests/unit/market_data/test_partitioned_bars.py
 - tests/unit/market_data/test_discover.py
 - tests/unit/market_data/test_arrow_schemas.py
@@ -73,7 +74,7 @@ caller_paths:
 - features/po3/po3_phase_state.py
 - features/po3/trigger_rules.py
 - features/po3/zones.py
-- features/registry.py
+- features/pipeline/feature_registry.py
 - features/technical/htf_sweeps.py
 - features/technical/indicators.py
 - features/technical/structure.py

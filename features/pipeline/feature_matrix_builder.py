@@ -42,7 +42,11 @@ from features.pipeline.feature_build_inputs import (
 from features.pipeline.feature_cache_identity import (
     FEATURE_CACHE_VERSION,
     feature_cache_content_hash,
+    feature_cache_logical_path,
+    feature_matrix_logical_hash,
 )
+from features.pipeline.feature_graph import FeatureGraph, assert_output_layout
+from features.pipeline.feature_registry import registry_nodes
 from features.pipeline.normalization import (
     apply_rolling_zscore_state,
     fit_rolling_zscore_state,
@@ -51,7 +55,7 @@ from features.pipeline.normalization import (
 from features.pipeline.po3_stage import append_po3_state_features
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.session_stage import append_session_features
-from features.pipeline.structure_stage import append_structure_features
+from features.pipeline.structure_stage import append_structure_features, htf_swing_distances
 from features.po3.entries import build_po3_phase_features
 from features.po3.fvg import build_fvg_zone_features
 from features.po3.fvg_detection import FVGConfig
@@ -183,6 +187,13 @@ def build_features(
     Returns:
         DataFrame returned by ``build_features``.
     """
+    # The declared graph is validated before any cache is read: a cycle, a missing dependency or a
+    # duplicate output refuses the build rather than producing an unlabeled matrix.
+    declared_nodes = registry_nodes(cfg.features) if cfg is not None and "features" in cfg else None
+    # Declared outputs that the build cannot produce from its inputs (absent activity data).
+    unavailable_outputs: set[str] = set()
+    if declared_nodes is not None:
+        FeatureGraph(declared_nodes)
     expected_hash = feature_cache_content_hash(
         cfg,
         primary,
@@ -276,8 +287,17 @@ def build_features(
             and meta_path.exists()
             and meta_path.read_text(encoding="utf-8").strip() == expected_hash
         ):
-            return pd.read_parquet(cache_path)
-            # Stale or pre-hash cache: rebuild rather than silently reuse.
+            cached = pd.read_parquet(cache_path)
+            # A storage-key match is not enough: the parquet must still hold the logical content
+            # recorded when it was written. Otherwise it is a stale or damaged file, so rebuild.
+            logical_path = feature_cache_logical_path(cache_path)
+            recorded_logical = (
+                logical_path.read_text(encoding="utf-8").strip() if logical_path.is_file() else None
+            )
+            if recorded_logical is not None and recorded_logical == feature_matrix_logical_hash(
+                cached
+            ):
+                return cached
 
     feat_cfg = cfg.features if cfg is not None else None
     captured_stages: dict[str, dict[str, Any]] = {}
@@ -663,6 +683,8 @@ def build_features(
     vol_s = activity_series(primary)
     if vol_s is not None:
         feat["volume_spike"] = volume_spike(vol_s, window=20)
+    else:
+        unavailable_outputs.add("volume_spike")
     feat["atr_5"] = atr(primary, period=5)
 
     include_pd = feat_cfg is not None and bool(getattr(feat_cfg, "include_pd_context", False))
@@ -743,12 +765,13 @@ def build_features(
         and feature_block_enabled(feat_cfg, "structure", False)
         and _mtf_struct_levels
     ):
-        atr5_m1 = feat["atr_5"].where(feat["atr_5"] > 0)
-        for tf in _mtf_struct_levels:
-            hi = feat[f"{tf}_last_swing_high"]
-            lo = feat[f"{tf}_last_swing_low"]
-            feat[f"{tf}_dist_to_swing_high_atr"] = (hi - primary["close"]) / atr5_m1
-            feat[f"{tf}_dist_to_swing_low_atr"] = (primary["close"] - lo) / atr5_m1
+        feat = pd.concat(
+            [
+                feat,
+                htf_swing_distances(feat, primary["close"], list(_mtf_struct_levels)),
+            ],
+            axis=1,
+        )
 
     feat, htf_sweep_audit = append_po3_state_features(
         primary,
@@ -871,6 +894,12 @@ def build_features(
             f"({len(duplicate_columns)} unique duplicates): {sample}"
         )
 
+    if declared_nodes is not None:
+        assert_output_layout(
+            declared_nodes,
+            list(feat.columns),
+            unavailable_outputs=unavailable_outputs,
+        )
     if cache_path:
         path = Path(cache_path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -880,13 +909,16 @@ def build_features(
         os.close(fd)
         temporary_path = Path(temporary_name)
         hash_path = path.with_name(path.name + ".hash")
+        logical_path = feature_cache_logical_path(path)
         try:
             feat.to_parquet(temporary_path)
             # shortcut: assumes no concurrent cross-identity cache-path reuse; add locking if needed.
             hash_path.unlink(missing_ok=True)
+            logical_path.unlink(missing_ok=True)
             os.replace(temporary_path, path)
         finally:
             temporary_path.unlink(missing_ok=True)
+        write_text_atomic(logical_path, feature_matrix_logical_hash(feat) + "\n")
         if requested_reference_mode == "htf_confirmed" and sweep_audit_path is not None:
             htf_sweep_audit.to_parquet(sweep_audit_path)
         write_text_atomic(hash_path, expected_hash + "\n")

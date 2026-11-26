@@ -52,7 +52,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_feature_cache_key_changes_when_an_undeclared_build_source_changes`](../../../../tests/unit/features/test_feature_source_identity.py#L122)
+2. [test fixture: `test_feature_cache_key_changes_when_an_undeclared_build_source_changes`](../../../../tests/unit/features/test_feature_source_identity.py#L123)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -85,7 +85,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:158](../../../../features/pipeline/feature_cache_identity.py#L158)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:204](../../../../features/pipeline/feature_cache_identity.py#L204)
 
 **Inputs and outputs:**
 
@@ -111,17 +111,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L62)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L87)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-
-    last_validation_bar = validation_index.max()
-    context_primary = primary.loc[:last_validation_bar]
-    context_secondary = secondary.loc[:last_validation_bar] if secondary is not None else None
-    fold_mask = pd.Series(context_primary.index.isin(train_index), index=context_primary.index)
+    assert_train_only_fit(
+        FOLD_NORMALIZATION,
+        fit_times=[int(t.value) for t in context_primary.index[fold_mask.to_numpy()]],
+        train_cutoff=int(validation_index.min().value) - 1,
+    )
     cache = feature_cache_path(
         cache_dir,
         symbol,
@@ -194,7 +194,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_feature_cache_key_changes_when_an_undeclared_build_source_changes`](../../../../tests/unit/features/test_feature_source_identity.py#L122)
+2. [test fixture: `test_feature_cache_key_changes_when_an_undeclared_build_source_changes`](../../../../tests/unit/features/test_feature_source_identity.py#L123)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -227,7 +227,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:158](../../../../features/pipeline/feature_cache_identity.py#L158)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:204](../../../../features/pipeline/feature_cache_identity.py#L204)
 
 **Inputs and outputs:**
 
@@ -253,17 +253,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L62)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L87)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-
-    last_validation_bar = validation_index.max()
-    context_primary = primary.loc[:last_validation_bar]
-    context_secondary = secondary.loc[:last_validation_bar] if secondary is not None else None
-    fold_mask = pd.Series(context_primary.index.isin(train_index), index=context_primary.index)
+    assert_train_only_fit(
+        FOLD_NORMALIZATION,
+        fit_times=[int(t.value) for t in context_primary.index[fold_mask.to_numpy()]],
+        train_cutoff=int(validation_index.min().value) - 1,
+    )
     cache = feature_cache_path(
         cache_dir,
         symbol,

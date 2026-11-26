@@ -1269,7 +1269,7 @@
         "../../../../market_data/splits/walkforward.py#L88",
         "../../../../market_data/splits/walkforward.py#L136",
         "../../../../market_data/splits/walkforward.py#L37",
-        "../../../../tests/unit/features/test_feature_registry_values.py#L183",
+        "../../../../tests/unit/features/test_feature_registry_values.py#L185",
         "../../../../tests/unit/market_data/test_walkforward.py#L16"
       ],
       "orphan_status": "in toctree",
@@ -1412,14 +1412,14 @@
       "links": [
         "../../../../features/pipeline/feature_cache_identity.py#L20",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
-        "../../../../tests/unit/features/test_feature_source_identity.py#L122",
-        "../../../../features/pipeline/feature_cache_identity.py#L158",
-        "../../../../features/pipeline/walkforward_feature_fitting.py#L62",
+        "../../../../tests/unit/features/test_feature_source_identity.py#L123",
+        "../../../../features/pipeline/feature_cache_identity.py#L204",
+        "../../../../features/pipeline/walkforward_feature_fitting.py#L87",
         "../../../../features/pipeline/feature_cache_identity.py#L20",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
-        "../../../../tests/unit/features/test_feature_source_identity.py#L122",
-        "../../../../features/pipeline/feature_cache_identity.py#L158",
-        "../../../../features/pipeline/walkforward_feature_fitting.py#L62"
+        "../../../../tests/unit/features/test_feature_source_identity.py#L123",
+        "../../../../features/pipeline/feature_cache_identity.py#L204",
+        "../../../../features/pipeline/walkforward_feature_fitting.py#L87"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__feature_cache_identity.md",
@@ -1433,9 +1433,9 @@
     },
     {
       "links": [
-        "../../../../features/pipeline/feature_matrix_builder.py#L155",
+        "../../../../features/pipeline/feature_matrix_builder.py#L159",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99",
-        "../../../../features/pipeline/feature_matrix_builder.py#L155",
+        "../../../../features/pipeline/feature_matrix_builder.py#L159",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99"
       ],
       "orphan_status": "in toctree",
@@ -1496,9 +1496,9 @@
     {
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L801",
+        "../../../../features/pipeline/feature_matrix_builder.py#L824",
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L801"
+        "../../../../features/pipeline/feature_matrix_builder.py#L824"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__session_context_features.md",
@@ -1512,8 +1512,8 @@
     },
     {
       "links": [
-        "../../../../features/pipeline/walkforward_feature_fitting.py#L13",
-        "../../../../features/pipeline/walkforward_feature_fitting.py#L13"
+        "../../../../features/pipeline/walkforward_feature_fitting.py#L32",
+        "../../../../features/pipeline/walkforward_feature_fitting.py#L32"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__walkforward_feature_fitting.md",
@@ -1528,7 +1528,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/feature_matrix_builder.py#L463"
+        "../../../../features/pipeline/feature_matrix_builder.py#L483"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -2540,7 +2540,7 @@
     {
       "links": [
         "../../../../market_data/transforms/session_schedule.py#L13",
-        "../../../../features/pipeline/feature_matrix_builder.py#L292"
+        "../../../../features/pipeline/feature_matrix_builder.py#L312"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__transforms__session_schedule.md",
@@ -6542,13 +6542,13 @@
         "../../features/contracts.py#L35",
         "../../features/pipeline/schema.py#L122",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L155",
+        "../../features/pipeline/feature_matrix_builder.py#L159",
         "../../features/po3/fvg.py#L28",
         "../../features/po3/entries.py#L11",
-        "../../features/pipeline/walkforward_feature_fitting.py#L13",
+        "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",
-        "../../features/pipeline/feature_cache_identity.py#L158",
+        "../../features/pipeline/feature_cache_identity.py#L204",
         "../../features/input_view.py#L10",
         "../../features/pipeline/schema.py#L125",
         "../../features/pipeline/schema.py#L152",
@@ -6561,11 +6561,11 @@
         "../../features/pipeline/schema.py#L122",
         "../../features/pipeline/normalization.py#L106",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L155",
-        "../../features/pipeline/walkforward_feature_fitting.py#L13",
+        "../../features/pipeline/feature_matrix_builder.py#L159",
+        "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",
-        "../../features/pipeline/feature_cache_identity.py#L158",
+        "../../features/pipeline/feature_cache_identity.py#L204",
         "../../features/pipeline/normalization.py#L40",
         "../../features/pipeline/normalization.py#L158",
         "../../features/pipeline/schema.py#L125",

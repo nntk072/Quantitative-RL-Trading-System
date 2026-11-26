@@ -94,24 +94,31 @@ class TestBuildFeaturesPipeline:
     ) -> None:
         """A forming H1 source bar must not update M1 swing-distance features."""
         import features.pipeline.feature_matrix_builder as builder
+        import features.pipeline.structure_stage as structure_stage
 
         cutoff = deterministic_bars.index[300]
         aligned_low = pd.Series(90.0, index=deterministic_bars.index)
         aligned_low.loc[cutoff:] = 110.0
         aligned_high = pd.Series(120.0, index=deterministic_bars.index)
 
+        real_structure_stage = structure_stage.append_structure_features
+
         def add_structure(
             primary: pd.DataFrame,
             features: pd.DataFrame,
-            **_: Any,
-        ) -> tuple[pd.DataFrame, None, dict[str, pd.DataFrame]]:
+            **kwargs: Any,
+        ) -> tuple[pd.DataFrame, pd.DataFrame | None, dict[str, pd.DataFrame]]:
+            # The real stage supplies every declared column; only the H1 levels are replaced by the
+            # close-aligned values under test.
+            features, structure, _ = real_structure_stage(primary, features, **kwargs)
+            features = features.copy()
             features["H1_last_swing_low"] = aligned_low
             features["H1_last_swing_high"] = aligned_high
             raw_levels = pd.DataFrame(
                 {"last_swing_high": [120.0], "last_swing_low": [110.0]},
                 index=pd.DatetimeIndex([primary.index[0]]),
             )
-            return features, None, {"H1": raw_levels}
+            return features, structure, {"H1": raw_levels}
 
         monkeypatch.setattr(builder, "append_structure_features", add_structure)
         cfg = cast(

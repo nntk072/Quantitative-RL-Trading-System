@@ -14,8 +14,15 @@ from typing import Any
 from omegaconf import DictConfig, OmegaConf
 
 from features import source_identity
-from features.graph import FeatureNode, OutputColumn, implementation_hash
+from features.context.liquidity import detect_bos
+from features.pipeline.feature_build_inputs import (
+    DEFAULT_MTF_CONTEXT_TIMEFRAMES,
+    configured_feature_timeframes,
+    feature_block_enabled,
+)
+from features.pipeline.feature_graph import FeatureNode, OutputColumn, implementation_hash
 from features.pipeline.session_context_features import ensure_london_atr_distances
+from features.pipeline.structure_stage import htf_swing_distances
 from features.technical import indicators as ind
 from features.technical import structure as struct
 from features.technical import swings as sw
@@ -58,6 +65,8 @@ IMPLEMENTATIONS: dict[str, tuple[Callable[..., Any], ...]] = {
     "structure": (struct.structure_levels, sw.detect_swings, sw.classify_structure,
                   sw.swing_features, sw.swing_history),
     "session_levels": (struct.detect_session_levels,),
+    "htf_structure": (struct.structure_levels, detect_bos),
+    "htf_structure_distance": (htf_swing_distances,),
     "prev_day_range": (struct.detect_session_levels,),
     "volume_spike": (ind.volume_spike, activity_series),
     "atr_5": (ind._true_range, ind.atr),
@@ -69,7 +78,7 @@ IMPLEMENTATIONS: dict[str, tuple[Callable[..., Any], ...]] = {
 # fmt: on
 
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 # Seed source trees of the feature build. The identity also covers every project module these
 # import (PO3, FVG, SMT, order blocks, decisioning/trade_setup, market_data loaders, artifacts), so
 # an edit to any of them rebuilds the cache instead of reusing a stale matrix.
@@ -222,8 +231,164 @@ def _technical(tf: str, f: Mapping[str, Any]) -> list[FeatureNode]:
     return nodes
 
 
+# M1 families that the builder appends after the HTF structure blocks: (extra deps, outputs, warmup,
+# configuration, validity). Their position in the matrix is fixed by ``registry_nodes``.
+# fmt: off
+M1_FAMILIES: dict[str, tuple[Names, Names, int, dict[str, Any], str]] = {
+    "structure": ((), STRUCTURE, 33, {}, "finite_after_warmup"),
+    "session_levels": ((), SESSION, 595, {}, "finite_after_warmup"),
+    "prev_day_range": ((), ("prev_day_high", "prev_day_low"), 0, {}, "finite_after_prior_day"),
+    "volume_spike": ((), ("volume_spike",), 0, {"window": 20}, "finite_after_warmup"),
+    "atr_5": ((), ("atr_5",), 0, {"period": 5}, "finite_after_warmup"),
+    "sweep_velocity": (("session_levels", "atr_5"), ("sweep_velocity_bullish", "sweep_velocity_bearish"), 595, {"atr_period": 5}, "finite_after_warmup"),
+    "wick_ratio": ((), ("wick_ratio",), 0, {}, "finite_after_warmup"),
+    "london_distance": (("session_levels", "atr_5"), ("price_to_london_high_atr", "price_to_london_low_atr"), 595, {}, "finite_after_warmup"),
+    "ny_session": ((), ("ny_session_sin", "ny_session_cos", "ny_minutes_to_close"), 0, {}, "finite_after_warmup"),
+}
+# fmt: on
+
+
+def _m1(family: str) -> FeatureNode:
+    """Declare one M1 family from ``M1_FAMILIES``.
+
+    Args:
+        family: Key of ``M1_FAMILIES``.
+
+    Returns:
+        The declared M1 feature node.
+    """
+    extra, outputs, warmup, config, validity = M1_FAMILIES[family]
+    deps = (f"{PRIMARY}.bars", *(f"{PRIMARY}.{e}" for e in extra))
+    return _node(family, PRIMARY, deps, _columns(outputs), warmup, config, validity)
+
+
+def _candidate_outputs(count: int) -> tuple[tuple[str, str], ...]:
+    """Name the optional candidate columns the structure stage adds for ``count`` > 1.
+
+    Args:
+        count: Configured ``swing_candidate_count``, between 1 and 3.
+
+    Returns:
+        ``(name, units)`` pairs in the order the structure stage keeps them.
+    """
+    if count <= 1:
+        return ()
+    units = {
+        "": "price",
+        "_pivot_time_ms": "epoch_ms",
+        "_confirmed_at_ms": "epoch_ms",
+        "_age_bars": "bars",
+    }
+    return tuple(
+        (f"swing_{side}_candidate_{slot}{suffix}", units[suffix])
+        for side in ("high", "low")
+        for slot in range(1, count + 1)
+        for suffix in ("", "_pivot_time_ms", "_confirmed_at_ms", "_age_bars")
+    )
+
+
+def _htf_structure_timeframes(features_cfg: DictConfig) -> list[str]:
+    """Return the higher timeframes the structure stage emits, in configured order.
+
+    Args:
+        features_cfg: The resolved ``features`` configuration node.
+
+    Returns:
+        Empty when the structure block is disabled, otherwise every configured non-M1 timeframe.
+    """
+    if not feature_block_enabled(features_cfg, "structure", False):
+        return []
+    timeframes = configured_feature_timeframes(
+        features_cfg, "structure", DEFAULT_MTF_CONTEXT_TIMEFRAMES
+    )
+    return [tf for tf in timeframes if str(tf) != PRIMARY]
+
+
+def _htf_structure_nodes(features_cfg: DictConfig, timeframes: list[str]) -> list[FeatureNode]:
+    """Declare the swing levels and BOS flags the structure stage aligns per higher timeframe.
+
+    Args:
+        features_cfg: The resolved ``features`` configuration node.
+        timeframes: Higher timeframes returned by ``_htf_structure_timeframes``.
+
+    Returns:
+        One structure node per timeframe, in the order the builder appends them.
+    """
+    count = int(OmegaConf.select(features_cfg, "structure.swing_candidate_count", default=1))
+    nodes = []
+    for tf in timeframes:
+        pairs = (
+            ("last_swing_high", "price"),
+            ("last_swing_low", "price"),
+            *_candidate_outputs(count),
+            ("bos_up", "flag"),
+            ("bos_down", "flag"),
+        )
+        outputs = tuple((f"{tf}_{name}", units) for name, units in pairs)
+        nodes.append(
+            _node(
+                "htf_structure",
+                tf,
+                (f"{tf}.bars",),
+                outputs,
+                0,
+                {"timeframe": tf, "swing_candidate_count": count},
+                "finite_after_first_confirmation",
+            )
+        )
+    return nodes
+
+
+def _htf_distance_nodes(timeframes: list[str]) -> list[FeatureNode]:
+    """Declare the ATR-scaled distance from the M1 close to each higher-timeframe swing level.
+
+    Args:
+        timeframes: Higher timeframes returned by ``_htf_structure_timeframes``.
+
+    Returns:
+        One distance node per timeframe, in the order the builder appends them.
+    """
+    nodes = []
+    for tf in timeframes:
+        outputs = (
+            (f"{tf}_dist_to_swing_high_atr", "atr_multiple"),
+            (f"{tf}_dist_to_swing_low_atr", "atr_multiple"),
+        )
+        deps = (f"{tf}.htf_structure", f"{PRIMARY}.atr_5", f"{PRIMARY}.bars")
+        nodes.append(
+            _node(
+                "htf_structure_distance",
+                tf,
+                deps,
+                outputs,
+                0,
+                {"timeframe": tf},
+                "finite_after_first_confirmation",
+            )
+        )
+    return nodes
+
+
+def _trader_context_enabled(features_cfg: DictConfig) -> bool:
+    """Return whether the builder adds the trader-context block, which supplies London distances.
+
+    Args:
+        features_cfg: The resolved ``features`` configuration node.
+
+    Returns:
+        True when ``include_strategy_state`` or ``include_pd_context`` is set.
+    """
+    return bool(OmegaConf.select(features_cfg, "include_strategy_state", default=False)) or bool(
+        OmegaConf.select(features_cfg, "include_pd_context", default=False)
+    )
+
+
 def registry_nodes(features_cfg: DictConfig) -> list[FeatureNode]:
     """Declare every family for the given ``features`` configuration node.
+
+    The declaration order equals the column order of the built matrix for the same configuration,
+    so the checkpoint observation layout is the same whether it is read from the matrix or from
+    the declarations.
 
     Args:
         features_cfg: The resolved ``features`` configuration node.
@@ -232,26 +397,29 @@ def registry_nodes(features_cfg: DictConfig) -> list[FeatureNode]:
         Feature nodes for the primary timeframe and each higher timeframe.
     """
     f: dict[str, Any] = OmegaConf.to_container(features_cfg, resolve=True)  # type: ignore[assignment]
-    bars = f"{PRIMARY}.bars"
     nodes = [_node("bars", PRIMARY, (), (), 0, {}), *_technical(PRIMARY, f)]
-    # fmt: off
-    m1: tuple[tuple[str, tuple[str, ...], tuple[str, ...], int, dict[str, Any]], ...] = (
-        ("structure", (), STRUCTURE, 33, {}),
-        ("session_levels", (), SESSION, 595, {}),
-        ("prev_day_range", (), ("prev_day_high", "prev_day_low"), 0, {}),
-        ("volume_spike", (), ("volume_spike",), 0, {"window": 20}),
-        ("atr_5", (), ("atr_5",), 0, {"period": 5}),
-        ("sweep_velocity", ("session_levels", "atr_5"), ("sweep_velocity_bullish", "sweep_velocity_bearish"), 595, {"atr_period": 5}),
-        ("wick_ratio", (), ("wick_ratio",), 0, {}),
-        ("london_distance", ("session_levels", "atr_5"), ("price_to_london_high_atr", "price_to_london_low_atr"), 595, {}),
-        ("ny_session", (), ("ny_session_sin", "ny_session_cos", "ny_minutes_to_close"), 0, {}),
-    )
-    # fmt: on
-    for family, extra, outputs, warmup, config in m1:
-        deps = (bars, *(f"{PRIMARY}.{e}" for e in extra)) if extra else (bars,)
-        # The previous-day levels are null only until the first day completes, not for a bar count.
-        validity = "finite_after_prior_day" if family == "prev_day_range" else "finite_after_warmup"
-        nodes.append(_node(family, PRIMARY, deps, _columns(outputs), warmup, config, validity))
-    for tf in (str(t).upper() for t in f["htf_timeframes"]):
+    htf_tfs = [str(t).upper() for t in f["htf_timeframes"]]
+    structure_tfs = _htf_structure_timeframes(features_cfg)
+    for tf in htf_tfs:
         nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]
+    # A structure timeframe outside htf_timeframes still needs its own bars node.
+    for tf in structure_tfs:
+        if tf not in htf_tfs:
+            nodes.append(_node("bars", tf, (), (), 0, {}))
+    nodes.append(_m1("structure"))
+    nodes += _htf_structure_nodes(features_cfg, structure_tfs)
+    for family in (
+        "session_levels",
+        "prev_day_range",
+        "volume_spike",
+        "atr_5",
+        "sweep_velocity",
+        "wick_ratio",
+    ):
+        nodes.append(_m1(family))
+    nodes += _htf_distance_nodes(structure_tfs)
+    # The builder skips the London ATR distances when the trader-context block provides its own pair.
+    if not _trader_context_enabled(features_cfg):
+        nodes.append(_m1("london_distance"))
+    nodes.append(_m1("ny_session"))
     return nodes

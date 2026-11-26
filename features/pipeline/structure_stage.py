@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import pandas as pd
@@ -150,4 +150,29 @@ def append_structure_features(
     return features, structure, mtf_levels
 
 
-__all__ = ["append_structure_features"]
+def htf_swing_distances(
+    features: pd.DataFrame, close: pd.Series, timeframes: Sequence[str]
+) -> pd.DataFrame:
+    """Return the ATR-scaled distance from the M1 close to each higher-timeframe swing level.
+
+    The M1 ATR(5) denominator is null where it is not positive, so the distance is null there.
+
+    Args:
+        features: Feature frame holding ``atr_5`` and each ``{TF}_last_swing_high/low`` column.
+        close: M1 close prices aligned to ``features``.
+        timeframes: Higher timeframes, in the order their columns are appended.
+
+    Returns:
+        Two columns per timeframe, high distance then low distance, in ``timeframes`` order.
+    """
+    atr5 = features["atr_5"].where(features["atr_5"] > 0)
+    columns: dict[str, pd.Series] = {}
+    for timeframe in timeframes:
+        high = features[f"{timeframe}_last_swing_high"]
+        low = features[f"{timeframe}_last_swing_low"]
+        columns[f"{timeframe}_dist_to_swing_high_atr"] = (high - close) / atr5
+        columns[f"{timeframe}_dist_to_swing_low_atr"] = (close - low) / atr5
+    return pd.DataFrame(columns, index=features.index)
+
+
+__all__ = ["append_structure_features", "htf_swing_distances"]

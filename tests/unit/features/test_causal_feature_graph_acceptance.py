@@ -14,13 +14,14 @@ import pytest
 from omegaconf import DictConfig
 
 from configuration.configuration_loader import load_config
-from features import feature_cache_content_hash, registry
-from features.registry import registry_nodes
+from features import feature_cache_content_hash
+from features.pipeline import feature_registry as registry
+from features.pipeline.feature_registry import registry_nodes
 from features.technical import indicators as ind
 from market_data.transforms.align import align_timeframes, timeframe_close_times
 from market_data.transforms.resample import resample
 
-REPO = Path(registry.__file__).resolve().parents[1]
+REPO = Path(registry.__file__).resolve().parents[2]
 HTF = ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
 PRICE = ["open", "high", "low", "close"]
 

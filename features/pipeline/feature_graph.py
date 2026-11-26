@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from graphlib import CycleError as GraphCycleError
 from graphlib import TopologicalSorter
@@ -28,6 +28,7 @@ UNITS: frozenset[str] = frozenset(
         "log_return",  # natural-log return over the stated horizon
         "log_return_stdev",  # standard deviation of per-bar log returns
         "bars",  # count of bars
+        "epoch_ms",  # Unix time in milliseconds
         "flag",  # 0 or 1 indicator
         "direction",  # +1, -1, or null
         "unit_circle",  # sine or cosine encoding, in [-1, 1]
@@ -36,7 +37,12 @@ UNITS: frozenset[str] = frozenset(
 )
 # finite_after_warmup: leading nulls are exactly warmup_bars and every later value is finite.
 # finite_after_prior_day: nulls cover only the first session day (no completed prior day).
-VALIDITY_POLICIES: frozenset[str] = frozenset({"finite_after_warmup", "finite_after_prior_day"})
+# finite_after_first_confirmation: leading nulls end at the first confirmed event (for example the
+#   first higher-timeframe swing). The run length depends on the price path, so warmup_bars is 0
+#   and is not a declared constant; every value after the first confirmation is finite.
+VALIDITY_POLICIES: frozenset[str] = frozenset(
+    {"finite_after_warmup", "finite_after_prior_day", "finite_after_first_confirmation"}
+)
 
 
 class FeatureGraphError(ValueError):
@@ -61,6 +67,10 @@ class CycleError(FeatureGraphError):
 
 class FitScopeError(FeatureGraphError):
     """A train_only node would be fit on rows after the training cutoff."""
+
+
+class OutputLayoutError(FeatureGraphError):
+    """A built matrix lacks a declared output or places declared outputs out of declaration order."""
 
 
 @dataclass(frozen=True)
@@ -223,6 +233,45 @@ class FeatureGraph:
             text = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
             hashes[nid] = hashlib.sha256(text.encode()).hexdigest()
         return hashes
+
+
+def assert_output_layout(
+    nodes: Sequence[FeatureNode],
+    columns: Sequence[str],
+    *,
+    unavailable_outputs: Collection[str] = (),
+) -> None:
+    """Refuse a built matrix whose declared outputs are missing or out of declaration order.
+
+    Declared outputs need not be contiguous in the matrix, because opt-in blocks can sit between
+    them. Their relative order must match the order in which the nodes declare them, which is the
+    order the serialized observation layout relies on.
+
+    Args:
+        nodes: Declared feature nodes, in declaration order.
+        columns: Column names of the built matrix, in matrix order.
+        unavailable_outputs: Declared outputs the build legitimately did not produce because an
+            input was absent (for example ``volume_spike`` without volume or tick activity).
+
+    Raises:
+        OutputLayoutError: If a declared output is absent or the declared outputs are reordered.
+    """
+    position = {name: index for index, name in enumerate(columns)}
+    skipped = set(unavailable_outputs)
+    declared = [
+        column.name for node in nodes for column in node.outputs if column.name not in skipped
+    ]
+    missing = sorted(name for name in declared if name not in position)
+    if missing:
+        raise OutputLayoutError(f"declared outputs missing from the matrix: {missing[:10]}")
+    previous_name, previous_at = "", -1
+    for name in declared:
+        if position[name] <= previous_at:
+            raise OutputLayoutError(
+                f"declared output {name!r} at column {position[name]} is not after "
+                f"{previous_name!r} at column {previous_at}"
+            )
+        previous_name, previous_at = name, position[name]
 
 
 def assert_train_only_fit(node: FeatureNode, fit_times: Sequence[int], train_cutoff: int) -> None:

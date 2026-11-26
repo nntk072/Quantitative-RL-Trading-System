@@ -8,6 +8,25 @@ import pandas as pd
 from omegaconf import DictConfig
 
 from features.pipeline.feature_cache_identity import feature_cache_path
+from features.pipeline.feature_graph import FeatureNode, assert_train_only_fit
+from features.pipeline.normalization import fit_rolling_zscore_state, rolling_zscore
+
+# The fold's matrix normalization is the one train-only fit this path makes. Declaring it lets the
+# graph's cutoff guard check the rows the fit reads, not only the mask that selects them.
+FOLD_NORMALIZATION = FeatureNode(
+    node_id="fold.matrix_normalization",
+    version="1",
+    dependencies=(),
+    required_columns=(),
+    timeframe="M1",
+    warmup_bars=0,
+    availability="bar_close",
+    validity="finite_after_warmup",
+    outputs=(),
+    fit_scope="train_only",
+    config={"normalization_mode": "frozen_fold"},
+    implementation=(rolling_zscore, fit_rolling_zscore_state),
+)
 
 
 def build_walkforward_fold_features(
@@ -59,6 +78,12 @@ def build_walkforward_fold_features(
     context_primary = primary.loc[:last_validation_bar]
     context_secondary = secondary.loc[:last_validation_bar] if secondary is not None else None
     fold_mask = pd.Series(context_primary.index.isin(train_index), index=context_primary.index)
+    # Rows the fit reads are the training rows of the context; none may reach the validation start.
+    assert_train_only_fit(
+        FOLD_NORMALIZATION,
+        fit_times=[int(t.value) for t in context_primary.index[fold_mask.to_numpy()]],
+        train_cutoff=int(validation_index.min().value) - 1,
+    )
     cache = feature_cache_path(
         cache_dir,
         symbol,
