@@ -132,10 +132,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Needs a Slurm CPU allocation on a GH200 node for the aarch64 wheel (one srun, lead request); owner decision on the portable manylinux baseline.",
+      "blocker": "Slurm CPU allocation on a GH200 aarch64 node for the wheel build (one srun, run by the resource operator). The manylinux baseline is decided by the lead: manylinux_2_34, matching the built x86_64 wheel and the glibc 2.34 host.",
       "decision": "Offline acceptance rerun locally on feat/native-toolchain-acceptance: partial, aarch64 wheel and platform builds open.",
       "reviewer": null,
-      "authorization_or_resource": "Needs a Slurm CPU allocation on a GH200 node for the aarch64 wheel (one srun, lead request); owner decision on the portable manylinux baseline."
+      "authorization_or_resource": "Slurm CPU allocation on a GH200 aarch64 node for the wheel build (one srun)"
     },
     {
       "id": "ENGINE-REUSE-TRIAL",
