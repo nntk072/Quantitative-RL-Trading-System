@@ -71,7 +71,7 @@ pub struct EventIdentity {
 
 /// Classification of one source-time column, as in `_time_values`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum TimeState {
+pub(crate) enum TimeState {
     Valid,
     Missing,
     Partial,
@@ -91,7 +91,7 @@ pub fn event_time_fields(candidate_id: usize) -> Result<Vec<(String, i64)>, Deci
     fields_for(&candidate(candidate_id)?)
 }
 
-fn fields_for(entry: &Candidate) -> Result<Vec<(String, i64)>, DecisioningError> {
+pub(crate) fn fields_for(entry: &Candidate) -> Result<Vec<(String, i64)>, DecisioningError> {
     let (Some(idea), Some(timeframe)) = (entry.idea, entry.timeframe) else {
         return Err(DecisioningError::InvalidParameter(
             "NO_TRADE has no source-event timestamp fields",
@@ -154,7 +154,7 @@ fn fields_for(entry: &Candidate) -> Result<Vec<(String, i64)>, DecisioningError>
 /// Normalizes one source-time column to distinct nanosecond keys, as in `_time_values`.
 ///
 /// An invalid value ends the scan at once, as the reference returns on its first invalid item.
-fn time_values(
+pub(crate) fn time_values(
     cells: &[FeatureCell],
     scale: i64,
 ) -> Result<(Vec<i64>, TimeState), DecisioningError> {

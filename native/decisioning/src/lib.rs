@@ -19,12 +19,14 @@ pub mod candidate_geometry;
 pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;
+pub mod entry_idea_zones;
 pub mod entry_levels;
 pub mod entry_state;
 pub mod event_identity;
 pub mod input_resolution;
 pub mod observation;
 pub mod overlay;
+pub mod setup_currency;
 pub mod trade_setup;
 
 pub use candidate_geometry::{CandidateGeometryFrame, CandidateInputs};
