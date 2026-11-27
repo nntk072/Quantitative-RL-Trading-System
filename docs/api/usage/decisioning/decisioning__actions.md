@@ -233,7 +233,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L618)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L711)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -253,17 +253,17 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L910)
+2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L1477)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        _trade_setup_tape(flags, index, True)
-        for index, flags in enumerate(_trade_setup_flag_sets())
-    ]
     invalid = _invalid_cases()
     _verify_invalid_cases(invalid)
+    frame_rows = sorted(
+        {case["mask"]["row"] for tape in trade_setup_tapes for case in tape["cases"]} - {None}
+    )
     discrete = build_discrete_trading_action_schema(20)
     invalid_for_json = [
         {**case, "action": [_json_number(value) for value in case["action"]]} for case in invalid
@@ -358,7 +358,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L585)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L678)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -376,7 +376,7 @@ def _schema_entries() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_checkpoint_cases`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L856)
+2. [test fixture: `_checkpoint_cases`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L950)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -665,7 +665,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L625)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L718)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -685,7 +685,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L921)
+2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L1488)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -699,9 +699,9 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         "discrete_tape": [{"index": i, "name": discrete.names[i]} for i in range(discrete.width)],
         "discrete_decode_tape": _discrete_decode_tape(),
         "overlay_tapes": overlay_tapes,
+        "entry_idea_frame": _entry_idea_frame_entries(frame_rows),
         "trade_setup_tapes": trade_setup_tapes,
         "strict_trade_setup_tapes": _strict_trade_setup_tape(),
-        "invalid_cases": invalid_for_json,
 # … caller assertions omitted …
 ```
 

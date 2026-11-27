@@ -99,6 +99,7 @@ caller_paths:
 - tests/research/test_candidate_geometry_support.py
 - tests/research/test_ifvg_zone_event_ledger.py
 - tests/research/test_trade_setup_opportunity_census.py
+- tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/evaluation/test_chart_overlays.py
 - tests/unit/evaluation/test_eval_run_provenance.py
 - tests/unit/evaluation/test_order_chart.py

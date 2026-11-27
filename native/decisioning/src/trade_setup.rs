@@ -173,6 +173,64 @@ pub fn validate_mask(mask: &[f32]) -> Result<(), DecisioningError> {
     Ok(())
 }
 
+/// Eligibility mask of one feature row, derived from its per-candidate feature values.
+///
+/// `values[i]` is the feature of candidate `i + 1` in the catalog's `candidate_feature_columns`
+/// order. The environment reads a category as eligible when its value is finite and positive;
+/// a non-finite value is therefore ineligible, not an error. No-trade is always eligible.
+pub fn mask_from_candidate_features(values: &[f64]) -> Result<Vec<f32>, DecisioningError> {
+    if values.len() != TRADE_SETUP_CATEGORY_COUNT - 1 {
+        return Err(DecisioningError::InvalidMask(
+            "one feature value per candidate is required",
+        ));
+    }
+    let mut mask = vec![0.0_f32; TRADE_SETUP_CATEGORY_COUNT];
+    mask[NO_TRADE_ID] = 1.0;
+    for (offset, value) in values.iter().enumerate() {
+        if value.is_finite() && *value > 0.0 {
+            mask[offset + 1] = 1.0;
+        }
+    }
+    Ok(mask)
+}
+
+#[cfg(test)]
+mod mask_tests {
+    use super::*;
+
+    #[test]
+    fn feature_rows_yield_positive_finite_candidates_and_no_trade() {
+        let mut values = [0.0_f64; TRADE_SETUP_CATEGORY_COUNT - 1];
+        values[0] = 1.0;
+        values[4] = f64::NAN;
+        values[5] = -1.0;
+        values[7] = 1.0;
+        let mask = mask_from_candidate_features(&values).expect("width matches the catalog");
+        assert_eq!(mask.len(), TRADE_SETUP_CATEGORY_COUNT);
+        assert_eq!(mask[NO_TRADE_ID], 1.0);
+        assert_eq!(mask[1], 1.0);
+        assert_eq!(mask[5], 0.0, "NaN is not eligible");
+        assert_eq!(mask[6], 0.0, "negative is not eligible");
+        assert_eq!(mask[8], 1.0);
+        validate_mask(&mask).expect("derived masks are valid");
+    }
+
+    #[test]
+    fn a_row_without_positive_features_keeps_only_no_trade() {
+        let mask = mask_from_candidate_features(&[0.0; TRADE_SETUP_CATEGORY_COUNT - 1])
+            .expect("width matches the catalog");
+        assert_eq!(mask.iter().filter(|value| **value == 1.0).count(), 1);
+    }
+
+    #[test]
+    fn a_short_feature_row_is_refused() {
+        assert!(matches!(
+            mask_from_candidate_features(&[1.0; 3]),
+            Err(DecisioningError::InvalidMask(_))
+        ));
+    }
+}
+
 /// Flags that select which coordinates a trade-setup schema carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TradeSetupFlags {

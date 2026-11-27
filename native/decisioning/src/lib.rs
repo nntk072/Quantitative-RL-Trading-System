@@ -19,6 +19,8 @@ pub mod candidate_geometry;
 pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;
+pub mod entry_state;
+pub mod input_resolution;
 pub mod observation;
 pub mod overlay;
 pub mod trade_setup;
@@ -27,6 +29,7 @@ pub use candidate_geometry::{CandidateGeometryFrame, CandidateInputs};
 pub use checkpoint::{verify_action_identity, ActionIdentity, CheckpointRecord};
 pub use coordinates::{ExitMode, ManagementMode, TpMode};
 pub use discrete::DiscreteSchema;
+pub use entry_state::{EntryCandidate, EntryEvidence, EntryState, EntryStateMachine};
 pub use overlay::{
     gate_direction, DirectionGate, GateInput, GateOutcome, GateReason, OverlayChoice, OverlayFlags,
     OverlayParams, OverlaySchema,
@@ -42,6 +45,8 @@ pub const TRADE_SETUP_CATEGORY_COUNT: usize = 109;
 pub const NO_TRADE_ID: usize = 0;
 /// Number of candidate-geometry slots: no-trade plus every setup and entry hypothesis.
 pub const CANDIDATE_SLOT_COUNT: usize = 217;
+/// Number of entry-lifecycle states: FLAT, CANDIDATE, ARMED and IN_POSITION.
+pub const ENTRY_STATE_COUNT: usize = 4;
 
 /// Identity algorithm for schema canonical text. This is an integrity check against silent
 /// schema drift, not a cryptographic digest.
@@ -92,6 +97,10 @@ pub enum DecisioningError {
     UnsupportedObservationSchema(&'static str),
     /// A candidate-geometry input is outside its physical domain (non-positive scale, bad cost).
     InvalidCandidate(&'static str),
+    /// Entry evidence arrived with a bar earlier than the live candidate's origin.
+    EvidenceOutOfOrder,
+    /// A lifecycle call was made in a state that does not allow it.
+    InvalidTransition(&'static str),
 }
 
 impl std::fmt::Display for DecisioningError {
@@ -139,6 +148,13 @@ impl std::fmt::Display for DecisioningError {
                 )
             }
             Self::InvalidCandidate(reason) => write!(f, "invalid candidate input: {reason}"),
+            Self::EvidenceOutOfOrder => {
+                write!(
+                    f,
+                    "entry evidence bars must be monotonic while a candidate is live"
+                )
+            }
+            Self::InvalidTransition(reason) => write!(f, "invalid entry transition: {reason}"),
         }
     }
 }

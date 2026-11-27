@@ -27088,7 +27088,7 @@
       "name": "_FEATURE_INDEX",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 23,
+      "source_line": 24,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27100,7 +27100,19 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 542,
+      "source_line": 674,
+      "source_module": "simulation.environment.candidate_geometry_observation",
+      "source_path": "simulation/environment/candidate_geometry_observation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.candidate_geometry_observation",
+      "kind": "function",
+      "name": "_age_fraction_from_sources",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 315,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27112,7 +27124,19 @@
       "name": "_candidate_age_fraction",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 207,
+      "source_line": 288,
+      "source_module": "simulation.environment.candidate_geometry_observation",
+      "source_path": "simulation/environment/candidate_geometry_observation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.candidate_geometry_observation",
+      "kind": "function",
+      "name": "_distance_bounds",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 394,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27124,7 +27148,7 @@
       "name": "_feature_vector",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 293,
+      "source_line": 425,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27136,7 +27160,7 @@
       "name": "_finite",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 26,
+      "source_line": 27,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27148,7 +27172,7 @@
       "name": "_geometry_distances",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 237,
+      "source_line": 343,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27160,7 +27184,43 @@
       "name": "_reference_quote",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 96,
+      "source_line": 131,
+      "source_module": "simulation.environment.candidate_geometry_observation",
+      "source_path": "simulation/environment/candidate_geometry_observation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.candidate_geometry_observation",
+      "kind": "function",
+      "name": "_resolve_atr",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 191,
+      "source_module": "simulation.environment.candidate_geometry_observation",
+      "source_path": "simulation/environment/candidate_geometry_observation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.candidate_geometry_observation",
+      "kind": "function",
+      "name": "_select_reference_quote",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 162,
+      "source_module": "simulation.environment.candidate_geometry_observation",
+      "source_path": "simulation/environment/candidate_geometry_observation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.candidate_geometry_observation",
+      "kind": "function",
+      "name": "_select_zone",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 91,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27172,7 +27232,7 @@
       "name": "_session_remaining",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 125,
+      "source_line": 206,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27184,7 +27244,19 @@
       "name": "_source_zone",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 42,
+      "source_line": 43,
+      "source_module": "simulation.environment.candidate_geometry_observation",
+      "source_path": "simulation/environment/candidate_geometry_observation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.candidate_geometry_observation",
+      "kind": "function",
+      "name": "_standard_deviation_zone",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 74,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },
@@ -27196,7 +27268,7 @@
       "name": "build_candidate_geometry_observation",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 350,
+      "source_line": 482,
       "source_module": "simulation.environment.candidate_geometry_observation",
       "source_path": "simulation/environment/candidate_geometry_observation.py"
     },

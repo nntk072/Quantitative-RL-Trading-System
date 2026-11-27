@@ -8,11 +8,12 @@ use qrl_decisioning::coordinates::{ExitMode, ManagementMode, TpMode};
 use qrl_decisioning::discrete::decode_action as decode_discrete;
 use qrl_decisioning::overlay::{decode_overlay, OverlayFlags, OverlayParams, OverlaySchema};
 use qrl_decisioning::trade_setup::{
-    decode_action, decode_execution_choice, decode_geometry_choice, EntryLimits, EntryType,
-    SetupStatus, TradeSetupFlags, TradeSetupParams, TradeSetupSchema,
+    decode_action, decode_execution_choice, decode_geometry_choice, mask_from_candidate_features,
+    EntryLimits, EntryType, SetupStatus, TradeSetupFlags, TradeSetupParams, TradeSetupSchema,
 };
 use qrl_decisioning::TRADE_SETUP_CATEGORY_COUNT;
 use serde_json::Value;
+use std::collections::HashMap;
 
 fn sl_mode(value: &Value, name: &str) -> ManagementMode {
     ManagementMode::parse(text(value.get(name).expect(name))).expect("fixture stop mode")
@@ -161,6 +162,16 @@ fn trade_setup_tapes_match_the_environment_for_every_flag_combination() {
     let fixture = fixture();
     let tapes = array(&fixture["trade_setup_tapes"]);
     assert_eq!(tapes.len(), 24, "24 trade-setup layouts");
+    let frame = &fixture["entry_idea_frame"];
+    assert_eq!(
+        array(&frame["candidate_columns"]).len(),
+        TRADE_SETUP_CATEGORY_COUNT - 1,
+        "one entry-idea column per candidate"
+    );
+    let frame_rows: HashMap<usize, Vec<f64>> = array(&frame["rows"])
+        .iter()
+        .map(|entry| (number(&entry["row"]) as usize, f64_vec(&entry["values"])))
+        .collect();
     let mut active_cases = 0_usize;
     let mut inactive_cases = 0_usize;
     let mut no_trade_cases = 0_usize;
@@ -195,14 +206,27 @@ fn trade_setup_tapes_match_the_environment_for_every_flag_combination() {
         for case in array(&tape["cases"]) {
             let action = f32_vec(&case["action"]);
             let mask_value = &case["mask"];
-            let mask_storage: Option<Vec<f32>> = match &mask_value["eligible_ids"] {
+            // The mask of a feature row is derived here from that row's candidate features, and
+            // must equal the eligible identifiers the Python environment read from the same row.
+            let mask_storage: Option<Vec<f32>> = match &mask_value["row"] {
                 Value::Null => None,
-                ids => {
-                    let mut mask = vec![0.0_f32; TRADE_SETUP_CATEGORY_COUNT];
-                    mask[0] = 1.0;
-                    for id in array(ids) {
-                        mask[number(id) as usize] = 1.0;
-                    }
+                row => {
+                    let values = frame_rows
+                        .get(&(number(row) as usize))
+                        .expect("every case row is recorded in the entry-idea frame");
+                    let mask =
+                        mask_from_candidate_features(values).expect("row has every candidate");
+                    let derived: Vec<usize> = mask
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, value)| **value == 1.0)
+                        .map(|(id, _)| id)
+                        .collect();
+                    let recorded: Vec<usize> = array(&mask_value["eligible_ids"])
+                        .iter()
+                        .map(|id| number(id) as usize)
+                        .collect();
+                    assert_eq!(derived, recorded, "feature-driven eligibility");
                     Some(mask)
                 }
             };
