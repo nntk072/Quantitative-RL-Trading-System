@@ -21,6 +21,7 @@ pub mod coordinates;
 pub mod discrete;
 pub mod entry_levels;
 pub mod entry_state;
+pub mod event_identity;
 pub mod input_resolution;
 pub mod observation;
 pub mod overlay;
