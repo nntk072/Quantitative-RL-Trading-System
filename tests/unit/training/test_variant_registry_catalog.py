@@ -223,6 +223,32 @@ def test_task_graph_has_one_training_node_per_unique_run() -> None:
     assert all(node.spec.kind.value == "train" for node in graph.nodes.values())
 
 
+def test_backend_only_difference_is_a_separate_run_in_the_real_plan() -> None:
+    auto = resolve_effective_variant("ladder_a4b_entry_fsm", vae_path="probe.pth")
+    cpu = resolve_effective_variant(
+        "ladder_a4b_entry_fsm", vae_path="probe.pth", config_overrides=["device=cpu"]
+    )
+    assert auto.design_id == cpu.design_id
+    assert auto.run_identity(auto.seeds[0]).run_id == cpu.run_identity(cpu.seeds[0]).run_id
+    assert auto.run_identity(auto.seeds[0]).resume_id != cpu.run_identity(cpu.seeds[0]).resume_id
+    plan = plan_comparison_runs(
+        [
+            {
+                "id": "backend_probe",
+                "entries": [{"variant": "auto", "label": "A"}, {"variant": "cpu", "label": "B"}],
+            }
+        ],
+        {"auto": auto, "cpu": cpu},
+    )
+    assert plan.unique_runs == 2 * len(auto.seeds)
+    graph = run_task_graph(
+        plan,
+        resources=ResourceRequest(cpus=8, memory_bytes=32 * 1024**3),
+        expected_wall_seconds=3600,
+    )
+    assert len(graph.nodes) == plan.unique_runs
+
+
 def test_rendered_page_contains_the_component_registry_and_selection_table() -> None:
     rendered = catalog.render_catalog(catalog.build_catalog())
 

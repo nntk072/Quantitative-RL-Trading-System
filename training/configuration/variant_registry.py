@@ -1158,7 +1158,7 @@ def attempt_key(identity: RunIdentity, attempt: int) -> str:
     """
     if attempt < 1:
         raise RegistryError("attempt numbers start at 1")
-    return f"{identity.run_id}/attempt-{attempt:03d}"
+    return f"{identity.resume_id}/attempt-{attempt:03d}"
 
 
 def compose_variant(
@@ -1251,10 +1251,12 @@ def plan_comparison_runs(
             for seed in variant_effective.seeds:
                 identity = variant_effective.run_identity(seed)
                 arm_memberships += 1
-                slot = grouped.get(identity.run_id)
+                # The resume identity includes the run digest and the backend selection,
+                # so arms that differ only by backend remain separate runs.
+                slot = grouped.get(identity.resume_id)
                 if slot is None:
                     slot = (identity, [], [])
-                    grouped[identity.run_id] = slot
+                    grouped[identity.resume_id] = slot
                 _, variants, memberships = slot
                 if variant not in variants:
                     variants.append(variant)

@@ -33,7 +33,7 @@ def run_task_graph(
     """
     specs = [
         TaskSpec(
-            task_id=f"train-{run.identity.run_id[:24]}",
+            task_id=f"train-{run.identity.resume_id[:24]}",
             kind=TaskKind.TRAIN,
             resources=resources,
             expected_wall_seconds=expected_wall_seconds,

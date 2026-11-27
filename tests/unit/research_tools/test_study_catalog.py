@@ -36,9 +36,9 @@ def test_repository_study_catalog_covers_owned_modules_and_configures_only_regis
         for module in plan["modules"]
         for path in (ROOT / value for value in module["api_paths"] + module["caller_paths"])
     )
-    assert len(plan["catalog_study_ids"]) == 94
+    assert len(plan["catalog_study_ids"]) == 95
     assert Counter(study["type"] for module in plan["modules"] for study in module["studies"]) == {
-        "code_check": 81,
+        "code_check": 82,
         "audit": 8,
         "empirical": 5,
     }

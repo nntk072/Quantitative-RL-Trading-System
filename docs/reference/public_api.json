@@ -29488,7 +29488,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "training",
-      "source_line": 1430,
+      "source_line": 1432,
       "source_module": "training.configuration.variant_registry",
       "source_path": "training/configuration/variant_registry.py"
     },
@@ -29500,7 +29500,7 @@
       "name": "_axis_value",
       "numpy_style": false,
       "package": "training",
-      "source_line": 1337,
+      "source_line": 1339,
       "source_module": "training.configuration.variant_registry",
       "source_path": "training/configuration/variant_registry.py"
     },
@@ -29764,7 +29764,7 @@
       "name": "expand_manifest",
       "numpy_style": false,
       "package": "training",
-      "source_line": 1370,
+      "source_line": 1372,
       "source_module": "training.configuration.variant_registry",
       "source_path": "training/configuration/variant_registry.py"
     },
@@ -29812,7 +29812,7 @@
       "name": "parse_manifest",
       "numpy_style": false,
       "package": "training",
-      "source_line": 1271,
+      "source_line": 1273,
       "source_module": "training.configuration.variant_registry",
       "source_path": "training/configuration/variant_registry.py"
     },

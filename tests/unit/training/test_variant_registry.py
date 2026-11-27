@@ -369,7 +369,7 @@ def test_attempt_keys_are_distinct_and_outside_identity(synthetic_registry) -> N
     first = attempt_key(identity, 1)
     second = attempt_key(identity, 2)
     assert first != second
-    assert identity.run_id in first
+    assert identity.resume_id in first
     assert variant.run_identity(1) == identity
     with pytest.raises(RegistryError, match="start at 1"):
         attempt_key(identity, 0)
