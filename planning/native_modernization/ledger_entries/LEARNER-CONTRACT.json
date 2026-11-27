@@ -1,104 +1,126 @@
 {
-  "id": "LEARNER-CONTRACT",
-  "package_id": "LEARNER-CONTRACT",
-  "gate": "OFFLINE",
-  "status": "partial",
-  "base_sha": "78150aef",
-  "base_note": "ml-wave5 detached at main-native tip 78150aef (descends from audit commit 8e1a49e5). Stream round 2026-11-27 offline close. Round-2 implementation (work_package_ledger.json, diff hash sha256:b7c298d0...) is the prior state.",
-  "changed_paths": [
-    "learning/rl/hybrid.py",
-    "tests/unit/learning/test_hybrid_masked_categories.py",
-    "config/studies/profiles/learning.yaml",
-    "config/studies/profiles/decisioning.yaml",
-    "config/studies/profiles/training.yaml",
-    "docs/reference/public_api.json",
-    "docs/reference/public_api.md"
-  ],
-  "decisions": [
-    {
-      "item": "masks_prevalidated skips the eligibility check (latent)",
-      "decision": "Guard added in learning/rl/hybrid.py (_eligibility_checks_skipped). Inside masks_prevalidated, CPU tensors still run the finite and allowed-category checks, so an all-masked row raises. CUDA tensors keep the skip: each check is a host sync that CUDA graph capture forbids, and the rollout is validated upstream (validate_rollout_masks in update_graph.py, the host mask check). The CUDA residual is not verified on a GPU (open item 1). No learning output changes: valid masks give identical probabilities (test_prevalidated_context_matches_checked_path_for_valid_masks).",
-      "class_of_residual": "ALLOCATION"
-    },
-    {
-      "item": "masked-category log-prob is about -3.4e38, not -inf (latent)",
-      "decision": "Keep the finite value. It is now named: masked_category_logit(dtype) returns torch.finfo(dtype).min, which is the same number the two masked_fill sites already used, so no tape, checkpoint or PPO/SAC behaviour changes. -inf is not correct for this contract: TransitionRecord rejects non-finite log-probs, and the PPO importance ratio of two masked log-probs is exp(-inf - -inf) = NaN, while the finite value gives exactly 1.0 (measured in torch 2.14 on CPU). Test: tests/unit/learning/test_hybrid_masked_categories.py.",
-      "owner_confirmation": "open, see blocker item 2"
-    }
-  ],
-  "tests_executed": [
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning/test_hybrid_masked_categories.py tests/unit/models/test_hybrid_actor.py",
-      "exit_code": 0,
-      "result": "23 passed, 1 skipped (pre-existing skip)"
-    },
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning",
-      "exit_code": 0,
-      "result": "202 passed, 2 skipped, 1 xfailed"
-    },
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/architecture",
-      "exit_code": 0,
-      "result": "69 passed"
-    },
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check --no-cache <touched py>",
-      "exit_code": 0,
-      "result": "5 files already formatted"
-    },
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check --no-cache <touched py>",
-      "exit_code": 0,
-      "result": "All checks passed!"
-    },
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null <touched py>",
-      "exit_code": 0,
-      "result": "Success: no issues found in 10 source files"
-    },
-    {
-      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --write / --check",
-      "exit_code": 0,
-      "result": "729/729 documented; check current"
-    }
-  ],
-  "evidence_refs": [
-    "logs/agents/ml_engineer/2026-11-27_offline_wave5 (ignored tree, main checkout)/pytest_learning.log",
-    "logs/agents/ml_engineer/2026-11-27_offline_wave5 (ignored tree, main checkout)/pytest_architecture_correct.log",
-    "logs/agents/ml_engineer/2026-11-27_offline_wave5 (ignored tree, main checkout)/pytest_new.log"
-  ],
-  "blocker": [
-    {
-      "item": "1. CUDA prevalidated path still skips the per-call eligibility check",
-      "class": "ALLOCATION",
-      "reason": "The CPU guard is tested. A sync-free device-side guard for CUDA graph capture cannot be verified here (no GPU, no allocation). Upstream validation covers it today.",
-      "owner_need": "GPU verification of a sync-free device assert under graph capture, through the resource operator (one GH200 allocation)."
-    },
-    {
-      "item": "2. Learner owner confirms the recorded masked-category decision (finite value kept)",
-      "class": "OWNER",
-      "reason": "The triage row names the learner owner as decider. The value is unchanged, so no tape moves, but the decision text needs the owner's confirmation.",
-      "owner_need": "learner owner"
-    },
-    {
-      "item": "3. Production checkpoint format decision",
-      "class": "OWNER",
-      "reason": "Unchanged from the ledger row. Blocks ARTIFACT-STORE item 4.",
-      "owner_need": "learner owner"
-    },
-    {
-      "item": "4. PPO old log-prob in eval mode vs new in train mode (dropout)",
-      "class": "OWNER",
-      "reason": "Finding from round 2, not fixed. The learner owner decides which mode the old log-probs use.",
-      "owner_need": "learner owner"
-    },
-    {
-      "item": "5. GPU timing run",
-      "class": "ALLOCATION",
-      "reason": "Owned by LEARNER-OPTIMIZATION, which is blocked upstream.",
-      "owner_need": "LEARNER-OPTIMIZATION and the resource operator"
-    }
-  ],
-  "authorization_or_resource": "Offline CPU only. No srun, sbatch or scancel. No GPU, checkpoint or market-data read. No change to PPO or SAC behaviour, default algorithm, checkpoint format or action schema."
+ "id": "LEARNER-CONTRACT",
+ "package_id": "LEARNER-CONTRACT",
+ "gate": "OFFLINE",
+ "status": "partial",
+ "base_sha": "cf32f10d",
+ "base_note": "execution-wave6 worktree at main-native tip cf32f10d; local branch wave6/execution. Prior round: ml-wave5 at 78150aef (decisions recorded there).",
+ "implementation_sha": "recorded in the stream's final report (the commit that adds this entry on wave6/execution)",
+ "changed_paths": [
+  "tests/unit/learning/test_hybrid_masked_categories.py",
+  "planning/native_modernization/ledger_entries/LEARNER-CONTRACT.json"
+ ],
+ "note_code": "Wave 6 changes no learning code. learning/rl/hybrid.py already carries the CPU guard and masked_category_logit from the prior round; wave 6 adds one exact-value test.",
+ "closed_items": {
+  "4_cpu_part": {
+   "class": "OFFLINE",
+   "status": "closed (CPU part); CUDA part is ALLOCATION",
+   "what": "masks_prevalidated() skips the per-call eligibility check on CUDA tensors only. On CPU tensors the finite and allowed-category checks still run inside the context (learning/rl/hybrid.py _eligibility_checks_skipped). The CPU guard is tested.",
+   "evidence": [
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_prevalidated_context_still_rejects_an_all_masked_row_on_cpu",
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_prevalidated_context_still_rejects_a_nonfinite_mask_on_cpu",
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_prevalidated_context_matches_checked_path_for_valid_masks",
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_checks_are_restored_after_the_prevalidated_context_exits"
+   ]
+  },
+  "5_decided": {
+   "class": "DECIDED",
+   "status": "decided: keep the finite value (-3.4028234663852886e+38, torch.finfo(float32).min); no behaviour change",
+   "reason": "-inf is not correct for this contract: TransitionRecord rejects non-finite log-probs, and the PPO importance ratio of two masked log-probs is exp(-inf - -inf) = NaN, while the finite value gives exactly 1.0 (measured in torch 2.14.0 on CPU). Keeping the value moves no tape, checkpoint or PPO/SAC output.",
+   "confirmed_by": [
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_masked_category_log_prob_is_exactly_the_sentinel_the_code_produces (new in wave 6: the masked log-prob the code produces equals finfo.min exactly)",
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_masked_categories_have_zero_probability_and_finite_log_prob",
+    "tests/unit/learning/test_hybrid_masked_categories.py::test_finite_sentinel_keeps_two_masked_ratios_at_one_where_minus_inf_gives_nan"
+   ],
+   "note": "The earlier triage row (LEARNER-CONTRACT item 5) names the learner owner as decider. This wave records the decision as DECIDED per the stream instruction; the classification is flagged for the lead to confirm."
+  }
+ },
+ "decisions": [
+  {
+   "item": "masks_prevalidated skips the eligibility check on CUDA (CPU guarded)",
+   "decision": "CPU tensors keep the checks inside the context; CUDA tensors skip them because each check is a host sync forbidden under CUDA graph capture. The rollout is validated upstream by validate_rollout_masks in update_graph.py.",
+   "class_of_residual": "ALLOCATION"
+  },
+  {
+   "item": "masked-category log-prob is about -3.4e38, not -inf",
+   "decision": "Keep the finite value, named masked_category_logit(dtype) = torch.finfo(dtype).min.",
+   "class": "DECIDED"
+  }
+ ],
+ "tests_executed": [
+  {
+   "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning/test_hybrid_masked_categories.py tests/unit/models/test_hybrid_actor.py",
+   "exit_code": 0,
+   "result": "24 passed, 1 skipped (pre-existing skip)",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_learner_masked.log"
+  },
+  {
+   "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning",
+   "exit_code": 0,
+   "result": "203 passed, 2 skipped, 1 xfailed",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_learning_all.log"
+  },
+  {
+   "command": ".venv-x86/bin/python -m ruff format --check --no-cache tests/unit/learning/test_hybrid_masked_categories.py (and other touched py)",
+   "exit_code": 0,
+   "result": "already formatted",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_format2.log"
+  },
+  {
+   "command": ".venv-x86/bin/python -m ruff check --no-cache tests/unit/learning/test_hybrid_masked_categories.py (and other touched py)",
+   "exit_code": 0,
+   "result": "All checks passed",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_check2.log"
+  },
+  {
+   "command": ".venv-x86/bin/python -m mypy --cache-dir=/dev/null tests/unit/learning/test_hybrid_masked_categories.py",
+   "exit_code": 0,
+   "result": "Success: no issues found",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/mypy_wave6_py.log"
+  },
+  {
+   "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
+   "exit_code": 0,
+   "result": "Success: no issues found in 4 source files",
+   "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
+  }
+ ],
+ "evidence_refs": [
+  "learning/rl/hybrid.py (_eligibility_checks_skipped, masked_category_logit, masks_prevalidated)",
+  "tests/unit/learning/test_hybrid_masked_categories.py",
+  "logs/agents/architect/2026-11-27_wave6_execution/pytest_learning_all.log"
+ ],
+ "blocker": [
+  {
+   "item": "4 (CUDA part)",
+   "class": "ALLOCATION",
+   "reason": "The CUDA prevalidated path still skips the per-call eligibility check. The CPU guard is tested. A sync-free device-side guard for CUDA graph capture cannot be verified on CPU.",
+   "owner_need": "one GPU allocation via the resource operator to run the device-side guard under CUDA graph capture"
+  },
+  {
+   "item": "5 (owner confirmation)",
+   "class": "OWNER",
+   "reason": "The triage row names the learner owner as decider of the masked-category value. The value is unchanged, so no tape moves; the classification is recorded as DECIDED in this entry and flagged for the lead.",
+   "owner_need": "learner owner: confirm the DECIDED record (keep finite finfo.min) or request -inf with the NaN consequence above"
+  },
+  {
+   "item": "1",
+   "class": "OWNER",
+   "reason": "Production checkpoint format decision. Blocks ARTIFACT-STORE item 4.",
+   "owner_need": "learner owner"
+  },
+  {
+   "item": "2",
+   "class": "ALLOCATION",
+   "reason": "GPU timing run, owned by LEARNER-OPTIMIZATION, blocked upstream.",
+   "owner_need": "GH200 allocation via resource operator (gh200:1, 48 CPUs, 512G proposed) and LEARNER-OPTIMIZATION"
+  },
+  {
+   "item": "3",
+   "class": "OWNER",
+   "reason": "PPO old log-prob in eval mode vs new in train mode (dropout). Finding, not fixed; the test pins current behaviour.",
+   "owner_need": "learner owner decides which mode the old log-probs use"
+  }
+ ],
+ "authorization_or_resource": "Offline CPU only. No srun, sbatch or scancel. No GPU, checkpoint or market-data read. No change to PPO or SAC behaviour, default algorithm, checkpoint format or action schema."
 }

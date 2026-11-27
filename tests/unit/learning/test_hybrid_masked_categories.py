@@ -59,6 +59,22 @@ def test_masked_categories_have_zero_probability_and_finite_log_prob() -> None:
     assert bool((masked_log_prob <= masked_category_logit(torch.float32) / 2).all())
 
 
+def test_masked_category_log_prob_is_exactly_the_sentinel_the_code_produces() -> None:
+    # Decision (LEARNER-CONTRACT item 5): the masked log-prob stays the finite dtype minimum, not
+    # -inf. The code produces it exactly: the masked logit is finfo.min, and log_softmax of a
+    # masked index in float32 rounds back to finfo.min at this magnitude.
+    distribution, means, logits, log_std = _distribution(seed=5)
+    distribution.proba_distribution(
+        means, log_std, logits, masks={"trade_setup": _mask([[0, 5], [2, 7]])}
+    )
+
+    masked_log_prob = distribution.categorical["trade_setup"].log_prob(  # type: ignore[no-untyped-call]
+        torch.tensor([1, 1])
+    )
+    sentinel = torch.tensor(float(torch.finfo(torch.float32).min))
+    assert torch.equal(masked_log_prob, torch.stack([sentinel, sentinel]))
+
+
 def test_finite_sentinel_keeps_two_masked_ratios_at_one_where_minus_inf_gives_nan() -> None:
     finite = torch.tensor(masked_category_logit(torch.float32))
     minus_inf = torch.tensor(float("-inf"))

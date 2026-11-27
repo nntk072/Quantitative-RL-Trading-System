@@ -1,190 +1,169 @@
 {
-  "id": "NATIVE-EXECUTION",
-  "status": "partial",
-  "gate": "OFFLINE",
-  "depends_on": [
-    "NATIVE-DOMAIN",
-    "DATA-SCHEMAS"
-  ],
-  "base_sha": "27d75ea5bd35cb54e52c3b95c2dda55b43d29587",
-  "base_ref": "main-native (detached worktree /scratch/work/nguyenl37/worktrees/execution-wave3; no branch created)",
-  "implementation_sha": "fa7b1cb5a30edfcd4fd4e21a8bea3f7f4fdd7c89",
-  "semantics_version": "native-execution.v1",
-  "wave": "execution-wave3 (offline items 1, 4, 5, 7, 11, 13 from triage/offline_items.json)",
-  "offline_items": {
-    "1": {
-      "class": "OFFLINE",
-      "status": "closed for the compared scope",
-      "what": "run_backtest (simulation/backtest/event_driven_backtest.py) vs the native oracle on bar-reference tapes: entry bar and price, exit bar, reason, price and per-trade gross PnL; 6 single-trade scenarios (stop, gap-through stop, target, terminal liquidation, short stop, forced session-end exit) plus two sequential long trades. Decisions are scripted, lots fixed at one, guardrails inactive, tick_fill_slippage_points=0. Divergences D1, D4, D5 are asserted by tests, not hidden.",
-      "evidence": [
-        "tests/unit/native_execution/test_backtest_equivalence.py (9 tests pass)"
-      ]
-    },
-    "4": {
-      "class": "OFFLINE",
-      "status": "open",
-      "what": "MarketEventSource adapters (Arrow/Parquet, MT5 CSV) not implemented. Only SliceSource exists. Blocked on DATA-SCHEMAS item 5 (normalized event schema not frozen); the MT5 export is Helsinki wall-clock and its UTC conversion lives in market_data.arrow_schemas.mt5_export_to_bars. No adapter invents a schema."
-    },
-    "5": {
-      "class": "OFFLINE",
-      "status": "closed",
-      "what": "check_decision_clock(FeatureAvailability, decision key, fill key) in native/execution/src/clock.rs: completed bar, availability no earlier than close, decision at or after availability, fill strictly after decision. The engine consumes no feature rows; callers run this check at the decision boundary.",
-      "evidence": [
-        "native/execution/src/clock.rs unit tests (5)",
-        "native/execution/tests/feature_clock.rs (2 fixed-seed property tests, 512 cases each)",
-        "tests/unit/native_execution/test_feature_clock.py (6 tests; admits the backtester's own decision/fill timing on LONG_STOP, SHORT_STOP, TWO_TRADES)",
-        "native/python/tests/test_execution_binding.py (decision clock binding cases)"
-      ]
-    },
-    "7": {
-      "class": "OFFLINE",
-      "status": "closed",
-      "what": "ExecutionManifest::canonical_json (sorted keys, no whitespace, semantics_version included) exposed as ExecutionEngine.manifest_json(). Persistence through the existing artifacts contracts: BlobStore.put_bytes content-addressed blob, run record via write_json_atomic, run tree via write_file_index/verify_file_index. Tampered blob and tampered record are refused. The run workflow call site is owned by ARTIFACT-STORE; its caller inventory line was added to config/studies/profiles/artifacts.yaml.",
-      "evidence": [
-        "native/execution/src/config.rs manifest_tests (2 unit tests)",
-        "tests/unit/native_execution/test_manifest_persistence.py (5 tests)"
-      ]
-    },
-    "11": {
-      "class": "OFFLINE",
-      "status": "closed",
-      "what": "PyO3 binding native/python/src/execution.rs: class ExecutionEngine (config dict with the fixture keys; submit, process_bar, process_quote, finish, ledger, manifest_json, cash_cents, is_finished), functions check_decision_clock and execution_semantics_version. The engine class is unsendable (boxed trait object is not Sync), as the environment binding is. Wheel built offline with maturin on the login host (dev profile, qrl_native-0.1.0-cp312-cp312-manylinux_2_34_x86_64), not benchmarked.",
-      "evidence": [
-        "native/python/tests/test_execution_binding.py (18 tests: all 9 fixture tapes equal the fixture ledger entry by entry)",
-        "pytest native/python/tests: 133 passed with the wheel"
-      ]
-    },
-    "13": {
-      "class": "OFFLINE",
-      "status": "closed (no change needed on this base)",
-      "what": "The blocker recorded on ff3e4072 no longer reproduces on 27d75ea5: tools.documentation.public_api --check exits 0 (729/729 documented) and tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source passes. No inventory regeneration was needed and none was made.",
-      "evidence": [
-        "public_api_check_after.log (exit 0)",
-        "pytest tests/architecture: 69 passed"
-      ]
-    }
+ "id": "NATIVE-EXECUTION",
+ "status": "partial",
+ "gate": "OFFLINE",
+ "depends_on": [
+  "NATIVE-DOMAIN",
+  "DATA-SCHEMAS"
+ ],
+ "base_sha": "cf32f10d",
+ "base_ref": "main-native (detached worktree /scratch/work/nguyenl37/worktrees/execution-wave6; local branch wave6/execution)",
+ "implementation_sha": "recorded in the stream's final report (the commit that adds this entry on wave6/execution)",
+ "semantics_version": "native-execution.v1",
+ "wave": "execution-wave6 (OFFLINE item 4: MarketEventSource adapters, Arrow/Parquet and MT5 CSV)",
+ "closed_items": {
+  "4": {
+   "class": "OFFLINE",
+   "status": "closed (adapter scope)",
+   "what": "Python pull sources market_data/execution_sources.py: ArrowParquetEventSource (BAR_SCHEMA or QUOTE_SCHEMA Parquet file) and Mt5CsvBarSource (MT5 chart export through market_data.arrow_schemas.mt5_export_to_bars). Both expose next_event() -> NativeBar | NativeQuote | None, mirroring the Rust MarketEventSource::next_event pull contract, and emit integer-tick events in ascending (time_ns, seq) order. Refused, not repaired: wrong layout (normalized-event Parquet has no close_time, so a bar cannot be built from it), failing validator rows, one-sided quotes, several instruments, non-tick prices, invalid tick size, repeated keys. MT5 DST rows are quarantined on problems with their row index. The MT5 SPREAD column is not in BAR_SCHEMA; the native spread stays the configured default (no spread is invented). The Rust trait and engine are unchanged; the Rust side replays the committed adapter output through SliceSource and tape::drain.",
+   "evidence": [
+    "tests/unit/native_execution/test_market_event_sources.py (13 tests: DST quarantine, UTC and tick values, engine order, committed-output equality, Parquet-vs-CSV reconciliation, quote ticks, refusals)",
+    "tests/unit/native_execution/fixtures/mt5_export_small.tsv (6 rows: 4 convertible, 1 spring-forward, 1 fall-back)",
+    "native/execution/fixtures/market_source_adapter_v1.json (generated by the Python test under QRL_REGENERATE_NATIVE_EXECUTION_ADAPTER_FIXTURE=1)",
+    "native/execution/tests/market_source_adapter.rs (3 tests)"
+   ],
+   "limit": "No binding-level feed: the adapters are not wired into the PyO3 ExecutionEngine.process_bar path in this wave. The qrl_native wheel is not installed in .venv-x86, and a wheel build is a login-host step outside this stream."
+  }
+ },
+ "changed_paths": [
+  "market_data/execution_sources.py",
+  "tests/unit/native_execution/test_market_event_sources.py",
+  "tests/unit/native_execution/fixtures/mt5_export_small.tsv",
+  "native/execution/fixtures/market_source_adapter_v1.json",
+  "native/execution/tests/market_source_adapter.rs",
+  "planning/native_modernization/ledger_entries/NATIVE-EXECUTION.json"
+ ],
+ "tests_executed": [
+  {
+   "command": "cargo +1.100.0 test -p qrl-execution --offline --test market_source_adapter",
+   "exit_code": 0,
+   "result": "3 passed",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/exec_market_source_adapter.log"
   },
-  "changed_paths": [
-    "config/studies/profiles/artifacts.yaml",
-    "config/studies/profiles/simulation.yaml",
-    "config/studies/profiles/trading.yaml",
-    "native/execution/src/clock.rs",
-    "native/execution/src/config.rs",
-    "native/execution/src/lib.rs",
-    "native/execution/tests/feature_clock.rs",
-    "native/python/src/execution.rs",
-    "native/python/src/lib.rs",
-    "native/python/tests/test_execution_binding.py",
-    "tests/unit/native_execution/test_backtest_equivalence.py",
-    "tests/unit/native_execution/test_feature_clock.py",
-    "tests/unit/native_execution/test_manifest_persistence.py",
-    "planning/native_modernization/ledger_entries/NATIVE-EXECUTION.json"
-  ],
-  "config_changes_outside_package": "Three single-line caller_paths additions, required by the study catalog inventory check (research_tools/studies/study_catalog.py) for new imports of the artifacts, trading and simulation APIs: artifacts.yaml (test_manifest_persistence.py), trading.yaml and simulation.yaml (test_backtest_equivalence.py). No code of those packages changed.",
-  "tests_executed": [
-    {
-      "command": "cargo +1.100.0 fmt --all -- --check (after cargo fmt --all)",
-      "exit_code": 0,
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/fmt_check_2.log"
-    },
-    {
-      "command": "cargo +1.100.0 clippy --workspace --all-targets --offline -- -D warnings",
-      "exit_code": 0,
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/clippy.log"
-    },
-    {
-      "command": "cargo +1.100.0 test --workspace --offline",
-      "exit_code": 0,
-      "result": "all binaries ok; qrl-execution: unit 11, differential 2, feature_clock 2, properties 3, semantics 25",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/cargo_test_workspace.log"
-    },
-    {
-      "command": "maturin build --offline -i <repo>/.venv-x86/bin/python -o <scratch>/execution_wave3_wheel (in native/python; CARGO_NET_OFFLINE=true)",
-      "exit_code": 0,
-      "result": "qrl_native-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl, dev profile",
-      "log": "/scratch/work/nguyenl37/execution_wave3_wheel/build.log"
-    },
-    {
-      "command": "env -u GIT_WORK_TREE PYTHONPATH=<wheel site>:<worktree> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest native/python/tests -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "133 passed",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/pytest_native_python.log"
-    },
-    {
-      "command": "... -m pytest tests/unit/native_execution -q -p no:cacheprovider (with wheel)",
-      "exit_code": 0,
-      "result": "28 passed (without the wheel the two binding-dependent modules skip: 16 passed, 2 skipped, exit 0)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/pytest_native_execution.log"
-    },
-    {
-      "command": "... -m pytest tests/unit/research_tools -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "123 passed (a first run exited 1 with 10 failures, all from the missing caller inventory lines, fixed before this run)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/pytest_research_tools_rerun.log"
-    },
-    {
-      "command": "... -m pytest tests/architecture -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "69 passed",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/pytest_architecture_rerun.log"
-    },
-    {
-      "command": "... -m tools.documentation.public_api --check",
-      "exit_code": 0,
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/public_api_check_after.log"
-    },
-    {
-      "command": ".venv-x86/bin/ruff format --check --no-cache tests/unit/native_execution native/python/tests/test_execution_binding.py",
-      "exit_code": 0,
-      "result": "8 files already formatted"
-    },
-    {
-      "command": ".venv-x86/bin/ruff check --no-cache tests/unit/native_execution native/python/tests/test_execution_binding.py",
-      "exit_code": 0,
-      "result": "All checks passed"
-    },
-    {
-      "command": ".venv-x86/bin/python -m mypy --cache-dir=/dev/null tests/unit/native_execution native/python/tests/test_execution_binding.py",
-      "exit_code": 0,
-      "result": "Success: no issues found in 8 source files"
-    }
-  ],
-  "exit_codes_summary": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/exit_codes.txt",
-  "generated_docs": "Not regenerated. No product Python API changed; public_api --check exits 0 on this base.",
-  "research_scripts_registered": "none (the equivalence and persistence tests are test modules, not research scripts)",
-  "evidence_refs": [
-    "native/execution/fixtures/execution_differential_v1.json",
-    "native/execution/tests/feature_clock.rs",
-    "tests/unit/native_execution/test_backtest_equivalence.py",
-    "tests/unit/native_execution/test_feature_clock.py",
-    "tests/unit/native_execution/test_manifest_persistence.py",
-    "native/python/tests/test_execution_binding.py",
-    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_execution_wave3/exit_codes.txt"
-  ],
-  "acceptance": {
-    "event-by-event equivalence on same semantics": "partial: met for the bar-reference path of run_backtest on the scoped scenarios (test_backtest_equivalence.py), with D1, D4 and D5 asserted as differences. The backtester has no quote-replay or conservative-interval mode, so those modes are compared only against the oracle and the committed fixture. Residual backtester paths: blocker 1.",
-    "independent expected ledger": "met for the backtester-compared scenarios: expected entries and exits come from the backtester's own trade records; the committed fixture ledger still comes from the oracle, and hand calculations remain in test_native_execution_differential.py and native/execution/tests/semantics.rs.",
-    "gap and ambiguous bar fixtures": "met: long stop gap-through with recorded spread (fixture and backtester scenario LONG_GAP); ambiguous bar in bar reference (silent) and conservative interval (flagged, with bound).",
-    "identical ordering under batching": "partial: drain via SliceSource equals tape replay on event-only random tapes (proptest, fixed seed). Batched multi-environment ordering belongs to BATCHED-ENVIRONMENT and is not in this package.",
-    "rejected/cancelled order and partial fill tests": "met: lot-constraint rejection, protection-side cancel, expiry cancel, terminal no-fill cancel, position-closed cancel of a partially filled entry, liquidity-capped partial fills with lot conservation (proptest), partial target exits.",
-    "data exhaustion and terminal close behavior": "met: pending entry at data end cancelled; open position liquidated at last close quote with market slippage or left open by policy; final mark only after liquidation. Backtester terminal close agrees on LONG_TERMINAL.",
-    "explicit semantic-version bump": "met for the new contract: EXECUTION_SEMANTICS_VERSION = native-execution.v1 is in the crate, the fixture and the run manifest. This wave changed no execution semantics, so the version is unchanged.",
-    "no report treats order request as fill": "met at ledger level: accepted, rejected, cancelled and expired entries are distinct from fill entries. No report layer exists in this package."
+  {
+   "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/native_execution/test_market_event_sources.py",
+   "exit_code": 0,
+   "result": "13 passed",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_market_event_sources.log"
   },
-  "blocker": [
-    "1. OWNER (residual of offline item 1). The backtester surface outside the compared scope is not compared: guardrail breaches and the daily-loss latch (native has no guardrails: item 9), limit entries (item 8), partial and averaged entries (item 10), tick-backed and randomized-latency fills (no native counterpart in this package; latency is item 6), and payout or cycle paths. Scope of the compared tape: scripted decisions, one lot, guardrails inactive, no tick or latency.",
-    "2. DECIDED (item 2, D1). Final-bar decision: the trading role follow-up stays open. Wording corrected in wave 3: the backtester takes no new market decision on the final bar (event_driven_backtest.py skips it at `i + 1 >= n_bars` before policy_action_at), so it records no order and no fill, while the native engine records accepted then cancelled (terminal_no_fill). The earlier claim that the backtester fills at the last bar's own open is not reproduced for market entries.",
-    "3. DATA (item 3). Recorded broker reconciliation: no captured broker execution report in the tracked repository.",
-    "4. OFFLINE (item 4). MarketEventSource adapters (Arrow/Parquet, MT5 CSV) not implemented. Reason: waits on DATA-SCHEMAS item 5 (normalized event schema not frozen). Not implemented in this stream because an adapter would freeze a schema that DATA-SCHEMAS owns.",
-    "5. DATA (item 6). Latency model: no captured latency evidence to calibrate; the manifest states none_modelled_next_event.",
-    "6. OWNER (item 8). Limit and stop-entry pending orders: trading-role semantics; no reference primitive.",
-    "7. OWNER (item 9). Margin, trade-risk guardrails, FTMO budget and daily-loss breach latch: risk-semantics port needs trading-role review; NATIVE-DOMAIN items 2 and 3 open.",
-    "8. OWNER (item 10). Partial entry and multi-fill average entry: not in the Python reference; adding one is a trading-semantics decision.",
-    "9. ALLOCATION (item 12). Benchmark of ExecutionEngine::process throughput: not run. Needs one bounded CPU allocation (proposed batch-skl, 8 CPUs, 1 h) through the resource operator. No srun, sbatch or scancel was used.",
-    "10. OWNER (new divergence D4). Market-entry slippage: run_backtest applies tick_fill_slippage_points (default cost_model.slippage_points) to market entries; the native and oracle entry takes the executable side with no slippage. test_divergence_d4 asserts the one-tick difference. Trading role decides whether native entries carry market slippage.",
-    "11. OWNER (new divergence D5). Session-end exit (block_overnight): the backtester closes the open position at the last NY bar's close quote (eod_close, reason session_end); the native forced exit fills at the open quote of the first event at or after the forced time. test_divergence_d5 asserts the one-tick difference on the tape. Trading role decides the convention."
-  ],
-  "decision": "Recorded as partial. Closed in this wave: offline items 5, 7, 11 and 13 (13 already passing on this base), and item 1 for the compared bar-reference scope. Open: item 4 (blocked on DATA-SCHEMAS item 5) and the scope residual of item 1. Divergences D4 and D5 are new and recorded; D1 is corrected in wording and remains open for the trading role. No native/domain semantics changed; EXECUTION_SEMANTICS_VERSION unchanged.",
-  "reviewer": null,
-  "authorization_or_resource": "Benchmark: one bounded CPU allocation via the resource operator (not run). Decisions: D1, D4 and D5 are trading-role decisions. Item 4: DATA-SCHEMAS item 5 freeze. Caller inventory lines in config/studies/profiles/{artifacts,trading,simulation}.yaml were added as a consequence of the new test imports; owners of those profiles should confirm."
+  {
+   "command": ".venv-x86/bin/python -m ruff format --check --no-cache <touched py>",
+   "exit_code": 0,
+   "result": "already formatted",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_format2.log"
+  },
+  {
+   "command": ".venv-x86/bin/python -m ruff check --no-cache <touched py>",
+   "exit_code": 0,
+   "result": "All checks passed",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_check2.log"
+  },
+  {
+   "command": ".venv-x86/bin/python -m mypy --cache-dir=/dev/null <touched py>",
+   "exit_code": 0,
+   "result": "Success: no issues found in 4 source files",
+   "log": "logs/agents/architect/2026-11-27_wave6_execution/mypy_wave6_py.log"
+  },
+  {
+   "command": "cargo +1.100.0 clippy --workspace --all-targets --offline -- -D warnings",
+   "exit_code": 0,
+   "result": "no warnings",
+   "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_clippy_workspace.log"
+  },
+  {
+   "command": "cargo +1.100.0 test -p qrl-execution -p qrl-decisioning -p qrl-domain --offline",
+   "exit_code": 0,
+   "result": "all targets ok",
+   "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_test_three_crates.log"
+  },
+  {
+   "command": "cargo +1.100.0 fmt --all -- --check (after cargo fmt --all)",
+   "exit_code": 0,
+   "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_fmt_check.log"
+  },
+  {
+   "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/architecture",
+   "exit_code": 1,
+   "result": "68 passed, 1 failed: test_generated_public_api_inventory_matches_source (generated API inventory is stale; see NATIVE-EXECUTION blocker)",
+   "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/pytest_architecture.log"
+  },
+  {
+   "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
+   "exit_code": 0,
+   "result": "Success: no issues found in 4 source files",
+   "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
+  }
+ ],
+ "evidence_refs": [
+  "market_data/execution_sources.py",
+  "tests/unit/native_execution/test_market_event_sources.py",
+  "native/execution/tests/market_source_adapter.rs",
+  "planning/native_modernization/ledger_entries/DATA-SCHEMAS.json (item 5 normalized-event layout frozen on fixtures; the blocker this item waited on)"
+ ],
+ "prior_wave_summary": "Waves 3 and before: offline items 1, 5, 7, 11, 13 closed; item 4 was blocked on DATA-SCHEMAS item 5. Prior offline_items and acceptance detail are kept in this file's history in git (base 27d75ea5, implementation fa7b1cb5).",
+ "authorization_or_resource": "Offline only: local fixtures, no network, no market-data read beyond the committed example, no srun, sbatch or scancel. Item 12 benchmark remains ALLOCATION (not run).",
+ "blocker": [
+  {
+   "item": "1 (residual)",
+   "class": "OWNER",
+   "reason": "Backtester surface outside the compared scope is not compared: guardrail breaches and the daily-loss latch, limit entries, partial entries, tick-backed and randomized-latency fills, payout and cycle paths.",
+   "owner_need": "Trading role decides whether the remaining backtester paths enter the native comparison scope."
+  },
+  {
+   "item": "3",
+   "class": "DATA",
+   "reason": "No captured broker execution report in the tracked repository.",
+   "owner_need": "Broker execution report export."
+  },
+  {
+   "item": "6",
+   "class": "DATA",
+   "reason": "No captured latency evidence to calibrate a latency model.",
+   "owner_need": "Captured latency evidence."
+  },
+  {
+   "item": "8",
+   "class": "OWNER",
+   "reason": "Limit and stop-entry pending orders: trading-role semantics, no reference primitive.",
+   "owner_need": "Trading role defines the fill rule."
+  },
+  {
+   "item": "9",
+   "class": "OWNER",
+   "reason": "Margin, trade-risk guardrails, FTMO budget and daily-loss breach latch need a trading-role review; NATIVE-DOMAIN overflow and equality-boundary items remain open.",
+   "owner_need": "Trading role and risk owner."
+  },
+  {
+   "item": "10",
+   "class": "OWNER",
+   "reason": "Partial entry and multi-fill average entry are not in the Python reference.",
+   "owner_need": "Trading role decides whether to add the semantics."
+  },
+  {
+   "item": "12",
+   "class": "ALLOCATION",
+   "reason": "Benchmark of ExecutionEngine::process throughput has not been run.",
+   "owner_need": "One bounded CPU allocation (proposed batch-skl, 8 CPUs, 1 h) through the resource operator."
+  },
+  {
+   "item": "D1, D4, D5",
+   "class": "OWNER",
+   "reason": "Divergences recorded in the prior wave; the trading role decides the conventions.",
+   "owner_need": "Trading role decision on final-bar fill, market-entry slippage and session-end exit."
+  },
+  {
+   "item": "binding feed",
+   "class": "ALLOCATION",
+   "reason": "Adapter output is not fed through the PyO3 ExecutionEngine in this wave: qrl_native is not installed in .venv-x86 and a maturin wheel build is a login-host step.",
+   "owner_need": "Login-host maturin wheel build (no GPU, no srun); then a binding test."
+  },
+  {
+   "item": "public API inventory (wave 6 side effect)",
+   "class": "OFFLINE",
+   "reason": "tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source fails with exit 1 ('generated API inventory is stale'). Probable cause: the new module-level __all__ in market_data/execution_sources.py, which the inventory reads from every module. Not verified by regeneration: generated docs were not edited in this stream.",
+   "owner_need": "Lead runs python -m tools.documentation.public_api --write on the wave branch and re-runs tests/architecture; the expected change is the new public names of market_data/execution_sources.py."
+  }
+ ],
+ "decision": "Item 4 closed for the adapter scope with tests. Package stays partial: items 1 (residual), 3, 6, 8, 9, 10, 12 and the binding feed remain open with their classes above. No execution semantics changed; EXECUTION_SEMANTICS_VERSION unchanged. Gate result: tests/architecture exit 1 from the generated API inventory (see blocker); clippy and the three-crate cargo tests exit 0.",
+ "reviewer": null
 }

@@ -19,6 +19,7 @@ pub mod candidate_geometry;
 pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;
+pub mod entry_levels;
 pub mod entry_state;
 pub mod input_resolution;
 pub mod observation;
