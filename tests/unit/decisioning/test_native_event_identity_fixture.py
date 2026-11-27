@@ -186,7 +186,8 @@ def _document() -> dict[str, Any]:
             {
                 "candidate_id": candidate_id,
                 "fields": [
-                    [name, scale] for name, scale in trade_setup_candidate_event_time_fields(candidate_id)
+                    [name, scale]
+                    for name, scale in trade_setup_candidate_event_time_fields(candidate_id)
                 ],
             }
         )
@@ -194,9 +195,7 @@ def _document() -> dict[str, Any]:
     cases: list[dict[str, Any]] = []
     for candidate_id in range(1, TRADE_SETUP_CATEGORY_COUNT):
         row = _identified_row(candidate_id, scales)
-        cases.append(
-            {"row": _encode_row(row), "candidate_ids": None, **_expected(row, None)}
-        )
+        cases.append({"row": _encode_row(row), "candidate_ids": None, **_expected(row, None)})
 
     rng = np.random.default_rng(SEED)
     for _ in range(RANDOM_ROWS):
@@ -204,10 +203,16 @@ def _document() -> dict[str, Any]:
         if rng.random() < 0.6:
             candidate_ids = None
         else:
-            candidate_ids = [int(item) for item in rng.integers(0, TRADE_SETUP_CATEGORY_COUNT, size=4)]
+            candidate_ids = [
+                int(item) for item in rng.integers(0, TRADE_SETUP_CATEGORY_COUNT, size=4)
+            ]
             candidate_ids.append(candidate_ids[0])
         cases.append(
-            {"row": _encode_row(row), "candidate_ids": candidate_ids, **_expected(row, candidate_ids)}
+            {
+                "row": _encode_row(row),
+                "candidate_ids": candidate_ids,
+                **_expected(row, candidate_ids),
+            }
         )
 
     # Refusals: the out-of-range identifier and the empty row with an explicit NO_TRADE request.
