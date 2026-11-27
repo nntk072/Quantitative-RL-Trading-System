@@ -25,6 +25,7 @@ api_paths:
 - learning/rl/vae_extractor.py
 - learning/self_supervised/vae_pre_ny.py
 - learning/supervised/reference.py
+- learning/rl/rollout_store.py
 caller_paths:
 - evaluation/reanalysis/sb3_checkpoint_backend.py
 - experiments/runs/checkpoint_lineage.py
@@ -81,6 +82,9 @@ caller_paths:
 - tests/unit/learning/test_graph_replay_cache.py
 - tests/unit/learning/test_update_graph_dispatch.py
 - tests/unit/learning/test_update_graph_replay_loop.py
+- tests/unit/learning/rollout_store_support.py
+- tests/unit/learning/test_rollout_store.py
+- tests/unit/learning/test_rollout_store_advantages.py
 source_scopes:
   - {path: learning/rl, study_ids: [learning.ppo_action_probability_contract, learning.sac_action_replay_and_budget, learning.seed_resume_and_fit_identity]}
   - {path: learning/supervised, study_ids: [learning.auxiliary_target_isolation]}

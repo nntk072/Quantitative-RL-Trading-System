@@ -1,0 +1,43 @@
+{
+  "id": "ROLLOUT-BUFFERS",
+  "status": "partial",
+  "base_sha": "86ccb84e",
+  "changed_paths": [
+    "learning/rl/rollout_store.py",
+    "tests/unit/learning/rollout_store_support.py",
+    "tests/unit/learning/test_rollout_store.py",
+    "tests/unit/learning/test_rollout_store_advantages.py",
+    "config/studies/profiles/learning.yaml",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md"
+  ],
+  "tests_executed": [
+    "pytest tests/unit/learning/test_rollout_store.py tests/unit/learning/test_rollout_store_advantages.py: exit 0 (62 passed)",
+    "pytest tests/unit/learning tests/unit/research_tools tests/unit/tooling tests/architecture: exit 0 (381 passed, 2 skipped, 1 xfailed)",
+    "ruff format --check and ruff check on the four new Python files: exit 0 (per the stream report)",
+    "mypy on the four new Python files: exit 0 (per the stream report)",
+    "mutation checks: truncation bootstrap from the next value, episode cut removed, episode-start check removed; each caught (pytest exit 1), sources restored byte-identical",
+    "public_api, api_usage, inventory --write and --check: exit 0 each (per the stream report)"
+  ],
+  "evidence_refs": [
+    "logs/agents/ml_engineer/2026-11-27_rollout_buffers/rollout_tests.log",
+    "logs/agents/ml_engineer/2026-11-27_rollout_buffers/suites.log"
+  ],
+  "what_is_built": [
+    "TypedRolloutStore: preallocated [time, env, ...] store built from a validated RolloutLayout",
+    "validated atomic writes (shape, dtype kind, finiteness, terminated/truncated exclusivity, episode-start consistency, non-negative policy versions, recurrent and setup fields)",
+    "refused writes when full; deterministic zero-fill reset",
+    "GAE with termination (bootstrap 0) and truncation (bootstrap from terminal value) handled separately",
+    "contiguous minibatch gathers from a seeded permutation",
+    "in-memory state_dict/load_state_dict and NPZ save/load with allow_pickle=False"
+  ],
+  "blocker": [
+    "1. Not wired into the PPO or SAC collectors, and no learner-update integration test with terminal observations and masked hybrid actions. Reason: changes the learning path; needs a separately approved change.",
+    "2. Measured collection and update throughput, bounded memory at full workload, and pinned vs pageable transfer on GH200. Needs one GH200 GPU allocation for the transfer test and one CPU allocation for the memory test, requested through the resource operator.",
+    "3. SAC ring replay buffer and replay sample equivalence: outside the assigned offline core; offline work.",
+    "4. Batched ledger and telemetry writes with bounded backpressure: outside the assigned offline core; offline work.",
+    "5. Zero-copy CPU-array-to-tensor path: not implemented; needs a learner-side decision and a measurement.",
+    "6. Learner and collector overlap with double-buffering: not implemented; only the write refusal when full is tested."
+  ],
+  "authorization_or_resource": "Items 1, 3, 4 and 6 are offline work. Item 2 needs one GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. Item 5 needs a learner-side decision."
+}
