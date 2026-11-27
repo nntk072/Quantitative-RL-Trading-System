@@ -92,7 +92,7 @@
       "depends_on": [
         "PERFORMANCE-BASELINE"
       ],
-      "status": "pending",
+      "status": "accepted",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -103,7 +103,7 @@
       "blocker": null,
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream once PERFORMANCE-BASELINE has results; no allocation of its own.)"
+      "authorization_or_resource": "none for the offline policy (lead sign-off recorded in promotion_matrix.md). Threshold calibration and every candidate decision need PERFORMANCE-BASELINE measurements: one GH200 allocation, which needs explicit user authorization."
     },
     {
       "id": "NATIVE-TOOLCHAIN",
@@ -498,7 +498,7 @@
         "BATCHED-ENVIRONMENT",
         "LEARNER-CONTRACT"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -506,10 +506,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "[\"1. Not wired into the PPO or SAC collectors, and no learner-update integration test with terminal observations and masked hybrid actions. Reason: changes the learning path; needs a separately approved change.\", \"2. Measured collection and update throughput, bounded memory at full workload, and pinned vs pageable transfer on GH200. Needs one GH200 GPU allocation for the transfer test and one CPU allocation for the memory test, requested through the resource operator.\", \"3. SAC ring replay buffer and replay sample equivalence: outside the assigned offline core; offline work.\", \"4. Batched ledger and telemetry writes with bounded backpressure: outside the assigned offline core; offline work.\", \"5. Zero-copy CPU-array-to-tensor path: not implemented; needs a learner-side decision and a measurement.\", \"6. Learner and collector overlap with double-buffering: not implemented; only the write refusal when full is tested.\"]",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after BATCHED-ENVIRONMENT and LEARNER-CONTRACT; measurements need an allocation.)"
+      "authorization_or_resource": "Items 1, 3, 4 and 6 are offline work. Item 2 needs one GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. Item 5 needs a learner-side decision."
     },
     {
       "id": "LEARNER-OPTIMIZATION",
