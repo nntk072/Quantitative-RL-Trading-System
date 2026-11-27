@@ -111,7 +111,7 @@ def _bars(case: str, example: pd.DataFrame) -> pd.DataFrame:
         return example.iloc[:1500].copy()
     if case == "partial_h1":
         # The last hour is covered by fewer M1 bars than a full hour.
-        return resample(_synthetic(6, n=1000).iloc[:603], "H1")  # type: ignore[arg-type]
+        return resample(_synthetic(6, n=1000).iloc[:603], "H1")
     if case == "flat_final":
         bars = _synthetic(4).copy()
         last = bars.index[-1]
@@ -123,9 +123,9 @@ def _bars(case: str, example: pd.DataFrame) -> pd.DataFrame:
         return bars
     if case == "nan_injected":
         bars = _synthetic(7, n=500).copy()
-        bars.iloc[[40, 41, 200, 350], bars.columns.get_loc("close")] = np.nan
-        bars.iloc[[120, 301], bars.columns.get_loc("high")] = np.nan
-        bars.iloc[[260], bars.columns.get_loc("low")] = np.nan
+        bars.loc[bars.index[[40, 41, 200, 350]], "close"] = np.nan
+        bars.loc[bars.index[[120, 301]], "high"] = np.nan
+        bars.loc[bars.index[[260]], "low"] = np.nan
         return bars
     length = int(case.removeprefix("short"))
     return _synthetic(8, n=length)
