@@ -17,6 +17,7 @@
 
 pub mod candidate_geometry;
 pub mod candidate_observation;
+pub mod candidate_resolution;
 pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;

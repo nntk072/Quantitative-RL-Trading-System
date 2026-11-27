@@ -90,7 +90,7 @@ impl MenuRow {
         })
     }
 
-    fn cell(&self, name: &str) -> Option<FeatureCell> {
+    pub(crate) fn cell(&self, name: &str) -> Option<FeatureCell> {
         self.position.get(name).map(|&index| self.columns[index].1)
     }
 
