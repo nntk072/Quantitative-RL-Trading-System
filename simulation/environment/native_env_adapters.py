@@ -1,8 +1,8 @@
 """Gymnasium and Stable-Baselines3 adapters over the native trading environment.
 
 NATIVE-ENVIRONMENT item 10 and BATCHED-ENVIRONMENT item 5 share this module: one observation
-flattening, one explicit action table and one auto-reset rule serve both the single-row Gymnasium
-environment and the SB3 ``VecEnv`` over the native batch.
+flattening, one explicit action table and one auto-reset rule serve the single-row Gymnasium
+environment, the Gymnasium ``VectorEnv`` and the SB3 ``VecEnv`` over the native batch.
 
 Contract:
 
@@ -21,6 +21,11 @@ Contract:
 - SB3 auto-reset: a finished row returns its terminal observation in ``info["terminal_observation"]``
   and is reset with a deterministic per-row seed before the next step. A failed row raises; it is not
   reported as a termination.
+- Gymnasium vector auto-reset (``SAME_STEP``): a finished row returns its terminal observation in
+  ``info["final_obs"]`` and the observation of its new episode in the batch observation.
+- Events: the batch keeps the ledger entries of a replaced episode until they are drained, so the
+  adapters drain them after every step. The adapters expose no events, and draining keeps the
+  batch's archive bounded over long runs.
 
 ``qrl_native`` is imported lazily, as ``simulation/environment/native_feature_block.py`` does.
 """
@@ -34,6 +39,9 @@ from typing import Any
 
 import numpy as np
 from gymnasium import Env, spaces
+from gymnasium.vector import AutoresetMode
+from gymnasium.vector import VectorEnv as GymVectorEnv
+from gymnasium.vector.utils import batch_space
 from numpy.typing import NDArray
 from stable_baselines3.common.vec_env.base_vec_env import VecEnv
 
@@ -45,6 +53,104 @@ REASON_INVALID_ACTION = 3
 _SEED_STRIDE = 1_000_003
 _SIDE_CODES = {"buy": 1.0, "sell": 2.0}
 HOLD_ROW = (0.0, 0.0, 0.0, 0.0)
+# Per-row columns of a batch step; ``diagnostics`` is sparse and not indexed by row.
+_ROW_COLUMNS = (
+    "status",
+    "reason",
+    "decision_index",
+    "seq",
+    "seq_mask",
+    "account",
+    "reward",
+    "terminated",
+    "truncated",
+    "equity_cents",
+    "breach",
+)
+
+
+def _row_seed(base_seed: int, row: int, episode: int) -> int:
+    """Deterministic episode seed of a row for its current episode.
+
+    Args:
+        base_seed: Base seed of the batch.
+        row: Row index.
+        episode: Number of episodes the row has finished.
+
+    Returns:
+        Seed derived from the base seed, the row and its episode count.
+    """
+    return base_seed + row * _SEED_STRIDE + episode
+
+
+def _require_rows(
+    statuses: Sequence[int], operation: str, reasons: Sequence[int] | None = None
+) -> None:
+    """Raises for a failed row, and for a refused row unless its reason is an invalid intent.
+
+    Args:
+        statuses: Status code per row.
+        operation: Name of the operation for the error message.
+        reasons: Reason code per row. When given, invalid-intent refusals pass because the
+            caller replaces them with holds.
+
+    Raises:
+        RuntimeError: If a row failed or was refused for another reason.
+    """
+    failed = [row for row, status in enumerate(statuses) if int(status) == STATUS_FAILED]
+    if failed:
+        raise RuntimeError(f"native environment rows {failed} failed during {operation}")
+    refused = [
+        row
+        for row, status in enumerate(statuses)
+        if int(status) == STATUS_REFUSED
+        and (reasons is None or int(reasons[row]) != REASON_INVALID_ACTION)
+    ]
+    if refused:
+        raise RuntimeError(f"native environment rows {refused} refused {operation}")
+
+
+def _step_rows(
+    batch: Any, chosen: Sequence[tuple[float, float, float, float]]
+) -> tuple[dict[str, Any], list[int]]:
+    """Steps every row with its chosen intent and drains the batch events.
+
+    A row whose intent the kernel refuses as invalid (an entry while a position is open) takes a
+    hold in this step instead; the row is left unchanged by the refusal.
+
+    Args:
+        batch: The ``BatchTradingEnvironment`` binding.
+        chosen: One action row ``[intent, lots, stop_ticks, target_ticks]`` per environment.
+
+    Returns:
+        The columnar step output with refused rows replaced by their holds, and the list of
+        rows whose intent was refused.
+
+    Raises:
+        RuntimeError: If a row failed, or was refused for a reason other than an invalid intent.
+    """
+    count = len(chosen)
+    flat = [value for action_row in chosen for value in action_row]
+    columns = batch.step(flat, [True] * count)
+    _require_rows(columns["status"], "step", columns["reason"])
+    refused = [
+        row
+        for row, (status, reason) in enumerate(
+            zip(columns["status"], columns["reason"], strict=True)
+        )
+        if int(status) == STATUS_REFUSED and int(reason) == REASON_INVALID_ACTION
+    ]
+    if refused:
+        held: list[float] = []
+        for row, action_row in enumerate(chosen):
+            held.extend(HOLD_ROW if row in refused else action_row)
+        replay = batch.step(held, [row in refused for row in range(count)])
+        _require_rows([replay["status"][row] for row in refused], "step")
+        for key in _ROW_COLUMNS:
+            for row in refused:
+                columns[key][row] = replay[key][row]
+    batch.drain_events()
+    return columns, refused
 
 
 def _native() -> ModuleType:
@@ -255,6 +361,151 @@ class NativeTradingEnv(Env[NDArray[np.float32], int]):
         self._env.close()
 
 
+class NativeGymVectorEnv(GymVectorEnv[NDArray[np.float32], NDArray[np.int64], Any]):
+    """``count`` native environments over one shared dataset as a Gymnasium ``VectorEnv``.
+
+    Uses same-step autoreset: a row that terminates or truncates returns its terminal observation
+    in ``infos["final_obs"]`` and is reset with a deterministic seed in the same step.
+    """
+
+    def __init__(
+        self,
+        *,
+        spec: Mapping[str, Any],
+        bars: Sequence[Mapping[str, Any]],
+        features: Sequence[Sequence[float | None]],
+        action_table: Sequence[Mapping[str, Any]],
+        count: int,
+        threads: int = 1,
+        session_ids: Sequence[int] | None = None,
+        diagnostics: str = "standard",
+        base_seed: int = 0,
+    ) -> None:
+        """Builds the native batch and the Gymnasium spaces.
+
+        Args:
+            spec: Environment specification dict of the binding.
+            bars: Bar dicts of the binding, shared by every row.
+            features: Feature rows shared by every row; ``None`` marks a missing value.
+            action_table: Explicit intents; action ``i`` is the ``i``-th intent.
+            count: Number of environments (rows) in the batch.
+            threads: Worker threads of the batch pool.
+            session_ids: Optional session identifier per bar.
+            diagnostics: Diagnostics level of every row.
+            base_seed: Base of the deterministic per-row episode seeds.
+        """
+        actions = _validated_table(action_table)
+        self._action_rows = [encode_intent(intent) for intent in actions]
+        self._batch = _native().BatchTradingEnvironment(
+            dict(spec),
+            list(bars),
+            [list(row) for row in features],
+            count,
+            threads,
+            None if session_ids is None else list(session_ids),
+            diagnostics,
+        )
+        self.num_envs = int(count)
+        self.render_mode = None
+        self.autoreset_mode = AutoresetMode.SAME_STEP
+        self.metadata = {"autoreset_mode": AutoresetMode.SAME_STEP}
+        self.single_observation_space = spaces.Box(
+            -np.inf, np.inf, shape=(observation_dimension(spec),), dtype=np.float32
+        )
+        self.single_action_space = spaces.Discrete(len(actions))
+        self.observation_space = batch_space(self.single_observation_space, self.num_envs)
+        self.action_space = batch_space(self.single_action_space, self.num_envs)
+        self._base_seed = int(base_seed)
+        self._episodes = [0] * self.num_envs
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[NDArray[np.float32], dict[str, Any]]:
+        """Starts a new episode in every row; the episode counts restart.
+
+        Args:
+            seed: New base seed of the batch; when omitted the previous base seed is kept.
+            options: Unused Gymnasium options.
+
+        Returns:
+            One flattened observation per row and an empty info dict.
+        """
+        if seed is not None:
+            self._base_seed = int(seed)
+        self._episodes = [0] * self.num_envs
+        rows = list(range(self.num_envs))
+        columns = self._batch.reset(rows, [_row_seed(self._base_seed, row, 0) for row in rows])
+        _require_rows(columns["status"], "reset")
+        return _columns_to_observations(columns), {}
+
+    def step(
+        self, actions: NDArray[np.int64]
+    ) -> tuple[
+        NDArray[np.float32],
+        NDArray[np.float64],
+        NDArray[np.bool_],
+        NDArray[np.bool_],
+        dict[str, Any],
+    ]:
+        """Applies one action index per row and auto-resets the rows that finished.
+
+        Args:
+            actions: Action index per row.
+
+        Returns:
+            Observations, rewards, terminations, truncations and the batched info dict.
+
+        Raises:
+            ValueError: If an action is outside the table.
+            RuntimeError: If a row failed or was refused for a reason other than an invalid intent.
+        """
+        indices = np.asarray(actions, dtype=np.int64).reshape(-1)
+        if indices.shape[0] != self.num_envs:
+            raise ValueError(f"expected {self.num_envs} actions, got {indices.shape[0]}")
+        if np.any(indices < 0) or np.any(indices >= len(self._action_rows)):
+            raise ValueError("an action is outside the action table")
+        chosen = [self._action_rows[int(action)] for action in indices]
+        columns, refused = _step_rows(self._batch, chosen)
+        observations = _columns_to_observations(columns)
+        rewards = np.asarray(columns["reward"], dtype=np.float64)
+        terminations = np.asarray(columns["terminated"], dtype=bool)
+        truncations = np.asarray(columns["truncated"], dtype=bool) & ~terminations
+        infos: dict[str, Any] = {}
+        done_rows: list[int] = []
+        for row in range(self.num_envs):
+            info: dict[str, Any] = {
+                "equity_cents": int(columns["equity_cents"][row]),
+                "breach": columns["breach"][row],
+                "action_refused": row in refused,
+            }
+            if terminations[row] or truncations[row]:
+                infos = self._add_info(
+                    infos,
+                    {"final_obs": observations[row].copy(), "final_info": dict(info)},
+                    row,
+                )
+                done_rows.append(row)
+            infos = self._add_info(infos, info, row)
+        if done_rows:
+            for row in done_rows:
+                self._episodes[row] += 1
+            reset = self._batch.reset(
+                done_rows,
+                [_row_seed(self._base_seed, row, self._episodes[row]) for row in done_rows],
+            )
+            _require_rows(reset["status"], "auto-reset")
+            observations[done_rows] = _columns_to_observations(reset)
+        return observations, rewards, terminations, truncations, infos
+
+    def close(self, **kwargs: Any) -> None:
+        """Closes every native environment of the batch.
+
+        Args:
+            **kwargs: Unused Gymnasium close options.
+        """
+        self._batch.close()
+
+
 class NativeVecEnv(VecEnv):
     """``count`` native environments over one shared dataset as an SB3 ``VecEnv``."""
 
@@ -314,7 +565,7 @@ class NativeVecEnv(VecEnv):
         Returns:
             Seed derived from the base seed, the row and its episode count.
         """
-        return self._base_seed + row * _SEED_STRIDE + self._episodes[row]
+        return _row_seed(self._base_seed, row, self._episodes[row])
 
     def reset(self) -> NDArray[np.float32]:
         """Starts a new episode in every row.
@@ -324,7 +575,7 @@ class NativeVecEnv(VecEnv):
         """
         rows = list(range(self.num_envs))
         columns = self._batch.reset(rows, [self._seed_of(row) for row in rows])
-        self._require(columns["status"], "reset")
+        _require_rows(columns["status"], "reset")
         return _columns_to_observations(columns)
 
     def step_async(self, actions: NDArray[Any]) -> None:
@@ -350,26 +601,7 @@ class NativeVecEnv(VecEnv):
         if self._pending is None:
             raise RuntimeError("step_wait called before step_async")
         chosen = [self._action_rows[int(action)] for action in self._pending]
-        flat = [value for action_row in chosen for value in action_row]
-        columns = self._batch.step(flat, [True] * self.num_envs)
-        self._require(columns["status"], "step", columns["reason"])
-        refused = [
-            row
-            for row, (status, reason) in enumerate(
-                zip(columns["status"], columns["reason"], strict=True)
-            )
-            if int(status) == STATUS_REFUSED and int(reason) == REASON_INVALID_ACTION
-        ]
-        if refused:
-            # A refused intent leaves its row unchanged: the row takes a hold in this step instead.
-            held: list[float] = []
-            for row, action_row in enumerate(chosen):
-                held.extend(HOLD_ROW if row in refused else action_row)
-            replay = self._batch.step(held, [row in refused for row in range(self.num_envs)])
-            self._require([replay["status"][row] for row in refused], "step")
-            for key, values in columns.items():
-                for row in refused:
-                    values[row] = replay[key][row]
+        columns, refused = _step_rows(self._batch, chosen)
         observations = _columns_to_observations(columns)
         rewards = np.asarray(columns["reward"], dtype=np.float64)
         terminated = np.asarray(columns["terminated"], dtype=bool)
@@ -391,7 +623,7 @@ class NativeVecEnv(VecEnv):
             for row in done_rows:
                 self._episodes[row] += 1
             reset = self._batch.reset(done_rows, [self._seed_of(row) for row in done_rows])
-            self._require(reset["status"], "auto-reset")
+            _require_rows(reset["status"], "auto-reset")
             observations[done_rows] = _columns_to_observations(reset)
         self._pending = None
         return observations, rewards, finished, infos
@@ -476,20 +708,11 @@ class NativeVecEnv(VecEnv):
         Raises:
             RuntimeError: If a row failed or was refused for another reason.
         """
-        failed = [row for row, status in enumerate(statuses) if int(status) == STATUS_FAILED]
-        if failed:
-            raise RuntimeError(f"native environment rows {failed} failed during {operation}")
-        refused = [
-            row
-            for row, status in enumerate(statuses)
-            if int(status) == STATUS_REFUSED
-            and (reasons is None or int(reasons[row]) != REASON_INVALID_ACTION)
-        ]
-        if refused:
-            raise RuntimeError(f"native environment rows {refused} refused {operation}")
+        _require_rows(statuses, operation, reasons)
 
 
 __all__ = [
+    "NativeGymVectorEnv",
     "NativeTradingEnv",
     "NativeVecEnv",
     "encode_intent",

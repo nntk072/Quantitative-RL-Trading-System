@@ -24,7 +24,19 @@
 //! Event delivery: [`BatchEnvironment::drain_events`] returns every ledger entry not yet drained, in
 //! a fixed order: entries archived by earlier resets and restores in call order, then the pending
 //! entries of each environment in row order. Reset and restore never discard an undrained entry.
+//!
+//! Fault domain: a panic inside one row's reset, step, snapshot or restore is caught where it
+//! happened. The row reports [`EnvError::WorkerPanicked`]; a stepping or resetting row is then
+//! failed (status [`STATUS_FAILED`], reason [`REASON_WORKER_PANIC`]) and its environment is closed.
+//! Every other row completes normally, and the process is not aborted. A panic in a snapshot or a
+//! restore is an error of that call; a restore still changes nothing.
+//!
+//! Diagnostics: the batch level applies to every environment. [`BatchEnvironment::step_detailed`]
+//! returns reward components and ledger entries only for the rows its detail mask selects, so the
+//! diagnostics are sparse. Trajectories, rewards, observations and ledgers do not depend on the
+//! level.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
 use qrl_domain::Side;
@@ -36,8 +48,12 @@ use crate::action::Action;
 use crate::dataset::Dataset;
 use crate::env::{Diagnostics, Snapshot, TradingEnvironment, Transition};
 use crate::observation::Observation;
+use crate::reward::Parts;
 use crate::spec::EnvSpec;
 use crate::EnvError;
+
+#[cfg(test)]
+mod fault_tests;
 
 /// Largest number of environments in one batch.
 pub const MAX_BATCH_ENVIRONMENTS: usize = 65_536;
@@ -68,6 +84,8 @@ pub const STATUS_IDLE: u8 = 0;
 pub const STATUS_STEPPED: u8 = 1;
 pub const STATUS_REFUSED: u8 = 2;
 pub const STATUS_FAILED: u8 = 3;
+/// Reason code of a row whose worker panicked.
+pub const REASON_WORKER_PANIC: u8 = 8;
 
 impl StepOutcome {
     /// The stable status code of the outcome.
@@ -82,7 +100,8 @@ impl StepOutcome {
 }
 
 /// Stable reason codes of an [`EnvError`]: 0 none, 1 not ready or closed, 2 truncated, 3 invalid
-/// action, 4 breach not modelled, 5 execution error, 6 any other error, 7 terminated by a breach.
+/// action, 4 breach not modelled, 5 execution error, 6 any other error, 7 terminated by a breach,
+/// 8 worker panic.
 pub fn reason_code(error: &EnvError) -> u8 {
     match error {
         EnvError::NotReady(_) => 1,
@@ -91,7 +110,17 @@ pub fn reason_code(error: &EnvError) -> u8 {
         EnvError::BreachNotModelled => 4,
         EnvError::Exec(_) => 5,
         EnvError::Terminated => 7,
+        EnvError::WorkerPanicked(_) => REASON_WORKER_PANIC,
         _ => 6,
+    }
+}
+
+/// Status of a row whose reset returned `error`: failed for a worker panic (the row is closed),
+/// refused otherwise.
+pub fn reset_status_code(error: &EnvError) -> u8 {
+    match error {
+        EnvError::WorkerPanicked(_) => STATUS_FAILED,
+        _ => STATUS_REFUSED,
     }
 }
 
@@ -133,6 +162,27 @@ fn exact_integer(value: f64) -> Result<i64, EnvError> {
     Ok(value as i64)
 }
 
+/// Diagnostics of one stepped row that the caller asked to inspect. Only rows selected by the
+/// detail mask produce an entry, so the diagnostics are sparse.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RowDiagnostics {
+    /// Row (environment index) the diagnostics belong to.
+    pub row: usize,
+    /// Named reward components of the transition.
+    pub reward_parts: Parts,
+    /// Ledger entries added by the transition, in clock order.
+    pub ledger_delta: Vec<LedgerEntry>,
+}
+
+/// Result of a detailed batch step: one outcome per row, and diagnostics for the detailed rows
+/// that stepped, in row order. A detailed row's `Stepped` transition carries empty reward parts
+/// and ledger delta; the diagnostics hold them instead.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DetailedStep {
+    pub outcomes: Vec<StepOutcome>,
+    pub diagnostics: Vec<RowDiagnostics>,
+}
+
 /// Applies one action to one environment and classifies the outcome. A failure is an error that
 /// closed the environment; any other error left it unchanged.
 fn step_one(env: &mut TradingEnvironment, action: Action) -> StepOutcome {
@@ -141,6 +191,31 @@ fn step_one(env: &mut TradingEnvironment, action: Action) -> StepOutcome {
         Ok(transition) => StepOutcome::Stepped(transition),
         Err(error) if !was_closed && env.is_closed() => StepOutcome::Failed(error),
         Err(error) => StepOutcome::Refused(error),
+    }
+}
+
+/// Applies one action and, when `wants` is set, runs the step at the Full level and moves its
+/// reward components and ledger delta out of the transition. The level of the environment is put
+/// back afterwards.
+/// The result of one stepped row: its outcome and, for a detailed row that stepped, the reward
+/// components and ledger delta moved out of the transition.
+type RowResult = (StepOutcome, Option<(Parts, Vec<LedgerEntry>)>);
+
+fn step_row(env: &mut TradingEnvironment, action: Action, wants: bool) -> RowResult {
+    if !wants {
+        return (step_one(env, action), None);
+    }
+    let prior = env.diagnostics();
+    env.set_diagnostics(Diagnostics::Full);
+    let outcome = step_one(env, action);
+    env.set_diagnostics(prior);
+    match outcome {
+        StepOutcome::Stepped(mut transition) => {
+            let parts = std::mem::take(&mut transition.reward_parts);
+            let delta = std::mem::take(&mut transition.ledger_delta);
+            (StepOutcome::Stepped(transition), Some((parts, delta)))
+        }
+        other => (other, None),
     }
 }
 
@@ -244,18 +319,29 @@ impl BatchEnvironment {
     }
 
     /// Runs `operation` on every row with a work item, on the batch pool. Row `i` writes only its
-    /// own slot; rows without work return `None`.
-    fn run<W, T, F>(&mut self, work: &[Option<W>], operation: F) -> Vec<Option<T>>
+    /// own slot; rows without work return `None`. A panic inside a row's operation is caught on
+    /// its worker: the environment is closed and the row's slot becomes `on_panic()`.
+    fn run<W, T, F, P>(&mut self, work: &[Option<W>], operation: F, on_panic: P) -> Vec<Option<T>>
     where
         W: Sync,
         T: Send,
         F: Fn(&mut TradingEnvironment, &W) -> T + Sync,
+        P: Fn() -> T + Sync,
     {
         let envs = &mut self.envs;
         self.pool.install(|| {
             envs.par_iter_mut()
                 .zip(work.par_iter())
-                .map(|(env, slot)| slot.as_ref().map(|item| operation(env, item)))
+                .map(|(env, slot)| {
+                    let item = slot.as_ref()?;
+                    match catch_unwind(AssertUnwindSafe(|| operation(env, item))) {
+                        Ok(value) => Some(value),
+                        Err(_) => {
+                            env.close();
+                            Some(on_panic())
+                        }
+                    }
+                })
                 .collect::<Vec<Option<T>>>()
         })
     }
@@ -279,6 +365,20 @@ impl BatchEnvironment {
         indices: &[usize],
         seeds: &[u64],
     ) -> Result<Vec<Result<Observation, EnvError>>, EnvError> {
+        self.reset_rows_with(indices, seeds, |env, seed| env.reset(*seed))
+    }
+
+    /// The reset of [`BatchEnvironment::reset`] with the row operation supplied by the caller.
+    /// Production code passes the single-environment reset; the fault tests pass a fixture.
+    fn reset_rows_with<F>(
+        &mut self,
+        indices: &[usize],
+        seeds: &[u64],
+        operation: F,
+    ) -> Result<Vec<Result<Observation, EnvError>>, EnvError>
+    where
+        F: Fn(&mut TradingEnvironment, &u64) -> Result<Observation, EnvError> + Sync,
+    {
         if indices.len() != seeds.len() {
             return Err(EnvError::InvalidBatch("indices and seeds differ in length"));
         }
@@ -292,7 +392,7 @@ impl BatchEnvironment {
                 self.archive_undrained(index);
             }
         }
-        let mut outcomes = self.run(&work, |env, seed| env.reset(*seed));
+        let mut outcomes = self.run(&work, operation, || Err(EnvError::WorkerPanicked("reset")));
         Ok(indices
             .iter()
             .map(|&index| {
@@ -307,6 +407,49 @@ impl BatchEnvironment {
     /// values and `active` selects the rows to step. Every row of the matrix is validated, active
     /// or not, before any environment changes.
     pub fn step(&mut self, actions: &[f64], active: &[bool]) -> Result<Vec<StepOutcome>, EnvError> {
+        Ok(self.step_rows(actions, active, None)?.outcomes)
+    }
+
+    /// Like [`BatchEnvironment::step`], and also returns the reward components and ledger delta of
+    /// the stepped rows selected by `detail` (one entry per environment). Diagnostics are sparse:
+    /// rows that are not selected, idle rows and refused rows produce none.
+    pub fn step_detailed(
+        &mut self,
+        actions: &[f64],
+        active: &[bool],
+        detail: &[bool],
+    ) -> Result<DetailedStep, EnvError> {
+        if detail.len() != self.envs.len() {
+            return Err(EnvError::InvalidBatch(
+                "detail mask must hold one entry per environment",
+            ));
+        }
+        self.step_rows(actions, active, Some(detail))
+    }
+
+    fn step_rows(
+        &mut self,
+        actions: &[f64],
+        active: &[bool],
+        detail: Option<&[bool]>,
+    ) -> Result<DetailedStep, EnvError> {
+        self.step_rows_with(actions, active, detail, |env, (action, wants)| {
+            step_row(env, *action, *wants)
+        })
+    }
+
+    /// The step of [`BatchEnvironment::step_rows`] with the row operation supplied by the caller.
+    /// The operation receives the decoded action and the detail flag of each active row.
+    fn step_rows_with<F>(
+        &mut self,
+        actions: &[f64],
+        active: &[bool],
+        detail: Option<&[bool]>,
+        operation: F,
+    ) -> Result<DetailedStep, EnvError>
+    where
+        F: Fn(&mut TradingEnvironment, &(Action, bool)) -> RowResult + Sync,
+    {
         let count = self.envs.len();
         if actions.len() != count * ACTION_WIDTH {
             return Err(EnvError::InvalidBatch(
@@ -318,17 +461,38 @@ impl BatchEnvironment {
                 "active mask must hold one entry per environment",
             ));
         }
-        let mut work: Vec<Option<Action>> = Vec::with_capacity(count);
+        let mut work: Vec<Option<(Action, bool)>> = Vec::with_capacity(count);
         let (rows, _) = actions.as_chunks::<ACTION_WIDTH>();
-        for (row, &on) in rows.iter().zip(active) {
+        for (index, (row, &on)) in rows.iter().zip(active).enumerate() {
             let action = decode_action(row)?;
-            work.push(on.then_some(action));
+            let wants = on && detail.is_some_and(|mask| mask[index]);
+            work.push(on.then_some((action, wants)));
         }
-        let outcomes = self.run(&work, |env, action| step_one(env, *action));
-        Ok(outcomes
+        let slots = self.run(&work, operation, || {
+            (StepOutcome::Failed(EnvError::WorkerPanicked("step")), None)
+        });
+        let mut diagnostics = Vec::new();
+        let outcomes = slots
             .into_iter()
-            .map(|outcome| outcome.unwrap_or(StepOutcome::Idle))
-            .collect())
+            .enumerate()
+            .map(|(row, slot)| match slot {
+                None => StepOutcome::Idle,
+                Some((outcome, extra)) => {
+                    if let Some((reward_parts, ledger_delta)) = extra {
+                        diagnostics.push(RowDiagnostics {
+                            row,
+                            reward_parts,
+                            ledger_delta,
+                        });
+                    }
+                    outcome
+                }
+            })
+            .collect();
+        Ok(DetailedStep {
+            outcomes,
+            diagnostics,
+        })
     }
 
     /// Captures a replay recipe of each selected environment, in the order of `indices`. Fails as
@@ -337,7 +501,10 @@ impl BatchEnvironment {
         self.check_indices(indices)?;
         indices
             .iter()
-            .map(|&index| self.envs[index].snapshot())
+            .map(|&index| {
+                catch_unwind(AssertUnwindSafe(|| self.envs[index].snapshot()))
+                    .unwrap_or(Err(EnvError::WorkerPanicked("snapshot")))
+            })
             .collect()
     }
 
@@ -356,7 +523,12 @@ impl BatchEnvironment {
         let rebuilt = self.pool.install(|| {
             snapshots
                 .par_iter()
-                .map(|snapshot| TradingEnvironment::restore(spec, Arc::clone(&dataset), snapshot))
+                .map(|snapshot| {
+                    catch_unwind(AssertUnwindSafe(|| {
+                        TradingEnvironment::restore(spec, Arc::clone(&dataset), snapshot)
+                    }))
+                    .unwrap_or(Err(EnvError::WorkerPanicked("restore")))
+                })
                 .collect::<Result<Vec<TradingEnvironment>, EnvError>>()
         })?;
         for (&index, mut env) in indices.iter().zip(rebuilt) {

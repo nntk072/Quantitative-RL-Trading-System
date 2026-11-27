@@ -103,6 +103,10 @@ pub enum EnvError {
     /// action value is not finite or not an exact integer, an intent code is out of range, or a
     /// batch size or thread count is out of bounds. Nothing in the batch changed.
     InvalidBatch(&'static str),
+    /// A worker panicked while running the named operation on this environment. The panic was
+    /// caught: the batch row is failed (and closed when it was stepping or resetting), and the
+    /// other rows of the batch are unaffected.
+    WorkerPanicked(&'static str),
 }
 
 impl From<ExecError> for EnvError {
@@ -129,6 +133,9 @@ impl std::fmt::Display for EnvError {
             EnvError::Terminated => write!(f, "episode terminated by a breach; reset first"),
             EnvError::SnapshotMismatch(reason) => write!(f, "snapshot mismatch: {reason}"),
             EnvError::InvalidBatch(reason) => write!(f, "invalid batch: {reason}"),
+            EnvError::WorkerPanicked(operation) => {
+                write!(f, "worker panicked during {operation}")
+            }
         }
     }
 }

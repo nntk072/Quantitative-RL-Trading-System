@@ -14,8 +14,8 @@ use qrl_domain::Side;
 use qrl_environment::batch::{decode_action, ACTION_WIDTH, MAX_BATCH_ENVIRONMENTS, MAX_THREADS};
 use qrl_environment::rng::splitmix64;
 use qrl_environment::{
-    Action, BatchEnvironment, Dataset, EnvError, EnvSpec, Observation, RewardSpec, Snapshot,
-    StepOutcome, TradingEnvironment,
+    Action, BatchEnvironment, Dataset, Diagnostics, EnvError, EnvSpec, Observation, RewardSpec,
+    Snapshot, StepOutcome, TradingEnvironment,
 };
 use qrl_execution::config::LotRule;
 use qrl_execution::{
@@ -821,4 +821,192 @@ proptest! {
             prop_assert_eq!(batch.environment(row).expect("row").ledger(), single.ledger());
         }
     }
+}
+
+/// Outcomes of every step of a two-row run, the drained events and the level of each row.
+type LevelRun = (Vec<Vec<StepOutcome>>, Vec<(usize, LedgerEntry)>, Vec<usize>);
+
+/// Steps two rows over a fixed tape at one diagnostics level and returns the outcome of every
+/// step together with the drained events.
+fn run_at_level(level: Diagnostics, detail: Option<&[bool]>) -> LevelRun {
+    let spec = spec(4, 2, 10_000_000);
+    let dataset = synthetic_dataset(40, 17, 2);
+    let tapes = [tape(&dataset, 39, 3), tape(&dataset, 39, 4)];
+    let mut batch =
+        BatchEnvironment::new(spec, Arc::clone(&dataset), 2, 2).expect("fixture spec is valid");
+    batch.set_diagnostics(level);
+    let _ = reset_all(&mut batch, &[21, 22]);
+    let mut steps = Vec::new();
+    for step in 0..39 {
+        let flat = flatten(&column(&tapes, 2, step));
+        match detail {
+            None => steps.push(batch.step(&flat, &[true, true]).expect("valid batch")),
+            Some(mask) => {
+                let result = batch
+                    .step_detailed(&flat, &[true, true], mask)
+                    .expect("valid batch");
+                steps.push(result.outcomes);
+            }
+        }
+    }
+    let levels = (0..2)
+        .map(|row| batch.environment(row).expect("row").diagnostics() as usize)
+        .collect();
+    (steps, batch.drain_events(), levels)
+}
+
+/// The trajectory fields of a stepped row, without diagnostics; `None` for a row that did not step.
+type Trajectory = Option<(f64, bool, bool, i64, usize, Observation)>;
+
+fn trajectory(outcome: &StepOutcome) -> Trajectory {
+    match outcome {
+        StepOutcome::Stepped(t) => Some((
+            t.reward,
+            t.terminated,
+            t.truncated,
+            t.equity_cents,
+            t.decision_index,
+            t.observation.clone(),
+        )),
+        _ => None,
+    }
+}
+
+#[test]
+fn each_diagnostics_level_sets_its_evidence_and_keeps_the_trajectory() {
+    let levels = [
+        Diagnostics::Full,
+        Diagnostics::Standard,
+        Diagnostics::Benchmark,
+    ];
+    type Reference = (Vec<Vec<Trajectory>>, Vec<(usize, LedgerEntry)>);
+    let mut reference: Option<Reference> = None;
+    for level in levels {
+        let (steps, events, env_levels) = run_at_level(level, None);
+        assert_eq!(env_levels, vec![level as usize; 2], "{level:?}: env level");
+        let mut saw_parts = false;
+        let mut saw_delta = false;
+        for outcome in steps.iter().flatten() {
+            if let StepOutcome::Stepped(transition) = outcome {
+                saw_parts |= !transition.reward_parts.is_empty();
+                saw_delta |= !transition.ledger_delta.is_empty();
+                match level {
+                    Diagnostics::Full => {}
+                    Diagnostics::Standard => {
+                        assert!(
+                            transition.ledger_delta.is_empty(),
+                            "standard carries no ledger delta"
+                        );
+                    }
+                    Diagnostics::Benchmark => {
+                        assert!(
+                            transition.reward_parts.is_empty(),
+                            "benchmark carries no parts"
+                        );
+                        assert!(
+                            transition.ledger_delta.is_empty(),
+                            "benchmark carries no ledger delta"
+                        );
+                    }
+                }
+            }
+        }
+        match level {
+            Diagnostics::Full => assert!(saw_parts && saw_delta, "full carries parts and ledger"),
+            Diagnostics::Standard => {
+                assert!(saw_parts && !saw_delta, "standard carries parts only")
+            }
+            Diagnostics::Benchmark => {
+                assert!(!saw_parts && !saw_delta, "benchmark carries neither")
+            }
+        }
+        // Every level leaves the trajectory and the retained ledger unchanged.
+        let fields: Vec<Vec<Trajectory>> = steps
+            .iter()
+            .map(|step| step.iter().map(trajectory).collect())
+            .collect();
+        match &reference {
+            None => reference = Some((fields, events)),
+            Some((want_fields, want_events)) => {
+                assert_eq!(&fields, want_fields, "{level:?}: trajectory");
+                assert_eq!(&events, want_events, "{level:?}: drained ledger");
+            }
+        }
+    }
+    assert!(reference.is_some(), "at least one level ran");
+}
+
+#[test]
+fn sparse_detailed_steps_return_diagnostics_only_for_selected_stepped_rows() {
+    let mask = [true, false];
+    let (plain, plain_events, _) = run_at_level(Diagnostics::Full, None);
+    let (_, detailed_events, levels) = run_at_level(Diagnostics::Benchmark, Some(&mask[..]));
+    assert_eq!(
+        levels,
+        vec![Diagnostics::Benchmark as usize; 2],
+        "batch level kept"
+    );
+    assert_eq!(
+        plain_events, detailed_events,
+        "events are independent of the detail mask"
+    );
+
+    let spec = spec(4, 2, 10_000_000);
+    let dataset = synthetic_dataset(40, 17, 2);
+    let tapes = [tape(&dataset, 39, 3), tape(&dataset, 39, 4)];
+    let mut batch = BatchEnvironment::new(spec, Arc::clone(&dataset), 2, 2).expect("spec");
+    batch.set_diagnostics(Diagnostics::Benchmark);
+    let _ = reset_all(&mut batch, &[21, 22]);
+    let mut stepped_detail_rows = 0;
+    for (step, plain_step) in plain.iter().enumerate() {
+        let flat = flatten(&column(&tapes, 2, step));
+        let result = batch
+            .step_detailed(&flat, &[true, true], &mask)
+            .expect("valid batch");
+        // Trajectories equal the plain run; the detailed row's diagnostics equal the Full run.
+        assert_eq!(
+            result.outcomes.iter().map(trajectory).collect::<Vec<_>>(),
+            plain_step.iter().map(trajectory).collect::<Vec<_>>(),
+            "step {step}: trajectory"
+        );
+        // Non-detailed rows and detailed rows carry no diagnostics in their transitions.
+        for outcome in &result.outcomes {
+            if let StepOutcome::Stepped(transition) = outcome {
+                assert!(transition.reward_parts.is_empty());
+                assert!(transition.ledger_delta.is_empty());
+            }
+        }
+        for diagnostics in &result.diagnostics {
+            assert_eq!(diagnostics.row, 0, "only row 0 is selected");
+            let StepOutcome::Stepped(full) = &plain_step[0] else {
+                panic!("the detailed row stepped in the plain run");
+            };
+            assert_eq!(
+                diagnostics.reward_parts, full.reward_parts,
+                "step {step}: parts"
+            );
+            assert_eq!(
+                diagnostics.ledger_delta, full.ledger_delta,
+                "step {step}: ledger delta"
+            );
+            stepped_detail_rows += 1;
+        }
+        if !matches!(result.outcomes[0], StepOutcome::Stepped(_)) {
+            assert!(
+                result.diagnostics.is_empty(),
+                "refused or idle rows carry none"
+            );
+        }
+    }
+    assert!(
+        stepped_detail_rows > 0,
+        "the detailed row produced diagnostics"
+    );
+    assert!(batch
+        .step_detailed(&[0.0; 8], &[true, true], &[true])
+        .is_err());
+    assert_eq!(
+        batch.environment(0).expect("row").diagnostics(),
+        Diagnostics::Benchmark
+    );
 }

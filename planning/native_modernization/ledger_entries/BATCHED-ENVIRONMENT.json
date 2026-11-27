@@ -1,26 +1,29 @@
 {
   "id": "BATCHED-ENVIRONMENT",
   "status": "partial",
-  "base_sha": "70833571",
+  "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
+  "prior_base_sha": "70833571",
   "changed_paths": [
-    "Cargo.lock",
-    "native/environment/Cargo.toml",
     "native/environment/src/batch.rs",
-    "native/environment/src/env.rs",
+    "native/environment/src/batch/fault_tests.rs",
     "native/environment/src/lib.rs",
     "native/environment/tests/batch.rs",
-    "native/execution/src/model.rs",
     "native/python/src/batch_environment.rs",
-    "native/python/src/environment.rs",
-    "native/python/src/lib.rs",
+    "simulation/environment/native_env_adapters.py",
     "tests/unit/native_environment/test_batch_environment_parity.py",
-    "planning/native_modernization/ledger_entries/BATCHED-ENVIRONMENT.json"
+    "tests/unit/native_environment/test_native_env_adapters.py",
+    "planning/native_modernization/ledger_entries/BATCHED-ENVIRONMENT.json",
+    "planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json"
   ],
+  "wave": "wave6 (stream batched-wave6, branch wave6/batched)",
   "scope_of_change": {
     "offline_core": "qrl-environment::batch: BatchEnvironment with reset(indices, seeds), step(actions, active), snapshot(indices), restore(indices, snapshots), drain_events(), close(); explicit row-major action matrix [intent, lots, stop_ticks, target_ticks]; bounded Rayon pool with an explicit thread count (1..=64); atomic batch-level refusal before any change; row-level refused/failed outcomes with stable status and reason codes. PyO3 class qrl_native.BatchTradingEnvironment with GIL release around reset, step and restore.",
     "cross_crate_change": "native/execution/src/model.rs: ExecutionModel trait gains a Send supertrait so that TradingEnvironment is Send and can move to pool threads. Type-level bound only; no runtime or semantic change. NATIVE-EXECUTION tests (qrl-execution 4 + 2 + 3 + 25 tests) pass unchanged.",
     "kernel_additions": "native/environment/src/env.rs: is_closed() accessor. native/environment/src/lib.rs: EnvError::InvalidBatch variant and module exports. No change to step, reset, snapshot, restore, observation, reward or ledger semantics; NATIVE-ENVIRONMENT differential fixture unchanged and passing.",
-    "dependency_added": "rayon = 1.12.0 in native/environment (resolved offline from the local registry cache; rayon-core 1.13.0, crossbeam-*, either 1.18.0 already cached). Not yet recorded in planning/native_modernization/upstream_reuse_register.md; cross-platform build evidence (aarch64 and x86_64) is not produced here."
+    "dependency_added": "rayon = 1.12.0 in native/environment (resolved offline from the local registry cache; rayon-core 1.13.0, crossbeam-*, either 1.18.0 already cached). Not yet recorded in planning/native_modernization/upstream_reuse_register.md; cross-platform build evidence (aarch64 and x86_64) is not produced here.",
+    "wave6_panic_fault_domain": "batch.rs: run() wraps each row operation in catch_unwind; EnvError::WorkerPanicked(operation) (lib.rs) is the slot error; a panicking step or reset closes its row; snapshot and restore map panics to WorkerPanicked for the call.",
+    "wave6_sparse_diagnostics": "batch.rs: step_detailed(actions, active, detail) returns DetailedStep { outcomes, diagnostics: Vec<RowDiagnostics> }; only detailed rows that stepped produce an entry; PyO3 step(actions, active, detail=None) returns a 'diagnostics' list.",
+    "wave6_adapters": "simulation/environment/native_env_adapters.py: NativeGymVectorEnv (gymnasium VectorEnv, SAME_STEP autoreset); _step_rows shared with NativeVecEnv; both drain batch events each step."
   },
   "acceptance_evidence": {
     "1_vs_N_fixed_action_replay": "Rust: batch_rows_equal_single_environments_on_every_fixture_case (all 12 committed fixture cases, 3 rows each, exact equality of outcomes, observations, ledgers and snapshots); mixed_tapes_match_their_own_singles_for_every_shape. Python: test_batch_rows_equal_single_native_environments and test_rows_with_different_tapes_match_their_own_singles over every build_cases() case.",
@@ -37,57 +40,129 @@
     "B_drop_archived_events": "exit 101, caught (1 failing test)",
     "C_shared_reset_seed_before_seed_test": "exit 0, NOT caught: the kernel draws nothing and the seed was not asserted",
     "C_shared_reset_seed_after_seed_test": "exit 101, caught by per_row_seeds_are_recorded_in_each_snapshot",
-    "note": "Source restored byte-identical after each mutant (cmp)."
+    "note": "Source restored byte-identical after each mutant (cmp).",
+    "D_remove_catch_unwind": "exit 101, 3 of 3 fault tests FAILED; batch.rs restored and verified byte-identical with cmp (mutation_no_catch_unwind.log)"
   },
+  "closed_items": [
+    {
+      "item": "(5) Gymnasium vector API adapter and SB3 VecEnv adapter over the batched environment",
+      "status": "closed",
+      "evidence": "NativeGymVectorEnv (gymnasium.vector.VectorEnv, SAME_STEP autoreset, batch_space spaces) and the existing NativeVecEnv (SB3 VecEnv) share _step_rows (refused-as-hold, event drain). Tests: 5 Gymnasium vector tests plus the existing SB3 and env-checker tests in test_native_env_adapters.py; all in pytest_final.log (72 passed).",
+      "files": [
+        "simulation/environment/native_env_adapters.py",
+        "tests/unit/native_environment/test_native_env_adapters.py"
+      ]
+    },
+    {
+      "item": "(5b) TorchRL adapter",
+      "status": "not_applicable_with_evidence",
+      "evidence": "importlib.util.find_spec('torchrl') returns None in /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86 and no torchrl distribution exists in its site-packages (check run in this stream, exit 0). The stream may not install packages, so no TorchRL adapter was written for wave 6. Reopen when torchrl is installed by an approved change."
+    },
+    {
+      "item": "(6) worker panic as a fault domain",
+      "status": "closed",
+      "evidence": "batch.rs run(): each row's operation runs under catch_unwind on its worker; a panic closes that row's environment and yields EnvError::WorkerPanicked (status failed, reason 8). Reset, step, snapshot and restore map panics to WorkerPanicked for their slot; restore stays all-or-nothing. Deliberately panicking fixtures in batch::fault_tests (step, reset, every row) pass (cargo_test_env_final.log). Mutation run with catch_unwind removed: 3 of 3 fail (mutation_no_catch_unwind.log).",
+      "residual": "Python-level panic path (status 3, reason 8 in BatchTradingEnvironment) has no injection seam in the binding and is covered by code review and the kernel tests only. Snapshot and restore panics have no deliberate fixture."
+    },
+    {
+      "item": "(7) diagnostics levels and sparse diagnostics batch",
+      "status": "closed",
+      "evidence": "Each level is tested in tests/batch.rs (each_diagnostics_level_sets_its_evidence_and_keeps_the_trajectory): Full has parts and ledger delta, Standard parts only, Benchmark neither; trajectories and drained ledgers are equal across levels. BatchEnvironment::step_detailed returns RowDiagnostics only for selected stepped rows (sparse_detailed_steps_return_diagnostics_only_for_selected_stepped_rows). Python: test_each_diagnostics_level_reports_its_evidence[full|standard|benchmark] and test_detail_mask_returns_sparse_diagnostics_equal_to_the_full_level."
+    },
+    {
+      "item": "(8a) upstream register record for rayon (ledger record from Cargo.lock, no network)",
+      "status": "closed",
+      "record": {
+        "crate": "rayon",
+        "version": "1.12.0",
+        "source_lock": "Cargo.lock: name rayon version 1.12.0, registry checksum fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d",
+        "companion": "rayon-core 1.13.0 (Cargo.lock)",
+        "licence": "MIT OR Apache-2.0 (from rayon-1.12.0/Cargo.toml and rayon-core-1.13.0/Cargo.toml in the local cargo registry cache, read offline)",
+        "used_by": "native/environment/Cargo.toml (qrl-environment, bounded pool per BatchEnvironment)"
+      },
+      "residual": "Cross-platform build evidence is not produced here (see blocker 8b). planning/native_modernization/upstream_reuse_register.md still reads 'cloned, not evaluated' for rayon-rs/rayon; that file was not edited in this stream."
+    },
+    {
+      "item": "(9) full-tree mypy gate",
+      "status": "closed",
+      "evidence": "mypy --cache-dir=/dev/null . exit 0: Success: no issues found in 1652 source files (logs/agents/ml_engineer/2026-11-27_wave6_batched/mypy_full_tree.log)"
+    }
+  ],
   "tests_executed": [
-    "cargo fmt --all -- --check: exit 0 (final state)",
-    "cargo clippy --workspace --all-targets --offline -j 2 -- -D warnings: exit 0 (final state; earlier runs failed on chunks_exact, redundant closure and needless_range_loop lints and were fixed)",
-    "cargo test --workspace --offline -j 2: exit 0 (final state; qrl-environment batch 15 passed, differential 1, properties 5, semantics 9; qrl-execution 4, 2, 3, 25; qrl-domain and qrl-decisioning suites pass)",
-    "cargo test -p qrl-environment --offline -j 2 --test batch: exit 0, 15 passed (after the seed test was added)",
-    "cargo build -p qrl-native --offline -j 2 with PYO3_PYTHON=/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python: exit 0; cdylib copied to /scratch/work/nguyenl37/cargo-target-batched-env/pyext/qrl_native.so (scratch, not committed)",
-    "PYTHONPATH=<worktree>:<pyext> python -m pytest tests/unit/native_environment -q -p no:cacheprovider: exit 0, 66 passed (module built)",
-    "PYTHONPATH=<worktree>:<pyext> python -m pytest native/python/tests -q -p no:cacheprovider: exit 0, 115 passed, 4 warnings (module built; warnings pre-existing in that suite)",
-    "PYTHONPATH=<worktree> python -m pytest tests/unit/native_environment -q -p no:cacheprovider: exit 0, 11 passed, 2 skipped (module absent; batch module skipped at import)",
-    "python -m pytest tests/architecture -q -p no:cacheprovider: exit 0, 69 passed",
-    "ruff format --check tests/unit/native_environment/test_batch_environment_parity.py: exit 0",
-    "ruff check tests/unit/native_environment/test_batch_environment_parity.py: exit 0",
-    "python -m mypy tests/unit/native_environment/test_batch_environment_parity.py (with pyext on PYTHONPATH): exit 0, no issues in 1 source file",
-    "exit codes and logs: logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt (ignored tree, main checkout)",
-    "ruff format --check . (full tree, .venv-x86): exit 0, 1578 files already formatted (run after the implementation commit)",
-    "ruff check . (full tree, .venv-x86): exit 0, all checks passed",
-    "mypy . (full tree, .venv-x86 with PYTHONPATH=<worktree>:<pyext>): exit 1, 7 errors in 3 files, all in tests/unit/compute/test_thread_limits.py, test_device_granted_memory.py and test_worker_admission.py (module attribute and object attribute errors). None of those files or the compute modules they import changed in this branch (git diff 70833571 lists only the paths in changed_paths), so the errors are not introduced here; a base-tree run was not performed. The full-tree mypy gate of git-commit-rules is therefore NOT green for this branch."
+    "cargo fmt --all -- --check (CARGO_TARGET_DIR=/scratch/work/nguyenl37/cargo-target-batched-wave6): exit 0 (cargo_fmt_final.log)",
+    "cargo clippy -p qrl-environment -p qrl-native --all-targets --offline -j 2 -- -D warnings: exit 0 (cargo_clippy_final.log)",
+    "cargo test -p qrl-environment --offline -j 2 (lib 16 passed incl. batch::fault_tests x3; tests/batch 17 passed incl. diagnostics-level and sparse-detail tests; differential, intent, options, properties, semantics suites pass): exit 0 (cargo_test_env_final.log)",
+    "cargo build -p qrl-native --offline -j 2 (PYO3_PYTHON=.venv-x86): exit 0 (cargo_build_native_final.log); cdylib copied to /scratch/work/nguyenl37/batched_wave6_pyext/qrl_native.so (scratch, not committed)",
+    "cargo test -p qrl-native --offline -j 2: exit 0 (cargo_test_native_final.log)",
+    "pytest -p no:cacheprovider -q tests/unit/native_environment/test_batch_environment_parity.py tests/unit/native_environment/test_native_env_adapters.py with PYTHONPATH=<worktree>:<pyext>: exit 0, 72 passed (pytest_final.log)",
+    "ruff format --check --no-cache on simulation/environment/native_env_adapters.py and the two tests/unit/native_environment files: exit 0 (ruff_format_final.log)",
+    "ruff check --no-cache on the same three files: exit 0 (ruff_check_final.log)",
+    "mypy --cache-dir=/dev/null on the same three files (PYTHONPATH=<worktree>:<pyext>): exit 0, 'Success: no issues found in 3 source files' (mypy_touched.log)",
+    "mypy --cache-dir=/dev/null . (full tree, .venv-x86, worktree): exit 0, summary: Success: no issues found in 1652 source files (mypy_full_tree.log)",
+    "mutation: catch_unwind removed from batch.rs run(): cargo test -p qrl-environment --lib fault_tests: exit 101, 3 of 3 fault tests FAILED; batch.rs restored and verified byte-identical with cmp (mutation_no_catch_unwind.log)",
+    "pre-change baseline mutants A/B/C from the prior stream are kept under mutation_check and were not re-run",
+    "ruff format --check --no-cache . (full tree, .venv-x86): exit 0, 1699 files already formatted (logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_format_fulltree.log)",
+    "ruff check --no-cache . (full tree, .venv-x86): exit 0, All checks passed (logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_check_fulltree.log)"
   ],
   "evidence_refs": [
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/exit_codes.txt",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/cargo_test_workspace.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/cargo_clippy.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_batch_with_module.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_batch_without_module.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_native_python_tests.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/pytest_architecture.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/env_batch_tests3.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/A_accept_fractional_lots.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/B_drop_archived_events.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/C_shared_reset_seed.log",
-    "logs/agents/quantitative_trading_engineer/2026-11-26_batched_environment/C_shared_reset_seed_retest.log"
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/gates_final.txt",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_test_env_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_test_native_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_clippy_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_fmt_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/pytest_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_format_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_check_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/mypy_touched.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/mypy_full_tree.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/mutation_no_catch_unwind.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_build_native_final.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_format_fulltree.log",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_check_fulltree.log"
   ],
   "findings": [
-    "Kernel doc/semantics mismatch (not changed; NATIVE-ENVIRONMENT owner decides): TradingEnvironment::close documents that calls other than snapshot are refused, but snapshot() also refuses a closed environment (Phase::Closed returns NotReady 'nothing to snapshot'). The batch follows the code: snapshots of closed rows are refused. The batch binding docs were written to match the code.",
-    "Restore semantics chosen here: a restored episode's replayed ledger is not reported by drain_events (the drain cursor is set to the restored ledger length). Documented in batch.rs.",
-    "Reset semantics chosen here: undrained ledger entries of a replaced episode are archived and delivered by the next drain, so no event is lost by reset or restore.",
-    "Rayon propagates a panic raised inside a row to the caller; the batch does not catch it, so an environment touched by a panic is in an unspecified state. Not covered by this stream.",
-    "Commit gate: the full-tree mypy gate exits 1 on three compute test files untouched by this branch (see tests_executed). The commit was made under the stream instruction with the failure recorded here; the failure is not fixed by this stream."
+    "Closed: the Gymnasium VectorEnv and SB3 VecEnv adapters are implemented and tested; the prior ledger text that said no adapter code was written was stale (the adapters existed in simulation/environment/native_env_adapters.py).",
+    "Fixed in the adapters: they did not drain batch events, so each auto-reset archived the finished episode's undrained ledger entries forever. Both adapters now drain after each step. The kernel archive semantics are unchanged (see blocker: OWNER decision).",
+    "A panic inside a row is a row failure, not a batch refusal; the kernel tests show the neighbouring rows keep their exact single-environment results.",
+    "The default panic hook still prints the panic message to stderr for each caught panic; no hook was changed."
   ],
   "blocker": [
-    "1. Throughput and thread-count sweep (acceptance: benchmark batch-size and thread sweep and complete rollout; publish selected geometry per hardware shape). Exact reason: requires measured wall-clock on allocated CPUs; this stream may not run srun, sbatch or scancel and must not run heavy work on the login host. Exact allocation needed: one bounded CPU-only Slurm allocation on the Triton CPU partition, requested through the resource operator spool, sized by current repository limits, with the allocated CPU set and RAM recorded; sweep batch sizes {1, 8, 64, 512} and thread counts {1, 2, 4, 8, allocated}, with a complete rollout loop as the workload. No per-environment Slurm worker.",
-    "2. Soak memory stability and data-race stress (acceptance: stable memory under soak; no data races under stress). Exact reason: a multi-hour soak and a parallel stress run on real cores cannot be run on the login host and were not started. Races are excluded by construction in the safe Rust code (unsafe_code forbidden; Send and Sync enforced by the compiler), but no run was performed. Exact allocation needed: the same bounded CPU allocation as item 1, with a duration cap fixed in the request, RSS sampled per interval (for example via the existing resource monitor), and repeated runs at thread counts 1 and allocated.",
-    "3. One bounded process-wide Rayon pool with an assigned CPU set (plan: one bounded Rayon pool per process with assigned CPU set). Implemented: a pool per BatchEnvironment with an explicit thread count, bounded to 1..=64. Not implemented: process-wide sharing and CPU-set assignment. Exact reason: CPU affinity needs a platform call (no unsafe code is permitted in this workspace) or an affinity crate; the offline cargo registry cache does not contain one (checked: only libc is cached among affinity-related crates); validating an assigned CPU set needs item 1's allocation. Exact allocation needed: the same allocation as item 1, to confirm the assigned CPU list; the crate addition needs a registry fetch that this offline stream does not perform.",
-    "4. Array-typed Python API (plan: return arrays for observations, rewards, flags, masks; NumPy and Torch array reuse). Implemented: Python lists in columnar dicts; rewards, flags and statuses are exact. Not implemented: zero-copy NumPy arrays. Exact reason: the numpy (rust-numpy) crate is absent from the offline cargo registry cache, so the binding cannot return arrays without a registry fetch. No compute allocation needed.",
-    "5. Gymnasium vector API and SB3 VecEnv adapters (including TimeLimit.truncated and terminal observation semantics) and TorchRL adapter. Exact reason: not part of this stream's offline core scope; no adapter code was written. Offline work, no allocation needed; a separate stream should take it, using truncated=True on the last-bar transition as the terminal observation (the batch does not auto-reset).",
-    "6. Worker failure as a fault domain: a panic inside a row is propagated by Rayon and is not converted to a per-row failed outcome. Exact reason: catching panics requires unwind-safe state handling that was not designed here. Offline work, no allocation needed.",
-    "7. Diagnostics levels (full, standard, benchmark) and the typed sparse diagnostics batch: not implemented; the drain returns ledger entries only. Inherited from NATIVE-ENVIRONMENT item 8. Offline work, no allocation needed.",
-    "8. Upstream register: rayon is adopted here but planning/native_modernization/upstream_reuse_register.md still reads 'cloned, not evaluated' for rayon-rs/rayon; cross-platform builds on aarch64 and x86_64 are not produced by this stream. Offline record update, no allocation needed; the aarch64 build needs an aarch64 host or cross toolchain not present here.",
-    "9. Full-tree mypy gate (git-commit-rules, ci-verification): exit 1 with 7 errors in tests/unit/compute/test_thread_limits.py, test_device_granted_memory.py and test_worker_admission.py. Exact reason: pre-existing attribute and type errors in compute test code outside this stream's ownership. Exact allocation needed: none; offline owner action in the compute area (or a base-tree mypy run to confirm they predate this branch)."
+    {
+      "item": "1. Throughput and thread-count sweep (batch sizes 1, 8, 64, 512; thread counts 1, 2, 4, 8, allocated)",
+      "class": "ALLOCATION",
+      "reason": "requires measured wall-clock on allocated CPUs; this stream may not run srun, sbatch or scancel",
+      "owner_need": "one bounded CPU-only Slurm allocation on the Triton CPU partition requested through the resource operator spool, with the allocated CPU set and RAM recorded, and a complete rollout loop as the workload"
+    },
+    {
+      "item": "2. Soak memory stability and data-race stress",
+      "class": "ALLOCATION",
+      "reason": "a multi-hour soak and a parallel stress run cannot run on the login host; no run was performed",
+      "owner_need": "the same bounded CPU allocation as item 1 with a fixed duration cap, RSS sampled per interval, and repeated runs at thread counts 1 and allocated"
+    },
+    {
+      "item": "3. One process-wide Rayon pool with an assigned CPU set (implemented: a pool per BatchEnvironment, bounded 1..=64)",
+      "class": "ALLOCATION",
+      "reason": "confirming an assigned CPU list needs the allocation; CPU affinity needs a platform call (unsafe is forbidden in this workspace) or an affinity crate that is absent from the offline registry cache",
+      "owner_need": "the allocation in item 1, plus owner approval for a registry fetch of an affinity crate or a decision to keep per-batch pools"
+    },
+    {
+      "item": "4. Zero-copy NumPy and Torch array returns (implemented: Python lists in columnar dicts)",
+      "class": "OWNER",
+      "reason": "the rust-numpy crate is absent from the offline cargo registry cache, so the binding cannot return arrays without a registry fetch",
+      "owner_need": "approval to fetch rust-numpy into the cargo registry (network) and to add it to native/python"
+    },
+    {
+      "item": "8b. Cross-platform build evidence for the rayon-using crate (aarch64 and x86_64)",
+      "class": "ALLOCATION",
+      "reason": "no aarch64 host or cross toolchain is present here; only x86_64 was built",
+      "owner_need": "an aarch64 CPU allocation (the resource operator runs the build) or an approved cross toolchain"
+    },
+    {
+      "item": "OWNER decision: batch event archive growth without drain",
+      "class": "OWNER",
+      "reason": "reset and restore archive every undrained ledger entry of a replaced episode (by design, so no event is lost); a caller that never drains grows the archive without bound. The adapters now drain after each step, so the in-repo users are bounded.",
+      "owner_need": "choose one: keep the no-loss archive (current) and require callers to drain, or cap the archive and document dropped events"
+    }
   ],
-  "authorization_or_resource": "items 1 and 2 need one bounded CPU Slurm allocation through the resource operator spool (no srun, sbatch or scancel by this stream); item 3 needs the same allocation to confirm the CPU set plus a dependency fetch; item 4 needs a dependency fetch; items 5, 6, 7 and 8 are offline work. No real orders, deployment or data publication are involved."
+  "authorization_or_resource": "Blockers 1, 2, 3 (CPU set part) and 8b need a bounded CPU Slurm allocation through the resource operator (no srun, sbatch or scancel by this stream). Blocker 3 (affinity crate) and blocker 4 (rust-numpy) need owner approval for a registry fetch; no network was used. The OWNER decision on the event archive needs no resource. Nothing was pushed, opened as a PR, merged or committed to main or main-native."
 }

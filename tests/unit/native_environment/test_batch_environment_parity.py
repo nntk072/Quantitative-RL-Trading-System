@@ -415,3 +415,74 @@ def test_closed_batch_refuses_rows_and_keeps_snapshots_and_events() -> None:
     with pytest.raises(RuntimeError):
         batch.snapshot([0, 1])
     assert batch.drain_events()
+
+
+_DIAGNOSTIC_LEVELS = ("full", "standard", "benchmark")
+
+
+def _case_named(name: str) -> dict[str, Any]:
+    return next(item for item in CASES if item["name"] == name)
+
+
+def _batch_at(case: dict[str, Any], count: int, level: str) -> Any:
+    return qrl_native.BatchTradingEnvironment(
+        case["spec"],
+        case["bars"],
+        case["features"],
+        count,
+        1,
+        case["session_ids"],
+        level,
+    )
+
+
+def _hold_rows(count: int) -> list[float]:
+    return [0.0] * (4 * count)
+
+
+@pytest.mark.parametrize("level", _DIAGNOSTIC_LEVELS)
+def test_each_diagnostics_level_reports_its_evidence(level: str) -> None:
+    case = _case_named("long_round_trip_wide_target")
+    single = qrl_native.TradingEnvironment(
+        case["spec"], case["bars"], case["features"], case["session_ids"], level
+    )
+    single.reset(3)
+    batch = _batch_at(case, 1, level)
+    assert batch.reset([0], [3])["status"] == [STATUS_STEPPED]
+    parts_seen = False
+    delta_seen = False
+    for _ in range(len(case["bars"]) - 1):
+        transition = single.step({"kind": "hold"})
+        columns = batch.step(_hold_rows(1), [True])
+        assert columns["reward"][0] == transition["reward"]
+        assert columns["diagnostics"] == [], "no detail mask, so no sparse diagnostics"
+        parts_seen |= bool(transition["reward_parts"])
+        delta_seen |= bool(transition["ledger_delta"])
+        if level == "standard":
+            assert transition["ledger_delta"] == []
+        if level == "benchmark":
+            assert transition["reward_parts"] == {}
+            assert transition["ledger_delta"] == []
+    if level == "full":
+        assert parts_seen and delta_seen
+    elif level == "standard":
+        assert parts_seen and not delta_seen
+    else:
+        assert not parts_seen and not delta_seen
+
+
+def test_detail_mask_returns_sparse_diagnostics_equal_to_the_full_level() -> None:
+    case = _case_named("long_round_trip_wide_target")
+    full = _batch_at(case, 2, "full")
+    sparse = _batch_at(case, 2, "benchmark")
+    full.reset([0, 1], [3, 4])
+    sparse.reset([0, 1], [3, 4])
+    for _ in range(6):
+        want = full.step(_hold_rows(2), [True, True], [True, True])
+        got = sparse.step(_hold_rows(2), [True, True], [True, False])
+        assert got["reward"] == want["reward"]
+        assert got["equity_cents"] == want["equity_cents"]
+        assert [entry["row"] for entry in got["diagnostics"]] == [0]
+        assert got["diagnostics"][0] == want["diagnostics"][0]
+    with pytest.raises(ValueError):
+        sparse.step(_hold_rows(2), [True, True], [True])

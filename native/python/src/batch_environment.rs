@@ -10,7 +10,9 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 use qrl_domain::Side;
-use qrl_environment::batch::{decode_action, reason_code, StepOutcome, ACTION_WIDTH};
+use qrl_environment::batch::{
+    decode_action, reason_code, reset_status_code, RowDiagnostics, StepOutcome, ACTION_WIDTH,
+};
 use qrl_environment::{
     Action, BatchEnvironment, Dataset, EnvError, EnvSpec, Observation, Snapshot,
     ENVIRONMENT_SEMANTICS_VERSION,
@@ -25,7 +27,8 @@ fn to_py_err(error: EnvError) -> PyErr {
         EnvError::NotReady(_)
         | EnvError::Truncated
         | EnvError::Terminated
-        | EnvError::BreachNotModelled => PyRuntimeError::new_err(error.to_string()),
+        | EnvError::BreachNotModelled
+        | EnvError::WorkerPanicked(_) => PyRuntimeError::new_err(error.to_string()),
         _ => PyValueError::new_err(error.to_string()),
     }
 }
@@ -46,6 +49,24 @@ pub(crate) fn encode_action(action: &Action) -> [f64; ACTION_WIDTH] {
             [code, *lots as f64, *stop_ticks as f64, *target_ticks as f64]
         }
     }
+}
+
+/// One sparse diagnostics record: the row, its reward components and its ledger delta.
+fn diagnostics_dict<'py>(py: Python<'py>, entry: &RowDiagnostics) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("row", entry.row)?;
+    let parts = PyDict::new(py);
+    for (name, value) in &entry.reward_parts {
+        parts.set_item(*name, *value)?;
+    }
+    dict.set_item("reward_parts", parts)?;
+    let delta = entry
+        .ledger_delta
+        .iter()
+        .map(|item| ledger_dict(py, item))
+        .collect::<PyResult<Vec<_>>>()?;
+    dict.set_item("ledger_delta", delta)?;
+    Ok(dict)
 }
 
 /// Columns of observations, one row per entry of the call. Rows without an observation hold zeros
@@ -157,7 +178,8 @@ pub(crate) fn snapshot_dict<'py>(
 /// `[intent, lots, stop_ticks, target_ticks]` with intent 0 hold, 1 buy and 2 sell. Status codes:
 /// 0 idle, 1 stepped or reset, 2 refused (environment unchanged), 3 failed (environment closed).
 /// Reason codes: 0 none, 1 not ready or closed, 2 truncated, 3 invalid action, 4 breach not
-/// modelled, 5 execution error, 6 other, 7 terminated by a breach.
+/// modelled, 5 execution error, 6 other, 7 terminated by a breach, 8 worker panic (the row failed
+/// and its environment is closed; the other rows are unaffected).
 #[pyclass(name = "BatchTradingEnvironment", module = "qrl_native", unsendable)]
 pub struct PyBatchTradingEnvironment {
     inner: BatchEnvironment,
@@ -218,7 +240,9 @@ impl PyBatchTradingEnvironment {
         for outcome in &outcomes {
             match outcome {
                 Ok(observation) => columns.push_observation(observation, 1),
-                Err(error) => columns.push_empty(&spec, 2, reason_code(error)),
+                Err(error) => {
+                    columns.push_empty(&spec, reset_status_code(error), reason_code(error));
+                }
             }
         }
         columns.into_dict(py)
@@ -226,16 +250,21 @@ impl PyBatchTradingEnvironment {
 
     /// Applies one action per row to the rows selected by `active`. Malformed batches raise and
     /// change nothing. Returns per-row status, reason, reward, flags, equity, decision index and
-    /// observations.
+    /// observations. `detail` selects the rows whose reward components and ledger entries are
+    /// returned in `diagnostics` (sparse: one dict per selected row that stepped, in row order).
+    #[pyo3(signature = (actions, active, detail=None))]
     fn step<'py>(
         &mut self,
         py: Python<'py>,
         actions: Vec<f64>,
         active: Vec<bool>,
+        detail: Option<Vec<bool>>,
     ) -> PyResult<Bound<'py, PyDict>> {
-        let outcomes = py
-            .detach(|| self.inner.step(&actions, &active))
+        let detail = detail.unwrap_or_else(|| vec![false; self.inner.len()]);
+        let step = py
+            .detach(|| self.inner.step_detailed(&actions, &active, &detail))
             .map_err(to_py_err)?;
+        let outcomes = step.outcomes;
         let spec = *self.inner.spec();
         let rows = outcomes.len();
         let mut columns = ObservationColumns::with_capacity(rows);
@@ -278,6 +307,12 @@ impl PyBatchTradingEnvironment {
         dict.set_item("truncated", truncated)?;
         dict.set_item("equity_cents", equity_cents)?;
         dict.set_item("breach", breach)?;
+        let diagnostics = step
+            .diagnostics
+            .iter()
+            .map(|entry| diagnostics_dict(py, entry))
+            .collect::<PyResult<Vec<_>>>()?;
+        dict.set_item("diagnostics", diagnostics)?;
         Ok(dict)
     }
 

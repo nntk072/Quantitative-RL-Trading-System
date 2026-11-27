@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from gymnasium.vector import AutoresetMode
 from numpy.typing import NDArray
 
 from tests.unit.native_environment.env_differential_cases import build_cases
@@ -18,6 +19,7 @@ if not hasattr(qrl_native, "BatchTradingEnvironment"):
     pytest.skip("qrl_native lacks BatchTradingEnvironment", allow_module_level=True)
 
 from simulation.environment.native_env_adapters import (  # noqa: E402
+    NativeGymVectorEnv,
     NativeTradingEnv,
     NativeVecEnv,
     encode_intent,
@@ -248,3 +250,124 @@ def test_sb3_ppo_trains_on_the_native_vec_env() -> None:
     )
     model.learn(total_timesteps=32)
     vec.close()
+
+
+def _vector_env(case: dict[str, Any], count: int, base_seed: int = 0) -> Any:
+    return NativeGymVectorEnv(
+        spec=case["spec"],
+        bars=case["bars"],
+        features=case["features"],
+        action_table=_vec_table(),
+        count=count,
+        threads=2,
+        base_seed=base_seed,
+    )
+
+
+def test_gym_vector_env_has_the_gymnasium_vector_contract() -> None:
+    case = CASES["long_round_trip_wide_target"]
+    env = _vector_env(case, count=3)
+    dimension = observation_dimension(case["spec"])
+    assert env.num_envs == 3
+    assert env.metadata["autoreset_mode"] is AutoresetMode.SAME_STEP
+    assert env.single_observation_space.shape == (dimension,)
+    assert env.observation_space.shape == (3, dimension)
+    assert env.single_action_space.n == 3
+    assert env.action_space.nvec.tolist() == [3, 3, 3]
+    observations, info = env.reset(seed=5)
+    assert observations.shape == (3, dimension)
+    assert info == {}
+    observations, rewards, terminations, truncations, infos = env.step(np.array([0, 1, 2]))
+    assert observations.shape == (3, dimension)
+    assert rewards.shape == (3,) and rewards.dtype == np.float64
+    assert terminations.dtype == np.bool_ and truncations.dtype == np.bool_
+    assert infos["action_refused"].shape == (3,)
+    env.close()
+
+
+def test_gym_vector_rejects_wrong_action_shape_and_range() -> None:
+    case = CASES["long_round_trip_wide_target"]
+    env = _vector_env(case, count=2)
+    env.reset(seed=1)
+    with pytest.raises(ValueError, match="expected 2 actions"):
+        env.step(np.array([0, 0, 0]))
+    with pytest.raises(ValueError, match="outside the action table"):
+        env.step(np.array([0, 3]))
+    env.close()
+
+
+def test_gym_vector_rows_equal_single_environments_with_same_step_autoreset() -> None:
+    case = CASES["long_round_trip_wide_target"]
+    count = 3
+    base_seed = 7
+    env = _vector_env(case, count=count, base_seed=base_seed)
+    env.reset(seed=base_seed)
+    rng = np.random.default_rng(20260102)
+    steps = len(case["bars"]) - 1
+    script = rng.integers(0, 3, size=(steps, count))
+    stride = 1_000_003
+    rewards_by_row: list[list[float]] = [[] for _ in range(count)]
+    for step in range(steps):
+        _, rewards, terminations, truncations, infos = env.step(script[step])
+        assert not np.any(terminations & truncations)
+        for row in range(count):
+            rewards_by_row[row].append(float(rewards[row]))
+        if step == steps - 1:
+            assert truncations.all(), "the last bar truncates every row"
+            assert not terminations.any()
+            assert infos["_final_obs"].all()
+    for row in range(count):
+        seed = base_seed + row * stride
+        expected = _single_reference(case, seed, [int(a) for a in script[:, row]])
+        for step, (reward, _, _, _) in enumerate(expected):
+            assert rewards_by_row[row][step] == pytest.approx(reward, abs=1e-12), (row, step)
+    env.close()
+
+
+def test_gym_vector_final_observation_and_the_new_episode_match_single_environments() -> None:
+    case = CASES["long_round_trip_wide_target"]
+    count = 2
+    base_seed = 11
+    stride = 1_000_003
+    env = _vector_env(case, count=count, base_seed=base_seed)
+    env.reset(seed=base_seed)
+    steps = len(case["bars"]) - 1
+    script = np.zeros((steps, count), dtype=np.int64)
+    for step in range(steps):
+        observations, _, _, _, infos = env.step(script[step])
+    for row in range(count):
+        expected = _single_reference(case, base_seed + row * stride, [0] * steps)
+        np.testing.assert_allclose(infos["final_obs"][row], expected[-1][3], rtol=1e-6, atol=1e-7)
+    # After the auto-reset each row runs the episode of its next seed (episode count 1).
+    fresh = NativeTradingEnv(
+        spec=case["spec"],
+        bars=case["bars"],
+        features=case["features"],
+        action_table=_vec_table(),
+    )
+    for row in range(count):
+        first, _ = fresh.reset(seed=base_seed + row * stride + 1)
+        np.testing.assert_allclose(observations[row], first, rtol=1e-6, atol=1e-7)
+    fresh.close()
+    env.close()
+
+
+def test_gym_vector_reports_breach_as_termination_not_truncation() -> None:
+    case = CASES["breach_trailing_dd_terminates"]
+    env = NativeGymVectorEnv(
+        spec=case["spec"],
+        bars=case["bars"],
+        features=case["features"],
+        action_table=_table(case),
+        count=2,
+        threads=1,
+        base_seed=0,
+    )
+    env.reset()
+    env.step(np.array([0, 0]))
+    _, rewards, terminations, truncations, infos = env.step(np.array([1, 0]))
+    assert terminations.all()
+    assert not truncations.any()
+    assert list(infos["breach"]) == ["trailing_dd", "trailing_dd"]
+    np.testing.assert_allclose(rewards, [-10.0, -10.0])
+    env.close()
