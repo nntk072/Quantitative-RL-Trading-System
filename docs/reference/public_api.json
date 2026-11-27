@@ -13468,7 +13468,7 @@
       "name": "_INCOMPLETE_SQL",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 101,
+      "source_line": 134,
       "source_module": "experiments.registry.queries",
       "source_path": "experiments/registry/queries.py"
     },
@@ -13480,7 +13480,19 @@
       "name": "_RESOURCE_SQL",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 143,
+      "source_line": 176,
+      "source_module": "experiments.registry.queries",
+      "source_path": "experiments/registry/queries.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "experiments.registry.queries",
+      "kind": "value",
+      "name": "_RUN_METRICS_SQL",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 101,
       "source_module": "experiments.registry.queries",
       "source_path": "experiments/registry/queries.py"
     },
@@ -13492,7 +13504,7 @@
       "name": "_STATUS_SQL",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 121,
+      "source_line": 154,
       "source_module": "experiments.registry.queries",
       "source_path": "experiments/registry/queries.py"
     },
@@ -13504,7 +13516,7 @@
       "name": "_one",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 194,
+      "source_line": 227,
       "source_module": "experiments.registry.queries",
       "source_path": "experiments/registry/queries.py"
     },
@@ -13516,7 +13528,7 @@
       "name": "_read_event_rows",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 214,
+      "source_line": 247,
       "source_module": "experiments.registry.queries",
       "source_path": "experiments/registry/queries.py"
     },
