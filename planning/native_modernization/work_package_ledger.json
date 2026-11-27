@@ -147,19 +147,28 @@
         "PERFORMANCE-BASELINE"
       ],
       "status": "partial",
-      "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
+      "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
       "implementation_sha_or_diff_hash": null,
-      "changed_paths": [],
-      "tests_executed": [],
+      "changed_paths": [
+        "planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json",
+        "planning/native_modernization/ledger_entries/BATCHED-ENVIRONMENT.json"
+      ],
+      "tests_executed": [
+        "comparator presence check: python importlib.util.find_spec for torchrl, nautilus_trader, backtrader, hftbacktest in .venv-x86 -> torchrl absent, nautilus_trader absent, backtrader present, hftbacktest absent: exit 0 (logs/agents/ml_engineer/2026-11-27_wave6_batched/comparator_presence.log)",
+        "no code under planning/native_modernization/engine_reuse changed in this wave, so its tests were not re-run here; the evidence for the earlier spike remains the base-commit run recorded in the prior entry (ff3e4072)"
+      ],
       "evidence_refs": [
-        "planning/native_modernization/upstream_reuse_register.md"
+        "planning/native_modernization/engine_reuse/engine_selection.md",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/comparator_presence.log",
+        "planning/native_modernization/ARCHITECTURE_MODERNIZATION_PLAN.md (ENGINE-REUSE-TRIAL)",
+        "planning/native_modernization/work_package_ledger.json"
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "OPEN ITEMS (status partial). (1) BENCH benchmark leg not run: the stream may not run srun/sbatch/scancel; needs one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 min) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for minimal, nautilus (one process per engine) and existing, and batch sizes 1,2,4,8,16,32. (2) Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE are blocked in work_package_ledger.json, so this package cannot be accepted yet; PERFORMANCE-BASELINE needs the allocation in (1) plus a frozen train-only workload. (3) Stable Nautilus 1.x not testable here: 1.230.0 and 1.231.0 need manylinux_2_35 wheels and this host has glibc 2.34; the sdist needs clang, which is not installed. Needed: glibc 2.35+ or clang (toolchain request, not an allocation). (4) Nautilus stepped multi-lane batching parity not built: two engines in one process do not reproduce the reference (probe P7), and the two-venue probe (P8) is not stepped parity. Needed: a phase scheduler that feeds lane quotes in global time order (offline work, no allocation). (5) Native (Rust) port of the minimal engine not written: NATIVE-TOOLCHAIN is blocked. (6) Breach-liquidation branch is not exercised and is unreachable under the fixed-stop capacity gate (an entry needs capacity >= stop loss, and the loss at the close stays below the stop distance). Offline owner decision: keep as defensive path or remove. (7) SimulationBackend does not exist in the repository; the trial defines it in planning/native_modernization/engine_reuse/contract.py. Owner decision on adoption in simulation/. (8) TradingEnv is compared only with its frozen oracle trace (env_trace.v1), not with the explicit tape; explicit-tape support needs a new action path in simulation/environment (owner decision). (9) Backtrader and LEAN not run or installed; reasons in engine_selection.md section 1. Backtrader is in the repository and could run as a second comparator (offline follow-up if the owner wants it). (10) Fixtures are synthetic (120-bar tape plus micro scenarios); no captured broker quotes. Needed: captured broker quotes for CFD parity, to be supplied by the owner.",
-      "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
+      "blocker": "(4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order) [OWNER] The comparator is required: the plan requires one independent comparator and engine_selection.md section 1 selects NautilusTrader 2.0.0rc6. nautilus_trader is not importable from /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86 (find_spec absent, comparator_presence.log). It exists only in the out-of-tree trial venv /scratch/work/nguyenl37/engine_stream_venvs/nautilus. Separately, the phase scheduler that feeds lane quotes in global time order is not built (engine_selection.md section 7 item 4); this is offline work and needs no allocation. owner_need: approval to install nautilus_trader into .venv-x86 for a parity comparison 1. BENCH benchmark leg (stage and end-to-end timing with dispersion, batch sizes 1, 2, 4, 8, 16, 32) [ALLOCATION] requires measured timing on identical hardware; the stream may not run srun, sbatch or scancel; smoke timings are not evidence owner_need: one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 minutes) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for each contender, one process per engine 2. Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE (blocked in work_package_ledger.json) [ALLOCATION] the package cannot be accepted until both are accepted; PERFORMANCE-BASELINE needs the allocation in item 1 and a frozen train-only workload; NATIVE-TOOLCHAIN needs an aarch64 wheel build owner_need: the item 1 allocation plus a frozen train-only workload, and the aarch64 CPU allocation for the NATIVE-TOOLCHAIN wheel build 3. Stable NautilusTrader 1.x (only the 2.0.0rc6 pre-release installs on this host) [OWNER] 1.230.0 and 1.231.0 need manylinux_2_35 wheels; this host has glibc 2.34; the sdist needs clang, which is not installed owner_need: a Python 3.12 environment on glibc 2.35 or later, or clang installed on this host, to test a stable 1.x release 6. Breach-liquidation branch (not reachable under the fixed-stop capacity gate) [OWNER] an entry needs capacity at least the stop loss and the loss at the close stays below the stop distance, so the branch cannot be reached owner_need: decide: keep as a defensive path with a unit test asserting unreachability, or remove it 7. SimulationBackend interface adoption (the name does not exist in simulation/; the trial defines it in contract.py) [OWNER] adopting the interface is a production contract decision in simulation/ owner_need: quantitative_trading_engineer decision on whether to adopt planning/native_modernization/engine_reuse/contract.py as the simulation contract, and where it lives 8. Explicit action tape for TradingEnv (only the frozen oracle trace is compared) [OWNER] supporting the explicit tape needs a new action path in simulation/environment owner_need: owner decision to add an explicit-tape action path to simulation/environment 10. Captured broker quotes for CFD parity (fixtures are synthetic; the tape has 120 bars) [OWNER] agreement with the synthetic fixtures is not broker parity; no captured quotes exist in the repository owner_need: the owner supplies captured broker quotes for CFD parity",
+      "decision": "Item (5) native port: not_applicable_with_evidence (engine_selection.md sections 1, 3, 7). Item (9) Backtrader second comparator: not_applicable_with_evidence (sections 1 and 7). Item (4) Nautilus stepped multi-lane parity: blocked, class OWNER, because the required comparator is not installed in .venv-x86; not installed by this stream. The package stays partial.",
       "reviewer": null,
-      "authorization_or_resource": "BENCH allocation required (see blocker 1). Offline items need no allocation. No push, PR or branch was created."
+      "authorization_or_resource": "Item (4) needs the owner approval named in its owner_need. Items 1 and 2 need one CPU Slurm allocation through the resource operator. Nothing was installed, pushed, opened as a PR or merged. No network was used."
     },
     {
       "id": "DATA-SCHEMAS",
@@ -470,126 +479,62 @@
         "SEMANTIC-ORACLE"
       ],
       "status": "partial",
-      "base_sha": "78150aef015254f3e1e290f71e697c8ba6b4be23",
+      "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
-        "Cargo.lock",
-        "config/studies/profiles/trading.yaml",
-        "docs/api/usage/trading/trading__account__account_state.md",
-        "docs/documentation_inventory.json",
-        "native/domain/Cargo.toml",
-        "native/domain/src/risk.rs",
-        "native/domain/tests/properties.rs",
-        "native/domain/tests/differential.rs",
-        "native/domain/fixtures/daily_loss_differential_v1.json",
-        "tests/unit/native_domain/test_native_domain_differential.py",
         "planning/native_modernization/ledger_entries/NATIVE-DOMAIN.json"
       ],
       "tests_executed": [
         {
-          "command": "cargo fmt --all -- --check",
+          "command": "cargo +1.100.0 test -p qrl-domain --offline --test properties",
           "exit_code": 0,
-          "result": "clean across the workspace (after cargo fmt -p qrl-domain on differential.rs)",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_fmt.log"
+          "result": "10 passed, seed 0x5152_4c44_0001_0003",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/domain_properties.log"
         },
         {
-          "command": "cargo clippy --workspace --all-targets --offline -- -D warnings",
+          "command": "cargo +1.100.0 test -p qrl-domain --offline --test differential",
+          "exit_code": 0,
+          "result": "5 passed (daily-loss points, guard traces, account traces, fixture identity, owner reproducer)",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/domain_differential.log"
+        },
+        {
+          "command": "cargo +1.100.0 test -p qrl-domain --offline (all qrl-domain targets)",
+          "exit_code": 0,
+          "result": "all targets ok, including lib unit tests (71)",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/domain_all.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/native_domain",
+          "exit_code": 0,
+          "result": "5 passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_native_domain.log"
+        },
+        {
+          "command": "cargo +1.100.0 clippy --workspace --all-targets --offline -- -D warnings",
           "exit_code": 0,
           "result": "no warnings",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_clippy.log"
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_clippy_workspace.log"
         },
         {
-          "command": "cargo test --workspace --offline",
+          "command": "cargo +1.100.0 test -p qrl-execution -p qrl-decisioning -p qrl-domain --offline",
           "exit_code": 0,
-          "result": "33 result lines, 346 passed, 0 failed; includes qrl-domain tests/differential.rs (5) and tests/properties.rs (10)",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_test_workspace.log"
-        },
-        {
-          "command": "python -m pytest tests/unit/native_domain tests/unit/decisioning tests/unit/research_tools tests/unit/tooling tests/architecture -q -p no:cacheprovider",
-          "exit_code": 0,
-          "result": "352 passed, 1 skipped, 0 failed (env -u GIT_WORK_TREE, PYTHONPATH=worktree, OMP_NUM_THREADS=2)",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_pytest.log"
-        },
-        {
-          "command": "ruff format --no-cache --check .",
-          "exit_code": 0,
-          "result": "1677 files already formatted",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/ruff_format_full.log"
-        },
-        {
-          "command": "ruff check --no-cache .",
-          "exit_code": 0,
-          "result": "All checks passed",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/ruff_check_full.log"
-        },
-        {
-          "command": "mypy --cache-dir=/dev/null tests/unit/native_domain/test_native_domain_differential.py",
-          "exit_code": 0,
-          "result": "Success: no issues found in 1 source file",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/mypy_domain_1.log"
-        },
-        {
-          "command": "python -m tools.documentation.public_api --check",
-          "exit_code": 0,
-          "result": "729/729 callables documented",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_public_api_check_final.log"
-        },
-        {
-          "command": "python -m tools.documentation.api_usage --write",
-          "exit_code": 0,
-          "result": "regenerated 193 pages; only docs/api/usage/trading/trading__account__account_state.md changed (new test call sites)",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_api_usage_write.log"
-        },
-        {
-          "command": "python -m tools.documentation.api_usage --check",
-          "exit_code": 0,
-          "result": "193 navigable function API usage pages current",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_api_usage_check_final.log"
-        },
-        {
-          "command": "python -m tools.documentation.inventory --write",
-          "exit_code": 0,
-          "result": "docs/documentation_inventory.json regenerated after the usage page",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_inventory_write.log"
-        },
-        {
-          "command": "python -m tools.documentation.inventory --check",
-          "exit_code": 0,
-          "result": "documentation inventory current",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_inventory_check_final.log"
-        },
-        {
-          "command": "python -m tools.documentation.configuration_reference --check",
-          "exit_code": 0,
-          "result": "generated defaults match source (no config/base change)",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_configuration_reference_check_final.log"
-        },
-        {
-          "command": "pytest tests/unit/research_tools tests/unit/tooling (first run, before config/studies/profiles/trading.yaml caller entry and docs regeneration)",
-          "exit_code": 1,
-          "result": "11 failed (study caller inventory missing the new test; usage page and inventory stale); cured by the profile entry and --write; superseded by the final run",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/pytest_domain_suites.log"
+          "result": "all targets ok",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_test_three_crates.log"
         }
       ],
       "evidence_refs": [
-        "native/domain/src/risk.rs",
         "native/domain/tests/properties.rs",
-        "native/domain/tests/invariants.rs",
         "native/domain/tests/differential.rs",
         "native/domain/fixtures/daily_loss_differential_v1.json",
-        "tests/unit/native_domain/test_native_domain_differential.py",
-        "trading/account/limits.py",
-        "trading/account/account_state.py",
-        "trading/risk/guardrails.py",
-        "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_test_workspace.log",
-        "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_pytest.log"
+        "native/domain/src/risk.rs",
+        "tests/unit/native_domain/test_native_domain_differential.py"
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "DECISIONS item (2): remaining_daily_capacity overflow on deep breach [OWNER] The zero-once-breached contract is violated by Overflow on a deep breach (native/domain lib.rs limits::remaining_daily_capacity). The owner decides the contract. Recorded and pinned, not changed. Blocks NATIVE-EXECUTION item 7 through its dependency on NATIVE-DOMAIN. DailyLossGuard breach boundary at equality (found by the differential) [OWNER] Native latches at equity equal to the floor; the Python check_daily reference breaches only strictly below it. The owner picks one boundary and aligns the other side, or accepts the divergence. Recorded in the fixture (75 native-only latch observations, all at equality), not changed.",
-      "decision": "Partial. The three OFFLINE rows are closed with evidence (property tests seeded and recorded, differential traces against trading/account and trading/risk, DailyLossGuard doc corrected). The two OWNER items remain open and are recorded, not changed. Domain semantics are unchanged.",
+      "blocker": "remaining_daily_capacity overflow on deep breach (DECISIONS item 2) [OWNER] Native returns Err(Overflow) where the Python float reference returns 0.0. The reproducer is pinned, not changed. Changing it touches a breach path. owner_need: Risk owner decides the deep-breach value and the latch behaviour. DailyLossGuard equality boundary (new finding) [OWNER] Native latches at equity equal to the floor; Python check_daily breaches only strictly below it. 75 native-only latch observations, all at the equality boundary. owner_need: Risk owner decides the boundary convention for both sides.",
+      "decision": "Partial. The three OFFLINE rows are closed and re-verified. Two OWNER rows stay open; no risk floor or breach latch was weakened or changed.",
       "reviewer": null,
-      "authorization_or_resource": "Offline Rust and Python work in the detached worktree; no push, PR or branch. No compute allocation was used."
+      "authorization_or_resource": "Offline only. Owner decision needed for the two OWNER rows above."
     },
     {
       "id": "NATIVE-EXECUTION",
@@ -600,17 +545,89 @@
         "DATA-SCHEMAS"
       ],
       "status": "partial",
-      "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
+      "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": null,
-      "changed_paths": [],
-      "tests_executed": [],
-      "evidence_refs": [],
+      "changed_paths": [
+        "market_data/execution_sources.py",
+        "tests/unit/native_execution/test_market_event_sources.py",
+        "tests/unit/native_execution/fixtures/mt5_export_small.tsv",
+        "native/execution/fixtures/market_source_adapter_v1.json",
+        "native/execution/tests/market_source_adapter.rs",
+        "planning/native_modernization/ledger_entries/NATIVE-EXECUTION.json"
+      ],
+      "tests_executed": [
+        {
+          "command": "cargo +1.100.0 test -p qrl-execution --offline --test market_source_adapter",
+          "exit_code": 0,
+          "result": "3 passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/exec_market_source_adapter.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/native_execution/test_market_event_sources.py",
+          "exit_code": 0,
+          "result": "13 passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_market_event_sources.log"
+        },
+        {
+          "command": ".venv-x86/bin/python -m ruff format --check --no-cache <touched py>",
+          "exit_code": 0,
+          "result": "already formatted",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_format2.log"
+        },
+        {
+          "command": ".venv-x86/bin/python -m ruff check --no-cache <touched py>",
+          "exit_code": 0,
+          "result": "All checks passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_check2.log"
+        },
+        {
+          "command": ".venv-x86/bin/python -m mypy --cache-dir=/dev/null <touched py>",
+          "exit_code": 0,
+          "result": "Success: no issues found in 4 source files",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/mypy_wave6_py.log"
+        },
+        {
+          "command": "cargo +1.100.0 clippy --workspace --all-targets --offline -- -D warnings",
+          "exit_code": 0,
+          "result": "no warnings",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_clippy_workspace.log"
+        },
+        {
+          "command": "cargo +1.100.0 test -p qrl-execution -p qrl-decisioning -p qrl-domain --offline",
+          "exit_code": 0,
+          "result": "all targets ok",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_test_three_crates.log"
+        },
+        {
+          "command": "cargo +1.100.0 fmt --all -- --check (after cargo fmt --all)",
+          "exit_code": 0,
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_fmt_check.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/architecture",
+          "exit_code": 1,
+          "result": "68 passed, 1 failed: test_generated_public_api_inventory_matches_source (generated API inventory is stale; see NATIVE-EXECUTION blocker)",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/pytest_architecture.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
+          "exit_code": 0,
+          "result": "Success: no issues found in 4 source files",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
+        }
+      ],
+      "evidence_refs": [
+        "market_data/execution_sources.py",
+        "tests/unit/native_execution/test_market_event_sources.py",
+        "native/execution/tests/market_source_adapter.rs",
+        "planning/native_modernization/ledger_entries/DATA-SCHEMAS.json (item 5 normalized-event layout frozen on fixtures; the blocker this item waited on)"
+      ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[\"1. End-to-end equivalence with simulation/backtest/event_driven_backtest.py is not tested. Reason: the oracle is a harness over trading/execution primitives and the bar sequencing, and the backtester needs feature rows and decision callbacks that this offline package does not load.\", \"2. Known divergence D1 (final-bar decision fill) is open. Reason: it changes the reference semantics and needs a trading-role decision; both sides currently encode cancellation.\", \"3. Recorded broker reconciliation is not implemented. Reason: no captured broker execution report exists in the tracked repository (git ls-files over broker, fill, execution-report and reconcil names shows only adapter docs and reconciliation code for market data), so there is nothing real to reconcile against; fabricated broker fills are not allowed.\", \"4. MarketEventSource adapters from DATA-SCHEMAS are not implemented. Reason: DATA-SCHEMAS is partial (its ledger blocks on the one-allocation pre-2026 tick reconciliation, the US100/US500 cash session calendars and the instrument registry export), so the canonical event schema is not frozen.\", \"5. Feature availability and action/fill clock validation against features is not implemented. Reason: feature availability is owned by CAUSAL-FEATURE-GRAPH and NATIVE-DECISIONING; this engine checks clock order only.\", \"6. Latency model is not implemented; the manifest states latency none_modelled_next_event. Reason: there is no measured or captured latency evidence in the repository to calibrate a model.\", \"7. Run manifest persistence into run artifacts is not implemented. Reason: artifact writing belongs to artifacts/ and ARTIFACT-STORE, outside this stream; ExecutionConfig::manifest() is the producer.\", \"8. Limit and stop-entry pending orders are not implemented. Reason: trading/execution has no reference primitive for them, and an unreferenced fill rule would be unverified semantics.\", \"9. Margin, trade-risk guardrails, FTMO budget and the daily-loss breach latch are not applied. Reason: outside the offline execution core (reference trading/risk/guardrails.py). The NATIVE-DOMAIN ledger names defects in DailyLossGuard and remaining_daily_capacity recorded in DECISIONS.md; that file is not tracked in this checkout and is not under logs/agents/architect in this checkout, so those defects could not be read. The execution core does not call DailyLossGuard or remaining_daily_capacity, so they do not affect the results here. No native/domain semantics were changed.\", \"10. Partial entry fills with a liquidity cap, and multi-fill average entry, are native-only and are not covered by the differential. Reason: the Python reference has no partial entry model, so only the native lot-conservation property and hand calculations cover them.\", \"11. PyO3 binding for the execution crate is not built. Reason: the Python side reaches the crate only through the committed fixture; the in-process binding belongs with NATIVE-ENVIRONMENT.\", \"12. Benchmark not run. Reason: benchmarks need an allocation and this stream may not run srun, sbatch or scancel. Required allocation: one bounded Slurm CPU allocation on the Triton CPU partition for ExecutionEngine::process throughput over the fixture tapes and generated tapes, requested through the resource operator's spool.\", \"13. Pre-existing failure of tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source on the base ff3e4072 (the same check exits 2 on an exported base snapshot). Reason: market_data/native_abi.py (commit ed400623, SHARED-DATA-ABI work) is absent from docs/reference/public_api.json and public_api.md. Not caused by this change, and not regenerated here because that inventory belongs to the SHARED-DATA-ABI change and this stream changed no product Python API.\"]",
-      "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
+      "blocker": "1 (residual) [OWNER] Backtester surface outside the compared scope is not compared: guardrail breaches and the daily-loss latch, limit entries, partial entries, tick-backed and randomized-latency fills, payout and cycle paths. owner_need: Trading role decides whether the remaining backtester paths enter the native comparison scope. 3 [DATA] No captured broker execution report in the tracked repository. owner_need: Broker execution report export. 6 [DATA] No captured latency evidence to calibrate a latency model. owner_need: Captured latency evidence. 8 [OWNER] Limit and stop-entry pending orders: trading-role semantics, no reference primitive. owner_need: Trading role defines the fill rule. 9 [OWNER] Margin, trade-risk guardrails, FTMO budget and daily-loss breach latch need a trading-role review; NATIVE-DOMAIN overflow and equality-boundary items remain open. owner_need: Trading role and risk owner. 10 [OWNER] Partial entry and multi-fill average entry are not in the Python reference. owner_need: Trading role decides whether to add the semantics. 12 [ALLOCATION] Benchmark of ExecutionEngine::process throughput has not been run. owner_need: One bounded CPU allocation (proposed batch-skl, 8 CPUs, 1 h) through the resource operator. D1, D4, D5 [OWNER] Divergences recorded in the prior wave; the trading role decides the conventions. owner_need: Trading role decision on final-bar fill, market-entry slippage and session-end exit. binding feed [ALLOCATION] Adapter output is not fed through the PyO3 ExecutionEngine in this wave: qrl_native is not installed in .venv-x86 and a maturin wheel build is a login-host step. owner_need: Login-host maturin wheel build (no GPU, no srun); then a binding test. public API inventory (wave 6 side effect) [OFFLINE] tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source fails with exit 1 ('generated API inventory is stale'). Probable cause: the new module-level __all__ in market_data/execution_sources.py, which the inventory reads from every module. Not verified by regeneration: generated docs were not edited in this stream. owner_need: Lead runs python -m tools.documentation.public_api --write on the wave branch and re-runs tests/architecture; the expected change is the new public names of market_data/execution_sources.py.",
+      "decision": "Item 4 closed for the adapter scope with tests. Package stays partial: items 1 (residual), 3, 6, 8, 9, 10, 12 and the binding feed remain open with their classes above. No execution semantics changed; EXECUTION_SEMANTICS_VERSION unchanged. Gate result: tests/architecture exit 1 from the generated API inventory (see blocker); clippy and the three-crate cargo tests exit 0.",
       "reviewer": null,
-      "authorization_or_resource": "Open: end-to-end equivalence with simulation/backtest/event_driven_backtest.py (needs feature rows); D1 fill-at-final-bar divergence needs a trading-role decision; recorded broker reconciliation (no captured data in the repo); DATA-SCHEMAS adapters; benchmark needs one bounded Slurm CPU allocation via the operator spool."
+      "authorization_or_resource": "Offline only: local fixtures, no network, no market-data read beyond the committed example, no srun, sbatch or scancel. Item 12 benchmark remains ALLOCATION (not run)."
     },
     {
       "id": "NATIVE-DECISIONING",
@@ -621,17 +638,84 @@
         "SHARED-DATA-ABI"
       ],
       "status": "partial",
-      "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
+      "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": null,
-      "changed_paths": [],
-      "tests_executed": [],
-      "evidence_refs": [],
+      "changed_paths": [
+        "native/decisioning/src/entry_levels.rs",
+        "native/decisioning/src/lib.rs",
+        "native/decisioning/tests/entry_levels.rs",
+        "native/decisioning/fixtures/entry_levels_v1.json",
+        "tests/unit/decisioning/test_native_entry_levels_fixture.py",
+        "planning/native_modernization/ledger_entries/NATIVE-DECISIONING.json"
+      ],
+      "tests_executed": [
+        {
+          "command": "cargo +1.100.0 test -p qrl-decisioning --offline --test entry_levels --lib entry_levels (first run exit 101: one hand-computed expectation was wrong, corrected to 97.5, then exit 0)",
+          "exit_code": 0,
+          "result": "6 unit tests passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/dec_entry_levels.log"
+        },
+        {
+          "command": "cargo +1.100.0 test -p qrl-decisioning --offline --test entry_levels",
+          "exit_code": 0,
+          "result": "3 fixture tests passed (465 index cases, 566 target cases)",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/dec_entry_levels_fixture.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/decisioning/test_native_entry_levels_fixture.py (with QRL_REGENERATE_NATIVE_DECISIONING_ENTRY_LEVELS=1 to write the fixture)",
+          "exit_code": 0,
+          "result": "3 passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_entry_levels_regen.log"
+        },
+        {
+          "command": "cargo +1.100.0 fmt --all -- --check",
+          "exit_code": 0,
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/cargo_fmt_check.log"
+        },
+        {
+          "command": "cargo +1.100.0 clippy --workspace --all-targets --offline -- -D warnings",
+          "exit_code": 0,
+          "result": "no warnings",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_clippy_workspace.log"
+        },
+        {
+          "command": "cargo +1.100.0 test -p qrl-execution -p qrl-decisioning -p qrl-domain --offline",
+          "exit_code": 0,
+          "result": "all targets ok",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_test_three_crates.log"
+        },
+        {
+          "command": "cargo +1.100.0 fmt --all -- --check (after cargo fmt --all)",
+          "exit_code": 0,
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/cargo_fmt_check.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/architecture",
+          "exit_code": 1,
+          "result": "68 passed, 1 failed: test_generated_public_api_inventory_matches_source (generated API inventory is stale; see NATIVE-EXECUTION blocker)",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/pytest_architecture.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
+          "exit_code": 0,
+          "result": "Success: no issues found in 4 source files",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
+        }
+      ],
+      "evidence_refs": [
+        "native/decisioning/src/entry_levels.rs",
+        "native/decisioning/tests/entry_levels.rs",
+        "native/decisioning/fixtures/entry_levels_v1.json",
+        "tests/unit/decisioning/test_native_entry_levels_fixture.py",
+        "trading/orders/entries.py (select_index, dynamic_tp)",
+        "simulation/environment/entry_runtime.py (_resolve_trader_tp)"
+      ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[{\"item\": \"5\", \"class\": \"OFFLINE\", \"reason\": \"Still open: these steps read environment state and are not ported: place_strategy_order protective menus (strategy object and feature row), session-calendar close and start resolution (scheduled closes, timezone and source clock models), tick-book bar_quotes lookup, entry_idea_context zone construction from a feature row, trade_setup_candidate_event_identities resolution, the per-slot assembly loop of build_candidate_geometry_observation, and switching TradingEnv (risk_entry_initialization, entry_order_runtime) from the Python EntryStateMachine to the native one. Each needs a recorded state snapshot fixture to port offline.\"}, {\"item\": \"8\", \"class\": \"ALLOCATION\", \"reason\": \"x86 manylinux_2_34 maturin wheel build for qrl-native and import of the packaged module; heavy compute, through the resource operator. Binding source and cdylib build are verified.\"}, {\"item\": \"4\", \"class\": \"ALLOCATION\", \"reason\": \"Not in this stream's offline set. Observation and account-state v2 port needs a benchmark (batch-skl, 8 CPUs) via the operator.\"}, {\"item\": \"9\", \"class\": \"OWNER\", \"reason\": \"Not in this stream. Owner of simulation/environment decides the fail-open Python decode.\"}, {\"item\": \"10\", \"class\": \"OWNER\", \"reason\": \"Not in this stream. Owner of simulation/environment aligns Python mask polarity or accepts the fail-closed divergence.\"}, {\"item\": \"11\", \"class\": \"ALLOCATION\", \"reason\": \"Not in this stream. Performance benchmark via the operator (batch-skl, 8 CPUs, 1 h).\"}]",
-      "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
+      "blocker": "5 (remaining pure steps) [OFFLINE] Still open. Not ported: entry_idea_context zone construction (features/context/entry_ideas.py, a builder of several hundred lines over feature-row semantics), trade_setup_candidate_event_identities (features/context/trade_setup_candidates.py, 575 lines), place_strategy_order protective menus (trading/orders/entries.py, needs a strategy snapshot fixture). owner_need: None for the port itself; it is offline work for the next wave. 5 (session calendar) [DATA] _session_remaining needs timezone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database). No timezone crate is in the offline registry; a recorded timezone table fixture is needed. owner_need: Recorded tz table from the data owner, or an approved timezone dependency. 5 (env state) [OFFLINE] tick-book bar_quotes lookup, the per-slot assembly loop of build_candidate_geometry_observation and the switch of TradingEnv to the native EntryStateMachine need a recorded TradingEnv snapshot fixture; the switch belongs with NATIVE-ENVIRONMENT. owner_need: None for the snapshot fixture; the switch is NATIVE-ENVIRONMENT work. 8 [OFFLINE] PyO3 decisioning binding is built as a cdylib; the x86 manylinux wheel build has not been run in this stream. owner_need: Login-host maturin wheel build. 4 [ALLOCATION] Observation and account-state v2 port and preallocated arrays: a port is allowed only where a benchmark justifies it. owner_need: One bounded CPU allocation (batch-skl, 8 CPUs) through the resource operator for a benchmark. 9 [OWNER] Python fail-open decode (out-of-range action maps to hold); native refuses. Divergence unchanged. owner_need: Owner of simulation/environment decides whether Python fails closed or the divergence stays. 10 [OWNER] Mask polarity divergence (Python >0, native binary). owner_need: Owner of simulation/environment aligns Python or accepts the fail-closed divergence. 11 [ALLOCATION] Performance not measured (decode_action allocates a Vec). owner_need: Benchmark via the resource operator (batch-skl, 8 CPUs, 1 h). entry_levels NaN divergence [OWNER] Native entry_levels refuses a non-finite entry, stop or reward fraction; the Python reference returns NaN (dynamic_tp) or raises (select_index). Recorded, not repaired. owner_need: Trading or environment owner decides whether the Python reference should refuse these inputs too.",
+      "decision": "Partial. Item 5 has two more pure steps ported with exact fixtures (select_index, dynamic_tp). Item 5 remains open for the candidate-event, zone, protective-menu, session-calendar and env-state steps listed above. No Python behaviour changed.",
       "reviewer": null,
-      "authorization_or_resource": "Offline Rust and Python work in the detached worktree; no push, PR or branch. Wheel build (item 8) and benchmarks (items 4, 11) need the resource operator."
+      "authorization_or_resource": "Offline only. No srun, sbatch, scancel, GPU or market-data read beyond the local fixtures. Benchmarks (items 4, 11) remain ALLOCATION."
     },
     {
       "id": "NATIVE-ENVIRONMENT",
@@ -643,86 +727,63 @@
         "SHARED-DATA-ABI"
       ],
       "status": "partial",
-      "base_sha": "78150aef",
+      "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
-        "config/studies/profiles/simulation.yaml",
-        "config/studies/profiles/trading.yaml",
-        "docs/api/usage/trading/trading__execution__quotes.md",
-        "docs/api/usage/trading/trading__risk__sizing.md",
-        "docs/documentation_inventory.json",
-        "docs/reference/public_api.json",
-        "docs/reference/public_api.md",
         "native/decisioning/tests/batch_parity.rs",
         "native/environment/fixtures/environment_differential_v1.json",
         "native/environment/fixtures/intent_v1.json",
-        "native/environment/src/batch.rs",
         "native/environment/src/dataset.rs",
         "native/environment/src/env.rs",
         "native/environment/src/intent.rs",
         "native/environment/src/lib.rs",
-        "native/environment/src/observation.rs",
         "native/environment/src/reward.rs",
         "native/environment/src/spec.rs",
         "native/environment/tests/batch.rs",
         "native/environment/tests/common/mod.rs",
+        "native/environment/tests/day_accounting.rs",
         "native/environment/tests/differential.rs",
-        "native/environment/tests/intent.rs",
+        "native/environment/tests/intent_levels_sizing.rs",
         "native/environment/tests/options.rs",
         "native/environment/tests/properties.rs",
         "native/environment/tests/semantics.rs",
-        "native/python/src/batch_environment.rs",
         "native/python/src/environment.rs",
-        "native/python/src/lib.rs",
-        "simulation/environment/native_env_adapters.py",
         "tests/unit/native_environment/env_differential_cases.py",
         "tests/unit/native_environment/intent_cases.py",
         "tests/unit/native_environment/reference_env_oracle.py",
-        "tests/unit/native_environment/test_batch_environment_parity.py",
         "tests/unit/native_environment/test_intent_parity.py",
-        "tests/unit/native_environment/test_native_binding_differential.py",
-        "tests/unit/native_environment/test_native_env_adapters.py",
-        "tests/unit/native_environment/test_real_trading_env_anchor.py",
-        "tests/unit/native_environment/test_real_trading_env_position_tapes.py",
+        "tests/unit/native_environment/test_native_environment_differential.py",
         "planning/native_modernization/ledger_entries/NATIVE-ENVIRONMENT.json"
       ],
       "tests_executed": [
-        "cargo fmt --all -- --check: exit 0 (after cargo fmt --all applied to intent.rs and tests/intent.rs)",
+        "baseline before changes: cargo test -p qrl-environment --offline: exit 0 (55 passed; log baseline_cargo_test_env.log)",
+        "cargo fmt --all -- --check: exit 0",
         "cargo clippy --workspace --all-targets --offline -- -D warnings: exit 0",
-        "cargo test --workspace --offline: exit 0 (352 passed, 0 failed; qrl-environment lib 13, intent 3, batch 15, differential 1, options 9, properties 5, semantics 9)",
-        "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/native_environment: exit 0 (22 passed, 3 skipped; no qrl_native module built in this stream, so the native binding tests skip)",
-        "same command, tests/unit/simulation/test_environment: exit 0 (575 passed, 4 skipped)",
-        "same command, tests/unit/simulation/test_environment/test_trading_env_golden_traces.py: exit 0 (4 passed)",
-        "same command, tests/unit/research_tools: exit 0 (123 passed); first run exit 1 (10 failed) before trading.yaml and simulation.yaml registered the new callers and action_runtime.py; fixed and re-run",
-        "same command, tests/unit/tooling: exit 0 (86 passed); one stale usage page failed once and was regenerated by api_usage --write",
-        "same command, tests/architecture: exit 0 (69 passed)",
-        "same command, native/python/tests: exit 0 (22 skipped; qrl_native not built in this stream)",
-        "ruff format --check on tests/unit/native_environment and simulation/environment/native_env_adapters.py: exit 0",
-        "ruff check on tests/unit/native_environment: exit 0",
-        "mypy --cache-dir=/dev/null on the 4 touched Python files (intent_cases.py, test_intent_parity.py, test_real_trading_env_position_tapes.py, native_env_adapters.py): exit 0",
-        "python -m tools.documentation.public_api --write and --check: exit 0 and 0",
-        "python -m tools.documentation.api_usage --write and --check: exit 0 and 0 (two trading pages regenerated)",
-        "python -m tools.documentation.inventory --write and --check: exit 0 and 0",
-        "python -m tools.documentation.configuration_reference --write and --check: exit 0 and 0",
-        "exit codes and logs: logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/exit_codes.txt"
+        "cargo test --workspace --offline: exit 0 (368 passed, 0 failed; qrl-environment includes intent_levels_sizing 6, day_accounting 5, differential 1, batch 15)",
+        "pytest tests/unit/native_environment (env -u GIT_WORK_TREE, PYTHONPATH=worktree): exit 0 (28 passed, 3 skipped; native binding tests skip, no qrl_native build)",
+        "pytest tests/architecture: exit 0 (69 passed)",
+        "ruff format --check --no-cache tests/unit/native_environment: exit 0",
+        "ruff check --no-cache on the 5 touched Python files: exit 0 (after one import-order fix)",
+        "mypy --cache-dir=/dev/null on the 5 touched Python files: exit 0",
+        "QRL_REGENERATE_NATIVE_ENVIRONMENT_FIXTURE=1 pytest test_native_environment_differential.py: exit 0 (existing 15 cases unchanged, 7 added)",
+        "python -m tests.unit.native_environment.intent_cases (fixture write): exit 0",
+        "mutation check: daily-loss comparison changed to <=: day_accounting.rs failed (caught); restored, exit 0"
       ],
       "evidence_refs": [
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/exit_codes.txt",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/clippy.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/cargo_test_workspace.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/native_environment.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/simulation_test_environment.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/research_tools.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/tooling.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/architecture.log",
-        "logs/agents/quantitative_trading_engineer/2026-11-27_native_environment_wave5/mypy.log"
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/exit_codes.txt",
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/baseline_cargo_test_env.log",
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/cargo_fmt_check.log",
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/clippy.log",
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/cargo_test_workspace.log",
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/pytest_native_environment.log",
+        "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/pytest_architecture.log"
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "1. [OFFLINE] Trade-level parity remainder: structural stop and target construction (protective_level_runtime.py), FTMO guardrail caps on sizing, and calling decode and sizing from the environment step. Decoder and sizing are ported (intent.rs). Porting work, no allocation. 2. [OFFLINE] DSR daily-loss soft band not ported. Needs a day-boundary input in Dataset and DsrSpec and the canonical daily loss (AccountState.canonical_daily_loss) with its reset source (FTMO Prague midnight or session change, episode_runtime.py). Not started. 3. [OFFLINE] Breach latch residuals: survival mode, EOD and intraday floor ratchets (TradingGuardrails.max_loss_floor_for), and the daily-loss guardrail. Not started; shares the day-boundary state of item 2. 4. [OFFLINE] Entry-state one-hot not ported: the EntryStateMachine (simulation/entry_state.py) is not ported; its CANDIDATE and ARMED states need strategy evidence that the kernel does not receive. NaN sanitisation and validity channels are ported. 5. [OWNER] Divergence D1 inherited from NATIVE-EXECUTION: trading-role follow-up open (decision 2026-11-26: kept, not changed). 6. [OWNER] Terminal close parity (_liquidate_position_at_episode_end): numerical comparison blocked by D-unit-model (fractional prices and lots against integer ticks and lot steps) and by D-session-end. Needs a trading-role decision on the unit model. 7. [OWNER] Mark timing (D-mark-timing): the kernel marks at the decision bar close, the real environment at the previous bar close. Affects open P&L, equity and reward timing. Needs a trading-role decision; adopting either convention changes ENVIRONMENT_SEMANTICS_VERSION. 9. [ALLOCATION] Env step throughput (PERFORMANCE-POLICY) not measured. Needs one bounded Triton CPU Slurm allocation (batch-skl, 8 CPUs proposed) through the resource operator.",
+      "blocker": "1 [OWNER] Env-step call of decode and sizing is not wired: the Action still takes explicit lots and levels. Blocked by the unit model (fractional lots and prices against integer lot steps and ticks), the entry reference price for sizing (fill or decision close), and the structure columns not in the Dataset ABI. Also open: runtime exit checks of protective_level_runtime.py (tick fills, multi-TP, breakeven) and repeated-payout sizing (approve_dynamic_risk). owner_need: Decide the unit model (lot step and tick conversion and rounding), the sizing reference price, the structure-column ABI in Dataset, and whether repeated-payout sizing is in scope. 3 [OWNER] Survival mode (non-terminating breach with session blocking and a reward rule for the breach transition) is not modelled; every breach terminates. The fixed-dollar EOD lock is not ported. owner_need: Decide survival-mode semantics for the environment (continue or terminate, session blocking, breach reward) and whether the EOD lock is in scope. Strict comparisons stay; the equality alternative is an owner decision and is not adopted. 4 [OWNER] Entry state machine and one-hot not ported: the kernel dataset carries no per-bar entry evidence (evidence_detected, invalidated, arm_condition, retest_confirmed, direction, setup levels) that EntryStateMachine.observe consumes. owner_need: Decide the evidence ABI (which evidence columns Dataset carries and their producer) and the one-hot observation layout (semantics version bump if the observation changes). 5 [OWNER] Divergence D1 inherited from NATIVE-EXECUTION: kept, not changed (DECISIONS 2026-11-26). Trading-role follow-up open. owner_need: Trading role to decide D1. 6 [OWNER] Terminal close parity (_liquidate_position_at_episode_end): numerical comparison blocked by D-unit-model and D-session-end. owner_need: Trading role to decide the unit model and the session-end flatten policy. 7 [OWNER] Mark timing (D-mark-timing): kernel marks at the decision bar close, real environment at the previous bar close. owner_need: Trading role to decide the mark convention; adopting either changes ENVIRONMENT_SEMANTICS_VERSION. 9 [ALLOCATION] Env step throughput not measured. owner_need: One bounded Triton CPU allocation through the resource operator.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "none for offline items 1 to 4. Items 5, 6 and 7 need a trading-role decision (D1, the unit model, the mark timing). Item 9 needs one bounded Slurm CPU allocation via the resource operator."
+      "authorization_or_resource": "None for the offline items closed here. Items 1, 3, 4 need owner decisions listed in blocker. Item 9 needs one bounded Slurm CPU allocation via the resource operator."
     },
     {
       "id": "BATCHED-ENVIRONMENT",
@@ -732,17 +793,58 @@
         "NATIVE-ENVIRONMENT"
       ],
       "status": "partial",
-      "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
+      "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
       "implementation_sha_or_diff_hash": null,
-      "changed_paths": [],
-      "tests_executed": [],
-      "evidence_refs": [],
+      "changed_paths": [
+        "native/environment/src/batch.rs",
+        "native/environment/src/batch/fault_tests.rs",
+        "native/environment/src/lib.rs",
+        "native/environment/tests/batch.rs",
+        "native/python/src/batch_environment.rs",
+        "simulation/environment/native_env_adapters.py",
+        "tests/unit/native_environment/test_batch_environment_parity.py",
+        "tests/unit/native_environment/test_native_env_adapters.py",
+        "planning/native_modernization/ledger_entries/BATCHED-ENVIRONMENT.json",
+        "planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json"
+      ],
+      "tests_executed": [
+        "cargo fmt --all -- --check (CARGO_TARGET_DIR=/scratch/work/nguyenl37/cargo-target-batched-wave6): exit 0 (cargo_fmt_final.log)",
+        "cargo clippy -p qrl-environment -p qrl-native --all-targets --offline -j 2 -- -D warnings: exit 0 (cargo_clippy_final.log)",
+        "cargo test -p qrl-environment --offline -j 2 (lib 16 passed incl. batch::fault_tests x3; tests/batch 17 passed incl. diagnostics-level and sparse-detail tests; differential, intent, options, properties, semantics suites pass): exit 0 (cargo_test_env_final.log)",
+        "cargo build -p qrl-native --offline -j 2 (PYO3_PYTHON=.venv-x86): exit 0 (cargo_build_native_final.log); cdylib copied to /scratch/work/nguyenl37/batched_wave6_pyext/qrl_native.so (scratch, not committed)",
+        "cargo test -p qrl-native --offline -j 2: exit 0 (cargo_test_native_final.log)",
+        "pytest -p no:cacheprovider -q tests/unit/native_environment/test_batch_environment_parity.py tests/unit/native_environment/test_native_env_adapters.py with PYTHONPATH=<worktree>:<pyext>: exit 0, 72 passed (pytest_final.log)",
+        "ruff format --check --no-cache on simulation/environment/native_env_adapters.py and the two tests/unit/native_environment files: exit 0 (ruff_format_final.log)",
+        "ruff check --no-cache on the same three files: exit 0 (ruff_check_final.log)",
+        "mypy --cache-dir=/dev/null on the same three files (PYTHONPATH=<worktree>:<pyext>): exit 0, 'Success: no issues found in 3 source files' (mypy_touched.log)",
+        "mypy --cache-dir=/dev/null . (full tree, .venv-x86, worktree): exit 0, summary: Success: no issues found in 1652 source files (mypy_full_tree.log)",
+        "mutation: catch_unwind removed from batch.rs run(): cargo test -p qrl-environment --lib fault_tests: exit 101, 3 of 3 fault tests FAILED; batch.rs restored and verified byte-identical with cmp (mutation_no_catch_unwind.log)",
+        "pre-change baseline mutants A/B/C from the prior stream are kept under mutation_check and were not re-run",
+        "ruff format --check --no-cache . (full tree, .venv-x86): exit 0, 1699 files already formatted (logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_format_fulltree.log)",
+        "ruff check --no-cache . (full tree, .venv-x86): exit 0, All checks passed (logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_check_fulltree.log)"
+      ],
+      "evidence_refs": [
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/gates_final.txt",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_test_env_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_test_native_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_clippy_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_fmt_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/pytest_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_format_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_check_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/mypy_touched.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/mypy_full_tree.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/mutation_no_catch_unwind.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/cargo_build_native_final.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_format_fulltree.log",
+        "logs/agents/ml_engineer/2026-11-27_wave6_batched/ruff_check_fulltree.log"
+      ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[\"1. Throughput and thread-count sweep (acceptance: benchmark batch-size and thread sweep and complete rollout; publish selected geometry per hardware shape). Exact reason: requires measured wall-clock on allocated CPUs; this stream may not run srun, sbatch or scancel and must not run heavy work on the login host. Exact allocation needed: one bounded CPU-only Slurm allocation on the Triton CPU partition, requested through the resource operator spool, sized by current repository limits, with the allocated CPU set and RAM recorded; sweep batch sizes {1, 8, 64, 512} and thread counts {1, 2, 4, 8, allocated}, with a complete rollout loop as the workload. No per-environment Slurm worker.\", \"2. Soak memory stability and data-race stress (acceptance: stable memory under soak; no data races under stress). Exact reason: a multi-hour soak and a parallel stress run on real cores cannot be run on the login host and were not started. Races are excluded by construction in the safe Rust code (unsafe_code forbidden; Send and Sync enforced by the compiler), but no run was performed. Exact allocation needed: the same bounded CPU allocation as item 1, with a duration cap fixed in the request, RSS sampled per interval (for example via the existing resource monitor), and repeated runs at thread counts 1 and allocated.\", \"3. One bounded process-wide Rayon pool with an assigned CPU set (plan: one bounded Rayon pool per process with assigned CPU set). Implemented: a pool per BatchEnvironment with an explicit thread count, bounded to 1..=64. Not implemented: process-wide sharing and CPU-set assignment. Exact reason: CPU affinity needs a platform call (no unsafe code is permitted in this workspace) or an affinity crate; the offline cargo registry cache does not contain one (checked: only libc is cached among affinity-related crates); validating an assigned CPU set needs item 1's allocation. Exact allocation needed: the same allocation as item 1, to confirm the assigned CPU list; the crate addition needs a registry fetch that this offline stream does not perform.\", \"4. Array-typed Python API (plan: return arrays for observations, rewards, flags, masks; NumPy and Torch array reuse). Implemented: Python lists in columnar dicts; rewards, flags and statuses are exact. Not implemented: zero-copy NumPy arrays. Exact reason: the numpy (rust-numpy) crate is absent from the offline cargo registry cache, so the binding cannot return arrays without a registry fetch. No compute allocation needed.\", \"5. Gymnasium vector API and SB3 VecEnv adapters (including TimeLimit.truncated and terminal observation semantics) and TorchRL adapter. Exact reason: not part of this stream's offline core scope; no adapter code was written. Offline work, no allocation needed; a separate stream should take it, using truncated=True on the last-bar transition as the terminal observation (the batch does not auto-reset).\", \"6. Worker failure as a fault domain: a panic inside a row is propagated by Rayon and is not converted to a per-row failed outcome. Exact reason: catching panics requires unwind-safe state handling that was not designed here. Offline work, no allocation needed.\", \"7. Diagnostics levels (full, standard, benchmark) and the typed sparse diagnostics batch: not implemented; the drain returns ledger entries only. Inherited from NATIVE-ENVIRONMENT item 8. Offline work, no allocation needed.\", \"8. Upstream register: rayon is adopted here but planning/native_modernization/upstream_reuse_register.md still reads 'cloned, not evaluated' for rayon-rs/rayon; cross-platform builds on aarch64 and x86_64 are not produced by this stream. Offline record update, no allocation needed; the aarch64 build needs an aarch64 host or cross toolchain not present here.\", \"9. Full-tree mypy gate (git-commit-rules, ci-verification): exit 1 with 7 errors in tests/unit/compute/test_thread_limits.py, test_device_granted_memory.py and test_worker_admission.py. Exact reason: pre-existing attribute and type errors in compute test code outside this stream's ownership. Exact allocation needed: none; offline owner action in the compute area (or a base-tree mypy run to confirm they predate this branch).\"]",
+      "blocker": "1. Throughput and thread-count sweep (batch sizes 1, 8, 64, 512; thread counts 1, 2, 4, 8, allocated) [ALLOCATION] requires measured wall-clock on allocated CPUs; this stream may not run srun, sbatch or scancel owner_need: one bounded CPU-only Slurm allocation on the Triton CPU partition requested through the resource operator spool, with the allocated CPU set and RAM recorded, and a complete rollout loop as the workload 2. Soak memory stability and data-race stress [ALLOCATION] a multi-hour soak and a parallel stress run cannot run on the login host; no run was performed owner_need: the same bounded CPU allocation as item 1 with a fixed duration cap, RSS sampled per interval, and repeated runs at thread counts 1 and allocated 3. One process-wide Rayon pool with an assigned CPU set (implemented: a pool per BatchEnvironment, bounded 1..=64) [ALLOCATION] confirming an assigned CPU list needs the allocation; CPU affinity needs a platform call (unsafe is forbidden in this workspace) or an affinity crate that is absent from the offline registry cache owner_need: the allocation in item 1, plus owner approval for a registry fetch of an affinity crate or a decision to keep per-batch pools 4. Zero-copy NumPy and Torch array returns (implemented: Python lists in columnar dicts) [OWNER] the rust-numpy crate is absent from the offline cargo registry cache, so the binding cannot return arrays without a registry fetch owner_need: approval to fetch rust-numpy into the cargo registry (network) and to add it to native/python 8b. Cross-platform build evidence for the rayon-using crate (aarch64 and x86_64) [ALLOCATION] no aarch64 host or cross toolchain is present here; only x86_64 was built owner_need: an aarch64 CPU allocation (the resource operator runs the build) or an approved cross toolchain OWNER decision: batch event archive growth without drain [OWNER] reset and restore archive every undrained ledger entry of a replaced episode (by design, so no event is lost); a caller that never drains grows the archive without bound. The adapters now drain after each step, so the in-repo users are bounded. owner_need: choose one: keep the no-loss archive (current) and require callers to drain, or cap the archive and document dropped events",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Throughput, thread sweep and soak need one bounded CPU-only Slurm allocation on the Triton CPU partition through the resource operator spool; the rest is offline work (adapters, diagnostics, panic policy, the registry-dependent items)"
+      "authorization_or_resource": "Blockers 1, 2, 3 (CPU set part) and 8b need a bounded CPU Slurm allocation through the resource operator (no srun, sbatch or scancel by this stream). Blocker 3 (affinity crate) and blocker 4 (rust-numpy) need owner approval for a registry fetch; no network was used. The OWNER decision on the event archive needs no resource. Nothing was pushed, opened as a PR, merged or committed to main or main-native."
     },
     {
       "id": "LEARNER-CONTRACT",
@@ -753,62 +855,58 @@
         "BASELINE-AUDIT"
       ],
       "status": "partial",
-      "base_sha": "78150aef",
+      "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": "sha256:b7c298d0a23301cc7f0509ca7e1679fa36d3f052ff88678d5913808775471543 (round 2 diff against 39cc04d9; round 1 commit 39cc04d9)",
       "changed_paths": [
-        "learning/rl/hybrid.py",
         "tests/unit/learning/test_hybrid_masked_categories.py",
-        "config/studies/profiles/learning.yaml",
-        "config/studies/profiles/decisioning.yaml",
-        "config/studies/profiles/training.yaml",
-        "docs/reference/public_api.json",
-        "docs/reference/public_api.md"
+        "planning/native_modernization/ledger_entries/LEARNER-CONTRACT.json"
       ],
       "tests_executed": [
         {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning/test_hybrid_masked_categories.py tests/unit/models/test_hybrid_actor.py",
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning/test_hybrid_masked_categories.py tests/unit/models/test_hybrid_actor.py",
           "exit_code": 0,
-          "result": "23 passed, 1 skipped (pre-existing skip)"
+          "result": "24 passed, 1 skipped (pre-existing skip)",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_learner_masked.log"
         },
         {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning",
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/learning",
           "exit_code": 0,
-          "result": "202 passed, 2 skipped, 1 xfailed"
+          "result": "203 passed, 2 skipped, 1 xfailed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_learning_all.log"
         },
         {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/architecture",
+          "command": ".venv-x86/bin/python -m ruff format --check --no-cache tests/unit/learning/test_hybrid_masked_categories.py (and other touched py)",
           "exit_code": 0,
-          "result": "69 passed"
+          "result": "already formatted",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_format2.log"
         },
         {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check --no-cache <touched py>",
+          "command": ".venv-x86/bin/python -m ruff check --no-cache tests/unit/learning/test_hybrid_masked_categories.py (and other touched py)",
           "exit_code": 0,
-          "result": "5 files already formatted"
+          "result": "All checks passed",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/ruff_check2.log"
         },
         {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check --no-cache <touched py>",
+          "command": ".venv-x86/bin/python -m mypy --cache-dir=/dev/null tests/unit/learning/test_hybrid_masked_categories.py",
           "exit_code": 0,
-          "result": "All checks passed!"
+          "result": "Success: no issues found",
+          "log": "logs/agents/architect/2026-11-27_wave6_execution/mypy_wave6_py.log"
         },
         {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null <touched py>",
+          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
           "exit_code": 0,
-          "result": "Success: no issues found in 10 source files"
-        },
-        {
-          "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --write / --check",
-          "exit_code": 0,
-          "result": "729/729 documented; check current"
+          "result": "Success: no issues found in 4 source files",
+          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
         }
       ],
       "evidence_refs": [
-        "logs/agents/ml_engineer/2026-11-27_offline_wave5 (ignored tree, main checkout)/pytest_learning.log",
-        "logs/agents/ml_engineer/2026-11-27_offline_wave5 (ignored tree, main checkout)/pytest_architecture_correct.log",
-        "logs/agents/ml_engineer/2026-11-27_offline_wave5 (ignored tree, main checkout)/pytest_new.log"
+        "learning/rl/hybrid.py (_eligibility_checks_skipped, masked_category_logit, masks_prevalidated)",
+        "tests/unit/learning/test_hybrid_masked_categories.py",
+        "logs/agents/architect/2026-11-27_wave6_execution/pytest_learning_all.log"
       ],
       "benchmark_ids": [],
       "compatibility": "Offline CPU only. No default algorithm, learner_factory, checkpoint format or action schema change; production save/load path unchanged. Compatibility matrix (tests/unit/learning/test_learner_contract_compat.py) builds and round-trips SAC and PPO with tcn, gru and transformer encoders, PPO trade-setup hybrid, trade-setup conditioned and trade-setup candidate-geometry distributions. Not in the matrix: tcn_regime, mtf*, lite_tcn, semantic_heads actor heads, hybrid_v1 (own observation schemas; existing unit tests cover construction).",
-      "blocker": "1. CUDA prevalidated path still skips the per-call eligibility check [ALLOCATION] The CPU guard is tested. A sync-free device-side guard for CUDA graph capture cannot be verified here (no GPU, no allocation). Upstream validation covers it today. owner_need: GPU verification of a sync-free device assert under graph capture, through the resource operator (one GH200 allocation). 2. Learner owner confirms the recorded masked-category decision (finite value kept) [OWNER] The triage row names the learner owner as decider. The value is unchanged, so no tape moves, but the decision text needs the owner's confirmation. owner_need: learner owner 3. Production checkpoint format decision [OWNER] Unchanged from the ledger row. Blocks ARTIFACT-STORE item 4. owner_need: learner owner 4. PPO old log-prob in eval mode vs new in train mode (dropout) [OWNER] Finding from round 2, not fixed. The learner owner decides which mode the old log-probs use. owner_need: learner owner 5. GPU timing run [ALLOCATION] Owned by LEARNER-OPTIMIZATION, which is blocked upstream. owner_need: LEARNER-OPTIMIZATION and the resource operator",
+      "blocker": "4 (CUDA part) [ALLOCATION] The CUDA prevalidated path still skips the per-call eligibility check. The CPU guard is tested. A sync-free device-side guard for CUDA graph capture cannot be verified on CPU. owner_need: one GPU allocation via the resource operator to run the device-side guard under CUDA graph capture 5 (owner confirmation) [OWNER] The triage row names the learner owner as decider of the masked-category value. The value is unchanged, so no tape moves; the classification is recorded as DECIDED in this entry and flagged for the lead. owner_need: learner owner: confirm the DECIDED record (keep finite finfo.min) or request -inf with the NaN consequence above 1 [OWNER] Production checkpoint format decision. Blocks ARTIFACT-STORE item 4. owner_need: learner owner 2 [ALLOCATION] GPU timing run, owned by LEARNER-OPTIMIZATION, blocked upstream. owner_need: GH200 allocation via resource operator (gh200:1, 48 CPUs, 512G proposed) and LEARNER-OPTIMIZATION 3 [OWNER] PPO old log-prob in eval mode vs new in train mode (dropout). Finding, not fixed; the test pins current behaviour. owner_need: learner owner decides which mode the old log-probs use",
       "decision": "Partial, not accepted. Dependencies SEMANTIC-ORACLE and BASELINE-AUDIT were treated as satisfied for offline work per lead instruction; their ledger entries are unchanged. No DECISIONS.md was found at logs/agents/architect/2026-11-26_goal, so the dependency rule came from the lead message. Finding, not fixed, needs owner decision: PPO computes old log-probs in eval mode (collect_rollouts, dropout off) and recomputes new log-probs in train mode (dropout on, TCN default 0.1). At unchanged weights the importance ratio is not one. Measured on an untrained CPU policy, 256 real observations: log-ratio std 6.9e-4, max 3.6e-3, no sample outside [0.8, 1.2]; trained checkpoints not measured. Pinned by test_train_mode_dropout_changes_the_stored_action_log_prob. Latent hazard, not fixed: masks_prevalidated() skips the eligibility check, so an all-masked row inside it gives uniform mass over invalid setup categories (probe: 109 categories at 0.0092 each). The current call graph validates the whole rollout first (update_graph.py, host_mask_check.py), so it is not reachable there. Latent hazard, not fixed: a masked category log-prob is about -3.4e38 (finite), not -inf; sampling never selects it, and TransitionRecord rejects non-finite log-probs. No proven logic defect was found on the reachable path.",
       "reviewer": null,
       "authorization_or_resource": "Offline CPU only. No srun, sbatch or scancel. No GPU, checkpoint or market-data read. No change to PPO or SAC behaviour, default algorithm, checkpoint format or action schema."
