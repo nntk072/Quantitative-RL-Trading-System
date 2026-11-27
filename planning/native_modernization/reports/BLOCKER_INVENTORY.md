@@ -45,7 +45,7 @@ Every package that is not accepted, with its exact remaining need from the ledge
 | Package | Gate | Remaining need (authorization_or_resource) |
 |---|---|---|
 | CAUSAL-FEATURE-GRAPH | OFFLINE | none for the offline items; item (9d) and the new session-gate item need an owner decision (FVG retest timestamp z-score values; causal min_bars_per_session). No allocation. |
-| NATIVE-DECISIONING | OFFLINE | Offline only. No srun, sbatch, scancel, GPU or market-data read beyond the local fixtures. Benchmarks (items 4, 11) remain ALLOCATION. |
+| NATIVE-DECISIONING | OFFLINE | Offline only. No srun, sbatch, scancel, spool, GPU or market-data read beyond the local fixtures. Benchmarks (items 4, 11) remain ALLOCATION. |
 
 ## Rust gates on the integrated tree (not a package blocker)
 
