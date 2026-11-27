@@ -45,7 +45,7 @@ Every package that is not accepted, with its exact remaining need from the ledge
 
 | Package | Gate | Remaining need (authorization_or_resource) |
 |---|---|---|
-| NATIVE-DECISIONING | OFFLINE | Offline only. No srun, sbatch, scancel, spool, GPU or market-data read beyond the local fixtures. Benchmarks (items 4, 11) remain ALLOCATION. |
+| NATIVE-DECISIONING | OFFLINE | Offline only; no srun, sbatch, scancel, spool, GPU or market-data read beyond the local fixtures. The maturin wheel build ran on the login host (approved). Cargo target directories and the throwaway wheel venv were kept in the scratchpad and removed after the wave. The project inode quota was the binding limit; regenerable __pycache__ under the scratch tree was removed to make room. Benchmarks (items 4, 11) remain ALLOCATION. |
 
 ## Rust gates on the integrated tree (not a package blocker)
 
