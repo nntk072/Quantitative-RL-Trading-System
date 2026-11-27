@@ -16,6 +16,8 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa  # type: ignore[import-untyped]
 
+from market_data.schema_registry import require_layout
+
 SCHEMA_VERSION = "market-event.v1"
 
 _UTC_NS = pa.timestamp("ns", tz="UTC")
@@ -153,6 +155,7 @@ def validate_quotes(table: pa.Table) -> list[RowProblem]:
     Returns:
         Every violation with its row index and reason; an empty list when the table is valid.
     """
+    require_layout(table, QUOTE_SCHEMA, name="quote layout")
     problems: list[RowProblem] = []
     event_ns = _as_ns(table, "event_time")
     avail_ns = _as_ns(table, "available_at")
@@ -191,6 +194,7 @@ def validate_bars(table: pa.Table) -> list[RowProblem]:
     Returns:
         Every violation with its row index and reason; an empty list when the table is valid.
     """
+    require_layout(table, BAR_SCHEMA, name=f"{SCHEMA_VERSION} bar layout")
     problems: list[RowProblem] = []
     event_ns = _as_ns(table, "event_time")
     close_ns = _as_ns(table, "close_time")
@@ -227,6 +231,7 @@ def validate_trades(table: pa.Table) -> list[RowProblem]:
     Returns:
         Every violation with its row index and reason; an empty list when the table is valid.
     """
+    require_layout(table, TRADE_SCHEMA, name="trade layout")
     problems: list[RowProblem] = []
     event_ns = _as_ns(table, "event_time")
     avail_ns = _as_ns(table, "available_at")
@@ -266,6 +271,7 @@ def validate_calendar(table: pa.Table) -> list[RowProblem]:
     Returns:
         Every violation with its row index and reason; an empty list when the table is valid.
     """
+    require_layout(table, CALENDAR_SCHEMA, name="calendar layout")
     problems: list[RowProblem] = []
     open_ns = _as_ns(table, "session_open")
     close_ns = _as_ns(table, "session_close")

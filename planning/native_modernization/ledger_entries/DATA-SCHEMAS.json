@@ -1,0 +1,162 @@
+{
+  "id": "DATA-SCHEMAS",
+  "status": "partial",
+  "base_sha": "27d75ea5bd35cb54e52c3b95c2dda55b43d29587",
+  "base_note": "main-native at worktree creation (schemas-wave3). The triage file header names main-native 301e60ea; that SHA is not the current main-native tip and was not used.",
+  "implementation_sha": null,
+  "implementation_commit_note": "The implementation commit is the commit that adds this entry on the detached worktree schemas-wave3; its SHA is reported in the handoff message, not recorded here.",
+  "prior_entry": "The package was already partial with bars, quotes, trades, calendar, instrument, normalized-event and feature-row layouts, the pre-2026 M1 and tick quality ledgers, and the append-only correction policy. This round closes OFFLINE items 5 and 7 only.",
+  "changed_paths": [
+    "config/studies/profiles/market_data.yaml",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "market_data/arrow_schemas.py",
+    "market_data/event_schemas.py",
+    "market_data/schema_migration.py",
+    "market_data/schema_registry.py",
+    "planning/native_modernization/data_schemas/README.md",
+    "planning/native_modernization/ledger_entries/DATA-SCHEMAS.json",
+    "tests/unit/market_data/test_event_schemas.py",
+    "tests/unit/market_data/test_schema_migration.py",
+    "tests/unit/market_data/test_schema_registry.py"
+  ],
+  "items": {
+    "5_normalized_event_schema_frozen": {
+      "class": "OFFLINE",
+      "result": "done on fixtures",
+      "evidence": "market_data/schema_registry.py gives layout_signature, schema_fingerprint and require_layout (ignores metadata and list child names, checks column order, type, unit, timezone and nullability). tests/unit/market_data/test_schema_registry.py pins a golden layout-sha256 for each of the eight published layouts (bar, bar revised, quote, trade, calendar, instrument, normalized-event.v1, feature-row.v1); any change under an unchanged id fails. market_data/event_schemas.validate_normalized_events now calls require_layout, flags rows whose schema_id is not normalized-event.v1, and flags a quote that carries a size (the payload contract says size is unused for quotes); validate_feature_rows calls require_layout. tests/unit/market_data/test_event_schemas.py covers the foreign schema id, the quote size, the refused wrong layouts (previously KeyError, now ValueError) and a feature table written with an element list child name."
+    },
+    "7_schema_migration_versioned": {
+      "class": "OFFLINE",
+      "result": "done on fixtures",
+      "evidence": "The id market-event.v1 is shared by bar, quote and trade layouts, so require_schema_id alone cannot identify a layout. market_data/schema_migration.py now requires the physical layout as well as the id: migrate_bars_v1_to_v2 requires BAR_SCHEMA; validate_revised_bars, append_correction (both inputs) and latest_revision require BAR_REVISED_SCHEMA through _require_revised. A quote table carrying the v1 id is refused with ValueError (it was KeyError). validate_revised_bars now runs the v1 bar rules once over the table instead of once per row; the duplicate-open-time rule is still skipped for repeated revisions, and row indices are preserved. tests/unit/market_data/test_schema_migration.py adds: quote with v1 id refused by migration; v2 id on v1 layout refused by every v2 reader; v1 id on v2 layout refused by migration; problem row indices across revisions. The existing v1-to-v2 migration, revision and correction tests are unchanged and still pass. Recorded limit: normalized-event.v1 has no close_time, so a normalized bar cannot separate close from availability; a fix needs normalized-event.v2 and an explicit converter, which is not done here."
+    }
+  },
+  "acceptance_status": {
+    "covered_by_existing_evidence": [
+      "Arrow/Parquet layouts for raw quote, trade, bar, instrument, calendar, normalized event and feature row (arrow_schemas.py, event_schemas.py).",
+      "UTC ns timestamps with explicit unit and timezone; nullable fields are null, not sentinel zeros.",
+      "Parquet round trip read back with PyArrow and Polars (tests/unit/market_data/test_event_schemas.py, test_arrow_schemas.py).",
+      "Duplicate, order, OHLC, bid/ask, and availability validation with quarantine reasons.",
+      "Pre-2026 M1 bar reconciliation with independent oracle and timeframe reconciliation (planning/native_modernization/data_schemas/quality_ledger_pre2026_m1.json, timeframe_reconciliation_pre2026.json).",
+      "Append-only correction policy and explicit v1-to-v2 migration (schema_migration.py)."
+    ],
+    "not_met": [
+      "Full pre-2026 tick reconciliation is listed as an open ALLOCATION item in the ledger; it was not run in this stream.",
+      "Gap classification against authoritative session calendars needs US100.cash and US500.cash calendars that are not in the repository.",
+      "Instrument registry export (contract size, tick, lot step, validity intervals) is not in the repository, so registered identities cannot be reconciled to it.",
+      "CostModel.bar_quote tagging is a trading-role decision.",
+      "Source-revision and correction policy is implemented but not yet confirmed by the owner."
+    ]
+  },
+  "tests_executed": [
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/market_data",
+      "exit_code": 0,
+      "result": "342 passed"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/market_data/test_schema_registry.py tests/unit/market_data/test_event_schemas.py tests/unit/market_data/test_schema_migration.py tests/unit/market_data/test_arrow_schemas.py",
+      "exit_code": 0,
+      "result": "69 passed (new tests: test_schema_registry.py, and the added cases in test_event_schemas.py and test_schema_migration.py)"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/research_tools",
+      "exit_code": 0,
+      "result": "123 passed"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/tooling",
+      "exit_code": 0,
+      "result": "86 passed"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/architecture",
+      "exit_code": 0,
+      "result": "69 passed"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check --no-cache .",
+      "exit_code": 0,
+      "result": "full tree already formatted"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check --no-cache .",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/schema_registry.py market_data/arrow_schemas.py market_data/event_schemas.py market_data/schema_migration.py tests/unit/market_data/test_schema_registry.py tests/unit/market_data/test_event_schemas.py tests/unit/market_data/test_schema_migration.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 7 source files"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --write",
+      "exit_code": 0,
+      "result": "729/729 documented; docs/reference/public_api.json and public_api.md regenerated"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --write",
+      "exit_code": 0,
+      "result": "193 pages, no changed pages"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --write",
+      "exit_code": 0,
+      "result": "inventory written, no changed files"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --check",
+      "exit_code": 0,
+      "result": "729/729 documented"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --check",
+      "exit_code": 0,
+      "result": "193 navigable pages current"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --check",
+      "exit_code": 0,
+      "result": "506 pages current; no orphans"
+    }
+  ],
+  "not_run": [
+    "Full tick reconciliation (ALLOCATION item 1) and any srun, sbatch or scancel: excluded by the stream rules.",
+    "No real or 2026 reporting data was read. All tests use synthetic fixtures; new cases use 2024 timestamps."
+  ],
+  "blocker": [
+    {
+      "item": "1",
+      "class": "ALLOCATION",
+      "reason": "Full pre-2026 tick reconciliation (about 56M rows) needs one bounded CPU allocation. Not run in this stream."
+    },
+    {
+      "item": "2",
+      "class": "DATA",
+      "reason": "US100.cash and US500.cash session calendars are not in the repository. Owner or provider export needed."
+    },
+    {
+      "item": "3",
+      "class": "DATA",
+      "reason": "Instrument registry export (US100.cash, US500.cash) is not in the repository. Owner or provider export needed."
+    },
+    {
+      "item": "4",
+      "class": "OWNER",
+      "reason": "Trading-role decision on tagging bar-derived CostModel.bar_quote quotes (DECISIONS 2026-11-26 DATA-SCHEMAS (d))."
+    },
+    {
+      "item": "6",
+      "class": "OWNER",
+      "reason": "Owner confirmation of the duplicate and source-revision policy. The append-only policy is implemented; the owner has not confirmed it."
+    }
+  ],
+  "decision": "Not accepted. Status partial. OFFLINE items 5 and 7 are closed with fixture evidence. The package still has the open non-offline items listed in blocker, and the plan's acceptance criteria on calendars, registry and full-window reconciliation are not met.",
+  "notes": [
+    "The triage row for item 7 and the plan both refer to market_data/coverage.py. That file does not exist in this checkout; coverage reporting lives in quality_audit.py and the quality ledgers.",
+    "The DECISIONS 2026-11-26 file cited by the triage rows is not present at logs/agents/architect/2026-11-26_goal/DECISIONS.md in this checkout, so the triage reasons were used as the record of those decisions."
+  ],
+  "reviewer": null,
+  "authorization_or_resource": "Slurm CPU allocation for item 1; owner or provider data for items 2 and 3; trading-role and owner decisions for items 4 and 6."
+}

@@ -21040,7 +21040,7 @@
       "name": "_TIMEFRAME_MINUTES",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 333,
+      "source_line": 339,
       "source_module": "market_data.arrow_schemas",
       "source_path": "market_data/arrow_schemas.py"
     },
@@ -21052,7 +21052,7 @@
       "name": "_UTC_NS",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 21,
+      "source_line": 23,
       "source_module": "market_data.arrow_schemas",
       "source_path": "market_data/arrow_schemas.py"
     },
@@ -21064,7 +21064,7 @@
       "name": "_as_ns",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 132,
+      "source_line": 134,
       "source_module": "market_data.arrow_schemas",
       "source_path": "market_data/arrow_schemas.py"
     },
@@ -21076,7 +21076,7 @@
       "name": "_column",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 119,
+      "source_line": 121,
       "source_module": "market_data.arrow_schemas",
       "source_path": "market_data/arrow_schemas.py"
     },
@@ -21904,7 +21904,7 @@
       "name": "EVENT_TYPES",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 32,
+      "source_line": 33,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21916,7 +21916,7 @@
       "name": "FEATURE_ROW_SCHEMA",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 61,
+      "source_line": 62,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21928,7 +21928,7 @@
       "name": "NORMALIZED_EVENT_SCHEMA",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 44,
+      "source_line": 45,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21940,7 +21940,7 @@
       "name": "PAYLOAD_FIELDS",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 34,
+      "source_line": 35,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21952,7 +21952,7 @@
       "name": "_UTC_NS",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 30,
+      "source_line": 31,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21964,7 +21964,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 244,
+      "source_line": 255,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21976,7 +21976,7 @@
       "name": "normalized_events_from_arrays",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 198,
+      "source_line": 209,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -21988,7 +21988,7 @@
       "name": "validate_feature_rows",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 133,
+      "source_line": 143,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -22000,7 +22000,7 @@
       "name": "validate_normalized_events",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 76,
+      "source_line": 77,
       "source_module": "market_data.event_schemas",
       "source_path": "market_data/event_schemas.py"
     },
@@ -23152,7 +23152,19 @@
       "name": "_key",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 56,
+      "source_line": 72,
+      "source_module": "market_data.schema_migration",
+      "source_path": "market_data/schema_migration.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.schema_migration",
+      "kind": "function",
+      "name": "_require_revised",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 30,
       "source_module": "market_data.schema_migration",
       "source_path": "market_data/schema_migration.py"
     },
@@ -23164,9 +23176,105 @@
       "name": "_rows",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 109,
+      "source_line": 126,
       "source_module": "market_data.schema_migration",
       "source_path": "market_data/schema_migration.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "market_data.schema_registry",
+      "kind": "value",
+      "name": "LayoutSignature",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 21,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.schema_registry",
+      "kind": "value",
+      "name": "_FINGERPRINT_PREFIX",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 24,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.schema_registry",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 110,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.schema_registry",
+      "kind": "function",
+      "name": "_describe_mismatch",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 68,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.schema_registry",
+      "kind": "function",
+      "name": "_type_key",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 27,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "market_data.schema_registry",
+      "kind": "function",
+      "name": "layout_signature",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 43,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "market_data.schema_registry",
+      "kind": "function",
+      "name": "require_layout",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 91,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "market_data.schema_registry",
+      "kind": "function",
+      "name": "schema_fingerprint",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 55,
+      "source_module": "market_data.schema_registry",
+      "source_path": "market_data/schema_registry.py"
     },
     {
       "classification": "private implementation",

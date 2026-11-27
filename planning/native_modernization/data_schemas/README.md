@@ -143,6 +143,17 @@ rather than failing. Polars is not in `pyproject.toml` or `uv.lock`.
   still needs a new id if an older reader would misread the table.
 - A new id ships with its converter, a test that reads the old and new ids, and a regenerated ledger.
   Old ledgers keep their id and are not rewritten.
+- A schema id does not identify a layout. `market-event.v1` is written on bars, quotes and trades alike, so
+  every reader also calls `market_data.schema_registry.require_layout`, which fails closed (`ValueError`) on any
+  difference in column names, order, type, unit, timezone or nullability. List child names and metadata are ignored,
+  because Arrow and Polars disagree on the child name (`item` or `element`).
+- `market_data/schema_registry.py` gives `schema_fingerprint`, a SHA-256 of the canonical layout. The golden values for
+  the eight published layouts are pinned in `tests/unit/market_data/test_schema_registry.py`, recorded at DATA-SCHEMAS
+  base `27d75ea5`. A layout change under an unchanged id fails that test.
+- `normalized-event.v1` and `feature-row.v1` validators refuse a row with any other `schema_id`. Quotes must leave
+  `size` null, because the payload contract says size is unused for quotes.
+- Recorded limit: `normalized-event.v1` has no `close_time` column, so a normalized bar cannot separate its close
+  from its availability. Adding one needs a new id (`normalized-event.v2`) and an explicit converter. Not done here.
 
 ## Tick/quote export
 
