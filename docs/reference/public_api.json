@@ -1564,7 +1564,7 @@
       "name": "AdmissionError",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 66,
+      "source_line": 90,
       "source_module": "compute.slurm.admission",
       "source_path": "compute/slurm/admission.py"
     },
@@ -1576,7 +1576,7 @@
       "name": "Grant",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 57,
+      "source_line": 81,
       "source_module": "compute.slurm.admission",
       "source_path": "compute/slurm/admission.py"
     },
@@ -1600,7 +1600,7 @@
       "name": "ResourceAdmission",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 85,
+      "source_line": 109,
       "source_module": "compute.slurm.admission",
       "source_path": "compute/slurm/admission.py"
     },
@@ -1636,7 +1636,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 217,
+      "source_line": 241,
       "source_module": "compute.slurm.admission",
       "source_path": "compute/slurm/admission.py"
     },
@@ -1648,7 +1648,7 @@
       "name": "_usable_gpu_bytes",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 202,
+      "source_line": 226,
       "source_module": "compute.slurm.admission",
       "source_path": "compute/slurm/admission.py"
     },

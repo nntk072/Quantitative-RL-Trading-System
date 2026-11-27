@@ -31,6 +31,7 @@ caller_paths:
 - tests/unit/compute/test_device_granted_memory.py
 - tests/unit/compute/test_device_sizing.py
 - tests/unit/compute/test_resource_inventory.py
+- tests/unit/compute/test_resource_request_contract.py
 - tests/unit/compute/test_thread_limits.py
 - tests/unit/compute/test_triton_resource_sampler.py
 - tests/unit/compute/test_worker_admission.py
@@ -71,7 +72,7 @@ studies:
     type: code_check
     question: Are CPU, RAM, GPU, worker, and thread limits derived from current resource contracts?
     source_paths: [compute/slurm/resources.py, compute/slurm/worker_resources.py]
-    checks: [tests/unit/compute/test_worker_resources.py]
+    checks: [tests/unit/compute/test_worker_resources.py, tests/unit/compute/test_resource_request_contract.py]
     outputs: [worker_resource_check]
   - id: compute.performance_promotion_policy
     type: code_check

@@ -26,7 +26,7 @@ run recorded at the end of this file.
 | Inventory: `sched_getaffinity`, cgroup limits, current and peak usage, Slurm CPU/GPU binding, `CUDA_VISIBLE_DEVICES`, GPU memory, node-local disk | `test_resource_inventory.py` (all listed, including job-level vs step-level selection and tightest-ancestor limit) | covered offline; scratch path is caller-supplied, so "node-local" is a configuration choice not tested |
 | No inferred capacity from host totals | `test_resource_inventory.py::test_missing_cgroup_reports_unknown_memory_and_never_substitutes_host_totals`; `test_admission_control.py::test_unknown_memory_limit_or_usage_refuses_memory_rather_than_using_host_ram`, `::test_scratch_request_without_a_measurement_is_refused` | partial: R3 |
 | Admission control reserves headroom | `test_admission_control.py` (CPU, memory, GPU-memory fraction, scratch reserves; refused request reserves nothing); planner headroom in `test_worker_capacity_plan.py` | partial: R2 |
-| Resource request per DAG task (cores, RAM, GPU/HBM, scratch, dependency, wall time, checkpoint margin) | `ResourceRequest` covers cores, RAM, GPUs, GPU memory, scratch bytes | partial: scratch bandwidth, dependency, wall time and checkpoint margin are not modelled here (EXECUTION-DAG owns dependency and timing) |
+| Resource request per DAG task (cores, RAM, GPU/HBM, scratch, dependency, wall time, checkpoint margin) | `ResourceRequest` covers cores, RAM, GPUs, GPU memory, scratch bytes, and the schema fields `depends_on`, `expected_wall_time_s`, `checkpoint_margin_s` (`test_resource_request_contract.py`; admission ignores the new fields, see R8a) | partial: scratch bandwidth is not modelled (R8b, online); dependency and timing enforcement is EXECUTION-DAG's |
 | Bounded thread pools (Rayon, Polars, OMP, MKL, OpenBLAS, PyTorch intra/inter) | `test_thread_limits.py`; `test_worker_runtime_contracts.py` real-child test | partial: R6 |
 | Disjoint CPU sets | `test_worker_resources.py::test_cpu_mask_selects_the_requested_slot_from_allocated_ids` | covered |
 | No scheduler request in a retry loop; bounded retries | `test_worker_runtime_contracts.py::test_failed_scheduler_query_is_issued_once_and_never_retried` (one `sinfo` call on failure); the shim test above. There is no retry code, so the configured bound is zero | covered; R1 is a related residual |
@@ -70,6 +70,16 @@ Resolved in the offline pass (see the ledger entry `planning/native_modernizatio
   entry points, `training/runner/training.py` (`__main__`) and `training/cli.py::main`.
   It is idempotent because PyTorch refuses a second inter-op change in one process.
   Tests: `tests/unit/compute/test_thread_limits.py`.
+- R4 (resolved on the base). The 18 Google-style docstring gaps in
+  `market_data/native_abi.py` were closed by commit `9b2425fc` (Args and Returns sections,
+  API regenerated). `python -m tools.documentation.public_api --check` now reports 729/729
+  documented and exits 0. No change to that file was needed in this pass.
+- R8a (resolved as schema). `ResourceRequest` gains `depends_on` (unique, non-empty task
+  identifiers), `expected_wall_time_s` (positive or unset) and `checkpoint_margin_s`
+  (non-negative, shorter than the wall time when one is given). All three default to values
+  that keep prior requests equal and admitted identically. `ResourceAdmission.admit` does not
+  read them. Enforcement belongs to EXECUTION-DAG. Tests:
+  `tests/unit/compute/test_resource_request_contract.py`.
 
 Still open (offline, not fixed here):
 
@@ -81,18 +91,13 @@ Still open (offline, not fixed here):
   `plan_worker_capacity` estimates. `memory.current` also includes reclaimable page cache, so a
   budgeted request can wait longer than needed. A working-set measure from `memory.stat` is not
   implemented.
-- R4. `tests/architecture/test_documentation_contracts.py` is still failing. The public API
-  check (`python -m tools.documentation.public_api --check`) now fails only on 18 Google-style
-  docstring gaps in `market_data/native_abi.py`, which belongs to SHARED-DATA-ABI and is outside
-  this package. `api_usage` and `inventory` were regenerated in this pass.
-- R5. `tests/architecture/test_project_identity.py::test_current_project_files_use_neutral_identity`
-  fails at HEAD already: `planning/native_modernization/ARCHITECTURE_MODERNIZATION_PLAN.md`
-  contains the word "research" seven times. Not touched here.
+- R5. At the earlier base the architecture test `test_current_project_files_use_neutral_identity`
+  failed on the word "research" in the plan. At base `27d75ea5` the full `tests/architecture` run
+  passes (69 passed), so no action is open here.
 - R7. cgroup v1 memory is not read by the new inventory, so it reports `None`
   and admission refuses memory. This fails closed; the cluster is cgroup v2.
-- R8. Per-request scratch bandwidth, dependency, expected wall time and checkpoint margin are
-  not in `ResourceRequest`. EXECUTION-DAG owns dependency and timing, and bandwidth needs an
-  on-node measurement (online).
+- R8b. Per-request scratch bandwidth is not modelled. It needs a small on-node probe of
+  node-local disk inside the O1 allocation (online, ALLOCATION).
 
 ## Online-only items and the allocation the lead must request
 
@@ -118,10 +123,16 @@ No allocation was requested or used. Nothing here ran `srun`, `sbatch`,
 
 From the worktree, with `/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python`:
 
-- `python -m pytest tests/unit/compute -q`: 171 passed, exit 0 (118 at baseline, 53 new).
-- `python -m pytest tests/architecture -q`: 67 passed, 2 failed, exit 1. Both failures
-  are pre-existing at HEAD (R4 and R5). The docstring-audit test passes.
-- `ruff format --check` on the 11 touched files: already formatted, exit 0.
-- `ruff check` on the same files: passed, exit 0.
-- `python -m mypy` on the five touched `compute/slurm` modules: no issues, exit 0.
+Final run for the R4/R8a pass, at base `27d75ea5` plus the R8a change (exit codes in the ledger entry):
+
+- `tests/unit/compute`: 225 passed, exit 0.
+- `tests/integration/test_device.py`: 37 passed, exit 0.
+- `tests/unit/compute/test_resource_request_contract.py` with `test_admission_control.py`: 35 passed, exit 0.
+- `tests/unit/research_tools`: 123 passed, exit 0. Needed the new test registered in
+  `config/studies/profiles/compute.yaml` (`caller_paths`, `checks`).
+- `tests/unit/tooling`: 86 passed, exit 0.
+- `tests/architecture`: 69 passed, exit 0.
+- `ruff format --check` and `ruff check` on the touched Python files: exit 0.
+- `mypy` on `compute/slurm/admission.py` and the new test: exit 0.
+- `tools.documentation` `public_api`, `api_usage` and `inventory` `--write` then `--check`: all exit 0.
 - Not run: the full unit suite and full-tree mypy (login-node restriction).
