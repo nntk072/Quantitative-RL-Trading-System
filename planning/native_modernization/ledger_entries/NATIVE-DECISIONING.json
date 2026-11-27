@@ -1,7 +1,7 @@
 {
   "package": "NATIVE-DECISIONING",
   "id": "NATIVE-DECISIONING",
-  "status": "blocked",
+  "status": "partial",
   "gate": "OFFLINE",
   "depends_on": [
     "NATIVE-DOMAIN",
@@ -627,7 +627,6 @@
   ],
   "decision": "Partial. Item 5 closes two more pure steps with exact fixtures: entry_idea_context (ideas, source timeframes, gap reactions and the stop-timeframe floor, feeding the zone step) and the stop audit sl_candidate_audit (diagnostic; the menus are unchanged). Item 5 stays open for the session calendar (DATA) and the env-state switch (NATIVE-ENVIRONMENT), which were not touched. Item 8: the qrl-native PyO3 wheel (the decisioning binding; no separate decisioning crate exists) built with maturin in release, and one decision round trip ran in a fresh process; binding parity tests and publication remain. maturin 1.16.0 was installed into .venv-x86 under the owner's approval after a dry run showed no other package change. No Python behaviour changed; the protective fixture is byte-identical; the zone and identity fixtures are unchanged; work_package_ledger.json and reports untouched. Round 2: the native/python parity suite passes (133, exit 0) against the head wheel; the TradingEnv candidate-geometry snapshot is recorded read-only (env_candidate_snapshot_v1.json); its Rust port and the TradingEnv switch remain, the switch under NATIVE-ENVIRONMENT. Round 3: the tick-book quote lookup and the candidate-observation assembly loop are ported and replayed exactly against the recorded snapshot (20 steps). The inputs they consume are recorded (env_candidate_inputs_v1.json): the session clock (DATA), the source zone, the candidate age, the signal quality and the protective bounds. Wiring those resolutions from the feature row and the env's strategy is open (OFFLINE); the TradingEnv switch is NATIVE-ENVIRONMENT. Round 4: the three feature-row resolutions are ported as pure functions with exact fixtures: the zone of a candidate slot (standard-deviation band, entry-idea zones, select_zone), the signal quality, and the protective distance bounds (min stop distance and place_strategy_order reduced by distance_bounds). The env-side values they read (the strategy snapshot, _max_tp_here, the env constants) are recorded inputs. The session calendar (DATA), the TradingEnv switch (NATIVE-ENVIRONMENT) and the wheel publication (OWNER) remain blockers.",
   "reviewer": null,
-  "authorization_or_resource": "OWNER: approval to switch TradingEnv to the native entry state machine so the native candidate resolutions and observation run inside the live environment (a behaviour change to the environment). Until then the live-environment wiring cannot be verified. Session calendar is DATA; wheel publication and manylinux2014 tag are OWNER. No offline steps remain apart from that switch.",
   "wheel": {
     "name": "qrl_native-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl",
     "sha256": "80ba4a403d6a60ef75f84c61fcc855cde53af4d87bab00ee9beac733f96ec4f3",
@@ -637,5 +636,6 @@
       "built_at_head": "wave 13 pre-port (cc07a82d tree plus the context and audit ports, before 66785845)",
       "sha256": "d36ea3af57197b8195ba3ac651f99409236bd2e6c01a094791bcf93470d9ca5b"
     }
-  }
+  },
+  "authorization_or_resource": "none for the opt-in live wiring (offline); making it the default needs owner approval; session calendar is DATA; wheel publication and manylinux2014 tag are OWNER."
 }
