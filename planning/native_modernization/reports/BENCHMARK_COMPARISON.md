@@ -1,16 +1,16 @@
 # Benchmark comparison
 
-Generated from work_package_ledger.json on 2026-11-27 (head e0efce9b; this commit regenerates the reports). Do not edit by hand; regenerate from the ledger.
+Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
 Status: NOT RUN for any benchmark gate. Nothing in this file is a speedup, throughput or memory claim unless it cites a ledger row.
 
-Packages: 35. accepted 5, partial 14, blocked 16, rejected 0, not applicable 0.
+Packages: 35. accepted 5, partial 13, blocked 17, rejected 0, not applicable 0.
 
 Packages gated on a benchmark, with their status:
 - PERFORMANCE-BASELINE: blocked (gate BENCH). Needs a benchmark allocation (GPU for learner workloads) and a frozen train-only workload; depends on SEMANTIC-ORACLE.
 - PERFORMANCE-POLICY: accepted (gate BENCH). none for the offline policy (lead sign-off recorded in promotion_matrix.md). Threshold calibration and every candidate decision need PERFORMANCE-BASELINE measurements: one GH200 allocation, which needs explicit user auth
 - ENGINE-REUSE-TRIAL: partial (gate OFFLINE/BENCH). Item (4) needs the owner approval named in its owner_need. Items 1 and 2 need one CPU Slurm allocation through the resource operator. Nothing was installed, pushed, opened as a PR or merged. No network was used.
-- DATA-INGESTION: partial (gate OFFLINE/BENCH). none: offline package, no external need
+- DATA-INGESTION: blocked (gate OFFLINE/BENCH). DATA: the full pre-2026 source CSV set, for full CSV-to-Parquet parity and full-scale cold and warm I/O and RAM. Nothing else is outstanding for DATA-INGESTION.
 - DATA-QUERY: partial (gate OFFLINE/BENCH). Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules.
 - FEATURE-KERNELS: blocked (gate OFFLINE/BENCH). ALLOCATION: ledger row: full pre-2026 window run not executed ; ALLOCATION: ledger row: native default promotion needs verified qrl_native and reproducible wheel ; OWNER: ledger row: zigzag and default-backend decisions
 - SHARED-DATA-ABI: accepted (gate OFFLINE/BENCH). none: accepted; the 1/2/4/8 memory scaling ran in operator allocation 21884904 (both data sources exit 0). Steady tree PSS at 8 envs: frames 11540 MiB, bundle 9033 MiB; per-worker PSS about 449 vs 96 MiB; per-env pickled

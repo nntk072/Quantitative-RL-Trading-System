@@ -1,8 +1,8 @@
 # Verification report (main-native, 2026-11-27)
 
-Generated from work_package_ledger.json on 2026-11-27 (head e0efce9b; this commit regenerates the reports). Do not edit by hand; regenerate from the ledger.
+Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
-Checks below ran on the integrated tree c5dd552c (code). e0efce9b changed only the ledger. Gates ran on the spool allocation 21932351 (batch-skl, pht53).
+Checks below ran on the integrated tree c5dd552c (code). Later commits e0efce9b and 27e470a2 changed only the ledger and its entries. Gates ran on the spool allocation 21932351 (batch-skl, pht53).
 
 | Gate | Result | Evidence |
 |---|---|---|

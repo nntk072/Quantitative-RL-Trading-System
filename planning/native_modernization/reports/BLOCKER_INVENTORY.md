@@ -1,8 +1,8 @@
 # Blocker inventory (main-native, 2026-11-27)
 
-Generated from work_package_ledger.json on 2026-11-27 (head e0efce9b; this commit regenerates the reports). Do not edit by hand; regenerate from the ledger.
+Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
-Packages: 35. accepted 5, partial 14, blocked 16, rejected 0, not applicable 0.
+Packages: 35. accepted 5, partial 13, blocked 17, rejected 0, not applicable 0.
 
 Every package that is not accepted, with its exact remaining need from the ledger. A package is blocked only where its step needs an owner approval, a Slurm allocation, captured external data, or a production or scientific gate.
 
@@ -14,6 +14,7 @@ Every package that is not accepted, with its exact remaining need from the ledge
 | PERFORMANCE-BASELINE | BENCH | Needs a benchmark allocation (GPU for learner workloads) and a frozen train-only workload; depends on SEMANTIC-ORACLE. |
 | NATIVE-TOOLCHAIN | OFFLINE | Slurm CPU allocation on a GH200 aarch64 node for the wheel build (one srun) |
 | DATA-SCHEMAS | OFFLINE | ALLOCATION: entry item 1: full pre-2026 tick reconciliation ; DATA: entry item 2: US100.cash and US500.cash session calendars ; DATA: entry item 3: instrument registry export ; OWNER: entry item 4: trading-role decision on bar-derived quotes ; OWNER: entry item 6: duplicate and source-revision policy |
+| DATA-INGESTION | OFFLINE/BENCH | DATA: the full pre-2026 source CSV set, for full CSV-to-Parquet parity and full-scale cold and warm I/O and RAM. Nothing else is outstanding for DATA-INGESTION. |
 | FEATURE-KERNELS | OFFLINE/BENCH | ALLOCATION: ledger row: full pre-2026 window run not executed ; ALLOCATION: ledger row: native default promotion needs verified qrl_native and reproducible wheel ; OWNER: ledger row: zigzag and default-backend decisions |
 | ROLLOUT-BUFFERS | OFFLINE/BENCH | ALLOCATION: entry item 2: throughput, memory and pinned vs pageable transfer on GH200 ; OWNER: entry item 1: not wired into PPO or SAC collectors ; OWNER: entry item 5: zero-copy CPU-array-to-tensor path |
 | LEARNER-OPTIMIZATION | OFFLINE/BENCH | Needs GPU allocations (MI210 or GH200) for timed runs; owner approval for any GPU hours beyond the default single-GPU task. |
@@ -33,7 +34,6 @@ Every package that is not accepted, with its exact remaining need from the ledge
 | Package | Gate | Remaining need (authorization_or_resource) |
 |---|---|---|
 | ENGINE-REUSE-TRIAL | OFFLINE/BENCH | Item (4) needs the owner approval named in its owner_need. Items 1 and 2 need one CPU Slurm allocation through the resource operator. Nothing was installed, pushed, opened as a PR or merged. No network was used. |
-| DATA-INGESTION | OFFLINE/BENCH | none: offline package, no external need |
 | DATA-QUERY | OFFLINE/BENCH | Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules. |
 | CAUSAL-FEATURE-GRAPH | OFFLINE | none for the offline items; item (9d) and the new session-gate item need an owner decision (FVG retest timestamp z-score values; causal min_bars_per_session). No allocation. |
 | NATIVE-DOMAIN | OFFLINE | Offline only. Owner decision needed for the two OWNER rows above. |

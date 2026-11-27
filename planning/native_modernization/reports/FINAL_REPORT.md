@@ -1,9 +1,9 @@
 # Final report: native modernization on main-native (2026-11-27)
 
-Generated from work_package_ledger.json on 2026-11-27 (head e0efce9b; this commit regenerates the reports). Do not edit by hand; regenerate from the ledger.
+Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
 ## Ledger status (condition a)
-Packages: 35. accepted 5, partial 14, blocked 16, rejected 0, not applicable 0.
+Packages: 35. accepted 5, partial 13, blocked 17, rejected 0, not applicable 0.
 - Accepted: BASELINE-AUDIT, SEMANTIC-ORACLE, PERFORMANCE-POLICY, SHARED-DATA-ABI, QUALITY-AND-SECURITY.
 - Not accepted: 30 packages. Their exact needs are in BLOCKER_INVENTORY.md. Blocked packages name an owner approval, an allocation, or data. Partial packages still have offline items open and are not finished.
 
