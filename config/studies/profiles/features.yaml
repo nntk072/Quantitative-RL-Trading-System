@@ -42,6 +42,7 @@ api_paths:
 - features/technical/__init__.py
 - features/technical/htf_sweeps.py
 - features/technical/indicators.py
+- features/technical/session_engine.py
 - features/technical/streaming.py
 - features/technical/streaming_atr.py
 - features/technical/streaming_levels.py
@@ -156,6 +157,7 @@ caller_paths:
 - tests/unit/features/test_policy_market_context.py
 - tests/unit/features/test_prev_day_levels.py
 - tests/unit/features/test_primary_family_nodes.py
+- tests/unit/features/test_session_engine.py
 - tests/unit/features/test_session_levels.py
 - tests/unit/features/test_session_ohlc.py
 - tests/unit/features/test_session_tz_pd.py

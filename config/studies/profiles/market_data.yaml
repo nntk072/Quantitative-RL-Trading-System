@@ -149,6 +149,7 @@ caller_paths:
 - tests/unit/features/test_po3_mtf_state.py
 - tests/unit/features/test_policy_market_context.py
 - tests/unit/features/test_primary_family_nodes.py
+- tests/unit/features/test_session_engine.py
 - tests/unit/features/test_session_filter.py
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_stage_nodes.py
