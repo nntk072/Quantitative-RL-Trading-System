@@ -1,5 +1,5 @@
 {
-  "page_count": 497,
+  "page_count": 498,
   "pages": [
     {
       "links": [
@@ -4088,10 +4088,25 @@
     },
     {
       "links": [
-        "../../../../training/configuration/variant_resolution.py#L140",
+        "../../../../training/configuration/variant_registry.py#L1203",
+        "../../../../training/configuration/variant_resolution.py#L514"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/training/training__configuration__variant_registry.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Training \u00b7 `configuration.variant_registry`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../training/configuration/variant_resolution.py#L156",
         "../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L194",
         "../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L31",
-        "../../../../training/configuration/variant_resolution.py#L356",
+        "../../../../training/configuration/variant_resolution.py#L542",
         "../../../../tests/unit/training/test_variant_resolver.py#L246",
         "../../../../tests/unit/training/test_variant_resolver.py#L255"
       ],
@@ -7141,8 +7156,9 @@
         "../../training/artifacts/manifests.py#L358",
         "../../training/artifacts/evaluation_result_writer.py#L16",
         "../../training/artifacts/snapshots.py#L9",
-        "../../training/configuration/variant_resolution.py#L140",
-        "../../training/configuration/variant_resolution.py#L356",
+        "../../training/configuration/variant_resolution.py#L156",
+        "../../training/configuration/variant_resolution.py#L542",
+        "../../training/configuration/variant_registry.py#L1203",
         "../../training/reporting/training_curves.py#L738",
         "../../training/reporting/training_curves.py#L515",
         "../../training/runner/__init__.py#L1",

@@ -1,16 +1,16 @@
 module_id: artifacts
 source_roots: [artifacts, research_tools/artifacts]
 api_paths:
-- artifacts/integrity.py
 - artifacts/__init__.py
 - artifacts/atomic.py
+- artifacts/blobs.py
 - artifacts/config_snapshot.py
 - artifacts/contracts.py
 - artifacts/identity.py
+- artifacts/integrity.py
+- artifacts/inventory.py
 - artifacts/layout.py
 - artifacts/manifest.py
-- artifacts/blobs.py
-- artifacts/inventory.py
 caller_paths:
 - compute/slurm/continuation.py
 - compute/slurm/worker_dispatch.py
@@ -73,6 +73,7 @@ caller_paths:
 - training/artifacts/snapshots.py
 - training/artifacts/walk_forward.py
 - training/configuration/survival_gate.py
+- training/configuration/variant_registry.py
 - training/configuration/variant_resolution.py
 - training/runner/reporting_runtime.py
 - training/runner/run_assets_stage.py

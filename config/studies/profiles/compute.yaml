@@ -21,6 +21,7 @@ caller_paths:
 - experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py
 - experiments/runs/task_graph.py
+- experiments/variants/run_graph.py
 - learning/rl/agent.py
 - tests/integration/test_device.py
 - tests/unit/compute/test_admission_control.py
@@ -43,6 +44,7 @@ caller_paths:
 - tests/unit/experiments/test_task_state.py
 - tests/unit/experiments/test_triton_experiment_run_continuation.py
 - tests/unit/experiments/test_triton_experiment_run_worker_dispatch.py
+- tests/unit/training/test_variant_registry_catalog.py
 - training/cli.py
 - training/runner/configuration_stage.py
 - training/runner/lstm_baseline.py

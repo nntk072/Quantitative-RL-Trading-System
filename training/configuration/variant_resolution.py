@@ -9,21 +9,37 @@ this resolution path so variant names have one meaning.
 from __future__ import annotations
 
 import argparse
+import functools
 import math
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import yaml
+from omegaconf.errors import OmegaConfBaseException
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
+from configuration.configuration_loader import load_config
 from models.architecture_ids import ENCODER_ARCHITECTURE_IDS
+from training.configuration.variant_registry import (
+    ComponentRegistry,
+    EffectiveVariant,
+    RegistryError,
+    build_effective_variant,
+    legacy_facts,
+    load_component_registry,
+    overlay_overrides,
+    select_components,
+)
 from training.configuration.variant_risk_policy import variant_ftmo_overrides
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Retained for the standalone tick-coverage audit only; training uses YAML values.
 RANDOMIZED_FILL_LATENCY_MS = 30.0
 EXPERIMENTS_PATH = PROJECT_ROOT / "config" / "experiments.yaml"
+VARIANT_CATALOG_PATH = PROJECT_ROOT / "config" / "variant_catalog.yaml"
 DEFAULT_BASE = "config/base/default.yaml"
 FULL_PO3_BASE = "config/features/full_po3_mtf.yaml"
 
@@ -351,6 +367,176 @@ def resolve_variant(
         "seeds": [int(s) for s in resolved_seeds],
         "overrides": overrides,
     }
+
+
+@functools.lru_cache(maxsize=8)
+def _load_registry_cached(path: str) -> ComponentRegistry:
+    """Load and validate the component registry from a catalog path.
+
+    Args:
+        path: Catalog YAML path.
+
+    Returns:
+        The validated registry.
+
+    Raises:
+        VariantError: If the catalog cannot be read or the registry is invalid.
+    """
+    try:
+        raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise VariantError(f"cannot read variant catalog {path}: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise VariantError("variant catalog must be a mapping")
+    try:
+        return load_component_registry(raw, root=PROJECT_ROOT)
+    except RegistryError as exc:
+        raise VariantError(f"invalid component registry: {exc}") from exc
+
+
+def load_variant_component_registry(path: Path | str | None = None) -> ComponentRegistry:
+    """Load the component registry declared in the variant catalog.
+
+    Args:
+        path: Optional catalog path; defaults to ``config/variant_catalog.yaml``.
+
+    Returns:
+        The validated, cached component registry.
+    """
+    return _load_registry_cached(str(Path(path) if path is not None else VARIANT_CATALOG_PATH))
+
+
+@functools.lru_cache(maxsize=256)
+def _validate_overrides(base_config: str, overrides: tuple[str, ...]) -> tuple[str, str]:
+    """Check override keys and values against the configuration schema.
+
+    Args:
+        base_config: Repository-relative base configuration.
+        overrides: Ordered ``key=value`` overrides.
+
+    Returns:
+        The validated ``data.split`` train end and test start.
+
+    Raises:
+        VariantError: If a key does not exist or a value has the wrong type.
+    """
+    try:
+        cfg = load_config(list(overrides), config_path=PROJECT_ROOT / base_config)
+    except (ValueError, OSError, OmegaConfBaseException) as exc:
+        raise VariantError(f"override set rejected by the configuration schema: {exc}") from exc
+    return str(cfg.data.split.train_end), str(cfg.data.split.test_start)
+
+
+def _check_declared_fields(
+    name: str, declared: Mapping[str, Any], allowed: frozenset[str], where: str
+) -> None:
+    """Reject declared keys that the component registry does not know.
+
+    Args:
+        name: Variant name for error messages.
+        declared: Mapping loaded from the experiment catalog.
+        allowed: Keys the registry allows in this block.
+        where: Block name for error messages.
+
+    Raises:
+        VariantError: If an unknown key is declared.
+    """
+    unknown = sorted(set(declared) - allowed)
+    if unknown:
+        raise VariantError(f"{name}: unknown {where} fields {unknown}")
+
+
+def resolve_effective_variant(
+    name: str,
+    *,
+    experiments_path: Path | str | None = None,
+    steps: int | None = None,
+    seeds: list[int] | None = None,
+    vae_path: str | None = None,
+    config_overrides: list[str] | None = None,
+    registry: ComponentRegistry | None = None,
+) -> EffectiveVariant:
+    """Resolve a variant into its component selection and identities.
+
+    The legacy resolution is used unchanged for the overrides. This function adds
+    the registry checks: unknown row or defaults fields are rejected, every
+    override key is validated against the configuration schema, each component
+    dimension must select exactly one component, and the compatibility predicates
+    must hold. The result carries the design, run and resume identities.
+
+    Args:
+        name: Variant name.
+        experiments_path: Optional experiment catalog path.
+        steps: Optional training budget override.
+        seeds: Optional seed list override.
+        vae_path: Optional VAE checkpoint path for variants that use one.
+        config_overrides: Run-scoped ``key=value`` overrides, applied last.
+        registry: Optional registry; defaults to the variant catalog registry.
+
+    Returns:
+        The immutable effective variant.
+
+    Raises:
+        VariantError: If the variant or its composition is invalid.
+    """
+    active = registry if registry is not None else load_variant_component_registry()
+    legacy = resolve_variant(
+        name,
+        experiments_path=experiments_path,
+        steps=steps,
+        seeds=seeds,
+        vae_path=vae_path,
+        config_overrides=config_overrides,
+    )
+    exp = load_experiments(experiments_path)
+    row = next(v for v in exp["variants"] if str(v.get("name")) == name)
+    defaults = dict(exp.get("defaults") or {})
+    _check_declared_fields(name, row, active.variant_fields, "variant")
+    _check_declared_fields(name, defaults, active.defaults_fields, "defaults")
+    for key in ("train_end", "test_start"):
+        if key not in defaults:
+            raise VariantError(f"{name}: experiment defaults must declare {key}")
+
+    overrides_items = tuple(str(item) for item in legacy["overrides"])
+    config_train_end, config_test_start = _validate_overrides(
+        str(legacy["base_config"]), overrides_items
+    )
+    if (str(defaults["train_end"]), str(defaults["test_start"])) != (
+        config_train_end,
+        config_test_start,
+    ):
+        raise VariantError(
+            f"{name}: experiment fold {defaults['train_end']}/{defaults['test_start']} does not "
+            f"match data.split {config_train_end}/{config_test_start}"
+        )
+    overrides = overlay_overrides({}, overrides_items)
+    try:
+        selection = select_components(active, legacy_facts(legacy, overrides))
+    except RegistryError as exc:
+        raise VariantError(f"{name}: {exc}") from exc
+
+    parameters: dict[str, dict[str, Any]] = {
+        "fold": {"train_end": config_train_end, "test_start": config_test_start}
+    }
+    identity_complete = True
+    if legacy["use_vae"]:
+        checkpoint = Path(str(legacy["vae_path"]))
+        digest = file_sha256(checkpoint) if checkpoint.is_file() else None
+        identity_complete = digest is not None
+        parameters["vae"] = {"checkpoint_sha256": digest}
+    try:
+        return build_effective_variant(
+            active,
+            name=name,
+            selection=selection,
+            budget=int(legacy["steps"]),
+            seeds=[int(seed) for seed in legacy["seeds"]],
+            overrides=overrides,
+            parameters=parameters,
+            identity_complete=identity_complete,
+        )
+    except RegistryError as exc:
+        raise VariantError(f"{name}: {exc}") from exc
 
 
 def train_args(resolved: dict[str, Any], seed: int) -> list[str]:

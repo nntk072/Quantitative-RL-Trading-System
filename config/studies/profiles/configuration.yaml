@@ -7,6 +7,9 @@ api_paths:
 - configuration/paths.py
 - configuration/schema.py
 caller_paths:
+- tests/unit/training/test_variant_registry.py
+- tests/unit/training/test_variant_registry_catalog.py
+- training/configuration/variant_resolution.py
 - tests/research/test_simulator_local_session_trace_verifier.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py

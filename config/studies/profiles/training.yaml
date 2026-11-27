@@ -1,8 +1,6 @@
 module_id: training
 source_roots: [training, research_tools/training]
 api_paths:
-- training/setup/observation_memmap.py
-- training/setup/tick_execution_preflight.py
 - training/artifacts/__init__.py
 - training/artifacts/aggregation.py
 - training/artifacts/manifests.py
@@ -18,6 +16,7 @@ api_paths:
 - training/configuration/representation_study.py
 - training/configuration/research_protocol.py
 - training/configuration/survival_gate.py
+- training/configuration/variant_registry.py
 - training/configuration/variant_resolution.py
 - training/configuration/variant_risk_policy.py
 - training/configuration/variants.py
@@ -41,14 +40,15 @@ api_paths:
 - training/setup/environments.py
 - training/setup/learner.py
 - training/setup/model_state.py
+- training/setup/observation_memmap.py
 - training/setup/policy_diagnostics.py
+- training/setup/tick_execution_preflight.py
 caller_paths:
-- tests/unit/training/test_observation_memmap.py
-- tests/unit/training/test_tick_execution_preflight.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/named_cache_rebuild.py
 - experiments/runs/variant_worker.py
 - experiments/variants/catalog.py
+- experiments/variants/run_graph.py
 - experiments/variants/variant_ablation_runner.py
 - tests/architecture/test_public_imports.py
 - tests/integration/test_ablation_oos_smoke.py
@@ -81,6 +81,7 @@ caller_paths:
 - tests/unit/training/test_lagrangian_callback.py
 - tests/unit/training/test_learning_diagnostics_selection.py
 - tests/unit/training/test_mtf_benchmark_configs.py
+- tests/unit/training/test_observation_memmap.py
 - tests/unit/training/test_periodic_checkpoint.py
 - tests/unit/training/test_quality_registry.py
 - tests/unit/training/test_representation_study.py
@@ -90,6 +91,7 @@ caller_paths:
 - tests/unit/training/test_survival_campaign_resume.py
 - tests/unit/training/test_survival_gate.py
 - tests/unit/training/test_sustainable_growth_variant_resolution.py
+- tests/unit/training/test_tick_execution_preflight.py
 - tests/unit/training/test_train_rl_decomposition.py
 - tests/unit/training/test_training_activity_gate.py
 - tests/unit/training/test_training_curves.py
@@ -97,8 +99,11 @@ caller_paths:
 - tests/unit/training/test_training_smoke.py
 - tests/unit/training/test_vae_admission.py
 - tests/unit/training/test_variant_overrides_match_legacy.py
+- tests/unit/training/test_variant_registry.py
+- tests/unit/training/test_variant_registry_catalog.py
 - tests/unit/training/test_variant_resolver.py
 source_scopes:
+  - {path: training/configuration/variant_registry.py, study_ids: [training.variant_component_registry]}
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}
   - {path: training/runner, study_ids: [training.configuration_and_data_preparation, training.seed_fold_checkpoint_and_resume]}
   - {path: training/setup, study_ids: [training.configuration_and_data_preparation]}
@@ -112,6 +117,12 @@ source_scopes:
 config_paths: [config/base/default.yaml, config/research/survival_qualification.yaml, config/research/prospective_research_protocol.yaml]
 test_paths: [tests/unit/training]
 studies:
+  - id: training.variant_component_registry
+    type: code_check
+    question: Does each registered variant component have one selection rule, explicit compatibility predicates and content-addressed identity, with runs deduplicated only on identical resolved identities?
+    source_paths: [training/configuration/variant_registry.py, training/configuration/variant_resolution.py, experiments/variants/run_graph.py]
+    checks: [tests/unit/training/test_variant_registry.py, tests/unit/training/test_variant_registry_catalog.py]
+    outputs: [variant_component_registry_check]
   - id: training.configuration_and_data_preparation
     type: code_check
     question: Does training resolve the selected configuration, source data, features, splits, and run assets before fitting?
