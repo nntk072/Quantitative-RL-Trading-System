@@ -4,7 +4,6 @@ source_roots:
 - research_tools/market_data
 - research_tools/studies/handlers/market_data.py
 api_paths:
-- market_data/partitioned_bars.py
 - market_data/__init__.py
 - market_data/arrow_schemas.py
 - market_data/cache/__init__.py
@@ -13,16 +12,26 @@ api_paths:
 - market_data/cache/ticks.py
 - market_data/commands/__init__.py
 - market_data/contracts.py
+- market_data/dataset_sql.py
+- market_data/dataset_views.py
+- market_data/event_schemas.py
+- market_data/export_window.py
 - market_data/loading/__init__.py
 - market_data/loading/bars.py
 - market_data/loading/ticks.py
+- market_data/native_abi.py
 - market_data/news/__init__.py
 - market_data/news/calendar.py
 - market_data/news/fred.py
 - market_data/news/guard.py
+- market_data/partitioned_bars.py
 - market_data/quality_audit.py
+- market_data/reconciliation.py
+- market_data/schema_migration.py
 - market_data/splits/definitions.py
 - market_data/splits/walkforward.py
+- market_data/tick_reconciliation.py
+- market_data/timeframe_reconciliation.py
 - market_data/transforms/__init__.py
 - market_data/transforms/activity.py
 - market_data/transforms/align.py
@@ -31,15 +40,6 @@ api_paths:
 - market_data/transforms/resample.py
 - market_data/transforms/session_schedule.py
 - market_data/transforms/sessions.py
-- market_data/event_schemas.py
-- market_data/export_window.py
-- market_data/reconciliation.py
-- market_data/tick_reconciliation.py
-- market_data/timeframe_reconciliation.py
-- market_data/schema_migration.py
-- market_data/native_abi.py
-- market_data/dataset_views.py
-- market_data/dataset_sql.py
 caller_paths:
 - evaluation/__init__.py
 - evaluation/candidate_execution.py
@@ -56,6 +56,9 @@ caller_paths:
 - evaluation/reanalysis/provenance.py
 - evaluation/reporting/matched_setup_baseline_bundle.py
 - evaluation/reporting/order_chart_regeneration.py
+- experiments/registry/cli.py
+- experiments/registry/projection.py
+- experiments/registry/publish.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/named_cache_rebuild.py
 - features/context/policy_market.py
@@ -123,6 +126,7 @@ caller_paths:
 - tests/research/test_quote_coverage_sensitivity.py
 - tests/unit/evaluation/test_candidate_execution.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
+- tests/unit/experiments/test_result_registry_projection.py
 - tests/unit/experiments/test_triton_prebuild_cache.py
 - tests/unit/features/test_alignment_properties.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py

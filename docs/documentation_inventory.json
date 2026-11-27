@@ -1,5 +1,5 @@
 {
-  "page_count": 498,
+  "page_count": 500,
   "pages": [
     {
       "links": [
@@ -1397,6 +1397,60 @@
       "section": "api",
       "status": "current",
       "title": "Experiments \u00b7 `orchestration.weekly`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../experiments/registry/projection.py#L55",
+        "../../../../experiments/registry/projection.py#L319",
+        "../../../../experiments/registry/projection.py#L383",
+        "../../../../tests/unit/experiments/test_result_registry_projection.py#L86",
+        "../../../../tests/unit/experiments/test_result_registry_projection.py#L252",
+        "../../../../experiments/registry/projection.py#L399",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L279",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L383",
+        "../../../../experiments/registry/projection.py#L281",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L104",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L114"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/experiments/experiments__registry__projection.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Experiments \u00b7 `registry.projection`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../experiments/registry/records.py#L42",
+        "../../../../experiments/registry/projection.py#L112",
+        "../../../../experiments/registry/records.py#L38",
+        "../../../../experiments/registry/projection.py#L132",
+        "../../../../experiments/registry/projection.py#L166",
+        "../../../../experiments/registry/records.py#L47",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L91",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L108",
+        "../../../../experiments/registry/records.py#L66",
+        "../../../../tests/unit/experiments/result_registry_support.py#L299",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L62",
+        "../../../../experiments/registry/records.py#L75",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L159",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L421",
+        "../../../../experiments/registry/records.py#L57",
+        "../../../../tests/unit/experiments/test_result_registry_projection.py#L370",
+        "../../../../tests/unit/experiments/test_result_registry_queries.py#L205"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/experiments/experiments__registry__records.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Experiments \u00b7 `registry.records`",
       "type": "reference"
     },
     {
@@ -6654,6 +6708,16 @@
         "../../experiments/orchestration/weekly.py#L105",
         "../../experiments/orchestration/weekly.py#L130",
         "../../experiments/orchestration/weekly.py#L175",
+        "../../experiments/registry/projection.py#L55",
+        "../../experiments/registry/records.py#L42",
+        "../../experiments/registry/records.py#L38",
+        "../../experiments/registry/records.py#L47",
+        "../../experiments/registry/projection.py#L383",
+        "../../experiments/registry/projection.py#L399",
+        "../../experiments/registry/projection.py#L281",
+        "../../experiments/registry/records.py#L66",
+        "../../experiments/registry/records.py#L75",
+        "../../experiments/registry/records.py#L57",
         "../../experiments/runs/__init__.py#L6",
         "../../features/pipeline/feature_cache_identity.py#L17",
         "../../features/contracts.py#L9",

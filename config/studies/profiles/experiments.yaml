@@ -3,6 +3,12 @@ source_roots: [experiments, research_tools/experiments, research_tools/studies/s
 api_paths:
 - experiments/cli.py
 - experiments/orchestration/weekly.py
+- experiments/registry/__init__.py
+- experiments/registry/catalog.py
+- experiments/registry/projection.py
+- experiments/registry/publish.py
+- experiments/registry/records.py
+- experiments/registry/schema.py
 - experiments/runs/__init__.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/cache_failure_recovery.py
@@ -27,6 +33,7 @@ caller_paths:
 - scripts/maintenance/data-and-cache/rebuild_prebuilt_baseline_cache.py
 - scripts/maintenance/migrations/migrate_preflight_experiment_run.py
 - tests/integration/test_ablation_oos_smoke.py
+- tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_command_boundaries.py
 - tests/unit/experiments/test_experiment_run_artifacts.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
@@ -37,6 +44,10 @@ caller_paths:
 - tests/unit/experiments/test_orchestration_weekly.py
 - tests/unit/experiments/test_preflight_migration.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_projection.py
+- tests/unit/experiments/test_result_registry_queries.py
+- tests/unit/experiments/test_result_registry_records.py
 - tests/unit/experiments/test_task_commit.py
 - tests/unit/experiments/test_task_controller.py
 - tests/unit/experiments/test_task_graph.py
@@ -52,6 +63,7 @@ source_scopes:
   - {path: experiments/orchestration, study_ids: [experiments.run_identity_retry_and_resume]}
   - {path: experiments/provenance, study_ids: [experiments.checkpoint_and_artifact_completion]}
   - {path: experiments/cli.py, study_ids: [experiments.registered_research_configs]}
+  - {path: experiments/registry, study_ids: [experiments.result_registry_reconciliation]}
   - {path: experiments/__init__.py, study_ids: [experiments.run_identity_retry_and_resume]}
   - {path: research_tools/studies/study_catalog.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/studies/study_inventory.py, study_ids: [experiments.registered_research_configs]}
@@ -83,6 +95,12 @@ studies:
     source_paths: [experiments/runs/source_snapshot.py, experiments/runs/checkpoint_lineage.py, experiments/runs/artifact_validation.py]
     checks: [tests/unit/experiments/test_experiment_run_artifacts.py]
     outputs: [run_provenance_and_completion_check]
+  - id: experiments.result_registry_reconciliation
+    type: code_check
+    question: Does the result registry rebuild identically from canonical publications, reconcile duplicate attempts and arms, retain failed and no-trade outcomes, and keep missing metric values null?
+    source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/queries.py]
+    checks: [tests/unit/experiments/test_result_registry_records.py, tests/unit/experiments/test_result_registry_projection.py, tests/unit/experiments/test_result_registry_queries.py]
+    outputs: [result_registry_reconciliation_check]
   - id: experiments.registered_research_configs
     type: audit
     question: Does every research YAML have a declared role, parent question, and explicit disposition without generating unregistered combinations?

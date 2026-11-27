@@ -9,6 +9,7 @@ api_paths:
 - evaluation/candidate_quote_coverage.py
 - evaluation/contracts.py
 - evaluation/ledger/__init__.py
+- evaluation/ledger/record.py
 - evaluation/ledger/schema.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
@@ -74,6 +75,8 @@ api_paths:
 - evaluation/rollout/structure_priority_setup.py
 - evaluation/rollout/trained_policy_rollout.py
 caller_paths:
+- experiments/registry/catalog.py
+- experiments/registry/publish.py
 - experiments/variants/variant_ablation_runner.py
 - tests/integration/backtest/test_account_transition_parity.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
@@ -90,12 +93,8 @@ caller_paths:
 - tests/integration/test_metric_input_contract.py
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_runner.py
-- tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/ledger_engine_support.py
-- tests/unit/evaluation/test_ledger_engine_differential.py
-- tests/unit/evaluation/test_ledger_engine_metrics.py
-- tests/unit/evaluation/test_ledger_engine_outcomes.py
-- tests/unit/evaluation/test_ledger_engine_reader.py
+- tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_active_prior.py
 - tests/unit/evaluation/test_baseline_signal_actions.py
 - tests/unit/evaluation/test_candidate_eligibility.py
@@ -118,6 +117,10 @@ caller_paths:
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/evaluation/test_initial_balance_contract.py
+- tests/unit/evaluation/test_ledger_engine_differential.py
+- tests/unit/evaluation/test_ledger_engine_metrics.py
+- tests/unit/evaluation/test_ledger_engine_outcomes.py
+- tests/unit/evaluation/test_ledger_engine_reader.py
 - tests/unit/evaluation/test_limit_execution_sensitivity.py
 - tests/unit/evaluation/test_matched_comparison.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
@@ -141,6 +144,9 @@ caller_paths:
 - tests/unit/evaluation/test_trade_plots.py
 - tests/unit/evaluation/test_trade_setup_plots.py
 - tests/unit/evaluation/test_trade_setup_policy_diagnostics.py
+- tests/unit/experiments/result_registry_support.py
+- tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/models/test_legacy_checkpoint_migration.py

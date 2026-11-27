@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 752 |
+| stable | 762 |
 | experimental | 0 |
 | compatibility-only | 11 |
-| cross-package internal | 566 |
-| private implementation | 1264 |
+| cross-package internal | 573 |
+| private implementation | 1304 |
 
 ## Public package exports
 
@@ -301,6 +301,16 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `render_batch_report` | function | [experiments.orchestration.weekly](../../experiments/orchestration/weekly.py#L105) | stable |
 | `render_weekly_report` | function | [experiments.orchestration.weekly](../../experiments/orchestration/weekly.py#L130) | stable |
 | `WeeklyOrchestrator.run_week` | method | [experiments.orchestration.weekly](../../experiments/orchestration/weekly.py#L175) | stable |
+| `RebuildReport` | class | [experiments.registry.projection](../../experiments/registry/projection.py#L55) | stable |
+| `RegistryConflictError` | class | [experiments.registry.records](../../experiments/registry/records.py#L42) | stable |
+| `RegistryIntegrityError` | class | [experiments.registry.records](../../experiments/registry/records.py#L38) | stable |
+| `RegistryLayout` | class | [experiments.registry.records](../../experiments/registry/records.py#L47) | stable |
+| `ensure_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L383) | stable |
+| `open_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L399) | stable |
+| `rebuild_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L281) | stable |
+| `RegistryLayout.blobs` | method | [experiments.registry.records](../../experiments/registry/records.py#L66) | stable |
+| `RegistryLayout.database` | method | [experiments.registry.records](../../experiments/registry/records.py#L75) | stable |
+| `RegistryLayout.publications` | method | [experiments.registry.records](../../experiments/registry/records.py#L57) | stable |
 | `run_experiment` | function | [experiments.runs](../../experiments/runs/__init__.py#L6) | stable |
 
 ### `features`

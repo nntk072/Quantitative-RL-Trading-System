@@ -27,6 +27,11 @@ caller_paths:
 - evaluation/reporting/run_manifest.py
 - evaluation/reporting/run_summary.py
 - experiments/orchestration/weekly.py
+- experiments/registry/cli.py
+- experiments/registry/projection.py
+- experiments/registry/publish.py
+- experiments/registry/queries.py
+- experiments/registry/records.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
@@ -66,6 +71,10 @@ caller_paths:
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_ledger_engine_reader.py
+- tests/unit/experiments/result_registry_support.py
+- tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_projection.py
+- tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/research/test_representation_paired_seed_payload.py
 - training/artifacts/aggregation.py

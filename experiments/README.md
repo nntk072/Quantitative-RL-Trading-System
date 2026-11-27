@@ -11,6 +11,7 @@ which outcomes answer the research question.
 | `campaigns/` | Coordinate run lifecycle and status. |
 | `runs/`, `provenance/` | Record run identities and input/source evidence. |
 | `orchestration/` | Manage multi-run workflow. |
+| `registry/` | Rebuildable DuckDB read model of canonical run publications, with lineage and comparison queries. |
 | `cli.py` | Experiment command surface. |
 
 Actual settings belong in configuration, not catalog prose. Do not edit a
