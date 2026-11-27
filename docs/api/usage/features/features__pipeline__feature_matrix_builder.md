@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:159](../../../../features/pipeline/feature_matrix_builder.py#L159)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:177](../../../../features/pipeline/feature_matrix_builder.py#L177)
 
 **Inputs and outputs:**
 
@@ -26,12 +26,23 @@ This page contains 2 public callable records owned by `features.pipeline.feature
   secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
   fit_state_path: Persist the train-only normalization fit state beside this run/cache.
   fitted_normalization_state: Apply a previously captured state without refitting.
+  node_store_dir: Directory of the technical node store. Each technical node's raw output is
+      read from it when its content hash matches, and written to it otherwise. Output values
+      are unchanged; only recomputation is avoided.
+  build_workers: Bounded pool size for independent technical nodes that must be computed,
+      from 1 to ``MAX_BUILD_WORKERS``. Output values do not depend on it.
   ```
 
 - **Returns:**
 
   ```text
   DataFrame returned by ``build_features``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``build_workers`` is outside the bounded pool.
   ```
 
 **Observed usage:**
@@ -67,7 +78,7 @@ def _build_chart_features(
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:159](../../../../features/pipeline/feature_matrix_builder.py#L159)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:177](../../../../features/pipeline/feature_matrix_builder.py#L177)
 
 **Inputs and outputs:**
 
@@ -85,12 +96,23 @@ def _build_chart_features(
   secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
   fit_state_path: Persist the train-only normalization fit state beside this run/cache.
   fitted_normalization_state: Apply a previously captured state without refitting.
+  node_store_dir: Directory of the technical node store. Each technical node's raw output is
+      read from it when its content hash matches, and written to it otherwise. Output values
+      are unchanged; only recomputation is avoided.
+  build_workers: Bounded pool size for independent technical nodes that must be computed,
+      from 1 to ``MAX_BUILD_WORKERS``. Output values do not depend on it.
   ```
 
 - **Returns:**
 
   ```text
   DataFrame returned by ``build_features``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``build_workers`` is outside the bounded pool.
   ```
 
 **Observed usage:**

@@ -56,13 +56,17 @@ from features.pipeline.po3_stage import append_po3_state_features
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.session_stage import append_session_features
 from features.pipeline.structure_stage import append_structure_features, htf_swing_distances
+from features.pipeline.technical_node_store import (
+    MAX_BUILD_WORKERS,
+    NodeOutputStore,
+    build_technical_blocks,
+)
 from features.po3.entries import build_po3_phase_features
 from features.po3.fvg import build_fvg_zone_features
 from features.po3.fvg_detection import FVGConfig
 from features.po3.trigger_rules import detect_po3_entries
 from features.technical.indicators import (
     atr,
-    build_indicators,
     ny_session_clock,
     sweep_velocity,
     volume_spike,
@@ -87,6 +91,20 @@ _FVG_DIST_CAP = 5.0
 # Numeric encoding of detect_po3_entries' entry_trigger_type string column so
 # the feature matrix stays homogeneous float (TradingEnv casts to float32).
 _PO3_TRIGGER_CODE = {"": 0, "retest": 1, "close_through": 2, "ltf_fvg": 3}
+
+
+def _technical_timeframes(feat_cfg: DictConfig) -> list[str]:
+    """Return the uppercase timeframes whose technical blocks one build needs, primary first.
+
+    Args:
+        feat_cfg: The resolved ``features`` configuration node.
+
+    Returns:
+        ``M1`` followed by each configured higher timeframe, without repeats.
+    """
+    htf_cfg_tfs = getattr(feat_cfg, "htf_timeframes", None)
+    htf_tfs = list(htf_cfg_tfs) if htf_cfg_tfs is not None else list(_DEFAULT_HTF_TIMEFRAMES)
+    return list(dict.fromkeys(["M1", *(str(tf).upper() for tf in htf_tfs)]))
 
 
 def _normalization_configuration_sha256(cfg: DictConfig | None, *, mode: str, window: int) -> str:
@@ -168,6 +186,8 @@ def build_features(
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
     fit_state_path: Path | None = None,
     fitted_normalization_state: dict[str, Any] | None = None,
+    node_store_dir: Path | None = None,
+    build_workers: int = 1,
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
@@ -183,10 +203,20 @@ def build_features(
         secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
         fit_state_path: Persist the train-only normalization fit state beside this run/cache.
         fitted_normalization_state: Apply a previously captured state without refitting.
+        node_store_dir: Directory of the technical node store. Each technical node's raw output is
+            read from it when its content hash matches, and written to it otherwise. Output values
+            are unchanged; only recomputation is avoided.
+        build_workers: Bounded pool size for independent technical nodes that must be computed,
+            from 1 to ``MAX_BUILD_WORKERS``. Output values do not depend on it.
 
     Returns:
         DataFrame returned by ``build_features``.
+
+    Raises:
+        ValueError: If ``build_workers`` is outside the bounded pool.
     """
+    if not 1 <= build_workers <= MAX_BUILD_WORKERS:
+        raise ValueError(f"build_workers must be between 1 and {MAX_BUILD_WORKERS}")
     # The declared graph is validated before any cache is read: a cycle, a missing dependency or a
     # duplicate output refuses the build rather than producing an unlabeled matrix.
     declared_nodes = registry_nodes(cfg.features) if cfg is not None and "features" in cfg else None
@@ -376,8 +406,19 @@ def build_features(
 
     htf_sweep_audit = pd.DataFrame()
 
+    # Technical blocks of the primary and each higher timeframe. Each node is computed, or read back
+    # from the node store, once per build; the blocks equal build_indicators on the same bars.
+    technical_blocks: dict[str, pd.DataFrame] = {}
     if feat_cfg is not None:
-        feat = build_indicators(primary, feat_cfg)
+        technical_blocks, _technical_report = build_technical_blocks(
+            {tf: primary_tf_bars(tf) for tf in _technical_timeframes(feat_cfg)},
+            feat_cfg,
+            store=None if node_store_dir is None else NodeOutputStore(Path(node_store_dir)),
+            max_workers=build_workers,
+        )
+
+    if feat_cfg is not None:
+        feat = technical_blocks["M1"]
     else:
         # fallback: basic returns only
         feat = pd.DataFrame(
@@ -434,7 +475,7 @@ def build_features(
             for tf in htf_tfs:
                 tf_name = str(tf).upper()
                 tf_bars = primary_tf_bars(tf_name)
-                block = build_indicators(tf_bars, feat_cfg)
+                block = technical_blocks[tf_name]
                 if tf_name == "D1" and normalize_d1_on_source:
                     daily_train_mask = source_timeframe_training_mask(
                         tf_bars,

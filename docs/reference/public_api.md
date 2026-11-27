@@ -13,8 +13,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | stable | 762 |
 | experimental | 0 |
 | compatibility-only | 11 |
-| cross-package internal | 609 |
-| private implementation | 1340 |
+| cross-package internal | 626 |
+| private implementation | 1347 |
 
 ## Public package exports
 
@@ -323,7 +323,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `InputView` | class | [features.contracts](../../features/contracts.py#L35) | stable |
 | `OBS_RAW_PRICE_COLUMNS` | value | [features.pipeline.schema](../../features/pipeline/schema.py#L122) | stable |
 | `attach_reachable_r` | function | [features.context.reachability](../../features/context/reachability.py#L193) | stable |
-| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L159) | stable |
+| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L177) | stable |
 | `build_fvg_zone_features` | function | [features.po3.fvg](../../features/po3/fvg.py#L28) | stable |
 | `build_po3_phase_features` | function | [features.po3.entries](../../features/po3/entries.py#L11) | stable |
 | `build_walkforward_fold_features` | function | [features.pipeline.walkforward_feature_fitting](../../features/pipeline/walkforward_feature_fitting.py#L32) | stable |
@@ -342,7 +342,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `OBS_RAW_PRICE_COLUMNS` | value | [features.pipeline.schema](../../features/pipeline/schema.py#L122) | stable |
 | `apply_rolling_zscore_state` | function | [features.pipeline.normalization](../../features/pipeline/normalization.py#L106) | stable |
 | `attach_reachable_r` | function | [features.context.reachability](../../features/context/reachability.py#L193) | stable |
-| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L159) | stable |
+| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L177) | stable |
 | `build_walkforward_fold_features` | function | [features.pipeline.walkforward_feature_fitting](../../features/pipeline/walkforward_feature_fitting.py#L32) | stable |
 | `ensure_london_atr_distances` | function | [features.pipeline.session_context_features](../../features/pipeline/session_context_features.py#L8) | stable |
 | `feature_cache_content_hash` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L20) | stable |
@@ -367,7 +367,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `detect_ltf_ifvg` | function | [features.po3.trigger_rules](../../features/po3/trigger_rules.py#L289) | stable |
 | `detect_po3_entries` | function | [features.po3.trigger_rules](../../features/po3/trigger_rules.py#L372) | stable |
 | `atr` | function | [features.technical.indicators](../../features/technical/indicators.py#L111) | stable |
-| `build_indicators` | function | [features.technical.indicators](../../features/technical/indicators.py#L484) | stable |
+| `build_indicators` | function | [features.technical.indicators](../../features/technical/indicators.py#L564) | stable |
 | `classify_structure` | function | [features.technical.swings](../../features/technical/swings.py#L222) | stable |
 | `detect_pivots` | function | [features.technical.swings](../../features/technical/swings.py#L26) | stable |
 | `detect_swings` | function | [features.technical.swings](../../features/technical/swings.py#L86) | stable |

@@ -1577,9 +1577,9 @@
     },
     {
       "links": [
-        "../../../../features/pipeline/feature_matrix_builder.py#L159",
+        "../../../../features/pipeline/feature_matrix_builder.py#L177",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99",
-        "../../../../features/pipeline/feature_matrix_builder.py#L159",
+        "../../../../features/pipeline/feature_matrix_builder.py#L177",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99"
       ],
       "orphan_status": "in toctree",
@@ -1640,9 +1640,9 @@
     {
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L824",
+        "../../../../features/pipeline/feature_matrix_builder.py#L865",
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L824"
+        "../../../../features/pipeline/feature_matrix_builder.py#L865"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__session_context_features.md",
@@ -1672,7 +1672,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/feature_matrix_builder.py#L483"
+        "../../../../features/pipeline/feature_matrix_builder.py#L524"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -1823,7 +1823,7 @@
         "../../../../features/technical/indicators.py#L111",
         "../../../../tests/integration/test_session_levels_integration.py#L78",
         "../../../../tests/unit/features/test_causal_prefix_invariance.py#L35",
-        "../../../../features/technical/indicators.py#L484",
+        "../../../../features/technical/indicators.py#L564",
         "../../../../tests/unit/features/test_htf_alignment.py#L52",
         "../../../../tests/unit/features/test_htf_alignment.py#L268"
       ],
@@ -2684,7 +2684,7 @@
     {
       "links": [
         "../../../../market_data/transforms/session_schedule.py#L13",
-        "../../../../features/pipeline/feature_matrix_builder.py#L312"
+        "../../../../features/pipeline/feature_matrix_builder.py#L342"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__transforms__session_schedule.md",
@@ -6726,7 +6726,7 @@
         "../../features/contracts.py#L35",
         "../../features/pipeline/schema.py#L122",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L159",
+        "../../features/pipeline/feature_matrix_builder.py#L177",
         "../../features/po3/fvg.py#L28",
         "../../features/po3/entries.py#L11",
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
@@ -6745,7 +6745,7 @@
         "../../features/pipeline/schema.py#L122",
         "../../features/pipeline/normalization.py#L106",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L159",
+        "../../features/pipeline/feature_matrix_builder.py#L177",
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",
@@ -6770,7 +6770,7 @@
         "../../features/po3/trigger_rules.py#L289",
         "../../features/po3/trigger_rules.py#L372",
         "../../features/technical/indicators.py#L111",
-        "../../features/technical/indicators.py#L484",
+        "../../features/technical/indicators.py#L564",
         "../../features/technical/swings.py#L222",
         "../../features/technical/swings.py#L26",
         "../../features/technical/swings.py#L86",

@@ -63,7 +63,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute all indicators and return a wide feature DataFrame.
 
-**Exact API:** {py:obj}`features.technical.indicators.build_indicators` · **Source:** [features/technical/indicators.py:484](../../../../features/technical/indicators.py#L484)
+**Exact API:** {py:obj}`features.technical.indicators.build_indicators` · **Source:** [features/technical/indicators.py:564](../../../../features/technical/indicators.py#L564)
 
 **Inputs and outputs:**
 

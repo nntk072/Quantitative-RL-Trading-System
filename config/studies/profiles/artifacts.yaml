@@ -45,6 +45,7 @@ caller_paths:
 - experiments/runs/task_state.py
 - experiments/runs/variant_worker.py
 - features/pipeline/feature_matrix_builder.py
+- features/pipeline/technical_node_store.py
 - learning/contracts.py
 - learning/rl/learner.py
 - learning/supervised/reference.py

@@ -137,6 +137,7 @@ caller_paths:
 - tests/unit/features/test_feature_registry_values.py
 - tests/unit/features/test_htf_alignment.py
 - tests/unit/features/test_pd_context.py
+- tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_po3_config.py
 - tests/unit/features/test_po3_mtf_state.py
 - tests/unit/features/test_policy_market_context.py

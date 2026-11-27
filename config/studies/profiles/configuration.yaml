@@ -49,6 +49,8 @@ caller_paths:
 - tests/unit/features/test_feature_registry_values.py
 - tests/unit/features/test_pd_context.py
 - tests/unit/features/test_streaming_registry_equivalence.py
+- tests/unit/features/test_streaming_window_kernels.py
+- tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_synthetic_entry_timing_examples.py
 - tests/unit/models/test_lite_tcn_agent.py
 - tests/unit/models/test_tcn_regime.py

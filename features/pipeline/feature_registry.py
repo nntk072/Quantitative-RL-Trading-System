@@ -7,7 +7,7 @@ Undeclared: HTF structure/BOS and opt-in blocks (PO3, FVG/IFVG, SMT, order block
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -51,17 +51,17 @@ STRUCTURE = ("last_swing_high", "last_swing_low", "dist_to_last_high_atr", "dist
 SESSION = ("asian_high", "asian_low", "london_high", "london_low", "prev_day_close")
 # Implementation functions per family; their source is hashed into node identity.
 IMPLEMENTATIONS: dict[str, tuple[Callable[..., Any], ...]] = {
-    "ema": (ind.build_indicators, ind.ema, ind.ema_features),
-    "macd": (ind.build_indicators, ind.ema, ind.macd),
-    "rsi": (ind.build_indicators, ind.rsi),
-    "atr": (ind.build_indicators, ind._true_range, ind.atr),
-    "adx": (ind.build_indicators, ind._true_range, ind.adx),
-    "bollinger": (ind.build_indicators, ind.bollinger),
-    "stochastic": (ind.build_indicators, ind.stochastic),
-    "returns": (ind.build_indicators, ind.returns),
-    "realized_vol": (ind.build_indicators, ind.realized_vol),
-    "time": (ind.build_indicators, ind.time_features),
-    "atr_norm": (ind.build_indicators, ind._true_range, ind.atr, ind.atr_normalized_price),
+    "ema": (ind.technical_family_frame, ind.ema, ind.ema_features),
+    "macd": (ind.technical_family_frame, ind.ema, ind.macd),
+    "rsi": (ind.technical_family_frame, ind.rsi),
+    "atr": (ind.technical_family_frame, ind._true_range, ind.atr),
+    "adx": (ind.technical_family_frame, ind._true_range, ind.adx),
+    "bollinger": (ind.technical_family_frame, ind.bollinger),
+    "stochastic": (ind.technical_family_frame, ind.stochastic),
+    "returns": (ind.technical_family_frame, ind.returns),
+    "realized_vol": (ind.technical_family_frame, ind.realized_vol),
+    "time": (ind.technical_family_frame, ind.time_features),
+    "atr_norm": (ind.technical_family_frame, ind._true_range, ind.atr, ind.atr_normalized_price),
     "structure": (struct.structure_levels, sw.detect_swings, sw.classify_structure,
                   sw.swing_features, sw.swing_history),
     "session_levels": (struct.detect_session_levels,),
@@ -381,6 +381,26 @@ def _trader_context_enabled(features_cfg: DictConfig) -> bool:
     return bool(OmegaConf.select(features_cfg, "include_strategy_state", default=False)) or bool(
         OmegaConf.select(features_cfg, "include_pd_context", default=False)
     )
+
+
+def technical_nodes(features_cfg: DictConfig, timeframes: Sequence[str]) -> list[FeatureNode]:
+    """Declare the eleven technical families for each timeframe, each preceded by its bars node.
+
+    This is the unit the technical node store keys: one node per family per timeframe, with the
+    node identity covering the family's own configuration and the bars it reads.
+
+    Args:
+        features_cfg: The resolved ``features`` configuration node.
+        timeframes: Uppercase timeframe labels, for example ``("M1", "M5")``.
+
+    Returns:
+        For each timeframe in order: its bars node, then the families in ``TECHNICAL`` order.
+    """
+    f: dict[str, Any] = OmegaConf.to_container(features_cfg, resolve=True)  # type: ignore[assignment]
+    nodes: list[FeatureNode] = []
+    for tf in timeframes:
+        nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]
+    return nodes
 
 
 def registry_nodes(features_cfg: DictConfig) -> list[FeatureNode]:
