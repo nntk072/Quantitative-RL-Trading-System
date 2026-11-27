@@ -95,3 +95,36 @@ def test_hold_only_case_has_flat_account_and_zero_reward() -> None:
     assert all(r["equity_cents"] == 10_000_000 for r in records if r["status"] == "ok")
     first = records[0]["observation"]["account"]
     assert first == [0.0] * 6
+
+
+def _breach_reasons(name: str) -> set[str]:
+    return {r["breach"] for r in _records(name) if r["status"] == "ok" and r["breach"]}
+
+
+def test_fixture_covers_the_daily_loss_guardrail_and_the_daily_band() -> None:
+    """Items 2 and 3: the daily-loss breach, and the DSR daily soft band charged on entry."""
+    assert "daily_loss" in _breach_reasons("dsr_daily_band_session_equity")
+    assert "daily_loss" in _breach_reasons("daily_loss_midnight_balance_basis")
+    assert "daily_loss" in _breach_reasons("daily_loss_breach_terminates")
+    soft = [
+        dict(map(tuple, r["reward_parts"])).get("soft_daily")
+        for r in _records("daily_loss_soft_defaults_to_80_percent")
+        if r["status"] == "ok"
+    ]
+    assert any(value for value in soft), "the 80 per cent default soft band is reached"
+
+
+def test_fixture_covers_the_inert_daily_band_without_a_hard_limit() -> None:
+    for record in _records("day_accounting_without_daily_limit"):
+        if record["status"] == "ok":
+            assert "soft_daily" not in [part[0] for part in record["reward_parts"]]
+
+
+def test_fixture_covers_the_ratcheting_floors_where_they_bind() -> None:
+    """The ratchet, not the static floor, breaches these cases (see the case seeds)."""
+    assert "max_drawdown" in _breach_reasons("eod_ratchet_floor")
+    assert "max_drawdown" in _breach_reasons("intraday_ratchet_floor")
+    equities = [r["equity_cents"] for r in _records("eod_ratchet_floor") if r["status"] == "ok"]
+    # The ratchet binds above the static floor of 994_000 cents: the breach equity is above it.
+    breach = next(r for r in _records("eod_ratchet_floor") if r["breach"])
+    assert breach["equity_cents"] > 994_000 and max(equities) > 1_000_000

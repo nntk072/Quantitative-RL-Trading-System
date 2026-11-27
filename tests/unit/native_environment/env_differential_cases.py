@@ -7,6 +7,7 @@ records and ledger next to the inputs. The Rust test replays the same inputs and
 
 from __future__ import annotations
 
+import json
 import random
 from typing import Any
 
@@ -99,8 +100,9 @@ def _case(
     actions: list[dict[str, Any]],
     seed: int,
     sessions: list[int] | None = None,
+    days: list[int] | None = None,
 ) -> dict[str, Any]:
-    return {
+    case: dict[str, Any] = {
         "name": name,
         "seed": seed,
         "spec": spec,
@@ -109,6 +111,36 @@ def _case(
         "session_ids": sessions,
         "actions": actions,
     }
+    if days is not None:
+        # Day identifiers are added only where a case uses them, so earlier cases keep their inputs.
+        case["day_ids"] = days
+    return case
+
+
+def _day_of(count: int, bars_per_day: int) -> list[int]:
+    return [index // bars_per_day for index in range(count)]
+
+
+def _walk_case(
+    name: str,
+    spec: dict[str, Any],
+    seed: int,
+    count: int,
+    bars_per_day: int | None,
+    lots: int,
+) -> dict[str, Any]:
+    """A long entry at the first bar with no protective hit, then holds over a seeded walk."""
+    bars = _bars(seed, count)
+    close0 = bars[0]["close"]
+    days = None if bars_per_day is None else _day_of(count, bars_per_day)
+    return _case(
+        name,
+        spec,
+        bars,
+        [_enter("buy", lots, close0 - 400, close0 + 400)] + _hold(count - 2),
+        seed,
+        days=days,
+    )
 
 
 def build_cases() -> list[dict[str, Any]]:
@@ -289,6 +321,73 @@ def build_cases() -> list[dict[str, Any]]:
             25,
         )
     )
+
+    # Day accounting (NATIVE-ENVIRONMENT items 2 and 3). Four days of ten bars each. The daily-loss
+    # guardrail and the DSR daily soft band read the anchors of each day; the cases use a seeded
+    # walk so that the band and the breach are reached in some cases and not others.
+    dsr_daily = {
+        "kind": "dsr",
+        "eta": 0.2,
+        "soft_max_loss_usd": None,
+        "max_loss_usd": 10_000.0,
+        "soft_trailing_dd": None,
+        "trailing_dd_limit": 0.0,
+    }
+    day_spec = _spec(reward=dsr_daily, starting_cash_cents=1_000_000)
+    day_spec["breach"] = {
+        "trailing_dd_fraction": 0.0,
+        "max_loss_floor_cents": None,
+        "breach_penalty": -10.0,
+    }
+    day_spec["day_accounting"] = {
+        "basis": "session_equity",
+        "daily_loss_limit_cents": 6_000,
+        "soft_daily_loss_limit_cents": 2_000,
+    }
+    cases.append(_walk_case("dsr_daily_band_session_equity", day_spec, 41, 40, 10, lots=10))
+    midnight_spec = json.loads(json.dumps(day_spec))
+    midnight_spec["day_accounting"]["basis"] = "midnight_balance"
+    cases.append(
+        _walk_case("daily_loss_midnight_balance_basis", midnight_spec, 42, 40, 10, lots=10)
+    )
+    unset_soft = json.loads(json.dumps(day_spec))
+    unset_soft["day_accounting"]["soft_daily_loss_limit_cents"] = None
+    unset_soft["day_accounting"]["daily_loss_limit_cents"] = 4_500
+    cases.append(
+        _walk_case("daily_loss_soft_defaults_to_80_percent", unset_soft, 43, 40, 10, lots=10)
+    )
+    # No hard daily limit: the daily band is inert and its part is absent, as in Python with a zero
+    # daily loss.
+    no_limit = json.loads(json.dumps(day_spec))
+    no_limit["day_accounting"]["daily_loss_limit_cents"] = None
+    cases.append(_walk_case("day_accounting_without_daily_limit", no_limit, 44, 40, 10, lots=10))
+
+    # End-of-day ratchet: the floor follows the highest equity at completed days, with a 6_000 cent
+    # allowance on a 10_000 dollar account.
+    eod_spec = _spec(reward=dsr_daily, starting_cash_cents=1_000_000)
+    eod_spec["breach"] = {
+        "trailing_dd_fraction": 0.0,
+        "max_loss_floor_cents": None,
+        "drawdown_anchor": "end_of_day",
+        "max_loss_allowance_cents": 6_000,
+        "breach_penalty": -10.0,
+    }
+    # Seed 112: the completed-day high reaches 1_008_000, so the ratcheted floor 1_002_000 binds
+    # where the static floor 994_000 would not.
+    cases.append(_walk_case("eod_ratchet_floor", eod_spec, 112, 40, 10, lots=10))
+
+    # Intraday trailing ratchet: the floor follows the running equity high, no day identifiers.
+    intra_spec = json.loads(json.dumps(eod_spec))
+    intra_spec["breach"]["drawdown_anchor"] = "intraday_trailing"
+    intra_spec["breach"]["max_loss_allowance_cents"] = 4_000
+    # Seed 138: the running high reaches 1_005_750, so the ratcheted floor 1_001_750 binds.
+    cases.append(_walk_case("intraday_ratchet_floor", intra_spec, 138, 40, None, lots=10))
+
+    # Daily-loss breach ends the episode and refuses later actions, with the penalty as reward.
+    breach_day = json.loads(json.dumps(day_spec))
+    breach_day["day_accounting"]["daily_loss_limit_cents"] = 2_500
+    breach_day["day_accounting"]["soft_daily_loss_limit_cents"] = 1_000
+    cases.append(_walk_case("daily_loss_breach_terminates", breach_day, 47, 40, 10, lots=10))
     return cases
 
 

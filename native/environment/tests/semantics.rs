@@ -22,6 +22,7 @@ const START: i64 = 10_000_000;
 
 fn zero_cost_spec(window: usize, width: usize) -> EnvSpec {
     EnvSpec {
+        day_accounting: None,
         execution: ExecutionConfig {
             mode: ExecutionMode::BarReference,
             cents_per_tick_per_lot: 25,

@@ -20,6 +20,7 @@ const MINUTE: i64 = 60_000_000_000;
 
 fn spec(window: usize, width: usize, starting_cash_cents: i64) -> EnvSpec {
     EnvSpec {
+        day_accounting: None,
         execution: ExecutionConfig {
             mode: ExecutionMode::BarReference,
             cents_per_tick_per_lot: 25,
@@ -155,6 +156,8 @@ fn trailing_drawdown_breach_force_closes_pays_the_penalty_and_terminates() {
     // Equity 75_000 against a peak of 100_000 is a drawdown of 25_000 >= 0.2 * 100_000.
     let mut spec = spec(2, 1, 100_000);
     spec.breach = Some(BreachSpec {
+        drawdown_anchor: qrl_environment::DrawdownAnchor::Static,
+        max_loss_allowance_cents: None,
         trailing_dd_fraction: 0.2,
         max_loss_floor_cents: None,
         breach_penalty: -10.0,
@@ -203,6 +206,8 @@ fn static_floor_breach_is_latched_with_the_trailing_check_disabled() {
     // Equity 75_000 is below the static floor 90_000; the trailing check is disabled.
     let mut spec = spec(2, 1, 100_000);
     spec.breach = Some(BreachSpec {
+        drawdown_anchor: qrl_environment::DrawdownAnchor::Static,
+        max_loss_allowance_cents: None,
         trailing_dd_fraction: 0.0,
         max_loss_floor_cents: Some(90_000),
         breach_penalty: -1.0,
@@ -229,6 +234,8 @@ fn breach_latch_without_a_floor_still_fails_closed_on_non_positive_equity() {
     // not modelled.
     let mut spec = spec(2, 1, 10_000);
     spec.breach = Some(BreachSpec {
+        drawdown_anchor: qrl_environment::DrawdownAnchor::Static,
+        max_loss_allowance_cents: None,
         trailing_dd_fraction: 0.0,
         max_loss_floor_cents: None,
         breach_penalty: -1.0,
@@ -316,12 +323,16 @@ fn diagnostics_names_round_trip_and_reject_unknown_names() {
 fn breach_options_are_validated() {
     let mut bad = spec(2, 1, 100_000);
     bad.breach = Some(BreachSpec {
+        drawdown_anchor: qrl_environment::DrawdownAnchor::Static,
+        max_loss_allowance_cents: None,
         trailing_dd_fraction: 0.2,
         max_loss_floor_cents: Some(200_000),
         breach_penalty: -1.0,
     });
     assert!(bad.validate().is_err());
     bad.breach = Some(BreachSpec {
+        drawdown_anchor: qrl_environment::DrawdownAnchor::Static,
+        max_loss_allowance_cents: None,
         trailing_dd_fraction: 0.2,
         max_loss_floor_cents: None,
         breach_penalty: 1.0,

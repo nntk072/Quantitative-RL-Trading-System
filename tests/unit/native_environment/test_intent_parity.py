@@ -6,12 +6,16 @@ test replays the same fixture. The two divergences from the Python reference are
 they stay recorded rather than hidden:
 
 - an action index outside ``0..=19`` decodes to hold in Python and is refused by the native decoder;
-- a zero contract size raises ``ZeroDivisionError`` in Python and is refused by the native sizing.
+- a zero contract size raises ``ZeroDivisionError`` in Python and is refused by the native sizing;
+- a non-finite structural level or entry is returned as NaN by Python and is refused natively;
+- a zero contract size or point value in the execution-reserve sizing returns ``0.0`` in Python
+  (the stop risk is zero) and is refused natively.
 """
 
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -20,7 +24,11 @@ import pytest
 
 from simulation.environment.action_runtime import ActionDecodingMixin
 from tests.unit.native_environment.intent_cases import FIXTURE_PATH, build_document, render
-from trading.risk.sizing import compute_lots
+from trading.risk.sizing import (
+    compute_lots,
+    compute_lots_with_execution_reserve,
+    compute_sl_tp_from_structure,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -65,3 +73,61 @@ def test_zero_contract_size_raises_in_python_and_is_refused_natively() -> None:
             sl_price=19_990.0,
             contract_size=0.0,
         )
+
+
+def test_fixture_covers_the_structure_target_reserve_and_sizing_chain() -> None:
+    document = json.loads((REPO_ROOT / FIXTURE_PATH).read_text(encoding="utf-8"))
+    structure = document["structure_cases"]
+    assert any("refused" in case["expected"] for case in structure)
+    assert any("stop" in case["expected"] for case in structure)
+    targets = document["target_cases"]
+    assert {case["input"]["mode"] for case in targets} == {
+        "rr",
+        "buyside_liquidity",
+        "sellside_liquidity",
+        "previous_day_high_low",
+    }
+    assert any("refused" in case["expected"] for case in targets)
+    assert any("target" in case["expected"] for case in targets)
+    chain = document["entry_sizing_cases"]
+    assert {case["input"]["limit"]["mode"] for case in chain} == {"percent_equity", "fixed_usd"}
+    # The per-trade ceilings bind in some cases and not in others.
+    binding = [
+        case
+        for case in chain
+        if min(
+            case["input"]["max_loss_per_trade_usd"],
+            case["input"]["limit"]["value"]
+            if case["input"]["limit"]["mode"] == "fixed_usd"
+            else case["input"]["limit"]["value"] * case["input"]["equity"],
+        )
+        < case["input"]["requested_risk_usd"]
+    ]
+    assert 0 < len(binding) < len(chain)
+
+
+def test_structure_with_a_non_finite_level_is_nan_in_python_and_refused_natively() -> None:
+    """Pinned divergence: Python returns NaN without raising; the native geometry refuses it."""
+    stop, target = compute_sl_tp_from_structure(
+        direction=1,
+        entry_price=100.0,
+        structure_level=float("nan"),
+        rr_ratio=2.0,
+        buffer_pts=0.0,
+    )
+    assert math.isnan(stop) and math.isnan(target)
+
+
+def test_zero_contract_size_in_reserve_sizing_returns_zero_in_python() -> None:
+    """Pinned divergence: Python returns 0.0 (zero stop risk); the native sizing refuses."""
+    lots = compute_lots_with_execution_reserve(
+        total_risk_budget_usd=100.0,
+        equity=100_000.0,
+        risk_frac=0.01,
+        entry_price=20_000.0,
+        sl_price=19_990.0,
+        contract_size=0.0,
+        execution_reserve_per_lot=0.0,
+        point_value=1.0,
+    )
+    assert lots == 0.0

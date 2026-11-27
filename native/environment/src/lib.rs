@@ -23,17 +23,23 @@
 //! - `EnvSpec::feature_validity_channels` sanitises non-finite feature values to zero and appends
 //!   one validity indicator per channel, as `prepare_observation_feature_channels` does.
 //! - `RewardSpec::Dsr` is the differential Sharpe reward of `DSRReward`, without its daily-loss band.
-//! - `EnvSpec::breach` is the static breach latch: trailing drawdown, static equity floor and
-//!   non-positive equity. A breach force-closes the position through the terminal policy, pays the
-//!   breach penalty and sets `terminated`. Survival mode is not modelled.
+//! - `EnvSpec::breach` is the breach latch: trailing drawdown, the maximum-loss floor (static, or
+//!   ratcheted from the running high or the completed-day high), the daily loss when
+//!   `EnvSpec::day_accounting` sets a limit, and non-positive equity. A breach force-closes the
+//!   position through the terminal policy, pays the breach penalty and sets `terminated`. Survival
+//!   mode is not modelled.
+//! - `EnvSpec::day_accounting` and the dataset's day identifiers give the day-boundary account
+//!   state: the daily-loss anchor and the DSR daily soft band. The identifier rule is the caller's.
 //! - [`Diagnostics`] sets the per-transition evidence level; the ledger is always retained.
 //!
 //! Scope and limits (see the ledger entry for the open items): `intent` decodes the Discrete(20)
-//! categorical action and sizes lots as pure functions, but the step does not call them. No
-//! structural level construction or FTMO guardrail caps (those stay in the Python risk runtime), no
-//! daily-loss guardrail, no entry state machine or entry-state one-hot, no multi-position or
-//! reversal. Snapshots are replay recipes: a snapshot is restored by replaying its actions and
-//! checking the trajectory digest.
+//! categorical action, builds structural stop and target levels, and sizes lots (with the modeled
+//! execution reserve and the per-trade guardrail ceilings) as pure functions. The step does not call
+//! them: the step still takes explicit lots and levels, because the unit model (fractional lots and
+//! prices against integer lot steps and ticks) is an owner decision. No entry state machine or
+//! entry-state one-hot (the kernel receives no entry evidence), no survival mode, no end-of-day
+//! peak-to-drawdown lock, no multi-position or reversal. Snapshots are replay recipes: a snapshot is
+//! restored by replaying its actions and checking the trajectory digest.
 
 pub mod action;
 pub mod batch;
@@ -49,11 +55,19 @@ pub use action::Action;
 pub use batch::{BatchEnvironment, StepOutcome};
 pub use dataset::Dataset;
 pub use env::{BreachReason, Diagnostics, Snapshot, TradingEnvironment, Transition};
-pub use intent::{compute_lots, decode_discrete20, DiscreteDecision, IntentError, SizingInput};
+pub use intent::{
+    approved_risk_budget_usd, compute_lots, compute_sl_tp_from_structure, decode_discrete20,
+    entry_lots, lots_with_execution_reserve, modeled_execution_reserve_usd, resolve_tp_target,
+    DiscreteDecision, EntrySizing, IntentError, ReserveSizing, RiskPerTradeLimit, SizingInput,
+    StructureLevels, TargetMode,
+};
 pub use observation::{Observation, ACCOUNT_WIDTH};
 pub use reward::Parts;
 pub use rng::Stream;
-pub use spec::{BreachSpec, DsrSpec, EnvSpec, RewardSpec, MAX_FEATURE_WIDTH, MAX_OBS_WINDOW};
+pub use spec::{
+    BreachSpec, DailyBasis, DayAccounting, DrawdownAnchor, DsrSpec, EnvSpec, RewardSpec,
+    MAX_FEATURE_WIDTH, MAX_OBS_WINDOW,
+};
 
 use qrl_execution::ExecError;
 

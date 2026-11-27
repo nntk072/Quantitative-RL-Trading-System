@@ -8,7 +8,9 @@ mod common;
 
 use std::sync::Arc;
 
-use common::{entry_json, fixture, float, int, parse_actions, parse_dataset, parse_spec};
+use common::{
+    entry_json, fixture, float, int, parse_actions, parse_dataset, parse_day_ids, parse_spec,
+};
 use qrl_environment::{Dataset, EnvError, Observation, TradingEnvironment, Transition};
 use serde_json::Value;
 
@@ -150,8 +152,13 @@ fn run_case(case: &Value, out: &mut Vec<String>) {
     let spec = parse_spec(&case["spec"]);
     let (bars, features, sessions) = parse_dataset(case);
     let width = spec.feature_width;
-    let dataset =
-        Arc::new(Dataset::new(bars, features, width, sessions).expect("fixture dataset is valid"));
+    let dataset = Dataset::new(bars, features, width, sessions).expect("fixture dataset is valid");
+    let dataset = Arc::new(match parse_day_ids(case) {
+        Some(days) => dataset
+            .with_day_ids(days)
+            .expect("fixture day ids cover every bar"),
+        None => dataset,
+    });
     let mut env = TradingEnvironment::new(spec, dataset).expect("fixture spec is valid");
     let expected = &case["expected"];
 

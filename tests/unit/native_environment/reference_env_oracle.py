@@ -21,8 +21,12 @@ position through the execution oracle's terminal path and pays ``breach_penalty`
 that penalty; the log-growth class has no breach flag, so the Python env's own breach convention for
 that reward is not compared here.
 
-Sessions: the Python ``DSRReward`` daily-loss band is passed its inert default (``daily_loss`` is
-zero), so only the year and trailing bands are compared.
+Day accounting (opt-in, ``spec["day_accounting"]`` with the case's ``day_ids``): the anchors of
+``AccountState.reset_daily`` taken before a new day's first fill and mark, the end-of-day peak of
+``record_eod_equity`` taken after the breach check of the day's last bar, the ratcheting maximum-loss
+floors of ``FTMOGuardrails.max_loss_floor_for`` and the daily-loss breach ``daily_pnl < -limit``. The
+DSR daily soft band receives the canonical daily loss. Python's ``DSRReward`` is the reference for
+the band and the parts.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from tests.unit.native_execution.reference_oracle import TICK_PRICE, ReferenceEx
 
 STARTING_CASH_CENTS_KEY = "starting_cash_cents"
 DSR_PART_NAMES = ("dsr", "soft_year", "soft_trailing")
+DSR_PART_NAMES_WITH_DAILY = ("dsr", "soft_daily", "soft_year", "soft_trailing")
 
 
 class Refused(Exception):
@@ -117,7 +122,10 @@ class _Reward:
         initial_cents: int,
         loss_from_initial: float,
         trailing_dd: float,
+        daily_loss: float = 0.0,
+        day: dict[str, Any] | None = None,
     ) -> tuple[float, list[list[Any]]]:
+        self.day = day
         if breach:
             penalty = float(self.breach_penalty)  # type: ignore[arg-type]
             return penalty, [["breach", penalty]]
@@ -132,9 +140,16 @@ class _Reward:
             value = float(self.delta((after_cents - before_cents) / 100.0))
             return value, [["pnl", value]]
         spec = self.dsr_spec
+        day = self.day
+        hard_daily = None if day is None else day.get("daily_loss_limit_cents")
+        soft_daily = None if day is None else day.get("soft_daily_loss_limit_cents")
         value = float(
             self.dsr(
                 (after_cents - before_cents) / 100.0,
+                # Without a hard limit the band is inert: zero loss against a zero hard limit.
+                daily_loss=daily_loss,
+                daily_loss_limit=0.0 if hard_daily is None else hard_daily / 100.0,
+                soft_daily_loss_limit=None if soft_daily is None else soft_daily / 100.0,
                 loss_from_initial=loss_from_initial,
                 soft_max_loss_limit=spec.get("soft_max_loss_usd"),
                 max_loss_limit=float(spec["max_loss_usd"]),
@@ -145,7 +160,8 @@ class _Reward:
             )
         )
         parts = self.dsr.last_parts
-        return value, [[name, float(parts[name])] for name in DSR_PART_NAMES]
+        names = DSR_PART_NAMES if hard_daily is None else DSR_PART_NAMES_WITH_DAILY
+        return value, [[name, float(parts[name])] for name in names]
 
 
 def _trailing_drawdown(peak: float, equity: float) -> float:
@@ -170,6 +186,8 @@ class ReferenceEnvironment:
         self.validity = bool(self.spec.get("feature_validity_channels", False))
         self.initial_cents = int(self.execution[STARTING_CASH_CENTS_KEY])
         self.breach_spec: dict[str, Any] | None = self.spec.get("breach")
+        self.day: dict[str, Any] | None = self.spec.get("day_accounting")
+        self.day_ids: list[int] | None = case.get("day_ids")
         penalty = None if self.breach_spec is None else float(self.breach_spec["breach_penalty"])
         self.reward = _Reward(self.spec["reward"], penalty)
         self.reset()
@@ -180,6 +198,9 @@ class ReferenceEnvironment:
         self.finished = False
         self.terminated = False
         self.peak = self.initial_cents
+        self.peak_eod = self.initial_cents
+        self.session_equity = self.initial_cents
+        self.session_balance = self.initial_cents
         self.equity = self.initial_cents
         self.fees = 0
         self.ledger_seen = 0
@@ -199,15 +220,50 @@ class ReferenceEnvironment:
                 self.peak = max(self.peak, self.equity)
         self.ledger_seen = len(self.oracle.ledger)
 
+    def starts_day(self, index: int) -> bool:
+        return (
+            self.day_ids is not None
+            and index > 0
+            and self.day_ids[index] != self.day_ids[index - 1]
+        )
+
+    def ends_day(self, index: int) -> bool:
+        if self.day_ids is None:
+            return False
+        return index + 1 == len(self.day_ids) or self.day_ids[index + 1] != self.day_ids[index]
+
+    def max_loss_floor(self) -> int | None:
+        """FTMOGuardrails.max_loss_floor_for in cents, for the configured anchor."""
+        assert self.breach_spec is not None
+        mode = self.breach_spec.get("drawdown_anchor", "static")
+        if mode == "static":
+            floor = self.breach_spec.get("max_loss_floor_cents")
+            return None if floor is None else int(floor)
+        allowance = int(self.breach_spec["max_loss_allowance_cents"])
+        anchor = self.peak_eod if mode == "end_of_day" else self.peak
+        floor = max(self.initial_cents - allowance, anchor - allowance)
+        return min(self.initial_cents, floor)
+
+    def daily_anchor(self) -> int:
+        assert self.day is not None
+        if self.day["basis"] == "midnight_balance":
+            return self.session_balance
+        return self.session_equity
+
     def _breach_reason(self) -> str | None:
         if self.breach_spec is None:
             return None
         trailing = float(self.breach_spec["trailing_dd_fraction"])
         if trailing > 0.0 and (self.peak - self.equity) >= trailing * self.initial_cents:
             return "trailing_dd"
-        floor = self.breach_spec.get("max_loss_floor_cents")
-        if floor is not None and self.equity < int(floor):
+        floor = self.max_loss_floor()
+        if floor is not None and self.equity < floor:
             return "max_drawdown"
+        if self.day is not None and self.day.get("daily_loss_limit_cents") is not None:
+            # DayAccounting.daily_loss_limit_cents: check_daily, daily_pnl < -limit, strict.
+            daily_pnl = self.equity - self.daily_anchor()
+            if daily_pnl < -int(self.day["daily_loss_limit_cents"]):
+                return "daily_loss"
         if self.equity <= 0:
             return "equity_non_positive"
         return None
@@ -259,6 +315,9 @@ class ReferenceEnvironment:
         current = self.current
         nxt = current + 1
         before = self.equity
+        if self.day is not None and self.starts_day(nxt):
+            self.session_equity = before
+            self.session_balance = self.balance_cents()
         if action["kind"] == "enter":
             decision_bar = self.bars[current]
             self.oracle.submit(
@@ -287,6 +346,8 @@ class ReferenceEnvironment:
         if breached is not None:
             self.oracle.finish()
             self._absorb()
+        if self.ends_day(nxt):
+            self.peak_eod = max(self.peak_eod, self.equity)
         stop = self.pending_stop
         self.pending_stop = None
         self.stop = None if self.oracle.lots == 0 else (stop if stop is not None else self.stop)
@@ -295,6 +356,9 @@ class ReferenceEnvironment:
         self.terminated = breached is not None
         loss = max(0.0, (self.initial_cents - self.equity) / 100.0)
         trailing = _trailing_drawdown(self.peak / 100.0, self.equity / 100.0)
+        daily_loss = 0.0
+        if self.day is not None:
+            daily_loss = max(0.0, (self.daily_anchor() - self.equity) / 100.0)
         reward, parts = self.reward(
             before,
             self.equity,
@@ -302,6 +366,8 @@ class ReferenceEnvironment:
             initial_cents=self.initial_cents,
             loss_from_initial=loss,
             trailing_dd=trailing,
+            daily_loss=daily_loss,
+            day=self.day,
         )
         return {
             "decision_index": nxt,

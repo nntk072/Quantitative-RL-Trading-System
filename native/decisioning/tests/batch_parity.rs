@@ -25,6 +25,7 @@ const WINDOW: usize = 4;
 
 fn spec() -> EnvSpec {
     EnvSpec {
+        day_accounting: None,
         execution: ExecutionConfig {
             mode: ExecutionMode::BarReference,
             cents_per_tick_per_lot: 25,

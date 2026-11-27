@@ -20,6 +20,7 @@ pub struct RewardState {
     a: f64,
     /// EMA of the squared normalised return.
     b: f64,
+    inside_soft_daily: bool,
     inside_soft_year: bool,
     inside_soft_trailing: bool,
 }
@@ -39,6 +40,12 @@ pub struct RewardInputs {
     pub loss_from_initial: f64,
     /// Trailing drawdown from the running peak as a fraction of the peak.
     pub trailing_dd: f64,
+    /// Canonical daily loss at the end of the transition: the anchor minus equity, floored at zero.
+    pub daily_loss: f64,
+    /// Hard daily-loss limit in account currency. None disables the daily band.
+    pub daily_loss_limit: Option<f64>,
+    /// Start of the daily soft band in account currency. None or zero uses `0.8 * daily_loss_limit`.
+    pub soft_daily_loss_limit: Option<f64>,
 }
 
 /// Reward and its parts for one transition that did not breach. The caller guarantees positive
@@ -80,6 +87,20 @@ fn dsr_reward(dsr: &DsrSpec, state: &mut RewardState, inputs: &RewardInputs) -> 
         (state.b * (r - a_prev) - 0.5 * state.a * (r * r - b_prev)) / denom.powf(1.5)
     };
 
+    // Python: soft = soft_daily_loss_limit when positive, else 0.8 * daily_loss_limit. Without a hard
+    // limit the band is empty and its state is left untouched, as the Python reward leaves it.
+    let daily = inputs.daily_loss_limit.map(|hard| {
+        let soft = match inputs.soft_daily_loss_limit {
+            Some(soft) if soft > 0.0 => soft,
+            _ => 0.8 * hard,
+        };
+        charge_band_once(
+            &mut state.inside_soft_daily,
+            inputs.daily_loss,
+            Some(soft),
+            hard,
+        )
+    });
     let soft_year = charge_band_once(
         &mut state.inside_soft_year,
         inputs.loss_from_initial,
@@ -92,17 +113,15 @@ fn dsr_reward(dsr: &DsrSpec, state: &mut RewardState, inputs: &RewardInputs) -> 
         dsr.soft_trailing_dd,
         dsr.trailing_dd_limit,
     );
-    let raw = differential + soft_year + soft_trailing;
+    let raw = differential + daily.unwrap_or(0.0) + soft_year + soft_trailing;
     let clipped = raw.clamp(-10.0, 10.0);
-    let parts = fit_parts(
-        vec![
-            ("dsr", differential),
-            ("soft_year", soft_year),
-            ("soft_trailing", soft_trailing),
-        ],
-        raw,
-        clipped,
-    );
+    let mut named = vec![("dsr", differential)];
+    if let Some(value) = daily {
+        named.push(("soft_daily", value));
+    }
+    named.push(("soft_year", soft_year));
+    named.push(("soft_trailing", soft_trailing));
+    let parts = fit_parts(named, raw, clipped);
     (clipped, parts)
 }
 
@@ -211,6 +230,9 @@ mod tests {
                 initial: 100.0,
                 loss_from_initial: 0.0,
                 trailing_dd: 0.0,
+                daily_loss: 0.0,
+                daily_loss_limit: None,
+                soft_daily_loss_limit: None,
             };
             let (reward, parts) = dsr_reward(&dsr, &mut state, &inputs);
             assert!(

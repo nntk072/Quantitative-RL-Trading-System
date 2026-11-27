@@ -129,12 +129,15 @@ pub(crate) fn parse_spec(spec: &Bound<'_, PyDict>) -> PyResult<EnvSpec> {
     let breach = match optional::<Bound<'_, PyDict>>(spec, "breach")? {
         None => None,
         Some(breach) => Some(BreachSpec {
+            drawdown_anchor: qrl_environment::DrawdownAnchor::Static,
+            max_loss_allowance_cents: None,
             trailing_dd_fraction: required(&breach, "trailing_dd_fraction")?,
             max_loss_floor_cents: optional(&breach, "max_loss_floor_cents")?,
             breach_penalty: required(&breach, "breach_penalty")?,
         }),
     };
     Ok(EnvSpec {
+        day_accounting: None,
         execution: config,
         obs_window: required(spec, "obs_window")?,
         feature_width: required(spec, "feature_width")?,

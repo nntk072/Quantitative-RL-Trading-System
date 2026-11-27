@@ -8,7 +8,7 @@ mod common;
 
 use std::sync::Arc;
 
-use common::{fixture, parse_actions, parse_dataset, parse_spec};
+use common::{fixture, parse_actions, parse_dataset, parse_day_ids, parse_spec};
 use proptest::prelude::*;
 use qrl_domain::Side;
 use qrl_environment::batch::{decode_action, ACTION_WIDTH, MAX_BATCH_ENVIRONMENTS, MAX_THREADS};
@@ -27,6 +27,7 @@ const MINUTE: i64 = 60_000_000_000;
 
 fn spec(window: usize, width: usize, starting_cash_cents: i64) -> EnvSpec {
     EnvSpec {
+        day_accounting: None,
         execution: ExecutionConfig {
             mode: ExecutionMode::BarReference,
             cents_per_tick_per_lot: 25,
@@ -182,10 +183,14 @@ fn batch_rows_equal_single_environments_on_every_fixture_case() {
         let name = case["name"].as_str().unwrap_or("?");
         let spec = parse_spec(&case["spec"]);
         let (bars, features, sessions) = parse_dataset(case);
-        let dataset = Arc::new(
-            Dataset::new(bars, features, spec.feature_width, sessions)
-                .expect("fixture dataset is valid"),
-        );
+        let dataset = Dataset::new(bars, features, spec.feature_width, sessions)
+            .expect("fixture dataset is valid");
+        let dataset = Arc::new(match parse_day_ids(case) {
+            Some(days) => dataset
+                .with_day_ids(days)
+                .expect("fixture day ids cover every bar"),
+            None => dataset,
+        });
         let seed = case["seed"].as_u64().expect("seed");
         let actions = parse_actions(case);
         let mut batch = BatchEnvironment::new(spec, Arc::clone(&dataset), rows, 2)

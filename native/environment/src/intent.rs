@@ -1,10 +1,14 @@
-//! Discrete(20) intent decoding and lot sizing (NATIVE-ENVIRONMENT item 1, partial).
+//! Discrete(20) intent decoding, structural stop and target construction, and lot sizing
+//! (NATIVE-ENVIRONMENT item 1, partial).
 //!
-//! Ports `ActionDecodingMixin._decode_discrete_action` (simulation/environment/action_runtime.py)
-//! and `trading.risk.sizing.compute_lots`. Both are pure functions of their arguments; they touch
-//! no account, feature or ledger state. Not ported here: the structural stop and target levels of
-//! `protective_level_runtime.py`, the FTMO guardrail caps, and the entry state machine. The
-//! environment step still takes explicit lots and levels through [`crate::Action`].
+//! Ports `ActionDecodingMixin._decode_discrete_action` (simulation/environment/action_runtime.py),
+//! `trading.risk.sizing` (`compute_lots`, `compute_sl_tp_from_structure`, `resolve_tp_target`,
+//! `compute_lots_with_execution_reserve`), `trading.risk.execution_reserve` and the per-trade ceilings
+//! of `RiskRuntimeMixin._compute_lots_for` (non-repeated-payout path). All are pure functions of their
+//! arguments; they touch no account, feature or ledger state. The step does not call them: the
+//! environment still takes explicit lots and levels through [`crate::Action`]. Not ported: the
+//! repeated-payout sizing (`approve_dynamic_risk`), the runtime exit checks of
+//! `protective_level_runtime.py` (tick and quote fills), and the entry state machine.
 //!
 //! Divergence: the Python decoder maps any action outside `0..=19` to hold. This decoder refuses
 //! it, so a malformed index cannot pass silently.
@@ -27,6 +31,8 @@ pub enum IntentError {
     InvalidRange(&'static str),
     /// A sizing input is not finite or outside its domain.
     InvalidSizing(&'static str),
+    /// A structural level or target geometry is not finite, or lies on the wrong side of the entry.
+    InvalidStructure(&'static str),
 }
 
 impl fmt::Display for IntentError {
@@ -37,6 +43,7 @@ impl fmt::Display for IntentError {
             }
             IntentError::InvalidRange(reason) => write!(f, "invalid range: {reason}"),
             IntentError::InvalidSizing(reason) => write!(f, "invalid sizing input: {reason}"),
+            IntentError::InvalidStructure(reason) => write!(f, "invalid structure: {reason}"),
         }
     }
 }
@@ -168,6 +175,353 @@ pub fn compute_lots(input: &SizingInput) -> Result<f64, IntentError> {
         lots = lots.min(cap / unit);
     }
     Ok(lots.max(min_lot).min(max_lot))
+}
+
+fn finite_structure(value: f64, reason: &'static str) -> Result<f64, IntentError> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(IntentError::InvalidStructure(reason))
+    }
+}
+
+/// Structural price levels of one bar, named as the Python feature columns. `None` is a missing
+/// level (Python NaN), which is skipped.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct StructureLevels {
+    pub sweep_high_level: Option<f64>,
+    pub london_high: Option<f64>,
+    pub asian_high: Option<f64>,
+    pub sweep_low_level: Option<f64>,
+    pub london_low: Option<f64>,
+    pub asian_low: Option<f64>,
+    pub prev_day_high: Option<f64>,
+    pub prev_day_low: Option<f64>,
+}
+
+/// Take-profit mode of an entry (Python `resolve_tp_target`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetMode {
+    /// Entry plus `rr_ratio` times the stop distance.
+    Rr,
+    /// First buy-side liquidity level above the entry (long only), else the RR target.
+    BuysideLiquidity,
+    /// First sell-side liquidity level below the entry (short only), else the RR target.
+    SellsideLiquidity,
+    /// Previous day's high (long) or low (short), else the RR target.
+    PreviousDayHighLow,
+}
+
+/// Structural stop and RR take profit of an entry (Python `compute_sl_tp_long` and `_short`).
+///
+/// Long: stop at `structure_level - buffer`, target at `entry + rr * (entry - stop)`. Short is the
+/// mirror image. Returns `(stop, target)`.
+///
+/// Divergence: Python returns NaN for a NaN level or entry without raising; this refuses it.
+/// A level on the wrong side of the entry is refused in both.
+pub fn compute_sl_tp_from_structure(
+    direction: i8,
+    entry: f64,
+    structure_level: f64,
+    rr_ratio: f64,
+    buffer: f64,
+) -> Result<(f64, f64), IntentError> {
+    let entry = finite_structure(entry, "entry price must be finite")?;
+    let level = finite_structure(structure_level, "structure level must be finite")?;
+    let rr = finite_structure(rr_ratio, "reward-to-risk must be finite")?;
+    let buffer = finite_structure(buffer, "buffer must be finite")?;
+    match direction {
+        1 => {
+            if level >= entry {
+                return Err(IntentError::InvalidStructure(
+                    "long structure level must lie below the entry",
+                ));
+            }
+            let stop = level - buffer;
+            let risk = entry - stop;
+            Ok((stop, entry + rr * risk))
+        }
+        -1 => {
+            if level <= entry {
+                return Err(IntentError::InvalidStructure(
+                    "short structure level must lie above the entry",
+                ));
+            }
+            let stop = level + buffer;
+            let risk = stop - entry;
+            Ok((stop, entry - rr * risk))
+        }
+        _ => Err(IntentError::InvalidStructure("direction must be +1 or -1")),
+    }
+}
+
+/// Structural candidates of a mode and direction, in the Python priority order.
+fn structural_candidates(
+    levels: &StructureLevels,
+    mode: TargetMode,
+    direction: i8,
+) -> [Option<f64>; 3] {
+    match (mode, direction) {
+        (TargetMode::BuysideLiquidity, 1) => [
+            levels.sweep_high_level,
+            levels.london_high,
+            levels.asian_high,
+        ],
+        (TargetMode::SellsideLiquidity, -1) => {
+            [levels.sweep_low_level, levels.london_low, levels.asian_low]
+        }
+        (TargetMode::PreviousDayHighLow, 1) => [levels.prev_day_high, None, None],
+        (TargetMode::PreviousDayHighLow, -1) => [levels.prev_day_low, None, None],
+        _ => [None, None, None],
+    }
+}
+
+/// The first finite candidate on the profitable side of the entry (Python `_structural_target`).
+fn structural_target(
+    direction: i8,
+    mode: TargetMode,
+    levels: &StructureLevels,
+    entry: f64,
+) -> Option<f64> {
+    structural_candidates(levels, mode, direction)
+        .into_iter()
+        .flatten()
+        .find(|level| {
+            level.is_finite()
+                && if direction == 1 {
+                    *level > entry
+                } else {
+                    *level < entry
+                }
+        })
+}
+
+/// Take-profit price of an entry (Python `resolve_tp_target`).
+///
+/// A structural mode takes its first valid liquidity level; when none is valid, or the mode is
+/// `Rr`, the RR target applies. The RR target needs a positive stop distance on the trade's side,
+/// otherwise the geometry is refused, so an invalid target is never created.
+pub fn resolve_tp_target(
+    direction: i8,
+    entry: f64,
+    sl: f64,
+    rr_ratio: f64,
+    mode: TargetMode,
+    levels: &StructureLevels,
+) -> Result<f64, IntentError> {
+    let entry = finite_structure(entry, "entry price must be finite")?;
+    let sl = finite_structure(sl, "stop price must be finite")?;
+    let rr = finite_structure(rr_ratio, "reward-to-risk must be finite")?;
+    let risk = if direction == 1 {
+        entry - sl
+    } else {
+        sl - entry
+    };
+    let rr_target = entry + f64::from(direction) * rr * risk;
+    let fallback_ok = risk > 0.0 && (direction == 1 || direction == -1);
+    if mode == TargetMode::Rr {
+        return if fallback_ok {
+            Ok(rr_target)
+        } else {
+            Err(IntentError::InvalidStructure(
+                "RR geometry needs a positive stop distance on the trade side",
+            ))
+        };
+    }
+    if let Some(level) = structural_target(direction, mode, levels, entry) {
+        return Ok(level);
+    }
+    if fallback_ok {
+        Ok(rr_target)
+    } else {
+        Err(IntentError::InvalidStructure(
+            "invalid structural target and no RR fallback",
+        ))
+    }
+}
+
+/// Modeled execution reserve in account currency for `lots` (Python
+/// `modeled_execution_reserve_usd`): adverse stop slippage plus round-trip commission.
+pub fn modeled_execution_reserve_usd(
+    lots: f64,
+    slippage_points: f64,
+    commission_per_lot: f64,
+    contract_size: f64,
+    point_value: f64,
+) -> Result<f64, IntentError> {
+    let lots = finite(lots, "lots must be finite")?.max(0.0);
+    let slippage = finite(slippage_points, "slippage must be finite")?;
+    let commission = finite(commission_per_lot, "commission must be finite")?;
+    let contract = finite(contract_size, "contract size must be finite")?;
+    let point = finite(point_value, "point value must be finite")?;
+    let adverse = slippage * lots * contract * point;
+    let round_trip = 2.0 * commission * lots;
+    Ok((adverse + round_trip).max(0.0))
+}
+
+/// Inputs of [`lots_with_execution_reserve`]. Python passes an equity and a risk fraction too, but
+/// `compute_lots` ignores them when an explicit dollar risk is given, so they are not carried here.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReserveSizing {
+    /// Total dollar risk the stop and the execution reserve must fit in.
+    pub total_risk_budget_usd: f64,
+    pub entry_price: f64,
+    pub sl_price: f64,
+    pub contract_size: f64,
+    /// Modeled execution reserve per lot in account currency.
+    pub execution_reserve_per_lot: f64,
+    pub min_lot: f64,
+    pub max_lot: f64,
+    pub point_value: f64,
+    /// Broker volume increment; the result is rounded down to it.
+    pub lot_step: f64,
+}
+
+/// Lots whose stop loss plus execution reserve fit the budget, rounded down to the lot step
+/// (Python `compute_lots_with_execution_reserve`). Returns `0.0` when the budget cannot afford the
+/// minimum lot.
+///
+/// Divergence: Python returns `0.0` for a zero contract size or point value (the stop risk is then
+/// zero) without raising; this refuses the non-positive units, as `compute_lots` does.
+pub fn lots_with_execution_reserve(input: &ReserveSizing) -> Result<f64, IntentError> {
+    let total = finite(
+        input.total_risk_budget_usd,
+        "total risk budget must be finite",
+    )?;
+    let entry = finite(input.entry_price, "entry price must be finite")?;
+    let sl = finite(input.sl_price, "stop price must be finite")?;
+    let contract = finite(input.contract_size, "contract size must be finite")?;
+    let reserve = finite(input.execution_reserve_per_lot, "reserve must be finite")?;
+    let min_lot = finite(input.min_lot, "minimum lot must be finite")?;
+    let max_lot = finite(input.max_lot, "maximum lot must be finite")?;
+    let point = finite(input.point_value, "point value must be finite")?;
+    let lot_step = finite(input.lot_step, "lot step must be finite")?;
+    if lot_step <= 0.0 {
+        return Err(IntentError::InvalidSizing("lot step must be positive"));
+    }
+    if contract <= 0.0 || point <= 0.0 {
+        return Err(IntentError::InvalidSizing(
+            "contract size and point value must be positive",
+        ));
+    }
+    if min_lot <= 0.0 || max_lot < min_lot {
+        return Err(IntentError::InvalidSizing(
+            "lot bounds must satisfy 0 < min <= max",
+        ));
+    }
+    let stop_risk_per_lot = (entry - sl).abs() * 1.0 * contract * point;
+    if total <= 0.0 || stop_risk_per_lot <= 0.0 {
+        return Ok(0.0);
+    }
+    let all_in_risk_per_lot = stop_risk_per_lot + reserve;
+    if all_in_risk_per_lot <= 0.0 {
+        return Ok(0.0);
+    }
+    let stop_risk_budget = total * stop_risk_per_lot / all_in_risk_per_lot;
+    let lots = compute_lots(&SizingInput {
+        equity: 0.0,
+        risk_frac: 0.0,
+        entry_price: entry,
+        sl_price: sl,
+        contract_size: contract,
+        point_value: point,
+        min_lot,
+        max_lot,
+        max_loss_cap: None,
+        risk_usd: Some(stop_risk_budget),
+    })?;
+    let lots_at_budget = total / all_in_risk_per_lot;
+    if lots_at_budget < min_lot {
+        return Ok(0.0);
+    }
+    let affordable = lots.min(lots_at_budget).min(max_lot);
+    // No epsilon before the floor: Python does not add one either (0.89 must not round up to 0.90).
+    let stepped = (affordable / lot_step).floor() * lot_step;
+    if stepped < min_lot {
+        Ok(0.0)
+    } else {
+        Ok(stepped)
+    }
+}
+
+/// The guardrail limit on the risk of one trade (Python `FTMOGuardrails.risk_per_trade_limit_for`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RiskPerTradeLimit {
+    /// Fixed dollar limit (`limit_value_mode: fixed_usd`).
+    FixedUsd(f64),
+    /// `fraction * max(equity, 0)` (`limit_value_mode: percent_equity`).
+    PercentEquity { fraction: f64, equity: f64 },
+}
+
+impl RiskPerTradeLimit {
+    /// The limit in account currency.
+    pub fn usd(self) -> Result<f64, IntentError> {
+        match self {
+            RiskPerTradeLimit::FixedUsd(usd) => finite(usd, "per-trade limit must be finite"),
+            RiskPerTradeLimit::PercentEquity { fraction, equity } => {
+                let equity = finite(equity, "equity must be finite")?;
+                let fraction = finite(fraction, "per-trade fraction must be finite")?;
+                Ok(equity.max(0.0) * fraction)
+            }
+        }
+    }
+}
+
+/// Dollar risk budget of one trade after the ceilings of Python `_compute_lots_for`: the requested
+/// budget, the configured per-trade maximum (floored at zero) and the guardrail limit.
+pub fn approved_risk_budget_usd(
+    requested_usd: f64,
+    max_loss_per_trade_usd: f64,
+    limit: RiskPerTradeLimit,
+) -> Result<f64, IntentError> {
+    let requested = finite(requested_usd, "requested risk must be finite")?;
+    let max_loss = finite(max_loss_per_trade_usd, "max loss per trade must be finite")?.max(0.0);
+    Ok(requested.min(max_loss).min(limit.usd()?))
+}
+
+/// Inputs of [`entry_lots`]: the sizing chain of one entry from requested risk to lots.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EntrySizing {
+    pub requested_risk_usd: f64,
+    pub max_loss_per_trade_usd: f64,
+    pub limit: RiskPerTradeLimit,
+    pub entry_price: f64,
+    pub sl_price: f64,
+    pub contract_size: f64,
+    pub slippage_points: f64,
+    pub commission_per_lot: f64,
+    pub point_value: f64,
+    pub min_lot: f64,
+    pub max_lot: f64,
+    pub lot_step: f64,
+}
+
+/// Lots of one entry (Python `RiskRuntimeMixin._compute_lots_for` on the non-repeated-payout path):
+/// the approved risk budget, sized with the modeled execution reserve of one lot.
+pub fn entry_lots(input: &EntrySizing) -> Result<f64, IntentError> {
+    let budget = approved_risk_budget_usd(
+        input.requested_risk_usd,
+        input.max_loss_per_trade_usd,
+        input.limit,
+    )?;
+    let reserve = modeled_execution_reserve_usd(
+        1.0,
+        input.slippage_points,
+        input.commission_per_lot,
+        input.contract_size,
+        input.point_value,
+    )?;
+    lots_with_execution_reserve(&ReserveSizing {
+        total_risk_budget_usd: budget,
+        entry_price: input.entry_price,
+        sl_price: input.sl_price,
+        contract_size: input.contract_size,
+        execution_reserve_per_lot: reserve,
+        min_lot: input.min_lot,
+        max_lot: input.max_lot,
+        point_value: input.point_value,
+        lot_step: input.lot_step,
+    })
 }
 
 #[cfg(test)]

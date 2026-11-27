@@ -1,5 +1,5 @@
-//! Immutable market dataset: bars, the observation feature matrix and optional session identifiers.
-//! Shared between environments through an `Arc`; never mutated after construction.
+//! Immutable market dataset: bars, the observation feature matrix and optional session and day
+//! identifiers. Shared between environments through an `Arc`; never mutated after construction.
 
 use qrl_execution::{BarEvent, MarketEvent};
 
@@ -15,6 +15,7 @@ pub struct Dataset {
     features: Vec<f64>,
     width: usize,
     session_ids: Option<Vec<i64>>,
+    day_ids: Option<Vec<i64>>,
 }
 
 impl Dataset {
@@ -65,7 +66,47 @@ impl Dataset {
             features,
             width,
             session_ids,
+            day_ids: None,
         })
+    }
+
+    /// Attaches day identifiers, one per bar, for the day-boundary account state. A day starts at a
+    /// bar whose identifier differs from the previous bar's. The identifier rule is the caller's.
+    pub fn with_day_ids(mut self, day_ids: Vec<i64>) -> Result<Self, EnvError> {
+        if day_ids.len() != self.bars.len() {
+            return Err(EnvError::InvalidDataset(
+                "day identifiers must cover every bar",
+            ));
+        }
+        self.day_ids = Some(day_ids);
+        Ok(self)
+    }
+
+    /// Day identifier of the bar at `index`, when the dataset carries days.
+    pub fn day_id(&self, index: usize) -> Option<i64> {
+        self.day_ids.as_ref().map(|ids| ids[index])
+    }
+
+    /// Whether the dataset carries day identifiers.
+    pub fn has_days(&self) -> bool {
+        self.day_ids.is_some()
+    }
+
+    /// Whether a new day starts at bar `index` (false for the first bar and without days).
+    pub fn starts_day(&self, index: usize) -> bool {
+        match &self.day_ids {
+            Some(ids) if index > 0 => ids[index] != ids[index - 1],
+            _ => false,
+        }
+    }
+
+    /// Whether bar `index` is the last bar of its day: the last bar of the data, or the bar before
+    /// a day change. False without day identifiers.
+    pub fn ends_day(&self, index: usize) -> bool {
+        match &self.day_ids {
+            Some(ids) => index + 1 == ids.len() || ids[index + 1] != ids[index],
+            None => false,
+        }
     }
 
     /// Number of bars.
@@ -129,6 +170,14 @@ impl Dataset {
             hash = fold(hash, word);
         }
         if let Some(ids) = &self.session_ids {
+            for id in ids {
+                hash = fold(hash, *id as u64);
+            }
+        }
+        // Day identifiers enter the digest only when present, so datasets without them keep their
+        // digests.
+        if let Some(ids) = &self.day_ids {
+            hash = fold(hash, 0xDA1);
             for id in ids {
                 hash = fold(hash, *id as u64);
             }

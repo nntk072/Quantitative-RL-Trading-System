@@ -86,12 +86,36 @@ pub fn parse_spec(value: &Value) -> EnvSpec {
     let breach = match value.get("breach") {
         None | Some(Value::Null) => None,
         Some(breach) => Some(BreachSpec {
+            drawdown_anchor: match breach.get("drawdown_anchor").and_then(Value::as_str) {
+                None | Some("static") => qrl_environment::DrawdownAnchor::Static,
+                Some("end_of_day") => qrl_environment::DrawdownAnchor::EndOfDay,
+                Some("intraday_trailing") => qrl_environment::DrawdownAnchor::IntradayTrailing,
+                Some(other) => panic!("unknown drawdown anchor {other}"),
+            },
+            max_loss_allowance_cents: breach
+                .get("max_loss_allowance_cents")
+                .and_then(Value::as_i64),
             trailing_dd_fraction: float(breach, "trailing_dd_fraction"),
             max_loss_floor_cents: breach.get("max_loss_floor_cents").and_then(Value::as_i64),
             breach_penalty: float(breach, "breach_penalty"),
         }),
     };
+    let day_accounting = match value.get("day_accounting") {
+        None | Some(Value::Null) => None,
+        Some(day) => Some(qrl_environment::DayAccounting {
+            basis: match text(day, "basis") {
+                "session_equity" => qrl_environment::DailyBasis::SessionEquity,
+                "midnight_balance" => qrl_environment::DailyBasis::MidnightBalance,
+                other => panic!("unknown daily basis {other}"),
+            },
+            daily_loss_limit_cents: day.get("daily_loss_limit_cents").and_then(Value::as_i64),
+            soft_daily_loss_limit_cents: day
+                .get("soft_daily_loss_limit_cents")
+                .and_then(Value::as_i64),
+        }),
+    };
     EnvSpec {
+        day_accounting,
         execution: config,
         obs_window: int(value, "obs_window") as usize,
         feature_width: int(value, "feature_width") as usize,
@@ -169,6 +193,20 @@ pub fn parse_dataset(case: &Value) -> (Vec<BarEvent>, Vec<f64>, Option<Vec<i64>>
         )
     };
     (bars, features, sessions)
+}
+
+/// Day identifiers of a case, one per bar, when the case carries them.
+pub fn parse_day_ids(case: &Value) -> Option<Vec<i64>> {
+    match case.get("day_ids") {
+        None | Some(Value::Null) => None,
+        Some(days) => Some(
+            days.as_array()
+                .expect("day_ids is an array")
+                .iter()
+                .map(|value| value.as_i64().expect("day id is an integer"))
+                .collect(),
+        ),
+    }
 }
 
 pub fn parse_actions(case: &Value) -> Vec<Action> {

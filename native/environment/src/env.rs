@@ -12,6 +12,7 @@ use crate::dataset::Dataset;
 use crate::observation::{account_vector, sequence_window, AccountInputs, Observation};
 use crate::reward::{breach_reward, transition_reward, Parts, RewardInputs, RewardState};
 use crate::spec::EnvSpec;
+use crate::spec::{BreachSpec, DailyBasis, DayAccounting, DrawdownAnchor};
 use crate::{fold, EnvError, ENVIRONMENT_SEMANTICS_VERSION, FNV_OFFSET};
 
 /// Evidence policy of the diagnostics a transition returns. The ledger itself is always retained
@@ -55,8 +56,10 @@ impl Diagnostics {
 pub enum BreachReason {
     /// `peak - equity >= fraction * initial`.
     TrailingDd,
-    /// `equity < static floor`.
+    /// `equity < maximum-loss floor` (static or ratcheted).
     MaxDrawdown,
+    /// `daily_pnl < -daily loss limit`, on the basis of [`DayAccounting`].
+    DailyLoss,
     /// Equity at or below zero with the breach latch enabled.
     EquityNonPositive,
 }
@@ -67,6 +70,7 @@ impl BreachReason {
         match self {
             BreachReason::TrailingDd => "trailing_dd",
             BreachReason::MaxDrawdown => "max_drawdown",
+            BreachReason::DailyLoss => "daily_loss",
             BreachReason::EquityNonPositive => "equity_non_positive",
         }
     }
@@ -76,6 +80,7 @@ impl BreachReason {
             BreachReason::TrailingDd => 1,
             BreachReason::MaxDrawdown => 2,
             BreachReason::EquityNonPositive => 3,
+            BreachReason::DailyLoss => 4,
         }
     }
 }
@@ -136,6 +141,11 @@ pub struct TradingEnvironment {
     current: usize,
     actions: Vec<Action>,
     peak_cents: i64,
+    /// Highest equity at a completed day (end-of-day anchor of the `EndOfDay` floor).
+    peak_eod_cents: i64,
+    /// Equity and balance at the start of the current day (the daily-loss anchors).
+    session_start_equity_cents: i64,
+    session_start_balance_cents: i64,
     fees_cents: i64,
     equity_cents: i64,
     ledger_cursor: usize,
@@ -156,7 +166,17 @@ impl TradingEnvironment {
                 "feature width does not match the dataset",
             ));
         }
+        let ratchets_on_days = matches!(
+            spec.breach,
+            Some(breach) if breach.drawdown_anchor == DrawdownAnchor::EndOfDay
+        );
+        if (spec.day_accounting.is_some() || ratchets_on_days) && !dataset.has_days() {
+            return Err(EnvError::InvalidSpec(
+                "day-boundary state needs day identifiers in the dataset",
+            ));
+        }
         let engine = ExecutionEngine::new(spec.execution)?;
+        let initial = spec.execution.starting_cash_cents;
         Ok(Self {
             spec,
             spec_digest: spec.digest(),
@@ -167,9 +187,12 @@ impl TradingEnvironment {
             engine,
             current: 0,
             actions: Vec::new(),
-            peak_cents: spec.execution.starting_cash_cents,
+            peak_cents: initial,
+            peak_eod_cents: initial,
+            session_start_equity_cents: initial,
+            session_start_balance_cents: initial,
             fees_cents: 0,
-            equity_cents: spec.execution.starting_cash_cents,
+            equity_cents: initial,
             ledger_cursor: 0,
             pending_stop: None,
             active_stop: None,
@@ -203,6 +226,9 @@ impl TradingEnvironment {
         self.actions.clear();
         let initial = self.spec.execution.starting_cash_cents;
         self.peak_cents = initial;
+        self.peak_eod_cents = initial;
+        self.session_start_equity_cents = initial;
+        self.session_start_balance_cents = initial;
         self.fees_cents = 0;
         self.equity_cents = initial;
         self.ledger_cursor = 0;
@@ -242,9 +268,15 @@ impl TradingEnvironment {
 
     fn apply(&mut self, action: Action) -> Result<Transition, EnvError> {
         let before = self.equity_cents;
+        let balance_before = self.balance_cents();
         let current = self.current;
         let next = current + 1;
         let ledger_start = self.engine.ledger().len();
+        // A new day anchors the daily loss at the account before the day's first fill and mark.
+        if self.spec.day_accounting.is_some() && self.dataset.starts_day(next) {
+            self.session_start_equity_cents = before;
+            self.session_start_balance_cents = balance_before;
+        }
         if let Action::Enter {
             side,
             lots,
@@ -299,6 +331,11 @@ impl TradingEnvironment {
                 self.engine.finish()?;
             }
             self.absorb_ledger()?;
+        }
+        // The end-of-day anchor records the equity after the check and any forced close, so the
+        // floor of this bar still reads the previous completed days (as Python does).
+        if self.dataset.ends_day(next) {
+            self.peak_eod_cents = self.peak_eod_cents.max(self.equity_cents);
         }
 
         let flat = self.engine.account().position().lots() == 0;
@@ -368,6 +405,8 @@ impl TradingEnvironment {
         let initial = self.spec.initial_balance();
         let equity = after_cents as f64 / 100.0;
         let peak = self.peak_cents as f64 / 100.0;
+        let day = self.spec.day_accounting;
+        let anchor = self.daily_anchor_cents(day);
         RewardInputs {
             step_pnl: (after_cents - before_cents) as f64 / 100.0,
             before: before_cents as f64 / 100.0,
@@ -379,10 +418,42 @@ impl TradingEnvironment {
             } else {
                 ((peak - equity) / peak).max(0.0)
             },
+            daily_loss: ((anchor - after_cents) as f64 / 100.0).max(0.0),
+            daily_loss_limit: day
+                .and_then(|day| day.daily_loss_limit_cents)
+                .map(|cents| cents as f64 / 100.0),
+            soft_daily_loss_limit: day
+                .and_then(|day| day.soft_daily_loss_limit_cents)
+                .map(|cents| cents as f64 / 100.0),
         }
     }
 
-    /// The first guardrail the current mark breaches, when the breach latch is enabled.
+    /// The daily-loss anchor in cents for the basis of `day`; the session equity when there is no
+    /// day accounting (the anchor is then the initial balance for the whole episode).
+    fn daily_anchor_cents(&self, day: Option<DayAccounting>) -> i64 {
+        match day.map(|day| day.basis) {
+            Some(DailyBasis::MidnightBalance) => self.session_start_balance_cents,
+            Some(DailyBasis::SessionEquity) | None => self.session_start_equity_cents,
+        }
+    }
+
+    /// The maximum-loss floor of the breach latch in cents, when one is configured. The ratchets
+    /// read the running equity high or the completed-day high; the result is capped at the initial
+    /// balance (Python `FTMOGuardrails.max_loss_floor_for`, payout floor absent).
+    fn max_loss_floor_cents(&self, breach: &BreachSpec) -> Option<i64> {
+        let initial = self.spec.execution.starting_cash_cents;
+        let anchor = match breach.drawdown_anchor {
+            DrawdownAnchor::Static => return breach.max_loss_floor_cents,
+            DrawdownAnchor::EndOfDay => self.peak_eod_cents,
+            DrawdownAnchor::IntradayTrailing => self.peak_cents,
+        };
+        let allowance = breach.max_loss_allowance_cents.unwrap_or(0);
+        let floor = (initial - allowance).max(anchor - allowance);
+        Some(floor.min(initial))
+    }
+
+    /// The first guardrail the current mark breaches, when the breach latch is enabled. The order
+    /// is the Python `TradingGuardrails.breach_reason` order, then the fail-closed equity check.
     fn breach_reason(&self) -> Option<BreachReason> {
         let breach = self.spec.breach?;
         let equity = self.equity_cents;
@@ -393,9 +464,20 @@ impl TradingEnvironment {
                 return Some(BreachReason::TrailingDd);
             }
         }
-        if let Some(floor) = breach.max_loss_floor_cents {
+        if let Some(floor) = self.max_loss_floor_cents(&breach) {
             if equity < floor {
                 return Some(BreachReason::MaxDrawdown);
+            }
+        }
+        if let Some(limit) = self
+            .spec
+            .day_accounting
+            .and_then(|day| day.daily_loss_limit_cents)
+        {
+            // Python: `daily_pnl < -daily_loss_limit`, strict.
+            let daily_pnl = equity - self.daily_anchor_cents(self.spec.day_accounting);
+            if daily_pnl < -limit {
+                return Some(BreachReason::DailyLoss);
             }
         }
         if equity <= 0 {

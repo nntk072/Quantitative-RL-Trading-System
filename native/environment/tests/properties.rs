@@ -39,6 +39,7 @@ fn fixed_runner() -> TestRunner {
 
 fn spec(mode: ExecutionMode) -> EnvSpec {
     EnvSpec {
+        day_accounting: None,
         execution: ExecutionConfig {
             mode,
             cents_per_tick_per_lot: 25,
