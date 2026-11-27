@@ -15,6 +15,13 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from features.context.liquidity import detect_bos
+from features.technical.streaming_structure import (
+    classify_structure_streaming,
+    detect_bos_streaming,
+    recent_unswept_swing_candidates_streaming,
+    swing_features_streaming,
+    swing_history_streaming,
+)
 from features.technical.streaming_swings import swing_frame
 from features.technical.structure import (
     TIMEFRAME_CONFIG,
@@ -104,11 +111,55 @@ def m1_structure_params(cfg: DictConfig | None) -> dict[str, Any]:
     }
 
 
+def _level_frame(swings: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
+    """Return the two legacy levels: the last accepted high and low extreme, as ``structure_levels``.
+
+    Args:
+        swings: Swing frame of either engine.
+        index: Index of the bars the swing frame was computed on.
+
+    Returns:
+        ``last_swing_high`` and ``last_swing_low`` on ``index``.
+    """
+    return pd.DataFrame(
+        {
+            "last_swing_high": swings["swing_high_extreme"].to_numpy(dtype=float),
+            "last_swing_low": swings["swing_low_extreme"].to_numpy(dtype=float),
+        },
+        index=index,
+    )
+
+
+def _m1_block_streaming(
+    primary: pd.DataFrame, swings: pd.DataFrame, obs_window: int
+) -> pd.DataFrame:
+    """Compute the M1 block from the streaming structure kernels, equal to the batch block.
+
+    Args:
+        primary: Primary M1 bars.
+        swings: Swing frame from the streaming engine.
+        obs_window: Observation window of the swing features.
+
+    Returns:
+        The same columns as the batch block, in the same order.
+    """
+    structure_class = classify_structure_streaming(swings)
+    return pd.concat(
+        [
+            _level_frame(swings, primary.index),
+            swing_features_streaming(primary, swings, structure_class, obs_window=obs_window),
+            swing_history_streaming(swings, n=3),
+        ],
+        axis=1,
+    )
+
+
 def m1_structure_block(primary: pd.DataFrame, params: Mapping[str, Any]) -> pd.DataFrame:
     """Compute the M1 structure block: levels, swing features and swing history.
 
     The swing frame comes from the engine named by ``params["swing_engine"]`` (batch when absent).
-    Both engines give the same frame, so the block does not depend on the choice.
+    The ``"streaming"`` engine also runs the structure kernels row by row on that frame. Both engines
+    give the same block, so the block does not depend on the choice.
 
     Args:
         primary: Primary M1 bars with OHLC and a datetime index.
@@ -127,13 +178,16 @@ def m1_structure_block(primary: pd.DataFrame, params: Mapping[str, Any]) -> pd.D
     if right != left:
         raise ValueError("the M1 structure block needs right equal to swing_period")
     atr_mult = float(params["atr_mult"])
+    engine = str(params.get("swing_engine", "batch"))
     swings = swing_frame(
         primary,
         left=left,
         right=right,
         atr_mult=atr_mult,
-        engine=str(params.get("swing_engine", "batch")),
+        engine=engine,
     )
+    if engine == "streaming":
+        return _m1_block_streaming(primary, swings, int(params["obs_window"]))
     structure = structure_levels(primary, swing_period=left, atr_mult=atr_mult, swings=swings)
     structure = structure[list(LEVEL_COLUMNS)]
     structure_class = classify_structure(swings)
@@ -181,7 +235,7 @@ def htf_structure_params(timeframe: str, cfg: DictConfig | None) -> dict[str, An
 
 
 def htf_structure_block(timeframe_bars: pd.DataFrame, params: Mapping[str, Any]) -> pd.DataFrame:
-    """Compute one higher-timeframe block: retained levels and BOS flags on its own bars.
+    """Compute one higher-timeframe block: levels, candidate levels and BOS flags on its own bars.
 
     Args:
         timeframe_bars: Bars of one higher timeframe with a datetime index.
@@ -189,26 +243,19 @@ def htf_structure_block(timeframe_bars: pd.DataFrame, params: Mapping[str, Any])
 
     Returns:
         The level columns followed by ``bos_up`` and ``bos_down``, on the timeframe's own index.
-        The zigzag comes from the engine named by ``params["swing_engine"]`` (batch when absent);
-        the retained levels, candidate levels and BOS flags are batch definitions in both cases.
+        The zigzag and, with ``"streaming"``, the candidate levels and BOS flags come from the
+        streaming kernels named by ``params["swing_engine"]`` (batch when absent); the output is the
+        same for both engines.
     """
     count = int(params["swing_candidate_count"])
     period = int(params["swing_period"])
+    engine = str(params.get("swing_engine", "batch"))
     swings = swing_frame(
         timeframe_bars,
         left=period,
         right=period,
         atr_mult=float(params["atr_mult"]),
-        engine=str(params.get("swing_engine", "batch")),
-    )
-    levels = structure_levels(
-        timeframe_bars,
-        swing_period=period,
-        atr_mult=float(params["atr_mult"]),
-        swing_candidate_count=count,
-        price_increment=params["price_increment"],
-        confirmation_delay_ms=int(params["confirmation_delay_ms"]),
-        swings=swings,
+        engine=engine,
     )
     keep_columns = list(LEVEL_COLUMNS)
     if count > 1:
@@ -218,6 +265,29 @@ def htf_structure_block(timeframe_bars: pd.DataFrame, params: Mapping[str, Any])
             for slot in range(1, count + 1)
             for suffix in ("", "_pivot_time_ms", "_confirmed_at_ms", "_age_bars")
         )
+    if engine == "streaming":
+        streamed_levels = _level_frame(swings, timeframe_bars.index)
+        if count > 1:
+            candidates = recent_unswept_swing_candidates_streaming(
+                swings,
+                timeframe_bars,
+                count=count,
+                price_increment=params["price_increment"],
+                confirmation_delay_ms=int(params["confirmation_delay_ms"]),
+            )
+            streamed_levels = pd.concat([streamed_levels, candidates], axis=1)
+        streamed_levels = streamed_levels[keep_columns]
+        streamed_bos = detect_bos_streaming(timeframe_bars, streamed_levels)[list(BOS_COLUMNS)]
+        return pd.concat([streamed_levels, streamed_bos], axis=1)
+    levels = structure_levels(
+        timeframe_bars,
+        swing_period=period,
+        atr_mult=float(params["atr_mult"]),
+        swing_candidate_count=count,
+        price_increment=params["price_increment"],
+        confirmation_delay_ms=int(params["confirmation_delay_ms"]),
+        swings=swings,
+    )
     levels = levels[keep_columns]
     bos = detect_bos(timeframe_bars, levels)[list(BOS_COLUMNS)]
     return pd.concat([levels, bos], axis=1)

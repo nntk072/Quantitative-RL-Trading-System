@@ -11,7 +11,9 @@
     "tests/unit/features/test_streaming_swings.py",
     "planning/native_modernization/ledger_entries/CAUSAL-FEATURE-GRAPH.json",
     "features/technical/structure.py",
-    "tests/unit/features/test_stage_nodes.py"
+    "tests/unit/features/test_stage_nodes.py",
+    "features/technical/streaming_structure.py",
+    "tests/unit/features/test_streaming_structure.py"
   ],
   "tests_executed": [
     {
@@ -236,6 +238,67 @@
       "exit_code": 1,
       "result": "2 errors in 2 files not touched by this stream: tests/unit/decisioning/test_native_event_identity_fixture.py:188 (Dict) and tests/unit/features/test_po3_mtf_state.py:11 (imports _build_po3_timeframe_state, absent from features/pipeline/po3_stage.py at c452889f)",
       "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/mypy_full.log"
+    },
+    {
+      "command": "wave11 compare_identity.py <worktree> default|legacy|reclaim (batch engine, default build)",
+      "exit_code": 0,
+      "result": "IDENTICAL; logical hashes 17c6f4e1 (2880x400), de29a213 (2880x1963), be25a75f (2880x2113)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/identity_wave11_*.log"
+    },
+    {
+      "command": "wave11 compare_identity_streaming.py <worktree> default|legacy|reclaim (build_features swing_engine=streaming)",
+      "exit_code": 0,
+      "result": "IDENTICAL; same three logical hashes, so the streaming structure path reproduces the full matrix",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/identity_streaming_*.log"
+    },
+    {
+      "command": "pytest -q tests/unit/features/test_streaming_structure.py",
+      "exit_code": 0,
+      "result": "260 passed (kernel equivalence per case, prefix invariance, M1 and HTF block engines, validation)"
+    },
+    {
+      "command": "mutation check: candidate sweep '<' and obs-window offset in streaming_structure.py, then restored",
+      "exit_code": 1,
+      "result": "14 failed, 246 passed with the mutation (tests detect it); restored file: 260 passed"
+    },
+    {
+      "command": "ruff format --check --no-cache <4 touched files>",
+      "exit_code": 0,
+      "result": "4 files already formatted (after one ruff format pass on 2 of them)"
+    },
+    {
+      "command": "ruff check --no-cache <4 touched files>",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "mypy --cache-dir=/dev/null <3 source files>",
+      "exit_code": 0,
+      "result": "Success: no issues found in 3 source files"
+    },
+    {
+      "command": "pytest -q tests/architecture",
+      "exit_code": 1,
+      "result": "68 passed, 1 failed: test_generated_public_api_inventory_matches_source (new module and public names; lead regenerates)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/pytest_wave11_architecture.log"
+    },
+    {
+      "command": "pytest -q tests/unit/features (split: chunk A 19 files incl. test_streaming_structure, chunk B1, chunk B2) + tests/integration/backtest/test_entry_levels.py",
+      "exit_code": 0,
+      "result": "chunk A 747 passed; chunk B1 238 passed; chunk B2 317 passed",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/pytest_wave11_chunk*.log"
+    },
+    {
+      "command": "identity final tree: compare_identity.py and compare_identity_streaming.py, default|legacy|reclaim",
+      "exit_code": 0,
+      "result": "IDENTICAL batch and streaming; logical hashes 17c6f4e1, de29a213, be25a75f",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/identity_final_*.log"
+    },
+    {
+      "command": "pytest -q tests/research/test_feature_causality_matrix.py",
+      "exit_code": 1,
+      "result": "1 failed, 1 passed: test_generated_matrix_lists_public_functions_and_all_setup_flags asserts public_feature_function_count == 99, gets 186. Same failure on base c1eaf871 (main-native worktree), so pre-existing and not caused by this change; it counts public feature sources and needs the lead to regenerate or update the matrix.",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/pytest_wave11_causality.log"
     }
   ],
   "evidence_refs": [
@@ -296,19 +359,22 @@
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/timing_after_wave10_final.json",
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/profile_warm_after.txt",
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/pytest_wave10_final.log",
-    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/exit_codes_final.log"
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/exit_codes_final.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/identity_wave11_default.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/identity_streaming_default.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave11_causal/pytest_wave11_architecture.log"
   ],
   "blocker": [
     {
       "item": "5",
-      "class": "implementation gap (OFFLINE)",
-      "reason": "Wave 7: the fractal pivots and ATR zigzag are an alternative path in the builder (build_features swing_engine, default batch). They feed the M1 structure block, the per-timeframe liquidity sweep events and the HTF structure zigzag (features/technical/streaming_swings.py, swing_frame). Still batch-only: classify_structure, swing_features, swing_history, retained_swing_levels, recent_unswept_swing_candidates, the retained and candidate levels and the BOS flags of the HTF block (structure_levels, htf_structure_block). These read the swing frame of either engine, but their own state machines have no streaming kernel yet.",
-      "owner_need": null
+      "class": "implementation gap (OFFLINE), residual outside this stream's kernel list",
+      "reason": "Wave 11 closed the structure kernels (see closed_items 5b). Still batch: (a) the ATR(14) column that swing_features and the zigzag consume is the batch ewm atr from features/technical/indicators.py; it is causal (a recursive ewm) but not streamed here, and the streaming StreamingAtr in streaming.py was not checked for bit equality; (b) detect_liquidity_sweeps and detect_liquidity_sweeps_retained (features/context/liquidity.py) and detect_session_levels keep their batch definitions and were not audited for streaming equivalence in this wave; (c) the retained-level columns are computed by structure_levels and then dropped by both structure blocks, so no feature output depends on the retained kernel (only detect_liquidity_sweeps_retained, which the builder does not call).",
+      "owner_need": "Lead decides whether ATR streaming and the liquidity sweep detectors are in scope for a later wave; no value change is pending."
     },
     {
       "item": "7",
-      "class": "implementation gap (OFFLINE)",
-      "reason": "Wave 7: batch-versus-streaming equivalence holds for the swing outputs the builder wires (the eight swing columns on synthetic, NaN, short, partial-bin and flat-final-candle inputs; prefix invariance of both engines; M1 structure block, HTF zigzag block and sweep block; build_features on the example bars). Not tested because no streaming kernel exists: classify_structure, swing_features, swing_history, retained and candidate levels, HTF structure/BOS. HTF structure/BOS is not streamed as a whole, and item 3 owns the rest of the inline stages.",
+      "class": "implementation gap (OFFLINE), residual outside this stream's kernel list",
+      "reason": "Equivalence now holds for every structure kernel in the 5b list and for the full build with swing_engine=streaming. Not covered: equivalence of detect_liquidity_sweeps, detect_liquidity_sweeps_retained and detect_session_levels (see item 5 residual), and the streamed ATR column.",
       "owner_need": null
     },
     {
@@ -326,7 +392,7 @@
     {
       "item": "gates-outside-stream",
       "class": "lead gate (generated docs and study profiles)",
-      "reason": "public_api --check exits 2 and the architecture test test_generated_public_api_inventory_matches_source fails; api_usage --check exits 1. The new public callables in block_node_store.py, timeframe_block_nodes.py, streaming_swings.py and structure_stage.py are not in the generated inventories. The new modules and the two new test files are not registered in config/studies/profiles/features.yaml (not verified against a check).",
+      "reason": "public_api --check exits 2 and the architecture test test_generated_public_api_inventory_matches_source fails; api_usage --check exits 1. The new public callables in block_node_store.py, timeframe_block_nodes.py, streaming_swings.py and structure_stage.py are not in the generated inventories. The new modules and the two new test files are not registered in config/studies/profiles/features.yaml (not verified against a check). Wave 11 adds features/technical/streaming_structure.py and its public names (classify_structure_streaming, swing_features_streaming, swing_history_streaming, retained_swing_levels_streaming, recent_unswept_swing_candidates_streaming, detect_bos_streaming and the Streaming* state classes and result dataclasses); the architecture inventory test stays stale until the lead regenerates it.",
       "owner_need": "Lead regenerates docs/reference and API usage with the --write commands and updates the features study profile. This stream did not edit generated docs or profiles."
     }
   ],
@@ -346,9 +412,12 @@
     "7a": "Wave 7. Batch-versus-streaming equivalence, row by row with check_exact, for each swing output the builder wires: the eight swing columns across seeds, settings (left/right 1 to 5, atr_mult 0, 0.5, 0.8), NaN high, low and close, series of 1 to 11 bars, a partial final resampled bin (M5, H1, H4), a flat final candle, and the example bars at M1, M5, H1 and H4; prefix invariance of each engine; the M1 structure block (example and synthetic bars), the HTF zigzag block (M5, M15, H1, H4 with 1 and 3 candidates), the liquidity sweep block, and build_features on 1500 example bars (default and opt-in). Tests in tests/unit/features/test_streaming_swings.py.",
     "3a_inline_stages_in_node_store": "PO3 tag and full, IFVG with MTF alignment, PO3 MTF state, asian-range distances, London distance, HTF swing distance, PD M1 context, decision close, trader context, LTF BOS/MSS stack and entry-idea flags run as content-addressed stage nodes (wave 8, commit 24fc0096). Identity exact without a store for all 8 variants; cold and warm store builds exact for default, legacy and reclaim (logs/agents/data_scientist_engineer/2026-11-27_wave8_causal/final_gate.log). Targeted tests 35 passed, exit 0.",
     "3b_htf_sweep_audit_sidecar": "3b (htf_confirmed sweep audit as a sidecar node; wave 9, commit 9fa7b684): identity exact for default (17c6f4e1), legacy (de29a213) and reclaim (be25a75f) before and after the change; store-backed cold and warm identical; test_stage_nodes.py 17 passed (exit 0); test_technical_node_store.py 52 passed (exit 0); ruff and mypy exit 0 on touched files. Logs in logs/agents/data_scientist_engineer/2026-11-27_wave9_causal/.",
-    "11": "Wave 10. Reuse is exact and measured; wall-clock gain is NOT shown at this scale. (1) Normalization decision recorded in decision (z): normalized frames are nodes; the rolling z-score fit state stays inline (JSON side product, computed only when fit_state_path is given). (2) Align joins are keyed per higher-timeframe block (align.<TF>). Resample inputs are keyed per timeframe on the store path (resample.<TF>, all TIMEFRAME_CONFIG timeframes). Column assembly is not keyed by decision. (3) Timing, default config (load_config() defaults, secondary None, example US100 M1 bars), 2880 x 400, 5 reps per build, min/median seconds. Base c452889f: batch 1.242/1.372, cold empty store 1.837/2.065, warm same config 1.023/1.878, one node changed 1.045/1.413 (base joins recompute inline and are not counted). Wave 10: batch 0.669/1.490, cold empty store 2.201/2.538 (150 misses, 150 puts; was 125), warm same config 1.071/1.239 (150 hits, 0 misses, 0 computed), one node changed (features.rsi_period 13, 12, 11, 10, 9, one value per rep) 1.257/1.267 with 9 store misses (the RSI node on each timeframe) and 9 recomputed block jobs (8 align joins and matrix.zscore_unsourced). Finding: at 2880 bars the store path is not faster than batch recomputation: the warm store read and its logical-hash verification cost about what recomputing these nodes costs, and the keyed joins add about 0.4 s to a cold build. A profile of an earlier wave 10 revision (profile_warm_after.txt, before the single code identity per build) is dominated by parquet reads, verification digests and the code identity recomputation. Gains, if any, would be at larger scale; not measured here. (4) Identity: default 17c6f4e1, legacy de29a213, reclaim be25a75f exact on the batch path (compare_identity.py) and on cold and warm node-store builds (store_identity_wave10.py). (5) Targeted tests 247 passed (exit 0); touched-file ruff and mypy exit 0; full-tree ruff check exit 0; full-tree ruff format and mypy exit 1 on two files this stream does not touch (see tests_executed)."
+    "11": "Wave 10. Reuse is exact and measured; wall-clock gain is NOT shown at this scale. (1) Normalization decision recorded in decision (z): normalized frames are nodes; the rolling z-score fit state stays inline (JSON side product, computed only when fit_state_path is given). (2) Align joins are keyed per higher-timeframe block (align.<TF>). Resample inputs are keyed per timeframe on the store path (resample.<TF>, all TIMEFRAME_CONFIG timeframes). Column assembly is not keyed by decision. (3) Timing, default config (load_config() defaults, secondary None, example US100 M1 bars), 2880 x 400, 5 reps per build, min/median seconds. Base c452889f: batch 1.242/1.372, cold empty store 1.837/2.065, warm same config 1.023/1.878, one node changed 1.045/1.413 (base joins recompute inline and are not counted). Wave 10: batch 0.669/1.490, cold empty store 2.201/2.538 (150 misses, 150 puts; was 125), warm same config 1.071/1.239 (150 hits, 0 misses, 0 computed), one node changed (features.rsi_period 13, 12, 11, 10, 9, one value per rep) 1.257/1.267 with 9 store misses (the RSI node on each timeframe) and 9 recomputed block jobs (8 align joins and matrix.zscore_unsourced). Finding: at 2880 bars the store path is not faster than batch recomputation: the warm store read and its logical-hash verification cost about what recomputing these nodes costs, and the keyed joins add about 0.4 s to a cold build. A profile of an earlier wave 10 revision (profile_warm_after.txt, before the single code identity per build) is dominated by parquet reads, verification digests and the code identity recomputation. Gains, if any, would be at larger scale; not measured here. (4) Identity: default 17c6f4e1, legacy de29a213, reclaim be25a75f exact on the batch path (compare_identity.py) and on cold and warm node-store builds (store_identity_wave10.py). (5) Targeted tests 247 passed (exit 0); touched-file ruff and mypy exit 0; full-tree ruff check exit 0; full-tree ruff format and mypy exit 1 on two files this stream does not touch (see tests_executed).",
+    "5b": "Wave 11. Streamed, with exact batch equivalence: classify_structure (StreamingStructure), swing_features (StreamingSwingFeatures), swing_history (StreamingSwingHistory), retained_swing_levels (StreamingRetainedLevels), recent_unswept_swing_candidates (StreamingCandidates, used by the HTF block when swing_candidate_count > 1) and detect_bos (StreamingBos, HTF BOS flags). Module features/technical/streaming_structure.py. The M1 and HTF structure blocks take the streaming kernels when swing_engine is 'streaming' (same value as before, default batch, node params unchanged). Equivalence check_exact across synthetic, example, partial final H1 bin, flat final candle, flat series, NaN-injected and 1 to 8 bar series, with prefix invariance. Full matrix with swing_engine=streaming equals the batch baselines for default, legacy and reclaim.",
+    "7b": "Wave 11. Batch-versus-streaming row equivalence (check_exact) for every structure kernel closed under 5b, in tests/unit/features/test_streaming_structure.py (260 cases), plus the M1 and HTF block engine comparisons and the prefix invariance of the kernels. Evidence: exit codes in the wave-11 entries of tests_executed."
   },
   "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
   "changed_paths_base": "cf32f10d (wave 5 integrated head); paths below are wave 6 only",
-  "wave10_base_sha": "c452889f69ce36f23d70930e1aa8786467f6a6bc"
+  "wave10_base_sha": "c452889f69ce36f23d70930e1aa8786467f6a6bc",
+  "wave11_base_sha": "c1eaf871fad315941ce3195c3a6b280bb5871680"
 }

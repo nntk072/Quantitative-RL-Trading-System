@@ -10,9 +10,10 @@ columns and values as ``detect_swings(df, detect_pivots(df, left, right), atr=at
 :func:`swing_frame` selects the engine for a feature block. ``"batch"`` is the reference definition
 and ``"streaming"`` is this kernel; the feature builder defaults to ``"batch"``.
 
-Scope: pivots and zigzag only. The structure classification, swing features and history, retained
-levels, candidate levels and the higher-timeframe BOS remain batch definitions and consume the
-swing frame of either engine.
+Scope: pivots and zigzag. The structure kernels that consume this frame (classification, swing
+features and history, retained levels, candidate levels and BOS) are streamed in
+:mod:`features.technical.streaming_structure`; the structure blocks select them with the same
+``swing_engine`` value. The batch definitions of those kernels consume the frame of either engine.
 """
 
 from __future__ import annotations
