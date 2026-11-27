@@ -233,7 +233,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L616)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L618)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -253,7 +253,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L733)
+2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L910)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -358,7 +358,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L583)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L585)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -376,21 +376,23 @@ def _schema_entries() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_discrete_action_schema_is_the_fixed_twenty_choice_menu`](../../../../tests/unit/decisioning/test_trade_setup_properties.py#L37)
+2. [test fixture: `_checkpoint_cases`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L856)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_discrete_action_schema_is_the_fixed_twenty_choice_menu() -> None:
-    schema = build_discrete_trading_action_schema()
-
-    assert schema.width == 20
-    assert schema.key == "discrete-20"
-    assert schema.names == (
-        "hold",
-        "enter_long_risk_low_rr_low",
-        "enter_long_risk_low_rr_mid",
-        "enter_long_risk_low_rr_high",
+# … caller setup omitted …
+        for expected in family:
+            other = next(
+                (
+                    schema
+                    for schema in family
+                    if schema.width == expected.width and schema.key != expected.key
+                ),
+                None,
+            )
+            variants: list[tuple[str, int, str | None, str | None]] = [
+                ("exact", expected.width, expected.version, expected.key),
 # … caller assertions omitted …
 ```
 
@@ -663,7 +665,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L623)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L625)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -683,7 +685,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L744)
+2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L921)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

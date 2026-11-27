@@ -2,8 +2,9 @@
 //!
 //! The decoder covers the coordinate arithmetic of `ActionRuntime._decode_strategy_action`:
 //! stop anchor, risk fraction, target selections, simplex logits, exit, stop and take-profit
-//! modes. The direction and intensity gating depends on strategy context and feature rows, so
-//! it is not part of this crate; the Python reference remains the authority for it.
+//! modes. The direction and intensity gate ([`gate_direction`]) is a pure function of the
+//! already-decoded unit values, the feature-row presence and the strategy's context direction.
+//! The context itself comes from the strategy and is passed in, so no strategy runs here.
 
 use crate::coordinates::{
     check_action, clip_signed, decode_management_mode, decode_tp_mode, unit_f32, ExitMode,
@@ -272,8 +273,8 @@ pub fn decode_overlay(
         None => (TpMode::Rr, false),
     };
 
-    // The direction coordinate and the intensity gate depend on strategy context and are not
-    // decoded here; see the module documentation.
+    // The direction coordinate and the intensity gate depend on strategy context; they are
+    // decided by `gate_direction` from the same unit values once the context is known.
 
     Ok(OverlayChoice {
         stop_anchor_fraction,
@@ -288,6 +289,252 @@ pub fn decode_overlay(
         tp_mode,
         tp_mode_explicit,
     })
+}
+
+/// Entry-gate parameters that `ActionRuntime._decode_strategy_action` reads from the environment.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DirectionGate {
+    /// Hold when the intensity unit is below this value. Zero or less disables the gate.
+    pub entry_intensity_threshold: f64,
+    /// Half-width of the agent's neutral band on the direction unit (floored at `1e-6`).
+    pub direction_override_threshold: f64,
+}
+
+/// Per-bar inputs of the gate. Unit values are the float32 `u` array of the reference.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GateInput {
+    /// Whether the schema carries a direction coordinate (`has_direction`).
+    pub direction_offset: bool,
+    /// Whether a feature row exists for the bar. Without one the decision is hold.
+    pub has_feature_row: bool,
+    /// Unit value of the intensity coordinate.
+    pub intensity_unit: f32,
+    /// Unit value of the direction coordinate; read only when `direction_offset` is set.
+    pub direction_unit: f32,
+    /// Strategy context direction. Only `1` and `-1` are tradeable; anything else means none.
+    pub context_direction: i64,
+}
+
+/// Why the gate chose its discrete action. The variants mirror the reference diagnostics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GateReason {
+    /// No feature row exists for the bar (`feat_row is None`).
+    NoFeatureRow,
+    /// The intensity is below the entry threshold (`hold_low_intensity`).
+    LowIntensity,
+    /// The decision is hold without a usable context (`hold_no_context`).
+    NoContext,
+    /// The gate produced a long, short or hold decision from the context or the agent's side.
+    Decided,
+}
+
+/// Discrete outcome: `1` long, `-1` short, `0` hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GateOutcome {
+    pub discrete_action: i64,
+    pub reason: GateReason,
+}
+
+/// Decides the discrete entry action of an overlay bar.
+///
+/// Order of decisions, as in the reference: missing feature row, then intensity, then the
+/// direction. With a direction coordinate the agent overrides the context only when its
+/// conviction `direction_unit - 0.5` is wider than the override threshold; otherwise the context
+/// stands. Without one the context is taken when it is `1` or `-1`.
+///
+/// Non-finite gate thresholds or unit values are refused: the reference would compare them as
+/// false and silently decide, which is a fail-open path this boundary does not reproduce.
+pub fn gate_direction(
+    gate: DirectionGate,
+    input: GateInput,
+) -> Result<GateOutcome, DecisioningError> {
+    if !gate.entry_intensity_threshold.is_finite() || !gate.direction_override_threshold.is_finite()
+    {
+        return Err(DecisioningError::InvalidParameter(
+            "gate thresholds must be finite",
+        ));
+    }
+    if !input.has_feature_row {
+        return Ok(GateOutcome {
+            discrete_action: 0,
+            reason: GateReason::NoFeatureRow,
+        });
+    }
+    if !input.intensity_unit.is_finite() || !input.direction_unit.is_finite() {
+        return Err(DecisioningError::InvalidParameter(
+            "gate unit values must be finite",
+        ));
+    }
+    let intensity = f64::from(input.intensity_unit);
+    if gate.entry_intensity_threshold > 0.0 && intensity < gate.entry_intensity_threshold {
+        return Ok(GateOutcome {
+            discrete_action: 0,
+            reason: GateReason::LowIntensity,
+        });
+    }
+    let context_valid = input.context_direction == 1 || input.context_direction == -1;
+    let context_side = if context_valid {
+        input.context_direction
+    } else {
+        0
+    };
+    let discrete_action = if input.direction_offset {
+        let conviction = f64::from(input.direction_unit) - 0.5;
+        if conviction.abs() < gate.direction_override_threshold.max(1e-6) {
+            context_side
+        } else if conviction > 0.0 {
+            1
+        } else {
+            -1
+        }
+    } else {
+        context_side
+    };
+    let reason = if discrete_action == 0 && !context_valid {
+        GateReason::NoContext
+    } else {
+        GateReason::Decided
+    };
+    Ok(GateOutcome {
+        discrete_action,
+        reason,
+    })
+}
+
+#[cfg(test)]
+mod gate_tests {
+    use super::*;
+
+    const GATE: DirectionGate = DirectionGate {
+        entry_intensity_threshold: 0.4,
+        direction_override_threshold: 0.1,
+    };
+
+    fn input(
+        direction_offset: bool,
+        has_row: bool,
+        intensity: f32,
+        direction: f32,
+        ctx: i64,
+    ) -> GateInput {
+        GateInput {
+            direction_offset,
+            has_feature_row: has_row,
+            intensity_unit: intensity,
+            direction_unit: direction,
+            context_direction: ctx,
+        }
+    }
+
+    #[test]
+    fn missing_feature_row_holds_before_anything_else() {
+        let out = gate_direction(GATE, input(true, false, 0.9, 0.99, 1)).unwrap();
+        assert_eq!(
+            out,
+            GateOutcome {
+                discrete_action: 0,
+                reason: GateReason::NoFeatureRow
+            }
+        );
+    }
+
+    #[test]
+    fn intensity_below_threshold_holds_and_threshold_zero_disables_the_gate() {
+        let held = gate_direction(GATE, input(false, true, 0.39, 0.5, 1)).unwrap();
+        assert_eq!(held.reason, GateReason::LowIntensity);
+        assert_eq!(held.discrete_action, 0);
+        let open = gate_direction(GATE, input(false, true, 0.4, 0.5, 1)).unwrap();
+        assert_eq!(open.discrete_action, 1);
+        let disabled = DirectionGate {
+            entry_intensity_threshold: 0.0,
+            ..GATE
+        };
+        assert_eq!(
+            gate_direction(disabled, input(false, true, 0.0, 0.5, -1))
+                .unwrap()
+                .discrete_action,
+            -1
+        );
+    }
+
+    #[test]
+    fn without_direction_the_context_is_taken_only_when_tradeable() {
+        let long = gate_direction(GATE, input(false, true, 0.9, 0.0, 1)).unwrap();
+        assert_eq!(
+            (long.discrete_action, long.reason),
+            (1, GateReason::Decided)
+        );
+        let none = gate_direction(GATE, input(false, true, 0.9, 0.0, 0)).unwrap();
+        assert_eq!(
+            (none.discrete_action, none.reason),
+            (0, GateReason::NoContext)
+        );
+        let odd = gate_direction(GATE, input(false, true, 0.9, 0.0, 2)).unwrap();
+        assert_eq!(odd.reason, GateReason::NoContext);
+    }
+
+    #[test]
+    fn agent_conviction_overrides_the_context_only_outside_the_neutral_band() {
+        // Neutral band is |u - 0.5| < 0.1: the context stands.
+        let neutral = gate_direction(GATE, input(true, true, 0.9, 0.55, -1)).unwrap();
+        assert_eq!(neutral.discrete_action, -1);
+        // Wide positive conviction overrides a short context.
+        let long = gate_direction(GATE, input(true, true, 0.9, 0.7, -1)).unwrap();
+        assert_eq!(long.discrete_action, 1);
+        // Wide negative conviction overrides a long context.
+        let short = gate_direction(GATE, input(true, true, 0.9, 0.2, 1)).unwrap();
+        assert_eq!(short.discrete_action, -1);
+        // Neutral with no usable context is a no-context hold.
+        let silent = gate_direction(GATE, input(true, true, 0.9, 0.5, 0)).unwrap();
+        assert_eq!(
+            (silent.discrete_action, silent.reason),
+            (0, GateReason::NoContext)
+        );
+    }
+
+    #[test]
+    fn override_threshold_is_floored_at_one_millionth() {
+        let tiny = DirectionGate {
+            direction_override_threshold: 0.0,
+            ..GATE
+        };
+        // An exact neutral unit has zero conviction, which is inside the floored band.
+        assert_eq!(
+            gate_direction(tiny, input(true, true, 0.9, 0.5, 1))
+                .unwrap()
+                .discrete_action,
+            1
+        );
+        // A conviction of 1e-7 is inside the floored band, so the missing context holds.
+        let inside = gate_direction(tiny, input(true, true, 0.9, 0.500_000_1, 0)).unwrap();
+        assert_eq!(
+            (inside.discrete_action, inside.reason),
+            (0, GateReason::NoContext)
+        );
+        // A conviction of 1e-3 is outside the floored band and overrides the context.
+        assert_eq!(
+            gate_direction(tiny, input(true, true, 0.9, 0.501, 0))
+                .unwrap()
+                .discrete_action,
+            1
+        );
+    }
+
+    #[test]
+    fn non_finite_inputs_are_refused_not_decided() {
+        assert!(gate_direction(
+            DirectionGate {
+                entry_intensity_threshold: f64::NAN,
+                ..GATE
+            },
+            input(false, true, 0.9, 0.5, 1)
+        )
+        .is_err());
+        assert!(gate_direction(GATE, input(true, true, f32::NAN, 0.5, 1)).is_err());
+        assert!(gate_direction(GATE, input(true, true, 0.9, f32::INFINITY, 1)).is_err());
+        // A missing row needs no finite units: the reference never reads them.
+        assert!(gate_direction(GATE, input(true, false, f32::NAN, f32::NAN, 1)).is_ok());
+    }
 }
 
 #[cfg(test)]

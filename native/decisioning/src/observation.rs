@@ -1,8 +1,14 @@
 //! Ordered observation coordinate names and version identifiers.
 //!
-//! Only names, order and widths are represented here. Observation assembly (the account-state
-//! formulas and window gathers) stays in the Python reference until a benchmark justifies a
-//! port; see the ledger entry for NATIVE-DECISIONING.
+//! Only names, order and widths are represented here, together with the check that a
+//! `qrl_domain::abi` observation window carries one of these account schemas with the matching
+//! width. Observation assembly (the account-state formulas and window gathers) stays in the
+//! Python reference until a benchmark justifies a port; see the ledger entry for
+//! NATIVE-DECISIONING.
+
+use qrl_domain::abi::{observation_width, ObservationWindow, SchemaId};
+
+use crate::DecisioningError;
 
 /// Legacy six-coordinate account observation (`account-state-v1`).
 pub const ACCOUNT_STATE_V1_VERSION: &str = "account-state-v1";
@@ -92,6 +98,49 @@ pub const REGIME_FEATURES: [&str; 7] = [
     "D1_realized_vol",
 ];
 
+/// Coordinate names of an ABI account-state schema.
+pub fn account_coordinates(schema: SchemaId) -> Result<&'static [&'static str], DecisioningError> {
+    match schema {
+        SchemaId::AccountStateV1 => Ok(&ACCOUNT_STATE_V1_COORDINATES),
+        SchemaId::AccountStateV2 => Ok(&ACCOUNT_STATE_V2_COORDINATES),
+        other => Err(DecisioningError::UnsupportedObservationSchema(
+            other.as_str(),
+        )),
+    }
+}
+
+/// Parses a schema identity string and keeps only the account-state schemas.
+pub fn parse_account_schema(text: &str) -> Result<SchemaId, DecisioningError> {
+    match SchemaId::parse(text) {
+        Some(schema) => account_coordinates(schema).map(|_| schema),
+        None => Err(DecisioningError::UnsupportedObservationSchema(
+            "unrecognised",
+        )),
+    }
+}
+
+/// Checks that an ABI observation window carries an account schema with that schema's width.
+///
+/// The ABI constructor already validates the window; this check pins the decisioning
+/// coordinate tables to the same identity and width before any decoder reads the window.
+pub fn verify_account_window(window: &ObservationWindow) -> Result<SchemaId, DecisioningError> {
+    let schema = window.schema();
+    let names = account_coordinates(schema)?;
+    if observation_width(schema) != Some(names.len()) {
+        return Err(DecisioningError::WidthMismatch {
+            expected: names.len(),
+            found: observation_width(schema).unwrap_or(0),
+        });
+    }
+    if window.width() != names.len() {
+        return Err(DecisioningError::WidthMismatch {
+            expected: names.len(),
+            found: window.width(),
+        });
+    }
+    Ok(schema)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,5 +162,64 @@ mod tests {
         assert!(unique(&ACCOUNT_STATE_V1_COORDINATES));
         assert!(unique(&ACCOUNT_STATE_V2_COORDINATES));
         assert!(unique(&CANDIDATE_GEOMETRY_FEATURE_NAMES));
+    }
+
+    #[test]
+    fn account_schemas_are_the_only_schemas_accepted_here() {
+        assert_eq!(
+            account_coordinates(SchemaId::AccountStateV1).unwrap().len(),
+            6
+        );
+        assert_eq!(
+            account_coordinates(SchemaId::AccountStateV2).unwrap().len(),
+            28
+        );
+        assert!(account_coordinates(SchemaId::FeatureRowV1).is_err());
+        assert_eq!(
+            parse_account_schema("account-state-v2"),
+            Ok(SchemaId::AccountStateV2)
+        );
+        assert!(parse_account_schema("feature-row.v1").is_err());
+        assert!(parse_account_schema("not-a-schema").is_err());
+    }
+
+    #[test]
+    fn abi_widths_agree_with_the_coordinate_tables() {
+        assert_eq!(
+            observation_width(SchemaId::AccountStateV1),
+            Some(ACCOUNT_STATE_V1_COORDINATES.len())
+        );
+        assert_eq!(
+            observation_width(SchemaId::AccountStateV2),
+            Some(ACCOUNT_STATE_V2_COORDINATES.len())
+        );
+    }
+
+    #[test]
+    fn an_abi_window_is_verified_against_its_account_schema() {
+        use qrl_domain::abi::{Column, ObservationWindowColumns};
+        let width = ACCOUNT_STATE_V1_COORDINATES.len();
+        let mut values = vec![0.0_f32; 3 * width];
+        for (slot, value) in values[width..].iter_mut().enumerate() {
+            *value = slot as f32;
+        }
+        let window = ObservationWindow::try_new(
+            "account-state-v1",
+            ObservationWindowColumns {
+                values: Column::matrix(3, width, values),
+                mask: Column::vector(vec![0, 1, 1]),
+            },
+        )
+        .unwrap();
+        assert_eq!(verify_account_window(&window), Ok(SchemaId::AccountStateV1));
+        // The ABI rejects a feature-row identity before any decoder sees it.
+        let rejected = ObservationWindow::try_new(
+            "feature-row.v1",
+            ObservationWindowColumns {
+                values: Column::matrix(3, width, vec![0.0; 3 * width]),
+                mask: Column::vector(vec![0, 1, 1]),
+            },
+        );
+        assert!(rejected.is_err());
     }
 }

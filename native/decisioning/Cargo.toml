@@ -9,6 +9,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[dependencies]
+qrl-domain = { path = "../domain" }
+
 [dev-dependencies]
 proptest = "1.12.0"
+qrl-environment = { path = "../environment" }
+qrl-execution = { path = "../execution" }
 serde_json = { version = "1", features = ["float_roundtrip"] }

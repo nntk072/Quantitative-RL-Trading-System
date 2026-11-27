@@ -375,7 +375,7 @@ def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None
             assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
 ```
 
-2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L675)
+2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L677)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -436,7 +436,7 @@ def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None
             assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
 ```
 
-2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L676)
+2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L678)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -487,7 +487,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L486)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L488)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -571,7 +571,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L494)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L496)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1198,7 +1198,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_overlay_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L373)
+2. [test fixture: `_overlay_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L375)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

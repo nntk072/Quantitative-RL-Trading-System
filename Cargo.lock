@@ -339,6 +339,9 @@ name = "qrl-decisioning"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "qrl-domain",
+ "qrl-environment",
+ "qrl-execution",
  "serde_json",
 ]
 
@@ -374,6 +377,7 @@ name = "qrl-native"
 version = "0.1.0"
 dependencies = [
  "pyo3",
+ "qrl-decisioning",
  "qrl-domain",
  "qrl-environment",
  "qrl-execution",

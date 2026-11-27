@@ -153,7 +153,7 @@ studies:
     type: code_check
     question: Are action coordinates, legal choices, decoding, and invalid-action handling consistent across callers?
     source_paths: [decisioning/actions.py]
-    checks: [tests/unit/decisioning/test_action_schema_config.py, tests/unit/decisioning/test_trade_setup_contract.py]
+    checks: [tests/unit/decisioning/test_action_schema_config.py, tests/unit/decisioning/test_trade_setup_contract.py, tests/unit/decisioning/test_native_decisioning_fixture.py, tests/unit/decisioning/test_native_decisioning_binding.py]
     outputs: [action_contract_check]
   - id: decisioning.provider_adapter_parity
     type: code_check

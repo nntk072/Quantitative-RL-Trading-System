@@ -20,6 +20,7 @@ import json
 import os
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -61,6 +62,7 @@ from decisioning.trade_setup import (
     trade_setup_center,
     trade_setup_id_from_box,
 )
+from simulation.environment.candidate_geometry_observation import _feature_vector
 
 FIXTURE_PATH = (
     Path(__file__).resolve().parents[3]
@@ -718,6 +720,181 @@ def _observation_entries() -> dict[str, Any]:
     }
 
 
+_GATE_THRESHOLDS = (0.0, 0.25, 0.5)
+_GATE_OVERRIDES = (0.0, 0.1, 0.3)
+_GATE_CONTEXTS = (-1, 0, 1, 2)
+
+
+def _gating_tape(flags: dict[str, bool], combo_index: int) -> dict[str, Any]:
+    """Reference outcomes of the overlay direction gate, driven through the real action runtime.
+
+    Each case sets the environment's intensity threshold and direction-override threshold and
+    replaces the strategy's context direction. The discrete outcome and the reason are read back
+    from the reference's own decision path and diagnostics.
+    """
+    env = _overlay_env(flags, True)
+    width = env.action_schema.width
+    rng = np.random.default_rng([SEED, 7, combo_index])
+    row = _reference_row()
+    cases = []
+    for action in _action_cases(rng, width):
+        threshold = _GATE_THRESHOLDS[int(rng.integers(len(_GATE_THRESHOLDS)))]
+        override = _GATE_OVERRIDES[int(rng.integers(len(_GATE_OVERRIDES)))]
+        context = _GATE_CONTEXTS[int(rng.integers(len(_GATE_CONTEXTS)))]
+        has_row = bool(rng.random() < 0.8)
+        env.entry_intensity_threshold = threshold
+        env.direction_override_threshold = override
+        env.strategy.context_direction = lambda _row, _c=context: _c
+        low_before = env._entry_diag.get("hold_low_intensity", 0)
+        ctx_before = env._entry_diag.get("hold_no_context", 0)
+        out = env._decode_strategy_action(
+            np.asarray(action, dtype=np.float32), row if has_row else None
+        )
+        if not has_row:
+            reason = "no_feature_row"
+        elif env._entry_diag.get("hold_low_intensity", 0) > low_before:
+            reason = "low_intensity"
+        elif env._entry_diag.get("hold_no_context", 0) > ctx_before:
+            reason = "no_context"
+        else:
+            reason = "decided"
+        cases.append(
+            {
+                "action": action,
+                "has_feature_row": has_row,
+                "context_direction": context,
+                "entry_intensity_threshold": threshold,
+                "direction_override_threshold": override,
+                "expected": {"discrete_action": int(out[0]), "reason": reason},
+            }
+        )
+    return {"flags": flags, "names": list(env.action_schema.names), "cases": cases}
+
+
+def _candidate_feature_tape(rng: np.random.Generator) -> list[dict[str, Any]]:
+    """Reference feature vectors of the candidate-geometry arithmetic, in schema order."""
+    cases = []
+    for index in range(48):
+        direction = 1 if index % 2 == 0 else -1
+        entry_type = "limit" if rng.random() < 0.5 else "market"
+        reference_price = float(np.round(rng.uniform(50.0, 150.0), 4))
+        atr = float(np.round(rng.uniform(0.5, 5.0), 4))
+        low = float(np.round(reference_price + rng.uniform(-4.0, 1.0), 4))
+        high = float(np.round(low + rng.uniform(0.1, 3.0), 4))
+        entry_price = float(np.round(reference_price + rng.uniform(-2.0, 2.0), 4))
+        spread = float(np.round(rng.uniform(0.0, 0.5), 4))
+        round_trip = float(np.round(spread + rng.uniform(0.0, 1.0), 4))
+        distances = [float(np.round(rng.uniform(0.1, 3.0), 4)) for _ in range(4)]
+        ttl = float(np.round(rng.uniform(0.0, 1.0), 4))
+        age = float(np.round(rng.uniform(0.0, 1.0), 4))
+        session = float(np.round(rng.uniform(0.0, 1.0), 4))
+        width_atr = (high - low) / atr
+        values = _feature_vector(
+            candidate=SimpleNamespace(direction=direction),
+            entry_type=entry_type,
+            entry_price=entry_price,
+            reference_price=reference_price,
+            zone=(low, high),
+            atr=atr,
+            spread=spread,
+            round_trip_cost=round_trip,
+            distances=(distances[0], distances[1], distances[2], distances[3]),
+            ttl_fraction=ttl,
+            age_fraction=age,
+            session_fraction=session,
+            source_zone_width_atr=width_atr,
+        )
+        cases.append(
+            {
+                "direction": direction,
+                "entry_type": entry_type,
+                "entry_price": entry_price,
+                "reference_price": reference_price,
+                "zone": [low, high],
+                "atr": atr,
+                "spread": spread,
+                "round_trip_cost": round_trip,
+                "distances": distances,
+                "ttl_fraction": ttl,
+                "age_fraction": age,
+                "session_fraction": session,
+                "source_zone_width_atr": width_atr,
+                "expected": [float(value) for value in values],
+            }
+        )
+    return cases
+
+
+def _checkpoint_cases() -> list[dict[str, Any]]:
+    """Reference accept or refuse outcomes of ``validate_model_action_schema`` for versioned metadata.
+
+    Only the no-legacy path is recorded: the native boundary never migrates, so the legacy
+    opt-in is covered by an explicit refusal test in Rust instead of a reference tape.
+    """
+    from learning.rl.agent import validate_model_action_schema
+
+    families: list[list[Any]] = [
+        [build_action_schema(**flags) for flags in _overlay_flag_sets()],
+        [
+            build_trade_setup_action_schema(
+                has_sl_mode=flags["has_sl_mode"],
+                has_tp_mode=flags["has_tp_mode"],
+                has_multi_tp=flags["has_multi_tp"],
+                has_simplex=flags["has_simplex"],
+                has_entry_execution=flags["has_entry_execution"],
+            )
+            for flags in _trade_setup_flag_sets()
+        ],
+    ]
+    cases: list[dict[str, Any]] = []
+    for family in families:
+        for expected in family:
+            other = next(
+                (
+                    schema
+                    for schema in family
+                    if schema.width == expected.width and schema.key != expected.key
+                ),
+                None,
+            )
+            variants: list[tuple[str, int, str | None, str | None]] = [
+                ("exact", expected.width, expected.version, expected.key),
+                ("wrong_version", expected.width, "unknown-version", expected.key),
+                ("missing_version", expected.width, None, None),
+                ("missing_layout", expected.width, expected.version, None),
+                ("wrong_width", expected.width + 1, expected.version, expected.key),
+            ]
+            if other is not None:
+                # Width alone is not identity: a different layout of the same width must refuse.
+                variants.insert(
+                    1, ("same_width_other_layout", other.width, other.version, other.key)
+                )
+            for label, width, version, key in variants:
+                model = SimpleNamespace(
+                    action_space=SimpleNamespace(shape=(width,)),
+                    _action_schema_version=version,
+                    _action_layout_key=key,
+                )
+                try:
+                    validate_model_action_schema(model, expected)
+                    accept = True
+                except ValueError:
+                    accept = False
+                cases.append(
+                    {
+                        "case": label,
+                        "expected": {
+                            "version": expected.version,
+                            "key": expected.key,
+                            "width": expected.width,
+                        },
+                        "record": {"width": width, "version": version, "layout_key": key},
+                        "accept": accept,
+                    }
+                )
+    return cases
+
+
 def build_fixture() -> dict[str, Any]:
     overlay_tapes = []
     for index, flags in enumerate(_overlay_flag_sets()):
@@ -747,6 +924,11 @@ def build_fixture() -> dict[str, Any]:
         "trade_setup_tapes": trade_setup_tapes,
         "strict_trade_setup_tapes": _strict_trade_setup_tape(),
         "invalid_cases": invalid_for_json,
+        "overlay_gating_tapes": [
+            _gating_tape(flags, index) for index, flags in enumerate(_overlay_flag_sets())
+        ],
+        "candidate_feature_tape": _candidate_feature_tape(np.random.default_rng([SEED, 5])),
+        "checkpoint_identity_cases": _checkpoint_cases(),
     }
 
 
@@ -814,3 +996,43 @@ def test_invalid_inputs_are_refused_by_the_python_reference(
 ) -> None:
     assert generated_fixture["invalid_cases"]
     _verify_invalid_cases(generated_fixture["invalid_cases"])
+
+
+def test_gating_tapes_exercise_every_gate_reason(generated_fixture: dict[str, Any]) -> None:
+    reasons = {
+        case["expected"]["reason"]
+        for tape in generated_fixture["overlay_gating_tapes"]
+        for case in tape["cases"]
+    }
+    assert reasons == {"decided", "no_context", "no_feature_row", "low_intensity"}
+    for tape in generated_fixture["overlay_gating_tapes"]:
+        for case in tape["cases"]:
+            assert case["expected"]["discrete_action"] in (-1, 0, 1)
+
+
+def test_candidate_feature_tape_is_finite_and_schema_ordered(
+    generated_fixture: dict[str, Any],
+) -> None:
+    cases = generated_fixture["candidate_feature_tape"]
+    assert len(cases) >= 32
+    width = len(CANDIDATE_GEOMETRY_FEATURE_NAMES)
+    for case in cases:
+        assert len(case["expected"]) == width
+        assert all(np.isfinite(value) for value in case["expected"])
+        assert case["expected"][0] == float(case["direction"])
+        assert case["expected"][1] == (1.0 if case["entry_type"] == "limit" else 0.0)
+
+
+def test_checkpoint_cases_exercise_every_refusal_kind(generated_fixture: dict[str, Any]) -> None:
+    cases = generated_fixture["checkpoint_identity_cases"]
+    labels = {case["case"] for case in cases}
+    assert labels >= {
+        "exact",
+        "wrong_version",
+        "missing_version",
+        "missing_layout",
+        "wrong_width",
+        "same_width_other_layout",
+    }
+    accepted = {case["case"] for case in cases if case["accept"]}
+    assert accepted == {"exact"}

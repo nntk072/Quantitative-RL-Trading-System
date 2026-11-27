@@ -8,6 +8,7 @@ use qrl_domain::{DomainError, Fill, Price, Quantity, Side};
 
 mod abi;
 mod batch_environment;
+mod decisioning;
 mod environment;
 
 /// Maps a domain refusal to Python: overflow to `OverflowError`, invalid input to `ValueError`.
@@ -144,6 +145,7 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<abi::PyFeatureRowBlock>()?;
     module.add_class::<abi::PyObservationWindow>()?;
     module.add_class::<abi::PyDatasetView>()?;
+    decisioning::register(module)?;
     module.add_function(wrap_pyfunction!(
         abi::dataset_view_from_cache_bytes,
         module

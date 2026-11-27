@@ -9,16 +9,28 @@
 //! Failure policy: a wrong width, a non-finite value, a malformed mask or an unknown category
 //! is an error. Out-of-range finite values on the environment path are clipped to `[-1, 1]`
 //! first, as the reference does; the strict decoders refuse them instead.
+//!
+//! Boundary policy: observation windows cross the Python boundary only as validated
+//! `qrl_domain::abi` payloads, and their schema identity is the ABI's [`SchemaId`]. Action and
+//! eligibility buffers are typed `f32` slices because ABI version 1 defines no payload for them.
+//! Checkpoints are accepted only with an exact action identity; any migration is refused here.
 
+pub mod candidate_geometry;
+pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;
 pub mod observation;
 pub mod overlay;
 pub mod trade_setup;
 
+pub use candidate_geometry::{CandidateGeometryFrame, CandidateInputs};
+pub use checkpoint::{verify_action_identity, ActionIdentity, CheckpointRecord};
 pub use coordinates::{ExitMode, ManagementMode, TpMode};
 pub use discrete::DiscreteSchema;
-pub use overlay::{OverlayChoice, OverlayFlags, OverlayParams, OverlaySchema};
+pub use overlay::{
+    gate_direction, DirectionGate, GateInput, GateOutcome, GateReason, OverlayChoice, OverlayFlags,
+    OverlayParams, OverlaySchema,
+};
 pub use trade_setup::{
     EntryChoice, EntryType, GeometryChoice, SetupStatus, TradeSetupChoice, TradeSetupFlags,
     TradeSetupParams, TradeSetupSchema,
@@ -72,6 +84,14 @@ pub enum DecisioningError {
     FingerprintMismatch { expected: u64, found: u64 },
     /// A setup identity (idea, timeframe, direction) is not in the catalog.
     UnknownSemantics,
+    /// A checkpoint's recorded action identity differs from the expected layout.
+    CheckpointRefused(&'static str),
+    /// A checkpoint needs a schema migration, which this boundary never performs.
+    MigrationRefused(&'static str),
+    /// An observation schema identity is not an account-state schema of this crate.
+    UnsupportedObservationSchema(&'static str),
+    /// A candidate-geometry input is outside its physical domain (non-positive scale, bad cost).
+    InvalidCandidate(&'static str),
 }
 
 impl std::fmt::Display for DecisioningError {
@@ -110,6 +130,15 @@ impl std::fmt::Display for DecisioningError {
                 )
             }
             Self::UnknownSemantics => write!(f, "unknown trade setup semantics"),
+            Self::CheckpointRefused(reason) => write!(f, "checkpoint refused: {reason}"),
+            Self::MigrationRefused(reason) => write!(f, "migration refused: {reason}"),
+            Self::UnsupportedObservationSchema(schema) => {
+                write!(
+                    f,
+                    "observation schema {schema} is not an account-state schema"
+                )
+            }
+            Self::InvalidCandidate(reason) => write!(f, "invalid candidate input: {reason}"),
         }
     }
 }
