@@ -9,7 +9,6 @@ api_paths:
 - experiments/registry/projection.py
 - experiments/registry/publish.py
 - experiments/registry/records.py
-- experiments/registry/reports.py
 - experiments/registry/schema.py
 - experiments/runs/__init__.py
 - experiments/runs/baseline_cache_rebuild.py

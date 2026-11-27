@@ -1,8 +1,6 @@
 module_id: features
 source_roots: [features, research_tools/features, research_tools/studies/handlers/features.py]
 api_paths:
-- features/pipeline/__init__.py
-- features/pipeline/feature_graph.py
 - features/__init__.py
 - features/context/entry_ideas.py
 - features/context/liquidity.py
@@ -15,13 +13,17 @@ api_paths:
 - features/context/swing_retracement.py
 - features/context/trade_setup_candidates.py
 - features/contracts.py
+- features/pipeline/__init__.py
 - features/pipeline/feature_build_inputs.py
 - features/pipeline/feature_cache_identity.py
+- features/pipeline/feature_graph.py
 - features/pipeline/feature_matrix_builder.py
+- features/pipeline/feature_registry.py
 - features/pipeline/normalization.py
 - features/pipeline/po3_stage.py
 - features/pipeline/schema.py
 - features/pipeline/structure_stage.py
+- features/pipeline/technical_node_store.py
 - features/po3/__init__.py
 - features/po3/fvg.py
 - features/po3/fvg_detection.py
@@ -30,8 +32,6 @@ api_paths:
 - features/po3/po3_phase_state.py
 - features/po3/trigger_rules.py
 - features/po3/zones.py
-- features/pipeline/feature_registry.py
-- features/pipeline/technical_node_store.py
 - features/source_identity.py
 - features/technical/__init__.py
 - features/technical/htf_sweeps.py
@@ -40,22 +40,6 @@ api_paths:
 - features/technical/structure.py
 - features/technical/swings.py
 caller_paths:
-- tests/unit/features/test_feature_build_layout.py
-- tests/unit/features/test_feature_graph.py
-- tests/unit/features/test_feature_node_declarations.py
-- tests/unit/features/test_feature_source_identity.py
-- tests/unit/features/test_prev_day_levels.py
-- tests/unit/features/test_streaming_window_kernels.py
-- tests/unit/features/test_technical_node_store.py
-- tests/unit/features/test_streaming_corrections.py
-- tests/unit/features/test_streaming_registry_equivalence.py
-- tests/unit/features/test_causal_prefix_invariance.py
-- tests/unit/features/test_causal_feature_graph_acceptance.py
-- tests/unit/training/test_observation_memmap.py
-- tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
-- tests/integration/backtest/test_market_entry_fill_event_parity.py
-- tests/integration/backtest/test_market_order_rejection_parity.py
-- tests/integration/backtest/test_pending_limit_rejection_parity.py
 - evaluation/plotting/chart_indicators.py
 - evaluation/plotting/chart_overlays.py
 - evaluation/plotting/data_plots.py
@@ -71,6 +55,7 @@ caller_paths:
 - evaluation/reporting/run_manifest.py
 - evaluation/rollout/baseline_features.py
 - evaluation/rollout/trained_policy_rollout.py
+- experiments/registry/code_identity.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/named_cache_rebuild.py
 - integrations/mt5/domain/strategies/trend_breakout_strategy.py
@@ -95,8 +80,12 @@ caller_paths:
 - simulation/environment/trade_entry_record_runtime.py
 - tests/architecture/test_functional_filename_contracts.py
 - tests/architecture/test_public_imports.py
+- tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
 - tests/integration/backtest/test_entry_levels.py
+- tests/integration/backtest/test_market_entry_fill_event_parity.py
+- tests/integration/backtest/test_market_order_rejection_parity.py
+- tests/integration/backtest/test_pending_limit_rejection_parity.py
 - tests/integration/backtest/test_setup_mask_backtest_boundary.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/evaluation/test_random_eligible_setup_rollout.py
@@ -119,13 +108,18 @@ caller_paths:
 - tests/unit/features/test_assembled_causality.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/features/test_cache_hash_full_column.py
+- tests/unit/features/test_causal_feature_graph_acceptance.py
 - tests/unit/features/test_causal_features.py
+- tests/unit/features/test_causal_prefix_invariance.py
 - tests/unit/features/test_entry_ideas.py
 - tests/unit/features/test_feature_build_inputs.py
+- tests/unit/features/test_feature_build_layout.py
 - tests/unit/features/test_feature_cache_and_fit_scope.py
+- tests/unit/features/test_feature_graph.py
+- tests/unit/features/test_feature_node_declarations.py
 - tests/unit/features/test_feature_registry.py
 - tests/unit/features/test_feature_registry_values.py
-- tests/unit/features/test_streaming_indicators.py
+- tests/unit/features/test_feature_source_identity.py
 - tests/unit/features/test_fold_normalize.py
 - tests/unit/features/test_htf_alignment.py
 - tests/unit/features/test_htf_sweeps.py
@@ -139,12 +133,18 @@ caller_paths:
 - tests/unit/features/test_po3_setup_lifecycle.py
 - tests/unit/features/test_po3_state.py
 - tests/unit/features/test_policy_market_context.py
+- tests/unit/features/test_prev_day_levels.py
 - tests/unit/features/test_session_levels.py
 - tests/unit/features/test_session_ohlc.py
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_smt.py
 - tests/unit/features/test_stage_a_observation.py
+- tests/unit/features/test_streaming_corrections.py
+- tests/unit/features/test_streaming_indicators.py
+- tests/unit/features/test_streaming_registry_equivalence.py
+- tests/unit/features/test_streaming_window_kernels.py
 - tests/unit/features/test_structure.py
+- tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/features/test_trade_setup_event_validity.py
 - tests/unit/features/test_variants.py
@@ -158,6 +158,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_trader_actions.py
 - tests/unit/simulation/test_environment/test_trailing_stop_causality.py
 - tests/unit/trading/test_macd_baseline.py
+- tests/unit/training/test_observation_memmap.py
 - tests/unit/training/test_survival_gate.py
 - trading/baselines/breakout.py
 - trading/baselines/classical.py

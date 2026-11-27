@@ -37,6 +37,7 @@ caller_paths:
 - experiments/registry/publish.py
 - experiments/registry/queries.py
 - experiments/registry/records.py
+- experiments/registry/reports.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
@@ -83,8 +84,10 @@ caller_paths:
 - tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_identity.py
 - tests/unit/experiments/test_result_registry_projection.py
 - tests/unit/experiments/test_result_registry_queries.py
+- tests/unit/experiments/test_result_registry_reports.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/research/test_representation_paired_seed_payload.py
 - training/artifacts/aggregation.py
