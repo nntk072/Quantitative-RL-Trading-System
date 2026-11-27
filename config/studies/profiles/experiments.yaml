@@ -57,6 +57,7 @@ caller_paths:
 - tests/unit/experiments/test_result_registry_records.py
 - tests/unit/experiments/test_result_registry_reports.py
 - tests/unit/experiments/test_result_registry_run_completion.py
+- tests/unit/experiments/test_result_registry_run_metrics.py
 - tests/unit/experiments/test_result_registry_writer_lock.py
 - tests/unit/experiments/test_task_commit.py
 - tests/unit/experiments/test_task_controller.py
