@@ -102,6 +102,7 @@ class TradingEnv(
         ),
         completed_htf_history_enabled: bool = True,
         candidate_geometry_actions: bool = False,
+        native_candidate_observation: bool = False,
         trader_actions: bool | None = None,
         sl_buffer_pts: float = 0.0,
         strategy_reward: Any = None,
@@ -223,6 +224,8 @@ class TradingEnv(
             trade_setup_candidate_timeframes: Timeframes allowed to contribute candidate IDs.
             completed_htf_history_enabled: Whether completed HTF windows are exposed to the policy.
             candidate_geometry_actions: Whether to expose causal candidate-geometry observations.
+            native_candidate_observation: Whether the candidate observation and trade-setup mask are computed by the
+                native binding (NATIVE-DECISIONING; requires qrl_native). Default off.
             trader_actions: Trader actions used by the operation described above.
             sl_buffer_pts: Numeric value used for the sl buffer pts.
             strategy_reward: Strategy reward used by the operation described above.
@@ -400,6 +403,7 @@ class TradingEnv(
             str(tf).upper() for tf in trade_setup_candidate_timeframes
         )
         self.candidate_geometry_actions = bool(candidate_geometry_actions)
+        self.native_candidate_observation = bool(native_candidate_observation)
         self._initialize_strategy_runtime(
             strategy, resolved_strategy_actions, sl_buffer_pts, bundle_data, bars, features
         )

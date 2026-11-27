@@ -636,6 +636,7 @@ def make_env(
         ),
         completed_htf_history_enabled=bool(cfg.env.get("completed_htf_history_enabled", True)),
         candidate_geometry_actions=bool(cfg.env.get("candidate_geometry_actions", False)),
+        native_candidate_observation=bool(cfg.env.get("native_candidate_observation", False)),
         agent_entry_execution=bool(cfg.env.get("agent_entry_execution", False)),
         entry_state_machine=bool(cfg.env.get("entry_state_machine", False)),
         candidate_max_age_bars=int(cfg.env.get("candidate_max_age_bars", 5)),

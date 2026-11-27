@@ -38,6 +38,10 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             Array returned by ``_trade_setup_mask_for_step``.
         """
         index = int(self.step_idx if step_idx is None else step_idx)
+        if bool(getattr(self, "native_candidate_observation", False)):
+            from .native_candidate_bridge import native_trade_setup_mask
+
+            return native_trade_setup_mask(self, index)
         mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
         mask[NO_TRADE_ID] = 1.0
         if not self.trade_setup_actions or not 0 <= index < self._n_bars:
@@ -210,9 +214,14 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         if self.trade_setup_actions:
             obs[self._trade_setup_mask_key] = self._trade_setup_mask_for_step()
         if bool(getattr(self, "candidate_geometry_actions", False)):
-            from .candidate_geometry_observation import build_candidate_geometry_observation
+            if bool(getattr(self, "native_candidate_observation", False)):
+                from .native_candidate_bridge import native_candidate_observation
 
-            obs.update(build_candidate_geometry_observation(self))
+                obs.update(native_candidate_observation(self))
+            else:
+                from .candidate_geometry_observation import build_candidate_geometry_observation
+
+                obs.update(build_candidate_geometry_observation(self))
         if self.mtf:
             decision = int(self.step_idx)
             # One sanitize/mask pass for all higher-timeframe windows; per-window

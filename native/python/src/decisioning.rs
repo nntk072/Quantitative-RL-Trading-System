@@ -7,6 +7,7 @@
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::PyErr;
 use qrl_decisioning::candidate_geometry::{
     feature_vector, CandidateGeometryFrame, CandidateInputs,
 };
@@ -247,6 +248,12 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(decode_discrete_action, module)?)?;
     module.add_function(wrap_pyfunction!(discrete_action_names, module)?)?;
     module.add_function(wrap_pyfunction!(verify_observation_window, module)?)?;
+    module.add_class::<PyTickBook>()?;
+    module.add_function(wrap_pyfunction!(native_trade_setup_mask, module)?)?;
+    module.add_function(wrap_pyfunction!(native_source_zone, module)?)?;
+    module.add_function(wrap_pyfunction!(native_signal_quality, module)?)?;
+    module.add_function(wrap_pyfunction!(native_geometry_distances, module)?)?;
+    module.add_function(wrap_pyfunction!(native_candidate_step, module)?)?;
     Ok(())
 }
 
@@ -270,4 +277,291 @@ mod tests {
         assert_eq!(inputs.distances, [1.0; 4]);
         assert!(candidate_from_scalars(1, false, &scalars[1..]).is_err());
     }
+}
+
+// ---- Live-environment bridge: the candidate resolutions and the observation step. ----
+
+use pyo3::types::{PyDict, PyTuple};
+use std::collections::BTreeMap;
+
+use qrl_decisioning::candidate_geometry::CANDIDATE_FEATURE_WIDTH;
+use qrl_decisioning::candidate_observation::{
+    assemble_observation_with, trade_setup_mask, CandidateRecord, Constants, ObservationInputs,
+    StepResolver, TickBook,
+};
+use qrl_decisioning::candidate_resolution::{
+    geometry_distances, signal_quality, source_zone, DistanceEnv,
+};
+use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
+use qrl_decisioning::protective_menus::{MenuRow, SetupRef, StrategySnapshot};
+
+/// A tick book held by the binding: built once per environment and read at every decision step.
+#[pyclass(name = "NativeTickBook", module = "qrl_native")]
+pub struct PyTickBook {
+    inner: TickBook,
+}
+
+#[pymethods]
+impl PyTickBook {
+    #[new]
+    fn new(ts_ns: Vec<i64>, bid: Vec<f64>, ask: Vec<f64>) -> PyResult<Self> {
+        Ok(Self {
+            inner: TickBook::new(ts_ns, bid, ask).map_err(to_py)?,
+        })
+    }
+
+    /// Quotes of the half-open decision bar as `(ts_ns, bid, ask)` triples, in stored order.
+    fn bar_quotes(&self, bar_start_ns: i64, bar_minutes: i64) -> Vec<(i64, f64, f64)> {
+        self.inner.bar_quotes(bar_start_ns, bar_minutes)
+    }
+}
+
+/// Feature row of the decision bar: names in column order and their values (NaN is missing).
+fn feature_row(names: &[String], values: &[f64]) -> PyResult<FeatureRow> {
+    if names.len() != values.len() {
+        return Err(PyValueError::new_err(
+            "row names and values differ in length",
+        ));
+    }
+    let mut row: FeatureRow = FeatureRow::new();
+    for (name, value) in names.iter().zip(values) {
+        let cell = if value.is_nan() {
+            FeatureCell::Missing
+        } else {
+            FeatureCell::Number(*value)
+        };
+        row.entry(name.clone()).or_default().push(cell);
+    }
+    Ok(row)
+}
+
+/// The same row as a menu row, with the decision time in milliseconds (the row's `decision_at_ms`).
+fn menu_row(names: &[String], values: &[f64], decision_ms: i64) -> PyResult<MenuRow> {
+    let columns = names
+        .iter()
+        .zip(values)
+        .map(|(name, value)| {
+            let cell = if value.is_nan() {
+                FeatureCell::Missing
+            } else {
+                FeatureCell::Number(*value)
+            };
+            (name.clone(), cell)
+        })
+        .collect();
+    MenuRow::new(columns, Some(decision_ms * 1_000_000)).map_err(to_py)
+}
+
+fn strategy_snapshot(
+    sl_candidates: Vec<(String, f64)>,
+    sl_reference: Option<f64>,
+    manipulation_filter: Option<String>,
+) -> StrategySnapshot {
+    StrategySnapshot {
+        sl_candidates,
+        sl_reference,
+        manipulation_filter,
+    }
+}
+
+/// Trade-setup mask of one step: index zero is eligible; a candidate is eligible when its feature value is
+/// finite and positive. `values[i]` is the feature of `candidate_ids[i]`.
+#[pyfunction]
+fn native_trade_setup_mask(values: Vec<f64>, candidate_ids: Vec<usize>) -> PyResult<Vec<f32>> {
+    trade_setup_mask(&values, &candidate_ids).map_err(to_py)
+}
+
+/// Source zone of a candidate on a feature row, as `_source_zone`. Returns `None` when unavailable and
+/// raises `ValueError` where the reference raises.
+#[pyfunction]
+fn native_source_zone(
+    row_names: Vec<String>,
+    row_values: Vec<f64>,
+    idea: String,
+    timeframe: String,
+    direction: i64,
+) -> PyResult<Option<(f64, f64)>> {
+    let row = feature_row(&row_names, &row_values)?;
+    source_zone(&row, &idea, &timeframe, direction).map_err(to_py)
+}
+
+/// Signal quality of a candidate on a feature row, as `_finite(row.get(...))`.
+#[pyfunction]
+fn native_signal_quality(
+    row_names: Vec<String>,
+    row_values: Vec<f64>,
+    idea: String,
+    timeframe: String,
+    direction: i64,
+) -> PyResult<Option<f64>> {
+    let row = feature_row(&row_names, &row_values)?;
+    signal_quality(&row, &idea, &timeframe, direction).map_err(to_py)
+}
+
+/// Protective distance bounds of a candidate at an entry price, as `_geometry_distances`: the strategy's
+/// reads are passed as values, and `env` carries the environment constants the reference reads.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn native_geometry_distances(
+    sl_candidates: Vec<(String, f64)>,
+    sl_reference: Option<f64>,
+    manipulation_filter: Option<String>,
+    row_names: Vec<String>,
+    row_values: Vec<f64>,
+    decision_ms: i64,
+    idea: String,
+    timeframe: String,
+    direction: i64,
+    entry_price: f64,
+    atr: f64,
+    env: &Bound<'_, PyDict>,
+) -> PyResult<Option<[f64; 4]>> {
+    let snapshot = strategy_snapshot(sl_candidates, sl_reference, manipulation_filter);
+    let menu = menu_row(&row_names, &row_values, decision_ms)?;
+    let rr: Bound<'_, PyTuple> = env
+        .get_item("rr_bounds")?
+        .ok_or_else(|| PyValueError::new_err("env is missing rr_bounds"))?
+        .cast_into()?;
+    let distance_env = DistanceEnv {
+        min_sl_points: env_f64(env, "min_sl_points")?,
+        min_sl_atr_mult: env_f64(env, "min_sl_atr_mult")?,
+        max_tp_distance: env_f64(env, "max_tp_distance")?,
+        rr_bounds: (rr.get_item(0)?.extract()?, rr.get_item(1)?.extract()?),
+        htf: env
+            .get_item("htf")?
+            .ok_or_else(|| PyValueError::new_err("env is missing htf"))?
+            .extract()?,
+        buffer_pts: env_f64(env, "buffer_pts")?,
+        point_size: env_f64(env, "point_size")?,
+    };
+    let setup = SetupRef {
+        idea,
+        setup_timeframe: timeframe,
+    };
+    geometry_distances(
+        &snapshot,
+        &menu,
+        &distance_env,
+        &setup,
+        direction,
+        entry_price,
+        atr,
+    )
+    .map_err(to_py)
+}
+
+fn env_f64(env: &Bound<'_, PyDict>, key: &str) -> PyResult<f64> {
+    env.get_item(key)?
+        .ok_or_else(|| PyValueError::new_err(format!("env is missing {key}")))?
+        .extract()
+}
+
+fn field<'py>(dict: &Bound<'py, PyDict>, key: &str) -> PyResult<Bound<'py, pyo3::PyAny>> {
+    dict.get_item(key)?
+        .ok_or_else(|| PyValueError::new_err(format!("step inputs are missing {key}")))
+}
+
+/// One decision step of the candidate observation, as `build_candidate_geometry_observation` computes it.
+///
+/// `ages` maps each active candidate to its age fraction (or `None`). `bounds(candidate_id, entry_price)`
+/// returns the protective bounds (a sequence of four floats) or `None`; a Python exception it raises is
+/// re-raised unchanged. Returns `reference_quote`, `candidate_ids`, `features` (float32 values as floats)
+/// and `mask`.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn native_candidate_step<'py>(
+    py: Python<'py>,
+    book: Option<PyRef<'py, PyTickBook>>,
+    row_names: Vec<String>,
+    row_values: Vec<f64>,
+    ages: &Bound<'py, PyDict>,
+    inputs: &Bound<'py, PyDict>,
+    bounds: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let row = feature_row(&row_names, &row_values)?;
+    let mut age_map: BTreeMap<usize, Option<f64>> = BTreeMap::new();
+    for (key, value) in ages.iter() {
+        age_map.insert(key.extract()?, value.extract()?);
+    }
+    let session: Option<(i64, f64)> = field(inputs, "session")?.extract()?;
+    let constants = Constants {
+        point_size: field(inputs, "point_size")?.extract()?,
+        default_spread_points: field(inputs, "default_spread_points")?.extract()?,
+        commission_per_lot: field(inputs, "commission_per_lot")?.extract()?,
+        point_value: field(inputs, "point_value")?.extract()?,
+        contract_size: field(inputs, "contract_size")?.extract()?,
+        tick_fill_slippage_points: field(inputs, "tick_fill_slippage_points")?.extract()?,
+        limit_order_max_ttl_bars: field(inputs, "limit_order_max_ttl_bars")?.extract()?,
+        limit_order_max_offset_atr: field(inputs, "limit_order_max_offset_atr")?.extract()?,
+    };
+    let input = ObservationInputs {
+        enabled: field(inputs, "enabled")?.extract()?,
+        in_range: field(inputs, "in_range")?.extract()?,
+        setup_ids: field(inputs, "setup_ids")?.extract()?,
+        bar_time_ns: field(inputs, "bar_time_ns")?.extract()?,
+        tick_bar_minutes: field(inputs, "tick_bar_minutes")?.extract()?,
+        tick_execution_required: field(inputs, "tick_execution_required")?.extract()?,
+        bar_close: field(inputs, "bar_close")?.extract()?,
+        bar_spread_points: field(inputs, "bar_spread_points")?.extract()?,
+        atr: field(inputs, "atr")?.extract()?,
+        session,
+        trade_setup_mask: field(inputs, "trade_setup_mask")?.extract()?,
+        candidates: Vec::<CandidateRecord>::new(),
+        constants,
+    };
+
+    // The resolver's bounds callback reads the Python bounds function; a Python exception is kept and
+    // re-raised after the step, since the observation's own error type cannot carry it.
+    let mut python_error: Option<PyErr> = None;
+    let observation = {
+        let bounds_callback = |candidate_id: usize, entry: f64| {
+            let answer = bounds.call1((candidate_id, entry)).map_err(|error| {
+                python_error = Some(error);
+                DecisioningError::InvalidCandidate("the bounds callback raised")
+            })?;
+            if answer.is_none() {
+                return Ok(None);
+            }
+            let values: [f64; 4] = answer
+                .extract::<Vec<f64>>()
+                .map_err(|error| {
+                    python_error = Some(error);
+                    DecisioningError::InvalidCandidate(
+                        "the bounds callback returned no four values",
+                    )
+                })?
+                .try_into()
+                .map_err(|_| DecisioningError::InvalidCandidate("bounds need four values"))?;
+            Ok(Some(values))
+        };
+        let mut resolver = StepResolver {
+            row: &row,
+            ages: &age_map,
+            bounds: bounds_callback,
+        };
+        assemble_observation_with(book.as_ref().map(|book| &book.inner), &input, &mut resolver)
+    };
+    if let Some(error) = python_error {
+        return Err(error);
+    }
+    let observation = observation.map_err(to_py)?;
+
+    let out = PyDict::new(py);
+    match observation.reference_quote {
+        Some((bid, ask)) => out.set_item("reference_quote", (bid, ask))?,
+        None => out.set_item("reference_quote", py.None())?,
+    }
+    out.set_item("candidate_ids", observation.frame.candidate_ids().to_vec())?;
+    let features: Vec<Vec<f64>> = observation
+        .frame
+        .features()
+        .iter()
+        .map(|row| row.iter().map(|value| f64::from(*value)).collect())
+        .collect();
+    debug_assert!(features
+        .iter()
+        .all(|row| row.len() == CANDIDATE_FEATURE_WIDTH));
+    out.set_item("features", features)?;
+    out.set_item("mask", observation.frame.mask().to_vec())?;
+    Ok(out)
 }

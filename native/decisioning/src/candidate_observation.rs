@@ -24,8 +24,11 @@ use crate::candidate_geometry::{
     feature_vector, limit_entry_admissible, passive_offset, round_trip_cost, ttl_fraction,
     CandidateGeometryFrame, CandidateInputs,
 };
-use crate::trade_setup::EntryType;
-use crate::DecisioningError;
+use crate::candidate_resolution::{signal_quality, source_zone};
+use crate::event_identity::FeatureRow;
+use crate::trade_setup::{candidate, EntryType};
+use crate::{DecisioningError, NO_TRADE_ID, TRADE_SETUP_CATEGORY_COUNT};
+use std::collections::BTreeMap;
 
 /// Nanoseconds per minute, as `pd.Timedelta(minutes=1).value`.
 const NANOS_PER_MINUTE: i64 = 60_000_000_000;
@@ -234,15 +237,142 @@ pub struct Observation {
     pub frame: CandidateGeometryFrame,
 }
 
-/// Assembles one observation, as `build_candidate_geometry_observation` does per slot.
+/// What an observation step reads for one candidate: its direction, zone, age and signal quality.
+/// Each resolution may be absent (`None`), as the reference's helpers return `None`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CandidateResolution {
+    /// Signed direction of the setup: `1` long, `-1` short.
+    pub direction: i64,
+    /// Source zone bounds, or `None` when unavailable.
+    pub zone: Option<(f64, f64)>,
+    /// Candidate age as a fraction of its lifetime, or `None` when unavailable.
+    pub age_fraction: Option<f64>,
+    /// The signal value of the setup, or `None` when it is not finite.
+    pub raw_quality: Option<f64>,
+}
+
+/// The resolutions an observation step asks for. The replay answers from recorded inputs
+/// ([`RecordResolver`]); the environment bridge answers from the feature row and the strategy.
+pub trait Resolver {
+    /// The resolutions of a candidate, when it is active at the step.
+    fn candidate(&mut self, candidate_id: usize) -> Result<CandidateResolution, DecisioningError>;
+    /// The protective distance bounds of a candidate at an entry price, or `None` when unavailable.
+    fn bounds(
+        &mut self,
+        candidate_id: usize,
+        entry_price: f64,
+    ) -> Result<Option<[f64; 4]>, DecisioningError>;
+}
+
+/// A [`Resolver`] over recorded [`CandidateRecord`]s. A candidate without a record is refused, since
+/// the reference would have read its inputs.
+pub struct RecordResolver<'a> {
+    records: &'a [CandidateRecord],
+}
+
+impl Resolver for RecordResolver<'_> {
+    fn candidate(&mut self, candidate_id: usize) -> Result<CandidateResolution, DecisioningError> {
+        let record = self
+            .records
+            .iter()
+            .find(|record| record.candidate_id == candidate_id)
+            .ok_or(DecisioningError::InvalidCandidate(
+                "an active candidate has no recorded inputs",
+            ))?;
+        Ok(CandidateResolution {
+            direction: record.direction,
+            zone: record.zone,
+            age_fraction: record.age_fraction,
+            raw_quality: record.raw_quality,
+        })
+    }
+
+    fn bounds(
+        &mut self,
+        candidate_id: usize,
+        entry_price: f64,
+    ) -> Result<Option<[f64; 4]>, DecisioningError> {
+        let record = self
+            .records
+            .iter()
+            .find(|record| record.candidate_id == candidate_id)
+            .ok_or(DecisioningError::InvalidCandidate(
+                "an active candidate has no recorded inputs",
+            ))?;
+        Ok(record.bounds_at(entry_price).flatten())
+    }
+}
+
+/// A [`Resolver`] for one decision step of a live environment. The zone and the signal quality come from the
+/// feature row (through the ported `source_zone` and `signal_quality`); the candidate age is supplied per
+/// candidate by the caller, which reads it from the event identities; the bounds come from `bounds`, which
+/// the caller answers from the strategy's protective menus.
+pub struct StepResolver<'a, F>
+where
+    F: FnMut(usize, f64) -> Result<Option<[f64; 4]>, DecisioningError>,
+{
+    /// The decision row, as the feature matrix holds it.
+    pub row: &'a FeatureRow,
+    /// Age fraction of each active candidate (`None` when unavailable); absence of a candidate is refused.
+    pub ages: &'a BTreeMap<usize, Option<f64>>,
+    /// Protective bounds at an entry price.
+    pub bounds: F,
+}
+
+impl<F> Resolver for StepResolver<'_, F>
+where
+    F: FnMut(usize, f64) -> Result<Option<[f64; 4]>, DecisioningError>,
+{
+    fn candidate(&mut self, candidate_id: usize) -> Result<CandidateResolution, DecisioningError> {
+        let candidate = candidate(candidate_id)?;
+        let (Some(idea), Some(timeframe)) = (candidate.idea, candidate.timeframe) else {
+            return Err(DecisioningError::UnknownCategory(candidate_id as i64));
+        };
+        let age_fraction =
+            *self
+                .ages
+                .get(&candidate_id)
+                .ok_or(DecisioningError::InvalidCandidate(
+                    "an active candidate has no age",
+                ))?;
+        Ok(CandidateResolution {
+            direction: candidate.direction,
+            zone: source_zone(self.row, idea, timeframe, candidate.direction)?,
+            age_fraction,
+            raw_quality: signal_quality(self.row, idea, timeframe, candidate.direction)?,
+        })
+    }
+
+    fn bounds(
+        &mut self,
+        candidate_id: usize,
+        entry_price: f64,
+    ) -> Result<Option<[f64; 4]>, DecisioningError> {
+        (self.bounds)(candidate_id, entry_price)
+    }
+}
+
+/// Assembles one observation from recorded candidate inputs, as `build_candidate_geometry_observation`.
 ///
-/// The market slot of a candidate is admitted first. The limit slot follows: its passive offset
-/// must lie in `(0, max_offset_atr]`, its limit price must be valid, passive against the quote and
-/// inside the zone, and have recorded bounds. A slot is written only when all its features are
-/// finite.
+/// The market slot of a candidate is admitted first. The limit slot follows: its passive offset must lie
+/// in `(0, max_offset_atr]`, its limit price must be valid, passive against the quote and inside the zone,
+/// and have bounds at the limit price. A slot is written only when all its features are finite.
 pub fn assemble_observation(
     book: Option<&TickBook>,
     input: &ObservationInputs,
+) -> Result<Observation, DecisioningError> {
+    let mut resolver = RecordResolver {
+        records: &input.candidates,
+    };
+    assemble_observation_with(book, input, &mut resolver)
+}
+
+/// Assembles one observation, asking `resolver` for each candidate's resolutions and bounds. The admission
+/// rules and their order are those of [`assemble_observation`].
+pub fn assemble_observation_with<R: Resolver>(
+    book: Option<&TickBook>,
+    input: &ObservationInputs,
+    resolver: &mut R,
 ) -> Result<Observation, DecisioningError> {
     let constants = &input.constants;
     let bar_quote = bar_quote(
@@ -258,16 +388,42 @@ pub fn assemble_observation(
         input.tick_execution_required,
         bar_quote,
     );
-    let frame = admit_slots(input, quote)?;
+    let frame = admit_slots(input, quote, resolver)?;
     Ok(Observation {
         reference_quote: quote,
         frame,
     })
 }
 
-fn admit_slots(
+/// The trade-setup mask of a step, indexed by candidate identifier. Index zero (no-trade) is always eligible;
+/// a candidate is eligible when its feature value is finite and positive. `values[i]` is the feature of
+/// `candidate_ids[i]`, as the reference reads the mapped feature columns.
+pub fn trade_setup_mask(
+    values: &[f64],
+    candidate_ids: &[usize],
+) -> Result<Vec<f32>, DecisioningError> {
+    if values.len() != candidate_ids.len() {
+        return Err(DecisioningError::InvalidCandidate(
+            "trade-setup values and candidate ids differ in length",
+        ));
+    }
+    let mut mask = vec![0.0_f32; TRADE_SETUP_CATEGORY_COUNT];
+    mask[NO_TRADE_ID] = 1.0;
+    for (value, candidate_id) in values.iter().zip(candidate_ids) {
+        if *candidate_id >= TRADE_SETUP_CATEGORY_COUNT {
+            return Err(DecisioningError::UnknownCategory(*candidate_id as i64));
+        }
+        if value.is_finite() && *value > 0.0 {
+            mask[*candidate_id] = 1.0;
+        }
+    }
+    Ok(mask)
+}
+
+fn admit_slots<R: Resolver>(
     input: &ObservationInputs,
     quote: Option<(f64, f64)>,
+    resolver: &mut R,
 ) -> Result<CandidateGeometryFrame, DecisioningError> {
     let mut frame = CandidateGeometryFrame::new(input.setup_ids.as_deref())?;
     if !input.enabled || !input.in_range {
@@ -304,24 +460,18 @@ fn admit_slots(
         if mask.is_nan() || *mask <= 0.0 {
             continue;
         }
-        let record = input
-            .candidates
-            .iter()
-            .find(|record| record.candidate_id == candidate_id)
-            .ok_or(DecisioningError::InvalidCandidate(
-                "an active candidate has no recorded inputs",
-            ))?;
-        let (Some(zone), Some(age)) = (record.zone, record.age_fraction) else {
+        let resolution = resolver.candidate(candidate_id)?;
+        let (Some(zone), Some(age)) = (resolution.zone, resolution.age_fraction) else {
             continue;
         };
-        if !record.raw_quality.is_some_and(|value| value > 0.0) {
+        if !resolution.raw_quality.is_some_and(|value| value > 0.0) {
             continue;
         }
-        let direction = record.direction;
+        let direction = resolution.direction;
         let width = (zone.1 - zone.0) / atr;
 
         let market_entry = if direction == 1 { ask } else { bid };
-        if let Some(Some(distances)) = record.bounds_at(market_entry) {
+        if let Some(distances) = resolver.bounds(candidate_id, market_entry)? {
             let values = feature_vector(&CandidateInputs {
                 direction,
                 entry: EntryType::Market,
@@ -359,7 +509,7 @@ fn admit_slots(
         if !limit_entry_admissible(direction, limit, bid, ask, zone.0, zone.1) {
             continue;
         }
-        let Some(Some(distances)) = record.bounds_at(limit) else {
+        let Some(distances) = resolver.bounds(candidate_id, limit)? else {
             continue;
         };
         let values = feature_vector(&CandidateInputs {
