@@ -60,24 +60,31 @@ def test_wider_stop_returns_fewer_lots() -> None:
     assert wide < tight
 ```
 
-2. [test fixture: `test_explicit_risk_usd_overrides_zero_risk_frac`](../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L79)
+2. [test fixture: `sizing_cases`](../../../../tests/unit/native_environment/intent_cases.py#L89)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_explicit_risk_usd_overrides_zero_risk_frac() -> None:
-    lots = compute_lots(
-        equity=50_000.0,
-        risk_frac=0.0,  # what the agent actually emitted on 579/650 opens
-        entry_price=25_454.2,
-        sl_price=25_536.54,
-        min_lot=0.01,
-        max_lot=100.0,
-        max_loss_cap=None,
-        risk_usd=500.0,
-    )
-    assert lots == pytest.approx(500.0 / 82.34, rel=1e-9)
-    assert lots * 82.34 == pytest.approx(500.0, rel=1e-9)
+# … caller setup omitted …
+            "min_lot": min_lot,
+            "max_lot": max_lot,
+            "max_loss_cap": cap,
+            "risk_usd": risk_usd,
+        }
+        expected = compute_lots(
+            equity=equity,
+            risk_frac=risk_frac,
+            entry_price=entry,
+            sl_price=entry - stop,
+            contract_size=contract,
+            point_value=point,
+            min_lot=min_lot,
+            max_lot=max_lot,
+            max_loss_cap=cap,
+            risk_usd=risk_usd,
+        )
+        cases.append({"input": inputs, "expected_lots": float(expected)})
+    return cases
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

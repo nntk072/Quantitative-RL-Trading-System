@@ -28,8 +28,9 @@
 //!   breach penalty and sets `terminated`. Survival mode is not modelled.
 //! - [`Diagnostics`] sets the per-transition evidence level; the ledger is always retained.
 //!
-//! Scope and limits (see the ledger entry for the open items): no intent decoding, position sizing
-//! or structural level construction (those stay in `decisioning` and the Python risk runtime), no
+//! Scope and limits (see the ledger entry for the open items): `intent` decodes the Discrete(20)
+//! categorical action and sizes lots as pure functions, but the step does not call them. No
+//! structural level construction or FTMO guardrail caps (those stay in the Python risk runtime), no
 //! daily-loss guardrail, no entry state machine or entry-state one-hot, no multi-position or
 //! reversal. Snapshots are replay recipes: a snapshot is restored by replaying its actions and
 //! checking the trajectory digest.
@@ -38,6 +39,7 @@ pub mod action;
 pub mod batch;
 pub mod dataset;
 pub mod env;
+pub mod intent;
 pub mod observation;
 pub mod reward;
 pub mod rng;
@@ -47,6 +49,7 @@ pub use action::Action;
 pub use batch::{BatchEnvironment, StepOutcome};
 pub use dataset::Dataset;
 pub use env::{BreachReason, Diagnostics, Snapshot, TradingEnvironment, Transition};
+pub use intent::{compute_lots, decode_discrete20, DiscreteDecision, IntentError, SizingInput};
 pub use observation::{Observation, ACCOUNT_WIDTH};
 pub use reward::Parts;
 pub use rng::Stream;

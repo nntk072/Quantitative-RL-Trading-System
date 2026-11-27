@@ -3582,8 +3582,8 @@
     {
       "links": [
         "../../../../trading/execution/quotes.py#L10",
+        "../../../../tests/unit/native_environment/test_real_trading_env_position_tapes.py#L109",
         "../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L114",
-        "../../../../tests/unit/trading/test_semantic_oracle_properties.py#L60",
         "../../../../trading/execution/quotes.py#L212",
         "../../../../tests/integration/backtest/test_engine_execution_contract.py#L70",
         "../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L104",
@@ -3991,7 +3991,7 @@
       "links": [
         "../../../../trading/risk/sizing.py#L93",
         "../../../../tests/integration/backtest/test_entry_levels.py#L755",
-        "../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L79",
+        "../../../../tests/unit/native_environment/intent_cases.py#L89",
         "../../../../trading/risk/sizing.py#L151",
         "../../../../tests/unit/trading/test_risk.py#L23",
         "../../../../tests/unit/trading/test_risk.py#L37",

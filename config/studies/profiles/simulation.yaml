@@ -1,6 +1,7 @@
 module_id: simulation
 source_roots: [simulation, research_tools/simulation, research_tools/studies/handlers/simulation.py]
 api_paths:
+- simulation/environment/action_runtime.py
 - simulation/backtest/__init__.py
 - simulation/backtest/accounting.py
 - simulation/backtest/cross_validation/backtrader_runner.py
@@ -78,9 +79,12 @@ caller_paths:
 - tests/unit/live/test_rl_bridge.py
 - tests/unit/models/test_ppo_log_std.py
 - tests/unit/models/test_sac_agent.py
+- tests/unit/native_environment/intent_cases.py
 - tests/unit/native_environment/reference_env_oracle.py
+- tests/unit/native_environment/test_intent_parity.py
 - tests/unit/native_environment/test_native_env_adapters.py
 - tests/unit/native_environment/test_real_trading_env_anchor.py
+- tests/unit/native_environment/test_real_trading_env_position_tapes.py
 - tests/unit/native_execution/test_backtest_equivalence.py
 - tests/unit/simulation/test_backtest_management_modes.py
 - tests/unit/simulation/test_backtest_valuation_time.py
