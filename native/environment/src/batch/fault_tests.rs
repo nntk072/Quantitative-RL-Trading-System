@@ -49,6 +49,7 @@ fn spec() -> EnvSpec {
         feature_width: 1,
         feature_validity_channels: false,
         breach: None,
+        day_accounting: None,
         tick_size_price: 0.25,
         reward: RewardSpec::EquityLogGrowth { scale: 100.0 },
     }
