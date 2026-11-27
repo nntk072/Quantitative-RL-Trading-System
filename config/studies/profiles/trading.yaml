@@ -22,6 +22,7 @@ api_paths:
 - trading/orders/selection.py
 - trading/orders/stops.py
 - trading/orders/targets.py
+- trading/orders/timeframes.py
 - trading/policy/__init__.py
 - trading/policy/config.py
 - trading/positions/__init__.py
@@ -112,6 +113,7 @@ caller_paths:
 - tests/integration/test_strategy_integration.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/decisioning/test_native_entry_levels_fixture.py
+- tests/unit/decisioning/test_native_protective_menus_fixture.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_cost_decomposition.py
 - tests/unit/evaluation/test_order_chart.py

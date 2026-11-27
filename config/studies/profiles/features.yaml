@@ -23,7 +23,7 @@ api_paths:
 - features/pipeline/feature_registry.py
 - features/pipeline/normalization.py
 - features/pipeline/opt_in_nodes.py
-- features/pipeline/po3_stage.py
+- features/pipeline/po3_stage_nodes.py
 - features/pipeline/primary_family_nodes.py
 - features/pipeline/schema.py
 - features/pipeline/stage_nodes.py
@@ -44,6 +44,7 @@ api_paths:
 - features/technical/indicators.py
 - features/technical/streaming.py
 - features/technical/streaming_levels.py
+- features/technical/streaming_structure.py
 - features/technical/streaming_swings.py
 - features/technical/structure.py
 - features/technical/swings.py
@@ -107,7 +108,11 @@ caller_paths:
 - tests/research/test_ifvg_zone_event_ledger.py
 - tests/research/test_trade_setup_opportunity_census.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
+- tests/unit/decisioning/test_native_entry_idea_zones_fixture.py
 - tests/unit/decisioning/test_native_event_identity_fixture.py
+- tests/unit/decisioning/test_native_identity_record_fixture.py
+- tests/unit/decisioning/test_native_protective_menus_fixture.py
+- tests/unit/decisioning/test_native_setup_currency_fixture.py
 - tests/unit/evaluation/test_chart_overlays.py
 - tests/unit/evaluation/test_eval_run_provenance.py
 - tests/unit/evaluation/test_order_chart.py
@@ -158,6 +163,7 @@ caller_paths:
 - tests/unit/features/test_streaming_corrections.py
 - tests/unit/features/test_streaming_indicators.py
 - tests/unit/features/test_streaming_registry_equivalence.py
+- tests/unit/features/test_streaming_structure.py
 - tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_streaming_window_kernels.py
 - tests/unit/features/test_structure.py
