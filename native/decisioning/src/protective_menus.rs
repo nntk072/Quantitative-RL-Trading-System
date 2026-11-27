@@ -15,8 +15,10 @@
 //! non-integral or out-of-range number is skipped as a target (fail closed), and a non-numeric stamp
 //! on a selected target is refused.
 //!
-//! Recorded divergences: the provenance `sl_candidate_audit` is not ported (it does not feed the
-//! geometry); `confirmed_at` is returned as exact epoch nanoseconds rather than an ISO string; a
+//! The stop audit `sl_candidate_audit` is ported: [`AuditRow`] records every level the stop menu
+//! considered, with the reference's reasons, the selected flag and the schema provenance.
+//!
+//! Recorded divergences: `confirmed_at` is returned as exact epoch nanoseconds rather than an ISO string; a
 //! `decision_at_ms` cell that is missing (None or NaN, which this cell model does not tell apart)
 //! falls back to the row's index time, where the reference raises for NaN.
 //!
@@ -24,7 +26,7 @@
 //! generates in `tests/unit/decisioning/test_native_protective_menus_fixture.py`.
 
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::entry_levels::select_index;
 use crate::event_identity::FeatureCell;
@@ -185,6 +187,61 @@ pub struct TargetReference {
     pub fallback_reason: Option<&'static str>,
 }
 
+/// Schema fields of an early schema-candidate rejection: the reference always records them, and a
+/// missing stamp is `None`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchemaAuditFields {
+    /// Upper-cased timeframe of the candidate column.
+    pub timeframe: String,
+    /// Pivot time in milliseconds, when present.
+    pub pivot_time_ms: Option<f64>,
+    /// Confirmation time in milliseconds, when present.
+    pub confirmed_at_ms: Option<f64>,
+    /// Age in bars, when present.
+    pub age_bars: Option<f64>,
+}
+
+/// Provenance of an accepted schema candidate, attached to each audit row that names it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CandidateProvenance {
+    /// Upper-cased timeframe of the candidate column.
+    pub timeframe: String,
+    /// Pivot time in milliseconds.
+    pub pivot_time_ms: f64,
+    /// Confirmation time in milliseconds.
+    pub confirmed_at_ms: f64,
+    /// Age in bars.
+    pub age_bars: f64,
+}
+
+/// One row of the reference's `sl_candidate_audit`. A key the reference sets only in some rows is
+/// `None` or empty here, so an absent key and a present one are told apart.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AuditRow {
+    /// Level name; a merged level joins its names with `|`.
+    pub name: String,
+    /// The level before the buffer (the collapsed level for an evaluated stop).
+    pub reference_price: f64,
+    /// The stop price; NaN on a rejection that has no stop.
+    pub stop_price: f64,
+    /// The distance from entry; NaN on a rejection that has no stop.
+    pub distance: f64,
+    /// `eligible` or `rejected`.
+    pub status: &'static str,
+    /// The rejection reason, or `""` when eligible.
+    pub reason: &'static str,
+    /// Schema fields, on an early schema-candidate rejection only.
+    pub schema: Option<SchemaAuditFields>,
+    /// Standard-deviation timeframes, on a standard-deviation rejection only.
+    pub timeframes: Option<Vec<String>>,
+    /// The timeframe floor, on a floor rejection only.
+    pub timeframe_floor: Option<String>,
+    /// Whether this row is the chosen stop; set only when the menu is non-empty.
+    pub selected: Option<bool>,
+    /// Provenance of the schema candidates this row names; empty when there is none.
+    pub provenance: Vec<CandidateProvenance>,
+}
+
 /// The reference's `OrderGeometry`. Index fields use the reference's `-1` for "none".
 #[derive(Debug, Clone, PartialEq)]
 pub struct OrderGeometry {
@@ -214,6 +271,7 @@ pub struct OrderGeometry {
     pub tp_indices: [Option<usize>; 3],
     pub tp_references: Vec<TargetReference>,
     pub ema_runner_fraction: f64,
+    pub sl_candidate_audit: Vec<AuditRow>,
 }
 
 impl OrderGeometry {
@@ -252,6 +310,7 @@ impl OrderGeometry {
             tp_indices: [None; 3],
             tp_references: Vec::new(),
             ema_runner_fraction: 0.0,
+            sl_candidate_audit: Vec::new(),
         }
     }
 }
@@ -484,13 +543,75 @@ struct StopInputs<'a> {
     price_increment: Option<f64>,
 }
 
-/// `stop_menu`: the structural stops on the correct side and at least `min_dist` away, nearest first.
-/// The audit that the reference also returns is not built here.
+/// A rejection that has no stop price: the reference records NaN for the stop and the distance.
+fn unpriced(name: &str, reference_price: f64, reason: &'static str) -> AuditRow {
+    AuditRow {
+        name: name.to_string(),
+        reference_price,
+        stop_price: f64::NAN,
+        distance: f64::NAN,
+        status: "rejected",
+        reason,
+        schema: None,
+        timeframes: None,
+        timeframe_floor: None,
+        selected: None,
+        provenance: Vec::new(),
+    }
+}
+
+/// The reason a schema candidate is rejected, or `""` when it is accepted, in the reference's
+/// order: the decision time, the provenance stamps, the age, then the confirmation order.
+fn schema_reason(
+    decision: Option<i64>,
+    pivot: Option<f64>,
+    confirmed: Option<f64>,
+    age: Option<f64>,
+) -> &'static str {
+    let Some(decision) = decision else {
+        return "missing_decision_time";
+    };
+    let (Some(pivot), Some(confirmed)) = (pivot, confirmed) else {
+        return "missing_provenance";
+    };
+    let Some(_) = age.filter(|age| *age >= 0.0) else {
+        return "invalid_age";
+    };
+    if pivot > confirmed || confirmed > decision as f64 {
+        "unconfirmed_or_future_reference"
+    } else {
+        ""
+    }
+}
+
+/// The rows of `before` whose name `after` no longer has, sorted by name, each with the first
+/// level of that name in `before`: the reference's set difference of names.
+fn dropped(before: &[(String, f64)], after: &[(String, f64)]) -> Vec<(String, f64)> {
+    let kept: HashSet<&str> = after.iter().map(|(name, _)| name.as_str()).collect();
+    let lost: BTreeSet<&str> = before
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .filter(|name| !kept.contains(name))
+        .collect();
+    lost.into_iter()
+        .filter_map(|name| {
+            before
+                .iter()
+                .find(|(candidate, _)| candidate == name)
+                .map(|(_, level)| (name.to_string(), *level))
+        })
+        .collect()
+}
+
+/// `stop_menu`: the structural stops on the correct side and at least `min_dist` away, nearest
+/// first, and the audit of every level it considered (`sl_candidate_audit`), in the reference's
+/// order: the early rejections, the manipulation filter, then each remaining level's eligibility.
+/// Each audited name carries the provenance of its schema candidates.
 fn stop_menu(
     strategy: &StrategySnapshot,
     row: &MenuRow,
     input: &StopInputs,
-) -> Result<Menu, DecisioningError> {
+) -> Result<(Menu, Vec<AuditRow>), DecisioningError> {
     let direction = input.direction;
     if direction != 1 && direction != -1 {
         return Err(DecisioningError::InvalidParameter(
@@ -504,6 +625,8 @@ fn stop_menu(
         timeframe_index(timeframe)?;
     }
     let long = direction == 1;
+    let mut audit: Vec<AuditRow> = Vec::new();
+    let mut candidate_meta: HashMap<String, CandidateProvenance> = HashMap::new();
     let mut raw: Vec<(String, f64)> = strategy.sl_candidates.clone();
     let sweep_name = if long {
         "sweep_low_wick"
@@ -543,25 +666,36 @@ fn stop_menu(
                 let Some(level) = row.level(&name) else {
                     continue;
                 };
-                let (Some(pivot), Some(confirmed)) = (
-                    row.level(&format!("{name}_pivot_time_ms")),
-                    row.level(&format!("{name}_confirmed_at_ms")),
-                ) else {
+                let pivot = row.level(&format!("{name}_pivot_time_ms"));
+                let confirmed = row.level(&format!("{name}_confirmed_at_ms"));
+                let age = row.level(&format!("{name}_age_bars"));
+                let reason = schema_reason(decision, pivot, confirmed, age);
+                if !reason.is_empty() {
+                    audit.push(AuditRow {
+                        schema: Some(SchemaAuditFields {
+                            timeframe: tf_up.clone(),
+                            pivot_time_ms: pivot,
+                            confirmed_at_ms: confirmed,
+                            age_bars: age,
+                        }),
+                        ..unpriced(&name, level, reason)
+                    });
                     continue;
-                };
-                let Some(decision) = decision else {
-                    continue;
-                };
-                if !row
-                    .level(&format!("{name}_age_bars"))
-                    .is_some_and(|age| age >= 0.0)
+                }
+                raw.push((name.clone(), level));
+                if let (Some(pivot_time_ms), Some(confirmed_at_ms), Some(age_bars)) =
+                    (pivot, confirmed, age)
                 {
-                    continue;
+                    candidate_meta.insert(
+                        name,
+                        CandidateProvenance {
+                            timeframe: tf_up.clone(),
+                            pivot_time_ms,
+                            confirmed_at_ms,
+                            age_bars,
+                        },
+                    );
                 }
-                if pivot > confirmed || confirmed > decision as f64 {
-                    continue;
-                }
-                raw.push((name, level));
             }
         } else if let Some(level) = row.level(&format!("{tf_up}_{swing}")) {
             raw.push((format!("{tf_up}_{swing}"), level));
@@ -604,13 +738,25 @@ fn stop_menu(
         }
     }
     raw.extend(deviation_candidates(row, false));
-    // Only the level-1 standard-deviation stop is allowed; the others are dropped.
-    raw.retain(|(name, _)| {
-        !name.contains("standard_deviation_level_")
-            || name == "standard_deviation_level_1_price"
+    // Only the level-1 standard-deviation stop is allowed; the others are refused.
+    let is_deviation = |name: &str| name.contains("standard_deviation_level_");
+    let is_level_one = |name: &str| {
+        name == "standard_deviation_level_1_price"
             || name.ends_with("_standard_deviation_level_1_price")
-    });
+    };
+    for (name, level) in raw
+        .iter()
+        .filter(|(name, _)| is_deviation(name) && !is_level_one(name))
+    {
+        audit.push(unpriced(
+            name,
+            *level,
+            "standard_deviation_stop_level_must_be_1",
+        ));
+    }
+    raw.retain(|(name, _)| !is_deviation(name) || is_level_one(name));
     let minimum_rank = timeframe_index(input.min_timeframe)?;
+    let normalized_floor = upper(input.min_timeframe);
     let sd_timeframes: Vec<String> = input
         .standard_deviation_timeframes
         .unwrap_or(&[])
@@ -628,16 +774,42 @@ fn stop_menu(
                 }
             })
             .collect();
-        sweep_anchor = None;
+        if let Some((name, level)) = sweep_anchor.take() {
+            audit.push(AuditRow {
+                timeframes: Some(sd_timeframes.clone()),
+                ..unpriced(
+                    &name,
+                    level,
+                    "standard_deviation_entry_requires_level_1_stop",
+                )
+            });
+        }
+        for (name, level) in raw.iter().filter(|(name, _)| !expected.contains(name)) {
+            audit.push(AuditRow {
+                timeframes: Some(sd_timeframes.clone()),
+                ..unpriced(
+                    name,
+                    *level,
+                    "standard_deviation_entry_requires_level_1_stop",
+                )
+            });
+        }
         raw.retain(|(name, _)| expected.contains(name));
     }
-    if let Some((name, _)) = &sweep_anchor {
-        if reference_rank(name) < minimum_rank {
+    if let Some((name, level)) = sweep_anchor.clone() {
+        if reference_rank(&name) < minimum_rank {
+            audit.push(AuditRow {
+                timeframe_floor: Some(normalized_floor.clone()),
+                ..unpriced(&name, level, "below_entry_timeframe_floor")
+            });
             sweep_anchor = None;
         }
     }
     if let Some(anchor) = sweep_anchor {
         // A live sweep is the invalidation event for this setup and replaces every other level.
+        for (name, level) in raw.iter().filter(|(name, _)| *name != anchor.0) {
+            audit.push(unpriced(name, *level, "active_sweep_wick_is_stop_anchor"));
+        }
         raw = vec![anchor];
     }
     let smt_timeframes: Vec<String> = input.htf.iter().map(|timeframe| upper(timeframe)).collect();
@@ -656,16 +828,27 @@ fn stop_menu(
             }
         }
     }
+    let before_floor = raw.clone();
     if sd_timeframes.is_empty() {
         raw.retain(|(name, _)| reference_rank(name) >= minimum_rank);
     }
+    for (name, level) in dropped(&before_floor, &raw) {
+        audit.push(AuditRow {
+            timeframe_floor: Some(normalized_floor.clone()),
+            ..unpriced(&name, level, "below_entry_timeframe_floor")
+        });
+    }
     let manipulation_filter = strategy.manipulation_filter.as_deref().unwrap_or("against");
+    let before_filter = raw.clone();
     if input.manipulation == "against" {
         if manipulation_filter == "against" {
             raw.retain(|(name, _)| !name.contains("ifvg") && !name.contains("fvg"));
         } else if manipulation_filter == "follow" {
             raw.retain(|(name, _)| name.contains("ifvg") || name.contains("fvg"));
         }
+    }
+    for (name, level) in dropped(&before_filter, &raw) {
+        audit.push(unpriced(&name, level, "manipulation_filter"));
     }
     let collapse_increment = if candidate_schema_active {
         input.price_increment
@@ -689,17 +872,47 @@ fn stop_menu(
                 (units - 1e-10).ceil() * increment
             };
         }
-        if (long && stop >= entry) || (!long && stop <= entry) {
-            continue;
-        }
         let distance = (entry - stop).abs();
-        if distance + 1e-12 < input.min_dist {
-            continue;
+        let reason = if (long && stop >= entry) || (!long && stop <= entry) {
+            "wrong_side"
+        } else if distance + 1e-12 < input.min_dist {
+            "below_min_distance"
+        } else {
+            ""
+        };
+        audit.push(AuditRow {
+            name: name.clone(),
+            reference_price: level,
+            stop_price: stop,
+            distance,
+            status: if reason.is_empty() {
+                "eligible"
+            } else {
+                "rejected"
+            },
+            reason,
+            schema: None,
+            timeframes: None,
+            timeframe_floor: None,
+            selected: None,
+            provenance: Vec::new(),
+        });
+        if reason.is_empty() {
+            menu.push((name, stop, distance));
         }
-        menu.push((name, stop, distance));
     }
     menu.sort_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(Ordering::Equal));
-    Ok(menu)
+    for item in &mut audit {
+        let provenance: Vec<CandidateProvenance> = item
+            .name
+            .split('|')
+            .filter_map(|part| candidate_meta.get(part).cloned())
+            .collect();
+        if !provenance.is_empty() {
+            item.provenance = provenance;
+        }
+    }
+    Ok((menu, audit))
 }
 
 struct TargetInputs<'a> {
@@ -1013,9 +1226,11 @@ struct Provenance<'a> {
 fn with_menus(
     mut geometry: OrderGeometry,
     stops: &[(String, f64, f64)],
+    audit: &[AuditRow],
     targets: &[(String, f64, f64)],
     provenance: Provenance,
 ) -> Result<OrderGeometry, DecisioningError> {
+    geometry.sl_candidate_audit = audit.to_vec();
     let mut selected: HashSet<usize> = geometry.tp_indices.iter().flatten().copied().collect();
     if selected.is_empty() && geometry.tp_index >= 0 && geometry.exit_mode != "ema_21" {
         selected.insert(geometry.tp_index as usize);
@@ -1113,7 +1328,7 @@ pub fn place_strategy_order(
         standard_deviation_timeframes: sd_timeframes.as_deref(),
         price_increment: params.price_increment,
     };
-    let stops = stop_menu(strategy, row, &stop_inputs)?;
+    let (stops, mut audit) = stop_menu(strategy, row, &stop_inputs)?;
     let no_source: HashMap<String, f64> = HashMap::new();
     if stops.is_empty() {
         let mut geometry = OrderGeometry::shell(buffer, mode, state, 0, 0);
@@ -1122,6 +1337,7 @@ pub fn place_strategy_order(
         return with_menus(
             geometry,
             &stops,
+            &audit,
             &[],
             Provenance {
                 row: None,
@@ -1150,6 +1366,9 @@ pub fn place_strategy_order(
         0
     };
     let (sl_name, sl_price, sl_dist) = stops[sl_at].clone();
+    for item in &mut audit {
+        item.selected = Some(item.status == "eligible" && item.name == sl_name);
+    }
     let entry = params.entry_price;
     let mut source_prices: HashMap<String, f64> = HashMap::new();
     let target_inputs = TargetInputs {
@@ -1201,7 +1420,7 @@ pub fn place_strategy_order(
             };
             geometry.sl_index = sl_at as i64;
             geometry.ema_runner_fraction = runner;
-            return with_menus(geometry, &stops, &targets, provenance);
+            return with_menus(geometry, &stops, &audit, &targets, provenance);
         }
         let slots = if params.allow_multi_tp || params.tp_selections.is_some() {
             decode_tp_selections(selection_triple(params), target_count)
@@ -1225,7 +1444,7 @@ pub fn place_strategy_order(
             geometry.reject_kind = "tp";
             geometry.sl_index = sl_at as i64;
             geometry.ema_runner_fraction = runner;
-            return with_menus(geometry, &stops, &targets, silent);
+            return with_menus(geometry, &stops, &audit, &targets, silent);
         }
         let fractions: Vec<f64> =
             if params.tp_z.is_some() && params.allow_simplex && active.len() > 1 {
@@ -1266,7 +1485,7 @@ pub fn place_strategy_order(
         geometry.tp_lot_fractions = fractions;
         geometry.tp_indices = indices;
         geometry.ema_runner_fraction = runner;
-        return with_menus(geometry, &stops, &targets, provenance);
+        return with_menus(geometry, &stops, &audit, &targets, provenance);
     }
 
     if mode == "ema_21" {
@@ -1274,20 +1493,20 @@ pub fn place_strategy_order(
         if row.level("ema_21").is_none() {
             geometry.rejected = true;
             geometry.reject_kind = "ema";
-            return with_menus(geometry, &stops, &targets, provenance);
+            return with_menus(geometry, &stops, &audit, &targets, provenance);
         }
         geometry.sl_price = Some(sl_price);
         geometry.sl_ref = sl_name;
         geometry.tp_ref = "ema_21".to_string();
         geometry.sl_index = sl_at as i64;
-        return with_menus(geometry, &stops, &targets, provenance);
+        return with_menus(geometry, &stops, &audit, &targets, provenance);
     }
 
     if targets.is_empty() {
         let mut geometry = OrderGeometry::shell(buffer, mode, state, stop_count, 0);
         geometry.rejected = true;
         geometry.reject_kind = "tp";
-        return with_menus(geometry, &stops, &[], silent);
+        return with_menus(geometry, &stops, &audit, &[], silent);
     }
 
     if params.allow_multi_tp || params.tp_selections.is_some() {
@@ -1297,7 +1516,7 @@ pub fn place_strategy_order(
             let mut geometry = OrderGeometry::shell(buffer, mode, state, stop_count, 0);
             geometry.rejected = true;
             geometry.reject_kind = "tp";
-            return with_menus(geometry, &stops, &[], silent);
+            return with_menus(geometry, &stops, &audit, &[], silent);
         }
         let mut names: [String; 3] = [String::new(), String::new(), String::new()];
         let mut prices: [Option<f64>; 3] = [None; 3];
@@ -1335,7 +1554,7 @@ pub fn place_strategy_order(
         [geometry.tp1_ref, geometry.tp2_ref, geometry.tp3_ref] = names;
         geometry.tp_lot_fractions = fractions;
         geometry.tp_indices = slots;
-        return with_menus(geometry, &stops, &targets, provenance);
+        return with_menus(geometry, &stops, &audit, &targets, provenance);
     }
 
     let tp_at = select_index(params.tp_fraction, target_count)?;
@@ -1355,7 +1574,7 @@ pub fn place_strategy_order(
     geometry.tp3_ref = tp_name;
     geometry.tp_lot_fractions = vec![1.0];
     geometry.tp_indices = [None, None, Some(tp_at)];
-    with_menus(geometry, &stops, &targets, provenance)
+    with_menus(geometry, &stops, &audit, &targets, provenance)
 }
 
 /// `max(min(x, inf), 0)` as `np.clip(x, 0.0, inf)`: NaN stays NaN.

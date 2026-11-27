@@ -20,6 +20,7 @@ pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;
 pub mod entry_idea_zones;
+pub mod entry_ideas;
 pub mod entry_levels;
 pub mod entry_state;
 pub mod event_identity;

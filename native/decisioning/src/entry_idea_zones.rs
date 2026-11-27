@@ -95,7 +95,7 @@ fn catalog_idea(idea: &str) -> Result<(&'static str, &'static [&'static str]), D
 }
 
 /// Timeframe of a PO3 IFVG confirmation code, as the reference's `tf_by_code`.
-fn po3_timeframe(code: i64) -> Option<&'static str> {
+pub(crate) fn po3_timeframe(code: i64) -> Option<&'static str> {
     Some(match code {
         1 => "M1",
         3 => "M3",
@@ -116,7 +116,7 @@ fn cells<'a>(row: &'a FeatureRow, name: &str) -> &'a [FeatureCell] {
 
 /// The first value that is not missing, as the reference's `_row_first_value`. A NaN number is
 /// missing; an invalid value is not missing and is returned.
-fn first_present(row: &FeatureRow, name: &str) -> Option<FeatureCell> {
+pub(crate) fn first_present(row: &FeatureRow, name: &str) -> Option<FeatureCell> {
     cells(row, name).iter().copied().find(|cell| match cell {
         FeatureCell::Missing => false,
         FeatureCell::Number(value) => !value.is_nan(),
@@ -125,7 +125,7 @@ fn first_present(row: &FeatureRow, name: &str) -> Option<FeatureCell> {
 }
 
 /// A value read as a float, or `None` where the reference's `float()` raises.
-fn number(cell: &FeatureCell) -> Option<f64> {
+pub(crate) fn number(cell: &FeatureCell) -> Option<f64> {
     match cell {
         FeatureCell::Number(value) => Some(*value),
         FeatureCell::Missing | FeatureCell::Invalid => None,
@@ -133,7 +133,7 @@ fn number(cell: &FeatureCell) -> Option<f64> {
 }
 
 /// Any value that is finite and positive, as the reference's `_row_positive`.
-fn positive(row: &FeatureRow, name: &str) -> bool {
+pub(crate) fn positive(row: &FeatureRow, name: &str) -> bool {
     cells(row, name)
         .iter()
         .any(|cell| matches!(cell, FeatureCell::Number(value) if value.is_finite() && *value > 0.0))

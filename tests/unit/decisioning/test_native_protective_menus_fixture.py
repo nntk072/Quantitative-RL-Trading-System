@@ -401,43 +401,46 @@ def _encode_geometry(geometry: OrderGeometry) -> dict[str, Any]:
     }
 
 
-def _run(case: dict[str, Any]) -> dict[str, Any]:
-    """The reference's output for one case, or the ValueError it raises."""
+def _geometry(case: dict[str, Any]) -> OrderGeometry:
+    """The reference's ``OrderGeometry`` for one case; a ``ValueError`` propagates."""
     params = case["params"]
     setup = params["trade_setup"]
     strategy = _SnapshotStrategy(case["strategy"])
     row = _series(case["row"]["columns"], case["row"]["decision_ns"])
+    return place_strategy_order(
+        strategy,
+        direction=params["direction"],
+        entry_price=params["entry_price"],
+        feat_row=row,
+        min_dist=params["min_dist"],
+        sl_fraction=params["sl_fraction"],
+        tp_fraction=params["tp_fraction"],
+        exit_mode=params["exit_mode"],
+        buffer_pts=params["buffer_pts"],
+        max_tp_distance=params["max_tp_distance"],
+        rr_bounds=None if params["rr_bounds"] is None else tuple(params["rr_bounds"]),
+        htf=tuple(params["htf"]),
+        entry_timeframe_floor=params["entry_timeframe_floor"],
+        standard_deviation_timeframes=None
+        if params["standard_deviation_timeframes"] is None
+        else tuple(params["standard_deviation_timeframes"]),
+        tp_selections=None if params["tp_selections"] is None else tuple(params["tp_selections"]),
+        tp_z=None if params["tp_z"] is None else tuple(params["tp_z"]),
+        allow_multi_tp=params["allow_multi_tp"],
+        allow_simplex=params["allow_simplex"],
+        target_front_run_pts=params["target_front_run_pts"],
+        price_increment=params["price_increment"],
+        ema_runner_fraction=params["ema_runner_fraction"],
+        trade_setup=None
+        if setup is None
+        else SimpleNamespace(idea=setup["idea"], setup_timeframe=setup["setup_timeframe"]),
+    )
+
+
+def _run(case: dict[str, Any]) -> dict[str, Any]:
+    """The reference's output for one case, or the ValueError it raises."""
     try:
-        geometry = place_strategy_order(
-            strategy,
-            direction=params["direction"],
-            entry_price=params["entry_price"],
-            feat_row=row,
-            min_dist=params["min_dist"],
-            sl_fraction=params["sl_fraction"],
-            tp_fraction=params["tp_fraction"],
-            exit_mode=params["exit_mode"],
-            buffer_pts=params["buffer_pts"],
-            max_tp_distance=params["max_tp_distance"],
-            rr_bounds=None if params["rr_bounds"] is None else tuple(params["rr_bounds"]),
-            htf=tuple(params["htf"]),
-            entry_timeframe_floor=params["entry_timeframe_floor"],
-            standard_deviation_timeframes=None
-            if params["standard_deviation_timeframes"] is None
-            else tuple(params["standard_deviation_timeframes"]),
-            tp_selections=None
-            if params["tp_selections"] is None
-            else tuple(params["tp_selections"]),
-            tp_z=None if params["tp_z"] is None else tuple(params["tp_z"]),
-            allow_multi_tp=params["allow_multi_tp"],
-            allow_simplex=params["allow_simplex"],
-            target_front_run_pts=params["target_front_run_pts"],
-            price_increment=params["price_increment"],
-            ema_runner_fraction=params["ema_runner_fraction"],
-            trade_setup=None
-            if setup is None
-            else SimpleNamespace(idea=setup["idea"], setup_timeframe=setup["setup_timeframe"]),
-        )
+        geometry = _geometry(case)
     except ValueError:
         return {"refused": "ValueError"}
     return {"geometry": _encode_geometry(geometry)}

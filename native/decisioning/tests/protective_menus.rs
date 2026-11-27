@@ -8,12 +8,14 @@
 
 use qrl_decisioning::event_identity::FeatureCell;
 use qrl_decisioning::protective_menus::{
-    place_strategy_order, MenuRow, OrderGeometry, OrderParams, SetupRef, StrategySnapshot,
-    TargetReference, TpSelection,
+    place_strategy_order, AuditRow, MenuRow, OrderGeometry, OrderParams, SetupRef,
+    StrategySnapshot, TargetReference, TpSelection,
 };
 use serde_json::{json, Value};
 
 const FIXTURE: &str = include_str!("../fixtures/protective_menus_v1.json");
+/// The stop audit of the same cases, by index (`sl_candidate_audit_v1.json`).
+const AUDIT: &str = include_str!("../fixtures/sl_candidate_audit_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")
@@ -225,4 +227,104 @@ fn placement_reproduces_every_reference_case() {
     }
     assert!(refused >= 8);
     assert!(geometries > 300);
+}
+
+/// A finite float as a JSON number, and NaN and the infinities as the fixture's text.
+fn number(value: f64) -> Value {
+    if value.is_nan() {
+        json!("nan")
+    } else if value.is_infinite() {
+        json!(if value > 0.0 { "inf" } else { "-inf" })
+    } else {
+        json!(value)
+    }
+}
+
+/// One audit row as the reference's dict: a key is present only where the reference sets it.
+fn encode_audit_row(row: &AuditRow) -> Value {
+    let mut out = serde_json::Map::new();
+    out.insert("name".to_string(), json!(row.name));
+    out.insert("reference_price".to_string(), number(row.reference_price));
+    out.insert("stop_price".to_string(), number(row.stop_price));
+    out.insert("distance".to_string(), number(row.distance));
+    out.insert("status".to_string(), json!(row.status));
+    out.insert("reason".to_string(), json!(row.reason));
+    if let Some(schema) = &row.schema {
+        out.insert("timeframe".to_string(), json!(schema.timeframe));
+        out.insert(
+            "pivot_time_ms".to_string(),
+            schema.pivot_time_ms.map_or(Value::Null, number),
+        );
+        out.insert(
+            "confirmed_at_ms".to_string(),
+            schema.confirmed_at_ms.map_or(Value::Null, number),
+        );
+        out.insert(
+            "age_bars".to_string(),
+            schema.age_bars.map_or(Value::Null, number),
+        );
+    }
+    if let Some(timeframes) = &row.timeframes {
+        out.insert("timeframes".to_string(), json!(timeframes));
+    }
+    if let Some(floor) = &row.timeframe_floor {
+        out.insert("timeframe_floor".to_string(), json!(floor));
+    }
+    if let Some(selected) = row.selected {
+        out.insert("selected".to_string(), json!(selected));
+    }
+    if !row.provenance.is_empty() {
+        let items: Vec<Value> = row
+            .provenance
+            .iter()
+            .map(|meta| {
+                json!({
+                    "timeframe": meta.timeframe,
+                    "pivot_time_ms": number(meta.pivot_time_ms),
+                    "confirmed_at_ms": number(meta.confirmed_at_ms),
+                    "age_bars": number(meta.age_bars),
+                })
+            })
+            .collect();
+        out.insert("provenance".to_string(), Value::Array(items));
+    }
+    Value::Object(out)
+}
+
+#[test]
+fn the_stop_audit_reproduces_every_reference_case() {
+    let document = document();
+    let audit: Value = serde_json::from_str(AUDIT).expect("the audit fixture is valid JSON");
+    assert_eq!(
+        audit["schema_version"].as_str(),
+        Some("native_sl_candidate_audit.v1")
+    );
+    let cases = document["cases"].as_array().expect("cases");
+    let audited = audit["cases"].as_array().expect("audit cases");
+    assert_eq!(audited.len(), cases.len());
+    let mut rows = 0usize;
+    for (position, (case, expected)) in cases.iter().zip(audited).enumerate() {
+        assert_eq!(expected["index"].as_u64(), Some(position as u64));
+        let snapshot = strategy(&case["strategy"]);
+        let menu_row = row(&case["row"]);
+        let order = params(&case["params"]);
+        let result = place_strategy_order(&snapshot, &menu_row, &order);
+        if expected["refused"].as_bool() == Some(true) {
+            assert!(result.is_err(), "case {position} should be refused");
+            continue;
+        }
+        let geometry = result.unwrap_or_else(|error| panic!("case {position} refused: {error}"));
+        let found: Vec<Value> = geometry
+            .sl_candidate_audit
+            .iter()
+            .map(encode_audit_row)
+            .collect();
+        rows += found.len();
+        assert_eq!(
+            Value::Array(found),
+            expected["audit"],
+            "audit of case {position}"
+        );
+    }
+    assert_eq!(rows, 2919);
 }
