@@ -10,9 +10,9 @@ Checks below ran on the integrated tree c5dd552c (code). Later commits e0efce9b 
 | Python suites (native_environment, native_execution, decisioning, native_domain, learning, simulation/test_environment, integration/backtest, experiments, evaluation, features, training) | 3826 passed, 14 skipped, 1 xfailed, exit 0 | spool gate 32 |
 | Architecture, tooling, research_tools | 364 passed, exit 0; four documentation checks OK | spool gate 33 |
 | Documentation checks: public_api, api_usage, inventory, configuration_reference (--check) | exit 0 each | spool gate 33 |
-| cargo fmt --all -- --check | exit 0 (head 6e2a7f6f) | logs/agents/architect/2026-11-27_final_gate_r3/fmt.log |
-| cargo clippy --workspace --all-targets -D warnings | exit 0 (login host, owner-approved, head 6e2a7f6f) | logs/agents/architect/2026-11-27_final_gate_r3/clippy.log |
-| cargo test --workspace --offline | exit 0, 402 passed, 0 failed (login host, owner-approved, head 6e2a7f6f) | logs/agents/architect/2026-11-27_final_gate_r3/test.log |
+| cargo fmt --all -- --check | exit 0 (head 2f5dc06c) | logs/agents/architect/2026-11-27_final_gate_r4/fmt.log |
+| cargo clippy --workspace --all-targets -D warnings | exit 0 (login host, owner-approved, head 2f5dc06c) | logs/agents/architect/2026-11-27_final_gate_r4/clippy.log |
+| cargo test --workspace --offline | exit 0, 407 passed, 0 failed (login host, owner-approved, head 2f5dc06c) | logs/agents/architect/2026-11-27_final_gate_r4/test.log |
 
 History: on the compute nodes the Rust link failed (no C linker). The Rust gates were then run on the login host under the owner's approval.
 

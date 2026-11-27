@@ -956,111 +956,134 @@
         "SHARED-DATA-ABI"
       ],
       "status": "partial",
-      "base_sha": "c452889f",
+      "base_sha": "c1eaf871",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
-        "native/decisioning/src/entry_idea_zones.rs",
-        "native/decisioning/src/setup_currency.rs",
         "native/decisioning/src/event_identity.rs",
         "native/decisioning/src/lib.rs",
-        "native/decisioning/tests/entry_idea_zones.rs",
-        "native/decisioning/tests/setup_currency.rs",
-        "native/decisioning/fixtures/entry_idea_zones_v1.json",
-        "native/decisioning/fixtures/setup_currency_v1.json",
-        "tests/unit/decisioning/test_native_entry_idea_zones_fixture.py",
-        "tests/unit/decisioning/test_native_setup_currency_fixture.py",
+        "native/decisioning/src/protective_menus.rs",
+        "native/decisioning/tests/identity_record.rs",
+        "native/decisioning/tests/protective_menus.rs",
+        "native/decisioning/fixtures/identity_record_v1.json",
+        "native/decisioning/fixtures/protective_menus_v1.json",
+        "tests/unit/decisioning/test_native_identity_record_fixture.py",
+        "tests/unit/decisioning/test_native_protective_menus_fixture.py",
         "planning/native_modernization/ledger_entries/NATIVE-DECISIONING.json"
       ],
       "tests_executed": [
         {
+          "command": "GIT_WORK_TREE=<worktree> git -C worktrees/main-native worktree add --detach worktrees/decisioning-wave11 c1eaf871; checkout -b wave11/decisioning",
+          "exit_code": 0,
+          "result": "worktree at c1eaf871 on wave11/decisioning",
+          "log": null
+        },
+        {
+          "command": "QRL_REGENERATE_NATIVE_DECISIONING_IDENTITY_RECORD=1 pytest tests/unit/decisioning/test_native_identity_record_fixture.py (writes fixture)",
+          "exit_code": 0,
+          "result": "3 passed",
+          "log": null
+        },
+        {
+          "command": "cargo test -p qrl-decisioning --offline --test identity_record",
+          "exit_code": 0,
+          "result": "2 passed",
+          "log": null
+        },
+        {
+          "command": "QRL_REGENERATE_NATIVE_DECISIONING_PROTECTIVE_MENUS=1 pytest tests/unit/decisioning/test_native_protective_menus_fixture.py (writes fixture)",
+          "exit_code": 0,
+          "result": "2 passed",
+          "log": null
+        },
+        {
+          "command": "cargo test -p qrl-decisioning --offline --test protective_menus (first run, after the timeframe provenance fix)",
+          "exit_code": 0,
+          "result": "2 passed",
+          "log": null
+        },
+        {
+          "command": "mutation: target preference forced to the full ranked menu; cargo test --test protective_menus placement",
+          "exit_code": null,
+          "result": "test reported FAILED as intended (exit not captured: output piped to grep); source restored; rerun exit 0",
+          "log": null
+        },
+        {
+          "command": "cargo fmt --all -- --check",
+          "exit_code": 1,
+          "result": "diff in the two new Rust files before formatting",
+          "log": null
+        },
+        {
           "command": "cargo fmt --all",
           "exit_code": 0,
-          "result": "applied to the worktree",
+          "result": "applied to the two new Rust files only (cargo fmt --all -- --check -l named no other file)",
           "log": null
         },
         {
           "command": "cargo fmt --all -- --check",
           "exit_code": 0,
           "result": "clean",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/cargo_fmt_check.log"
+          "log": null
         },
         {
           "command": "cargo clippy -p qrl-decisioning --all-targets --offline -- -D warnings",
           "exit_code": 0,
-          "result": "0 warnings",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/cargo_clippy_decisioning.log"
+          "result": "no warnings",
+          "log": null
         },
         {
           "command": "cargo test -p qrl-decisioning --offline",
           "exit_code": 0,
-          "result": "lib 73 passed; tests/entry_idea_zones.rs 4 passed; tests/setup_currency.rs 3 passed; tests/event_identity.rs 3 passed; all other targets passed",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/cargo_test_decisioning.log"
-        },
-        {
-          "command": "mutation check: '|| low >= high' in entry_idea_zones.rs, then cargo test --test entry_idea_zones (source restored byte-identical)",
-          "exit_code": 101,
-          "result": "zone differential test fails as intended",
+          "result": "lib 74 passed; batch_parity 3; entry_idea_zones 4; entry_levels 3; event_identity 3; identity_record 2; lifecycle_inputs 8; properties 6; protective_menus 2; reference_tapes 4; schema_fixture 8; setup_currency 3; tapes 4; all passed",
           "log": null
         },
         {
-          "command": "mutation check: pulse-exception guard disabled in setup_currency.rs, then cargo test --test setup_currency (source restored byte-identical)",
-          "exit_code": 101,
-          "result": "currency differential test fails as intended",
-          "log": null
-        },
-        {
-          "command": "QRL_REGENERATE_NATIVE_DECISIONING_ENTRY_IDEA_ZONES=1 env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/decisioning/test_native_entry_idea_zones_fixture.py (fixture written)",
+          "command": "ruff format --no-cache (two new generators)",
           "exit_code": 0,
-          "result": "5 passed",
+          "result": "2 files reformatted",
           "log": null
         },
         {
-          "command": "QRL_REGENERATE_NATIVE_DECISIONING_SETUP_CURRENCY=1 env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/decisioning/test_native_setup_currency_fixture.py (fixture written)",
-          "exit_code": 0,
-          "result": "4 passed",
-          "log": null
-        },
-        {
-          "command": "ruff format (two generator files) then ruff format --check --no-cache",
-          "exit_code": 0,
-          "result": "2 files reformatted, then clean",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/ruff_format_check.log"
-        },
-        {
-          "command": "ruff check --no-cache (two generator files)",
+          "command": "ruff check --no-cache (two new generators)",
           "exit_code": 0,
           "result": "All checks passed",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/ruff_check.log"
+          "log": null
         },
         {
-          "command": "mypy --cache-dir=/dev/null (two generator files, run as python -m mypy)",
-          "exit_code": 0,
-          "result": "no issues in 2 source files",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/mypy_touched.log"
+          "command": "mypy --cache-dir=/dev/null (two new generators), first run",
+          "exit_code": 1,
+          "result": "3 errors (Literal status typed str; two unused type-ignore comments)",
+          "log": null
         },
         {
-          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q (zone and currency generators, wave 9 event identity and entry levels freshness)",
+          "command": "mypy --cache-dir=/dev/null (two new generators), after fix",
           "exit_code": 0,
-          "result": "15 passed",
-          "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave10_decisioning/pytest_wave10_fixtures.log"
+          "result": "Success: no issues found in 2 source files",
+          "log": null
+        },
+        {
+          "command": "pytest -p no:cacheprovider -q (6 targeted native decisioning fixture modules, no regenerate flag)",
+          "exit_code": 0,
+          "result": "20 passed",
+          "log": null
         }
       ],
       "evidence_refs": [
-        "native/decisioning/src/entry_idea_zones.rs",
-        "native/decisioning/src/setup_currency.rs",
-        "native/decisioning/tests/entry_idea_zones.rs",
-        "native/decisioning/tests/setup_currency.rs",
-        "native/decisioning/fixtures/entry_idea_zones_v1.json",
-        "native/decisioning/fixtures/setup_currency_v1.json",
-        "tests/unit/decisioning/test_native_entry_idea_zones_fixture.py",
-        "tests/unit/decisioning/test_native_setup_currency_fixture.py",
-        "features/context/entry_ideas.py (_zone_contexts, _po3_gap_zones path, _row_values, _row_first_value, _row_positive)",
-        "features/context/trade_setup_candidates.py (trade_setup_event_is_current, _numeric_values, _all_values_are_active, _signal_value)"
+        "native/decisioning/fixtures/identity_record_v1.json",
+        "native/decisioning/fixtures/protective_menus_v1.json",
+        "tests/unit/decisioning/test_native_identity_record_fixture.py",
+        "tests/unit/decisioning/test_native_protective_menus_fixture.py",
+        "trading/orders/entries.py (place_strategy_order, _with_menus)",
+        "trading/orders/stops.py (stop_menu, manipulation_state, stop_buffer)",
+        "trading/orders/targets.py (target_menu, collapse_levels, deviation_candidates, suffixed_levels)",
+        "trading/orders/selection.py (decode_tp_selections, decode_tp_fractions)",
+        "trading/orders/timeframes.py (reference_timeframe, source_timeframe)",
+        "features/context/trade_setup_candidates.py (trade_setup_event_identity_record)"
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "5 (place_strategy_order protective menus) [OFFLINE] Not ported: trading/orders/entries.py place_strategy_order and _with_menus. place_strategy_order passes the strategy object into its candidate builders (entries.py from about line 273), and _with_menus reads the feature row's *_confirmed_at stamps plus the stop and target ladders. The strategy attributes the builders read were not enumerated in this wave. owner_need: Recorded strategy snapshot fixture (offline): the strategy attributes the builders read (to be enumerated from the source), the feature row and scalar parameters per case, and the OrderGeometry fields returned by place_strategy_order. A Python stub may generate it without a run. 5 (entry_idea_context ideas, timeframes, gap reactions, stop floor) [OFFLINE] Not ported: the active-idea, source-timeframe, gap_reactions and stop_timeframe_floor logic of entry_idea_context (features/context/entry_ideas.py). The zone step takes ideas and timeframes as inputs. owner_need: None. 5 (trade_setup_event_identity_record) [OFFLINE] Not ported: the ledger serialization dict helper (features/context/trade_setup_candidates.py). It is a pure mapping of the identity fields. owner_need: None. 5 (session calendar) [DATA] _session_remaining needs timezone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database). No timezone crate is in the offline registry; a recorded timezone table fixture is needed. owner_need: Recorded tz table from the data owner, or an approved timezone dependency. 5 (env state) [OFFLINE] tick-book bar_quotes lookup, the per-slot assembly loop of build_candidate_geometry_observation and the switch of TradingEnv to the native EntryStateMachine need a recorded TradingEnv snapshot fixture; the switch belongs to NATIVE-ENVIRONMENT and is not done here. owner_need: None for the snapshot fixture; the switch is NATIVE-ENVIRONMENT work. 8 [OFFLINE] PyO3 decisioning binding (native/python, cdylib) manylinux wheel build not run: maturin is absent from .venv-x86 and no build was attempted on the login host in this stream. owner_need: Login-host maturin wheel build, after maturin is provided to .venv-x86. 4 [ALLOCATION] Observation and account-state v2 port and preallocated arrays: a port is allowed only where a benchmark justifies it. owner_need: One bounded CPU allocation (batch-skl, 8 CPUs) through the resource operator for a benchmark. 9 [OWNER] Python fail-open decode (out-of-range action maps to hold); native refuses. Divergence unchanged. owner_need: Owner of simulation/environment decides whether Python fails closed or the divergence stays. 10 [OWNER] Mask polarity divergence (Python >0, native binary). owner_need: Owner of simulation/environment aligns Python or accepts the fail-closed divergence. 11 [ALLOCATION] Performance not measured (decode_action allocates a Vec). owner_need: Benchmark via the resource operator (batch-skl, 8 CPUs, 1 h). entry_levels NaN divergence [OWNER] Native entry_levels refuses a non-finite entry, stop or reward fraction; the Python reference returns NaN (dynamic_tp) or raises (select_index). Recorded, not repaired. owner_need: Trading or environment owner decides whether the Python reference should refuse these inputs too. event identity out-of-range time [OWNER] Native event identity refuses a source time outside i64 nanoseconds; the Python reference keeps an arbitrary-precision integer. Recorded, not repaired. owner_need: Features owner decides whether the reference should refuse these inputs too.",
-      "decision": "Partial. Item 5 has two more pure steps ported with exact fixtures: the zone construction of entry_idea_context (_zone_contexts) and trade_setup_event_is_current. Item 5 stays open for the entry_idea_context ideas, timeframe, gap-reaction and stop-floor logic, the trade_setup_event_identity_record helper, the protective menus, the session calendar and the env-state switch. Item 8 not attempted. No Python behaviour changed; no earlier-wave fixture changed.",
+      "blocker": "5 (entry_idea_context ideas, timeframes, gap reactions, stop floor) [OFFLINE] Not ported: the active-idea, source-timeframe, gap_reactions and stop_timeframe_floor logic of entry_idea_context (features/context/entry_ideas.py). The zone step takes ideas and timeframes as inputs. owner_need: None 5 (protective menus: strategy audit provenance) [OFFLINE] Not ported: sl_candidate_audit and the stop candidate_meta provenance of stop_menu. Pure and diagnostic; it does not feed the selected geometry, so the port omits it. Recorded in closed_items.5_protective_menus_step. owner_need: None 5 (protective menus: real strategy snapshot) [OFFLINE] The fixture records the three strategy reads from a stub. A snapshot of a real strategy class was not taken; no real run is needed for the port's contract. owner_need: None 5 (session calendar) [DATA] _session_remaining needs timezone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database). No timezone crate is in the offline registry. owner_need: Recorded tz table from the data owner, or an approved timezone dependency. 5 (env state) [OFFLINE] tick-book bar_quotes lookup, the per-slot assembly loop of build_candidate_geometry_observation and the switch of TradingEnv to the native EntryStateMachine need a recorded TradingEnv snapshot fixture; the switch belongs to NATIVE-ENVIRONMENT and is not done here. owner_need: None for the snapshot fixture; the switch is NATIVE-ENVIRONMENT work. 8 [OFFLINE] PyO3 decisioning binding (native/python, cdylib) manylinux wheel build not run: maturin is absent from .venv-x86 and no build was attempted in this stream. owner_need: Login-host maturin wheel build, after maturin is provided to .venv-x86. 4 [ALLOCATION] Observation and account-state v2 port and preallocated arrays: a port is allowed only where a benchmark justifies it. owner_need: One bounded CPU allocation (batch-skl, 8 CPUs) through the resource operator for a benchmark. 9 [OWNER] Python fail-open decode (out-of-range action maps to hold); native refuses. Divergence unchanged. owner_need: Owner of simulation/environment decides whether Python fails closed or the divergence stays. 10 [OWNER] Mask polarity divergence (Python >0, native binary). Divergence unchanged. owner_need: Owner of simulation/environment aligns Python or accepts the fail-closed divergence. 11 [ALLOCATION] Performance not measured (decode_action allocates a Vec). owner_need: Benchmark via the resource operator (batch-skl, 8 CPUs, 1 h). entry_levels NaN divergence [OWNER] Native entry_levels refuses a non-finite entry, stop or reward fraction; the Python reference returns NaN (dynamic_tp) or raises (select_index). Recorded, not repaired. owner_need: Trading or environment owner decides whether the Python reference should refuse these inputs too. event identity out-of-range time [OWNER] Native event identity refuses a source time outside i64 nanoseconds; the Python reference keeps an arbitrary-precision integer. Recorded, not repaired. owner_need: Features owner decides whether the reference should refuse these inputs too. protective menus: timestamp cell type [OWNER] Stamps travel as f64 cells in the menu port, exact only below 2^53 ns (fixture uses whole seconds). Real ns timestamps need an i64 cell type at the boundary. owner_need: Boundary owner (decisioning binding or features) chooses an i64 timestamp cell before the menu port is wired to real rows. protective menus: NaN decision_at_ms and non-integral stamps [OWNER] decision_at_ms NaN falls back to the index time where the reference raises; non-integral or out-of-range confirmation stamps are skipped (fail closed) where the reference's float-to-Timestamp rule is not pinned. owner_need: Features owner decides whether the reference should refuse these inputs too, or pins its conversion.",
+      "decision": "Partial. Item 5 has two more pure steps ported with exact fixtures: trade_setup_event_identity_record (the ledger record of one identity, a pure copy of its fields) and the protective menus of place_strategy_order (the stop menu, the target menu, the multi-target selection and the geometry branches, with the reference's TargetReference provenance). The strategy is not run: its three reads (sl_candidates, sl_reference, manipulation_filter) enter as a recorded snapshot taken from a stub, which the ledger's owner_need allows. Item 5 stays open for the entry_idea_context ideas, timeframe, gap-reaction and stop-floor logic, the strategy-audit provenance (sl_candidate_audit, offline and diagnostic), the session calendar (DATA) and the env-state switch (NATIVE-ENVIRONMENT). No Python behaviour changed; no earlier-wave fixture changed; work_package_ledger.json untouched.",
       "reviewer": null,
       "authorization_or_resource": "Offline only. No srun, sbatch, scancel, spool, GPU or market-data read beyond the local fixtures. Benchmarks (items 4, 11) remain ALLOCATION."
     },
