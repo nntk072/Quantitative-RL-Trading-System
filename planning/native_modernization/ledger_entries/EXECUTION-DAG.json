@@ -7,117 +7,27 @@
     "BASELINE-AUDIT"
   ],
   "status": "partial",
-  "base_sha": "3d6d6c44729cd68a6517ea261dbcf6b800b7db6f",
+  "base_sha": "f4e3da9c",
   "implementation_sha_or_diff_hash": "08a69712ac520ce68ff572649893b3ac04bfbe12",
   "worktree": "/scratch/work/nguyenl37/worktrees/dag-stream (detached, removed after this entry was committed)",
   "changed_paths": [
-    "experiments/runs/task_graph.py",
-    "experiments/runs/task_state.py",
-    "experiments/runs/task_commit.py",
-    "experiments/runs/task_controller.py",
+    "experiments/runs/task_dispatch.py",
     "experiments/runs/README.md",
-    "tests/unit/experiments/test_task_graph.py",
-    "tests/unit/experiments/test_task_state.py",
-    "tests/unit/experiments/test_task_commit.py",
-    "tests/unit/experiments/test_task_controller.py",
-    "docs/reference/public_api.json",
-    "docs/reference/public_api.md",
-    "planning/native_modernization/ledger_entries/EXECUTION-DAG.json"
+    "tests/unit/experiments/test_task_dispatch.py",
+    "tests/unit/experiments/test_task_controller_two_process.py",
+    "config/studies/profiles/experiments.yaml",
+    "config/studies/profiles/compute.yaml"
   ],
   "behaviour_changes": [
     "None to existing behaviour. experiments/runs/execution.py, experiments/cli.py, experiments/orchestration/, compute/ and status.py are unchanged. The new modules are imported only by their own tests and by the resolve command."
   ],
   "tests_executed": [
-    {
-      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/experiments tests/architecture -q -p no:cacheprovider (on base 3d6d6c44, before any change)",
-      "exit_code": 0,
-      "result": "257 passed"
-    },
-    {
-      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/experiments/test_task_graph.py tests/unit/experiments/test_task_state.py tests/unit/experiments/test_task_commit.py tests/unit/experiments/test_task_controller.py -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "47 passed"
-    },
-    {
-      "command": "PYTHONPATH=<wt> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/experiments tests/architecture -q -p no:cacheprovider (after change)",
-      "exit_code": 0,
-      "result": "304 passed"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check experiments/runs/task_graph.py experiments/runs/task_state.py experiments/runs/task_commit.py experiments/runs/task_controller.py tests/unit/experiments/test_task_graph.py tests/unit/experiments/test_task_state.py tests/unit/experiments/test_task_commit.py tests/unit/experiments/test_task_controller.py",
-      "exit_code": 0,
-      "result": "8 files already formatted"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check <the same 8 files>",
-      "exit_code": 0,
-      "result": "All checks passed!"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy experiments/runs/task_graph.py experiments/runs/task_state.py experiments/runs/task_commit.py experiments/runs/task_controller.py",
-      "exit_code": 0,
-      "result": "Success: no issues found in 4 source files"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --write",
-      "exit_code": 0,
-      "result": "693/693 callables documented"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --write",
-      "exit_code": 0,
-      "result": "179 API usage pages"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --write",
-      "exit_code": 0,
-      "result": "documentation inventory written"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --check",
-      "exit_code": 0,
-      "result": "693/693 documented; 0 Google-style gaps"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --check",
-      "exit_code": 0,
-      "result": "Function API usage guides are current (179 navigable pages)"
-    },
-    {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --check",
-      "exit_code": 0,
-      "result": "Documentation inventory is current (492 pages; no orphans)"
-    },
-    {
-      "command": "PYTHONPATH=<wt> /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m experiments.runs.execution --help (diffed byte-for-byte with the base capture)",
-      "exit_code": 0,
-      "result": "identical to base output (cmp exit 0)"
-    },
-    {
-      "command": "PYTHONPATH=<wt> /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m experiments.orchestration.weekly --help (diffed with base capture)",
-      "exit_code": 0,
-      "result": "identical to base output (cmp exit 0)"
-    },
-    {
-      "command": "qrl-experiment entry point (experiments.cli:main with --help), captured before and after the last code change and diffed",
-      "exit_code": 0,
-      "result": "identical (cmp exit 0); 318 bytes"
-    },
-    {
-      "command": "git diff --stat HEAD -- experiments/runs/execution.py experiments/runs/status.py experiments/cli.py experiments/orchestration compute",
-      "exit_code": 0,
-      "result": "empty; existing controller and CLI modules are untouched"
-    },
-    {
-      "command": "PYTHONPATH=<wt> /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m experiments.runs.task_controller resolve --graph <fixture 5-node graph> --cpus 16 --memory-gib 64 --gpus 1 --gpu-memory-gib 80",
-      "exit_code": 0,
-      "result": "JSON plan with slurm_launches 0, first_wave_launch [ingest], critical_path_wall_seconds 4820, deduplicated_task_count 1 (fit_control and fit_history share one node)"
-    },
-    {
-      "command": "grep -n \"subprocess\\|srun\\|sbatch\\|scancel\\|worker_dispatch\" experiments/runs/task_*.py",
-      "exit_code": 1,
-      "result": "no matches: the new modules contain no launch or Slurm calls"
-    }
+    "pytest tests/unit/experiments: exit 0",
+    "pytest test_task_dispatch.py and test_task_controller_two_process.py: exit 0 (8 and 2 passed)",
+    "pytest tests/unit/research_tools tests/unit/tooling tests/architecture tests/unit/experiments: exit 0 (616 passed)",
+    "two-process lock and rename on /scratch lustre (QRL_TASK_CONTROLLER_PROBE_DIR): exit 0, reads=3636 torn=0",
+    "ruff format --check, ruff check and mypy on touched files: exit 0",
+    "public_api, api_usage, inventory --write and --check: exit 0"
   ],
   "evidence_refs": [
     "experiments/runs/task_graph.py",
@@ -148,42 +58,15 @@
   "benchmark_ids": [],
   "compatibility": "No existing public API changed. Five new modules are added under experiments/runs/ with new public names; regenerated docs/reference/public_api.json and .md list them. Persisted run_state.json is new and is refused when it belongs to another frozen graph. The attempt layout is attempts/<task_key>/<attempt_id>/ with manifest.json, _COMPLETE.json or _FAILED.json, and an outputs/ directory.",
   "blocker": [
-    {
-      "item": "B1: the production controller does not use the task graph. experiments/runs/execution.py main() still launches the flat variant x seed list through its own worker path, so task_controller.TaskController is a parallel engine rather than an extension of the live controller. This is the plan's 'not a competing scheduler' requirement and is not met.",
-      "reason": "Routing live launches and resume through the task graph changes the state files and resume behaviour of running experiment runs. It needs a Launcher adapter over compute/slurm/worker_dispatch.py and an owner decision on migration. The adapter can be written and tested offline with a fake dispatch, but it cannot be proven end to end offline, and changing execution.main without that proof would alter a live path.",
-      "allocation": "Offline part: none. Owner: ml_engineer (experiment-run owner). End-to-end proof needs explicit user authorization under .agents/rules/triton-slurm.md. From the login node, read-only sinfo to confirm the GH200 partition. Then SKIP_PICK=1 PARTITION=<confirmed GH200 partition> GPUS=gh200:1 CPUS=48 MEM=512G bash scripts/compute/slurm/attach_or_alloc.sh (one allocation, one GPU, 48 CPUs, 512G). Inside that existing shell, run TaskController with the real Launcher on a 2-task CPU fixture graph. No new srun steps beyond the existing shell, and no scancel."
-    },
-    {
-      "item": "B2: real process probe and heartbeat. The controller learns liveness only through Launcher.probe, and no real probe exists. Attempts are never observed by a worker heartbeat.",
-      "reason": "Probe semantics (manager status, srun step state, lease behaviour after a controller restart) exist only inside a running allocation. Fixtures cannot prove them.",
-      "allocation": "Same allocation as B1 (1 GH200, 48 CPUs, 512G, the attach_or_alloc.sh command above). Read-only sacct -j <jobid> --format=JobID,State,ElapsedRaw afterwards. No scancel and no new allocation."
-    },
-    {
-      "item": "B3: capacity is supplied by the caller. The controller does not read live CPU, cgroup memory, GPU or scratch inventory, so the admission numbers are fixtures.",
-      "reason": "The live envelope comes from compute.slurm.inventory.read_inventory() and exists only inside a running allocation. The same reasoning applies as in RESOURCE-RUNTIME O1.",
-      "allocation": "Same allocation as B1. Run read_inventory() inside the existing shell and pass its values as the controller capacity."
-    },
-    {
-      "item": "B4: cache identity is not yet tied to artifact stores. Node keys hash semantic inputs, but the controller does not verify ARTIFACT-STORE manifests or a logical dataset fingerprint, so reuse of data and feature artifacts across runs is not implemented.",
-      "reason": "A logical dataset fingerprint (DATA-SCHEMAS) and ARTIFACT-STORE blob identities are open items on this branch. Cross-run reuse cannot be made correct until they exist.",
-      "allocation": "No allocation. Owners: data_scientist_engineer (DATA-SCHEMAS fingerprint) and evidence_reporting_engineer (ARTIFACT-STORE manifest verification)."
-    },
-    {
-      "item": "B5: the ScientificOutcome vocabulary (not_applicable, completed, breached, no_trade, incomplete) is defined here but is not mapped to the evaluation package's own outcome records.",
-      "reason": "The outcome records are owned by the evaluation package, which is EVALUATION-ENGINE work; this package should not invent the mapping.",
-      "allocation": "No allocation. Owner: the EVALUATION-ENGINE owner, before any evaluate node is wired to real results."
-    },
-    {
-      "item": "B6: retry policy does not classify transient I/O. Any interruption is retried within max_attempts; an explicit engineering failure (for example rejected data) is never retried. Transient filesystem errors are not distinguished from other interruptions.",
-      "reason": "Which errors are transient is a policy decision, not an offline defect.",
-      "allocation": "No allocation. Decision owner: architect."
-    },
-    {
-      "item": "B7: lock and publication semantics on the Lustre scratch filesystem are not verified. The controller uses fcntl.flock on controller.lock and relies on same-filesystem rename for atomic publication.",
-      "reason": "Whether flock excludes a second controller and whether rename is atomic on the scratch Lustre mount can only be checked on that mount. This check was not run here.",
-      "allocation": "No Slurm allocation needed. A light two-process flock check and a rename check on a directory under /scratch/work/nguyenl37, run from the login host, is enough. It is not heavy compute. Not run in this package."
-    }
+    "B1-live: switch experiments/runs/execution.py main to TaskController. OWNER (ml_engineer): changes the live launch path.",
+    "B1c: end-to-end run of the offline adapter on a GH200 allocation. ALLOCATION (one GH200 1-GPU allocation, 48 CPUs, 512G, user authorization).",
+    "B2: real probe and heartbeat (sacct). ALLOCATION (same allocation).",
+    "B3: live capacity from compute.slurm.inventory.read_inventory(). ALLOCATION (same allocation).",
+    "B4: cache identity verifies ARTIFACT-STORE manifests and DATA-SCHEMAS fingerprint. OWNER (data_scientist_engineer and evidence_reporting_engineer).",
+    "B5: ScientificOutcome mapping to evaluation outcome records. OWNER (EVALUATION-ENGINE owner).",
+    "B6: transient-I/O classification for retries. OWNER (architect decision)."
   ],
   "decision": "partial. Every offline acceptance item named in the plan and the work request has passing offline evidence. The engine is not yet the production controller: execution.py still runs the flat variant x seed launch path, so this is a parallel engine, not an extension of the live controller (B1). Probe, capacity, artifact cache identity and the lock on scratch remain open (B2 to B7).",
-  "reviewer": null
+  "reviewer": null,
+  "authorization_or_resource": "B1-live, B4, B5, B6 are OWNER decisions. B1c, B2, B3 need one GH200 allocation with explicit user authorization through the resource operator."
 }

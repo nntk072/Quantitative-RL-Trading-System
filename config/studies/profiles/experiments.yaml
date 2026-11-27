@@ -23,6 +23,7 @@ api_paths:
 - experiments/runs/status.py
 - experiments/runs/task_commit.py
 - experiments/runs/task_controller.py
+- experiments/runs/task_dispatch.py
 - experiments/runs/task_graph.py
 - experiments/runs/task_state.py
 - experiments/runs/variant_worker.py
@@ -54,6 +55,7 @@ caller_paths:
 - tests/unit/experiments/test_result_registry_writer_lock.py
 - tests/unit/experiments/test_task_commit.py
 - tests/unit/experiments/test_task_controller.py
+- tests/unit/experiments/test_task_dispatch.py
 - tests/unit/experiments/test_task_graph.py
 - tests/unit/experiments/test_task_state.py
 - tests/unit/experiments/test_triton_experiment_run_recovery.py

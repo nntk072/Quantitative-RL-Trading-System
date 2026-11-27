@@ -29,9 +29,12 @@ an idempotency key over kind, parameters, required inputs and dependency keys.
 `manifest.json` and `_COMPLETE.json` verify. `task_controller.py` is the single
 writer; it takes a file lock, reconciles, applies the retry policy, propagates
 failures, dispatches within capacity and a deadline, and offers a dry resolve
-through `python -m experiments.runs.task_controller resolve`. The production
-launch path in `execution.py` does not use it yet; wiring it in needs a launcher
-adapter and a live run, as recorded in the EXECUTION-DAG ledger entry.
+through `python -m experiments.runs.task_controller resolve`. `task_dispatch.py`
+adapts the controller's launcher seam to a `DispatchSink`: it builds each
+attempt's request and starts nothing itself. No sink is bound to the worker
+queue, and the production launch path in `execution.py` does not use the
+controller. The live switch waits for its owner and a live run, as recorded in
+the EXECUTION-DAG ledger entry.
 
 ## UML module view
 

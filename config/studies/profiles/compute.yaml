@@ -20,6 +20,7 @@ caller_paths:
 - experiments/runs/execution.py
 - experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py
+- experiments/runs/task_dispatch.py
 - experiments/runs/task_graph.py
 - experiments/variants/run_graph.py
 - learning/rl/agent.py
@@ -41,6 +42,7 @@ caller_paths:
 - tests/unit/compute/test_worker_runtime_contracts.py
 - tests/unit/experiments/test_experiment_run_artifacts.py
 - tests/unit/experiments/test_task_controller.py
+- tests/unit/experiments/test_task_dispatch.py
 - tests/unit/experiments/test_task_graph.py
 - tests/unit/experiments/test_task_state.py
 - tests/unit/experiments/test_triton_experiment_run_continuation.py
