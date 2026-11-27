@@ -1,6 +1,6 @@
 {
   "id": "RESULT-REGISTRY",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "cf32f10d",
   "changed_paths": [
     "experiments/registry/publish.py",
@@ -112,12 +112,6 @@
       "owner_need": "owner approves declaring duckdb 2.0.1 in pyproject.toml, requirements.txt and uv.lock"
     },
     {
-      "item": "5. flock writer lock verified on local disk only",
-      "class": "OFFLINE",
-      "reason": "Light two-process check on the target filesystem is not in this stream's scope and was not run.",
-      "owner_need": "a later offline stream runs the two-process check from the login host"
-    },
-    {
       "item": "7. Rebuild cost not benchmarked",
       "class": "ALLOCATION",
       "reason": "Benchmark needs a bounded CPU allocation through the resource operator.",
@@ -130,7 +124,7 @@
       "owner_need": "lead regenerates the public API inventory and api_usage/inventory pages"
     }
   ],
-  "authorization_or_resource": "Offline only for items 1, 2 and 6. Items 1b, 3, 4 and 5 need the owners named above. Item 7 needs one bounded allocation through the resource operator.",
+  "authorization_or_resource": "OWNER 1b. Other producers not wired: checkpoints, resource_samples, findings, feature_sets: ml_engineer (checkpoints, findings) and compute owners (resource_samples) wire their producers; feature_sets owner per DATA-QUERY; OWNER 3. Query CLI is python -m experiments.registry.cli, not on qrl-experiment: lead decides the entrypoint; OWNER 4. duckdb 2.0.1 used but not declared in pyproject.toml or uv.lock: owner approves declaring duckdb 2.0.1 in pyproject.toml, requirements.txt and uv.lock; ALLOCATION 7. Rebuild cost not benchmarked: resource operator grants one bounded CPU allocation (batch-skl, 8 CPUs, 1 h proposed); OWNER Generated public API inventory (docs/reference/public_api.json and .md) is stale: lead regenerates the public API inventory and api_usage/inventory pages",
   "prior_base_sha": "afc7c043",
   "wave6_branch": "wave6/registry",
   "prior_status": "partial",
@@ -181,7 +175,8 @@
       "tests": [
         "tests/unit/experiments/test_result_registry_reports.py (golden bytes, CLI and library equality): in final run exit 0"
       ]
-    }
+    },
+    "Item 5 (flock writer lock on the target filesystem): two-process check on /scratch (Lustre); holder held the lock, waiter acquired after 3.00 s. Output in logs/agents/architect/2026-11-27_flock_probe/ (ignored by git)."
   ],
   "decision": "Wave 6 (registry stream): items 1 (run-completion producer), 2 and 6 closed with tests. Items 1b, 3, 4, 5, 7 stay open with class. Status partial.",
   "evidence_refs": [

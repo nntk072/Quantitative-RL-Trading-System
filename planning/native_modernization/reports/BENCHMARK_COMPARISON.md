@@ -4,7 +4,7 @@ Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; r
 
 Status: NOT RUN for any benchmark gate. Nothing in this file is a speedup, throughput or memory claim unless it cites a ledger row.
 
-Packages: 35. accepted 5, partial 4, blocked 26, rejected 0, not applicable 0.
+Packages: 35. accepted 5, partial 3, blocked 27, rejected 0, not applicable 0.
 
 Packages gated on a benchmark, with their status:
 - PERFORMANCE-BASELINE: blocked (gate BENCH). Needs a benchmark allocation (GPU for learner workloads) and a frozen train-only workload; depends on SEMANTIC-ORACLE.
