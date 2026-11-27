@@ -135,6 +135,10 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(notional_cents, module)?)?;
     module.add_class::<PyPosition>()?;
     module.add_class::<environment::PyTradingEnvironment>()?;
+    module.add_function(wrap_pyfunction!(
+        environment::environment_semantics_version,
+        module
+    )?)?;
     module.add_class::<batch_environment::PyBatchTradingEnvironment>()?;
     execution::register(module)?;
     module.add_function(wrap_pyfunction!(abi::shared_data_abi_version, module)?)?;

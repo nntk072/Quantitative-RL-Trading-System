@@ -34,7 +34,7 @@ use rayon::ThreadPool;
 
 use crate::action::Action;
 use crate::dataset::Dataset;
-use crate::env::{Snapshot, TradingEnvironment, Transition};
+use crate::env::{Diagnostics, Snapshot, TradingEnvironment, Transition};
 use crate::observation::Observation;
 use crate::spec::EnvSpec;
 use crate::EnvError;
@@ -82,7 +82,7 @@ impl StepOutcome {
 }
 
 /// Stable reason codes of an [`EnvError`]: 0 none, 1 not ready or closed, 2 truncated, 3 invalid
-/// action, 4 breach not modelled, 5 execution error, 6 any other error.
+/// action, 4 breach not modelled, 5 execution error, 6 any other error, 7 terminated by a breach.
 pub fn reason_code(error: &EnvError) -> u8 {
     match error {
         EnvError::NotReady(_) => 1,
@@ -90,6 +90,7 @@ pub fn reason_code(error: &EnvError) -> u8 {
         EnvError::InvalidAction(_) => 3,
         EnvError::BreachNotModelled => 4,
         EnvError::Exec(_) => 5,
+        EnvError::Terminated => 7,
         _ => 6,
     }
 }
@@ -148,6 +149,7 @@ pub struct BatchEnvironment {
     spec: EnvSpec,
     dataset: Arc<Dataset>,
     envs: Vec<TradingEnvironment>,
+    diagnostics: Diagnostics,
     /// Ledger entries of each environment already handed out or deliberately skipped.
     drained: Vec<usize>,
     /// Undrained entries of episodes that a reset or restore replaced, in call order.
@@ -188,6 +190,7 @@ impl BatchEnvironment {
             spec,
             dataset,
             envs,
+            diagnostics: Diagnostics::Full,
             drained: vec![0; count],
             archived: Vec::new(),
             pool,
@@ -212,6 +215,14 @@ impl BatchEnvironment {
     /// The spec every environment was built with.
     pub fn spec(&self) -> &EnvSpec {
         &self.spec
+    }
+
+    /// Sets the diagnostics level of every environment, including those a later restore rebuilds.
+    pub fn set_diagnostics(&mut self, level: Diagnostics) {
+        self.diagnostics = level;
+        for env in &mut self.envs {
+            env.set_diagnostics(level);
+        }
     }
 
     /// The environment at `index`, for inspection.
@@ -348,7 +359,8 @@ impl BatchEnvironment {
                 .map(|snapshot| TradingEnvironment::restore(spec, Arc::clone(&dataset), snapshot))
                 .collect::<Result<Vec<TradingEnvironment>, EnvError>>()
         })?;
-        for (&index, env) in indices.iter().zip(rebuilt) {
+        for (&index, mut env) in indices.iter().zip(rebuilt) {
+            env.set_diagnostics(self.diagnostics);
             self.archive_undrained(index);
             self.drained[index] = env.ledger().len();
             self.envs[index] = env;

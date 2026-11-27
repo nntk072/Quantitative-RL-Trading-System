@@ -19,27 +19,38 @@
 //!   current session when session identifiers are supplied, and left-padded with a mask. This is
 //!   the window of the Python `TradingEnv._get_observation`.
 //!
+//! Optional, opt-in behaviour (the default spec keeps the fail-closed behaviour of version one):
+//! - `EnvSpec::feature_validity_channels` sanitises non-finite feature values to zero and appends
+//!   one validity indicator per channel, as `prepare_observation_feature_channels` does.
+//! - `RewardSpec::Dsr` is the differential Sharpe reward of `DSRReward`, without its daily-loss band.
+//! - `EnvSpec::breach` is the static breach latch: trailing drawdown, static equity floor and
+//!   non-positive equity. A breach force-closes the position through the terminal policy, pays the
+//!   breach penalty and sets `terminated`. Survival mode is not modelled.
+//! - [`Diagnostics`] sets the per-transition evidence level; the ledger is always retained.
+//!
 //! Scope and limits (see the ledger entry for the open items): no intent decoding, position sizing
 //! or structural level construction (those stay in `decisioning` and the Python risk runtime), no
-//! DSR reward, no breach latch, no entry state machine, no multi-position or reversal, no
-//! observation feature-channel preparation (the feature matrix is an input). Snapshots are replay
-//! recipes: a snapshot is restored by replaying its actions and checking the trajectory digest.
+//! daily-loss guardrail, no entry state machine or entry-state one-hot, no multi-position or
+//! reversal. Snapshots are replay recipes: a snapshot is restored by replaying its actions and
+//! checking the trajectory digest.
 
 pub mod action;
 pub mod batch;
 pub mod dataset;
 pub mod env;
 pub mod observation;
+pub mod reward;
 pub mod rng;
 pub mod spec;
 
 pub use action::Action;
 pub use batch::{BatchEnvironment, StepOutcome};
 pub use dataset::Dataset;
-pub use env::{Snapshot, TradingEnvironment, Transition};
+pub use env::{BreachReason, Diagnostics, Snapshot, TradingEnvironment, Transition};
 pub use observation::{Observation, ACCOUNT_WIDTH};
+pub use reward::Parts;
 pub use rng::Stream;
-pub use spec::{EnvSpec, RewardSpec, MAX_FEATURE_WIDTH, MAX_OBS_WINDOW};
+pub use spec::{BreachSpec, DsrSpec, EnvSpec, RewardSpec, MAX_FEATURE_WIDTH, MAX_OBS_WINDOW};
 
 use qrl_execution::ExecError;
 
@@ -65,8 +76,10 @@ pub enum EnvError {
     NotReady(&'static str),
     /// The episode has reached its last bar; reset before stepping again.
     Truncated,
-    /// Equity at or below zero: the breach path is not modelled.
+    /// Equity at or below zero without the breach latch: the breach path is not modelled.
     BreachNotModelled,
+    /// The breach latch terminated the episode; reset before stepping again.
+    Terminated,
     /// A snapshot does not match the spec, the dataset or its own replay.
     SnapshotMismatch(&'static str),
     /// A batch call is malformed: lengths disagree, an index is out of range or repeated, an
@@ -96,6 +109,7 @@ impl std::fmt::Display for EnvError {
                     "equity at or below zero; the breach path is not modelled"
                 )
             }
+            EnvError::Terminated => write!(f, "episode terminated by a breach; reset first"),
             EnvError::SnapshotMismatch(reason) => write!(f, "snapshot mismatch: {reason}"),
             EnvError::InvalidBatch(reason) => write!(f, "invalid batch: {reason}"),
         }

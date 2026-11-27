@@ -16,18 +16,21 @@ use qrl_environment::{
     ENVIRONMENT_SEMANTICS_VERSION,
 };
 
-use crate::environment::{ledger_dict, parse_bar, parse_spec};
+use crate::environment::{
+    breach_name, flatten_features, ledger_dict, parse_bar, parse_diagnostics, parse_spec,
+};
 
 fn to_py_err(error: EnvError) -> PyErr {
     match error {
-        EnvError::NotReady(_) | EnvError::Truncated | EnvError::BreachNotModelled => {
-            PyRuntimeError::new_err(error.to_string())
-        }
+        EnvError::NotReady(_)
+        | EnvError::Truncated
+        | EnvError::Terminated
+        | EnvError::BreachNotModelled => PyRuntimeError::new_err(error.to_string()),
         _ => PyValueError::new_err(error.to_string()),
     }
 }
 
-fn encode_action(action: &Action) -> [f64; ACTION_WIDTH] {
+pub(crate) fn encode_action(action: &Action) -> [f64; ACTION_WIDTH] {
     match action {
         Action::Hold => [0.0; ACTION_WIDTH],
         Action::Enter {
@@ -73,7 +76,7 @@ impl ObservationColumns {
         self.reason.push(u32::from(reason));
         self.decision_index.push(-1);
         self.seq
-            .push(vec![0.0; spec.obs_window * spec.feature_width]);
+            .push(vec![0.0; spec.obs_window * spec.observed_width()]);
         self.seq_mask.push(vec![0.0; spec.obs_window]);
         self.account.push(vec![0.0; 6]);
     }
@@ -99,7 +102,7 @@ impl ObservationColumns {
     }
 }
 
-fn parse_snapshot(dict: &Bound<'_, PyDict>) -> PyResult<Snapshot> {
+pub(crate) fn parse_snapshot(dict: &Bound<'_, PyDict>) -> PyResult<Snapshot> {
     let version: String = required(dict, "semantics_version")?;
     if version != ENVIRONMENT_SEMANTICS_VERSION {
         return Err(PyValueError::new_err(format!(
@@ -132,7 +135,10 @@ where
     }
 }
 
-fn snapshot_dict<'py>(py: Python<'py>, snapshot: &Snapshot) -> PyResult<Bound<'py, PyDict>> {
+pub(crate) fn snapshot_dict<'py>(
+    py: Python<'py>,
+    snapshot: &Snapshot,
+) -> PyResult<Bound<'py, PyDict>> {
     let dict = PyDict::new(py);
     dict.set_item("semantics_version", snapshot.semantics_version)?;
     dict.set_item("spec_digest", snapshot.spec_digest)?;
@@ -151,7 +157,7 @@ fn snapshot_dict<'py>(py: Python<'py>, snapshot: &Snapshot) -> PyResult<Bound<'p
 /// `[intent, lots, stop_ticks, target_ticks]` with intent 0 hold, 1 buy and 2 sell. Status codes:
 /// 0 idle, 1 stepped or reset, 2 refused (environment unchanged), 3 failed (environment closed).
 /// Reason codes: 0 none, 1 not ready or closed, 2 truncated, 3 invalid action, 4 breach not
-/// modelled, 5 execution error, 6 other.
+/// modelled, 5 execution error, 6 other, 7 terminated by a breach.
 #[pyclass(name = "BatchTradingEnvironment", module = "qrl_native", unsendable)]
 pub struct PyBatchTradingEnvironment {
     inner: BatchEnvironment,
@@ -160,25 +166,28 @@ pub struct PyBatchTradingEnvironment {
 #[pymethods]
 impl PyBatchTradingEnvironment {
     #[new]
-    #[pyo3(signature = (spec, bars, features, count, threads, session_ids=None))]
+    #[pyo3(signature = (spec, bars, features, count, threads, session_ids=None, diagnostics="full"))]
     fn new(
         spec: &Bound<'_, PyDict>,
         bars: &Bound<'_, PyList>,
-        features: Vec<Vec<f64>>,
+        features: Vec<Vec<Option<f64>>>,
         count: usize,
         threads: usize,
         session_ids: Option<Vec<i64>>,
+        diagnostics: &str,
     ) -> PyResult<Self> {
         let spec = parse_spec(spec)?;
+        let level = parse_diagnostics(diagnostics)?;
         let bars = bars
             .iter()
             .map(|item| parse_bar(item.cast::<PyDict>()?))
             .collect::<PyResult<Vec<_>>>()?;
-        let flat: Vec<f64> = features.into_iter().flatten().collect();
+        let flat = flatten_features(features);
         let dataset =
             Dataset::new(bars, flat, spec.feature_width, session_ids).map_err(to_py_err)?;
-        let inner =
+        let mut inner =
             BatchEnvironment::new(spec, Arc::new(dataset), count, threads).map_err(to_py_err)?;
+        inner.set_diagnostics(level);
         Ok(Self { inner })
     }
 
@@ -234,6 +243,7 @@ impl PyBatchTradingEnvironment {
         let mut terminated = Vec::with_capacity(rows);
         let mut truncated = Vec::with_capacity(rows);
         let mut equity_cents = Vec::with_capacity(rows);
+        let mut breach: Vec<Option<&'static str>> = Vec::with_capacity(rows);
         for outcome in &outcomes {
             match outcome {
                 StepOutcome::Idle => {
@@ -242,6 +252,7 @@ impl PyBatchTradingEnvironment {
                     terminated.push(false);
                     truncated.push(false);
                     equity_cents.push(0_i64);
+                    breach.push(None);
                 }
                 StepOutcome::Stepped(transition) => {
                     columns.push_observation(&transition.observation, outcome.status_code());
@@ -249,6 +260,7 @@ impl PyBatchTradingEnvironment {
                     terminated.push(transition.terminated);
                     truncated.push(transition.truncated);
                     equity_cents.push(transition.equity_cents);
+                    breach.push(breach_name(transition.breach));
                 }
                 StepOutcome::Refused(error) | StepOutcome::Failed(error) => {
                     columns.push_empty(&spec, outcome.status_code(), reason_code(error));
@@ -256,6 +268,7 @@ impl PyBatchTradingEnvironment {
                     terminated.push(false);
                     truncated.push(false);
                     equity_cents.push(0_i64);
+                    breach.push(None);
                 }
             }
         }
@@ -264,6 +277,7 @@ impl PyBatchTradingEnvironment {
         dict.set_item("terminated", terminated)?;
         dict.set_item("truncated", truncated)?;
         dict.set_item("equity_cents", equity_cents)?;
+        dict.set_item("breach", breach)?;
         Ok(dict)
     }
 

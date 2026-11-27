@@ -45,6 +45,8 @@ fn spec(window: usize, width: usize, starting_cash_cents: i64) -> EnvSpec {
         },
         obs_window: window,
         feature_width: width,
+        feature_validity_channels: false,
+        breach: None,
         tick_size_price: 0.25,
         reward: RewardSpec::EquityLogGrowth { scale: 100.0 },
     }

@@ -27,6 +27,7 @@ api_paths:
 - simulation/environment/po3_reward.py
 - simulation/environment/rewards.py
 - simulation/environment/shared_bundle.py
+- simulation/environment/native_env_adapters.py
 - simulation/environment/native_feature_block.py
 - simulation/environment/spec.py
 - simulation/environment/sweep_reward.py
@@ -77,6 +78,8 @@ caller_paths:
 - tests/unit/models/test_ppo_log_std.py
 - tests/unit/models/test_sac_agent.py
 - tests/unit/native_environment/reference_env_oracle.py
+- tests/unit/native_environment/test_native_env_adapters.py
+- tests/unit/native_environment/test_real_trading_env_anchor.py
 - tests/unit/native_execution/test_backtest_equivalence.py
 - tests/unit/simulation/test_backtest_management_modes.py
 - tests/unit/simulation/test_backtest_valuation_time.py

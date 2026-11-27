@@ -38,6 +38,7 @@ REASON_INVALID_ACTION = 3
 REASON_BREACH = 4
 REASON_EXECUTION = 5
 REASON_OTHER = 6
+REASON_TERMINATED = 7
 
 
 def _close(got: float, want: float, tolerance: float) -> bool:
@@ -61,6 +62,8 @@ def _flat(actions: list[dict[str, Any]]) -> list[float]:
 
 
 def _expected_reason(message: str) -> int:
+    if "terminated by a breach" in message:
+        return REASON_TERMINATED
     if "invalid action" in message:
         return REASON_INVALID_ACTION
     if "not ready" in message:

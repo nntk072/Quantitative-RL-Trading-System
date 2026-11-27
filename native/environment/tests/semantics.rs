@@ -40,6 +40,8 @@ fn zero_cost_spec(window: usize, width: usize) -> EnvSpec {
         },
         obs_window: window,
         feature_width: width,
+        feature_validity_channels: false,
+        breach: None,
         tick_size_price: 0.25,
         reward: RewardSpec::EquityLogGrowth { scale: 100.0 },
     }
@@ -189,15 +191,15 @@ fn sequence_window_is_clipped_to_the_current_session() {
     let features: Vec<f64> = vec![10.0, 20.0, 30.0, 40.0, 50.0, 60.0];
     let sessions = vec![0, 0, 1, 1, 1, 1];
     let clipped = Dataset::new(bars.clone(), features.clone(), 1, Some(sessions)).unwrap();
-    let (seq, mask) = sequence_window(&clipped, 4, 4);
+    let (seq, mask) = sequence_window(&clipped, 4, 4, false);
     assert_eq!(seq, vec![0.0, 0.0, 30.0, 40.0]);
     assert_eq!(mask, vec![0.0, 0.0, 1.0, 1.0]);
 
     let open = Dataset::new(bars, features, 1, None).unwrap();
-    let (seq, mask) = sequence_window(&open, 4, 4);
+    let (seq, mask) = sequence_window(&open, 4, 4, false);
     assert_eq!(seq, vec![10.0, 20.0, 30.0, 40.0]);
     assert_eq!(mask, vec![1.0, 1.0, 1.0, 1.0]);
-    let (seq, mask) = sequence_window(&open, 0, 4);
+    let (seq, mask) = sequence_window(&open, 0, 4, false);
     assert_eq!(seq, vec![0.0; 4]);
     assert_eq!(mask, vec![0.0; 4]);
 }
@@ -300,10 +302,8 @@ fn invalid_specs_and_datasets_fail_closed() {
         Dataset::new(unordered, vec![1.0, 2.0], 1, None),
         Err(EnvError::InvalidDataset(_))
     ));
-    assert!(matches!(
-        Dataset::new(hand_trade_bars(), vec![f64::NAN; 4], 1, None),
-        Err(EnvError::InvalidDataset(_))
-    ));
+    // Non-finite feature values are missing values, not a dataset error.
+    assert!(Dataset::new(hand_trade_bars(), vec![f64::NAN; 4], 1, None).is_ok());
     assert!(matches!(
         Dataset::new(hand_trade_bars(), vec![1.0; 4], 1, Some(vec![0, 0])),
         Err(EnvError::InvalidDataset(_))

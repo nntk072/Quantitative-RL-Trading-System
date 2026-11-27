@@ -1,16 +1,20 @@
 //! Python binding for the native trading environment (NATIVE-ENVIRONMENT).
 //!
 //! Conversions and error mapping only. The semantics live in `qrl-environment`. Snapshot and
-//! restore are not exposed yet; see the NATIVE-ENVIRONMENT ledger entry.
+//! restore are replay recipes (see `qrl_environment::env`); the binding converts them to and from
+//! the same dict shape as the batch binding.
 
 use std::sync::Arc;
 
+use crate::batch_environment::{parse_snapshot, snapshot_dict};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 use qrl_domain::Side;
 use qrl_environment::{
-    Action, Dataset, EnvError, EnvSpec, Observation, RewardSpec, TradingEnvironment, Transition,
+    Action, BreachReason, BreachSpec, Dataset, Diagnostics, DsrSpec, EnvError, EnvSpec,
+    Observation, RewardSpec, Snapshot, TradingEnvironment, Transition,
+    ENVIRONMENT_SEMANTICS_VERSION,
 };
 use qrl_execution::config::LotRule;
 use qrl_execution::{
@@ -18,13 +22,32 @@ use qrl_execution::{
     TerminalPolicy,
 };
 
-fn to_py_err(error: EnvError) -> PyErr {
+pub(crate) fn to_py_err(error: EnvError) -> PyErr {
     match error {
-        EnvError::NotReady(_) | EnvError::Truncated | EnvError::BreachNotModelled => {
-            PyRuntimeError::new_err(error.to_string())
-        }
+        EnvError::NotReady(_)
+        | EnvError::Truncated
+        | EnvError::Terminated
+        | EnvError::BreachNotModelled => PyRuntimeError::new_err(error.to_string()),
         _ => PyValueError::new_err(error.to_string()),
     }
+}
+
+/// Flattens feature rows row-major. `None` is a missing value and becomes NaN, which the kernel
+/// sanitises (see `qrl_environment::observation`).
+pub(crate) fn flatten_features(features: Vec<Vec<Option<f64>>>) -> Vec<f64> {
+    features
+        .into_iter()
+        .flatten()
+        .map(|value| value.unwrap_or(f64::NAN))
+        .collect()
+}
+
+pub(crate) fn parse_diagnostics(name: &str) -> PyResult<Diagnostics> {
+    Diagnostics::parse(name).ok_or_else(|| {
+        PyValueError::new_err(format!(
+            "unknown diagnostics level {name:?}; use full, standard or benchmark"
+        ))
+    })
 }
 
 fn required<'py, T>(dict: &Bound<'py, PyDict>, key: &str) -> PyResult<T>
@@ -94,12 +117,29 @@ pub(crate) fn parse_spec(spec: &Bound<'_, PyDict>) -> PyResult<EnvSpec> {
         "equity_delta_r" => RewardSpec::EquityDeltaR {
             fixed_risk_usd: required(&reward, "fixed_risk_usd")?,
         },
+        "dsr" => RewardSpec::Dsr(DsrSpec {
+            eta: required(&reward, "eta")?,
+            soft_max_loss_usd: optional(&reward, "soft_max_loss_usd")?,
+            max_loss_usd: required(&reward, "max_loss_usd")?,
+            soft_trailing_dd: optional(&reward, "soft_trailing_dd")?,
+            trailing_dd_limit: required(&reward, "trailing_dd_limit")?,
+        }),
         other => return Err(PyValueError::new_err(format!("unknown reward {other:?}"))),
+    };
+    let breach = match optional::<Bound<'_, PyDict>>(spec, "breach")? {
+        None => None,
+        Some(breach) => Some(BreachSpec {
+            trailing_dd_fraction: required(&breach, "trailing_dd_fraction")?,
+            max_loss_floor_cents: optional(&breach, "max_loss_floor_cents")?,
+            breach_penalty: required(&breach, "breach_penalty")?,
+        }),
     };
     Ok(EnvSpec {
         execution: config,
         obs_window: required(spec, "obs_window")?,
         feature_width: required(spec, "feature_width")?,
+        feature_validity_channels: optional(spec, "feature_validity_channels")?.unwrap_or(false),
+        breach,
         tick_size_price: required(spec, "tick_size_price")?,
         reward,
     })
@@ -142,6 +182,10 @@ fn parse_action(action: &Bound<'_, PyDict>) -> PyResult<Action> {
     }
 }
 
+pub(crate) fn breach_name(reason: Option<BreachReason>) -> Option<&'static str> {
+    reason.map(BreachReason::name)
+}
+
 fn observation_dict<'py>(
     py: Python<'py>,
     observation: &Observation,
@@ -165,6 +209,18 @@ fn transition_dict<'py>(py: Python<'py>, transition: &Transition) -> PyResult<Bo
     dict.set_item("truncated", transition.truncated)?;
     dict.set_item("equity_cents", transition.equity_cents)?;
     dict.set_item("decision_index", transition.decision_index)?;
+    dict.set_item("breach", breach_name(transition.breach))?;
+    let parts = PyDict::new(py);
+    for (name, value) in &transition.reward_parts {
+        parts.set_item(*name, *value)?;
+    }
+    dict.set_item("reward_parts", parts)?;
+    let delta = transition
+        .ledger_delta
+        .iter()
+        .map(|entry| ledger_dict(py, entry))
+        .collect::<PyResult<Vec<_>>>()?;
+    dict.set_item("ledger_delta", delta)?;
     Ok(dict)
 }
 
@@ -227,8 +283,13 @@ pub(crate) fn ledger_dict<'py>(
 /// One episode of the native trading environment over an immutable dataset.
 ///
 /// Bars are dicts with `time_ns`, `seq`, `close_time_ns`, `open`, `high`, `low`, `close` and
-/// optional `spread_ticks`. `features` is a list of rows of `feature_width` floats. Actions are
-/// dicts: `{"kind": "hold"}` or `{"kind": "enter", "side", "lots", "stop_ticks", "target_ticks"}`.
+/// optional `spread_ticks`. `features` is a list of rows of `feature_width` floats; non-finite
+/// values are missing and sanitised to zero. Actions are dicts: `{"kind": "hold"}` or
+/// `{"kind": "enter", "side", "lots", "stop_ticks", "target_ticks"}`.
+///
+/// `diagnostics` is `"full"` (reward parts and the transition's ledger entries), `"standard"`
+/// (reward parts) or `"benchmark"` (neither). The ledger is always retained. A benchmark level is
+/// an engineering measurement and is not scientific evidence.
 #[pyclass(name = "TradingEnvironment", module = "qrl_native", unsendable)]
 pub struct PyTradingEnvironment {
     inner: TradingEnvironment,
@@ -237,22 +298,25 @@ pub struct PyTradingEnvironment {
 #[pymethods]
 impl PyTradingEnvironment {
     #[new]
-    #[pyo3(signature = (spec, bars, features, session_ids=None))]
+    #[pyo3(signature = (spec, bars, features, session_ids=None, diagnostics="full"))]
     fn new(
         spec: &Bound<'_, PyDict>,
         bars: &Bound<'_, PyList>,
-        features: Vec<Vec<f64>>,
+        features: Vec<Vec<Option<f64>>>,
         session_ids: Option<Vec<i64>>,
+        diagnostics: &str,
     ) -> PyResult<Self> {
         let spec = parse_spec(spec)?;
+        let level = parse_diagnostics(diagnostics)?;
         let bars = bars
             .iter()
             .map(|item| parse_bar(item.cast::<PyDict>()?))
             .collect::<PyResult<Vec<_>>>()?;
-        let flat: Vec<f64> = features.into_iter().flatten().collect();
+        let flat = flatten_features(features);
         let dataset =
             Dataset::new(bars, flat, spec.feature_width, session_ids).map_err(to_py_err)?;
-        let inner = TradingEnvironment::new(spec, Arc::new(dataset)).map_err(to_py_err)?;
+        let mut inner = TradingEnvironment::new(spec, Arc::new(dataset)).map_err(to_py_err)?;
+        inner.set_diagnostics(level);
         Ok(Self { inner })
     }
 
@@ -273,6 +337,70 @@ impl PyTradingEnvironment {
         transition_dict(py, &transition)
     }
 
+    /// Captures a replay recipe of the episode so far, as the batch binding does.
+    fn snapshot<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let snapshot = self.inner.snapshot().map_err(to_py_err)?;
+        snapshot_dict(py, &snapshot)
+    }
+
+    /// Rebuilds an episode from a snapshot by replaying its actions. Raises when the spec, the
+    /// dataset, the semantics version or the replayed trajectory differs from the snapshot.
+    #[staticmethod]
+    #[pyo3(signature = (spec, bars, features, snapshot, session_ids=None, diagnostics="full"))]
+    fn restore(
+        spec: &Bound<'_, PyDict>,
+        bars: &Bound<'_, PyList>,
+        features: Vec<Vec<Option<f64>>>,
+        snapshot: &Bound<'_, PyDict>,
+        session_ids: Option<Vec<i64>>,
+        diagnostics: &str,
+    ) -> PyResult<Self> {
+        let spec = parse_spec(spec)?;
+        let level = parse_diagnostics(diagnostics)?;
+        let bars = bars
+            .iter()
+            .map(|item| parse_bar(item.cast::<PyDict>()?))
+            .collect::<PyResult<Vec<_>>>()?;
+        let flat = flatten_features(features);
+        let dataset =
+            Dataset::new(bars, flat, spec.feature_width, session_ids).map_err(to_py_err)?;
+        let snapshot: Snapshot = parse_snapshot(snapshot)?;
+        let mut inner =
+            TradingEnvironment::restore(spec, Arc::new(dataset), &snapshot).map_err(to_py_err)?;
+        inner.set_diagnostics(level);
+        Ok(Self { inner })
+    }
+
+    /// Sets the diagnostics level of the following transitions.
+    fn set_diagnostics(&mut self, diagnostics: &str) -> PyResult<()> {
+        self.inner.set_diagnostics(parse_diagnostics(diagnostics)?);
+        Ok(())
+    }
+
+    /// The diagnostics level in force.
+    #[getter]
+    fn diagnostics(&self) -> &'static str {
+        self.inner.diagnostics().name()
+    }
+
+    /// Signed lot steps of the open position; zero when flat.
+    #[getter]
+    fn position_lots(&self) -> i64 {
+        self.inner.position_lots()
+    }
+
+    /// Whether the breach latch has terminated the episode.
+    #[getter]
+    fn is_terminated(&self) -> bool {
+        self.inner.is_terminated()
+    }
+
+    /// The guardrail that latched the breach of the episode, or None.
+    #[getter]
+    fn breach(&self) -> Option<&'static str> {
+        breach_name(self.inner.breach())
+    }
+
     /// The execution ledger of the episode in clock order.
     fn ledger<'py>(&self, py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
         self.inner
@@ -282,8 +410,14 @@ impl PyTradingEnvironment {
             .collect()
     }
 
-    /// Ends the episode. Further calls other than `ledger` raise.
+    /// Ends the episode. Further calls other than `ledger` and `snapshot` raise.
     fn close(&mut self) {
         self.inner.close();
     }
+}
+
+/// The semantics version the snapshots and fixtures carry.
+#[pyfunction]
+pub(crate) fn environment_semantics_version() -> &'static str {
+    ENVIRONMENT_SEMANTICS_VERSION
 }

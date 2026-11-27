@@ -4,27 +4,41 @@ The execution layer (fills, protective levels, forced exits, marks and the ledge
 ``tests/unit/native_execution/reference_oracle.py``. The environment layer uses the real Python
 functions, not re-derived formulas:
 
+- ``simulation.environment.observations.prepare_observation_feature_channels`` for the non-finite
+  sanitisation and the validity channels;
 - ``decisioning.observations.pad_observation_window`` for the sequence window and mask;
 - ``decisioning.observations.normalized_account_vector`` for account-state-v1;
-- ``simulation.environment.rewards.EquityLogGrowthReward`` and ``EquityDeltaReward``.
+- ``simulation.environment.rewards.EquityLogGrowthReward``, ``EquityDeltaReward`` and ``DSRReward``
+  for the rewards, with their ``last_parts`` as the reward components.
 
 Window bounds follow ``TradingEnv._session_seq_start`` and ``_get_observation``: rows strictly
 before the current bar, clipped to the current session when sessions are supplied. Balance follows
 the domain identity ``equity = balance + unrealized`` with balance = initial + gross realized - fees.
-The cases in ``env_differential_cases.py`` use bars only, so a decision fills at the next open.
+
+Breach latch (opt-in, ``spec["breach"]``): the hard floors of ``TradingGuardrails.breach_reason`` in
+the order trailing drawdown, static equity floor, non-positive equity. A breach force-closes the
+position through the execution oracle's terminal path and pays ``breach_penalty``. Every reward uses
+that penalty; the log-growth class has no breach flag, so the Python env's own breach convention for
+that reward is not compared here.
+
+Sessions: the Python ``DSRReward`` daily-loss band is passed its inert default (``daily_loss`` is
+zero), so only the year and trailing bands are compared.
 """
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
 
 from decisioning.observations import normalized_account_vector, pad_observation_window
-from simulation.environment.rewards import EquityDeltaReward, EquityLogGrowthReward
+from simulation.environment.observations import prepare_observation_feature_channels
+from simulation.environment.rewards import DSRReward, EquityDeltaReward, EquityLogGrowthReward
 from tests.unit.native_execution.reference_oracle import TICK_PRICE, ReferenceExecution
 
 STARTING_CASH_CENTS_KEY = "starting_cash_cents"
+DSR_PART_NAMES = ("dsr", "soft_year", "soft_trailing")
 
 
 class Refused(Exception):
@@ -32,7 +46,7 @@ class Refused(Exception):
 
 
 class BreachNotModelled(Exception):
-    """Equity at or below zero; the native kernel refuses this path."""
+    """Equity at or below zero without the breach latch; the native kernel refuses this path."""
 
 
 def reference_window_start(current: int, window: int, sessions: list[int] | None) -> int:
@@ -47,39 +61,91 @@ def reference_window_start(current: int, window: int, sessions: list[int] | None
     return index
 
 
+def _rows(features: list[list[float | None]]) -> list[list[float]]:
+    """Feature rows with missing values (JSON null) as NaN."""
+    return [[math.nan if value is None else float(value) for value in row] for row in features]
+
+
 def reference_sequence_window(
-    features: list[list[float]], sessions: list[int] | None, current: int, window: int, width: int
+    features: list[list[float | None]],
+    sessions: list[int] | None,
+    current: int,
+    window: int,
+    width: int,
+    *,
+    validity: bool = False,
 ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
-    """Sequence window and mask of the decision at ``current``, via the real padder."""
+    """Sequence window and mask of the decision at ``current``, via the real Python helpers."""
     start = reference_window_start(current, window, sessions)
-    rows = np.asarray(features[start:current], dtype=np.float64).reshape(current - start, width)
-    seq, mask = pad_observation_window(rows, window)
+    raw = np.asarray(_rows(features)[start:current], dtype=np.float64).reshape(
+        current - start, width
+    )
+    rows = prepare_observation_feature_channels(raw, include_validity=validity)
+    observed = width * (2 if validity else 1)
+    seq, mask = pad_observation_window(
+        np.asarray(rows, dtype=np.float64).reshape(-1, observed), window
+    )
     return np.asarray(seq, dtype=np.float64), np.asarray(mask, dtype=np.float64)
 
 
-def _reward_for(spec: dict[str, Any]) -> Any:
-    if spec["kind"] == "equity_log_growth":
-        log_growth = EquityLogGrowthReward(scale=float(spec["scale"]))
+class _Reward:
+    """One reward formula with its components, as the native transition reports them."""
 
-        def log_reward(before_cents: int, after_cents: int) -> float:
-            return float(
-                log_growth(
-                    0.0,
-                    previous_equity=before_cents / 100.0,
-                    equity=after_cents / 100.0,
+    def __init__(self, spec: dict[str, Any], breach_penalty: float | None) -> None:
+        self.kind = spec["kind"]
+        self.breach_penalty = breach_penalty
+        if self.kind == "equity_log_growth":
+            self.log_growth = EquityLogGrowthReward(scale=float(spec["scale"]))
+        elif self.kind == "equity_delta_r":
+            self.delta = EquityDeltaReward(fixed_risk_usd=float(spec["fixed_risk_usd"]))
+        elif self.kind == "dsr":
+            self.dsr = DSRReward(eta=float(spec["eta"]))
+            self.dsr_spec = spec
+        else:
+            raise ValueError(f"unknown reward {self.kind!r}")
+
+    def reset(self) -> None:
+        if self.kind == "dsr":
+            self.dsr.reset()
+
+    def __call__(
+        self,
+        before_cents: int,
+        after_cents: int,
+        *,
+        breach: bool,
+        initial_cents: int,
+        loss_from_initial: float,
+        trailing_dd: float,
+    ) -> tuple[float, list[list[Any]]]:
+        if breach:
+            penalty = float(self.breach_penalty)  # type: ignore[arg-type]
+            return penalty, [["breach", penalty]]
+        if self.kind == "equity_log_growth":
+            value = float(
+                self.log_growth(
+                    0.0, previous_equity=before_cents / 100.0, equity=after_cents / 100.0
                 )
             )
-
-        return log_reward
-    if spec["kind"] == "equity_delta_r":
-        delta = EquityDeltaReward(fixed_risk_usd=float(spec["fixed_risk_usd"]))
-
-        def delta_reward(before_cents: int, after_cents: int) -> float:
-            step_pnl = after_cents / 100.0 - before_cents / 100.0
-            return float(delta(step_pnl))
-
-        return delta_reward
-    raise ValueError(f"unknown reward {spec['kind']!r}")
+            return value, [["equity_growth", value]]
+        if self.kind == "equity_delta_r":
+            value = float(self.delta((after_cents - before_cents) / 100.0))
+            return value, [["pnl", value]]
+        spec = self.dsr_spec
+        value = float(
+            self.dsr(
+                (after_cents - before_cents) / 100.0,
+                loss_from_initial=loss_from_initial,
+                soft_max_loss_limit=spec.get("soft_max_loss_usd"),
+                max_loss_limit=float(spec["max_loss_usd"]),
+                trailing_dd=trailing_dd,
+                soft_trailing_dd_limit=spec.get("soft_trailing_dd"),
+                trailing_dd_limit=float(spec["trailing_dd_limit"]),
+                initial_balance=initial_cents / 100.0,
+            )
+        )
+        parts = self.dsr.last_parts
+        return value, [[name, float(parts[name])] for name in DSR_PART_NAMES]
 
 
 def _trailing_drawdown(peak: float, equity: float) -> float:
@@ -97,24 +163,29 @@ class ReferenceEnvironment:
         self.spec = case["spec"]
         self.execution = self.spec["execution"]
         self.bars: list[dict[str, Any]] = case["bars"]
-        self.features: list[list[float]] = case["features"]
+        self.features: list[list[float | None]] = case["features"]
         self.sessions: list[int] | None = case.get("session_ids")
         self.width = int(self.spec["feature_width"])
         self.window = int(self.spec["obs_window"])
+        self.validity = bool(self.spec.get("feature_validity_channels", False))
         self.initial_cents = int(self.execution[STARTING_CASH_CENTS_KEY])
-        self.reward = _reward_for(self.spec["reward"])
+        self.breach_spec: dict[str, Any] | None = self.spec.get("breach")
+        penalty = None if self.breach_spec is None else float(self.breach_spec["breach_penalty"])
+        self.reward = _Reward(self.spec["reward"], penalty)
         self.reset()
 
     def reset(self) -> dict[str, Any]:
         self.oracle = ReferenceExecution(self.execution)
         self.current = 0
         self.finished = False
+        self.terminated = False
         self.peak = self.initial_cents
         self.equity = self.initial_cents
         self.fees = 0
         self.ledger_seen = 0
         self.pending_stop: int | None = None
         self.stop: int | None = None
+        self.reward.reset()
         return self.observation()
 
     def balance_cents(self) -> int:
@@ -127,6 +198,19 @@ class ReferenceEnvironment:
                 self.equity = int(entry["equity_cents"])
                 self.peak = max(self.peak, self.equity)
         self.ledger_seen = len(self.oracle.ledger)
+
+    def _breach_reason(self) -> str | None:
+        if self.breach_spec is None:
+            return None
+        trailing = float(self.breach_spec["trailing_dd_fraction"])
+        if trailing > 0.0 and (self.peak - self.equity) >= trailing * self.initial_cents:
+            return "trailing_dd"
+        floor = self.breach_spec.get("max_loss_floor_cents")
+        if floor is not None and self.equity < int(floor):
+            return "max_drawdown"
+        if self.equity <= 0:
+            return "equity_non_positive"
+        return None
 
     def account(self, current: int) -> list[float]:
         lots = self.oracle.lots
@@ -151,7 +235,12 @@ class ReferenceEnvironment:
 
     def observation(self) -> dict[str, Any]:
         seq, mask = reference_sequence_window(
-            self.features, self.sessions, self.current, self.window, self.width
+            self.features,
+            self.sessions,
+            self.current,
+            self.window,
+            self.width,
+            validity=self.validity,
         )
         return {
             "decision_index": self.current,
@@ -163,6 +252,8 @@ class ReferenceEnvironment:
     def step(self, action: dict[str, Any]) -> dict[str, Any]:
         if self.finished:
             raise Refused("episode truncated at the last bar; reset first")
+        if self.terminated:
+            raise Refused("episode terminated by a breach; reset first")
         if action["kind"] == "enter" and self.oracle.lots != 0:
             raise Refused("a position is already open")
         current = self.current
@@ -190,18 +281,35 @@ class ReferenceEnvironment:
         if last:
             self.oracle.finish()
         self._absorb()
+        if self.breach_spec is None and self.equity <= 0:
+            raise BreachNotModelled("equity at or below zero")
+        breached = self._breach_reason()
+        if breached is not None:
+            self.oracle.finish()
+            self._absorb()
         stop = self.pending_stop
         self.pending_stop = None
         self.stop = None if self.oracle.lots == 0 else (stop if stop is not None else self.stop)
         self.current = nxt
-        if self.equity <= 0:
-            raise BreachNotModelled("equity at or below zero")
         self.finished = last
+        self.terminated = breached is not None
+        loss = max(0.0, (self.initial_cents - self.equity) / 100.0)
+        trailing = _trailing_drawdown(self.peak / 100.0, self.equity / 100.0)
+        reward, parts = self.reward(
+            before,
+            self.equity,
+            breach=breached is not None,
+            initial_cents=self.initial_cents,
+            loss_from_initial=loss,
+            trailing_dd=trailing,
+        )
         return {
             "decision_index": nxt,
-            "reward": self.reward(before, self.equity),
-            "terminated": False,
+            "reward": reward,
+            "reward_parts": parts,
+            "terminated": self.terminated,
             "truncated": last,
+            "breach": breached,
             "equity_cents": self.equity,
             "observation": self.observation(),
         }

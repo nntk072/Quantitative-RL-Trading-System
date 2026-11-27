@@ -5,6 +5,9 @@ use qrl_execution::{BarEvent, MarketEvent};
 
 use crate::{fold, EnvError, FNV_OFFSET};
 
+/// Digest word of a missing (non-finite) feature value.
+const MISSING_WORD: u64 = 0x7ff8_0000_0000_0000;
+
 /// Bars and feature rows aligned one to one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dataset {
@@ -17,8 +20,10 @@ pub struct Dataset {
 impl Dataset {
     /// Validates and builds a dataset. `features` is row-major with `width` channels per bar.
     ///
-    /// Bars must be valid, strictly ordered by clock key and strictly increasing in time. Features
-    /// must be finite. Session identifiers, when supplied, have one entry per bar.
+    /// Bars must be valid, strictly ordered by clock key and strictly increasing in time. Feature
+    /// values may be non-finite: they are missing values, sanitised to zero in the observation
+    /// (see `observation::sequence_window`). Session identifiers, when supplied, have one entry per
+    /// bar.
     pub fn new(
         bars: Vec<BarEvent>,
         features: Vec<f64>,
@@ -36,9 +41,6 @@ impl Dataset {
             return Err(EnvError::InvalidDataset(
                 "feature matrix does not match bars x width",
             ));
-        }
-        if features.iter().any(|value| !value.is_finite()) {
-            return Err(EnvError::InvalidDataset("feature values must be finite"));
         }
         if let Some(ids) = &session_ids {
             if ids.len() != rows {
@@ -118,7 +120,13 @@ impl Dataset {
             );
         }
         for value in &self.features {
-            hash = fold(hash, value.to_bits());
+            // Every non-finite value is a missing value: one canonical word, whatever its payload.
+            let word = if value.is_finite() {
+                value.to_bits()
+            } else {
+                MISSING_WORD
+            };
+            hash = fold(hash, word);
         }
         if let Some(ids) = &self.session_ids {
             for id in ids {

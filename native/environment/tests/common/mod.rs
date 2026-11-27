@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 use qrl_domain::Side;
-use qrl_environment::{Action, EnvSpec, RewardSpec};
+use qrl_environment::{Action, BreachSpec, DsrSpec, EnvSpec, RewardSpec};
 use qrl_execution::config::LotRule;
 use qrl_execution::{BarEvent, EventKey, ExecutionConfig, ExecutionMode, TerminalPolicy};
 use serde_json::Value;
@@ -13,6 +13,10 @@ pub const FIXTURE: &str = include_str!("../../fixtures/environment_differential_
 
 pub fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")
+}
+
+fn optional_float(value: &Value, name: &str) -> Option<f64> {
+    value.get(name).and_then(Value::as_f64)
 }
 
 pub fn int(value: &Value, name: &str) -> i64 {
@@ -70,12 +74,32 @@ pub fn parse_spec(value: &Value) -> EnvSpec {
         "equity_delta_r" => RewardSpec::EquityDeltaR {
             fixed_risk_usd: float(reward, "fixed_risk_usd"),
         },
+        "dsr" => RewardSpec::Dsr(DsrSpec {
+            eta: float(reward, "eta"),
+            soft_max_loss_usd: optional_float(reward, "soft_max_loss_usd"),
+            max_loss_usd: float(reward, "max_loss_usd"),
+            soft_trailing_dd: optional_float(reward, "soft_trailing_dd"),
+            trailing_dd_limit: float(reward, "trailing_dd_limit"),
+        }),
         other => panic!("unknown reward {other}"),
+    };
+    let breach = match value.get("breach") {
+        None | Some(Value::Null) => None,
+        Some(breach) => Some(BreachSpec {
+            trailing_dd_fraction: float(breach, "trailing_dd_fraction"),
+            max_loss_floor_cents: breach.get("max_loss_floor_cents").and_then(Value::as_i64),
+            breach_penalty: float(breach, "breach_penalty"),
+        }),
     };
     EnvSpec {
         execution: config,
         obs_window: int(value, "obs_window") as usize,
         feature_width: int(value, "feature_width") as usize,
+        feature_validity_channels: value
+            .get("feature_validity_channels")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        breach,
         tick_size_price: float(value, "tick_size_price"),
         reward,
     }
@@ -128,7 +152,8 @@ pub fn parse_dataset(case: &Value) -> (Vec<BarEvent>, Vec<f64>, Option<Vec<i64>>
     let mut features = Vec::new();
     for row in case["features"].as_array().expect("features is an array") {
         for value in row.as_array().expect("feature row is an array") {
-            features.push(value.as_f64().expect("feature value is a number"));
+            // A JSON null is a missing feature value, as in the Python reference.
+            features.push(value.as_f64().unwrap_or(f64::NAN));
         }
     }
     let sessions = if case["session_ids"].is_null() {

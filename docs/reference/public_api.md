@@ -13,8 +13,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | stable | 777 |
 | experimental | 0 |
 | compatibility-only | 12 |
-| cross-package internal | 656 |
-| private implementation | 1415 |
+| cross-package internal | 661 |
+| private implementation | 1421 |
 
 ## Public package exports
 

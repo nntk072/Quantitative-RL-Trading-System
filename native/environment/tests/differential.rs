@@ -97,6 +97,39 @@ fn compare_transition(prefix: &str, native: &Transition, expected: &Value, out: 
     if native.terminated != expected["terminated"].as_bool().unwrap_or(true) {
         out.push(format!("{prefix}: terminated flag differs"));
     }
+    let native_breach = native.breach.map(|reason| reason.name());
+    if native_breach != expected["breach"].as_str() {
+        out.push(format!(
+            "{prefix}: breach native {native_breach:?} vs reference {:?}",
+            expected["breach"]
+        ));
+    }
+    if let Some(parts) = expected["reward_parts"].as_array() {
+        let want: Vec<(String, f64)> = parts
+            .iter()
+            .map(|pair| {
+                (
+                    pair[0].as_str().unwrap_or_default().to_owned(),
+                    pair[1].as_f64().unwrap_or(f64::NAN),
+                )
+            })
+            .collect();
+        let got: Vec<(String, f64)> = native
+            .reward_parts
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), *value))
+            .collect();
+        if got.len() != want.len()
+            || got
+                .iter()
+                .zip(want.iter())
+                .any(|((gn, gv), (wn, wv))| gn != wn || !close(*gv, *wv, REWARD_TOLERANCE))
+        {
+            out.push(format!(
+                "{prefix}: reward parts native {got:?} vs reference {want:?}"
+            ));
+        }
+    }
     if !close(native.reward, float(expected, "reward"), REWARD_TOLERANCE) {
         out.push(format!(
             "{prefix}: reward native {} vs reference {}",

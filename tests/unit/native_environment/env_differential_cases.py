@@ -230,6 +230,65 @@ def build_cases() -> list[dict[str, Any]]:
         )
     )
     cases.append(_case("refused_after_truncation", _spec(), _bars(22, 6), _hold(7), 22))
+
+    # DSR reward on a 1000-unit account so the soft year and trailing bands are reached.
+    dsr_reward = {
+        "kind": "dsr",
+        "eta": 0.2,
+        "soft_max_loss_usd": 5.0,
+        "max_loss_usd": 10.0,
+        "soft_trailing_dd": 0.004,
+        "trailing_dd_limit": 0.01,
+    }
+    dsr_spec = _spec(reward=dsr_reward, starting_cash_cents=100_000)
+    cases.append(
+        _case(
+            "dsr_reward_soft_bands",
+            dsr_spec,
+            bars20,
+            [_enter("buy", 2, bars20[0]["close"] - 50, bars20[0]["close"] + 40)] + _hold(18),
+            23,
+        )
+    )
+
+    # Validity channels with missing feature values (JSON null), sanitised and flagged.
+    validity_spec = _spec()
+    validity_spec["feature_validity_channels"] = True
+    validity_case = _case(
+        "validity_channels_missing_values",
+        validity_spec,
+        bars12,
+        [_enter("buy", 1, close0 - 60, close0 + 60)] + _hold(10),
+        24,
+    )
+    validity_case["features"][1][0] = None
+    validity_case["features"][3][1] = None
+    cases.append(validity_case)
+
+    # Breach latch: a 10-lot long loses 100 ticks (25_000 cents) against a 100_000 cent account, a
+    # drawdown of 25 per cent of the peak, beyond the 20 per cent trailing floor. The episode then
+    # terminates and refuses the remaining actions.
+    breach_bars = []
+    for index in range(8):
+        price = 80_000 if index < 2 else 79_900
+        bar = _bars(25, 8)[index]
+        bar.update(open=price, high=price, low=price, close=price)
+        breach_bars.append(bar)
+    breach_spec = _spec(starting_cash_cents=100_000)
+    breach_spec["breach"] = {
+        "trailing_dd_fraction": 0.2,
+        "max_loss_floor_cents": None,
+        "breach_penalty": -10.0,
+    }
+    cases.append(
+        _case(
+            "breach_trailing_dd_terminates",
+            breach_spec,
+            breach_bars,
+            [_enter("buy", 10, 1_000, 90_000)] + _hold(6),
+            25,
+        )
+    )
     return cases
 
 

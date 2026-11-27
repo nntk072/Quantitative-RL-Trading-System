@@ -44,13 +44,23 @@ pub struct AccountInputs {
 
 /// Sequence window of the decision at `current`: feature rows strictly before `current`, clipped to
 /// the session of `current` when sessions are present. Returns `(seq, mask)` with `obs_window`
-/// rows.
+/// rows of `width` channels, where `width` is the feature width doubled when `validity` is set.
+///
+/// Non-finite feature values are sanitised to zero, as `prepare_observation_feature_channels`
+/// does. With `validity`, each row holds the sanitised values followed by one indicator per
+/// channel (1.0 for a finite value, 0.0 otherwise); padding rows are all zero.
 pub fn sequence_window(
     dataset: &Dataset,
     current: usize,
     obs_window: usize,
+    validity: bool,
 ) -> (Vec<f64>, Vec<f64>) {
-    let width = dataset.width();
+    let feature_width = dataset.width();
+    let width = if validity {
+        2 * feature_width
+    } else {
+        feature_width
+    };
     let floor = current.saturating_sub(obs_window);
     let start = match dataset.session_id(current) {
         None => floor,
@@ -68,7 +78,15 @@ pub fn sequence_window(
     let pad = obs_window - real;
     for (offset, row) in (start..current).enumerate() {
         let target = pad + offset;
-        seq[target * width..(target + 1) * width].copy_from_slice(dataset.feature_row(row));
+        let base = target * width;
+        for (channel, value) in dataset.feature_row(row).iter().enumerate() {
+            if value.is_finite() {
+                seq[base + channel] = *value;
+                if validity {
+                    seq[base + feature_width + channel] = 1.0;
+                }
+            }
+        }
         mask[target] = 1.0;
     }
     (seq, mask)
