@@ -1,6 +1,6 @@
 {
   "id": "BATCHED-ENVIRONMENT",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
   "prior_base_sha": "70833571",
   "changed_paths": [
@@ -164,5 +164,5 @@
       "owner_need": "choose one: keep the no-loss archive (current) and require callers to drain, or cap the archive and document dropped events"
     }
   ],
-  "authorization_or_resource": "Blockers 1, 2, 3 (CPU set part) and 8b need a bounded CPU Slurm allocation through the resource operator (no srun, sbatch or scancel by this stream). Blocker 3 (affinity crate) and blocker 4 (rust-numpy) need owner approval for a registry fetch; no network was used. The OWNER decision on the event archive needs no resource. Nothing was pushed, opened as a PR, merged or committed to main or main-native."
+  "authorization_or_resource": "ALLOCATION 1. Throughput and thread-count sweep (batch sizes 1, 8, 64, 512; thread counts 1, 2, 4, 8, allocated): one bounded CPU-only Slurm allocation on the Triton CPU partition requested through the resource operator spool, with the allocated CPU set and RAM recorded, and a complete rollout loop as the workload; ALLOCATION 2. Soak memory stability and data-race stress: the same bounded CPU allocation as item 1 with a fixed duration cap, RSS sampled per interval, and repeated runs at thread counts 1 and allocated; ALLOCATION 3. One process-wide Rayon pool with an assigned CPU set (implemented: a pool per BatchEnvironment, bounded 1..=64): the allocation in item 1, plus owner approval for a registry fetch of an affinity crate or a decision to keep per-batch pools; OWNER 4. Zero-copy NumPy and Torch array returns (implemented: Python lists in columnar dicts): approval to fetch rust-numpy into the cargo registry (network) and to add it to native/python; ALLOCATION 8b. Cross-platform build evidence for the rayon-using crate (aarch64 and x86_64): an aarch64 CPU allocation (the resource operator runs the build) or an approved cross toolchain; OWNER OWNER decision: batch event archive growth without drain: choose one: keep the no-loss archive (current) and require callers to drain, or cap the archive and document dropped events"
 }

@@ -2,7 +2,7 @@
   "id": "RESEARCH-STATISTICS",
   "package_id": "RESEARCH-STATISTICS",
   "gate": "OFFLINE",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "cf32f10d",
   "base_note": "ml-wave5 detached at main-native tip 78150aef (descends from audit commit 8e1a49e5). Stream round 2026-11-27 offline close. Previous entry base cf515d93 was an earlier stream. f13c8f0b is not an ancestor; registry code at 23cc4dd6.",
   "changed_paths": [
@@ -156,7 +156,7 @@
       "owner_need": "lead regenerates the public API inventory and api_usage/inventory pages"
     }
   ],
-  "authorization_or_resource": "Offline only. No data read, no run, no 2026 reporting period selection. Item 8 still needs one bounded allocation through the resource operator.",
+  "authorization_or_resource": "OWNER 1. Independent review of research claims (plan acceptance): independent_reviewer (read-only), assigned by the lead; OWNER 2. No prior reset numerical claim reused (plan acceptance): lead names the register source and digests; OWNER 3. Sensitivity analyses to cost, market regime, exposure, and no-trade rates (plan Implement): EVALUATION-ENGINE and NATIVE-ENVIRONMENT owners; OWNER 4. SciPy not declared (NumPy-only code): dependency owner approval, then an equivalence test; OWNER 5. Design-record location and design records (wiring is closed in wave 6; the location is still open): lead decides the location; research lead and user freeze each design before outcomes are inspected; OWNER 6. Existing empirical studies have no design record: research lead and user, before any outcome is inspected; OWNER 7. Reconciled evidence producer: ARTIFACT-STORE and EVALUATION-ENGINE owners; ALLOCATION 8. Engineering throughput benchmarks not run: resource-runtime or compute operator, one bounded allocation (batch-skl, 8 CPUs, 1 h proposed); OWNER Generated public API inventory (docs/reference/public_api.json and .md) is stale: lead regenerates the public API inventory and api_usage/inventory pages",
   "closed_by_decision": [
     "Pre-existing RESULT-REGISTRY test failures (earlier blocker 9): DECIDED in triage (DECISIONS 2026-11-27 attempt-identity fix). Not re-run in this stream.",
     "Registry base commit reference (earlier blocker 10): DECIDED in triage (DECISIONS 2026-11-27 SHA to cite is 23cc4dd6). Not re-run in this stream."

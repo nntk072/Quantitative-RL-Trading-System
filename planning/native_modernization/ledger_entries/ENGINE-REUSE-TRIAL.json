@@ -2,7 +2,7 @@
   "id": "ENGINE-REUSE-TRIAL",
   "package_id": "ENGINE-REUSE-TRIAL",
   "gate": "OFFLINE/BENCH",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
   "prior_base_sha": "ff3e407270b5d6eae18c1d4b8dca8219de814e40",
   "implementation_commits": [],
@@ -89,7 +89,7 @@
       "owner_need": "the owner supplies captured broker quotes for CFD parity"
     }
   ],
-  "authorization_or_resource": "Item (4) needs the owner approval named in its owner_need. Items 1 and 2 need one CPU Slurm allocation through the resource operator. Nothing was installed, pushed, opened as a PR or merged. No network was used.",
+  "authorization_or_resource": "OWNER (4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order): approval to install nautilus_trader into .venv-x86 for a parity comparison; ALLOCATION 1. BENCH benchmark leg (stage and end-to-end timing with dispersion, batch sizes 1, 2, 4, 8, 16, 32): one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 minutes) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for each contender, one process per engine; ALLOCATION 2. Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE (blocked in work_package_ledger.json): the item 1 allocation plus a frozen train-only workload, and the aarch64 CPU allocation for the NATIVE-TOOLCHAIN wheel build; OWNER 3. Stable NautilusTrader 1.x (only the 2.0.0rc6 pre-release installs on this host): a Python 3.12 environment on glibc 2.35 or later, or clang installed on this host, to test a stable 1.x release; OWNER 6. Breach-liquidation branch (not reachable under the fixed-stop capacity gate): decide: keep as a defensive path with a unit test asserting unreachability, or remove it; OWNER 7. SimulationBackend interface adoption (the name does not exist in simulation/; the trial defines it in contract.py): quantitative_trading_engineer decision on whether to adopt planning/native_modernization/engine_reuse/contract.py as the simulation contract, and where it lives; OWNER 8. Explicit action tape for TradingEnv (only the frozen oracle trace is compared): owner decision to add an explicit-tape action path to simulation/environment; OWNER 10. Captured broker quotes for CFD parity (fixtures are synthetic; the tape has 120 bars): the owner supplies captured broker quotes for CFD parity",
   "open_items": [
     "(4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order)",
     "1. BENCH benchmark leg (stage and end-to-end timing with dispersion, batch sizes 1, 2, 4, 8, 16, 32)",

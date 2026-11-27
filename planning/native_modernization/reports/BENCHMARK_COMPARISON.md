@@ -4,18 +4,18 @@ Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; r
 
 Status: NOT RUN for any benchmark gate. Nothing in this file is a speedup, throughput or memory claim unless it cites a ledger row.
 
-Packages: 35. accepted 5, partial 13, blocked 17, rejected 0, not applicable 0.
+Packages: 35. accepted 5, partial 4, blocked 26, rejected 0, not applicable 0.
 
 Packages gated on a benchmark, with their status:
 - PERFORMANCE-BASELINE: blocked (gate BENCH). Needs a benchmark allocation (GPU for learner workloads) and a frozen train-only workload; depends on SEMANTIC-ORACLE.
 - PERFORMANCE-POLICY: accepted (gate BENCH). none for the offline policy (lead sign-off recorded in promotion_matrix.md). Threshold calibration and every candidate decision need PERFORMANCE-BASELINE measurements: one GH200 allocation, which needs explicit user auth
-- ENGINE-REUSE-TRIAL: partial (gate OFFLINE/BENCH). Item (4) needs the owner approval named in its owner_need. Items 1 and 2 need one CPU Slurm allocation through the resource operator. Nothing was installed, pushed, opened as a PR or merged. No network was used.
+- ENGINE-REUSE-TRIAL: blocked (gate OFFLINE/BENCH). OWNER (4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order): approval to install nautilus_trader into .venv-x86 for a parity comparison; ALLOCATION 1. BENCH benchmark leg (stag
 - DATA-INGESTION: blocked (gate OFFLINE/BENCH). DATA: the full pre-2026 source CSV set, for full CSV-to-Parquet parity and full-scale cold and warm I/O and RAM. Nothing else is outstanding for DATA-INGESTION.
-- DATA-QUERY: partial (gate OFFLINE/BENCH). Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules.
+- DATA-QUERY: blocked (gate OFFLINE/BENCH). ALLOCATION 4: Benchmark of Polars scan vs DuckDB vs current path. Not run. Proposed: batch-skl, 8 CPUs, 1 h, via the operator spool. Blocks the benchmark acceptance criterion and therefore accepted status.; OWNER 5: duck
 - FEATURE-KERNELS: blocked (gate OFFLINE/BENCH). ALLOCATION: ledger row: full pre-2026 window run not executed ; ALLOCATION: ledger row: native default promotion needs verified qrl_native and reproducible wheel ; OWNER: ledger row: zigzag and default-backend decisions
 - SHARED-DATA-ABI: accepted (gate OFFLINE/BENCH). none: accepted; the 1/2/4/8 memory scaling ran in operator allocation 21884904 (both data sources exit 0). Steady tree PSS at 8 envs: frames 11540 MiB, bundle 9033 MiB; per-worker PSS about 449 vs 96 MiB; per-env pickled
-- NATIVE-ENVIRONMENT: partial (gate OFFLINE/BENCH). None for the offline items closed here. Items 1, 3, 4 need owner decisions listed in blocker. Item 9 needs one bounded Slurm CPU allocation via the resource operator.
-- BATCHED-ENVIRONMENT: partial (gate OFFLINE/BENCH). Blockers 1, 2, 3 (CPU set part) and 8b need a bounded CPU Slurm allocation through the resource operator (no srun, sbatch or scancel by this stream). Blocker 3 (affinity crate) and blocker 4 (rust-numpy) need owner appro
+- NATIVE-ENVIRONMENT: blocked (gate OFFLINE/BENCH). OWNER 1: Decide the unit model (lot step and tick conversion and rounding), the sizing reference price, the structure-column ABI in Dataset, and whether repeated-payout sizing is in scope.; OWNER 3: Decide survival-mode 
+- BATCHED-ENVIRONMENT: blocked (gate OFFLINE/BENCH). ALLOCATION 1. Throughput and thread-count sweep (batch sizes 1, 8, 64, 512; thread counts 1, 2, 4, 8, allocated): one bounded CPU-only Slurm allocation on the Triton CPU partition requested through the resource operator 
 - ROLLOUT-BUFFERS: blocked (gate OFFLINE/BENCH). ALLOCATION: entry item 2: throughput, memory and pinned vs pageable transfer on GH200 ; OWNER: entry item 1: not wired into PPO or SAC collectors ; OWNER: entry item 5: zero-copy CPU-array-to-tensor path
 - LEARNER-OPTIMIZATION: blocked (gate OFFLINE/BENCH). Needs GPU allocations (MI210 or GH200) for timed runs; owner approval for any GPU hours beyond the default single-GPU task.
 - RESOURCE-RUNTIME: blocked (gate OFFLINE/BENCH). ALLOCATION: entry O1: live inventory and real signal path ; ALLOCATION: entry O2: launch topology and sacct step count ; ALLOCATION: entry O3: thread-count sweep, p95 usage, NUMA and GH200 placement ; ALLOCATION: entry R

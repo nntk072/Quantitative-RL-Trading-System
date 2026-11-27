@@ -1,6 +1,6 @@
 {
   "id": "DATA-QUERY",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "161e09242bb160c98ec6b486e753ff2b3a5e4fcb",
   "implementation_sha": null,
   "implementation_commit_note": "Round 3 commit is the commit that adds this entry on the detached worktree dataquery-offline; its SHA is reported in the handoff message, not recorded here.",
@@ -269,7 +269,7 @@
   ],
   "decision": "Round 3 closes the offline parts of items 1, 2, 3, 6, 7 and 8 on fixtures: quote and feature publishers with SQL, Arrow and NumPy-or-pandas parity views; ledger run metrics over manifest-verified chunks; the item 6 docstring fix already on this base (9b2425fc); the Lustre flock check; and a DuckDB engine in the research CLI, plus an ephemeral read model. Status stays partial because the benchmark (item 4) and the dependency declaration (item 5) are still open. market_data does not import the evaluation package; the ledger views take manifest entries from the caller.",
   "reviewer": null,
-  "authorization_or_resource": "Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules.",
+  "authorization_or_resource": "ALLOCATION 4: Benchmark of Polars scan vs DuckDB vs current path. Not run. Proposed: batch-skl, 8 CPUs, 1 h, via the operator spool. Blocks the benchmark acceptance criterion and therefore accepted status.; OWNER 5: duckdb 2.0.1 is installed in .venv-x86 but not declared in pyproject.toml, requirements.txt or uv.lock. market_data/dataset_sql.py imports it. Needs owner approval to declare. No dependency file was changed in this round.; ALLOCATION 1 (residual): The quote publisher and view are tested on fixtures only. DATA-INGESTION still publishes bars only, and a full-window quote run needs DATA-SCHEMAS item 1 (pre-2026 tick reconciliation, ALLOCATION).; OWNER 2 (residual): The feature-row publisher is not wired to the production feature build. Wiring belongs to the CAUSAL-FEATURE-GRAPH owner.; ALLOCATION 7 (residual, not required by the triaged check): Writer-lock contention across two hosts is not tested; both probe processes ran on login5. Needs a two-node run. The design assumes one writer host.",
   "closed_items": [
     {
       "item": "3",

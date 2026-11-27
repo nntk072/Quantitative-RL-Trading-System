@@ -1,6 +1,6 @@
 {
   "id": "NATIVE-ENVIRONMENT",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "cf32f10d",
   "base_note": "main-native cf32f10d (wave 5 integration). Worktree env-wave6 (detached), branch wave6/env. The previous base 78150aef is wave 5.",
   "stream": "offline wave 6: NATIVE-ENVIRONMENT items 1 to 4, 6, 7 of triage/partial_audit.json. Item 2 closed; item 1 pure ports closed with the env-step call open; item 3 ratchets and daily-loss guardrail ported, survival mode open; item 4, 6, 7 unchanged or blocked.",
@@ -177,5 +177,5 @@
       "owner_need": "One bounded Triton CPU allocation through the resource operator."
     }
   ],
-  "authorization_or_resource": "None for the offline items closed here. Items 1, 3, 4 need owner decisions listed in blocker. Item 9 needs one bounded Slurm CPU allocation via the resource operator."
+  "authorization_or_resource": "OWNER 1: Decide the unit model (lot step and tick conversion and rounding), the sizing reference price, the structure-column ABI in Dataset, and whether repeated-payout sizing is in scope.; OWNER 3: Decide survival-mode semantics for the environment (continue or terminate, session blocking, breach reward) and whether the EOD lock is in scope. Strict comparisons stay; the equality alternative is an owner decision and is not adopted.; OWNER 4: Decide the evidence ABI (which evidence columns Dataset carries and their producer) and the one-hot observation layout (semantics version bump if the observation changes).; OWNER 5: Trading role to decide D1.; OWNER 6: Trading role to decide the unit model and the session-end flatten policy.; OWNER 7: Trading role to decide the mark convention; adopting either changes ENVIRONMENT_SEMANTICS_VERSION.; ALLOCATION 9: One bounded Triton CPU allocation through the resource operator."
 }

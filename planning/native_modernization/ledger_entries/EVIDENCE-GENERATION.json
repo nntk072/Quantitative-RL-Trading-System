@@ -1,6 +1,6 @@
 {
   "id": "EVIDENCE-GENERATION",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "cf32f10d",
   "changed_paths": [
     "tests/unit/tooling/test_evidence_index_registry_figures.py",
@@ -98,7 +98,7 @@
       "owner_need": "lead regenerates the public API inventory and api_usage/inventory pages"
     }
   ],
-  "authorization_or_resource": "Items 1 and 3 need production qrl.evidence_manifest.v1 manifests from an owner-named run. Item 2b needs the lead's format decision.",
+  "authorization_or_resource": "OWNER 1. No evidence bundle from production manifests: production qrl.evidence_manifest.v1 manifests from an owner-named run; OWNER 2b. LaTeX figure output does not exist: lead decides whether the evidence bundle needs LaTeX output; OWNER 3. Reconciliation against real manifests not run: production qrl.evidence_manifest.v1 manifests from an owner-named run; OWNER Generated public API inventory (docs/reference/public_api.json and .md) is stale: lead regenerates the public API inventory and api_usage/inventory pages",
   "base_note": "ml-wave5 detached at main-native tip 78150aef (descends from audit commit 8e1a49e5). Stream round 2026-11-27 offline close. The evidence index code was absent from main-native. It is brought in by cherry-pick of 2cb9ef72 (child of e3e27682, an ancestor of main-native), held on the evidence-stream chain at 7b8eeb0a and c5c8bf1a.",
   "triage_note": "partial_audit.json lists these three as OFFLINE. OFFLINE_TRIAGE.md classes items 1 and 3 as OWNER because the producers are not wired; that is the classification recorded here.",
   "prior_base_sha": "78150aef",
