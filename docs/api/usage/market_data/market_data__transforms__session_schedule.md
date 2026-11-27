@@ -26,7 +26,7 @@ This page contains 1 public callable records owned by `market_data.transforms.se
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L353)
+1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L437)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

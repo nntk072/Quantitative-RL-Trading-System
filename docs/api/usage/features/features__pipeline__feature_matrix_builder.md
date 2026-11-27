@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:173](../../../../features/pipeline/feature_matrix_builder.py#L173)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:257](../../../../features/pipeline/feature_matrix_builder.py#L257)
 
 **Inputs and outputs:**
 
@@ -82,7 +82,7 @@ def _build_chart_features(
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:173](../../../../features/pipeline/feature_matrix_builder.py#L173)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:257](../../../../features/pipeline/feature_matrix_builder.py#L257)
 
 **Inputs and outputs:**
 

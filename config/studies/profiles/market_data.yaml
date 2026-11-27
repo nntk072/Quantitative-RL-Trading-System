@@ -153,7 +153,9 @@ caller_paths:
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_stage_nodes.py
 - tests/unit/features/test_streaming_adx_and_levels.py
+- tests/unit/features/test_streaming_atr.py
 - tests/unit/features/test_streaming_structure.py
+- tests/unit/features/test_streaming_sweeps.py
 - tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_trade_setup_candidate_events.py

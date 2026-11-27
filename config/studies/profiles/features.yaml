@@ -43,8 +43,10 @@ api_paths:
 - features/technical/htf_sweeps.py
 - features/technical/indicators.py
 - features/technical/streaming.py
+- features/technical/streaming_atr.py
 - features/technical/streaming_levels.py
 - features/technical/streaming_structure.py
+- features/technical/streaming_sweeps.py
 - features/technical/streaming_swings.py
 - features/technical/structure.py
 - features/technical/swings.py
@@ -160,10 +162,12 @@ caller_paths:
 - tests/unit/features/test_stage_a_observation.py
 - tests/unit/features/test_stage_nodes.py
 - tests/unit/features/test_streaming_adx_and_levels.py
+- tests/unit/features/test_streaming_atr.py
 - tests/unit/features/test_streaming_corrections.py
 - tests/unit/features/test_streaming_indicators.py
 - tests/unit/features/test_streaming_registry_equivalence.py
 - tests/unit/features/test_streaming_structure.py
+- tests/unit/features/test_streaming_sweeps.py
 - tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_streaming_window_kernels.py
 - tests/unit/features/test_structure.py
