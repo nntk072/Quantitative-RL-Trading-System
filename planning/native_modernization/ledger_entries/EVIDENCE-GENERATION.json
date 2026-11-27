@@ -1,0 +1,37 @@
+{
+  "id": "EVIDENCE-GENERATION",
+  "status": "partial",
+  "base_sha": "e3e27682",
+  "changed_paths": [
+    "tools/documentation/evidence_index/",
+    "tests/unit/tooling/evidence_index_support.py",
+    "tests/unit/tooling/test_evidence_index_branches.py",
+    "tests/unit/tooling/test_evidence_index_build.py",
+    "tests/unit/tooling/test_evidence_index_cli.py",
+    "tests/unit/tooling/test_evidence_index_model.py",
+    "config/studies/profiles/artifacts.yaml",
+    "config/studies/profiles/evaluation.yaml",
+    "config/studies/profiles/experiments.yaml",
+    "config/studies/profiles/repo_tooling.yaml",
+    "config/studies/profiles/training.yaml"
+  ],
+  "tests_executed": [
+    "pytest tests/unit/tooling/test_evidence_index_{branches,build,cli,model}.py: exit 0 (77 passed)",
+    "pytest tests/unit/research_tools/test_study_catalog.py tests/unit/tooling/test_research_tool_audit.py: exit 0 (23 passed)",
+    "ruff format --check and ruff check on the evidence index files: exit 0",
+    "mypy on the evidence index files: exit 0 (10 source files)"
+  ],
+  "what_is_built": [
+    "evidence index model with questions, methods, runs, views, specs, claims and findings",
+    "build_bundle that validates references, resolves sources inside the root, and emits deterministic files",
+    "write_bundle and compare_bundle for regeneration checks",
+    "render module with CSV, Markdown and LaTeX output paths",
+    "CLI for building and checking a bundle"
+  ],
+  "blocker": [
+    "1. No evidence bundle has been generated from production manifests. The producers that write the views and findings are not wired (RESULT-REGISTRY open item 1; RESEARCH-STATISTICS open item 5). Offline work.",
+    "2. Figure export from canonical views is not exercised against a real figure. The LaTeX and plotting paths are not covered by a dedicated test I verified. Offline work.",
+    "3. Reconciliation against real manifests is not run. Depends on item 1."
+  ],
+  "authorization_or_resource": "All open items are offline work. Item 1 depends on the producer wiring in RESULT-REGISTRY and RESEARCH-STATISTICS."
+}
