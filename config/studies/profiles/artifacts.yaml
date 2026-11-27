@@ -89,6 +89,7 @@ caller_paths:
 - tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/experiments/test_result_registry_reports.py
 - tests/unit/learning/test_learning_contracts.py
+- tests/unit/native_execution/test_manifest_persistence.py
 - tests/unit/research/test_representation_paired_seed_payload.py
 - training/artifacts/aggregation.py
 - training/artifacts/evaluation_result_writer.py

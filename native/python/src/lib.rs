@@ -10,6 +10,7 @@ mod abi;
 mod batch_environment;
 mod decisioning;
 mod environment;
+mod execution;
 
 /// Maps a domain refusal to Python: overflow to `OverflowError`, invalid input to `ValueError`.
 fn to_py_err(err: DomainError) -> PyErr {
@@ -135,6 +136,7 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyPosition>()?;
     module.add_class::<environment::PyTradingEnvironment>()?;
     module.add_class::<batch_environment::PyBatchTradingEnvironment>()?;
+    execution::register(module)?;
     module.add_function(wrap_pyfunction!(abi::shared_data_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::require_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::abi_layout, module)?)?;

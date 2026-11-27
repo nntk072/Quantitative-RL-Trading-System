@@ -118,6 +118,7 @@ caller_paths:
 - tests/unit/evaluation/test_trade_note.py
 - tests/unit/models/test_hybrid_actor.py
 - tests/unit/native_execution/reference_oracle.py
+- tests/unit/native_execution/test_backtest_equivalence.py
 - tests/unit/research/test_numerical_report_verifier.py
 - tests/unit/simulation/test_backtest_management_modes.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py

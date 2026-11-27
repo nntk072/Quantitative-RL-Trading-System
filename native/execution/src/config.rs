@@ -172,3 +172,115 @@ impl ExecutionConfig {
         }
     }
 }
+
+impl ExecutionManifest {
+    /// The manifest as canonical JSON: keys sorted, no insignificant whitespace, integers, strings
+    /// and `null` only. The layout is fixed, so a digest of this text identifies the assumptions
+    /// of a run and can be persisted next to its results.
+    pub fn canonical_json(&self) -> String {
+        let mut fields: Vec<(&str, String)> = vec![
+            ("ambiguity", quoted(self.ambiguity)),
+            (
+                "commission_cents_per_lot",
+                self.commission_cents_per_lot.to_string(),
+            ),
+            (
+                "default_spread_ticks",
+                self.default_spread_ticks.to_string(),
+            ),
+            ("entry_fill", quoted(self.entry_fill)),
+            ("expiry", quoted(self.expiry)),
+            ("latency", quoted(self.latency)),
+            ("liquidity_cap_lots", optional(self.liquidity_cap_lots)),
+            (
+                "market_slippage_ticks",
+                self.market_slippage_ticks.to_string(),
+            ),
+            ("mark_convention", quoted(self.mark_convention)),
+            ("mode", quoted(self.mode)),
+            (
+                "protective_slippage_ticks",
+                self.protective_slippage_ticks.to_string(),
+            ),
+            ("semantics_version", quoted(self.semantics_version)),
+            ("spread_source", quoted(self.spread_source)),
+            ("stop_priority", quoted(self.stop_priority)),
+            ("terminal", quoted(self.terminal)),
+        ];
+        fields.sort_by(|lhs, rhs| lhs.0.cmp(rhs.0));
+        let body: Vec<String> = fields
+            .iter()
+            .map(|(name, value)| format!("{}:{}", quoted(name), value))
+            .collect();
+        format!("{{{}}}", body.join(","))
+    }
+}
+
+/// A JSON string for a manifest label. Labels are ASCII identifiers; quotes and backslashes are
+/// escaped anyway so the output stays valid JSON whatever a label contains.
+fn quoted(value: &str) -> String {
+    let escaped = value.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("\"{escaped}\"")
+}
+
+fn optional(value: Option<i64>) -> String {
+    value.map_or_else(|| "null".to_string(), |v| v.to_string())
+}
+
+#[cfg(test)]
+mod manifest_tests {
+    use super::*;
+
+    fn config(mode: ExecutionMode, cap: Option<i64>) -> ExecutionConfig {
+        ExecutionConfig {
+            mode,
+            cents_per_tick_per_lot: 25,
+            commission_cents_per_lot: 50,
+            lot_rule: LotRule {
+                min_lots: 1,
+                max_lots: 10,
+                step_lots: 1,
+            },
+            default_spread_ticks: 2,
+            protective_slippage_ticks: 1,
+            market_slippage_ticks: 1,
+            liquidity_cap_lots: cap,
+            terminal: TerminalPolicy::Liquidate,
+            starting_cash_cents: 1_000,
+        }
+    }
+
+    #[test]
+    fn canonical_json_has_sorted_keys_and_round_trips() {
+        let text = config(ExecutionMode::BarReference, None)
+            .manifest()
+            .canonical_json();
+        let parsed: serde_json::Value = serde_json::from_str(&text).expect("valid JSON");
+        let keys: Vec<&str> = parsed
+            .as_object()
+            .expect("object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        let mut sorted = keys.clone();
+        sorted.sort_unstable();
+        assert_eq!(keys, sorted);
+        assert_eq!(parsed["semantics_version"], EXECUTION_SEMANTICS_VERSION);
+        assert_eq!(parsed["mode"], "bar_reference");
+        assert!(parsed["liquidity_cap_lots"].is_null());
+        assert!(!text.contains(' '));
+    }
+
+    #[test]
+    fn canonical_json_is_deterministic_and_tracks_each_assumption() {
+        let base = config(ExecutionMode::BarReference, None).manifest();
+        assert_eq!(base.canonical_json(), base.canonical_json());
+        let capped = config(ExecutionMode::BarReference, Some(3)).manifest();
+        assert_ne!(base.canonical_json(), capped.canonical_json());
+        let quoted_mode = config(ExecutionMode::QuoteReplay, None).manifest();
+        assert_ne!(base.canonical_json(), quoted_mode.canonical_json());
+        let parsed: serde_json::Value =
+            serde_json::from_str(&capped.canonical_json()).expect("valid JSON");
+        assert_eq!(parsed["liquidity_cap_lots"], 3);
+    }
+}

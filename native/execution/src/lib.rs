@@ -25,8 +25,8 @@ pub mod market;
 pub mod model;
 pub mod tape;
 
-pub use clock::{EventClock, EventKey};
-pub use config::{ExecutionConfig, ExecutionMode, LotRule, TerminalPolicy};
+pub use clock::{check_decision_clock, EventClock, EventKey, FeatureAvailability};
+pub use config::{ExecutionConfig, ExecutionManifest, ExecutionMode, LotRule, TerminalPolicy};
 pub use engine::{EntryRequest, ExecutionEngine, Protection, Target};
 pub use ledger::{EntryKind, LedgerEntry, Reason};
 pub use market::{BarEvent, MarketEvent, MarketEventSource, QuoteEvent, SliceSource};
@@ -54,6 +54,9 @@ pub enum ExecError {
     InvalidConfig(&'static str),
     /// A submission is malformed or the engine state does not admit it.
     InvalidSubmission(&'static str),
+    /// A decision does not follow the availability of the feature row it uses, or the fill does
+    /// not follow the decision on the clock.
+    FeatureClock(&'static str),
 }
 
 impl From<DomainError> for ExecError {
@@ -73,6 +76,7 @@ impl std::fmt::Display for ExecError {
             ExecError::InvalidEvent(reason) => write!(f, "invalid market event: {reason}"),
             ExecError::InvalidConfig(reason) => write!(f, "invalid execution config: {reason}"),
             ExecError::InvalidSubmission(reason) => write!(f, "invalid submission: {reason}"),
+            ExecError::FeatureClock(reason) => write!(f, "feature clock violation: {reason}"),
         }
     }
 }

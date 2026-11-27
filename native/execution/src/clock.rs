@@ -42,12 +42,102 @@ impl EventClock {
     }
 }
 
+/// The timing of one feature row, in UTC nanoseconds.
+///
+/// A row describes the bar that opens at `event_time_ns` and closes at `close_time_ns`. It may be
+/// used as an input only from `available_at_ns` on, and that instant may not precede the close.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FeatureAvailability {
+    pub event_time_ns: i64,
+    pub close_time_ns: i64,
+    pub available_at_ns: i64,
+}
+
+/// Checks the action/fill clock of one decision that uses `feature`.
+///
+/// The decision is keyed at the instant it is taken. It is valid only if the row describes a
+/// completed bar (open before close), the row is available no earlier than its close, the decision
+/// is taken at or after availability, and the fill event is keyed strictly after the decision. The
+/// engine itself consumes no feature rows; callers run this check on each decision they submit.
+pub fn check_decision_clock(
+    feature: FeatureAvailability,
+    decision: EventKey,
+    fill: EventKey,
+) -> Result<(), ExecError> {
+    if feature.event_time_ns >= feature.close_time_ns {
+        return Err(ExecError::FeatureClock(
+            "feature row must describe a bar that closes after it opens",
+        ));
+    }
+    if feature.available_at_ns < feature.close_time_ns {
+        return Err(ExecError::FeatureClock(
+            "feature row is available before its bar closes",
+        ));
+    }
+    if decision.time_ns < feature.available_at_ns {
+        return Err(ExecError::FeatureClock(
+            "decision is taken before the feature row is available",
+        ));
+    }
+    if fill <= decision {
+        return Err(ExecError::FeatureClock(
+            "fill event is not keyed strictly after the decision",
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn key(time_ns: i64, seq: u64) -> EventKey {
         EventKey { time_ns, seq }
+    }
+
+    const OPEN: i64 = 1_000;
+    const CLOSE: i64 = 2_000;
+
+    fn row(available_at_ns: i64) -> FeatureAvailability {
+        FeatureAvailability {
+            event_time_ns: OPEN,
+            close_time_ns: CLOSE,
+            available_at_ns,
+        }
+    }
+
+    #[test]
+    fn decision_at_close_on_completed_bar_is_admitted() {
+        assert_eq!(
+            check_decision_clock(row(CLOSE), key(CLOSE, 2), key(CLOSE, 3)),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn decision_before_availability_is_refused() {
+        assert!(check_decision_clock(row(CLOSE), key(CLOSE - 1, 2), key(CLOSE, 3)).is_err());
+    }
+
+    #[test]
+    fn row_available_before_its_close_is_refused() {
+        assert!(check_decision_clock(row(CLOSE - 1), key(CLOSE, 2), key(CLOSE, 3)).is_err());
+    }
+
+    #[test]
+    fn fill_not_strictly_after_decision_is_refused() {
+        assert!(check_decision_clock(row(CLOSE), key(CLOSE, 2), key(CLOSE, 2)).is_err());
+        assert!(check_decision_clock(row(CLOSE), key(CLOSE, 2), key(CLOSE, 1)).is_err());
+    }
+
+    #[test]
+    fn degenerate_bar_is_refused() {
+        let bad = FeatureAvailability {
+            event_time_ns: CLOSE,
+            close_time_ns: CLOSE,
+            available_at_ns: CLOSE,
+        };
+        assert!(check_decision_clock(bad, key(CLOSE, 2), key(CLOSE, 3)).is_err());
     }
 
     #[test]

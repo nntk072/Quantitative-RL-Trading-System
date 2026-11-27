@@ -77,6 +77,7 @@ caller_paths:
 - tests/unit/models/test_ppo_log_std.py
 - tests/unit/models/test_sac_agent.py
 - tests/unit/native_environment/reference_env_oracle.py
+- tests/unit/native_execution/test_backtest_equivalence.py
 - tests/unit/simulation/test_backtest_management_modes.py
 - tests/unit/simulation/test_backtest_valuation_time.py
 - tests/unit/simulation/test_environment/_tp_mode_fixtures.py
