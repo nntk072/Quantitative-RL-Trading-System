@@ -589,7 +589,7 @@
         "LEARNER-CONTRACT",
         "CAUSAL-FEATURE-GRAPH"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -597,10 +597,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "[{\"item\": \"B1: base configuration not in design identity for 38 of 45 selectable variants\", \"reason\": \"resolve_effective_variant takes base_config from FULL_PO3_BASE (config/features/full_po3_mtf.yaml) or DEFAULT_BASE. design_id hashes components, budget, overrides, parameters and identity_complete, but not base_config and not the full_po3 base file. probes/base_config_probe.py showed design_id unchanged when the full_po3 base path and content changed. Only config/base/default.yaml is hashed (through the fold dimension). Fixing this requires hashing the base file, which changes design_id for the 38 full_po3 variants. Those are resolved identities of existing selectable variants, so the fix is recorded open per the rule; it was not applied.\"}, {\"item\": \"B2: implementation identity covers only hand-declared modules\", \"reason\": \"Component implementation digests hash the module list in config/variant_catalog.yaml. The encoder dimension hashes only models/architecture_ids.py, so edits to the TCN, GRU, transformer or MTF encoder code do not change design_id. Observation, execution and feature_set are similarly narrow. Widening the lists changes design_id for existing variants, so it is recorded open and was not applied.\"}, {\"item\": \"B3: incomplete identities are planned without refusal\", \"reason\": \"A VAE variant whose checkpoint is missing gets identity_complete=False, but plan_comparison_runs and run_task_graph accept it and emit run ids. test_task_graph_has_one_training_node_per_unique_run plans ablation_conditional_narrative with a missing checkpoint and passes. Refusing such plans is a policy decision and would break that test, so it is open.\"}, {\"item\": \"B4: Optuna adapter not implemented\", \"reason\": \"Optional in the plan. Not present in afc7c043 or abf9fe28. Not done; no fixed sampler seed, budget or objective declaration exists.\"}, {\"item\": \"B5: resume identity not consumed by any executor\", \"reason\": \"resume_id is computed but no runner, checkpoint loader or cache reuse path reads it. The variant_ablation_runner and training runner still use the legacy resolver. Exact-resume invalidation is therefore evidenced at identity level only. Wiring it into training and checkpoint reuse is integration work outside this offline package.\"}]",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "none: offline package, no external need"
+      "authorization_or_resource": "none for the offline items B1 to B3 and B5 (identity and planner decisions); the Optuna adapter is optional offline work"
     },
     {
       "id": "ARTIFACT-STORE",
