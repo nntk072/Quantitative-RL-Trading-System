@@ -177,7 +177,7 @@ def _expected(row: dict[str, Any], candidate_ids: list[int] | None) -> dict[str,
 
 def _document() -> dict[str, Any]:
     scales = _scales()
-    event_fields = []
+    event_fields: list[dict[str, object]] = []
     for candidate_id in range(0, TRADE_SETUP_CATEGORY_COUNT):
         if candidate_id == 0:
             event_fields.append({"candidate_id": 0, "fields": None})
