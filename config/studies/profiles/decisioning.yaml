@@ -74,6 +74,8 @@ caller_paths:
 - tests/unit/decisioning/test_contracts.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/decisioning/test_native_entry_idea_zones_fixture.py
+- tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py
+- tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py
 - tests/unit/decisioning/test_native_event_identity_fixture.py
 - tests/unit/decisioning/test_native_setup_currency_fixture.py
 - tests/unit/decisioning/test_observations.py

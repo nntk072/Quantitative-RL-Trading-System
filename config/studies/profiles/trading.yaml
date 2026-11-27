@@ -113,6 +113,7 @@ caller_paths:
 - tests/integration/test_strategy_integration.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/decisioning/test_native_entry_levels_fixture.py
+- tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py
 - tests/unit/decisioning/test_native_protective_menus_fixture.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_cost_decomposition.py

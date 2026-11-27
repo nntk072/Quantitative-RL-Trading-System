@@ -129,6 +129,7 @@ caller_paths:
 - tests/integration/test_scripts_smoke.py
 - tests/research/test_quote_coverage_sensitivity.py
 - tests/unit/artifacts/test_artifact_dataset_fingerprint.py
+- tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py
 - tests/unit/evaluation/test_candidate_execution.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/experiments/test_result_registry_projection.py
