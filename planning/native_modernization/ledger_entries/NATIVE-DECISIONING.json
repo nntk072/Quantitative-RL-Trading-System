@@ -554,12 +554,6 @@
   ],
   "blocker": [
     {
-      "item": "5 (env state: resolution wiring from the live env)",
-      "class": "OFFLINE",
-      "reason": "The resolutions are ported as pure functions over recorded inputs. Wiring them to the live env needs the env's strategy snapshot recorded from the real strategy (the fixtures use the protective generator's strategy stand-in), the _max_tp_here array, and the feature row as the env builds it (the fixtures use scalar rows). These are recorded values, not ported.",
-      "owner_need": null
-    },
-    {
       "item": "5 (session calendar)",
       "class": "DATA",
       "reason": "The session clock (_session_remaining) uses the session calendar and time-zone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database). No timezone crate is in the offline registry; the clock stays a recorded input.",
