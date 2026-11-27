@@ -15448,7 +15448,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 173,
+      "source_line": 257,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16492,7 +16492,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 173,
+      "source_line": 257,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16852,7 +16852,7 @@
       "name": "_DEFAULT_HTF_TIMEFRAMES",
       "numpy_style": false,
       "package": "features",
-      "source_line": 85,
+      "source_line": 87,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16864,7 +16864,19 @@
       "name": "_FVG_DIST_CAP",
       "numpy_style": false,
       "package": "features",
-      "source_line": 87,
+      "source_line": 89,
+      "source_module": "features.pipeline.feature_matrix_builder",
+      "source_path": "features/pipeline/feature_matrix_builder.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.pipeline.feature_matrix_builder",
+      "kind": "function",
+      "name": "_align_block",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 94,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16876,7 +16888,7 @@
       "name": "_normalization_configuration_sha256",
       "numpy_style": false,
       "package": "features",
-      "source_line": 106,
+      "source_line": 190,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16888,7 +16900,19 @@
       "name": "_technical_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 92,
+      "source_line": 176,
+      "source_module": "features.pipeline.feature_matrix_builder",
+      "source_path": "features/pipeline/feature_matrix_builder.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.pipeline.feature_matrix_builder",
+      "kind": "function",
+      "name": "_zscore_node",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 130,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
