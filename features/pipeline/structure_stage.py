@@ -15,11 +15,10 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from features.context.liquidity import detect_bos
+from features.technical.streaming_swings import swing_frame
 from features.technical.structure import (
     TIMEFRAME_CONFIG,
     classify_structure,
-    detect_pivots,
-    detect_swings,
     structure_levels,
     swing_features,
 )
@@ -108,20 +107,35 @@ def m1_structure_params(cfg: DictConfig | None) -> dict[str, Any]:
 def m1_structure_block(primary: pd.DataFrame, params: Mapping[str, Any]) -> pd.DataFrame:
     """Compute the M1 structure block: levels, swing features and swing history.
 
+    The swing frame comes from the engine named by ``params["swing_engine"]`` (batch when absent).
+    Both engines give the same frame, so the block does not depend on the choice.
+
     Args:
         primary: Primary M1 bars with OHLC and a datetime index.
-        params: Output of :func:`m1_structure_params`.
+        params: Output of :func:`m1_structure_params`, optionally with ``swing_engine``.
 
     Returns:
         Columns in the order the builder appends them: the two legacy levels, the swing features,
         then the swing history.
+
+    Raises:
+        ValueError: If ``right`` differs from ``swing_period``; the legacy levels and the swing
+            features share one swing sequence, as the configured M1 settings do.
     """
     left = int(params["swing_period"])
+    right = int(params["right"])
+    if right != left:
+        raise ValueError("the M1 structure block needs right equal to swing_period")
     atr_mult = float(params["atr_mult"])
-    structure = structure_levels(primary, swing_period=left, atr_mult=atr_mult)
+    swings = swing_frame(
+        primary,
+        left=left,
+        right=right,
+        atr_mult=atr_mult,
+        engine=str(params.get("swing_engine", "batch")),
+    )
+    structure = structure_levels(primary, swing_period=left, atr_mult=atr_mult, swings=swings)
     structure = structure[list(LEVEL_COLUMNS)]
-    pivots = detect_pivots(primary, left=left, right=int(params["right"]))
-    swings = detect_swings(primary, pivots, atr_mult=atr_mult)
     structure_class = classify_structure(swings)
     return pd.concat(
         [
@@ -175,15 +189,26 @@ def htf_structure_block(timeframe_bars: pd.DataFrame, params: Mapping[str, Any])
 
     Returns:
         The level columns followed by ``bos_up`` and ``bos_down``, on the timeframe's own index.
+        The zigzag comes from the engine named by ``params["swing_engine"]`` (batch when absent);
+        the retained levels, candidate levels and BOS flags are batch definitions in both cases.
     """
     count = int(params["swing_candidate_count"])
+    period = int(params["swing_period"])
+    swings = swing_frame(
+        timeframe_bars,
+        left=period,
+        right=period,
+        atr_mult=float(params["atr_mult"]),
+        engine=str(params.get("swing_engine", "batch")),
+    )
     levels = structure_levels(
         timeframe_bars,
-        swing_period=int(params["swing_period"]),
+        swing_period=period,
         atr_mult=float(params["atr_mult"]),
         swing_candidate_count=count,
         price_increment=params["price_increment"],
         confirmation_delay_ms=int(params["confirmation_delay_ms"]),
+        swings=swings,
     )
     keep_columns = list(LEVEL_COLUMNS)
     if count > 1:

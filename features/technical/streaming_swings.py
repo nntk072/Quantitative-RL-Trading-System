@@ -7,8 +7,12 @@ kernels therefore advance one completed bar at a time, and the state after bar `
 bars ``0..t``. :func:`run_streaming_swings` drives the kernels over a frame and returns the same
 columns and values as ``detect_swings(df, detect_pivots(df, left, right), atr=atr, atr_mult=...)``.
 
-Scope: pivots and zigzag only. The structure classification, retained levels, candidate levels and
-the higher-timeframe blocks remain batch definitions.
+:func:`swing_frame` selects the engine for a feature block. ``"batch"`` is the reference definition
+and ``"streaming"`` is this kernel; the feature builder defaults to ``"batch"``.
+
+Scope: pivots and zigzag only. The structure classification, swing features and history, retained
+levels, candidate levels and the higher-timeframe BOS remain batch definitions and consume the
+swing frame of either engine.
 """
 
 from __future__ import annotations
@@ -20,7 +24,11 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+from features.technical.indicators import atr
+from features.technical.swings import detect_pivots, detect_swings
+
 NAN = float("nan")
+SWING_ENGINES: tuple[str, ...] = ("batch", "streaming")
 SWING_COLUMNS: tuple[str, ...] = (
     "swing_high_event",
     "swing_high_price",
@@ -331,12 +339,67 @@ def run_streaming_swings(
     return frame[list(SWING_COLUMNS)]
 
 
+def checked_swing_engine(engine: str) -> str:
+    """Return ``engine`` if it names a swing engine.
+
+    Args:
+        engine: ``"batch"`` or ``"streaming"``.
+
+    Returns:
+        The same engine name.
+
+    Raises:
+        ValueError: If the name is not a swing engine.
+    """
+    if engine not in SWING_ENGINES:
+        raise ValueError(f"unknown swing engine {engine!r}; expected one of {SWING_ENGINES}")
+    return engine
+
+
+def swing_frame(
+    bars: pd.DataFrame,
+    *,
+    left: int,
+    right: int,
+    atr_mult: float,
+    engine: str = "batch",
+) -> pd.DataFrame:
+    """Return the eight swing columns of ``bars`` from the selected engine.
+
+    The batch engine is ``detect_swings(bars, detect_pivots(bars, left, right), atr_mult=...)``, in
+    which ``detect_swings`` computes ATR(14) itself. The streaming engine runs
+    :func:`run_streaming_swings` on that same ATR(14), so the two frames are equal row by row.
+
+    Args:
+        bars: OHLC frame with ``high``, ``low`` and ``close`` and a datetime index.
+        left: Fractal bars before the pivot.
+        right: Fractal confirmation bars.
+        atr_mult: Reversal threshold in ATR units.
+        engine: ``"batch"`` (reference) or ``"streaming"``.
+
+    Returns:
+        The swing columns of ``detect_swings`` on the index of ``bars``.
+
+    Raises:
+        ValueError: If the engine is unknown, or the fractal settings are below 1 when streaming.
+    """
+    if checked_swing_engine(engine) == "batch":
+        pivots = detect_pivots(bars, left=left, right=right)
+        return detect_swings(bars, pivots, atr_mult=atr_mult)[list(SWING_COLUMNS)]
+    return run_streaming_swings(
+        bars, atr(bars, period=14), left=left, right=right, atr_mult=atr_mult
+    )
+
+
 __all__ = [
+    "SWING_ENGINES",
     "PivotPoint",
     "PivotStep",
     "StreamingPivots",
     "StreamingSwings",
     "SwingCandidate",
     "SwingRow",
+    "checked_swing_engine",
     "run_streaming_swings",
+    "swing_frame",
 ]

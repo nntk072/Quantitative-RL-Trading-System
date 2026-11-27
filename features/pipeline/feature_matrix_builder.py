@@ -73,6 +73,7 @@ from features.pipeline.timeframe_block_nodes import (
 from features.po3.entries import build_po3_phase_features
 from features.po3.trigger_rules import detect_po3_entries
 from features.technical.indicators import ny_session_clock
+from features.technical.streaming_swings import checked_swing_engine
 from features.technical.structure import TIMEFRAME_CONFIG
 from market_data.transforms.activity import activity_series
 from market_data.transforms.align import align_timeframes, timeframe_close_times
@@ -185,6 +186,7 @@ def build_features(
     fitted_normalization_state: dict[str, Any] | None = None,
     node_store_dir: Path | None = None,
     build_workers: int = 1,
+    swing_engine: str = "batch",
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
@@ -205,15 +207,20 @@ def build_features(
             are unchanged; only recomputation is avoided.
         build_workers: Bounded pool size for independent technical nodes that must be computed,
             from 1 to ``MAX_BUILD_WORKERS``. Output values do not depend on it.
+        swing_engine: Engine of the fractal pivots and ATR zigzag in the M1 structure, liquidity
+            sweep and higher-timeframe structure blocks: ``"batch"`` (the reference definition) or
+            ``"streaming"`` (``features.technical.streaming_swings``). The two are equal row by row,
+            so output values do not depend on it.
 
     Returns:
         DataFrame returned by ``build_features``.
 
     Raises:
-        ValueError: If ``build_workers`` is outside the bounded pool.
+        ValueError: If ``build_workers`` is outside the bounded pool, or the swing engine is unknown.
     """
     if not 1 <= build_workers <= MAX_BUILD_WORKERS:
         raise ValueError(f"build_workers must be between 1 and {MAX_BUILD_WORKERS}")
+    checked_swing_engine(swing_engine)
     # The declared graph is validated before any cache is read: a cycle, a missing dependency or a
     # duplicate output refuses the build rather than producing an unlabeled matrix.
     declared_nodes = (
@@ -453,7 +460,7 @@ def build_features(
     pd_htf_tfs: list[str] = []
     structure_tfs: list[str] = []
     if feat_cfg is not None:
-        block_jobs.append(m1_structure_job(primary, cfg))
+        block_jobs.append(m1_structure_job(primary, cfg, swing_engine=swing_engine))
         if secondary is not None:
             smt_swing = int(getattr(feat_cfg, "smt_swing_period", 5))
             smt_window = int(getattr(feat_cfg, "smt_corr_window", 20))
@@ -572,7 +579,9 @@ def build_features(
                 pri_tf, _ = resample_market_pair(primary, None, str(tf), primary_timeframes)
                 if pri_tf.empty:
                     continue
-                sweep_job, level_job = liquidity_jobs(str(tf), pri_tf, swing_period=liquidity_swing)
+                sweep_job, level_job = liquidity_jobs(
+                    str(tf), pri_tf, swing_period=liquidity_swing, swing_engine=swing_engine
+                )
                 liquidity_tfs.append(str(tf))
                 block_jobs.extend([sweep_job, level_job])
         if feature_block_enabled(feat_cfg, "entry_ideas", False):
@@ -632,7 +641,11 @@ def build_features(
                 if structure_bars.empty:
                     continue
                 structure_tfs.append(str(timeframe))
-                block_jobs.append(htf_structure_job(str(timeframe), structure_bars, cfg))
+                block_jobs.append(
+                    htf_structure_job(
+                        str(timeframe), structure_bars, cfg, swing_engine=swing_engine
+                    )
+                )
     block_frames, _block_report = run_block_jobs(
         block_jobs,
         store=block_store,

@@ -25,11 +25,10 @@ from features.pipeline.structure_stage import (
 )
 from features.po3.fvg import build_fvg_zone_features
 from features.po3.fvg_detection import FVGConfig
+from features.technical.streaming_swings import checked_swing_engine, swing_frame
 from features.technical.structure import (
     TIMEFRAME_CONFIG,
-    detect_pivots,
     detect_session_levels,
-    detect_swings,
 )
 
 
@@ -123,7 +122,13 @@ def _tf_structure_config(tf: str) -> dict[str, float | int]:
     return TIMEFRAME_CONFIG.get(str(tf), TIMEFRAME_CONFIG["M1"])
 
 
-def liquidity_jobs(tf: str, bars: pd.DataFrame, *, swing_period: int) -> tuple[BlockJob, BlockJob]:
+def liquidity_jobs(
+    tf: str,
+    bars: pd.DataFrame,
+    *,
+    swing_period: int,
+    swing_engine: str = "batch",
+) -> tuple[BlockJob, BlockJob]:
     """Declare the liquidity sweep block and the session levels of one timeframe.
 
     The sweep block is the sweeps followed by the swing event flags, both on the timeframe's own bars.
@@ -133,6 +138,7 @@ def liquidity_jobs(tf: str, bars: pd.DataFrame, *, swing_period: int) -> tuple[B
         tf: Uppercase timeframe label, not M1 (the caller skips M1).
         bars: Bars of the timeframe.
         swing_period: Swing period of the sweep detector.
+        swing_engine: Engine of the swing events, ``"batch"`` (reference) or ``"streaming"``.
 
     Returns:
         The sweep job, named ``{tf}.liquidity_sweeps``, and the session-levels job, named
@@ -144,6 +150,7 @@ def liquidity_jobs(tf: str, bars: pd.DataFrame, *, swing_period: int) -> tuple[B
         int(tf_config["right"]),
         float(tf_config["atr_mult"]),
     )
+    engine = checked_swing_engine(swing_engine)
 
     def sweep_block() -> pd.DataFrame:
         """Compute the sweeps and swing events of this timeframe.
@@ -152,8 +159,7 @@ def liquidity_jobs(tf: str, bars: pd.DataFrame, *, swing_period: int) -> tuple[B
             Sweep columns followed by the swing high and low event flags as floats.
         """
         sweeps = detect_liquidity_sweeps(bars, swing_period=swing_period)
-        pivots = detect_pivots(bars, left=left, right=right)
-        swings = detect_swings(bars, pivots, atr_mult=atr_mult)
+        swings = swing_frame(bars, left=left, right=right, atr_mult=atr_mult, engine=engine)
         events = swings[["swing_high_event", "swing_low_event"]].astype(float)
         return pd.concat([sweeps, events], axis=1)
 
@@ -162,6 +168,7 @@ def liquidity_jobs(tf: str, bars: pd.DataFrame, *, swing_period: int) -> tuple[B
         "left": left,
         "right": right,
         "atr_mult": atr_mult,
+        "swing_engine": engine,
     }
     sweep = BlockJob(
         name=f"{tf}.liquidity_sweeps",
@@ -289,17 +296,20 @@ def htf_pd_distance_job(
     )
 
 
-def m1_structure_job(primary: pd.DataFrame, cfg: DictConfig | None) -> BlockJob:
+def m1_structure_job(
+    primary: pd.DataFrame, cfg: DictConfig | None, *, swing_engine: str = "batch"
+) -> BlockJob:
     """Declare the M1 structure block: levels, swing features and swing history.
 
     Args:
         primary: Primary M1 bars.
         cfg: Run configuration, for the observation window.
+        swing_engine: Engine of the swing frame, ``"batch"`` (reference) or ``"streaming"``.
 
     Returns:
         The block job, named ``M1.structure``.
     """
-    params = m1_structure_params(cfg)
+    params = {**m1_structure_params(cfg), "swing_engine": checked_swing_engine(swing_engine)}
     return BlockJob(
         name="M1.structure",
         sources={"primary": primary},
@@ -309,18 +319,21 @@ def m1_structure_job(primary: pd.DataFrame, cfg: DictConfig | None) -> BlockJob:
     )
 
 
-def htf_structure_job(tf: str, bars: pd.DataFrame, cfg: DictConfig | None) -> BlockJob:
+def htf_structure_job(
+    tf: str, bars: pd.DataFrame, cfg: DictConfig | None, *, swing_engine: str = "batch"
+) -> BlockJob:
     """Declare the structure block of one higher timeframe: retained levels and BOS flags.
 
     Args:
         tf: Uppercase timeframe label, not M1.
         bars: Bars of the timeframe.
         cfg: Run configuration, for the candidate settings.
+        swing_engine: Engine of the zigzag, ``"batch"`` (reference) or ``"streaming"``.
 
     Returns:
         The block job, named ``{tf}.htf_structure``.
     """
-    params = htf_structure_params(tf, cfg)
+    params = {**htf_structure_params(tf, cfg), "swing_engine": checked_swing_engine(swing_engine)}
     return BlockJob(
         name=f"{tf}.htf_structure",
         sources={"bars": bars},

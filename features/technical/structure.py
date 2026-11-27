@@ -41,6 +41,7 @@ def structure_levels(
     swing_candidate_count: int = 1,
     price_increment: float | None = None,
     confirmation_delay_ms: int = 0,
+    swings: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Compute causal swing price levels for structure-based SL/TP.
 
@@ -65,13 +66,17 @@ def structure_levels(
         price_increment: Optional instrument tick size for candidate deduplication.
         confirmation_delay_ms: Duration from the left-labeled source bar to its
             completed-bar confirmation instant.
+        swings: Precomputed swing frame of ``bars`` with fractal settings ``swing_period`` on both
+            sides and the same ``atr_mult``, from either swing engine. None computes the batch
+            definition here.
 
     Returns:
         Frame with ``last_swing_*`` (legacy) plus retained-set and compact
         derived columns.
     """
-    pivots = detect_pivots(bars, left=swing_period, right=swing_period)
-    swings = detect_swings(bars, pivots, atr_mult=atr_mult)
+    if swings is None:
+        pivots = detect_pivots(bars, left=swing_period, right=swing_period)
+        swings = detect_swings(bars, pivots, atr_mult=atr_mult)
     times = np.asarray(bars.index, dtype="datetime64[ns]")
     loc_h = swings["swing_high_location"].to_numpy(dtype=float)
     loc_l = swings["swing_low_location"].to_numpy(dtype=float)

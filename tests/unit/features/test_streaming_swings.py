@@ -13,13 +13,25 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from omegaconf import DictConfig, OmegaConf
 
+from configuration.configuration_loader import load_config
+from features import build_features
+from features.pipeline.structure_stage import (
+    htf_structure_block,
+    htf_structure_params,
+    m1_structure_block,
+    m1_structure_params,
+)
+from features.pipeline.timeframe_block_nodes import liquidity_jobs
 from features.technical.indicators import atr
 from features.technical.streaming_swings import (
     SWING_COLUMNS,
     StreamingPivots,
     StreamingSwings,
+    checked_swing_engine,
     run_streaming_swings,
+    swing_frame,
 )
 from features.technical.swings import TIMEFRAME_CONFIG, detect_pivots, detect_swings
 from market_data.arrow_schemas import mt5_export_to_bars
@@ -216,3 +228,145 @@ def test_invalid_settings_and_lengths_are_refused() -> None:
     bars = _synthetic(0, n=20)
     with pytest.raises(ValueError, match="one value per bar"):
         run_streaming_swings(bars, np.ones(5), left=2, right=2, atr_mult=0.5)
+
+
+# CAUSAL-FEATURE-GRAPH item 7: the engine selected by the feature builder. The batch engine is the
+# reference; the streaming engine must equal it row by row for every swing output the builder wires.
+
+
+@pytest.mark.parametrize("left,right", [(1, 1), (3, 3), (4, 4), (5, 5)])
+@pytest.mark.parametrize("atr_mult", [0.0, 0.5, 0.8])
+@pytest.mark.parametrize("seed", [0, 4])
+def test_swing_frame_engines_agree_row_by_row(
+    left: int, right: int, atr_mult: float, seed: int
+) -> None:
+    bars = _synthetic(seed)
+    batch = swing_frame(bars, left=left, right=right, atr_mult=atr_mult, engine="batch")
+    streamed = swing_frame(bars, left=left, right=right, atr_mult=atr_mult, engine="streaming")
+    assert list(batch.columns) == list(SWING_COLUMNS)
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+def test_nan_prices_give_equal_engines() -> None:
+    base = _synthetic(5)
+    high = base["high"].to_numpy(copy=True)
+    low = base["low"].to_numpy(copy=True)
+    close = base["close"].to_numpy(copy=True)
+    high[50], low[120], close[200] = np.nan, np.nan, np.nan
+    bars = base.assign(high=high, low=low, close=close)
+    batch = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine="batch")
+    streamed = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine="streaming")
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+@pytest.mark.parametrize("n", list(range(1, 12)))
+def test_short_series_engines_agree(n: int) -> None:
+    # Below and just above left + right + 1 = 7 bars, where no pivot is confirmed yet.
+    bars = _synthetic(2, n=n)
+    batch = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine="batch")
+    streamed = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine="streaming")
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+@pytest.mark.parametrize("timeframe,cut", [("M5", 603), ("H1", 603), ("H4", 1000 - 37)])
+def test_partial_final_bin_engines_agree(timeframe: str, cut: int) -> None:
+    # A resampled series whose last bin is only partly covered by the M1 bars supplied.
+    m1 = _synthetic(6, n=1000).iloc[:cut]
+    bars = resample(m1, timeframe)  # type: ignore[arg-type]
+    config = TIMEFRAME_CONFIG[timeframe]
+    left, right = int(config["left"]), int(config["right"])
+    atr_mult = float(config["atr_mult"])
+    batch = swing_frame(bars, left=left, right=right, atr_mult=atr_mult, engine="batch")
+    streamed = swing_frame(bars, left=left, right=right, atr_mult=atr_mult, engine="streaming")
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+def test_flat_final_candle_engines_agree() -> None:
+    bars = _synthetic(4).copy()
+    last = bars.index[-1]
+    bars.loc[last, ["open", "high", "low", "close"]] = bars.iloc[-2]["close"]
+    batch = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine="batch")
+    streamed = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine="streaming")
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+@pytest.mark.parametrize("cut", [1, 7, 8, 40, 333, 699])
+@pytest.mark.parametrize("engine", ["batch", "streaming"])
+def test_each_engine_is_prefix_invariant(cut: int, engine: str) -> None:
+    # The swing row at bar t is the same whether or not later bars are present.
+    bars = _synthetic(3)
+    full = swing_frame(bars, left=3, right=3, atr_mult=0.5, engine=engine)
+    head = swing_frame(bars.iloc[:cut], left=3, right=3, atr_mult=0.5, engine=engine)
+    pd.testing.assert_frame_equal(head, full.iloc[:cut], check_exact=True, check_freq=False)
+
+
+def test_m1_structure_block_engines_agree(example_bars: pd.DataFrame) -> None:
+    params = m1_structure_params(None)
+    default = m1_structure_block(example_bars, params)
+    batch = m1_structure_block(example_bars, {**params, "swing_engine": "batch"})
+    streamed = m1_structure_block(example_bars, {**params, "swing_engine": "streaming"})
+    pd.testing.assert_frame_equal(default, batch, check_exact=True)
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_m1_structure_block_engines_agree_on_synthetic(seed: int) -> None:
+    bars = _synthetic(seed, n=1500)
+    params = m1_structure_params(None)
+    batch = m1_structure_block(bars, {**params, "swing_engine": "batch"})
+    streamed = m1_structure_block(bars, {**params, "swing_engine": "streaming"})
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+@pytest.mark.parametrize("timeframe", ["M5", "M15", "H1", "H4"])
+@pytest.mark.parametrize("candidates", [1, 3])
+def test_htf_structure_block_zigzag_engines_agree(
+    example_bars: pd.DataFrame, timeframe: str, candidates: int
+) -> None:
+    # Retained levels, candidates and BOS remain batch; only the zigzag they consume is selectable.
+    bars = resample(example_bars, timeframe)  # type: ignore[arg-type]
+    params = htf_structure_params(timeframe, None)
+    params["swing_candidate_count"] = candidates
+    params["price_increment"] = 0.5
+    batch = htf_structure_block(bars, {**params, "swing_engine": "batch"})
+    streamed = htf_structure_block(bars, {**params, "swing_engine": "streaming"})
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
+
+
+@pytest.mark.parametrize("timeframe", ["M5", "H1"])
+def test_liquidity_sweep_block_engines_agree(example_bars: pd.DataFrame, timeframe: str) -> None:
+    bars = resample(example_bars, timeframe)  # type: ignore[arg-type]
+    batch_job, _ = liquidity_jobs(timeframe, bars, swing_period=5)
+    streamed_job, _ = liquidity_jobs(timeframe, bars, swing_period=5, swing_engine="streaming")
+    assert batch_job.params["swing_engine"] == "batch"
+    assert streamed_job.params["swing_engine"] == "streaming"
+    pd.testing.assert_frame_equal(streamed_job.compute(), batch_job.compute(), check_exact=True)
+
+
+def test_unknown_swing_engine_is_refused(example_bars: pd.DataFrame) -> None:
+    with pytest.raises(ValueError, match="unknown swing engine"):
+        checked_swing_engine("gpu")
+    with pytest.raises(ValueError, match="unknown swing engine"):
+        swing_frame(_synthetic(0), left=3, right=3, atr_mult=0.5, engine="gpu")
+    with pytest.raises(ValueError, match="unknown swing engine"):
+        build_features(example_bars.iloc[:50], cfg=load_config(), swing_engine="gpu")
+
+
+@pytest.mark.parametrize(
+    "features",
+    [
+        {},
+        {"liquidity": {"enabled": True}, "structure": {"swing_candidate_count": 2}},
+    ],
+    ids=["default", "liquidity_and_candidates"],
+)
+def test_build_features_engines_agree(
+    example_bars: pd.DataFrame, features: dict[str, object]
+) -> None:
+    merged = OmegaConf.merge(load_config(), OmegaConf.create({"features": features}))
+    assert isinstance(merged, DictConfig)
+    config = merged
+    bars = example_bars.iloc[:1500]
+    batch = build_features(bars, cfg=config, swing_engine="batch")
+    streamed = build_features(bars, cfg=config, swing_engine="streaming")
+    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
