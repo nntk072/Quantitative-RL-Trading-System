@@ -15,6 +15,7 @@ api_paths:
 - features/contracts.py
 - features/pipeline/__init__.py
 - features/pipeline/block_node_store.py
+- features/pipeline/context_stage_nodes.py
 - features/pipeline/feature_build_inputs.py
 - features/pipeline/feature_cache_identity.py
 - features/pipeline/feature_graph.py
@@ -25,6 +26,7 @@ api_paths:
 - features/pipeline/po3_stage.py
 - features/pipeline/primary_family_nodes.py
 - features/pipeline/schema.py
+- features/pipeline/stage_nodes.py
 - features/pipeline/structure_stage.py
 - features/pipeline/technical_node_store.py
 - features/pipeline/timeframe_block_nodes.py
@@ -150,6 +152,7 @@ caller_paths:
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_smt.py
 - tests/unit/features/test_stage_a_observation.py
+- tests/unit/features/test_stage_nodes.py
 - tests/unit/features/test_streaming_adx_and_levels.py
 - tests/unit/features/test_streaming_corrections.py
 - tests/unit/features/test_streaming_indicators.py

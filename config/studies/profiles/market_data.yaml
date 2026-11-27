@@ -70,6 +70,7 @@ caller_paths:
 - features/pipeline/feature_matrix_builder.py
 - features/pipeline/feature_registry.py
 - features/pipeline/po3_stage.py
+- features/pipeline/po3_stage_nodes.py
 - features/pipeline/primary_family_nodes.py
 - features/pipeline/session_stage.py
 - features/po3/po3_phase_state.py
@@ -150,6 +151,7 @@ caller_paths:
 - tests/unit/features/test_primary_family_nodes.py
 - tests/unit/features/test_session_filter.py
 - tests/unit/features/test_session_tz_pd.py
+- tests/unit/features/test_stage_nodes.py
 - tests/unit/features/test_streaming_adx_and_levels.py
 - tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_technical_node_store.py

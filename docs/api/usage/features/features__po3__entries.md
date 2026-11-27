@@ -28,28 +28,24 @@ This page contains 1 public callable records owned by `features.po3.entries`. St
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L737)
+1. [production caller: `po3_tag_columns`](../../../../features/pipeline/po3_stage_nodes.py#L56)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-    _fvg_raw = pd.DataFrame(index=primary.index)
-    if feat_cfg is not None:
-        # PO3 phase tag: time-derived, identical across TFs once aligned.
-        if bool(getattr(feat_cfg, "include_po3", False)):
-            session = OmegaConf.select(cfg, "session") if cfg is not None else None
-            po3 = build_po3_phase_features(
-                pd.DatetimeIndex(primary.index),
-                session_start=str(session.get("start", "16:30")) if session else "16:30",
-                session_end=str(session.get("end", "23:00")) if session else "23:00",
-            )
-            feat = pd.concat([feat, po3], axis=1)
-
-            # FVG zones cover the primary timeframe and configured higher timeframes.
-            # build_fvg_zone_features is TF-agnostic, so this is purely what goes
-            # into the loop: ["M1"] + htf_timeframes (config-overridable via
-# … caller assertions omitted …
+def po3_tag_columns(
+    primary_index: pd.Index, *, session_start: str, session_end: str, stages: StageRunner
+) -> pd.DataFrame:
+    index = pd.DatetimeIndex(primary_index)
+    return stages.run(
+        "M1.po3_tag",
+        index=index,
+        sources={"index": pd.DataFrame(index=index)},
+        params={"session_start": session_start, "session_end": session_end},
+        compute=lambda: build_po3_phase_features(
+            index, session_start=session_start, session_end=session_end
+        ),
+    )
 ```
 
 **Workflow context:**
