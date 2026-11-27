@@ -257,15 +257,177 @@
         "DATA-INGESTION"
       ],
       "status": "partial",
-      "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
+      "base_sha": "161e09242bb160c98ec6b486e753ff2b3a5e4fcb",
       "implementation_sha_or_diff_hash": null,
-      "changed_paths": [],
-      "tests_executed": [],
-      "evidence_refs": [],
+      "changed_paths": [
+        "config/studies/profiles/evaluation.yaml",
+        "config/studies/profiles/market_data.yaml",
+        "config/studies/script_migrations.yaml",
+        "docs/api/usage/evaluation/evaluation__ledger__reader.md",
+        "docs/api/usage/evaluation/evaluation__ledger__schema.md",
+        "docs/api/usage/evaluation/evaluation__ledger__writer.md",
+        "docs/api/usage/index.md",
+        "docs/documentation_inventory.json",
+        "docs/reference/public_api.json",
+        "docs/reference/public_api.md",
+        "market_data/dataset_sql.py",
+        "market_data/dataset_views.py",
+        "market_data/partitioned_bars.py",
+        "research_tools/market_data/market_data/query_partitioned_bars.py",
+        "research_tools/market_data/market_data/query_episode_ledger.py",
+        "scripts/research/analysis/market_data/query_episode_ledger.py",
+        "tests/unit/market_data/test_dataset_quality_views.py",
+        "tests/unit/market_data/test_partitioned_bars_resolution.py",
+        "tests/unit/research_tools/test_query_partitioned_bars.py",
+        "tests/unit/research_tools/test_query_episode_ledger.py",
+        "tests/unit/research_tools/test_study_catalog.py",
+        "tests/unit/tooling/test_research_tool_audit.py",
+        "planning/native_modernization/ledger_entries/DATA-QUERY.json",
+        "experiments/registry/queries.py",
+        "tests/unit/experiments/test_result_registry_run_metrics.py"
+      ],
+      "tests_executed": [
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --write",
+          "exit_code": 0,
+          "result": "715/715 documented",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/docs_public_api_write.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --write",
+          "exit_code": 0,
+          "result": "187 navigable pages",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/docs_api_usage_write.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --write",
+          "exit_code": 0,
+          "result": "500 pages",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/docs_inventory_write.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --check",
+          "exit_code": 0,
+          "result": "715/715 documented, 0 gaps",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_docs_public_api_check.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --check",
+          "exit_code": 0,
+          "result": "187 navigable pages current",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_docs_api_usage_check.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --check",
+          "exit_code": 0,
+          "result": "500 pages current; no orphans",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_docs_inventory_check.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/market_data -q -p no:cacheprovider",
+          "exit_code": 0,
+          "result": "319 passed (includes new test_dataset_quality_views.py)",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final2_pytest_market_data.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/market_data/test_dataset_quality_views.py tests/unit/research_tools/test_query_episode_ledger.py tests/unit/research_tools/test_query_partitioned_bars.py -q -p no:cacheprovider",
+          "exit_code": 0,
+          "result": "27 passed (before the last appended EXPLAIN test); the module alone then gave 17 passed in test_dataset_quality_views.py",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_pytest_new_tests.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/research_tools -q -p no:cacheprovider",
+          "exit_code": 0,
+          "result": "123 passed",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_pytest_research_tools.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/tooling -q -p no:cacheprovider",
+          "exit_code": 0,
+          "result": "86 passed",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_pytest_tooling.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/architecture -q -p no:cacheprovider",
+          "exit_code": 0,
+          "result": "69 passed",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final2_pytest_architecture.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --no-cache --check .",
+          "exit_code": 0,
+          "result": "1625 files already formatted",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_ruff_format_full_tree.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check --no-cache .",
+          "exit_code": 0,
+          "result": "All checks passed",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_ruff_check_full_tree.log"
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null",
+          "exit_code": 0,
+          "result": "Success: no issues found in 1355 source files",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/final_mypy_full_tree.log"
+        },
+        {
+          "command": "two-process writer_lock probe (scratchpad flock_probe.py) on /scratch/work/nguyenl37 (lustre, flock)",
+          "exit_code": 0,
+          "result": "busy while held; acquired after release; 2 trials",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/flock_lustre_probe.log"
+        },
+        {
+          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -c (publish example bar CSV to a scratch store, print identity)",
+          "exit_code": 0,
+          "result": "9f48e669f4f96439c77f329e9ca55f574b9aea1669859056928f1eeb9575a95d, 2880 rows (unchanged)",
+          "log": null
+        },
+        {
+          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/experiments/test_result_registry_run_metrics.py",
+          "exit_code": 0,
+          "result": "2 passed"
+        },
+        {
+          "command": "... -m pytest -p no:cacheprovider -q tests/unit/experiments/test_result_registry_run_metrics.py tests/unit/experiments/test_result_registry_queries.py tests/unit/experiments/test_result_registry_guards.py tests/unit/experiments/test_result_registry_projection.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/market_data/test_dataset_sql.py tests/unit/market_data/test_dataset_views.py tests/unit/market_data/test_dataset_quality_views.py tests/unit/research_tools/test_query_episode_ledger.py tests/unit/tooling/test_public_api.py tests/architecture/test_documentation_contracts.py",
+          "exit_code": 1,
+          "result": "129 passed, 1 failed: tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source, because the new public function run_metrics makes docs/reference/public_api.json and public_api.md stale. Regeneration is left to the lead (python -m tools.documentation.public_api --write). tools.documentation.public_api --report reports 729/729 documented, 0 gaps.",
+          "log": "logs/agents/data_scientist_engineer/2026-11-27_wave7_dataquery/pytest_targeted.log"
+        },
+        {
+          "command": "... -m ruff format --check --no-cache experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+          "exit_code": 0,
+          "result": "2 files already formatted"
+        },
+        {
+          "command": "... -m ruff check --no-cache experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+          "exit_code": 0,
+          "result": "All checks passed"
+        },
+        {
+          "command": "... -m mypy --cache-dir=/dev/null experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+          "exit_code": 0,
+          "result": "Success: no issues found in 2 source files"
+        }
+      ],
+      "evidence_refs": [
+        "market_data/dataset_sql.py",
+        "market_data/dataset_views.py",
+        "market_data/partitioned_bars.py",
+        "tests/unit/market_data/test_dataset_quality_views.py",
+        "tests/unit/market_data/test_dataset_sql.py",
+        "tests/unit/market_data/test_partitioned_bars_resolution.py",
+        "research_tools/market_data/market_data/query_partitioned_bars.py",
+        "research_tools/market_data/market_data/query_episode_ledger.py",
+        "tests/unit/research_tools/test_query_episode_ledger.py",
+        "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/flock_lustre_probe.log",
+        "experiments/registry/queries.py",
+        "tests/unit/experiments/test_result_registry_run_metrics.py"
+      ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[{\"item\": \"4\", \"class\": \"ALLOCATION\", \"reason\": \"Benchmark of Polars scan vs DuckDB vs current path. Not run. Proposed: batch-skl, 8 CPUs, 1 h, via the operator spool. Blocks the benchmark acceptance criterion and therefore accepted status.\"}, {\"item\": \"5\", \"class\": \"OWNER\", \"reason\": \"duckdb 2.0.1 is installed in .venv-x86 but not declared in pyproject.toml, requirements.txt or uv.lock. market_data/dataset_sql.py imports it. Needs owner approval to declare. No dependency file was changed in this round.\"}, {\"item\": \"1 (residual)\", \"class\": \"ALLOCATION\", \"reason\": \"The quote publisher and view are tested on fixtures only. DATA-INGESTION still publishes bars only, and a full-window quote run needs DATA-SCHEMAS item 1 (pre-2026 tick reconciliation, ALLOCATION).\"}, {\"item\": \"2 (residual)\", \"class\": \"OWNER\", \"reason\": \"The feature-row publisher is not wired to the production feature build. Wiring belongs to the CAUSAL-FEATURE-GRAPH owner.\"}, {\"item\": \"3 (residual)\", \"class\": \"OWNER\", \"reason\": \"The ledger and run-metric views read episode-ledger chunks, not the RESULT-REGISTRY projection. Producer wiring of real runs needs RESULT-REGISTRY item 1 (OWNER).\"}, {\"item\": \"7 (residual, not required by the triaged check)\", \"class\": \"ALLOCATION\", \"reason\": \"Writer-lock contention across two hosts is not tested; both probe processes ran on login5. Needs a two-node run. The design assumes one writer host.\"}]",
-      "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
+      "blocker": "4 [ALLOCATION] Benchmark of Polars scan vs DuckDB vs current path. Not run. Proposed: batch-skl, 8 CPUs, 1 h, via the operator spool. Blocks the benchmark acceptance criterion and therefore accepted status. 5 [OWNER] duckdb 2.0.1 is installed in .venv-x86 but not declared in pyproject.toml, requirements.txt or uv.lock. market_data/dataset_sql.py imports it. Needs owner approval to declare. No dependency file was changed in this round. 1 (residual) [ALLOCATION] The quote publisher and view are tested on fixtures only. DATA-INGESTION still publishes bars only, and a full-window quote run needs DATA-SCHEMAS item 1 (pre-2026 tick reconciliation, ALLOCATION). 2 (residual) [OWNER] The feature-row publisher is not wired to the production feature build. Wiring belongs to the CAUSAL-FEATURE-GRAPH owner. 7 (residual, not required by the triaged check) [ALLOCATION] Writer-lock contention across two hosts is not tested; both probe processes ran on login5. Needs a two-node run. The design assumes one writer host.",
+      "decision": "Round 3 closes the offline parts of items 1, 2, 3, 6, 7 and 8 on fixtures: quote and feature publishers with SQL, Arrow and NumPy-or-pandas parity views; ledger run metrics over manifest-verified chunks; the item 6 docstring fix already on this base (9b2425fc); the Lustre flock check; and a DuckDB engine in the research CLI, plus an ephemeral read model. Status stays partial because the benchmark (item 4) and the dependency declaration (item 5) are still open. market_data does not import the evaluation package; the ledger views take manifest entries from the caller.",
       "reviewer": null,
       "authorization_or_resource": "Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules."
     },
