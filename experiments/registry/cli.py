@@ -1,9 +1,10 @@
-"""Command line for the result registry: rebuild, status, compare, incomplete, resources, lineage.
+"""Command line for the result registry: rebuild, status, compare, incomplete, resources, lineage, report.
 
 ``python -m experiments.registry.cli --root DIR <command>`` runs one read or
 rebuild. Queries read only the rebuildable read model and rebuild it first when it
-is stale. Failures exit with status 2 and a message on standard error; nothing is
-printed as a partial result.
+is stale. ``report --out DIR`` writes every CSV, JSON and Markdown report. Failures
+exit with status 2 and a message on standard error; nothing is printed as a partial
+result.
 """
 
 from __future__ import annotations
@@ -18,10 +19,9 @@ from typing import Any
 from artifacts.blobs import BlobStore
 from market_data.dataset_sql import ReadModelBusyError
 
-from . import queries
+from . import queries, reports
 from .projection import open_registry, rebuild_registry
 from .records import RegistryIntegrityError, RegistryLayout
-from .schema import TABLES
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -53,23 +53,11 @@ def _parser() -> argparse.ArgumentParser:
     lineage.add_argument("--metric", required=True)
     lineage.add_argument("--window", default=None)
     lineage.add_argument("--table", default="trades")
+    report = commands.add_parser("report", help="write every CSV, JSON and Markdown report")
+    report.add_argument(
+        "--out", required=True, type=Path, help="directory that receives the reports"
+    )
     return parser
-
-
-def _row_counts(con: Any) -> queries.Table:
-    """Return the stored row count of every registry table.
-
-    Args:
-        con: Read-only connection.
-
-    Returns:
-        Table name and row count per table.
-    """
-    rows = [
-        (table.name, int(con.execute(f"SELECT count(*) FROM {table.name}").fetchone()[0]))
-        for table in TABLES
-    ]
-    return queries.Table(columns=("table", "rows"), rows=tuple(rows))
 
 
 def run(argv: Sequence[str] | None = None) -> str:
@@ -136,12 +124,10 @@ def run(argv: Sequence[str] | None = None) -> str:
             return queries.render(queries.incomplete_attempts(con), args.format)
         if args.command == "resources":
             return queries.render(queries.resource_use(con, attempt_id=args.attempt), args.format)
-        table = queries.status_summary(con)
-        return (
-            queries.render(table, args.format)
-            + "\n"
-            + queries.render(_row_counts(con), args.format)
-        )
+        if args.command == "report":
+            written = reports.write_reports(con, args.out)
+            return "".join(f"{path}\n" for path in written)
+        return reports.status_report(con, args.format)
     finally:
         con.close()
 

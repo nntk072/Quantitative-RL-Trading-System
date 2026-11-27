@@ -13113,16 +13113,76 @@
       "source_path": "experiments/registry/cli.py"
     },
     {
-      "classification": "private implementation",
-      "documented": true,
-      "exported_from": "experiments.registry.cli",
-      "kind": "function",
-      "name": "_row_counts",
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "experiments.registry.code_identity",
+      "kind": "value",
+      "name": "CODE_IDENTITY_PREFIX",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 59,
-      "source_module": "experiments.registry.cli",
-      "source_path": "experiments/registry/cli.py"
+      "source_line": 22,
+      "source_module": "experiments.registry.code_identity",
+      "source_path": "experiments/registry/code_identity.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.code_identity",
+      "kind": "class",
+      "name": "CodeIdentityMismatchError",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 43,
+      "source_module": "experiments.registry.code_identity",
+      "source_path": "experiments/registry/code_identity.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "experiments.registry.code_identity",
+      "kind": "value",
+      "name": "REGISTRY_SEED_DIRS",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 40,
+      "source_module": "experiments.registry.code_identity",
+      "source_path": "experiments/registry/code_identity.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "experiments.registry.code_identity",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 93,
+      "source_module": "experiments.registry.code_identity",
+      "source_path": "experiments/registry/code_identity.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.code_identity",
+      "kind": "function",
+      "name": "current_code_identity",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 47,
+      "source_module": "experiments.registry.code_identity",
+      "source_path": "experiments/registry/code_identity.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.code_identity",
+      "kind": "function",
+      "name": "verify_code_identity",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 63,
+      "source_module": "experiments.registry.code_identity",
+      "source_path": "experiments/registry/code_identity.py"
     },
     {
       "classification": "cross-package internal",
@@ -13336,7 +13396,7 @@
       "name": "_artifact_row",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 206,
+      "source_line": 207,
       "source_module": "experiments.registry.publish",
       "source_path": "experiments/registry/publish.py"
     },
@@ -13348,7 +13408,7 @@
       "name": "_evaluation_id",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 340,
+      "source_line": 347,
       "source_module": "experiments.registry.publish",
       "source_path": "experiments/registry/publish.py"
     },
@@ -13360,7 +13420,7 @@
       "name": "_metric_rows",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 271,
+      "source_line": 278,
       "source_module": "experiments.registry.publish",
       "source_path": "experiments/registry/publish.py"
     },
@@ -13372,7 +13432,7 @@
       "name": "_metric_value",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 312,
+      "source_line": 319,
       "source_module": "experiments.registry.publish",
       "source_path": "experiments/registry/publish.py"
     },
@@ -13384,7 +13444,7 @@
       "name": "_run_row",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 182,
+      "source_line": 183,
       "source_module": "experiments.registry.publish",
       "source_path": "experiments/registry/publish.py"
     },
@@ -13579,6 +13639,78 @@
       "source_line": 308,
       "source_module": "experiments.registry.records",
       "source_path": "experiments/registry/records.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "experiments.registry.reports",
+      "kind": "value",
+      "name": "REPORT_NAMES",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 21,
+      "source_module": "experiments.registry.reports",
+      "source_path": "experiments/registry/reports.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "experiments.registry.reports",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 118,
+      "source_module": "experiments.registry.reports",
+      "source_path": "experiments/registry/reports.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.reports",
+      "kind": "function",
+      "name": "render_report",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 59,
+      "source_module": "experiments.registry.reports",
+      "source_path": "experiments/registry/reports.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.reports",
+      "kind": "function",
+      "name": "row_counts",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 24,
+      "source_module": "experiments.registry.reports",
+      "source_path": "experiments/registry/reports.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.reports",
+      "kind": "function",
+      "name": "status_report",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 42,
+      "source_module": "experiments.registry.reports",
+      "source_path": "experiments/registry/reports.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "experiments.registry.reports",
+      "kind": "function",
+      "name": "write_reports",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 84,
+      "source_module": "experiments.registry.reports",
+      "source_path": "experiments/registry/reports.py"
     },
     {
       "classification": "private implementation",

@@ -5,9 +5,11 @@ api_paths:
 - experiments/orchestration/weekly.py
 - experiments/registry/__init__.py
 - experiments/registry/catalog.py
+- experiments/registry/code_identity.py
 - experiments/registry/projection.py
 - experiments/registry/publish.py
 - experiments/registry/records.py
+- experiments/registry/reports.py
 - experiments/registry/schema.py
 - experiments/runs/__init__.py
 - experiments/runs/baseline_cache_rebuild.py
@@ -45,9 +47,12 @@ caller_paths:
 - tests/unit/experiments/test_preflight_migration.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
 - tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_identity.py
 - tests/unit/experiments/test_result_registry_projection.py
 - tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/experiments/test_result_registry_records.py
+- tests/unit/experiments/test_result_registry_reports.py
+- tests/unit/experiments/test_result_registry_writer_lock.py
 - tests/unit/experiments/test_task_commit.py
 - tests/unit/experiments/test_task_controller.py
 - tests/unit/experiments/test_task_graph.py
@@ -98,8 +103,8 @@ studies:
   - id: experiments.result_registry_reconciliation
     type: code_check
     question: Does the result registry rebuild identically from canonical publications, reconcile duplicate attempts and arms, retain failed and no-trade outcomes, and keep missing metric values null?
-    source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/queries.py]
-    checks: [tests/unit/experiments/test_result_registry_records.py, tests/unit/experiments/test_result_registry_projection.py, tests/unit/experiments/test_result_registry_queries.py]
+    source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/queries.py, experiments/registry/code_identity.py, experiments/registry/reports.py]
+    checks: [tests/unit/experiments/test_result_registry_records.py, tests/unit/experiments/test_result_registry_projection.py, tests/unit/experiments/test_result_registry_queries.py, tests/unit/experiments/test_result_registry_identity.py, tests/unit/experiments/test_result_registry_writer_lock.py, tests/unit/experiments/test_result_registry_reports.py]
     outputs: [result_registry_reconciliation_check]
   - id: experiments.registered_research_configs
     type: audit

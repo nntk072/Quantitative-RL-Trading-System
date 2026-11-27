@@ -28,6 +28,7 @@ from training.configuration.variant_registry import (
 )
 
 from .catalog import EPISODE_AGGREGATION, METRIC_CATALOG
+from .code_identity import verify_code_identity
 from .records import Publication, RegistryLayout, publication_from_rows, store_publication
 from .schema import NOT_EVALUATED
 
@@ -243,13 +244,19 @@ def attempt_rows(
         attempt_number: One-based attempt number.
         engineering_status: Engineering state of the attempt.
         config_bytes: Frozen resolved configuration of the run.
-        code_identity: Non-empty source identity, such as a commit or tree digest.
+        code_identity: Declared source identity; must equal the current source closure digest
+            (see :func:`experiments.registry.code_identity.verify_code_identity`).
         scientific_outcome: Outcome; must be ``not_evaluated`` unless the attempt succeeded.
         failure_reason: Reason text for failed, interrupted or blocked attempts.
 
     Returns:
         Rows for ``artifact_refs`` and ``run_attempts``.
+
+    Raises:
+        ValueError: If the code identity is empty.
+        CodeIdentityMismatchError: If the code identity does not match the source tree.
     """
+    verify_code_identity(code_identity)
     config_ref = blobs.put_bytes(config_bytes, media_type=CONFIG_MEDIA_TYPE)
     attempt = {
         "attempt_id": attempt_key(identity, attempt_number),
@@ -388,7 +395,7 @@ def attempt_with_evaluation_rows(
         ledger_dir: Committed episode ledger directory.
         window: Non-empty window the metrics cover, for example a data split name.
         config_bytes: Frozen resolved configuration of the run.
-        code_identity: Non-empty source identity.
+        code_identity: Declared source identity, verified against the source tree.
 
     Returns:
         Rows for ``artifact_refs``, ``run_attempts``, ``evaluations``,
@@ -396,6 +403,7 @@ def attempt_with_evaluation_rows(
 
     Raises:
         ValueError: If the window or code identity is empty.
+        CodeIdentityMismatchError: If the code identity does not match the source tree.
     """
     if not window or not code_identity:
         raise ValueError("window and code_identity must be non-empty")

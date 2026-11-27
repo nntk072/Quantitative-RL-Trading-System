@@ -18,6 +18,7 @@ import yaml
 from artifacts.blobs import BlobStore
 from configuration.paths import repository_root
 from evaluation.ledger import EpisodeLedgerSpec, write_episode_ledger
+from experiments.registry.code_identity import current_code_identity
 from experiments.registry.publish import (
     StudyFields,
     attempt_rows,
@@ -39,7 +40,9 @@ from training.configuration.variant_registry import (
 ROOT = repository_root(__file__)
 FIXTURES = ROOT / "tests" / "fixtures" / "variant_registry"
 STUDY = "fam_one"
-CODE = "synthetic-code-0001"
+# The publishers verify the declared code identity against the source tree, so fixtures declare
+# the identity of the tree under test.
+CODE = current_code_identity()
 WINDOW = "holdout"
 
 SYNTHETIC_SELECTION = {

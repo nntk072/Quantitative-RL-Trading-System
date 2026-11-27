@@ -12,9 +12,11 @@ recorded under another schema version.
 | `catalog.py` | Metric dictionary: names and units, with definitions read from `EpisodeMetrics`. |
 | `records.py` | Publication files, row validation, the version 0 backfill, and the storage layout. |
 | `publish.py` | Worker-side builders from variant plans, committed episode ledgers, and resolved datasets. |
+| `code_identity.py` | Source closure digest of the producing code, and the check that a declared code identity matches it. |
 | `projection.py` | Reconciliation, arm and outcome checks, blob verification, and the atomic rebuild. |
 | `queries.py` | Read-only queries, lineage through verified references, and CSV, JSON, and Markdown rendering. |
-| `cli.py` | `python -m experiments.registry.cli --root DIR <command>`. |
+| `reports.py` | Writes every CSV, JSON, and Markdown report from the read-only queries. |
+| `cli.py` | `python -m experiments.registry.cli --root DIR <command>`, including `report --out DIR`. |
 
 ## Writer model
 
@@ -25,8 +27,12 @@ the read model. It holds the same non-blocking exclusive lock that
 `market_data.dataset_sql` uses, builds a staging file, and publishes it with one
 atomic rename. A second writer is refused. Readers open the file read-only.
 
-Advisory locks are reliable only on a local filesystem. Keep the read model on
-local disk, with one writer host.
+The lock is an advisory `flock` on `<database>.lock`. Two real processes on the
+`/scratch` Lustre mount, which is mounted with the `flock` option, were checked by
+`test_result_registry_writer_lock.py`: a second rebuild is refused while the first
+holds the lock and succeeds after release. Advisory locks are still only as
+reliable as the filesystem and its mount options, and no test covers two hosts.
+Keep the read model on one writer host.
 
 ## Reconciliation
 
@@ -58,9 +64,21 @@ configuration blob, code identity, engine and metric-definition versions, and th
 ledger event rows. The rows are read from verified blobs and checked against the
 recorded row counts and order.
 
-`code_identity` is the non-empty source identity the publisher declares. The
-registry records and returns it. It does not verify it against the source tree;
-that needs the source-tree identity from the artifact store.
+`code_identity` is the verified source identity of the attempt (see below).
+
+## Code identity
+
+A publisher declares `code_identity`. The attempt builders in `publish.py` refuse
+it unless it equals `current_code_identity()`: the `source-closure-sha256:` digest
+of the registry source seeds (`REGISTRY_SEED_DIRS`) and every project module they
+import, computed by `features.source_identity.code_digest`. Paths are relative to
+the project root, so the digest does not depend on the checkout location. Editing
+any module on the closure, committed or not, changes the digest. A mismatch raises
+`CodeIdentityMismatchError`, a `RegistryIntegrityError`, and no row is built.
+
+Attempt ids are unchanged. They name the resume identity and do not include the
+code identity. The digest is not computed by the projection, so a later rebuild
+does not depend on the source tree being present.
 
 ## Schema versions
 
