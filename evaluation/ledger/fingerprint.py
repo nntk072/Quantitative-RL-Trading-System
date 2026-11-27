@@ -6,16 +6,19 @@ ledgers that hold the same rows in the same order have the same fingerprint even
 when they were chunked differently. Compaction relies on this property. The
 ledger identity, by contrast, pins the chunk bytes and changes with the layout.
 
-This is a ledger-scoped fingerprint. It is not the repository-wide dataset
-fingerprint of the ARTIFACT-STORE package, which depends on the DATA-SCHEMAS
-contract and does not yet exist.
+This is a ledger-scoped fingerprint with its own run-level header. It is not the
+repository-wide dataset fingerprint in ``artifacts.dataset_fingerprint``, which covers
+a validated normalized table. Changing this digest would change every committed ledger
+identity, so the ledger keeps its scope. It shares only the canonical line encoder
+from ``artifacts.identity``, which produces the same bytes as the previous local helper.
 """
 
 from __future__ import annotations
 
 import hashlib
-import json
 from typing import Any, Final
+
+from artifacts.identity import canonical_json_line
 
 from .reader import DEFAULT_BATCH_ROWS, EpisodeLedger
 from .schema import LEDGER_SCHEMA_VERSION, LEDGER_TABLES, TABLE_SCHEMAS
@@ -59,25 +62,11 @@ def ledger_logical_fingerprint(
         "trades_completion_marker_recorded": ledger.trades_completion_marker_recorded,
         "table_rows": dict(ledger.table_rows),
     }
-    digest.update(_line(header))
+    digest.update(canonical_json_line(header))
     for name in LEDGER_TABLES:
         columns = TABLE_SCHEMAS[name].names
-        digest.update(_line({"table": name}))
+        digest.update(canonical_json_line({"table": name}))
         for batch in ledger.iter_batches(name, batch_rows=batch_rows):
             for row in batch.to_pylist():
-                digest.update(_line([row[column] for column in columns]))
+                digest.update(canonical_json_line([row[column] for column in columns]))
     return digest.hexdigest()
-
-
-def _line(payload: Any) -> bytes:
-    """Serialize one logical record as a canonical JSON line.
-
-    Args:
-        payload: JSON-compatible value.
-
-    Returns:
-        UTF-8 bytes of the canonical line.
-    """
-    return (
-        json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=True) + "\n"
-    ).encode("utf-8")

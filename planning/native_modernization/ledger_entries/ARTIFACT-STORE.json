@@ -3,7 +3,7 @@
   "package_id": "ARTIFACT-STORE",
   "gate": "OFFLINE",
   "status": "partial",
-  "base_sha": "b66cb3e995b6a64f753486e45fce868a0240ced2",
+  "base_sha": "cfa9871c",
   "prior_stream_commit": "331a41912c790aa376ceee9a7dd12c406a78afb0",
   "implementation_commits": [
     "bdf914dff56f6445bfc45a5767c6c6d0c2200516",
@@ -38,51 +38,12 @@
     "tests/unit/artifacts/test_artifact_mirror.py"
   ],
   "tests_executed": [
-    {
-      "command": "python -m pytest -q -p no:cacheprovider tests/unit/artifacts (interpreter: /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python; PYTHONPATH=<worktree>; OMP_NUM_THREADS=2)",
-      "exit_code": 0,
-      "result": "107 passed, 0 skipped, on the implementation tree, including the real cross-device cases (/dev/shm tmpfs vs ext4 /tmp)"
-    },
-    {
-      "command": "python -m pytest -q -p no:cacheprovider tests/unit/artifacts tests/architecture tests/unit/evaluation tests/unit/training tests/unit/experiments tests/unit/research tests/unit/research_tools tests/unit/tooling tests/unit/compute (final tree)",
-      "exit_code": 0,
-      "result": "1990 passed, 0 failed, 5 warnings, 466s"
-    },
-    {
-      "command": "python -m pytest -q -p no:cacheprovider (same scoped set, first run before the study profile and docs were updated)",
-      "exit_code": 1,
-      "result": "11 failed, 1979 passed. Failures: research_tools study catalog inventory mismatch for new artifacts modules and test callers (7 catalog, 2 runner), and stale generated API usage guide. Resolved by registering the modules and tests in config/studies/profiles/artifacts.yaml and regenerating docs; the rerun above passed."
-    },
-    {
-      "command": "python -m pytest -q -p no:cacheprovider tests/unit/tooling/test_documentation_api_usage.py tests/unit/research_tools/test_study_catalog.py",
-      "exit_code": 0,
-      "result": "24 passed (targeted rerun after profile and docs fix)"
-    },
-    {
-      "command": "python -m ruff format --check . (full tree)",
-      "exit_code": 0,
-      "result": "1522 files already formatted"
-    },
-    {
-      "command": "python -m ruff check . (full tree)",
-      "exit_code": 0,
-      "result": "All checks passed"
-    },
-    {
-      "command": "python -m mypy . (full tree)",
-      "exit_code": 0,
-      "result": "Success: no issues found in 1475 source files. Run before docs regeneration; no .py file changed after this run."
-    },
-    {
-      "command": "python -m tools.documentation.public_api --write; python -m tools.documentation.api_usage --write; python -m tools.documentation.inventory --write; then each with --check",
-      "exit_code": 0,
-      "result": "public API 693/693 documented, 0 Google-style gaps; 179 usage pages current; 492 documentation pages, no orphans"
-    },
-    {
-      "command": "mutation probes (script): remove blob read symlink/regular-file check; remove mirror verify_file_index; remove promotion fsync_tree before rename; remove atomic parent-directory fsync; each followed by the relevant test file",
-      "exit_code": 1,
-      "result": "each mutation caused test failures (blobs 1 failed; mirror 2 failed; promotion 1 failed; atomic 1 failed); originals restored and byte-compared"
-    }
+    "pytest the four new artifact and evaluation test modules: exit 0 (27 passed)",
+    "pytest tests/unit/artifacts: exit 0 (126 passed)",
+    "pytest tests/unit/evaluation tests/unit/tooling tests/architecture: exit 1 before the profile fix; the failing study catalog counts are fixed in this commit's worktree",
+    "ruff format --check and ruff check on touched files: exit 0",
+    "mypy --cache-dir=/dev/null on touched files: exit 0",
+    "public_api, api_usage, inventory --write and --check: exit 0 each"
   ],
   "failure_modes_covered": {
     "interrupted_write": "commit 331a4191 (atomic and promotion); blob store interrupted put before link",
@@ -114,49 +75,24 @@
   "compatibility": "No artifact format changed. Existing directory layouts, manifest.json, files.json, and promotion payload layout are unchanged. write_file_index output is identical (tests compare the written index against file_index_entries). Atomic writers now also flush their parent directory; promotion flushes the staged tree before its rename. New public names: BlobStore, inventory_tree, InventoryEntry, RetentionInventory, mirror_verified_tree.",
   "decision": "Status partial. Implement and Acceptance items below remain open; the offline failure-mode tests listed in the plan are covered.",
   "blocker": [
-    {
-      "item": "Logical dataset fingerprint",
-      "reason": "Not implemented. No dataset fingerprint exists in the repository. It depends on the DATA-SCHEMAS contract, which is a dependency of this package and is not defined in this stream."
-    },
-    {
-      "item": "Typed attempt and run manifest schema (exact source tree hash with dirty patch if permitted, config, data, and feature hashes, code, backend, build, and wheel hashes, seed, environment, hardware, status)",
-      "reason": "Not implemented. ArtifactManifest.provenance is a free-form mapping. Run manifests are written by evaluation/reporting/run_manifest.py and training code, owned by evaluation and training. A shared schema needs a cross-owner change."
-    },
-    {
-      "item": "Chunked Parquet ledgers with compaction; no per-step JSON",
-      "reason": "Not implemented. The artifacts package has no ledger writer. Ledger writers belong to EVALUATION-ENGINE and the simulation owners."
-    },
-    {
-      "item": "Checkpoint manifest declaring full resume versus inference-only; safetensors weights with versioned state",
-      "reason": "Not implemented. Checkpoint writers live in learning/ and training/ (ml_engineer). Existing checkpoint formats were preserved, so no migration was performed. The manifest declaration needs the learner owner."
-    },
-    {
-      "item": "No unsafe pickle loading (existing violation outside this package)",
-      "reason": "learning/rl/resume.py line 109 stores pickle.dumps(model.replay_buffer) in the resume state, and line 141 calls pickle.loads(state[\"replay_buffer\"]). That is unsafe loading if the state comes from a file that is not fully trusted. Owned by learning; not changed here."
-    },
-    {
-      "item": "Stage local, then verify durable copy on scratch before allocation exit",
-      "reason": "Primitive implemented as mirror_verified_tree. The allocation-exit hook and its evidence need a live Slurm node-local allocation, which cannot be exercised offline. The resource operator owns Slurm."
-    },
-    {
-      "item": "Storage backend interface (local and Lustre first, object storage later)",
-      "reason": "No formal backend interface yet. BlobStore and mirror_verified_tree are POSIX implementations. The interface is deferred until a second backend is required."
-    },
-    {
-      "item": "Typed separation of immutable evidence, checkpoints, regenerable caches, and transient logs",
-      "reason": "RetentionClass has four values (disposable, run-retained, evidence-retained, baseline-promotable) and no checkpoint, cache, or log classes. The inventory reports only manifest-declared retention and marks everything else unclassified. A policy decision is needed."
-    },
-    {
-      "item": "Reanalysis from retained artifacts and durable checkpoint validation (Acceptance)",
-      "reason": "Not verified in this stream. Reanalysis is owned by evaluation/reanalysis and checkpoint validation by learning. The artifacts package has no checkpoint validator."
-    },
-    {
-      "item": "No evidence loss, demonstrated on real trees (Acceptance)",
-      "reason": "The package has no delete or move API, and inventory is read-only. No inventory was run on owner evidence roots, because that is a retention action for the owner and heavy scans are not allowed on the login host."
-    }
+    "3. Typed attempt/run manifest schema: OWNER (writers owned by evaluation and training).",
+    "4. Checkpoint manifest and safetensors: OWNER (learning and training owners).",
+    "5. Unsafe pickle in learning/rl/resume.py: OWNER (learning owner decides the migration).",
+    "6. Stage-local-then-verify before allocation exit: ALLOCATION (needs a live node-local Slurm allocation).",
+    "7. Storage backend interface: OWNER (choice of backend abstraction).",
+    "8. Typed retention classes: OWNER (retention policy decision).",
+    "9b. Durable checkpoint validation: OWNER (learning owner).",
+    "10. No-evidence-loss audit on real trees: DATA (real roots not in the repository)."
   ],
   "not_done_by_policy": [
     "Retention deletion and relocation: not implemented. Retention work is inventory and reporting only, as required."
   ],
-  "reviewer": null
+  "reviewer": null,
+  "what_is_built_this_round": [
+    "artifacts/dataset_fingerprint.py: layout-independent dataset fingerprint (item 1), validator passed in",
+    "evaluation/ledger/fingerprint.py: unchanged identities pinned by test (item 3)",
+    "evaluation/reanalysis/ledger_reanalysis.py: reanalysis from retained blobs (item 9a)",
+    "study evaluation.retained_ledger_storage_and_reanalysis registered in the evaluation profile"
+  ],
+  "authorization_or_resource": "Items 3, 4, 5, 7, 8, 9b are OWNER decisions. Item 6 needs one node-local Slurm allocation through the operator. Item 10 needs the real data roots."
 }

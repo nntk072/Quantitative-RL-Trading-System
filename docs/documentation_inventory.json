@@ -255,7 +255,7 @@
         "../../../../artifacts/identity.py#L31",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L19",
         "../../../../docs/subjects/E_evaluation_research/examples/artifacts-evidence-lineage.ipynb",
-        "../../../../artifacts/identity.py#L47",
+        "../../../../artifacts/identity.py#L65",
         "../../../../tests/integration/backtest/test_local_trace_source_clock.py#L120",
         "../../../../tests/unit/artifacts/test_artifact_inventory.py#L67"
       ],
@@ -907,7 +907,7 @@
     },
     {
       "links": [
-        "../../../../evaluation/ledger/fingerprint.py#L26",
+        "../../../../evaluation/ledger/fingerprint.py#L29",
         "../../../../evaluation/ledger/blobs.py#L104",
         "../../../../evaluation/ledger/blobs.py#L180"
       ],
@@ -2429,7 +2429,7 @@
     },
     {
       "links": [
-        "../../../../artifacts/identity.py#L47",
+        "../../../../artifacts/identity.py#L65",
         "../../../../tests/integration/backtest/test_local_trace_source_clock.py#L120",
         "../../../../tests/unit/artifacts/test_artifact_inventory.py#L67"
       ],
@@ -6578,7 +6578,7 @@
         "../../artifacts/retention.py#L6",
         "../../artifacts/inventory.py#L76",
         "../../artifacts/identity.py#L31",
-        "../../artifacts/identity.py#L47",
+        "../../artifacts/identity.py#L65",
         "../../artifacts/inventory.py#L212",
         "../../artifacts/mirror.py#L22",
         "../../artifacts/promotion.py#L100",
@@ -6771,7 +6771,7 @@
         "../../evaluation/ledger/legacy.py#L42",
         "../../evaluation/ledger/engine.py#L48",
         "../../evaluation/ledger/batch.py#L29",
-        "../../evaluation/ledger/fingerprint.py#L26",
+        "../../evaluation/ledger/fingerprint.py#L29",
         "../../evaluation/ledger/reader.py#L144",
         "../../evaluation/ledger/blobs.py#L119",
         "../../evaluation/ledger/reconciliation.py#L60",
@@ -7009,7 +7009,7 @@
         "../../market_data/cache/bars.py#L69",
         "../../market_data/cache/ticks.py#L35",
         "../../market_data/cache/storage.py#L42",
-        "../../artifacts/identity.py#L47",
+        "../../artifacts/identity.py#L65",
         "../../market_data/cache/bars.py#L130",
         "../../market_data/cache/storage.py#L131",
         "../../market_data/cache/ticks.py#L109",

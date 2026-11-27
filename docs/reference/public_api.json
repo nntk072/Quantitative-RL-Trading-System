@@ -184,7 +184,7 @@
       "name": "file_sha256",
       "numpy_style": false,
       "package": "artifacts",
-      "source_line": 47,
+      "source_line": 65,
       "source_module": "artifacts.identity",
       "source_path": "artifacts/identity.py"
     },
@@ -463,6 +463,54 @@
       "source_line": 17,
       "source_module": "artifacts.contracts",
       "source_path": "artifacts/contracts.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "artifacts.dataset_fingerprint",
+      "kind": "function",
+      "name": "_length_prefixed",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 146,
+      "source_module": "artifacts.dataset_fingerprint",
+      "source_path": "artifacts/dataset_fingerprint.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "artifacts.dataset_fingerprint",
+      "kind": "function",
+      "name": "_null_bytes",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 97,
+      "source_module": "artifacts.dataset_fingerprint",
+      "source_path": "artifacts/dataset_fingerprint.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "artifacts.dataset_fingerprint",
+      "kind": "function",
+      "name": "_numeric_bytes",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 133,
+      "source_module": "artifacts.dataset_fingerprint",
+      "source_path": "artifacts/dataset_fingerprint.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "artifacts.dataset_fingerprint",
+      "kind": "function",
+      "name": "_value_bytes",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 109,
+      "source_module": "artifacts.dataset_fingerprint",
+      "source_path": "artifacts/dataset_fingerprint.py"
     },
     {
       "classification": "private implementation",
@@ -5104,7 +5152,7 @@
       "name": "ledger_logical_fingerprint",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 26,
+      "source_line": 29,
       "source_module": "evaluation.ledger.fingerprint",
       "source_path": "evaluation/ledger/fingerprint.py"
     },
@@ -5455,18 +5503,6 @@
       "source_line": 351,
       "source_module": "evaluation.ledger.engine",
       "source_path": "evaluation/ledger/engine.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": true,
-      "exported_from": "evaluation.ledger.fingerprint",
-      "kind": "function",
-      "name": "_line",
-      "numpy_style": false,
-      "package": "evaluation",
-      "source_line": 72,
-      "source_module": "evaluation.ledger.fingerprint",
-      "source_path": "evaluation/ledger/fingerprint.py"
     },
     {
       "classification": "private implementation",
@@ -21052,7 +21088,7 @@
       "name": "file_sha256",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 47,
+      "source_line": 65,
       "source_module": "artifacts.identity",
       "source_path": "artifacts/identity.py"
     },

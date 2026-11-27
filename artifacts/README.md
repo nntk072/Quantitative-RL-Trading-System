@@ -6,7 +6,8 @@ artifact means from which workflow created it.
 
 | Component | Responsibility |
 |---|---|
-| `identity.py`, `contracts.py` | Stable artifact identity and typed references. |
+| `identity.py`, `contracts.py` | Stable artifact identity, typed references, and the canonical JSON line used by logical digests. |
+| `dataset_fingerprint.py` | Logical SHA-256 of a validated normalized table, defined over its DATA-SCHEMAS validator; chunk layout does not change it. Not re-exported from `__init__`, so Arrow is not loaded with the package. |
 | `manifest.py`, `config_snapshot.py` | Provenance and resolved configuration metadata. |
 | `atomic.py` | Safe write/replace behavior, with directory and tree flushes. |
 | `integrity.py` | Per-file SHA-256 index with typed missing, checksum, and unlisted-file errors. |

@@ -115,7 +115,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Hash file contents in bounded memory for artifact provenance.
 
-**Exact API:** {py:obj}`artifacts.identity.file_sha256` · **Source:** [artifacts/identity.py:47](../../../../artifacts/identity.py#L47)
+**Exact API:** {py:obj}`artifacts.identity.file_sha256` · **Source:** [artifacts/identity.py:65](../../../../artifacts/identity.py#L65)
 
 **Inputs and outputs:**
 

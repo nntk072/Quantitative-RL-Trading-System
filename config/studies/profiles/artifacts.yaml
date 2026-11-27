@@ -6,6 +6,7 @@ api_paths:
 - artifacts/blobs.py
 - artifacts/config_snapshot.py
 - artifacts/contracts.py
+- artifacts/dataset_fingerprint.py
 - artifacts/identity.py
 - artifacts/integrity.py
 - artifacts/inventory.py
@@ -16,10 +17,12 @@ caller_paths:
 - compute/slurm/worker_dispatch.py
 - evaluation/ledger/blobs.py
 - evaluation/ledger/chunks.py
+- evaluation/ledger/fingerprint.py
 - evaluation/ledger/reader.py
 - evaluation/ledger/writer.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
+- evaluation/reanalysis/ledger_reanalysis.py
 - evaluation/reanalysis/provenance.py
 - evaluation/reanalysis/validation.py
 - evaluation/reporting/diagnostics.py
@@ -65,8 +68,10 @@ caller_paths:
 - scripts/maintenance/artifacts/inventory_checkpoint_serialized_classes.py
 - tests/integration/backtest/test_local_trace_source_clock.py
 - tests/unit/artifacts/test_artifact_blobs.py
+- tests/unit/artifacts/test_artifact_dataset_fingerprint.py
 - tests/unit/artifacts/test_artifact_durability.py
 - tests/unit/artifacts/test_artifact_inventory.py
+- tests/unit/artifacts/test_artifact_ledger_storage.py
 - tests/unit/artifacts/test_artifact_lifecycle.py
 - tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/artifacts/test_artifact_promotion.py
@@ -75,6 +80,7 @@ caller_paths:
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_ledger_engine_blobs.py
 - tests/unit/evaluation/test_ledger_engine_reader.py
+- tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_result_registry_guards.py
 - tests/unit/experiments/test_result_registry_projection.py
@@ -97,6 +103,7 @@ source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/dataset_fingerprint.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/layout.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/retention.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/contracts.py, study_ids: [artifacts.manifest_and_promotion]}
@@ -115,7 +122,7 @@ studies:
     type: code_check
     question: Do logical identities, content hashes, and atomic writes preserve the artifact contract?
     source_paths: [artifacts/identity.py, artifacts/atomic.py, artifacts/layout.py]
-    checks: [tests/unit/artifacts/test_artifact_lifecycle.py]
+    checks: [tests/unit/artifacts/test_artifact_lifecycle.py, tests/unit/artifacts/test_artifact_dataset_fingerprint.py, tests/unit/evaluation/test_ledger_fingerprint_identity.py]
     outputs: [identity_and_atomic_storage_check]
   - id: artifacts.manifest_and_promotion
     type: code_check

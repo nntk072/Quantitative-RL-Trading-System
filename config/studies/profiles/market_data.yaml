@@ -124,6 +124,7 @@ caller_paths:
 - tests/integration/test_resample_m10.py
 - tests/integration/test_scripts_smoke.py
 - tests/research/test_quote_coverage_sensitivity.py
+- tests/unit/artifacts/test_artifact_dataset_fingerprint.py
 - tests/unit/evaluation/test_candidate_execution.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/experiments/test_result_registry_projection.py
@@ -137,12 +138,12 @@ caller_paths:
 - tests/unit/features/test_feature_registry_values.py
 - tests/unit/features/test_htf_alignment.py
 - tests/unit/features/test_pd_context.py
-- tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_po3_config.py
 - tests/unit/features/test_po3_mtf_state.py
 - tests/unit/features/test_policy_market_context.py
 - tests/unit/features/test_session_filter.py
 - tests/unit/features/test_session_tz_pd.py
+- tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py

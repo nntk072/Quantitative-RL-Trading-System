@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `artifacts.identity`. Stat
 
 **Purpose:** Hash file contents in bounded memory for artifact provenance.
 
-**Exact API:** {py:obj}`artifacts.identity.file_sha256` · **Source:** [artifacts/identity.py:47](../../../../artifacts/identity.py#L47)
+**Exact API:** {py:obj}`artifacts.identity.file_sha256` · **Source:** [artifacts/identity.py:65](../../../../artifacts/identity.py#L65)
 
 **Inputs and outputs:**
 

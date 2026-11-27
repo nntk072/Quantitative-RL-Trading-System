@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `evaluation.ledger.fingerp
 
 **Purpose:** Return the SHA-256 of the logical content of a verified ledger.
 
-**Exact API:** {py:obj}`evaluation.ledger.fingerprint.ledger_logical_fingerprint` · **Source:** [evaluation/ledger/fingerprint.py:26](../../../../evaluation/ledger/fingerprint.py#L26)
+**Exact API:** {py:obj}`evaluation.ledger.fingerprint.ledger_logical_fingerprint` · **Source:** [evaluation/ledger/fingerprint.py:29](../../../../evaluation/ledger/fingerprint.py#L29)
 
 **Inputs and outputs:**
 

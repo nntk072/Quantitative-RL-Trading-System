@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 637 |
-| private implementation | 1400 |
+| private implementation | 1403 |
 
 ## Public package exports
 
@@ -32,7 +32,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `RetentionClass` | class | [artifacts.retention](../../artifacts/retention.py#L6) | stable |
 | `RetentionInventory` | class | [artifacts.inventory](../../artifacts/inventory.py#L76) | stable |
 | `artifact_id` | function | [artifacts.identity](../../artifacts/identity.py#L31) | stable |
-| `file_sha256` | function | [artifacts.identity](../../artifacts/identity.py#L47) | stable |
+| `file_sha256` | function | [artifacts.identity](../../artifacts/identity.py#L65) | stable |
 | `inventory_tree` | function | [artifacts.inventory](../../artifacts/inventory.py#L212) | stable |
 | `mirror_verified_tree` | function | [artifacts.mirror](../../artifacts/mirror.py#L22) | stable |
 | `promote_to_baseline` | function | [artifacts.promotion](../../artifacts/promotion.py#L100) | stable |
@@ -245,7 +245,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `convert_legacy_run_artifacts` | function | [evaluation.ledger.legacy](../../evaluation/ledger/legacy.py#L42) | compatibility-only |
 | `evaluate_episode_ledger` | function | [evaluation.ledger.engine](../../evaluation/ledger/engine.py#L48) | stable |
 | `evaluate_episode_ledgers` | function | [evaluation.ledger.batch](../../evaluation/ledger/batch.py#L29) | stable |
-| `ledger_logical_fingerprint` | function | [evaluation.ledger.fingerprint](../../evaluation/ledger/fingerprint.py#L26) | stable |
+| `ledger_logical_fingerprint` | function | [evaluation.ledger.fingerprint](../../evaluation/ledger/fingerprint.py#L29) | stable |
 | `open_episode_ledger` | function | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L144) | stable |
 | `read_ledger_blob_index` | function | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L119) | stable |
 | `reconcile_ledger_with_account_trace` | function | [evaluation.ledger.reconciliation](../../evaluation/ledger/reconciliation.py#L60) | stable |
@@ -513,7 +513,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `build_bar_cache_identity` | function | [market_data.cache.bars](../../market_data/cache/bars.py#L69) | stable |
 | `build_tick_cache_identity` | function | [market_data.cache.ticks](../../market_data/cache/ticks.py#L35) | stable |
 | `cache_is_complete` | function | [market_data.cache.storage](../../market_data/cache/storage.py#L42) | stable |
-| `file_sha256` | function | [artifacts.identity](../../artifacts/identity.py#L47) | stable |
+| `file_sha256` | function | [artifacts.identity](../../artifacts/identity.py#L65) | stable |
 | `load_bar_cache` | function | [market_data.cache.bars](../../market_data/cache/bars.py#L130) | stable |
 | `load_parquet_cache` | function | [market_data.cache.storage](../../market_data/cache/storage.py#L131) | stable |
 | `load_tick_cache` | function | [market_data.cache.ticks](../../market_data/cache/ticks.py#L109) | stable |

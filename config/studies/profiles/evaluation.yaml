@@ -51,6 +51,7 @@ api_paths:
 - evaluation/reanalysis/__init__.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
+- evaluation/reanalysis/ledger_reanalysis.py
 - evaluation/reanalysis/provenance.py
 - evaluation/reanalysis/validation.py
 - evaluation/reporting/__init__.py
@@ -100,6 +101,7 @@ caller_paths:
 - tests/integration/test_metric_input_contract.py
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_runner.py
+- tests/unit/artifacts/test_artifact_ledger_storage.py
 - tests/unit/evaluation/ledger_engine_support.py
 - tests/unit/evaluation/research_statistics_support.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
@@ -136,6 +138,8 @@ caller_paths:
 - tests/unit/evaluation/test_ledger_engine_reconciliation.py
 - tests/unit/evaluation/test_ledger_engine_rollout.py
 - tests/unit/evaluation/test_ledger_engine_rollout_batch.py
+- tests/unit/evaluation/test_ledger_fingerprint_identity.py
+- tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
 - tests/unit/evaluation/test_limit_execution_sensitivity.py
 - tests/unit/evaluation/test_matched_comparison.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
@@ -191,6 +195,8 @@ caller_paths:
 - training/runner/walk_forward_validation.py
 - training/setup/environments.py
 source_scopes:
+  - {path: evaluation/ledger/fingerprint.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
+  - {path: evaluation/reanalysis/ledger_reanalysis.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
   - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.research_statistics_preregistration, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/reporting, study_ids: [evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports]}
@@ -209,6 +215,12 @@ source_scopes:
 config_paths: [config/base/default.yaml, config/research/research_output_contract.yaml, config/research/representation_study.yaml]
 test_paths: [tests/unit/evaluation, tests/integration/evaluation]
 studies:
+  - id: evaluation.retained_ledger_storage_and_reanalysis
+    type: code_check
+    question: Are chunked episode ledgers indexed, compacted without changing their fingerprint, and recomputable from retained blobs without retraining?
+    source_paths: [evaluation/ledger/fingerprint.py, evaluation/reanalysis/ledger_reanalysis.py]
+    checks: [tests/unit/artifacts/test_artifact_ledger_storage.py, tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py]
+    outputs: [retained_ledger_storage_and_reanalysis_check]
   - id: evaluation.metrics_and_inference
     type: code_check
     question: Are metric sources, estimands, pairing, uncertainty, multiplicity, and valid outcome states explicit?
