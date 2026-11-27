@@ -9,7 +9,10 @@
 //! - only [`DailyLossGuard::start_session`] clears the latch. It requires a strictly greater
 //!   session identifier and re-anchors to the new session's starting equity.
 //!
-//! Every method that can fail leaves the guard unchanged on failure.
+//! Every method that can fail leaves the guard unchanged on failure, except
+//! [`DailyLossGuard::observe_equity`]. It sets the breach latch before its arithmetic, so an
+//! observation at or below the floor latches the guard even when the call then returns an error
+//! (for example `Overflow`). The error is returned and the latch is not undone.
 
 use crate::limits;
 use crate::DomainError;

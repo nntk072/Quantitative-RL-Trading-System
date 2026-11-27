@@ -7,199 +7,106 @@
     "NATIVE-DOMAIN",
     "SHARED-DATA-ABI"
   ],
-  "base_sha": "f4e3da9c21db9bd9db192f8dd4dbc52330eabf8d",
+  "base_sha": "78150aef015254f3e1e290f71e697c8ba6b4be23",
   "base_ref": "main-native",
-  "previous_base_sha": "cfa9871caba351a9cc617ce1b03a1d736c088c59",
+  "previous_base_sha": "f4e3da9c21db9bd9db192f8dd4dbc52330eabf8d",
   "implementation_sha": "recorded in the stream's final report (the commit that adds this entry)",
-  "branch": "none (detached worktree /scratch/work/nguyenl37/worktrees/decisioning-wave4, removed after the commit; no branch created)",
+  "branch": "none (detached worktree /scratch/work/nguyenl37/worktrees/domain-wave5, removed after the commit; no branch created)",
   "changed_paths": [
-    "config/studies/profiles/features.yaml",
-    "config/studies/profiles/simulation.yaml",
-    "docs/api/usage/decisioning/decisioning__actions.md",
-    "docs/api/usage/decisioning/decisioning__trade_setup.md",
-    "docs/documentation_inventory.json",
-    "docs/reference/public_api.json",
-    "docs/reference/public_api.md",
-    "native/decisioning/fixtures/decisioning_schema_v1.json",
-    "native/decisioning/src/entry_state.rs",
-    "native/decisioning/src/input_resolution.rs",
-    "native/decisioning/src/lib.rs",
-    "native/decisioning/src/trade_setup.rs",
-    "native/decisioning/tests/lifecycle_inputs.rs",
-    "native/decisioning/tests/tapes.rs",
-    "simulation/environment/candidate_geometry_observation.py",
-    "tests/unit/decisioning/test_native_decisioning_fixture.py",
     "planning/native_modernization/ledger_entries/NATIVE-DECISIONING.json"
   ],
   "tests_executed": [
     {
-      "command": "QRL_REGENERATE_NATIVE_DECISIONING_FIXTURE=1 python -m pytest tests/unit/decisioning/test_native_decisioning_fixture.py -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "12 passed; fixture regenerated from the Python reference",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/fixture_regen2.log"
-    },
-    {
-      "command": "python -m pytest tests/unit/decisioning/test_native_decisioning_fixture.py -q -p no:cacheprovider (after the final fixture-generator edits, no regeneration)",
-      "exit_code": 0,
-      "result": "12 passed; committed fixture equals the generator output",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/fixture_test_final_run.log"
-    },
-    {
       "command": "cargo fmt --all -- --check",
       "exit_code": 0,
-      "result": "clean",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/cargo_fmt_check_2.log"
-    },
-    {
-      "command": "cargo clippy -p qrl-decisioning --offline --all-targets -- -D warnings",
-      "exit_code": 0,
-      "result": "no warnings",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/clippy_decisioning_1.log"
+      "result": "clean across the workspace (after cargo fmt -p qrl-domain on differential.rs)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_fmt.log"
     },
     {
       "command": "cargo clippy --workspace --all-targets --offline -- -D warnings",
       "exit_code": 0,
-      "result": "no warnings (includes qrl-native)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/cargo_clippy_workspace_1.log"
-    },
-    {
-      "command": "cargo test -p qrl-decisioning --offline",
-      "exit_code": 0,
-      "result": "93 passed, 0 failed (unit, batch_parity, properties, reference_tapes, schema_fixture, tapes, lifecycle_inputs)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/cargo_test_decisioning_1.log"
+      "result": "no warnings",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_clippy.log"
     },
     {
       "command": "cargo test --workspace --offline",
       "exit_code": 0,
-      "result": "327 passed, 0 failed; 30 test result lines ok",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/cargo_test_workspace_2.log"
+      "result": "33 result lines, 346 passed, 0 failed; includes qrl-domain tests/differential.rs (5) and tests/properties.rs (10)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_cargo_test_workspace.log"
     },
     {
-      "command": "python -m tools.documentation.public_api --write / api_usage --write / inventory --write",
+      "command": "python -m pytest tests/unit/native_domain tests/unit/decisioning tests/unit/research_tools tests/unit/tooling tests/architecture -q -p no:cacheprovider",
       "exit_code": 0,
-      "result": "regenerated after the final fixture-test edits",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/doc_rewrite_summary.log"
-    },
-    {
-      "command": "python -m tools.documentation.public_api --check",
-      "exit_code": 0,
-      "result": "public API current",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/doc_rewrite_summary.log"
-    },
-    {
-      "command": "python -m tools.documentation.api_usage --check",
-      "exit_code": 0,
-      "result": "usage pages current (fixed a stale page after fixture line numbers moved)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/doc_rewrite_summary.log"
-    },
-    {
-      "command": "python -m tools.documentation.inventory --check",
-      "exit_code": 0,
-      "result": "documentation inventory current",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/doc_rewrite_summary.log"
-    },
-    {
-      "command": "python -m tools.documentation.configuration_reference --check",
-      "exit_code": 0,
-      "result": "configuration reference current (no config/base change)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/configuration_reference_check.log"
+      "result": "352 passed, 1 skipped, 0 failed (env -u GIT_WORK_TREE, PYTHONPATH=worktree, OMP_NUM_THREADS=2)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/final_pytest.log"
     },
     {
       "command": "ruff format --no-cache --check .",
       "exit_code": 0,
-      "result": "full tree formatted",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/ruff_format_final4.log"
+      "result": "1677 files already formatted",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/ruff_format_full.log"
     },
     {
       "command": "ruff check --no-cache .",
       "exit_code": 0,
       "result": "All checks passed",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/ruff_check_final4.log"
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/ruff_check_full.log"
     },
     {
-      "command": "mypy --cache-dir=/dev/null simulation/environment/candidate_geometry_observation.py tests/unit/decisioning/test_native_decisioning_fixture.py",
+      "command": "mypy --cache-dir=/dev/null tests/unit/native_domain/test_native_domain_differential.py",
       "exit_code": 0,
-      "result": "Success: no issues found in 2 source files",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/mypy_final4.log"
-    },
-    {
-      "command": "python -m pytest tests/unit/decisioning tests/unit/simulation/test_environment/test_candidate_geometry_observation.py tests/unit/simulation/test_environment/test_entry_state_machine.py tests/unit/research_tools tests/unit/tooling tests/architecture -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "365 passed, 1 skipped, 0 failed (decisioning, candidate-geometry and entry-state tests, research_tools, tooling, architecture)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/pytest_final4.log"
-    },
-    {
-      "command": "cargo fmt --all -- --check",
-      "exit_code": 0,
-      "result": "rustfmt clean across the workspace",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_cargo_fmt.log"
-    },
-    {
-      "command": "cargo clippy --workspace --all-targets -- -D warnings",
-      "exit_code": 0,
-      "result": "clippy clean with workspace all=deny",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_cargo_clippy.log"
-    },
-    {
-      "command": "cargo test --workspace",
-      "exit_code": 0,
-      "result": "327 passed, 0 failed across all test binaries",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_cargo_test.log"
-    },
-    {
-      "command": "ruff format --check --no-cache <2 touched Python files>",
-      "exit_code": 0,
-      "result": "2 files already formatted",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_ruff_format.log"
-    },
-    {
-      "command": "ruff check --no-cache <2 touched Python files>",
-      "exit_code": 0,
-      "result": "All checks passed",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_ruff_check.log"
-    },
-    {
-      "command": "mypy --cache-dir=/dev/null <2 touched Python files>",
-      "exit_code": 0,
-      "result": "Success: no issues found in 2 source files",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_mypy.log"
-    },
-    {
-      "command": "python -m tools.documentation.configuration_reference --check",
-      "exit_code": 0,
-      "result": "500 generated defaults match source",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_configuration_reference.log"
+      "result": "Success: no issues found in 1 source file",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/mypy_domain_1.log"
     },
     {
       "command": "python -m tools.documentation.public_api --check",
       "exit_code": 0,
       "result": "729/729 callables documented",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_public_api.log"
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_public_api_check_final.log"
     },
     {
-      "command": "python -m tools.documentation.inventory --check",
+      "command": "python -m tools.documentation.api_usage --write",
       "exit_code": 0,
-      "result": "documentation inventory current (506 pages)",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_inventory.log"
+      "result": "regenerated 193 pages; only docs/api/usage/trading/trading__account__account_state.md changed (new test call sites)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_api_usage_write.log"
     },
     {
       "command": "python -m tools.documentation.api_usage --check",
       "exit_code": 0,
       "result": "193 navigable function API usage pages current",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_api_usage.log"
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_api_usage_check_final.log"
     },
     {
-      "command": "final gate driver (logs/.../final_gates.sh)",
+      "command": "python -m tools.documentation.inventory --write",
       "exit_code": 0,
-      "result": "all 11 gates exit 0 on the committed tree; summary at final_gates_summary.log",
-      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave4/final_gates_summary.log"
+      "result": "docs/documentation_inventory.json regenerated after the usage page",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_inventory_write.log"
+    },
+    {
+      "command": "python -m tools.documentation.inventory --check",
+      "exit_code": 0,
+      "result": "documentation inventory current",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_inventory_check_final.log"
+    },
+    {
+      "command": "python -m tools.documentation.configuration_reference --check",
+      "exit_code": 0,
+      "result": "generated defaults match source (no config/base change)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/doc_configuration_reference_check_final.log"
+    },
+    {
+      "command": "pytest tests/unit/research_tools tests/unit/tooling (first run, before config/studies/profiles/trading.yaml caller entry and docs regeneration)",
+      "exit_code": 1,
+      "result": "11 failed (study caller inventory missing the new test; usage page and inventory stale); cured by the profile entry and --write; superseded by the final run",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_domain_wave5/pytest_domain_suites.log"
     }
   ],
   "not_run": [
     "maturin wheel build and import of the packaged qrl_native wheel (item 8, resource operator)",
-    "Python binding test suite against a rebuilt qrl_native module (not rebuilt in this stream; the binding is unchanged)",
+    "Python binding test suite against a rebuilt qrl_native module (not rebuilt in this stream)",
     "performance benchmarks (items 4 and 11, resource operator)",
-    "full-tree mypy (touched files only)"
+    "full-tree mypy (touched files only)",
+    "item 5 pure-function ports: none started in this stream (classified below)"
   ],
   "evidence_refs": [
     "native/decisioning/src/entry_state.rs",
@@ -235,7 +142,21 @@
     },
     "5": {
       "status": "partial",
-      "evidence": "Ported with fixtures (native/decisioning/src/entry_state.rs, native/decisioning/src/input_resolution.rs, tests/lifecycle_inputs.rs, Python reference in simulation/environment/candidate_geometry_observation.py helpers _resolve_atr, _select_reference_quote, _select_zone, _standard_deviation_zone, _age_fraction_from_sources, _distance_bounds and trading/orders/entry_execution.limit_price_from_atr_offset): EntryStateMachine lifecycle (observe, request_trigger, mark_entered, mark_external_entry, mark_position_opened, mark_closed, invalidate, reset, counters, visits, out-of-order and invalid-transition refusals, constructor refusals) replayed from 18 operation tapes (scripted path plus random sequences across 6 configurations); ATR resolution (24 rows), reference quote (48 cases), source-zone selection with PO3 IFVG preference (60 zone lists), standard-deviation band (6), candidate age (60), distance bounds (40), limit price rounding and refusals (68). Rust matches every case. Candidate geometry arithmetic and the bounds/passive-limit rules were already ported in candidate_geometry.rs."
+      "evidence": "Ported with fixtures (native/decisioning/src/entry_state.rs, native/decisioning/src/input_resolution.rs, tests/lifecycle_inputs.rs, Python reference in simulation/environment/candidate_geometry_observation.py helpers _resolve_atr, _select_reference_quote, _select_zone, _standard_deviation_zone, _age_fraction_from_sources, _distance_bounds and trading/orders/entry_execution.limit_price_from_atr_offset): EntryStateMachine lifecycle (observe, request_trigger, mark_entered, mark_external_entry, mark_position_opened, mark_closed, invalidate, reset, counters, visits, out-of-order and invalid-transition refusals, constructor refusals) replayed from 18 operation tapes (scripted path plus random sequences across 6 configurations); ATR resolution (24 rows), reference quote (48 cases), source-zone selection with PO3 IFVG preference (60 zone lists), standard-deviation band (6), candidate age (60), distance bounds (40), limit price rounding and refusals (68). Rust matches every case. Candidate geometry arithmetic and the bounds/passive-limit rules were already ported in candidate_geometry.rs.",
+      "wave5_classification": {
+        "pure_of_inputs_not_ported_OFFLINE": [
+          "entry_idea_context zone construction (features/context/entry_ideas.py: _zone_contexts and entry_idea_context with include_zones) from a feature row; pure of the row, but a builder of several hundred lines with its own feature-column semantics.",
+          "trade_setup_candidate_event_identities (features/context/trade_setup_candidates.py, 575 lines) from a feature row and candidate IDs; pure of the row, needs its own fixture of raw source-time columns.",
+          "place_strategy_order protective menus (trading/orders/entries.py) from a strategy-object snapshot, direction, entry price and feature row; pure of its arguments, needs a strategy snapshot fixture.",
+          "session-calendar close and start resolution (simulation/environment/candidate_geometry_observation.py _session_remaining): pure of the bar time and calendar config, but it needs timezone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database), so it needs a rules port or a recorded tz table fixture."
+        ],
+        "needs_TradingEnv_state_record_only": [
+          "tick-book bar_quotes lookup (_reference_quote reads env._tickbook and env._bar_quote); needs an env state snapshot.",
+          "per-slot assembly loop of build_candidate_geometry_observation (reads env._trade_setup_mask_for_step, env._feature_row_at, cost_model and limit-order settings); needs an env state snapshot.",
+          "switching TradingEnv (risk_entry_initialization, entry_order_runtime) from the Python EntryStateMachine to the native one; env state, belongs with NATIVE-ENVIRONMENT."
+        ],
+        "note": "The audit counts for NATIVE-DECISIONING in triage/offline_items.json (OFFLINE 7) disagree with the single OFFLINE row in triage/partial_audit.json. This entry follows partial_audit.json."
+      }
     },
     "6": {
       "status": "done",
@@ -254,7 +175,7 @@
     {
       "item": "5",
       "class": "OFFLINE",
-      "reason": "Still open: these steps read environment state and are not ported: place_strategy_order protective menus (strategy object and feature row), session-calendar close and start resolution (scheduled closes, timezone and source clock models), tick-book bar_quotes lookup, entry_idea_context zone construction from a feature row, trade_setup_candidate_event_identities resolution, the per-slot assembly loop of build_candidate_geometry_observation, and switching TradingEnv (risk_entry_initialization, entry_order_runtime) from the Python EntryStateMachine to the native one. Each needs a recorded state snapshot fixture to port offline."
+      "reason": "Still open. Pure-of-input steps not ported: entry_idea_context zone construction, trade_setup_candidate_event_identities, place_strategy_order protective menus, and session-calendar close/start resolution (needs timezone rules). Env-state steps, which need a recorded TradingEnv snapshot fixture: tick-book bar_quotes lookup, the per-slot assembly loop of build_candidate_geometry_observation, and switching TradingEnv to the native EntryStateMachine."
     },
     {
       "item": "8",
@@ -264,25 +185,25 @@
     {
       "item": "4",
       "class": "ALLOCATION",
-      "reason": "Not in this stream's offline set. Observation and account-state v2 port needs a benchmark (batch-skl, 8 CPUs) via the operator."
+      "reason": "Observation and account-state v2 port needs a benchmark (batch-skl, 8 CPUs) via the operator."
     },
     {
       "item": "9",
       "class": "OWNER",
-      "reason": "Not in this stream. Owner of simulation/environment decides the fail-open Python decode."
+      "reason": "The simulation/environment owner decides the fail-open Python decode."
     },
     {
       "item": "10",
       "class": "OWNER",
-      "reason": "Not in this stream. Owner of simulation/environment aligns Python mask polarity or accepts the fail-closed divergence."
+      "reason": "The simulation/environment owner aligns the Python mask polarity or accepts the fail-closed divergence."
     },
     {
       "item": "11",
       "class": "ALLOCATION",
-      "reason": "Not in this stream. Performance benchmark via the operator (batch-skl, 8 CPUs, 1 h)."
+      "reason": "Performance benchmark via the operator (batch-skl, 8 CPUs, 1 h)."
     }
   ],
-  "decision": "Recorded as partial. Items 1, 2, 3, 6 and 7 are closed with evidence (item 7: real entry-idea feature frame, feature-derived eligibility, fixture regenerated). Item 5 is partly ported (EntryStateMachine lifecycle and the pure input-resolution steps) with fixtures; the environment-state steps remain open and are listed as blocker OFFLINE. Item 8's wheel build is an operator allocation. Status stays partial until item 5 has evidence.",
+  "decision": "Partial. Items 1, 2, 3, 6 and 7 stay closed with their earlier evidence. This stream ported no new decisioning code: it classified item 5's remaining steps (pure-of-input versus TradingEnv-state) and recorded them above. Item 5 stays OFFLINE and open.",
   "reviewer": null,
-  "authorization_or_resource": "Offline Rust and Python work in the detached worktree; no push, PR or branch. Wheel build (item 8) and benchmarks (items 4, 11) need the resource operator."
+  "authorization_or_resource": "Offline work in the detached worktree; no push, PR or branch. Wheel build (item 8) and benchmarks (items 4, 11) need the resource operator."
 }
