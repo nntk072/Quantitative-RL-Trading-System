@@ -225,18 +225,29 @@
         "DATA-SCHEMAS",
         "PERFORMANCE-BASELINE"
       ],
-      "status": "partial",
-      "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
+      "status": "blocked",
+      "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": null,
-      "changed_paths": [],
-      "tests_executed": [],
-      "evidence_refs": [],
+      "changed_paths": [
+        "market_data/partitioned_bars.py",
+        "tests/unit/market_data/test_partitioned_bars.py",
+        "tests/unit/market_data/test_partitioned_bars_resolution.py"
+      ],
+      "tests_executed": [
+        "tests/unit/market_data/test_partitioned_bars.py tests/unit/market_data/test_partitioned_bars_resolution.py tests/unit/market_data/test_dataset_sql.py tests/unit/market_data/test_dataset_views.py tests/unit/market_data/test_dataset_quality_views.py tests/unit/research_tools/test_query_partitioned_bars.py: 73 passed, exit 0"
+      ],
+      "evidence_refs": [
+        "logs/agents/data_scientist_engineer/2026-11-27_data_ingestion/measure_ingestion.py",
+        "logs/agents/data_scientist_engineer/2026-11-27_data_ingestion/m_publish.json",
+        "logs/agents/data_scientist_engineer/2026-11-27_data_ingestion/m_cold.json",
+        "logs/agents/data_scientist_engineer/2026-11-27_data_ingestion/m_warm.json"
+      ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Commit 3cee4264: partitioned Parquet bars with idempotent atomic publish are committed; acceptance evidence (tests, I/O benchmark for the offline part) is not recorded yet.",
+      "blocker": "full CSV-to-Parquet parity on the full source set [DATA] the full source CSVs are not in the tree; 2026 was excluded by decision owner_need: the full pre-2026 source CSV set for the reconciliation measured cold and warm I/O and RAM at full scale [DATA] needs the full dataset; the example measurement is not representative owner_need: the same full pre-2026 source CSV set",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "none: offline package, no external need"
+      "authorization_or_resource": "DATA: the full pre-2026 source CSV set, for full CSV-to-Parquet parity and full-scale cold and warm I/O and RAM. Nothing else is outstanding for DATA-INGESTION."
     },
     {
       "id": "DATA-QUERY",
