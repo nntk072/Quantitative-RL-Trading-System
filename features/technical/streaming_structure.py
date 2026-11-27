@@ -14,8 +14,8 @@ The kernels consume the swing frame of either engine (see
 the pivot location, which is an earlier bar, and from the bar at confirmation, which is the current one.
 No kernel reads a later bar.
 
-The swing ATR(14) used by :func:`swing_features_streaming` is the batch ``atr`` column, exactly as the
-batch definition uses it. This module does not stream the ATR itself.
+The swing ATR(14) used by :func:`swing_features_streaming` when no ATR is passed is the streamed ATR
+of :mod:`features.technical.streaming_atr`, which equals the batch ``atr`` column bit for bit.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from features.technical.indicators import atr as compute_atr
+from features.technical.streaming_atr import atr_streaming
 from features.technical.swings import MAX_RETAINED_LEVELS
 
 NAN = float("nan")
@@ -281,8 +281,10 @@ def swing_features_streaming(
     Returns:
         The twelve swing feature columns of ``swing_features``, on the index of ``df``.
     """
-    atr_series = compute_atr(df, period=14) if atr is None else atr.reindex(df.index)
-    atr_values = atr_series.to_numpy(dtype=float)
+    if atr is None:
+        atr_values = atr_streaming(df, period=14)
+    else:
+        atr_values = atr.reindex(df.index).to_numpy(dtype=float)
     close = df["close"].to_numpy(dtype=float)
     last_h = swings["swing_high_extreme"].to_numpy(dtype=float)
     last_l = swings["swing_low_extreme"].to_numpy(dtype=float)

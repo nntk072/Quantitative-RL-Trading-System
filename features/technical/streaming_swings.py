@@ -25,7 +25,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from features.technical.indicators import atr
+from features.technical.streaming_atr import atr_streaming
 from features.technical.swings import detect_pivots, detect_swings
 
 NAN = float("nan")
@@ -388,7 +388,7 @@ def swing_frame(
         pivots = detect_pivots(bars, left=left, right=right)
         return detect_swings(bars, pivots, atr_mult=atr_mult)[list(SWING_COLUMNS)]
     return run_streaming_swings(
-        bars, atr(bars, period=14), left=left, right=right, atr_mult=atr_mult
+        bars, atr_streaming(bars, period=14), left=left, right=right, atr_mult=atr_mult
     )
 
 
