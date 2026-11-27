@@ -2,7 +2,7 @@
 
 Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
-Packages: 35. accepted 5, partial 2, blocked 28, rejected 0, not applicable 0.
+Packages: 35. accepted 5, partial 1, blocked 29, rejected 0, not applicable 0.
 
 Every package that is not accepted, with its exact remaining need from the ledger. A package is blocked only where its step needs an owner approval, a Slurm allocation, captured external data, or a production or scientific gate.
 
@@ -17,6 +17,7 @@ Every package that is not accepted, with its exact remaining need from the ledge
 | DATA-SCHEMAS | OFFLINE | ALLOCATION: entry item 1: full pre-2026 tick reconciliation ; DATA: entry item 2: US100.cash and US500.cash session calendars ; DATA: entry item 3: instrument registry export ; OWNER: entry item 4: trading-role decision on bar-derived quotes ; OWNER: entry item 6: duplicate and source-revision policy |
 | DATA-INGESTION | OFFLINE/BENCH | DATA: the full pre-2026 source CSV set, for full CSV-to-Parquet parity and full-scale cold and warm I/O and RAM. Nothing else is outstanding for DATA-INGESTION. |
 | DATA-QUERY | OFFLINE/BENCH | ALLOCATION 4: Benchmark of Polars scan vs DuckDB vs current path. Not run. Proposed: batch-skl, 8 CPUs, 1 h, via the operator spool. Blocks the benchmark acceptance criterion and therefore accepted status.; OWNER 5: duckdb 2.0.1 is installed in .venv-x86 but not declared in pyproject.toml, requirements.txt or uv.lock. market_data/dataset_sql.py imports it. Needs owner approval to declare. No dependency file was changed in this round.; ALLOCATION 1 (residual): The quote publisher and view are tested on fixtures only. DATA-INGESTION still publishes bars only, and a full-window quote run needs DATA-SCHEMAS item 1 (pre-2026 tick reconciliation, ALLOCATION).; OWNER 2 (residual): The feature-row publisher is not wired to the production feature build. Wiring belongs to the CAUSAL-FEATURE-GRAPH owner.; ALLOCATION 7 (residual, not required by the triaged check): Writer-lock contention across two hosts is not tested; both probe processes ran on login5. Needs a two-node run. The design assumes one writer host. |
+| CAUSAL-FEATURE-GRAPH | OFFLINE | OWNER: (1) decide whether detect_session_levels should use a causal min_bars_per_session gate (a change to default matrix values); (2) decide the 9d FVG retest timestamp value: keep the z-score or emit raw epoch_ns (a value change either way); (3) review the retained-sweep semantics: the batch function reads the level at t-1 for a location at t, the streamed kernel reproduces it exactly. No offline steps remain. |
 | FEATURE-KERNELS | OFFLINE/BENCH | ALLOCATION: ledger row: full pre-2026 window run not executed ; ALLOCATION: ledger row: native default promotion needs verified qrl_native and reproducible wheel ; OWNER: ledger row: zigzag and default-backend decisions |
 | NATIVE-DOMAIN | OFFLINE | OWNER remaining_daily_capacity overflow on deep breach (DECISIONS item 2): Risk owner decides the deep-breach value and the latch behaviour.; OWNER DailyLossGuard equality boundary (new finding): Risk owner decides the boundary convention for both sides. |
 | NATIVE-EXECUTION | OFFLINE | OWNER 1 (residual): Trading role decides whether the remaining backtester paths enter the native comparison scope.; DATA 3: Broker execution report export.; DATA 6: Captured latency evidence.; OWNER 8: Trading role defines the fill rule.; OWNER 9: Trading role and risk owner.; OWNER 10: Trading role decides whether to add the semantics.; ALLOCATION 12: One bounded CPU allocation (proposed batch-skl, 8 CPUs, 1 h) through the resource operator.; OWNER D1, D4, D5: Trading role decision on final-bar fill, market-entry slippage and session-end exit.; ALLOCATION binding feed: Login-host maturin wheel build (no GPU, no srun); then a binding test. |
@@ -44,7 +45,6 @@ Every package that is not accepted, with its exact remaining need from the ledge
 
 | Package | Gate | Remaining need (authorization_or_resource) |
 |---|---|---|
-| CAUSAL-FEATURE-GRAPH | OFFLINE | none for the offline items; item (9d) and the new session-gate item need an owner decision (FVG retest timestamp z-score values; causal min_bars_per_session). No allocation. |
 | NATIVE-DECISIONING | OFFLINE | Offline only. No srun, sbatch, scancel, spool, GPU or market-data read beyond the local fixtures. Benchmarks (items 4, 11) remain ALLOCATION. |
 
 ## Rust gates on the integrated tree (not a package blocker)
