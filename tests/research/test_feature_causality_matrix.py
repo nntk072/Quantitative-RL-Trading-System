@@ -99,11 +99,11 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     flag_rows = [row for row in rows if row["record_type"] == "setup_entry_idea_flag"]
 
     assert summary["schema_version"] == 2
-    assert summary["public_feature_function_count"] == 99
+    assert summary["public_feature_function_count"] == 186
     assert summary["upstream_time_session_function_count"] == 12
     assert summary["setup_entry_idea_flag_count"] == 108
     assert summary["supported_setup_entry_idea_flag_count"] == 24
-    assert len(function_rows) == 99
+    assert len(function_rows) == 186
     assert len(upstream_rows) == 12
     assert any(
         row["source_path"] == "market_data/transforms/sessions.py"
