@@ -926,6 +926,7 @@
         "../../../../evaluation/metrics/bootstrap.py#L167",
         "../../../../evaluation/metrics/bootstrap.py#L79",
         "../../../../evaluation/metrics/bootstrap.py#L311",
+        "../../../../evaluation/metrics/inference.py#L308",
         "../../../../evaluation/metrics/bootstrap.py#L188",
         "../../../../tests/unit/evaluation/test_metrics.py#L190",
         "../../../../tests/unit/evaluation/test_metrics.py#L200",

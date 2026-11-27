@@ -104,6 +104,30 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
+2. [production caller: `_bootstrap_bounds`](../../../../evaluation/metrics/inference.py#L308)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _bootstrap_bounds(
+    array: NDArray[np.float64],
+    statistic: Callable[[NDArray[np.float64]], float],
+    block_length: int,
+    draws: int,
+    rng_seed: int,
+    level: float,
+) -> tuple[float, float, float]:
+    interval = bootstrap_ci(
+        array,
+        statistic,
+        n_boot=draws,
+        level=level,
+        rng_seed=rng_seed,
+        block_len=block_length,
+    )
+    return interval.lower, interval.upper, interval.estimate
+```
+
 **Workflow context:**
 
 - Semantic domain guide: {doc}`../../domains/workflows`

@@ -1,0 +1,187 @@
+{
+  "id": "RESEARCH-STATISTICS",
+  "package_id": "RESEARCH-STATISTICS",
+  "gate": "OFFLINE",
+  "status": "partial",
+  "base_sha": "cf515d93",
+  "base_note": "main-native HEAD at stream start. EVALUATION-ENGINE commits 42596c0e and 3a25d817 and RESULT-REGISTRY commit 23cc4dd6 are ancestors. f13c8f0b, cited in the task, is not an ancestor of main-native; the registry code is at 23cc4dd6.",
+  "changed_paths": [
+    "config/studies/profiles/evaluation.yaml",
+    "docs/api/usage/evaluation/evaluation__metrics__bootstrap.md",
+    "docs/documentation_inventory.json",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "evaluation/metrics/README.md",
+    "evaluation/metrics/inference.py",
+    "evaluation/metrics/study_design.py",
+    "evaluation/metrics/study_findings.py",
+    "research_tools/evaluation/evidence/analyze_paired_seed_results.py",
+    "tests/unit/evaluation/research_statistics_support.py",
+    "tests/unit/evaluation/test_research_inference.py",
+    "tests/unit/evaluation/test_study_design_validation.py",
+    "tests/unit/evaluation/test_study_findings_linkage.py",
+    "tests/unit/research_tools/test_study_catalog.py"
+  ],
+  "design_notes": [
+    "Pre-registration validator, selection log and findings linkage live in evaluation/metrics because the evaluation package may not import training and research_tools modules must be registered as script-migration targets. The frozen exposed window is a required argument; tests read its boundaries from config/research/prospective_research_protocol.yaml.",
+    "Block length is fixed by a named rule (floor_cube_root, floor of n to the 1/3) or an explicit integer declared in the design, never chosen on outcomes.",
+    "Interval resampling reuses evaluation/metrics/bootstrap.bootstrap_ci. Primary seed-pair inference keeps the frozen protocol constants (sign-flip exact up to 15 pairs, 100,000 Monte Carlo draws, bootstrap 10,000 draws, RNG seed 42).",
+    "analyze_paired_seed_results._sign_flip_p_value and _holm_adjust now delegate to the shared primitives; the algorithm and labels are unchanged.",
+    "No existing metric definition changed. No data was read and no run was executed."
+  ],
+  "tests_executed": [
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/evaluation/test_research_inference.py tests/unit/evaluation/test_study_design_validation.py tests/unit/evaluation/test_study_findings_linkage.py",
+      "exit_code": 0,
+      "result": "69 passed (new tests, final state before the full run)"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/research_tools/test_study_catalog.py tests/architecture/test_documentation_contracts.py",
+      "exit_code": 0,
+      "result": "36 passed"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider tests/unit/evaluation tests/unit/research_tools tests/unit/tooling tests/unit/experiments tests/architecture tests/unit/research/test_paired_seed_statistics.py tests/unit/research/test_primary_paired_seed_payload.py tests/unit/research/test_paired_seed_count_plan.py tests/unit/research/test_representation_paired_seed_payload.py -o addopts=\"\"",
+      "exit_code": 1,
+      "result": "1376 passed, 23 failed, 8 errors. All 31 non-passing items are in tests/unit/experiments/test_result_registry_{guards,projection,queries}.py and fail identically on the base (see blocker 9). Everything else in scope passes."
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -q -p no:cacheprovider tests/unit/research_tools tests/unit/tooling tests/architecture tests/unit/experiments tests/unit/evaluation -o addopts=\"\" (run at stream start, before this stream's edits were applied; edits began during the run)",
+      "exit_code": 1,
+      "result": "Baseline: 1259 passed, 24 failed, 8 errors. The 24 failures are 23 RESULT-REGISTRY tests and tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source (stale public API inventory at base; fixed by regeneration)."
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check <10 touched python files>",
+      "exit_code": 0,
+      "result": "already formatted"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check <10 touched python files>",
+      "exit_code": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy <10 touched python files>",
+      "exit_code": 0,
+      "result": "Success: no issues found in 9 source files"
+    },
+    {
+      "command": "ruff format --check . (full tree)",
+      "exit_code": 0,
+      "result": "1621 files already formatted"
+    },
+    {
+      "command": "ruff check . (full tree)",
+      "exit_code": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy . (full tree)",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1574 source files"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --write",
+      "exit_code": 0,
+      "result": "715/715 documented; 0 function Google-style gaps"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --write",
+      "exit_code": 0,
+      "result": "187 API usage pages"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --write",
+      "exit_code": 0,
+      "result": "documentation_inventory.json written"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --check",
+      "exit_code": 0,
+      "result": "current"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --check",
+      "exit_code": 0,
+      "result": "current (187 pages)"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --check",
+      "exit_code": 0,
+      "result": "current (500 pages; no orphans)"
+    }
+  ],
+  "evidence_refs": [
+    "evaluation/metrics/inference.py: predeclared_block_length, block_bootstrap_interval, paired_unit_interval, paired_sign_flip_test, holm_adjust, benjamini_hochberg_adjust, summarize_variability, count_path_outcomes",
+    "evaluation/metrics/study_design.py: validate_study_design (all violations at once; canonical digest), build_selection_log (refuses non-report use of the exposed window)",
+    "evaluation/metrics/study_findings.py: validate_findings (design digest link, reconciled evidence, denominators, positive-claim rule, throughput/economic separation), partition_findings",
+    "tests/unit/evaluation/test_research_inference.py: known answers (cube-root block length, constant and two-unit interval, sign-flip 1/32 and 2/32, Holm and BH worked examples), same seed gives identical bounds, NaN draws reported as incomplete, missing and non-finite units not zeroed",
+    "tests/unit/evaluation/test_study_design_validation.py: locked-window selection refused for fit, select and diagnose uses including boundary overlap; exposed period recorded as exposed and not selectable; protocol constants locked; digest stable under key order",
+    "tests/unit/evaluation/test_study_findings_linkage.py: positive claim needs gate, p at or below alpha, lower bound above zero, complete denominator; no-trade, incomplete and failed rows retained; throughput cannot carry economic fields; shared evidence across classes refused",
+    "tests/unit/research_tools/test_study_catalog.py: catalog counts updated for the new study (97 studies; 84 code_check)",
+    "config/studies/profiles/evaluation.yaml: study evaluation.research_statistics_preregistration; api_paths and caller_paths for the new modules and tests",
+    "research_tools/evaluation/evidence/analyze_paired_seed_results.py delegates sign-flip and Holm to evaluation/metrics/inference.py; tests/unit/research/test_paired_seed_statistics.py passes"
+  ],
+  "acceptance_status": {
+    "synthetic known-answer metric and interval tests": "done (offline evidence above)",
+    "reproducible random resampling (same seed, same intervals)": "done",
+    "selection log proving the locked window is excluded": "done at validator level; no pipeline emits the log yet (blocker 5)",
+    "denominator and missingness checks": "done",
+    "every finding links to a frozen design and reconciled evidence": "done at validator level; no producer yet (blockers 5 and 7)",
+    "independent review of research claims": "NOT DONE (blocker 1)",
+    "no prior reset numerical claim reused": "NOT DONE (blocker 2)"
+  },
+  "blocker": [
+    {
+      "item": "1. Independent review of research claims (plan acceptance)",
+      "reason": "No independent review has been performed. This stream may not accept its own claims. Needs a read-only review of the evaluation/metrics statistics and validator rules, and of the claim rules in study_findings.py against docs/research/validation_protocol.md.",
+      "owner_need": "independent_reviewer (read-only), assigned by the lead"
+    },
+    {
+      "item": "2. No prior reset numerical claim reused (plan acceptance)",
+      "reason": "No check compares new findings with numbers from the prior reset. The claim inventory is not in a machine-readable form. This is offline work once the register exists.",
+      "owner_need": "lead to name the register source (for example docs/research/findings_register.md) and its digests; offline follow-up"
+    },
+    {
+      "item": "3. Sensitivity analyses to cost, market regime, exposure, and no-trade rates (plan Implement)",
+      "reason": "Not implemented. These need the chunked ledger outputs and predeclared cost or latency stress variants. EVALUATION-ENGINE blockers 1 to 4 and 6 are open, so no ledger for stress variants exists.",
+      "owner_need": "EVALUATION-ENGINE and NATIVE-ENVIRONMENT owners"
+    },
+    {
+      "item": "4. SciPy is not used (plan Implement: use SciPy/NumPy/Polars/DuckDB)",
+      "reason": "scipy is not installed in .venv-x86 and is not a declared dependency in pyproject.toml (it appears only in mypy overrides). New code uses NumPy only. The existing Student-t inverse in analyze_paired_seed_results.py is unchanged.",
+      "owner_need": "dependency owner approval to declare scipy in pyproject.toml and uv.lock, then an equivalence test against the NumPy routines"
+    },
+    {
+      "item": "5. Validators are not wired into any pipeline",
+      "reason": "No entry point loads a design record, calls validate_study_design or build_selection_log, or passes the frozen exposed window from the protocol loader. Design records have no home yet.",
+      "owner_need": "lead decides the design-record location (proposed config/research/designs/); ml_engineer or evidence owner wires the analysis path. Offline work."
+    },
+    {
+      "item": "6. Existing empirical studies have no design record",
+      "reason": "evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons, evaluation.candidate_geometry_value and the other empirical entries lack hypotheses, budget, reporting window and multiplicity family in design form. Freezing these is a scientific decision made before outcomes, and this stream must not make it.",
+      "owner_need": "research lead and user to freeze each design before any outcome is inspected"
+    },
+    {
+      "item": "7. Reconciled evidence producer",
+      "reason": "Findings take reconciled and reconciliation_id from the caller. No reconciliation step produces them. This depends on typed ARTIFACT-STORE run and attempt manifests (the same gap as RESULT-REGISTRY blocker 2) and on EVALUATION-ENGINE reconciliation (blocker 4).",
+      "owner_need": "ARTIFACT-STORE and EVALUATION-ENGINE owners"
+    },
+    {
+      "item": "8. Engineering throughput benchmarks not run",
+      "reason": "The partition and validation are implemented offline, but no throughput artifact exists. Measuring one needs a Slurm allocation, which this stream may not request (no srun, sbatch or scancel).",
+      "owner_need": "resource-runtime or compute operator for one bounded allocation"
+    },
+    {
+      "item": "9. Pre-existing RESULT-REGISTRY test failures in scope (tests/unit/experiments)",
+      "reason": "23 failed and 8 errors in test_result_registry_guards.py, test_result_registry_projection.py and test_result_registry_queries.py fail on the base with RegistryIntegrityError: run_attempts: attempt_id must name run_id and number. They are not caused by this stream and are not fixed here.",
+      "owner_need": "RESULT-REGISTRY stream with the EXPERIMENT-CATALOG attempt-id owner"
+    },
+    {
+      "item": "10. Registry base commit reference",
+      "reason": "The task cites f13c8f0b for the RESULT-REGISTRY application. That commit is not an ancestor of main-native; the registry code is at 23cc4dd6, which is.",
+      "owner_need": "lead to confirm which SHA the ledger should cite"
+    }
+  ],
+  "authorization_or_resource": "Offline only. No Slurm allocation, srun, sbatch or scancel was used. No scientific run, no data read, no 2026 reporting period use."
+}

@@ -16,11 +16,14 @@ api_paths:
 - evaluation/metrics/decision_diversity.py
 - evaluation/metrics/deflated_sharpe.py
 - evaluation/metrics/distributions.py
+- evaluation/metrics/inference.py
 - evaluation/metrics/leakage.py
 - evaluation/metrics/limit_execution_sensitivity.py
 - evaluation/metrics/matched_comparison.py
 - evaluation/metrics/performance.py
 - evaluation/metrics/reward_attribution.py
+- evaluation/metrics/study_design.py
+- evaluation/metrics/study_findings.py
 - evaluation/metrics/trade_diagnostics.py
 - evaluation/metrics/trade_excursions.py
 - evaluation/metrics/trade_setup_policy.py
@@ -94,6 +97,7 @@ caller_paths:
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_runner.py
 - tests/unit/evaluation/ledger_engine_support.py
+- tests/unit/evaluation/research_statistics_support.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_active_prior.py
 - tests/unit/evaluation/test_baseline_signal_actions.py
@@ -131,12 +135,15 @@ caller_paths:
 - tests/unit/evaluation/test_po3_plots.py
 - tests/unit/evaluation/test_policy_decision_reconciliation.py
 - tests/unit/evaluation/test_random_eligible_setup.py
+- tests/unit/evaluation/test_research_inference.py
 - tests/unit/evaluation/test_reward_attribution.py
 - tests/unit/evaluation/test_rollout.py
 - tests/unit/evaluation/test_run_artifact_writer_limits.py
 - tests/unit/evaluation/test_run_manifest.py
 - tests/unit/evaluation/test_run_summary.py
 - tests/unit/evaluation/test_structure_priority_setup.py
+- tests/unit/evaluation/test_study_design_validation.py
+- tests/unit/evaluation/test_study_findings_linkage.py
 - tests/unit/evaluation/test_temporal_distributions.py
 - tests/unit/evaluation/test_trade_excursions.py
 - tests/unit/evaluation/test_trade_metrics.py
@@ -171,7 +178,7 @@ caller_paths:
 - training/runner/walk_forward_validation.py
 - training/setup/environments.py
 source_scopes:
-  - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
+  - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.research_statistics_preregistration, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/reporting, study_ids: [evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports]}
   - {path: evaluation/plotting, study_ids: [evaluation.reporting_and_exports]}
@@ -195,6 +202,12 @@ studies:
     source_paths: [evaluation/metrics/performance.py, evaluation/metrics/matched_comparison.py, evaluation/metrics/bootstrap.py]
     checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/evaluation/test_ledger_engine_differential.py, tests/unit/evaluation/test_ledger_engine_metrics.py, tests/unit/evaluation/test_ledger_engine_outcomes.py]
     outputs: [metric_and_inference_check]
+  - id: evaluation.research_statistics_preregistration
+    type: code_check
+    question: Do pre-registration records, locked-window selection logs, and research findings enforce the frozen design, exposed-period exclusion, complete denominators, reconciled evidence, and the separation of engineering throughput from economic claims?
+    source_paths: [evaluation/metrics/study_design.py, evaluation/metrics/study_findings.py, evaluation/metrics/inference.py]
+    checks: [tests/unit/evaluation/test_research_inference.py, tests/unit/evaluation/test_study_design_validation.py, tests/unit/evaluation/test_study_findings_linkage.py]
+    outputs: [design_validation_check, locked_window_selection_log, findings_linkage_check, interval_and_multiplicity_known_answers]
   - id: evaluation.cohorts_and_baseline_matching
     type: code_check
     question: Do baselines and treatments use the same timestamps, candidate cohort, execution model, and account limits?
