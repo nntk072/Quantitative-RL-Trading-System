@@ -1,4 +1,5 @@
 {
+  "package": "NATIVE-DECISIONING",
   "id": "NATIVE-DECISIONING",
   "status": "partial",
   "gate": "OFFLINE",
@@ -6,128 +7,214 @@
     "NATIVE-DOMAIN",
     "SHARED-DATA-ABI"
   ],
-  "base_sha": "b66cb3e995b6a64f753486e45fce868a0240ced2",
-  "base_ref": "origin/main-native",
-  "implementation_sha": "1ba4f74347ae84b1a7cd56748c279dabd34ccf12",
-  "branch": "none (detached worktree /scratch/work/nguyenl37/worktrees/decisioning-stream; no branch created)",
+  "base_sha": "cfa9871caba351a9cc617ce1b03a1d736c088c59",
+  "base_ref": "main-native",
+  "previous_base_sha": "b66cb3e995b6a64f753486e45fce868a0240ced2",
+  "implementation_sha": "bfb3f66ebe7cb1ffb30421d973c21f4c4c796a86",
+  "branch": "none (detached worktree /scratch/work/nguyenl37/worktrees/decisioning-wave2; no branch created)",
   "changed_paths": [
-    "Cargo.toml",
     "Cargo.lock",
+    "config/studies/profiles/decisioning.yaml",
+    "config/studies/profiles/learning.yaml",
+    "docs/api/usage/decisioning/decisioning__actions.md",
+    "docs/api/usage/decisioning/decisioning__trade_setup.md",
+    "docs/documentation_inventory.json",
     "native/decisioning/Cargo.toml",
+    "native/decisioning/fixtures/decisioning_schema_v1.json",
+    "native/decisioning/src/candidate_geometry.rs",
+    "native/decisioning/src/checkpoint.rs",
     "native/decisioning/src/lib.rs",
-    "native/decisioning/src/coordinates.rs",
-    "native/decisioning/src/discrete.rs",
     "native/decisioning/src/observation.rs",
     "native/decisioning/src/overlay.rs",
-    "native/decisioning/src/trade_setup.rs",
-    "native/decisioning/fixtures/decisioning_schema_v1.json",
-    "native/decisioning/tests/common.rs",
-    "native/decisioning/tests/schema_fixture.rs",
-    "native/decisioning/tests/tapes.rs",
-    "native/decisioning/tests/properties.rs",
+    "native/decisioning/tests/batch_parity.rs",
+    "native/decisioning/tests/reference_tapes.rs",
+    "native/python/Cargo.toml",
+    "native/python/src/abi.rs",
+    "native/python/src/decisioning.rs",
+    "native/python/src/lib.rs",
+    "tests/unit/decisioning/test_native_decisioning_binding.py",
     "tests/unit/decisioning/test_native_decisioning_fixture.py",
-    "config/studies/profiles/decisioning.yaml",
-    "config/studies/profiles/trading.yaml",
-    "config/studies/profiles/simulation.yaml",
     "planning/native_modernization/ledger_entries/NATIVE-DECISIONING.json"
   ],
   "tests_executed": [
     {
       "command": "cargo fmt --all -- --check",
       "exit_code": 0,
-      "result": "clean"
+      "result": "clean",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/cargo_fmt_check_final.log"
     },
     {
       "command": "cargo clippy --workspace --all-targets --offline -- -D warnings",
       "exit_code": 0,
-      "result": "no warnings"
+      "result": "no warnings",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/cargo_clippy_final.log"
     },
     {
       "command": "cargo test --workspace --offline",
       "exit_code": 0,
-      "result": "118 passed, 0 failed across the workspace: qrl-decisioning 37 (19 unit, 6 properties, 8 schema_fixture, 4 tapes), qrl-domain and the remaining workspace targets unchanged"
+      "result": "290 passed, 0 failed across 23 test binaries",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/cargo_test_workspace_final.log"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/decisioning/test_native_decisioning_fixture.py -q -p no:cacheprovider",
+      "command": "cargo test -p qrl-decisioning --offline",
       "exit_code": 0,
-      "result": "5 passed"
+      "result": "40 unit, 3 batch_parity, 6 properties, 4 reference_tapes, 8 schema_fixture, 4 tapes passed"
     },
     {
-      "command": "QRL_REGENERATE_NATIVE_DECISIONING_FIXTURE=1 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/decisioning/test_native_decisioning_fixture.py -q -p no:cacheprovider",
+      "command": "cargo test -p qrl-native --offline",
       "exit_code": 0,
-      "result": "regeneration reproduces the committed fixture byte for byte (git status clean afterwards)"
+      "result": "2 passed"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/decisioning -q -p no:cacheprovider",
+      "command": "cargo build -p qrl-native --offline",
       "exit_code": 0,
-      "result": "62 passed"
+      "result": "cdylib built; copied to a scratch pyimport directory as qrl_native.so for import tests (not a wheel)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/cargo_build_qrl_native.log"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/research_tools/test_study_catalog.py tests/unit/tooling/test_check_fast.py -q -p no:cacheprovider",
+      "command": "QRL_REGENERATE_NATIVE_DECISIONING_FIXTURE=1 python -m pytest tests/unit/decisioning/test_native_decisioning_fixture.py -q -p no:cacheprovider",
       "exit_code": 0,
-      "result": "26 passed after registering the test as a caller in decisioning, trading and simulation study profiles"
+      "result": "5 passed; regenerated fixture adds overlay_gating_tapes, candidate_feature_tape, checkpoint_identity_cases; pre-existing sections unchanged"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/ruff format --check tests/unit/decisioning/test_native_decisioning_fixture.py",
+      "command": "python -m pytest tests/unit/decisioning -q -p no:cacheprovider (PYTHONPATH includes the cdylib directory)",
       "exit_code": 0,
-      "result": "1 file already formatted"
+      "result": "73 passed",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/pytest_unit_decisioning_final.log"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/ruff check tests/unit/decisioning/test_native_decisioning_fixture.py",
+      "command": "python -m pytest tests/unit/native_environment/test_batch_environment_parity.py -q -p no:cacheprovider (PYTHONPATH includes the cdylib directory)",
       "exit_code": 0,
-      "result": "All checks passed"
+      "result": "44 passed (in combined run with catalog tests: 70 passed)",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/pytest_catalog_tooling_final.log"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy tests/unit/decisioning/test_native_decisioning_fixture.py",
+      "command": "python -m pytest tests/unit/research_tools/test_study_catalog.py tests/unit/tooling/test_check_fast.py -q -p no:cacheprovider",
       "exit_code": 0,
-      "result": "no issues in 1 file"
+      "result": "26 passed (learning caller and decisioning checks registered)"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/ruff format --check .",
+      "command": "ruff format --no-cache --check .",
       "exit_code": 0,
-      "result": "full tree: 1516 files already formatted"
+      "result": "full tree formatted",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/ruff_format_final.log"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/ruff check .",
+      "command": "ruff check --no-cache .",
       "exit_code": 0,
-      "result": "full tree: All checks passed"
+      "result": "All checks passed",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/ruff_check_final.log"
     },
     {
-      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy .",
+      "command": "mypy --cache-dir=/dev/null tests/unit/decisioning/test_native_decisioning_fixture.py tests/unit/decisioning/test_native_decisioning_binding.py",
       "exit_code": 0,
-      "result": "full tree: 1469 source files, no issues"
+      "result": "no issues in 2 files",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/mypy_touched_final.log"
+    },
+    {
+      "command": "python -m tools.documentation.{public_api,api_usage,inventory} --write",
+      "exit_code": 0,
+      "result": "regenerated after final test edits"
+    },
+    {
+      "command": "python -m tools.documentation.{public_api,api_usage,inventory} --check",
+      "exit_code": 0,
+      "result": "public_api 729/729; api_usage current; inventory current"
     }
   ],
+  "not_run": [
+    "full-tree mypy (only the touched Python files were checked in this stream)",
+    "maturin wheel build and import of the packaged qrl_native wheel (operator, see blocker)"
+  ],
   "evidence_refs": [
+    "native/decisioning/tests/batch_parity.rs",
+    "native/decisioning/tests/reference_tapes.rs",
+    "native/decisioning/src/overlay.rs",
+    "native/decisioning/src/checkpoint.rs",
+    "native/decisioning/src/candidate_geometry.rs",
+    "native/decisioning/src/observation.rs",
+    "native/python/src/decisioning.rs",
     "native/decisioning/fixtures/decisioning_schema_v1.json",
     "tests/unit/decisioning/test_native_decisioning_fixture.py",
-    "native/decisioning/tests/tapes.rs",
-    "native/decisioning/tests/schema_fixture.rs",
-    "native/decisioning/tests/properties.rs",
-    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_decisioning/exit_codes.txt",
-    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_decisioning/cargo_test_workspace.log",
-    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-26_native_decisioning/mypy_full.log"
+    "tests/unit/decisioning/test_native_decisioning_binding.py",
+    "tests/unit/native_environment/test_batch_environment_parity.py",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/cargo_test_workspace_final.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/2026-11-27_decisioning_wave2/pytest_unit_decisioning_final.log"
   ],
   "acceptance": {
-    "all supported action schemas incl hybrid mask and continuous coordinates match fixed-action tapes": "partial: overlay coordinate arithmetic (24 layouts, each with EMA exits on and off: 48 tapes, 768 cases, of which 384 have the exit disabled) matches exactly; trade-setup category, entry, geometry, simplex and mask paths (24 layouts: 24 tapes, 384 cases, with mask kinds no-feature-row, no-trade-only, all-eligible and random subsets) match exactly; legacy discrete menu and decode (2 range sets, 40 cases) match exactly; strict trade-setup decoders (96 vectors) match. Excluded: overlay direction and intensity gating (open item 6) and feature-driven eligibility (open item 7).",
-    "invalid shape, value or mask fails closed": "met: width, non-finite, out-of-menu, mask-length, mask-value and no-trade-mask refusals are tested in Rust, and Python confirms the reference raises on the recorded invalid inputs.",
-    "batch rows and observation at reset/step parity": "open (item 2)",
-    "historical checkpoint deterministic inference compatibility or explicit migration rejection": "open (item 3)"
+    "all supported action schemas incl hybrid mask and continuous coordinates match fixed-action tapes": "partial: overlay coordinate arithmetic (48 tapes) and the overlay direction and intensity gate (24 layouts, 384 gate cases from the real TradingEnv runtime, reasons decided, no_context, low_intensity, no_feature_row) match exactly; trade-setup category, entry, geometry, simplex and mask paths match exactly as before. Open: feature-driven eligibility from a real feature frame (item 7).",
+    "invalid shape, value or mask fails closed": "met: width, non-finite, out-of-menu, mask, no-trade-mask, non-finite gate threshold or unit, invalid candidate scale, cost, and checkpoint identity refusals are tested in Rust and the binding raises ValueError on them.",
+    "batch rows and observation at reset/step parity": "met: Rust batch_parity tests compare batch and single environments at reset and step through ABI account-state-v1 windows (idle rows unchanged; malformed batch changes nothing); the existing Python binding parity suite passes (44) against the built module.",
+    "historical checkpoint deterministic inference compatibility or explicit migration rejection": "met by explicit migration rejection: no checkpoint file is tracked; verify_action_identity accepts only an exact version, layout and width, and refuses unversioned metadata and any legacy migration with MigrationRefused. Reference tapes come from validate_model_action_schema (284 cases)."
+  },
+  "items": {
+    "1": {
+      "status": "done",
+      "evidence": "decisioning depends on qrl-domain; account schemas parsed with SchemaId and checked with observation_width and ObservationWindow (verify_account_window); binding accepts ABI-validated ObservationWindow. Action and mask buffers stay typed f32 slices because ABI v1 defines no payload for them."
+    },
+    "2": {
+      "status": "done",
+      "evidence": "batch_parity.rs (reset, step, idle rows, malformed batch) and the existing Python binding parity suite (tests/unit/native_environment/test_batch_environment_parity.py, 44 passed with the built module). Closed: no open Python-level work remains for item 2."
+    },
+    "3": {
+      "status": "done",
+      "evidence": "checkpoint.rs explicit refusal; reference tapes from validate_model_action_schema; legacy opt-in yields MigrationRefused. The one legacy migration (legacy4_no_exit_v1) stays in Python."
+    },
+    "5": {
+      "status": "partial",
+      "evidence": "candidate_geometry.rs ports the arithmetic (feature vector bit-for-bit against 48 reference tapes, round-trip cost, session clock, TTL, age, passive limit, distance bounds, fixed-width frame with finite-only admission). Not ported: input resolution (entry-idea zones, tick-book quotes, ATR, session calendar, place_strategy_order distances, limit_price_from_atr_offset) and the EntryStateMachine lifecycle in simulation/entry_state.py."
+    },
+    "6": {
+      "status": "done",
+      "evidence": "overlay.rs gate_direction; 24 overlay layouts x about 20 cases recorded from the real TradingEnv action runtime with patched thresholds and context; Rust and Python binding replay every case."
+    },
+    "7": {
+      "status": "open",
+      "evidence": "not done. Trade-setup env tapes still use the zero-filled entry-idea columns and the per-case mask patch. A real feature frame needs a bar series that produces entry-idea columns through the feature pipeline; the synthetic frame yields no eligible setups."
+    },
+    "8": {
+      "status": "partial",
+      "evidence": "PyO3 decisioning binding (native/python/src/decisioning.rs) builds and imports (cdylib copied as qrl_native.so, not a wheel); 8 binding tests pass against the fixture. Open: the x86 manylinux_2_34 wheel build."
+    }
   },
   "blocker": [
-    "SHARED-DATA-ABI is not on origin/main-native: native/domain/src/abi/ and native/python/src/abi.rs exist only on feat/shared-data-abi (commits 2ebe994d, 8ee0d245, d6433ab3), and this stream did not import them. Reason: this stream was told not to create branches, and carrying another stream's unmerged commits would mix ownership. Effect: the decoders do not use the ABI SchemaId, batch constructors or typed buffer boundary, and the schema check is an FNV-1a fingerprint of canonical text. Re-open the ABI boundary once SHARED-DATA-ABI lands on main-native.",
-    "Batch parity at reset and step (acceptance item 'batch rows and observation at reset/step parity'): not done. Reason: the batched environment (BATCHED-ENVIRONMENT) and native environment (NATIVE-ENVIRONMENT) do not exist on the base, and there is no native observation assembly to compare.",
-    "Historical checkpoint deterministic inference compatibility, or explicit migration rejection, for retained artifacts: not done. Reason: no checkpoint file is tracked in the repository (git ls-files finds no .pt, .pth, .zip, .safetensors or .ckpt), and the policy forward pass must stay in Python because the native domain may not embed a learned policy. Only the schema-identity refusal (FingerprintMismatch) exists; no checkpoint reader or adapter was written.",
-    "Observation assembly and account-state v2 formulas (decisioning/observations.py account_state_v2 and the regime observation builder) are not ported; only the ordered names and widths are pinned. Reason: the work package allows a port only where a benchmark justifies it, and offline work cannot run one: srun, sbatch and scancel are prohibited for this stream and benchmarks go through the resource operator's spool, which only the lead requests. Preallocated observation, validity and candidate arrays therefore also remain open.",
-    "Candidate-geometry gather (candidate_features and candidate_mask construction in simulation/environment/candidate_geometry_observation.py) and the entry candidate lifecycle are not ported. Reason: they compute features from quotes, ATR and feature rows, which is feature and environment code owned outside this stream, and porting them needs NATIVE-ENVIRONMENT.",
-    "Overlay direction and intensity gating (the discrete_action decision in ActionRuntime._decode_strategy_action, which calls strategy.context_direction and entry_intensity_threshold) is not decoded natively. Reason: it depends on strategy context and feature rows. The overlay tapes therefore check the coordinate arithmetic only, and the direction field is excluded from the comparison.",
-    "The trade-setup env tapes run the real TradingEnv action runtime with two test seams: the eligibility mask is patched per case, and per-timeframe entry-idea feature columns are zero-filled so the constructor accepts the frame. Feature-driven eligibility from real feature rows is therefore not verified by these tapes. Reason: the eligibility source is feature-dependent and a faithful feature frame is out of scope for this offline package.",
-    "PyO3 binding for decisioning is not built: native/python exposes no decisioning function, and qrl_native is not importable from .venv-x86. Reason: the binding needs a maturin wheel build for the target CPU, which is part of NATIVE-TOOLCHAIN and the benchmark path. Python-side native import tests are therefore not run.",
-    "Python divergence, not changed here: simulation/environment/action_runtime.py _decode_discrete_action maps every integer outside 0..19 to hold (fail-open), and Python list indexing wraps negative indices. The native discrete decoder refuses them instead (UnknownDiscreteAction). This is a deliberate fail-closed difference that needs the owner of simulation/environment to confirm or fix the Python side.",
-    "Python divergence, deliberate: decisioning/trade_setup.py and the environment treat any mask value greater than zero as eligible. The native boundary requires binary values in {0, 1}, mask[0] equal to 1, finite values and length 109, and refuses anything else. The Python reference still accepts those masks, so the two differ for malformed masks only.",
-    "Performance is not measured. decode_action allocates a Vec for the clipped action, and no allocation or throughput benchmark exists. Reason: BENCH work needs an allocation that this stream may not request."
+    {
+      "item": "5",
+      "class": "OFFLINE",
+      "reason": "Input resolution (entry-idea zones, tick-book quotes, ATR, session calendar, place_strategy_order distances, limit price rounding) and the EntryStateMachine lifecycle are not ported in this stream. Pure arithmetic is ported; the remainder needs a fixture-driven port of features/context and simulation/entry_state.py."
+    },
+    {
+      "item": "7",
+      "class": "OFFLINE",
+      "reason": "Feature-driven eligibility is still tested with seams (patched mask, zero-filled entry-idea columns). Replacing them needs a bar series that produces real entry-idea feature columns through the feature pipeline, and then fixture regeneration and Rust replay."
+    },
+    {
+      "item": "8",
+      "class": "ALLOCATION",
+      "reason": "The x86 manylinux_2_34 maturin wheel build is heavy compute on the login host and must go through the resource operator. Named need: one wheel build for qrl-native on the x86 CPU target, then import of the packaged module. Binding source, cdylib build and import are verified."
+    },
+    {
+      "item": "4",
+      "class": "ALLOCATION",
+      "reason": "Not in this stream's offline set. Observation and account-state v2 port needs a benchmark (batch-skl, 8 CPUs) via the operator."
+    },
+    {
+      "item": "9",
+      "class": "OWNER",
+      "reason": "Not in this stream. Owner of simulation/environment decides the fail-open Python decode."
+    },
+    {
+      "item": "10",
+      "class": "OWNER",
+      "reason": "Not in this stream. Owner of simulation/environment aligns Python mask polarity or accepts the fail-closed divergence."
+    },
+    {
+      "item": "11",
+      "class": "ALLOCATION",
+      "reason": "Not in this stream. Performance benchmark via the operator (batch-skl, 8 CPUs, 1 h)."
+    }
   ],
-  "decision": "Recorded as partial: the offline decoder contract and fixed-action tapes are done and verified; the remaining acceptance items depend on SHARED-DATA-ABI landing on main-native, on BENCH and NATIVE-ENVIRONMENT work, or on retained checkpoints, and cannot be completed offline in this stream.",
+  "decision": "Recorded as partial. Items 1, 2, 3 and 6 are closed with evidence. Item 8's binding is built and tested; its wheel is an operator allocation. Items 5 and 7 remain open offline work, and the status stays partial until every OFFLINE item has evidence.",
   "reviewer": null,
-  "authorization_or_resource": "Offline Rust and Python work completed. Benchmarks, batch parity and checkpoint inference need the resource operator's spool (requested by the lead) and the SHARED-DATA-ABI merge."
+  "authorization_or_resource": "Offline Rust and Python work done in the detached worktree. The wheel build (item 8) and benchmarks (items 4, 11) need the resource operator. No push, PR or branch."
 }
