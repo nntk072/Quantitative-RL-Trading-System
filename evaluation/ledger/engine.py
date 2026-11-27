@@ -83,6 +83,12 @@ def evaluate_episode_ledger(
         breach_rows if ledger.breach_events_recorded else None
     )
 
+    if not ledger.trades_completion_marker_recorded:
+        # Legacy rows carry no marker. Dropping the key lets the shared reduction infer
+        # completion from the events exactly as it does for legacy records.
+        for row in trade_rows:
+            row.pop("position_complete", None)
+
     pnls, fill_count, incomplete_positions = completed_position_trade_pnls(trade_rows)
     return _classify_and_assemble(
         ledger,

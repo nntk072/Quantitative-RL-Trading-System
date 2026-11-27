@@ -1,6 +1,6 @@
 # Evaluation · `ledger.reader`
 
-This page contains 4 public callable records owned by `evaluation.ledger.reader`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 5 public callable records owned by `evaluation.ledger.reader`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `EpisodeLedger`
 
@@ -8,13 +8,13 @@ This page contains 4 public callable records owned by `evaluation.ledger.reader`
 
 **Purpose:** An opened episode ledger whose manifest has been validated.
 
-**Exact API:** {py:obj}`evaluation.ledger.reader.EpisodeLedger` · **Source:** [evaluation/ledger/reader.py:53](../../../../evaluation/ledger/reader.py#L53)
+**Exact API:** {py:obj}`evaluation.ledger.reader.EpisodeLedger` · **Source:** [evaluation/ledger/reader.py:54](../../../../evaluation/ledger/reader.py#L54)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `open_episode_ledger`](../../../../evaluation/ledger/reader.py#L188)
+1. [production caller: `open_episode_ledger`](../../../../evaluation/ledger/reader.py#L195)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -29,6 +29,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         directory=root,
         spec=spec,
         breach_events_recorded=breach_recorded,
+        trades_completion_marker_recorded=marker_recorded,
         identity=file_sha256(manifest_path),
         table_rows=table_rows,
         table_chunks=table_chunks,
@@ -46,13 +47,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** One verified-on-read Parquet chunk of a ledger table.
 
-**Exact API:** {py:obj}`evaluation.ledger.reader.LedgerChunk` · **Source:** [evaluation/ledger/reader.py:38](../../../../evaluation/ledger/reader.py#L38)
+**Exact API:** {py:obj}`evaluation.ledger.reader.LedgerChunk` · **Source:** [evaluation/ledger/reader.py:39](../../../../evaluation/ledger/reader.py#L39)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `_parse_table`](../../../../evaluation/ledger/reader.py#L243)
+1. [production caller: `_parse_table`](../../../../evaluation/ledger/reader.py#L251)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -80,7 +81,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Open a committed episode ledger and validate its manifest.
 
-**Exact API:** {py:obj}`evaluation.ledger.reader.open_episode_ledger` · **Source:** [evaluation/ledger/reader.py:140](../../../../evaluation/ledger/reader.py#L140)
+**Exact API:** {py:obj}`evaluation.ledger.reader.open_episode_ledger` · **Source:** [evaluation/ledger/reader.py:144](../../../../evaluation/ledger/reader.py#L144)
 
 **Inputs and outputs:**
 
@@ -124,18 +125,26 @@ def _ledger(directory: Path, equity: list[float | None], trades: list[dict[str, 
     return open_episode_ledger(directory)
 ```
 
-2. [production caller: `evaluate_episode_ledger`](../../../../evaluation/ledger/engine.py#L66)
+2. [production caller: `store_ledger_blobs`](../../../../evaluation/ledger/blobs.py#L103)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
+def store_ledger_blobs(directory: str | Path, store: BlobStore) -> ArtifactRef:
     ledger = open_episode_ledger(directory)
-    equity = EquityPathAccumulator(initial_balance=float(ledger.spec.initial_balance))
-    for batch in ledger.iter_batches("equity", batch_rows=batch_rows):
-        equity.add(float_column(batch, "equity"))
-
-    trace = AccountTraceAccumulator()
-# … caller assertions omitted …
+    fingerprint = ledger_logical_fingerprint(ledger)
+    manifest_ref = store.put_file(ledger.directory / MANIFEST_NAME, media_type=MANIFEST_MEDIA_TYPE)
+    if manifest_ref.sha256 != ledger.identity:
+        raise EpisodeLedgerError("ledger manifest changed while it was being stored")
+    chunks = _store_chunks(ledger, store)
+    index = LedgerBlobIndex(
+        fingerprint=fingerprint,
+        ledger_identity=ledger.identity,
+        manifest_sha256=manifest_ref.sha256,
+        chunks=chunks,
+    )
+    payload = json.dumps(index.to_payload(), sort_keys=True, separators=(",", ":"))
+    return store.put_bytes(payload.encode("utf-8"), media_type=INDEX_MEDIA_TYPE)
 ```
 
 **Workflow context:**
@@ -149,7 +158,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Stream one table as record batches after verifying each chunk.
 
-**Exact API:** {py:obj}`evaluation.ledger.reader.EpisodeLedger.iter_batches` · **Source:** [evaluation/ledger/reader.py:72](../../../../evaluation/ledger/reader.py#L72)
+**Exact API:** {py:obj}`evaluation.ledger.reader.EpisodeLedger.iter_batches` · **Source:** [evaluation/ledger/reader.py:76](../../../../evaluation/ledger/reader.py#L76)
 
 **Inputs and outputs:**
 
@@ -175,7 +184,27 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `evaluate_episode_ledger`](../../../../evaluation/ledger/engine.py#L68)
+1. [production caller: `compact_episode_ledger`](../../../../evaluation/ledger/compaction.py#L77)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+
+    root = new_ledger_directory(destination)
+    layouts: dict[str, TableLayout] = {}
+    for name in LEDGER_TABLES:
+        writer = ChunkedTableWriter(root, name, chunk_rows=chunk_rows)
+        for batch in original.iter_batches(name, batch_rows=batch_rows):
+            writer.write(batch)
+        layouts[name] = writer.close()
+    write_committed_ledger(
+        root,
+        original.spec,
+# … caller assertions omitted …
+```
+
+2. [production caller: `evaluate_episode_ledger`](../../../../evaluation/ledger/engine.py#L68)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -188,6 +217,78 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     trace = AccountTraceAccumulator()
     for batch in ledger.iter_batches("account_state"):
         trace.add(batch)
+# … caller assertions omitted …
+```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/workflows`
+- Generated package reference: {doc}`../../generated/evaluation/index`
+
+## `EpisodeLedger.resolve_chunk`
+
+**Kind:** method · **Status:** stable · **Owner:** `evaluation.ledger.reader`
+
+**Purpose:** Resolve a chunk path and refuse paths that leave the ledger directory.
+
+**Exact API:** {py:obj}`evaluation.ledger.reader.EpisodeLedger.resolve_chunk` · **Source:** [evaluation/ledger/reader.py:123](../../../../evaluation/ledger/reader.py#L123)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  chunk: Declared chunk.
+  ```
+
+- **Returns:**
+
+  ```text
+  Absolute path of the chunk file.
+  ```
+
+- **Raises:**
+
+  ```text
+  EpisodeLedgerError: If the path is absolute, escapes the directory, or is missing.
+  ```
+
+**Observed usage:**
+
+1. [production caller: `_store_chunks`](../../../../evaluation/ledger/blobs.py#L204)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    entries: list[BlobChunk] = []
+    for name in LEDGER_TABLES:
+        for chunk in ledger.table_chunks[name]:
+            ref = store.put_file(ledger.resolve_chunk(chunk), media_type=CHUNK_MEDIA_TYPE)
+            if ref.sha256 != chunk.sha256:
+                raise EpisodeLedgerError(f"chunk checksum mismatch: {chunk.relative_path}")
+            entries.append(
+                BlobChunk(
+                    table=name,
+# … caller assertions omitted …
+```
+
+2. [production caller: `iter_batches`](../../../../evaluation/ledger/reader.py#L100)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            raise EpisodeLedgerError("batch_rows must be positive")
+        expected_schema = TABLE_SCHEMAS[table]
+        index_name = INDEX_COLUMNS[table]
+        next_index = 0
+        for chunk in self.table_chunks[table]:
+            path = self.resolve_chunk(chunk)
+            if file_sha256(path) != chunk.sha256:
+                raise EpisodeLedgerError(f"chunk checksum mismatch: {chunk.relative_path}")
+            parquet = pq.ParquetFile(path)
+            if _schema_signature(parquet.schema_arrow) != _schema_signature(expected_schema):
+                raise EpisodeLedgerError(f"chunk schema mismatch: {chunk.relative_path}")
 # … caller assertions omitted …
 ```
 

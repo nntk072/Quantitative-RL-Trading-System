@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `evaluation.ledger.writer`
 
 **Purpose:** Write one episode ledger as immutable chunks plus a commit manifest.
 
-**Exact API:** {py:obj}`evaluation.ledger.writer.write_episode_ledger` · **Source:** [evaluation/ledger/writer.py:34](../../../../evaluation/ledger/writer.py#L34)
+**Exact API:** {py:obj}`evaluation.ledger.writer.write_episode_ledger` · **Source:** [evaluation/ledger/writer.py:37](../../../../evaluation/ledger/writer.py#L37)
 
 **Inputs and outputs:**
 
@@ -22,6 +22,10 @@ This page contains 1 public callable records owned by `evaluation.ledger.writer`
   account_state: Per-step account snapshots in source order.
   breach_events: Ordered hard-breach rows, or ``None`` when breaches were not recorded.
   chunk_rows: Maximum rows per Parquet chunk, strictly positive.
+  trades_completion_marker_recorded: ``False`` when the source rows carry no
+      ``position_complete`` marker at all (legacy records). The reader then
+      applies the legacy completion-inference rule instead of reading nulls
+      as explicit markers. Rows must then leave ``position_complete`` unset.
   ```
 
 - **Returns:**
@@ -34,7 +38,8 @@ This page contains 1 public callable records owned by `evaluation.ledger.writer`
 
   ```text
   EpisodeLedgerError: If the directory is not empty, the chunk size is invalid,
-      or a row cannot be represented in the typed schema.
+      a row cannot be represented in the typed schema, or a legacy marker
+      contradicts ``trades_completion_marker_recorded``.
   ```
 
 **Observed usage:**

@@ -1,5 +1,5 @@
 {
-  "page_count": 500,
+  "page_count": 506,
   "pages": [
     {
       "links": [
@@ -217,6 +217,7 @@
         "../../../../tests/unit/artifacts/test_artifact_blobs.py#L47",
         "../../../../tests/unit/artifacts/test_artifact_blobs.py#L59",
         "../../../../artifacts/blobs.py#L79",
+        "../../../../tests/unit/evaluation/test_ledger_engine_blobs.py#L66",
         "../../../../artifacts/blobs.py#L153",
         "../../../../tests/unit/artifacts/test_artifact_blobs.py#L48",
         "../../../../tests/unit/artifacts/test_artifact_blobs.py#L204"
@@ -836,7 +837,63 @@
     },
     {
       "links": [
-        "../../../../evaluation/ledger/engine.py#L48"
+        "../../../../evaluation/ledger/batch.py#L29"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__batch.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.batch`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/blobs.py#L37",
+        "../../../../evaluation/ledger/blobs.py#L208",
+        "../../../../evaluation/ledger/blobs.py#L240",
+        "../../../../evaluation/ledger/blobs.py#L54",
+        "../../../../evaluation/ledger/blobs.py#L109",
+        "../../../../evaluation/ledger/blobs.py#L140",
+        "../../../../evaluation/ledger/blobs.py#L119",
+        "../../../../evaluation/ledger/blobs.py#L169",
+        "../../../../evaluation/ledger/blobs.py#L148",
+        "../../../../evaluation/ledger/blobs.py#L87",
+        "../../../../evaluation/ledger/blobs.py#L69",
+        "../../../../evaluation/ledger/blobs.py#L115"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__blobs.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.blobs`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/compaction.py#L23",
+        "../../../../evaluation/ledger/compaction.py#L93",
+        "../../../../evaluation/ledger/compaction.py#L41"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__compaction.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.compaction`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/engine.py#L48",
+        "../../../../evaluation/ledger/batch.py#L66"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__ledger__engine.md",
@@ -850,15 +907,49 @@
     },
     {
       "links": [
-        "../../../../evaluation/ledger/reader.py#L53",
-        "../../../../evaluation/ledger/reader.py#L188",
-        "../../../../evaluation/ledger/reader.py#L38",
-        "../../../../evaluation/ledger/reader.py#L243",
-        "../../../../evaluation/ledger/reader.py#L140",
+        "../../../../evaluation/ledger/fingerprint.py#L26",
+        "../../../../evaluation/ledger/blobs.py#L104",
+        "../../../../evaluation/ledger/blobs.py#L180"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__fingerprint.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.fingerprint`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/legacy.py#L42"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__legacy.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.legacy`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../evaluation/ledger/reader.py#L54",
+        "../../../../evaluation/ledger/reader.py#L195",
+        "../../../../evaluation/ledger/reader.py#L39",
+        "../../../../evaluation/ledger/reader.py#L251",
+        "../../../../evaluation/ledger/reader.py#L144",
         "../../../../tests/unit/market_data/test_dataset_quality_views.py#L407",
-        "../../../../evaluation/ledger/engine.py#L66",
-        "../../../../evaluation/ledger/reader.py#L72",
-        "../../../../evaluation/ledger/engine.py#L68"
+        "../../../../evaluation/ledger/blobs.py#L103",
+        "../../../../evaluation/ledger/reader.py#L76",
+        "../../../../evaluation/ledger/compaction.py#L77",
+        "../../../../evaluation/ledger/engine.py#L68",
+        "../../../../evaluation/ledger/reader.py#L123",
+        "../../../../evaluation/ledger/blobs.py#L204",
+        "../../../../evaluation/ledger/reader.py#L100"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__ledger__reader.md",
@@ -872,10 +963,26 @@
     },
     {
       "links": [
+        "../../../../evaluation/ledger/reconciliation.py#L40",
+        "../../../../evaluation/ledger/reconciliation.py#L111",
+        "../../../../evaluation/ledger/reconciliation.py#L60"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/evaluation/evaluation__ledger__reconciliation.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Evaluation \u00b7 `ledger.reconciliation`",
+      "type": "reference"
+    },
+    {
+      "links": [
         "../../../../evaluation/ledger/record.py#L24",
-        "../../../../evaluation/ledger/engine.py#L309",
+        "../../../../evaluation/ledger/engine.py#L315",
         "../../../../evaluation/ledger/record.py#L97",
-        "../../../../evaluation/ledger/engine.py#L216",
+        "../../../../evaluation/ledger/engine.py#L222",
         "../../../../evaluation/ledger/record.py#L137"
       ],
       "orphan_status": "in toctree",
@@ -890,10 +997,10 @@
     },
     {
       "links": [
-        "../../../../evaluation/ledger/schema.py#L72",
-        "../../../../evaluation/ledger/reader.py#L89",
-        "../../../../evaluation/ledger/reader.py#L133",
-        "../../../../evaluation/ledger/schema.py#L77",
+        "../../../../evaluation/ledger/schema.py#L76",
+        "../../../../evaluation/ledger/blobs.py#L107",
+        "../../../../evaluation/ledger/blobs.py#L136",
+        "../../../../evaluation/ledger/schema.py#L81",
         "../../../../tests/unit/market_data/test_dataset_quality_views.py#L397",
         "../../../../tests/unit/research_tools/test_query_episode_ledger.py#L38"
       ],
@@ -909,7 +1016,7 @@
     },
     {
       "links": [
-        "../../../../evaluation/ledger/writer.py#L34",
+        "../../../../evaluation/ledger/writer.py#L37",
         "../../../../tests/unit/market_data/test_dataset_quality_views.py#L406",
         "../../../../tests/unit/research_tools/test_query_episode_ledger.py#L47"
       ],
@@ -1228,10 +1335,12 @@
     },
     {
       "links": [
-        "../../../../evaluation/rollout/episode_rollout.py#L26",
+        "../../../../evaluation/rollout/episode_rollout.py#L84",
         "../../../../tests/integration/test_position_fill_accounting.py#L87",
-        "../../../../evaluation/rollout/episode_rollout.py#L26",
-        "../../../../tests/integration/test_position_fill_accounting.py#L87"
+        "../../../../tests/unit/evaluation/test_ledger_engine_rollout.py#L209",
+        "../../../../evaluation/rollout/episode_rollout.py#L84",
+        "../../../../tests/integration/test_position_fill_accounting.py#L87",
+        "../../../../tests/unit/evaluation/test_ledger_engine_rollout.py#L209"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__rollout__episode_rollout.md",
@@ -6637,25 +6746,41 @@
         "../../evaluation/metrics/calibration.py#L97",
         "../../evaluation/reporting/run_summary.py#L88",
         "../../market_data/splits/walkforward.py#L37",
-        "../../evaluation/rollout/episode_rollout.py#L26",
+        "../../evaluation/rollout/episode_rollout.py#L84",
         "../../evaluation/reporting/run_summary.py#L336",
         "../../evaluation/metrics/bootstrap.py#L188",
         "../../evaluation/metrics/performance.py#L217",
         "../../evaluation/metrics/temporal.py#L88",
+        "../../evaluation/ledger/blobs.py#L37",
+        "../../evaluation/ledger/compaction.py#L23",
         "../../evaluation/ledger/record.py#L20",
-        "../../evaluation/ledger/reader.py#L53",
-        "../../evaluation/ledger/schema.py#L72",
-        "../../evaluation/ledger/schema.py#L77",
+        "../../evaluation/ledger/reader.py#L54",
+        "../../evaluation/ledger/schema.py#L76",
+        "../../evaluation/ledger/schema.py#L81",
         "../../evaluation/ledger/record.py#L24",
         "../../evaluation/ledger/record.py#L97",
         "../../evaluation/ledger/schema.py#L28",
-        "../../evaluation/ledger/reader.py#L38",
+        "../../evaluation/ledger/blobs.py#L54",
+        "../../evaluation/ledger/reader.py#L39",
+        "../../evaluation/ledger/reconciliation.py#L40",
+        "../../evaluation/ledger/batch.py#L26",
         "../../evaluation/ledger/record.py#L17",
         "../../evaluation/ledger/record.py#L19",
+        "../../evaluation/ledger/schema.py#L41",
+        "../../evaluation/ledger/compaction.py#L41",
+        "../../evaluation/ledger/legacy.py#L42",
         "../../evaluation/ledger/engine.py#L48",
-        "../../evaluation/ledger/reader.py#L140",
-        "../../evaluation/ledger/writer.py#L34",
-        "../../evaluation/ledger/reader.py#L72",
+        "../../evaluation/ledger/batch.py#L29",
+        "../../evaluation/ledger/fingerprint.py#L26",
+        "../../evaluation/ledger/reader.py#L144",
+        "../../evaluation/ledger/blobs.py#L119",
+        "../../evaluation/ledger/reconciliation.py#L60",
+        "../../evaluation/ledger/blobs.py#L148",
+        "../../evaluation/ledger/blobs.py#L87",
+        "../../evaluation/ledger/writer.py#L37",
+        "../../evaluation/ledger/blobs.py#L69",
+        "../../evaluation/ledger/reader.py#L76",
+        "../../evaluation/ledger/reader.py#L123",
         "../../evaluation/ledger/record.py#L137",
         "../../evaluation/metrics/performance.py#L18",
         "../../evaluation/metrics/performance.py#L756",
@@ -6695,7 +6820,7 @@
         "../../evaluation/rollout/trained_policy_rollout.py#L367",
         "../../evaluation/rollout/trained_policy_rollout.py#L1212",
         "../../evaluation/rollout/trained_policy_rollout.py#L305",
-        "../../evaluation/rollout/episode_rollout.py#L26",
+        "../../evaluation/rollout/episode_rollout.py#L84",
         "../../evaluation/rollout/random_eligible_setup.py#L232",
         "../../evaluation/rollout/random_eligible_setup.py#L109",
         "../../evaluation/rollout/random_eligible_setup.py#L168",

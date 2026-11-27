@@ -14,6 +14,8 @@ api_paths:
 caller_paths:
 - compute/slurm/continuation.py
 - compute/slurm/worker_dispatch.py
+- evaluation/ledger/blobs.py
+- evaluation/ledger/chunks.py
 - evaluation/ledger/reader.py
 - evaluation/ledger/writer.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
@@ -71,6 +73,7 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_store_offline.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/evaluation/test_evaluation_manifest.py
+- tests/unit/evaluation/test_ledger_engine_blobs.py
 - tests/unit/evaluation/test_ledger_engine_reader.py
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_result_registry_guards.py

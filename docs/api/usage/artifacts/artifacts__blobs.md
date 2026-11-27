@@ -358,20 +358,18 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   The configured store root.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `_blob_files`](../../../../tests/unit/evaluation/test_ledger_engine_blobs.py#L66)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = BlobStore(...)
-value = instance.root
+def _blob_files(store: BlobStore) -> set[Path]:
+    return {p for p in store.root.rglob("*") if p.is_file()}
 ```
 
-**Lifecycle context:** This callable participates in `BlobStore`: Write-once local blob directory keyed by SHA-256 of the stored bytes. Related public lifecycle methods: {py:obj}`artifacts.blobs.BlobStore.root`, {py:obj}`artifacts.blobs.BlobStore.path_for`, {py:obj}`artifacts.blobs.BlobStore.put_bytes`, {py:obj}`artifacts.blobs.BlobStore.put_file`, {py:obj}`artifacts.blobs.BlobStore.verified_path`, {py:obj}`artifacts.blobs.BlobStore.read_bytes`
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

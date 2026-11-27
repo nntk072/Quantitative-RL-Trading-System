@@ -27,6 +27,7 @@ from .schema import (
     LEDGER_TABLES,
     MANIFEST_NAME,
     TABLE_SCHEMAS,
+    TRADES_COMPLETION_MARKER_KEY,
     EpisodeLedgerError,
     EpisodeLedgerSpec,
 )
@@ -57,6 +58,8 @@ class EpisodeLedger:
         directory: Ledger directory.
         spec: Run-level fields from the manifest.
         breach_events_recorded: Whether breach events were recorded for this run.
+        trades_completion_marker_recorded: Whether trade rows carry a completion marker.
+            ``False`` for legacy records, where completion is inferred from the events.
         identity: SHA-256 of the manifest bytes, which pin every listed chunk hash.
         table_rows: Declared row count per logical table.
         table_chunks: Declared chunks per logical table, in order.
@@ -65,6 +68,7 @@ class EpisodeLedger:
     directory: Path
     spec: EpisodeLedgerSpec
     breach_events_recorded: bool
+    trades_completion_marker_recorded: bool
     identity: str
     table_rows: Mapping[str, int]
     table_chunks: Mapping[str, tuple[LedgerChunk, ...]]
@@ -93,7 +97,7 @@ class EpisodeLedger:
         index_name = INDEX_COLUMNS[table]
         next_index = 0
         for chunk in self.table_chunks[table]:
-            path = self._resolve_chunk(chunk)
+            path = self.resolve_chunk(chunk)
             if file_sha256(path) != chunk.sha256:
                 raise EpisodeLedgerError(f"chunk checksum mismatch: {chunk.relative_path}")
             parquet = pq.ParquetFile(path)
@@ -116,7 +120,7 @@ class EpisodeLedger:
                 f"{table} row total {next_index} differs from manifest {self.table_rows[table]}"
             )
 
-    def _resolve_chunk(self, chunk: LedgerChunk) -> Path:
+    def resolve_chunk(self, chunk: LedgerChunk) -> Path:
         """Resolve a chunk path and refuse paths that leave the ledger directory.
 
         Args:
@@ -176,6 +180,9 @@ def open_episode_ledger(directory: str | Path) -> EpisodeLedger:
     breach_recorded = _manifest_value(manifest, "breach_events_recorded")
     if not isinstance(breach_recorded, bool):
         raise EpisodeLedgerError("breach_events_recorded must be a bool")
+    marker_recorded = manifest.get(TRADES_COMPLETION_MARKER_KEY, True)
+    if not isinstance(marker_recorded, bool):
+        raise EpisodeLedgerError(f"{TRADES_COMPLETION_MARKER_KEY} must be a bool")
     tables = manifest.get("tables")
     if not isinstance(tables, dict) or set(tables) != set(LEDGER_TABLES):
         raise EpisodeLedgerError("manifest must declare exactly the ledger tables")
@@ -189,6 +196,7 @@ def open_episode_ledger(directory: str | Path) -> EpisodeLedger:
         directory=root,
         spec=spec,
         breach_events_recorded=breach_recorded,
+        trades_completion_marker_recorded=marker_recorded,
         identity=file_sha256(manifest_path),
         table_rows=table_rows,
         table_chunks=table_chunks,

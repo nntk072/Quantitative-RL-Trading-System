@@ -35,6 +35,10 @@ INDEX_COLUMNS: Final[dict[str, str]] = {
     "breach_events": "event_index",
 }
 DEFAULT_CHUNK_ROWS: Final = 1_000_000
+# Manifest key written only when trades carry no completion marker (legacy records).
+# An absent key means the marker is recorded, so every ledger written before this key
+# existed keeps its meaning and its identity.
+TRADES_COMPLETION_MARKER_KEY: Final = "trades_completion_marker_recorded"
 
 TABLE_SCHEMAS: Final[dict[str, pa.Schema]] = {
     "equity": pa.schema(

@@ -81,6 +81,8 @@ caller_paths:
 - tests/unit/evaluation/test_decision_provider_rollout.py
 - tests/unit/evaluation/test_eval_run_provenance.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
+- tests/unit/evaluation/test_ledger_engine_rollout.py
+- tests/unit/evaluation/test_ledger_engine_rollout_batch.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
 - tests/unit/evaluation/test_policy_decision_reconciliation.py
 - tests/unit/evaluation/test_random_eligible_setup.py

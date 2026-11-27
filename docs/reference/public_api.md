@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 762 |
+| stable | 777 |
 | experimental | 0 |
-| compatibility-only | 11 |
-| cross-package internal | 626 |
-| private implementation | 1361 |
+| compatibility-only | 12 |
+| cross-package internal | 637 |
+| private implementation | 1400 |
 
 ## Public package exports
 
@@ -220,25 +220,41 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `plot_reliability_diagram` | function | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L97) | stable |
 | `print_report` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L88) | stable |
 | `purged_walk_forward` | function | [market_data.splits.walkforward](../../market_data/splits/walkforward.py#L37) | stable |
-| `run_episode` | function | [evaluation.rollout.episode_rollout](../../evaluation/rollout/episode_rollout.py#L26) | stable |
+| `run_episode` | function | [evaluation.rollout.episode_rollout](../../evaluation/rollout/episode_rollout.py#L84) | stable |
 | `save_metrics_json` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L336) | stable |
 | `sharpe_stat` | function | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L188) | stable |
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L217) | stable |
 | `sweep_delay_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L88) | stable |
+| `BlobChunk` | class | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L37) | stable |
+| `CompactionReport` | class | [evaluation.ledger.compaction](../../evaluation/ledger/compaction.py#L23) | stable |
 | `ENGINE_VERSION` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L20) | stable |
-| `EpisodeLedger` | class | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L53) | stable |
-| `EpisodeLedgerError` | class | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L72) | stable |
-| `EpisodeLedgerSpec` | class | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L77) | stable |
+| `EpisodeLedger` | class | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L54) | stable |
+| `EpisodeLedgerError` | class | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L76) | stable |
+| `EpisodeLedgerSpec` | class | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L81) | stable |
 | `EpisodeMetrics` | class | [evaluation.ledger.record](../../evaluation/ledger/record.py#L24) | stable |
 | `EvaluationRecord` | class | [evaluation.ledger.record](../../evaluation/ledger/record.py#L97) | stable |
 | `LEDGER_SCHEMA_VERSION` | value | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L28) | stable |
-| `LedgerChunk` | class | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L38) | stable |
+| `LedgerBlobIndex` | class | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L54) | stable |
+| `LedgerChunk` | class | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L39) | stable |
+| `LedgerReconciliation` | class | [evaluation.ledger.reconciliation](../../evaluation/ledger/reconciliation.py#L40) | stable |
+| `MAX_EVALUATION_WORKERS` | value | [evaluation.ledger.batch](../../evaluation/ledger/batch.py#L26) | stable |
 | `OutcomeStatus` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L17) | stable |
 | `RECORD_SCHEMA_VERSION` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L19) | stable |
+| `TRADES_COMPLETION_MARKER_KEY` | value | [evaluation.ledger.schema](../../evaluation/ledger/schema.py#L41) | stable |
+| `compact_episode_ledger` | function | [evaluation.ledger.compaction](../../evaluation/ledger/compaction.py#L41) | stable |
+| `convert_legacy_run_artifacts` | function | [evaluation.ledger.legacy](../../evaluation/ledger/legacy.py#L42) | compatibility-only |
 | `evaluate_episode_ledger` | function | [evaluation.ledger.engine](../../evaluation/ledger/engine.py#L48) | stable |
-| `open_episode_ledger` | function | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L140) | stable |
-| `write_episode_ledger` | function | [evaluation.ledger.writer](../../evaluation/ledger/writer.py#L34) | stable |
-| `EpisodeLedger.iter_batches` | method | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L72) | stable |
+| `evaluate_episode_ledgers` | function | [evaluation.ledger.batch](../../evaluation/ledger/batch.py#L29) | stable |
+| `ledger_logical_fingerprint` | function | [evaluation.ledger.fingerprint](../../evaluation/ledger/fingerprint.py#L26) | stable |
+| `open_episode_ledger` | function | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L144) | stable |
+| `read_ledger_blob_index` | function | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L119) | stable |
+| `reconcile_ledger_with_account_trace` | function | [evaluation.ledger.reconciliation](../../evaluation/ledger/reconciliation.py#L60) | stable |
+| `restore_ledger_from_blobs` | function | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L148) | stable |
+| `store_ledger_blobs` | function | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L87) | stable |
+| `write_episode_ledger` | function | [evaluation.ledger.writer](../../evaluation/ledger/writer.py#L37) | stable |
+| `LedgerBlobIndex.to_payload` | method | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L69) | stable |
+| `EpisodeLedger.iter_batches` | method | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L76) | stable |
+| `EpisodeLedger.resolve_chunk` | method | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L123) | stable |
 | `EvaluationRecord.to_dict` | method | [evaluation.ledger.record](../../evaluation/ledger/record.py#L137) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L18) | stable |
 | `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L756) | compatibility-only |
@@ -278,7 +294,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `evaluate_model` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L367) | stable |
 | `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L1212) | stable |
 | `make_action_fn` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L305) | stable |
-| `run_episode` | function | [evaluation.rollout.episode_rollout](../../evaluation/rollout/episode_rollout.py#L26) | stable |
+| `run_episode` | function | [evaluation.rollout.episode_rollout](../../evaluation/rollout/episode_rollout.py#L84) | stable |
 | `AlwaysNoTradePolicy.metadata` | method | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L232) | stable |
 | `RandomEligibleSetupPolicy.metadata` | method | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L109) | stable |
 | `RandomEligibleSetupRolloutModel.hybrid_action_coordinates` | method | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L168) | stable |

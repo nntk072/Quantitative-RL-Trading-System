@@ -73,7 +73,9 @@ api_paths:
 - evaluation/reporting/trade_note.py
 - evaluation/reporting/trade_setup_plots.py
 - evaluation/rollout/baseline_signal_actions.py
+- evaluation/rollout/decision_tape.py
 - evaluation/rollout/episode_rollout.py
+- evaluation/rollout/ledger_episode.py
 - evaluation/rollout/matched_setup_baselines.py
 - evaluation/rollout/provider.py
 - evaluation/rollout/random_eligible_setup.py
@@ -123,10 +125,17 @@ caller_paths:
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/evaluation/test_initial_balance_contract.py
+- tests/unit/evaluation/test_ledger_engine_batch.py
+- tests/unit/evaluation/test_ledger_engine_blobs.py
+- tests/unit/evaluation/test_ledger_engine_compaction.py
 - tests/unit/evaluation/test_ledger_engine_differential.py
+- tests/unit/evaluation/test_ledger_engine_legacy.py
 - tests/unit/evaluation/test_ledger_engine_metrics.py
 - tests/unit/evaluation/test_ledger_engine_outcomes.py
 - tests/unit/evaluation/test_ledger_engine_reader.py
+- tests/unit/evaluation/test_ledger_engine_reconciliation.py
+- tests/unit/evaluation/test_ledger_engine_rollout.py
+- tests/unit/evaluation/test_ledger_engine_rollout_batch.py
 - tests/unit/evaluation/test_limit_execution_sensitivity.py
 - tests/unit/evaluation/test_matched_comparison.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
@@ -204,7 +213,7 @@ studies:
     type: code_check
     question: Are metric sources, estimands, pairing, uncertainty, multiplicity, and valid outcome states explicit?
     source_paths: [evaluation/metrics/performance.py, evaluation/metrics/matched_comparison.py, evaluation/metrics/bootstrap.py]
-    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/evaluation/test_ledger_engine_differential.py, tests/unit/evaluation/test_ledger_engine_metrics.py, tests/unit/evaluation/test_ledger_engine_outcomes.py]
+    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/evaluation/test_ledger_engine_differential.py, tests/unit/evaluation/test_ledger_engine_metrics.py, tests/unit/evaluation/test_ledger_engine_outcomes.py, tests/unit/evaluation/test_ledger_engine_batch.py, tests/unit/evaluation/test_ledger_engine_blobs.py, tests/unit/evaluation/test_ledger_engine_compaction.py, tests/unit/evaluation/test_ledger_engine_legacy.py, tests/unit/evaluation/test_ledger_engine_reconciliation.py, tests/unit/evaluation/test_ledger_engine_rollout.py, tests/unit/evaluation/test_ledger_engine_rollout_batch.py]
     outputs: [metric_and_inference_check]
   - id: evaluation.research_statistics_preregistration
     type: code_check

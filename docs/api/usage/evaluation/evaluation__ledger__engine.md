@@ -31,19 +31,16 @@ This page contains 1 public callable records owned by `evaluation.ledger.engine`
   EpisodeLedgerError: If the manifest or a chunk fails validation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [production caller: `evaluate`](../../../../evaluation/ledger/batch.py#L66)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = evaluate_episode_ledger(directory=..., batch_rows=...)
+def evaluate(path: Path) -> EvaluationRecord:
+    return evaluate_episode_ledger(path, batch_rows=batch_rows)
 ```
-
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
 **Workflow context:**
 

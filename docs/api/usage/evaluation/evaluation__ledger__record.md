@@ -14,7 +14,7 @@ This page contains 3 public callable records owned by `evaluation.ledger.record`
 
 **Observed usage:**
 
-1. [production caller: `_episode_metrics`](../../../../evaluation/ledger/engine.py#L309)
+1. [production caller: `_episode_metrics`](../../../../evaluation/ledger/engine.py#L315)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -78,7 +78,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `_record`](../../../../evaluation/ledger/engine.py#L216)
+1. [production caller: `_record`](../../../../evaluation/ledger/engine.py#L222)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
