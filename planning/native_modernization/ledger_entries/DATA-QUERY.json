@@ -35,7 +35,9 @@
     "tests/unit/research_tools/test_query_episode_ledger.py",
     "tests/unit/research_tools/test_study_catalog.py",
     "tests/unit/tooling/test_research_tool_audit.py",
-    "planning/native_modernization/ledger_entries/DATA-QUERY.json"
+    "planning/native_modernization/ledger_entries/DATA-QUERY.json",
+    "experiments/registry/queries.py",
+    "tests/unit/experiments/test_result_registry_run_metrics.py"
   ],
   "round_2_changed_paths": [
     "config/studies/profiles/market_data.yaml",
@@ -63,8 +65,8 @@
     },
     "3_ledger_and_run_metrics_views": {
       "class": "OFFLINE",
-      "result": "done on fixtures; episode-ledger scope",
-      "evidence": "dataset_sql.verified_chunk_files (manifest-listed chunks only: escape, SHA-256, schema and row-count checks), equity_run_metrics_sql (rows, valued rows, first and last equity, min and max, running-peak drawdown) and trade_run_metrics_sql (trade rows, distinct positions, net PnL sum, complete and losing rows); dataset_views.equity_run_metrics and trade_run_metrics as Python references. Tests compare DuckDB to Python and to pandas computed from the raw inputs, and cover tampered, escaping, missing and mis-typed chunks. Scope note: the views read episode-ledger chunks from evaluation/ledger. They do not read the RESULT-REGISTRY projection. market_data does not import evaluation; the caller passes manifest entries."
+      "result": "done on fixtures; episode-ledger scope (round 3) and RESULT-REGISTRY run-metric view (wave 7)",
+      "evidence": "dataset_sql.verified_chunk_files (manifest-listed chunks only: escape, SHA-256, schema and row-count checks), equity_run_metrics_sql (rows, valued rows, first and last equity, min and max, running-peak drawdown) and trade_run_metrics_sql (trade rows, distinct positions, net PnL sum, complete and losing rows); dataset_views.equity_run_metrics and trade_run_metrics as Python references. Tests compare DuckDB to Python and to pandas computed from the raw inputs, and cover tampered, escaping, missing and mis-typed chunks. Scope note: the views read episode-ledger chunks from evaluation/ledger. They do not read the RESULT-REGISTRY projection. market_data does not import evaluation; the caller passes manifest entries. Wave 7: experiments/registry/queries.run_metrics (parameterized SQL over the registry projection metrics, evaluations, run_attempts and run_specs; one row per evaluation and metric) is tested in tests/unit/experiments/test_result_registry_run_metrics.py against values computed in Python from the publication files, with source row counts and duplicate counts checked. Fixture: publish_study plus record_run_completion (interrupted attempt, no metric rows). The ledger-chunk views are unchanged."
     },
     "6_public_api_check": {
       "class": "OFFLINE",
@@ -187,6 +189,32 @@
       "exit_code": 0,
       "result": "9f48e669f4f96439c77f329e9ca55f574b9aea1669859056928f1eeb9575a95d, 2880 rows (unchanged)",
       "log": null
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/experiments/test_result_registry_run_metrics.py",
+      "exit_code": 0,
+      "result": "2 passed"
+    },
+    {
+      "command": "... -m pytest -p no:cacheprovider -q tests/unit/experiments/test_result_registry_run_metrics.py tests/unit/experiments/test_result_registry_queries.py tests/unit/experiments/test_result_registry_guards.py tests/unit/experiments/test_result_registry_projection.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/market_data/test_dataset_sql.py tests/unit/market_data/test_dataset_views.py tests/unit/market_data/test_dataset_quality_views.py tests/unit/research_tools/test_query_episode_ledger.py tests/unit/tooling/test_public_api.py tests/architecture/test_documentation_contracts.py",
+      "exit_code": 1,
+      "result": "129 passed, 1 failed: tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source, because the new public function run_metrics makes docs/reference/public_api.json and public_api.md stale. Regeneration is left to the lead (python -m tools.documentation.public_api --write). tools.documentation.public_api --report reports 729/729 documented, 0 gaps.",
+      "log": "logs/agents/data_scientist_engineer/2026-11-27_wave7_dataquery/pytest_targeted.log"
+    },
+    {
+      "command": "... -m ruff format --check --no-cache experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+      "exit_code": 0,
+      "result": "2 files already formatted"
+    },
+    {
+      "command": "... -m ruff check --no-cache experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "command": "... -m mypy --cache-dir=/dev/null experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 2 source files"
     }
   ],
   "evidence_refs": [
@@ -199,7 +227,9 @@
     "research_tools/market_data/market_data/query_partitioned_bars.py",
     "research_tools/market_data/market_data/query_episode_ledger.py",
     "tests/unit/research_tools/test_query_episode_ledger.py",
-    "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/flock_lustre_probe.log"
+    "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/flock_lustre_probe.log",
+    "experiments/registry/queries.py",
+    "tests/unit/experiments/test_result_registry_run_metrics.py"
   ],
   "benchmark_ids": [],
   "compatibility": {
@@ -232,11 +262,6 @@
       "reason": "The feature-row publisher is not wired to the production feature build. Wiring belongs to the CAUSAL-FEATURE-GRAPH owner."
     },
     {
-      "item": "3 (residual)",
-      "class": "OWNER",
-      "reason": "The ledger and run-metric views read episode-ledger chunks, not the RESULT-REGISTRY projection. Producer wiring of real runs needs RESULT-REGISTRY item 1 (OWNER)."
-    },
-    {
       "item": "7 (residual, not required by the triaged check)",
       "class": "ALLOCATION",
       "reason": "Writer-lock contention across two hosts is not tested; both probe processes ran on login5. Needs a two-node run. The design assumes one writer host."
@@ -244,5 +269,16 @@
   ],
   "decision": "Round 3 closes the offline parts of items 1, 2, 3, 6, 7 and 8 on fixtures: quote and feature publishers with SQL, Arrow and NumPy-or-pandas parity views; ledger run metrics over manifest-verified chunks; the item 6 docstring fix already on this base (9b2425fc); the Lustre flock check; and a DuckDB engine in the research CLI, plus an ephemeral read model. Status stays partial because the benchmark (item 4) and the dependency declaration (item 5) are still open. market_data does not import the evaluation package; the ledger views take manifest entries from the caller.",
   "reviewer": null,
-  "authorization_or_resource": "Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules."
+  "authorization_or_resource": "Offline. Flock probe ran two small Python processes on the login host; no srun, sbatch, scancel or heavy compute. Full-tree mypy and ruff were run as required by the commit rules.",
+  "closed_items": [
+    {
+      "item": "3",
+      "name": "ledger and run-metric views",
+      "closed_by": "wave7 (DATA-QUERY wave 7 stream)",
+      "scope": "RESULT-REGISTRY projection run metrics; episode-ledger chunk views unchanged",
+      "test": "tests/unit/experiments/test_result_registry_run_metrics.py",
+      "test_exit_code": 0,
+      "note": "The branch commit SHA is reported in the handoff message, not recorded here."
+    }
+  ]
 }

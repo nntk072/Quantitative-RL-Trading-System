@@ -98,6 +98,39 @@ def compare_metrics(
     return _table(con, _COMPARE_SQL, [study_id, study_id, metric, metric])
 
 
+_RUN_METRICS_SQL: Final = (
+    "SELECT e.evaluation_id, a.attempt_id, a.run_id, r.seed, e.status AS evaluation_status, "
+    "x.metric_name, x.metric_window, x.aggregation, x.value, x.unit, x.validity, "
+    "x.validity_reason "
+    "FROM metrics AS x "
+    "JOIN evaluations AS e ON e.evaluation_id = x.evaluation_id "
+    "JOIN run_attempts AS a ON a.attempt_id = e.attempt_id "
+    "JOIN run_specs AS r ON r.run_id = a.run_id "
+    "WHERE CAST(? AS VARCHAR) IS NULL OR x.metric_name = CAST(? AS VARCHAR) "
+    "ORDER BY a.attempt_id, e.evaluation_id, x.metric_name, x.metric_window, x.aggregation"
+)
+
+
+def run_metrics(con: duckdb.DuckDBPyConnection, *, metric: str | None = None) -> Table:
+    """Return one row per evaluation and metric, with its run and attempt identities.
+
+    This is the run-metric view over the registry projection. It is a parameterized query, not a
+    persisted view, because the projection is opened read-only. Attempts without an evaluation
+    (failed, interrupted or blocked runs) have no metric rows and therefore no rows here. A
+    missing value stays ``None``.
+
+    Args:
+        con: Read-only connection to a current read model.
+        metric: Restrict to one metric name, or ``None`` for all.
+
+    Returns:
+        Columns ``evaluation_id``, ``attempt_id``, ``run_id``, ``seed``, ``evaluation_status``,
+        ``metric_name``, ``metric_window``, ``aggregation``, ``value``, ``unit``, ``validity``
+        and ``validity_reason``.
+    """
+    return _table(con, _RUN_METRICS_SQL, [metric, metric])
+
+
 _INCOMPLETE_SQL: Final = (
     "SELECT attempt_id, run_id, engineering_status, scientific_outcome, failure_reason "
     "FROM run_attempts "
