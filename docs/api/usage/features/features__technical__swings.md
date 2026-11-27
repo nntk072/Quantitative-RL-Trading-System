@@ -92,7 +92,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L126)
+1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L138)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -102,7 +102,7 @@ def _batch_swings(bars: pd.DataFrame, left: int, right: int, atr_mult: float) ->
     return detect_swings(bars, pivots, atr=atr(bars, period=14), atr_mult=atr_mult)
 ```
 
-2. [test fixture: `test_pivots_equal_batch_on_synthetic`](../../../../tests/unit/features/test_streaming_swings.py#L134)
+2. [test fixture: `test_pivots_equal_batch_on_synthetic`](../../../../tests/unit/features/test_streaming_swings.py#L146)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -148,7 +148,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L127)
+1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L139)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -158,7 +158,7 @@ def _batch_swings(bars: pd.DataFrame, left: int, right: int, atr_mult: float) ->
     return detect_swings(bars, pivots, atr=atr(bars, period=14), atr_mult=atr_mult)
 ```
 
-2. [test fixture: `test_non_finite_atr_counts_as_zero_threshold`](../../../../tests/unit/features/test_streaming_swings.py#L168)
+2. [test fixture: `test_non_finite_atr_counts_as_zero_threshold`](../../../../tests/unit/features/test_streaming_swings.py#L180)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

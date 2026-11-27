@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:174](../../../../features/pipeline/feature_matrix_builder.py#L174)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:175](../../../../features/pipeline/feature_matrix_builder.py#L175)
 
 **Inputs and outputs:**
 
@@ -31,6 +31,10 @@ This page contains 2 public callable records owned by `features.pipeline.feature
       are unchanged; only recomputation is avoided.
   build_workers: Bounded pool size for independent technical nodes that must be computed,
       from 1 to ``MAX_BUILD_WORKERS``. Output values do not depend on it.
+  swing_engine: Engine of the fractal pivots and ATR zigzag in the M1 structure, liquidity
+      sweep and higher-timeframe structure blocks: ``"batch"`` (the reference definition) or
+      ``"streaming"`` (``features.technical.streaming_swings``). The two are equal row by row,
+      so output values do not depend on it.
   ```
 
 - **Returns:**
@@ -42,7 +46,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 - **Raises:**
 
   ```text
-  ValueError: If ``build_workers`` is outside the bounded pool.
+  ValueError: If ``build_workers`` is outside the bounded pool, or the swing engine is unknown.
   ```
 
 **Observed usage:**
@@ -78,7 +82,7 @@ def _build_chart_features(
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:174](../../../../features/pipeline/feature_matrix_builder.py#L174)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:175](../../../../features/pipeline/feature_matrix_builder.py#L175)
 
 **Inputs and outputs:**
 
@@ -101,6 +105,10 @@ def _build_chart_features(
       are unchanged; only recomputation is avoided.
   build_workers: Bounded pool size for independent technical nodes that must be computed,
       from 1 to ``MAX_BUILD_WORKERS``. Output values do not depend on it.
+  swing_engine: Engine of the fractal pivots and ATR zigzag in the M1 structure, liquidity
+      sweep and higher-timeframe structure blocks: ``"batch"`` (the reference definition) or
+      ``"streaming"`` (``features.technical.streaming_swings``). The two are equal row by row,
+      so output values do not depend on it.
   ```
 
 - **Returns:**
@@ -112,7 +120,7 @@ def _build_chart_features(
 - **Raises:**
 
   ```text
-  ValueError: If ``build_workers`` is outside the bounded pool.
+  ValueError: If ``build_workers`` is outside the bounded pool, or the swing engine is unknown.
   ```
 
 **Observed usage:**

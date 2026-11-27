@@ -15448,7 +15448,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 174,
+      "source_line": 175,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16492,7 +16492,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 174,
+      "source_line": 175,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16720,7 +16720,7 @@
       "name": "_DEFAULT_HTF_TIMEFRAMES",
       "numpy_style": false,
       "package": "features",
-      "source_line": 82,
+      "source_line": 83,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16732,7 +16732,7 @@
       "name": "_FVG_DIST_CAP",
       "numpy_style": false,
       "package": "features",
-      "source_line": 84,
+      "source_line": 85,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16744,7 +16744,7 @@
       "name": "_PO3_TRIGGER_CODE",
       "numpy_style": false,
       "package": "features",
-      "source_line": 90,
+      "source_line": 91,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16756,7 +16756,7 @@
       "name": "_normalization_configuration_sha256",
       "numpy_style": false,
       "package": "features",
-      "source_line": 107,
+      "source_line": 108,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16768,7 +16768,7 @@
       "name": "_technical_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 93,
+      "source_line": 94,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17260,7 +17260,7 @@
       "name": "_TIMEFRAME_DURATION",
       "numpy_style": false,
       "package": "features",
-      "source_line": 37,
+      "source_line": 36,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17272,7 +17272,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 297,
+      "source_line": 322,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17284,7 +17284,7 @@
       "name": "append_structure_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 201,
+      "source_line": 226,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17296,7 +17296,7 @@
       "name": "candidate_count",
       "numpy_style": false,
       "package": "features",
-      "source_line": 67,
+      "source_line": 66,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17308,7 +17308,7 @@
       "name": "htf_structure_block",
       "numpy_style": false,
       "package": "features",
-      "source_line": 169,
+      "source_line": 183,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17320,7 +17320,7 @@
       "name": "htf_structure_params",
       "numpy_style": false,
       "package": "features",
-      "source_line": 136,
+      "source_line": 150,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17332,7 +17332,7 @@
       "name": "htf_swing_distances",
       "numpy_style": false,
       "package": "features",
-      "source_line": 272,
+      "source_line": 297,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17344,7 +17344,7 @@
       "name": "m1_structure_block",
       "numpy_style": false,
       "package": "features",
-      "source_line": 108,
+      "source_line": 107,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17356,7 +17356,7 @@
       "name": "m1_structure_params",
       "numpy_style": false,
       "package": "features",
-      "source_line": 89,
+      "source_line": 88,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17368,7 +17368,7 @@
       "name": "observation_window",
       "numpy_style": false,
       "package": "features",
-      "source_line": 50,
+      "source_line": 49,
       "source_module": "features.pipeline.structure_stage",
       "source_path": "features/pipeline/structure_stage.py"
     },
@@ -17500,7 +17500,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 333,
+      "source_line": 346,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17512,7 +17512,7 @@
       "name": "_tf_structure_config",
       "numpy_style": false,
       "package": "features",
-      "source_line": 114,
+      "source_line": 113,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17524,7 +17524,7 @@
       "name": "entry_idea_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 183,
+      "source_line": 190,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17536,7 +17536,7 @@
       "name": "fvg_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 36,
+      "source_line": 35,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17548,7 +17548,7 @@
       "name": "htf_pd_distance_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 260,
+      "source_line": 267,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17560,7 +17560,7 @@
       "name": "htf_structure_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 312,
+      "source_line": 322,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17572,7 +17572,7 @@
       "name": "liquidity_jobs",
       "numpy_style": false,
       "package": "features",
-      "source_line": 126,
+      "source_line": 125,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17584,7 +17584,7 @@
       "name": "m1_structure_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 292,
+      "source_line": 299,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17596,7 +17596,7 @@
       "name": "order_block_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 71,
+      "source_line": 70,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -17608,7 +17608,7 @@
       "name": "smt_job",
       "numpy_style": false,
       "package": "features",
-      "source_line": 228,
+      "source_line": 235,
       "source_module": "features.pipeline.timeframe_block_nodes",
       "source_path": "features/pipeline/timeframe_block_nodes.py"
     },
@@ -18556,7 +18556,7 @@
       "name": "PivotPoint",
       "numpy_style": false,
       "package": "features",
-      "source_line": 37,
+      "source_line": 45,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18568,7 +18568,19 @@
       "name": "PivotStep",
       "numpy_style": false,
       "package": "features",
-      "source_line": 50,
+      "source_line": 58,
+      "source_module": "features.technical.streaming_swings",
+      "source_path": "features/technical/streaming_swings.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "features.technical.streaming_swings",
+      "kind": "value",
+      "name": "SWING_ENGINES",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 31,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18580,7 +18592,7 @@
       "name": "StreamingPivots",
       "numpy_style": false,
       "package": "features",
-      "source_line": 63,
+      "source_line": 71,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18592,7 +18604,7 @@
       "name": "StreamingSwings",
       "numpy_style": false,
       "package": "features",
-      "source_line": 166,
+      "source_line": 174,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18604,7 +18616,7 @@
       "name": "SwingCandidate",
       "numpy_style": false,
       "package": "features",
-      "source_line": 129,
+      "source_line": 137,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18616,7 +18628,7 @@
       "name": "SwingRow",
       "numpy_style": false,
       "package": "features",
-      "source_line": 146,
+      "source_line": 154,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18628,7 +18640,7 @@
       "name": "_NO_SWING",
       "numpy_style": false,
       "package": "features",
-      "source_line": 162,
+      "source_line": 170,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18640,7 +18652,19 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 334,
+      "source_line": 394,
+      "source_module": "features.technical.streaming_swings",
+      "source_path": "features/technical/streaming_swings.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "features.technical.streaming_swings",
+      "kind": "function",
+      "name": "checked_swing_engine",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 342,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18652,7 +18676,19 @@
       "name": "run_streaming_swings",
       "numpy_style": false,
       "package": "features",
-      "source_line": 278,
+      "source_line": 286,
+      "source_module": "features.technical.streaming_swings",
+      "source_path": "features/technical/streaming_swings.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "features.technical.streaming_swings",
+      "kind": "function",
+      "name": "swing_frame",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 359,
       "source_module": "features.technical.streaming_swings",
       "source_path": "features/technical/streaming_swings.py"
     },
@@ -18724,7 +18760,7 @@
       "name": "detect_session_levels",
       "numpy_style": false,
       "package": "features",
-      "source_line": 117,
+      "source_line": 122,
       "source_module": "features.technical.structure",
       "source_path": "features/technical/structure.py"
     },
