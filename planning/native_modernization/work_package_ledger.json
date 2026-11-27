@@ -695,7 +695,7 @@
       "depends_on": [
         "RESEARCH-STATISTICS"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -703,10 +703,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "[\"1. No evidence bundle has been generated from production manifests. The producers that write the views and findings are not wired (RESULT-REGISTRY open item 1; RESEARCH-STATISTICS open item 5). Offline work.\", \"2. Figure export from canonical views is not exercised against a real figure. The LaTeX and plotting paths are not covered by a dedicated test I verified. Offline work.\", \"3. Reconciliation against real manifests is not run. Depends on item 1.\"]",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after RESEARCH-STATISTICS; no allocation.)"
+      "authorization_or_resource": "All open items are offline work. Item 1 depends on the producer wiring in RESULT-REGISTRY and RESEARCH-STATISTICS."
     },
     {
       "id": "QUALITY-AND-SECURITY",
