@@ -307,6 +307,34 @@ pub fn candidate_event_identities(
     Ok(identities)
 }
 
+/// Ledger record of one resolved identity, as `trade_setup_event_identity_record` serializes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentityRecord {
+    /// Identity algorithm version, [`EVENT_IDENTITY_VERSION`].
+    pub version: &'static str,
+    /// Deterministic identifier, present only when every source time resolved.
+    pub source_event_id: Option<String>,
+    /// Canonical status name, as [`IdentityStatus::as_str`].
+    pub status: &'static str,
+    /// Source-time keys in identity order, normalized to integer nanoseconds.
+    pub source_event_times_ns: Vec<(String, i64)>,
+}
+
+/// Ledger record of one identity, as `trade_setup_event_identity_record`.
+///
+/// An absent identity serializes to the empty mapping, which this returns as `None`. The record
+/// is a pure copy of the identity fields: nothing is recomputed or refused.
+pub fn trade_setup_event_identity_record(
+    identity: Option<&EventIdentity>,
+) -> Option<IdentityRecord> {
+    identity.map(|identity| IdentityRecord {
+        version: EVENT_IDENTITY_VERSION,
+        source_event_id: identity.source_event_id.clone(),
+        status: identity.status.as_str(),
+        source_event_times_ns: identity.source_event_times_ns.clone(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

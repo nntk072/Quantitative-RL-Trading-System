@@ -26,6 +26,7 @@ pub mod event_identity;
 pub mod input_resolution;
 pub mod observation;
 pub mod overlay;
+pub mod protective_menus;
 pub mod setup_currency;
 pub mod trade_setup;
 
