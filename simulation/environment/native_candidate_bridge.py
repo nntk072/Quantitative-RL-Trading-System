@@ -27,6 +27,14 @@ from simulation.environment import candidate_geometry_observation as geometry
 
 
 def _native() -> Any:
+    """Return the qrl_native module, failing clearly when the wheel is missing.
+
+    Returns:
+        The imported qrl_native module.
+
+    Raises:
+        ImportError: When the native wheel is not installed.
+    """
     try:
         import qrl_native  # type: ignore[import-not-found, unused-ignore]
     except ImportError as exc:  # pragma: no cover - exercised only without the wheel
@@ -37,6 +45,15 @@ def _native() -> Any:
 
 
 def _tick_book(env: Any, native: Any) -> Any | None:
+    """Return the native tick book of the env, built once and cached on the env, or None.
+
+    Args:
+        env: The trading environment whose tick book is read.
+        native: The qrl_native module.
+
+    Returns:
+        The native tick book, or None when the env has no tick book.
+    """
     tickbook = getattr(env, "_tickbook", None)
     if tickbook is None:
         return None
@@ -52,13 +69,26 @@ def _tick_book(env: Any, native: Any) -> Any | None:
 
 
 def _no_trade_mask() -> list[float]:
+    """Return the mask that allows only the no-trade action.
+
+    Returns:
+        A list of trade-setup category flags with only the no-trade entry set.
+    """
     mask = [0.0] * TRADE_SETUP_CATEGORY_COUNT
     mask[0] = 1.0
     return mask
 
 
 def native_trade_setup_mask(env: Any, step_idx: int) -> np.ndarray[Any, Any]:
-    """The trade-setup mask of one step, computed natively; equal to ``env._trade_setup_mask_for_step``."""
+    """The trade-setup mask of one step, computed natively; equal to ``env._trade_setup_mask_for_step``.
+
+    Args:
+        env: The trading environment at the decision step.
+        step_idx: Decision bar index.
+
+    Returns:
+        The float32 trade-setup mask for the step.
+    """
     native = _native()
     if not bool(getattr(env, "trade_setup_actions", False)) or not 0 <= step_idx < int(env._n_bars):
         values = _no_trade_mask()
@@ -76,6 +106,16 @@ def native_trade_setup_mask(env: Any, step_idx: int) -> np.ndarray[Any, Any]:
 def _strategy_reads(
     env: Any, direction: int, row: Any
 ) -> tuple[list[tuple[str, float]], float | None, str | None]:
+    """Read the strategy stop candidates, its fallback reference and its manipulation filter.
+
+    Args:
+        env: The trading environment whose strategy is read.
+        direction: Trade direction of the candidate.
+        row: Feature row of the decision bar.
+
+    Returns:
+        The named stop candidates, the fallback reference if any, and the manipulation filter.
+    """
     strategy = env.strategy
     raw = [
         (str(name), float(price))
@@ -92,7 +132,15 @@ def _strategy_reads(
 def native_candidate_observation(
     env: Any, step_idx: int | None = None
 ) -> dict[str, np.ndarray[Any, Any]]:
-    """The candidate observation of one step, computed natively; same keys and dtypes as the reference."""
+    """The candidate observation of one step, computed natively; same keys and dtypes as the reference.
+
+    Args:
+        env: The trading environment at the decision step.
+        step_idx: Decision bar index; defaults to the env step.
+
+    Returns:
+        Observation entries keyed as the Python reference, with the same dtypes.
+    """
     native = _native()
     index = int(env.step_idx if step_idx is None else step_idx)
     in_range = 0 <= index < int(env._n_bars)
@@ -155,6 +203,15 @@ def native_candidate_observation(
     }
 
     def bounds(candidate_id: int, entry_price: float) -> list[float] | None:
+        """Return the protective bounds of one candidate at one entry price, or None when absent.
+
+        Args:
+            candidate_id: Trade-setup candidate identifier.
+            entry_price: Price the candidate would enter at.
+
+        Returns:
+            The bounds list, or None when the candidate has no recorded bounds.
+        """
         candidate = TRADE_SETUP_CANDIDATES[candidate_id]
         direction = int(candidate.direction)
         if direction not in snapshots:

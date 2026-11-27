@@ -72,6 +72,7 @@ caller_paths:
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py
 - tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py
+- tests/unit/decisioning/test_native_env_flag_parity.py
 - tests/unit/evaluation/test_evaluate_metrics_contract.py
 - tests/unit/evaluation/test_order_chart.py
 - tests/unit/evaluation/test_plots_export.py

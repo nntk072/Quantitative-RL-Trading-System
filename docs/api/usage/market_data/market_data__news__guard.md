@@ -324,7 +324,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L684)
+1. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L685)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -344,7 +344,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_bundle_env`](../../../../simulation/environment/worker.py#L315)
+2. [production caller: `make_bundle_env`](../../../../simulation/environment/worker.py#L316)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

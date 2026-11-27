@@ -29284,7 +29284,7 @@
       "name": "TradingEnv.from_bundle",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 447,
+      "source_line": 451,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -29296,7 +29296,7 @@
       "name": "TradingEnv.step",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 479,
+      "source_line": 483,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -29308,7 +29308,7 @@
       "name": "TradingEnv.transition",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 493,
+      "source_line": 497,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -29479,6 +29479,90 @@
       "source_line": 25,
       "source_module": "simulation.environment.mixin_base",
       "source_path": "simulation/environment/mixin_base.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 254,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "function",
+      "name": "_native",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 29,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "function",
+      "name": "_no_trade_mask",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 71,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "function",
+      "name": "_strategy_reads",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 106,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "function",
+      "name": "_tick_book",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 47,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "function",
+      "name": "native_candidate_observation",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 132,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "simulation.environment.native_candidate_bridge",
+      "kind": "function",
+      "name": "native_trade_setup_mask",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 82,
+      "source_module": "simulation.environment.native_candidate_bridge",
+      "source_path": "simulation/environment/native_candidate_bridge.py"
     },
     {
       "classification": "cross-package internal",
