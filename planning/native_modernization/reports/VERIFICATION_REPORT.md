@@ -6,7 +6,7 @@ Checks below ran on the integrated tree c5dd552c (code). Later commits e0efce9b 
 
 | Gate | Result | Evidence |
 |---|---|---|
-| ruff format --check, ruff check, mypy . (full tree, 1655 files) | exit 0 | spool gate 34 |
+| ruff format --check, ruff check (full tree); mypy . (full tree, 1674 files) | exit 0 each, on f3c97489 | ruff: `ruff format --check .` and `ruff check .` on 6b354037-and-later trees; mypy log logs/agents/architect/2026-11-27_mypy_full_r4/mypy.log |
 | Python suites (native_environment, native_execution, decisioning, native_domain, learning, simulation/test_environment, integration/backtest, experiments, evaluation, features, training) | 3826 passed, 14 skipped, 1 xfailed, exit 0 | spool gate 32 |
 | Architecture, tooling, research_tools | 364 passed, exit 0; four documentation checks OK | spool gate 33 |
 | Documentation checks: public_api, api_usage, inventory, configuration_reference (--check) | exit 0 each | spool gate 33 |
