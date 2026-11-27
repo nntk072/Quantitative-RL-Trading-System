@@ -37,6 +37,7 @@ from tests.unit.experiments import result_registry_support as support
 from tests.unit.experiments.result_registry_support import CODE, WINDOW, config_bytes, scalar
 
 RUN_ID = "a" * 64
+RESUME_ID = "d" * 64
 
 
 def _planner(layout: RegistryLayout) -> tuple[Any, dict[str, Any], Any]:
@@ -296,8 +297,9 @@ def test_a_normalized_row_must_match_its_table_key_rules() -> None:
         normalize_row(
             TABLE_BY_NAME["run_attempts"],
             {
-                "attempt_id": f"{RUN_ID}/attempt-000",
+                "attempt_id": f"{RESUME_ID}/attempt-000",
                 "run_id": RUN_ID,
+                "resume_id": RESUME_ID,
                 "attempt_number": 0,
                 "engineering_status": "succeeded",
                 "scientific_outcome": "complete",
@@ -480,7 +482,7 @@ def test_a_boolean_column_refuses_a_number() -> None:
             TABLE_BY_NAME["evaluations"],
             {
                 "evaluation_id": "e" * 64,
-                "attempt_id": f"{RUN_ID}/attempt-001",
+                "attempt_id": f"{RESUME_ID}/attempt-001",
                 "ledger_identity": "b" * 64,
                 "engine_version": "engine",
                 "metric_definition_version": "metrics",

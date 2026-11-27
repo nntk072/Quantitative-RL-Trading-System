@@ -254,6 +254,7 @@ def attempt_rows(
     attempt = {
         "attempt_id": attempt_key(identity, attempt_number),
         "run_id": identity.run_id,
+        "resume_id": identity.resume_id,
         "attempt_number": attempt_number,
         "engineering_status": engineering_status,
         "scientific_outcome": scientific_outcome,

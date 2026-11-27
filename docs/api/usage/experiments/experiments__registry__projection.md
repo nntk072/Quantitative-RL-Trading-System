@@ -14,7 +14,7 @@ This page contains 4 public callable records owned by `experiments.registry.proj
 
 **Observed usage:**
 
-1. [production caller: `rebuild_registry`](../../../../experiments/registry/projection.py#L319)
+1. [production caller: `rebuild_registry`](../../../../experiments/registry/projection.py#L345)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -45,7 +45,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Rebuild the read model only when it is not current.
 
-**Exact API:** {py:obj}`experiments.registry.projection.ensure_registry` · **Source:** [experiments/registry/projection.py:383](../../../../experiments/registry/projection.py#L383)
+**Exact API:** {py:obj}`experiments.registry.projection.ensure_registry` · **Source:** [experiments/registry/projection.py:409](../../../../experiments/registry/projection.py#L409)
 
 **Inputs and outputs:**
 
@@ -64,7 +64,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics`](../../../../tests/unit/experiments/test_result_registry_projection.py#L86)
+1. [test fixture: `test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics`](../../../../tests/unit/experiments/test_result_registry_projection.py#L87)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -84,7 +84,7 @@ def test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics(
     assert ensure_registry(layout, blobs) is False
 ```
 
-2. [test fixture: `test_a_model_with_another_schema_version_is_rebuilt`](../../../../tests/unit/experiments/test_result_registry_projection.py#L252)
+2. [test fixture: `test_a_model_with_another_schema_version_is_rebuilt`](../../../../tests/unit/experiments/test_result_registry_projection.py#L253)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -117,7 +117,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Bring the read model up to date, then open it read-only.
 
-**Exact API:** {py:obj}`experiments.registry.projection.open_registry` · **Source:** [experiments/registry/projection.py:399](../../../../experiments/registry/projection.py#L399)
+**Exact API:** {py:obj}`experiments.registry.projection.open_registry` · **Source:** [experiments/registry/projection.py:425](../../../../experiments/registry/projection.py#L425)
 
 **Inputs and outputs:**
 
@@ -136,7 +136,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_an_invalid_episode_keeps_one_not_evaluated_row_per_metric`](../../../../tests/unit/experiments/test_result_registry_guards.py#L279)
+1. [test fixture: `test_an_invalid_episode_keeps_one_not_evaluated_row_per_metric`](../../../../tests/unit/experiments/test_result_registry_guards.py#L280)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -156,7 +156,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_built_evaluation`](../../../../tests/unit/experiments/test_result_registry_guards.py#L383)
+2. [test fixture: `_built_evaluation`](../../../../tests/unit/experiments/test_result_registry_guards.py#L385)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -189,7 +189,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Rebuild the read model from every canonical publication and publish it atomically.
 
-**Exact API:** {py:obj}`experiments.registry.projection.rebuild_registry` · **Source:** [experiments/registry/projection.py:281](../../../../experiments/registry/projection.py#L281)
+**Exact API:** {py:obj}`experiments.registry.projection.rebuild_registry` · **Source:** [experiments/registry/projection.py:306](../../../../experiments/registry/projection.py#L306)
 
 **Inputs and outputs:**
 
@@ -216,7 +216,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L104)
+1. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L105)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -230,7 +230,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         rebuild_registry(layout, BlobStore(layout.blobs))
 ```
 
-2. [test fixture: `test_an_evaluation_missing_one_metric_row_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L114)
+2. [test fixture: `test_an_evaluation_missing_one_metric_row_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L115)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

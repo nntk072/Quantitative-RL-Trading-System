@@ -21,7 +21,8 @@ from experiments.registry.records import (
 from experiments.registry.schema import PUBLICATION_SCHEMA, TABLE_BY_NAME
 
 RUN_ID = "a" * 64
-ATTEMPT_ID = f"{RUN_ID}/attempt-001"
+RESUME_ID = "d" * 64
+ATTEMPT_ID = f"{RESUME_ID}/attempt-001"
 SHA = "b" * 64
 
 
@@ -45,6 +46,7 @@ def _attempt(**over: Any) -> dict[str, Any]:
     row: dict[str, Any] = {
         "attempt_id": ATTEMPT_ID,
         "run_id": RUN_ID,
+        "resume_id": RESUME_ID,
         "attempt_number": 1,
         "engineering_status": "succeeded",
         "scientific_outcome": "complete",
@@ -130,9 +132,27 @@ def test_rows_outside_the_declared_domain_are_refused(
         normalize_row(TABLE_BY_NAME[table], row)
 
 
-def test_attempt_ids_must_name_their_run_and_number() -> None:
+def test_attempt_ids_must_name_their_resume_identity_and_number() -> None:
     with pytest.raises(RegistryIntegrityError, match="attempt_id must name"):
         normalize_row(TABLE_BY_NAME["run_attempts"], _attempt(attempt_number=2))
+
+
+def test_attempt_ids_name_the_resume_identity_not_the_run() -> None:
+    table = TABLE_BY_NAME["run_attempts"]
+    run_named = _attempt(attempt_id=f"{RUN_ID}/attempt-001")
+    with pytest.raises(RegistryIntegrityError, match="attempt_id must name"):
+        normalize_row(table, run_named)
+    row = normalize_row(table, _attempt())
+    assert row["run_id"] == RUN_ID
+    assert row["resume_id"] == RESUME_ID
+    assert row["attempt_id"] == f"{RESUME_ID}/attempt-001"
+
+
+def test_run_attempts_without_a_resume_identity_are_refused() -> None:
+    row = _attempt()
+    row.pop("resume_id")
+    with pytest.raises(RegistryIntegrityError, match="columns differ"):
+        normalize_row(TABLE_BY_NAME["run_attempts"], row)
 
 
 def test_only_succeeded_attempts_carry_an_outcome() -> None:

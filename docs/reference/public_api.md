@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 11 |
 | cross-package internal | 609 |
-| private implementation | 1339 |
+| private implementation | 1340 |
 
 ## Public package exports
 
@@ -305,9 +305,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `RegistryConflictError` | class | [experiments.registry.records](../../experiments/registry/records.py#L42) | stable |
 | `RegistryIntegrityError` | class | [experiments.registry.records](../../experiments/registry/records.py#L38) | stable |
 | `RegistryLayout` | class | [experiments.registry.records](../../experiments/registry/records.py#L47) | stable |
-| `ensure_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L383) | stable |
-| `open_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L399) | stable |
-| `rebuild_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L281) | stable |
+| `ensure_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L409) | stable |
+| `open_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L425) | stable |
+| `rebuild_registry` | function | [experiments.registry.projection](../../experiments/registry/projection.py#L306) | stable |
 | `RegistryLayout.blobs` | method | [experiments.registry.records](../../experiments/registry/records.py#L66) | stable |
 | `RegistryLayout.database` | method | [experiments.registry.records](../../experiments/registry/records.py#L75) | stable |
 | `RegistryLayout.publications` | method | [experiments.registry.records](../../experiments/registry/records.py#L57) | stable |

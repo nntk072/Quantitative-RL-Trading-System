@@ -213,8 +213,8 @@ def _check_cross_column(table: TableSpec, row: Mapping[str, Any]) -> None:
                 f"metrics: unavailable {row['metric_name']} needs a reason"
             )
     elif name == "run_attempts":
-        if row["attempt_id"] != f"{row['run_id']}/attempt-{row['attempt_number']:03d}":
-            raise RegistryIntegrityError("run_attempts: attempt_id must name run_id and number")
+        if row["attempt_id"] != f"{row['resume_id']}/attempt-{row['attempt_number']:03d}":
+            raise RegistryIntegrityError("run_attempts: attempt_id must name resume_id and number")
         if row["attempt_number"] < 1:
             raise RegistryIntegrityError("run_attempts: attempt numbers start at 1")
         if row["engineering_status"] != "succeeded" and row["scientific_outcome"] != NOT_EVALUATED:

@@ -22,6 +22,7 @@ from experiments.registry.projection import (
     registry_is_current,
 )
 from experiments.registry.publish import (
+    attempt_rows,
     attempt_with_evaluation_rows,
     merge_rows,
     plan_rows,
@@ -36,7 +37,7 @@ from experiments.registry.records import (
 from experiments.registry.schema import REGISTRY_SCHEMA_VERSION, ddl_statements
 from market_data.dataset_sql import ReadModelBusyError, writer_lock
 from tests.unit.experiments import result_registry_support as support
-from tests.unit.experiments.result_registry_support import CODE, STUDY, WINDOW, scalar
+from tests.unit.experiments.result_registry_support import CODE, STUDY, WINDOW, config_bytes, scalar
 
 
 def _published(tmp_path: Path) -> tuple[RegistryLayout, BlobStore]:
@@ -282,8 +283,8 @@ def test_the_schema_enforces_vocabularies_and_projection_refuses_dangling_refere
             con.execute(statement)
         with pytest.raises(duckdb.Error):
             con.execute(
-                "INSERT INTO run_attempts VALUES (?, ?, 1, 'exploded', 'complete', NULL, ?, 'c')",
-                ["x/attempt-001", "x", "s"],
+                "INSERT INTO run_attempts VALUES (?, ?, ?, 1, 'exploded', 'complete', NULL, ?, 'c')",
+                ["x/attempt-001", "x", "x", "s"],
             )
     finally:
         con.close()
@@ -421,3 +422,25 @@ def test_cross_checks_hold_for_the_projected_study(tmp_path: Path) -> None:
     assert report.row_counts["comparison_memberships"] == 3
     assert report.row_counts["study_specs"] == 1
     assert report.blobs_verified == report.row_counts["artifact_refs"]
+
+
+def test_an_attempt_must_carry_the_resume_identity_of_its_run(tmp_path: Path) -> None:
+    layout, blobs = _published(tmp_path)
+    _families, plan, _effective = support.synthetic_effective()
+    shared = next(r for r in plan.runs if r.identity.seed == 1 and r.variants == ("shared",))
+    other = next(r for r in plan.runs if r.variants == ("other",))
+    rows = attempt_rows(
+        blobs,
+        identity=shared.identity,
+        attempt_number=2,
+        engineering_status="failed",
+        config_bytes=config_bytes("shared", 1),
+        code_identity=CODE,
+        failure_reason="worker exited with status 137",
+    )
+    # Name the other run's id while keeping the shared run's resume identity: the row
+    # is internally consistent, so only the cross-table check can refuse it.
+    rows["run_attempts"][0]["run_id"] = other.identity.run_id
+    publish_rows(layout, "misfiled-attempt", rows)
+    with pytest.raises(RegistryIntegrityError, match="resume identity that is not its run's"):
+        rebuild_registry(layout, blobs)

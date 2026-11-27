@@ -147,6 +147,31 @@ def _check_arm_reconciliation(tables: Tables) -> None:
                 raise RegistryIntegrityError(f"study {study_id}: membership seed differs from run")
 
 
+def _check_attempt_identity(tables: Tables) -> None:
+    """Check that each attempt's resume identity belongs to the run it names.
+
+    The row validator checks that an attempt id is ``<resume_id>/attempt-NNN``. This
+    check, which needs two tables, checks that the attempt's ``run_id`` is a registered
+    run and that the run's own ``resume_id`` is the one the attempt carries.
+
+    Args:
+        tables: Reconciled rows.
+
+    Raises:
+        RegistryIntegrityError: If an attempt names an unregistered run, or its resume
+            identity belongs to a different run.
+    """
+    runs = tables.get("run_specs", {})
+    for (attempt_id,), attempt in tables.get("run_attempts", {}).items():
+        run = runs.get((attempt["run_id"],))
+        if run is None:
+            raise RegistryIntegrityError(f"attempt {attempt_id} names an unregistered run")
+        if run["resume_id"] != attempt["resume_id"]:
+            raise RegistryIntegrityError(
+                f"attempt {attempt_id} carries a resume identity that is not its run's"
+            )
+
+
 def _check_outcomes(tables: Tables) -> None:
     """Check that each attempt's outcome agrees with every evaluation it has.
 
@@ -301,6 +326,7 @@ def rebuild_registry(layout: RegistryLayout, blobs: BlobStore) -> RebuildReport:
         ]
         tables, duplicates = _reconcile(publications)
         _check_arm_reconciliation(tables)
+        _check_attempt_identity(tables)
         _check_outcomes(tables)
         verified = _check_blobs(blobs, tables)
         fingerprint = fingerprint_of([digest for digest, _ in files])

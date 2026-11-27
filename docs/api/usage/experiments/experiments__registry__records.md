@@ -65,27 +65,21 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_check_outcomes`](../../../../experiments/registry/projection.py#L166)
+2. [production caller: `_check_attempt_identity`](../../../../experiments/registry/projection.py#L168)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-    for row in tables.get("evaluations", {}).values():
-        statuses[row["attempt_id"]].add(row["status"])
+def _check_attempt_identity(tables: Tables) -> None:
+    runs = tables.get("run_specs", {})
     for (attempt_id,), attempt in tables.get("run_attempts", {}).items():
-        seen = statuses.get(attempt_id, set())
-        if seen and seen != {attempt["scientific_outcome"]}:
+        run = runs.get((attempt["run_id"],))
+        if run is None:
+            raise RegistryIntegrityError(f"attempt {attempt_id} names an unregistered run")
+        if run["resume_id"] != attempt["resume_id"]:
             raise RegistryIntegrityError(
-                f"attempt {attempt_id} reports {attempt['scientific_outcome']} "
-                f"but its evaluations state {sorted(seen)}"
+                f"attempt {attempt_id} carries a resume identity that is not its run's"
             )
-        if not seen and attempt["scientific_outcome"] != NOT_EVALUATED:
-            raise RegistryIntegrityError(f"attempt {attempt_id} has an outcome but no evaluation")
-    counts: dict[str, int] = defaultdict(int)
-    for row in tables.get("metrics", {}).values():
-        counts[row["evaluation_id"]] += 1
-# … caller assertions omitted …
 ```
 
 **Workflow context:**
@@ -105,7 +99,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L91)
+1. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L92)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -120,7 +114,7 @@ def test_an_outcome_without_any_evaluation_is_refused(tmp_path: Path) -> None:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_an_evaluation_missing_one_metric_row_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L108)
+2. [test fixture: `test_an_evaluation_missing_one_metric_row_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L109)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -175,7 +169,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_attempt`](../../../../tests/unit/experiments/test_result_registry_guards.py#L62)
+2. [test fixture: `_attempt`](../../../../tests/unit/experiments/test_result_registry_guards.py#L63)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -218,7 +212,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_a_failed_rebuild_removes_its_staging_file_and_keeps_the_model`](../../../../tests/unit/experiments/test_result_registry_guards.py#L159)
+1. [test fixture: `test_a_failed_rebuild_removes_its_staging_file_and_keeps_the_model`](../../../../tests/unit/experiments/test_result_registry_guards.py#L160)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -238,7 +232,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_lineage_detects_a_read_model_that_disagrees_with_its_chunks`](../../../../tests/unit/experiments/test_result_registry_guards.py#L421)
+2. [test fixture: `test_lineage_detects_a_read_model_that_disagrees_with_its_chunks`](../../../../tests/unit/experiments/test_result_registry_guards.py#L423)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -281,7 +275,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_republish_metrics_as_version_zero`](../../../../tests/unit/experiments/test_result_registry_projection.py#L370)
+1. [test fixture: `_republish_metrics_as_version_zero`](../../../../tests/unit/experiments/test_result_registry_projection.py#L371)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
