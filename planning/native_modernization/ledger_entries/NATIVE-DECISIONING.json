@@ -1,7 +1,7 @@
 {
   "package": "NATIVE-DECISIONING",
   "id": "NATIVE-DECISIONING",
-  "status": "partial",
+  "status": "blocked",
   "gate": "OFFLINE",
   "depends_on": [
     "NATIVE-DOMAIN",
@@ -295,7 +295,8 @@
       "public_items_added": [
         "qrl_decisioning::candidate_resolution: DistanceEnv, min_sl_distance, geometry_distances"
       ]
-    }
+    },
+    "live_env_wiring_opt_in": "Live-environment wiring (opt-in native_candidate_observation, default off): built and parity-tested against the native wheel (flag parity 6 passed; flag-off regression 680 passed, 6 skipped, 2 deselected, exit 0; Rust gates 419 passed, 0 failed). Wiring recorded in commit 43bfa2e7."
   },
   "changed_paths": [
     "native/decisioning/fixtures/candidate_distance_v1.json",
@@ -637,5 +638,5 @@
       "sha256": "d36ea3af57197b8195ba3ac651f99409236bd2e6c01a094791bcf93470d9ca5b"
     }
   },
-  "authorization_or_resource": "none for the opt-in live wiring (offline); making it the default needs owner approval; session calendar is DATA; wheel publication and manylinux2014 tag are OWNER."
+  "authorization_or_resource": "DATA: session calendar (_session_remaining) from a recorded tz table. OWNER: approval to make native_candidate_observation the default (currently off); wheel publication and a manylinux2014 tag; rulings on the NaN decision_at_ms and non-integral stamp divergences, the out-of-range event time divergence, the protective-menu timestamp cell type, and the entry_levels NaN divergence. ALLOCATION: items 4 and 11 (benchmarks)."
 }
