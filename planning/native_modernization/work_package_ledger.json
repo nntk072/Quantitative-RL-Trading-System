@@ -169,7 +169,7 @@
         "BASELINE-AUDIT",
         "SEMANTIC-ORACLE"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
@@ -203,10 +203,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Open: (1) one bounded CPU allocation for the full pre-2026 tick reconciliation; (2) US100.cash and US500.cash session calendars (external data); (3) instrument registry export (external data); (4) trading-role decision on the untagged CostModel.bar_quote.",
+      "blocker": "entry item 1: full pre-2026 tick reconciliation [ALLOCATION]: About 56M rows. Needs one bounded CPU allocation through the resource operator. Not run. | entry item 2: US100.cash and US500.cash session calendars [DATA]: Calendars are not in the repository. Owner or provider export is required. | entry item 3: instrument registry export [DATA]: Registry export for US100.cash and US500.cash is not in the repository. | entry item 4: trading-role decision on bar-derived quotes [OWNER]: Trading-role decision on tagging bar-derived CostModel.bar_quote quotes (DECISIONS 2026-11-26 DATA-SCHEMAS (d)). | entry item 6: duplicate and source-revision policy [OWNER]: The append-only policy is implemented. The owner has not confirmed it.",
       "decision": "Not accepted. Recorded as blocked, not rejected_with_evidence: the plan limits rejected status to optional technologies, and DATA-SCHEMAS is a required invariant package.",
       "reviewer": null,
-      "authorization_or_resource": "Slurm CPU allocation for item 1; owner or provider data for items 2 and 3; trading-role decision for item 4"
+      "authorization_or_resource": "ALLOCATION: entry item 1: full pre-2026 tick reconciliation ; DATA: entry item 2: US100.cash and US500.cash session calendars ; DATA: entry item 3: instrument registry export ; OWNER: entry item 4: trading-role decision on bar-derived quotes ; OWNER: entry item 6: duplicate and source-revision policy"
     },
     {
       "id": "DATA-INGESTION",
@@ -287,7 +287,7 @@
         "CAUSAL-FEATURE-GRAPH",
         "NATIVE-TOOLCHAIN"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -295,10 +295,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Full pre-2026 window run not executed (owner runs it from tmux qrl-feature-kernels-cpu); the zigzag and default-backend decisions depend on it. Native default promotion needs a verified qrl_native and a reproducible wheel build (NATIVE-TOOLCHAIN).",
+      "blocker": "ledger row: full pre-2026 window run not executed [ALLOCATION]: Owner runs the full-window check in a Slurm allocation (tmux qrl-feature-kernels-cpu). Not run. | ledger row: zigzag and default-backend decisions [OWNER]: Owner decision that depends on the full-window result (DECISIONS 2026-11-26 wave 1 results). | ledger row: native default promotion needs verified qrl_native and reproducible wheel [ALLOCATION]: NATIVE-TOOLCHAIN's remaining blocker is the GH200 aarch64 wheel build. The x86 wheel reproduces locally, but the ledger requires the aarch64 build through the operator.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Owner runs the full-window check in a Slurm allocation; NATIVE-TOOLCHAIN for the wheel"
+      "authorization_or_resource": "ALLOCATION: ledger row: full pre-2026 window run not executed ; ALLOCATION: ledger row: native default promotion needs verified qrl_native and reproducible wheel ; OWNER: ledger row: zigzag and default-backend decisions"
     },
     {
       "id": "SHARED-DATA-ABI",
@@ -498,7 +498,7 @@
         "BATCHED-ENVIRONMENT",
         "LEARNER-CONTRACT"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -506,10 +506,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[\"1. Not wired into the PPO or SAC collectors, and no learner-update integration test with terminal observations and masked hybrid actions. Reason: changes the learning path; needs a separately approved change.\", \"2. Measured collection and update throughput, bounded memory at full workload, and pinned vs pageable transfer on GH200. Needs one GH200 GPU allocation for the transfer test and one CPU allocation for the memory test, requested through the resource operator.\", \"3. SAC ring replay buffer and replay sample equivalence: outside the assigned offline core; offline work.\", \"4. Batched ledger and telemetry writes with bounded backpressure: outside the assigned offline core; offline work.\", \"5. Zero-copy CPU-array-to-tensor path: not implemented; needs a learner-side decision and a measurement.\", \"6. Learner and collector overlap with double-buffering: not implemented; only the write refusal when full is tested.\"]",
+      "blocker": "entry item 1: not wired into PPO or SAC collectors [OWNER]: Changes the learning path. Needs a separately approved change. | entry item 2: throughput, memory and pinned vs pageable transfer on GH200 [ALLOCATION]: One GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. | entry item 5: zero-copy CPU-array-to-tensor path [OWNER]: Needs a learner-side decision and a measurement.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Items 1, 3, 4 and 6 are offline work. Item 2 needs one GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. Item 5 needs a learner-side decision."
+      "authorization_or_resource": "ALLOCATION: entry item 2: throughput, memory and pinned vs pageable transfer on GH200 ; OWNER: entry item 1: not wired into PPO or SAC collectors ; OWNER: entry item 5: zero-copy CPU-array-to-tensor path"
     },
     {
       "id": "LEARNER-OPTIMIZATION",
@@ -539,7 +539,7 @@
         "PERFORMANCE-BASELINE",
         "SHARED-DATA-ABI"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -554,10 +554,10 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[{\"item\": \"O1: live inventory and the real signal path (shim-to-manager SIGTERM through srun --overlap, real CUDA_VISIBLE_DEVICES binding, read_inventory() inside an allocation)\", \"class\": \"ALLOCATION\", \"reason\": \"Cgroup membership, the real Slurm CPU and GPU binding, and the cancel signal path only exist inside a running allocation. Fixtures cannot prove them, and no allocation was requested or used here.\", \"allocation\": \"Explicit user authorization under .agents/rules/triton-slurm.md is required. From the login node, read-only sinfo first to confirm the GH200 partition, then: SKIP_PICK=1 PARTITION=<confirmed GH200 partition> GPUS=gh200:1 CPUS=48 MEM=512G bash scripts/compute/slurm/attach_or_alloc.sh (one allocation, one GPU, 48 CPUs, 512G, TIME left to the script default). Inside that existing shell: run read_inventory() and the manager and shim against a fixture queue. No new srun steps beyond the existing shell.\"}, {\"item\": \"O2: launch topology and sacct step count (one manager per node, one shim step per worker, no short-step fanout)\", \"class\": \"ALLOCATION\", \"reason\": \"Step counts are scheduler facts. They exist only for a real job and cannot be produced offline.\", \"allocation\": \"The same O1 allocation (1 GH200, 48 CPUs, 512G). Afterwards run the read-only command sacct -j <jobid> --format=JobID,State,ElapsedRaw. No scancel and no new allocation.\"}, {\"item\": \"O3: thread-count and concurrency sweep within the granted allocation, p95 CPU and RAM usage, throughput, NUMA locality, GH200 CPU/GPU memory placement, pinned vs pageable transfers, page faults\", \"class\": \"ALLOCATION\", \"reason\": \"These are engineering benchmarks. They need real CPU, RAM and GPU hardware and a benchmark run, so they cannot be done offline.\", \"allocation\": \"The same O1 allocation, with a benchmark run inside it that the benchmark owner defines (ml_engineer). Requires explicit user authorization.\"}, {\"item\": \"R2b: the experiment runner does not export EXPERIMENT_RUN_WORKER_MEMORY_BYTES, so RAM admission is inert for real requests (requests without the variable are admitted without a RAM budget)\", \"class\": \"OWNER\", \"reason\": \"The per-worker RAM estimate comes from the runner (plan_worker_capacity). Editing that caller is outside this package's edit scope and was not changed in this pass.\", \"allocation\": \"No allocation. Owner: the experiment-run owner (ml_engineer) sets the variable from plan_worker_capacity estimated_worker_memory_gib * 2^30 when launching a shim.\"}, {\"item\": \"R2c: memory.current includes reclaimable page cache, so a budgeted request can wait longer than necessary and may never start on a node whose cache is full\", \"class\": \"ALLOCATION\", \"reason\": \"A working-set measure (memory.current minus inactive_file from memory.stat) is a policy and measurement decision. It needs a live node to confirm the cache behaviour.\", \"allocation\": \"Confirming the measure needs the O1 allocation. Decision owner: the architect (policy).\"}, {\"item\": \"R1: the shim waits for its result with no deadline; if the manager dies, the shim blocks until the Slurm step ends\", \"class\": \"OWNER\", \"reason\": \"A deadline or heartbeat changes the semantics for long workers. It is a policy decision, not an offline defect.\", \"allocation\": \"No allocation. Decision owner: the architect.\"}, {\"item\": \"R8b: per-request scratch bandwidth is not modelled in ResourceRequest\", \"class\": \"ALLOCATION\", \"reason\": \"Scratch bandwidth needs an on-node measurement of node-local disk; no bandwidth field was added because no measured value exists.\", \"allocation\": \"Small on-node probe of node-local disk inside the O1 allocation (read-only or small write probe).\"}]",
+      "blocker": "entry O1: live inventory and real signal path [ALLOCATION]: Cgroup membership, Slurm CPU and GPU binding, CUDA_VISIBLE_DEVICES and the SIGTERM path exist only inside an allocation. Requires explicit user authorization. | entry O2: launch topology and sacct step count [ALLOCATION]: Same O1 allocation. Read-only sacct afterwards. No scancel. | entry O3: thread-count sweep, p95 usage, NUMA and GH200 placement [ALLOCATION]: Same O1 allocation, with a benchmark run defined by the benchmark owner (ml_engineer). Requires user authorization. | entry R2b: runner does not export EXPERIMENT_RUN_WORKER_MEMORY_BYTES [OWNER]: Setting it activates RAM admission for real launches, which changes live launch behaviour. ml_engineer approves the runner change (value from plan_worker_capacity). | entry R2c: memory.current includes reclaimable page cache [ALLOCATION]: A working-set measure (memory.current minus inactive_file) needs a live node to confirm. The policy choice is the architect's. | entry R1: shim waits with no deadline [OWNER]: A deadline or heartbeat changes semantics for long workers. Architect policy decision. | entry R8b: per-request scratch bandwidth not modelled [ALLOCATION]: Needs a small on-node probe of node-local disk inside the O1 allocation.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Allocation needed for the live inventory, SIGTERM and CUDA_VISIBLE_DEVICES check, sacct step count, thread sweep and NUMA/GH200 benchmarks (resource operator spool, one 8-CPU or GH200 allocation); experiment runner must export EXPERIMENT_RUN_WORKER_MEMORY_BYTES (ml_engineer)."
+      "authorization_or_resource": "ALLOCATION: entry O1: live inventory and real signal path ; ALLOCATION: entry O2: launch topology and sacct step count ; ALLOCATION: entry O3: thread-count sweep, p95 usage, NUMA and GH200 placement ; ALLOCATION: entry R2c: memory.current includes reclaimable page cache ; ALLOCATION: entry R8b: per-request scratch bandwidth not modelled ; OWNER: entry R1: shim waits with no deadline ; OWNER: entry R2b: runner does not export EXPERIMENT_RUN_WORKER_MEMORY_BYTES"
     },
     {
       "id": "EXECUTION-DAG",
@@ -567,7 +567,7 @@
         "RESOURCE-RUNTIME",
         "BASELINE-AUDIT"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -575,10 +575,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[\"B1-live: switch experiments/runs/execution.py main to TaskController. OWNER (ml_engineer): changes the live launch path.\", \"B1c: end-to-end run of the offline adapter on a GH200 allocation. ALLOCATION (one GH200 1-GPU allocation, 48 CPUs, 512G, user authorization).\", \"B2: real probe and heartbeat (sacct). ALLOCATION (same allocation).\", \"B3: live capacity from compute.slurm.inventory.read_inventory(). ALLOCATION (same allocation).\", \"B4: cache identity verifies ARTIFACT-STORE manifests and DATA-SCHEMAS fingerprint. OWNER (data_scientist_engineer and evidence_reporting_engineer).\", \"B5: ScientificOutcome mapping to evaluation outcome records. OWNER (EVALUATION-ENGINE owner).\", \"B6: transient-I/O classification for retries. OWNER (architect decision).\"]",
+      "blocker": "entry B1-live: switch execution main to TaskController [OWNER]: Owner-named live switch of the launch path (ml_engineer). | entry B1c: end-to-end offline adapter run on GH200 [ALLOCATION]: One GH200 1-GPU allocation (48 CPUs, 512G) with user authorization. | entry B2: real probe and heartbeat (sacct) [ALLOCATION]: Same allocation. | entry B3: live capacity from read_inventory() [ALLOCATION]: Same allocation. | entry B4: cache identity verifies ARTIFACT-STORE manifests and DATA-SCHEMAS fingerprint [OWNER]: Depends on ARTIFACT-STORE item 3 (typed manifest schema, owner decision). Owners: data_scientist_engineer and evidence_reporting_engineer. | entry B5: ScientificOutcome mapping to evaluation outcome records [OWNER]: Changes the evaluation outcome schema, which is owned by the EVALUATION-ENGINE owner. | entry B6: transient-I/O classification for retries [OWNER]: Architect policy decision. | decision prose B7: writer lock on shared scratch [ALLOCATION]: Named in the decision as open but absent from the blocker. A cross-host check needs a two-node allocation. The single-host two-process flock check on Lustre passed (DATA-QUERY tests_executed), so only the cross-host variant remains.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "B1-live, B4, B5, B6 are OWNER decisions. B1c, B2, B3 need one GH200 allocation with explicit user authorization through the resource operator."
+      "authorization_or_resource": "ALLOCATION: decision prose B7: writer lock on shared scratch ; ALLOCATION: entry B1c: end-to-end offline adapter run on GH200 ; ALLOCATION: entry B2: real probe and heartbeat (sacct) ; ALLOCATION: entry B3: live capacity from read_inventory() ; OWNER: entry B1-live: switch execution main to TaskController ; OWNER: entry B4: cache identity verifies ARTIFACT-STORE manifests and DATA-SCHEMAS fingerprint ; OWNER: entry B5: ScientificOutcome mapping to evaluation outcome records ; OWNER: entry B6: transient-I/O classification for retries"
     },
     {
       "id": "EXPERIMENT-CATALOG",
@@ -610,7 +610,7 @@
         "EXECUTION-DAG",
         "DATA-SCHEMAS"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -618,10 +618,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[\"3. Typed attempt/run manifest schema: OWNER (writers owned by evaluation and training).\", \"4. Checkpoint manifest and safetensors: OWNER (learning and training owners).\", \"5. Unsafe pickle in learning/rl/resume.py: OWNER (learning owner decides the migration).\", \"6. Stage-local-then-verify before allocation exit: ALLOCATION (needs a live node-local Slurm allocation).\", \"7. Storage backend interface: OWNER (choice of backend abstraction).\", \"8. Typed retention classes: OWNER (retention policy decision).\", \"9b. Durable checkpoint validation: OWNER (learning owner).\", \"10. No-evidence-loss audit on real trees: DATA (real roots not in the repository).\"]",
+      "blocker": "entry item 3: typed attempt and run manifest schema [OWNER]: Writers are owned by evaluation and training. Schema decision. | entry item 4: checkpoint manifest and safetensors [OWNER]: Learning and training owners decide the format. | entry item 5: unsafe pickle in learning/rl/resume.py [OWNER]: Learning owner decides the migration. | entry item 6: stage-local-then-verify before allocation exit [ALLOCATION]: Needs a live node-local Slurm allocation. | entry item 7: storage backend interface [OWNER]: Choice of backend abstraction. | entry item 8: typed retention classes [OWNER]: Retention policy decision. | entry item 9b: durable checkpoint validation [OWNER]: Learning owner. No checkpoint validator exists in the artifacts package. | entry item 10: no-evidence-loss audit on real trees [DATA]: Real owner evidence roots are not in the repository.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Items 3, 4, 5, 7, 8, 9b are OWNER decisions. Item 6 needs one node-local Slurm allocation through the operator. Item 10 needs the real data roots."
+      "authorization_or_resource": "ALLOCATION: entry item 6: stage-local-then-verify before allocation exit ; DATA: entry item 10: no-evidence-loss audit on real trees ; OWNER: entry item 3: typed attempt and run manifest schema ; OWNER: entry item 4: checkpoint manifest and safetensors ; OWNER: entry item 5: unsafe pickle in learning/rl/resume.py ; OWNER: entry item 7: storage backend interface ; OWNER: entry item 8: typed retention classes ; OWNER: entry item 9b: durable checkpoint validation"
     },
     {
       "id": "RESULT-REGISTRY",
@@ -654,7 +654,7 @@
         "LEARNER-CONTRACT",
         "ARTIFACT-STORE"
       ],
-      "status": "partial",
+      "status": "blocked",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -662,10 +662,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "[\"10. NATIVE-ENVIRONMENT episode traces: snapshot and restore are not exposed through PyO3 (NATIVE-ENVIRONMENT blocker 8). Class OFFLINE, blocked on that offline item.\", \"2b. Rollout ledgers from the trading environment, deterministic inference reference and external comparator: class OWNER (the research owner decides which baselines and comparators are scientific).\", \"3. Decision, order, fill, risk and exit-reason tables in schema v1: class OWNER (changes the shared schema).\", \"6. Execution cost, latency and ambiguity stress variants: class OWNER (needs the execution model owner's semantics).\", \"7. DuckDB or Polars vectorised aggregation equivalence: class OWNER (the equivalence test needs the owner's chosen engine).\", \"11. Benchmark of the evidence path: class ALLOCATION (one bounded Slurm CPU allocation through the resource operator spool).\"]",
+      "blocker": "entry item 2b: rollout ledgers, inference reference, external comparator [OWNER]: The research owner decides which baselines and comparators are scientific. | entry item 3: decision, order, fill, risk and exit-reason tables in schema v1 [OWNER]: Changes the shared schema. Owner decision. | entry item 6: execution cost, latency and ambiguity stress variants [OWNER]: Needs the execution model owner's semantics. | entry item 7: DuckDB or Polars aggregation equivalence [OWNER]: The equivalence test needs the owner's chosen engine. | entry item 11: benchmark of the evidence path [ALLOCATION]: One bounded Slurm CPU allocation through the resource operator spool.",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Item 10 needs NATIVE-ENVIRONMENT PyO3 snapshot. Items 2b, 3, 6, 7 need owner decisions. Item 11 needs one bounded Slurm CPU allocation through the resource operator."
+      "authorization_or_resource": "ALLOCATION: entry item 11: benchmark of the evidence path ; OWNER: entry item 2b: rollout ledgers, inference reference, external comparator ; OWNER: entry item 3: decision, order, fill, risk and exit-reason tables in schema v1 ; OWNER: entry item 6: execution cost, latency and ambiguity stress variants ; OWNER: entry item 7: DuckDB or Polars aggregation equivalence"
     },
     {
       "id": "RESEARCH-STATISTICS",
