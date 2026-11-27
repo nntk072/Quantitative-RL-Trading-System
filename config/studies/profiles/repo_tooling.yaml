@@ -100,6 +100,10 @@ api_paths:
 - tools/documentation/check_notebooks.py
 - tools/documentation/configuration_reference.py
 - tools/documentation/coverage.py
+- tools/documentation/evidence_index/build.py
+- tools/documentation/evidence_index/cli.py
+- tools/documentation/evidence_index/model.py
+- tools/documentation/evidence_index/render.py
 - tools/documentation/figures.py
 - tools/documentation/function_docstrings.py
 - tools/documentation/inventory.py
@@ -111,8 +115,8 @@ api_paths:
 - tools/quality/research_script_migration.py
 - tools/quality/test_overlap.py
 caller_paths:
-- tests/architecture/test_module_size_gate.py
 - tests/architecture/test_documentation_contracts.py
+- tests/architecture/test_module_size_gate.py
 - tests/integration/backtest/test_local_tick_action_trace.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/test_ablation_oos_smoke.py
@@ -202,6 +206,11 @@ caller_paths:
 - tests/unit/tooling/test_dependency_security_gate.py
 - tests/unit/tooling/test_documentation_api_usage.py
 - tests/unit/tooling/test_documentation_inventory.py
+- tests/unit/tooling/test_evidence_index_branches.py
+- tests/unit/tooling/test_evidence_index_build.py
+- tests/unit/tooling/test_evidence_index_cli.py
+- tests/unit/tooling/test_evidence_index_model.py
+- tests/unit/tooling/test_evidence_index_render.py
 - tests/unit/tooling/test_public_api.py
 - tests/unit/tooling/test_repository_audit.py
 - tests/unit/tooling/test_research_script_migration.py
@@ -233,11 +242,11 @@ studies:
     type: code_check
     question: Do installed package contents, CLI entry points, and dependencies match the supported interface?
     source_paths: [tools/documentation/public_api.py, tools/documentation/package_dependency_model.py]
-    checks: [tests/unit/tooling/test_public_api.py, tests/unit/tooling/test_documentation_inventory.py]
+    checks: [tests/unit/tooling/test_public_api.py, tests/unit/tooling/test_documentation_inventory.py, tests/unit/tooling/test_evidence_index_cli.py]
     outputs: [package_and_cli_check]
   - id: repo_tooling.architecture_and_documentation_contracts
     type: code_check
     question: Do package boundaries, schemas, docs, and validation routing describe the current implementation?
     source_paths: [tools/agent/validate-rules, tools/agent/validate-profiles]
-    checks: [tests/architecture/test_dependency_rules.py, tests/unit/tooling/test_documentation_inventory.py]
+    checks: [tests/architecture/test_dependency_rules.py, tests/unit/tooling/test_documentation_inventory.py, tests/unit/tooling/test_evidence_index_build.py, tests/unit/tooling/test_evidence_index_branches.py, tests/unit/tooling/test_evidence_index_model.py]
     outputs: [architecture_and_documentation_check]

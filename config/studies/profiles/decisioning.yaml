@@ -97,6 +97,7 @@ caller_paths:
 - tests/unit/features/test_trade_setup_event_validity.py
 - tests/unit/learning/test_candidate_geometry_agent.py
 - tests/unit/learning/test_candidate_geometry_policy.py
+- tests/unit/learning/test_hybrid_masked_categories.py
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/live/test_rl_bridge.py
 - tests/unit/live/test_rl_robot.py

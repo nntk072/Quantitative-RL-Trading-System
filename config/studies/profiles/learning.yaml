@@ -45,6 +45,7 @@ caller_paths:
 - tests/unit/learning/test_checkpoint_resume.py
 - tests/unit/learning/test_feature_graph.py
 - tests/unit/learning/test_host_mask_check.py
+- tests/unit/learning/test_hybrid_masked_categories.py
 - tests/unit/learning/test_learner_contract_compat.py
 - tests/unit/learning/test_learner_contract_resume.py
 - tests/unit/learning/test_learner_contract_tapes.py
@@ -107,7 +108,7 @@ studies:
     type: code_check
     question: Do PPO samples, stored action probabilities, entropy, returns, and updates use matching action semantics?
     source_paths: [learning/rl/ppo.py, learning/rl/hybrid.py, learning/rl/rollout_buffer.py]
-    checks: [tests/unit/training/test_training_smoke.py, tests/unit/models/test_ppo_log_std.py]
+    checks: [tests/unit/training/test_training_smoke.py, tests/unit/models/test_ppo_log_std.py, tests/unit/learning/test_hybrid_masked_categories.py]
     outputs: [ppo_contract_check]
   - id: learning.sac_action_replay_and_budget
     type: code_check

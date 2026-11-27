@@ -1,37 +1,80 @@
 {
   "id": "EVIDENCE-GENERATION",
   "status": "partial",
-  "base_sha": "e3e27682",
+  "base_sha": "78150aef",
   "changed_paths": [
-    "tools/documentation/evidence_index/",
+    "config/studies/profiles/artifacts.yaml",
+    "config/studies/profiles/evaluation.yaml",
+    "config/studies/profiles/experiments.yaml",
+    "config/studies/profiles/repo_tooling.yaml",
+    "config/studies/profiles/training.yaml",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
     "tests/unit/tooling/evidence_index_support.py",
     "tests/unit/tooling/test_evidence_index_branches.py",
     "tests/unit/tooling/test_evidence_index_build.py",
     "tests/unit/tooling/test_evidence_index_cli.py",
     "tests/unit/tooling/test_evidence_index_model.py",
-    "config/studies/profiles/artifacts.yaml",
-    "config/studies/profiles/evaluation.yaml",
-    "config/studies/profiles/experiments.yaml",
-    "config/studies/profiles/repo_tooling.yaml",
-    "config/studies/profiles/training.yaml"
+    "tests/unit/tooling/test_evidence_index_render.py",
+    "tools/documentation/evidence_index/"
   ],
   "tests_executed": [
-    "pytest tests/unit/tooling/test_evidence_index_{branches,build,cli,model}.py: exit 0 (77 passed)",
-    "pytest tests/unit/research_tools/test_study_catalog.py tests/unit/tooling/test_research_tool_audit.py: exit 0 (23 passed)",
-    "ruff format --check and ruff check on the evidence index files: exit 0",
-    "mypy on the evidence index files: exit 0 (10 source files)"
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/tooling",
+      "exit_code": 0,
+      "result": "169 passed (evidence_index branches, build, cli, model and render included)"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/tooling/test_evidence_index_render.py",
+      "exit_code": 0,
+      "result": "6 passed (CSV, Markdown, SVG figure paths; byte stability; placeholders; label colours; partial interval)"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/research_tools",
+      "exit_code": 0,
+      "result": "123 passed"
+    },
+    {
+      "command": "PYTHONPATH=<worktree> OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.check_docs",
+      "exit_code": 0,
+      "result": "Documentation links and package guides are valid (678 pages)"
+    },
+    {
+      "command": "./tools/check docs",
+      "exit_code": 2,
+      "result": "not a result: the wrapper tried to create a .venv in the worktree and failed with disk quota"
+    }
   ],
   "what_is_built": [
     "evidence index model with questions, methods, runs, views, specs, claims and findings",
     "build_bundle that validates references, resolves sources inside the root, and emits deterministic files",
     "write_bundle and compare_bundle for regeneration checks",
     "render module with CSV, Markdown and LaTeX output paths",
-    "CLI for building and checking a bundle"
+    "CLI for building and checking a bundle",
+    "figure export tests for the render module: CSV and Markdown table files with escaped pipes, SVG figure files, stable bytes with no creation date, placeholder marking for absent values",
+    "no LaTeX output path exists in render.py or experiments/registry/queries.render (FORMATS = csv, json, md)"
   ],
   "blocker": [
-    "1. No evidence bundle has been generated from production manifests. The producers that write the views and findings are not wired (RESULT-REGISTRY open item 1; RESEARCH-STATISTICS open item 5). Offline work.",
-    "2. Figure export from canonical views is not exercised against a real figure. The LaTeX and plotting paths are not covered by a dedicated test I verified. Offline work.",
-    "3. Reconciliation against real manifests is not run. Depends on item 1."
+    {
+      "item": "1. No evidence bundle from production manifests",
+      "class": "OWNER",
+      "reason": "The builder takes only qrl.evidence_manifest.v1. No such manifest exists in the repo (only builder code and test fixtures). Producers that write views and findings are not wired: RESULT-REGISTRY item 1 and RESEARCH-STATISTICS item 7 (OWNER).",
+      "owner_need": "RESULT-REGISTRY and ARTIFACT-STORE owners wire producers"
+    },
+    {
+      "item": "2. LaTeX figure export does not exist",
+      "class": "OWNER",
+      "reason": "The ledger and triage described a LaTeX output path. None exists. The plotting (SVG) and CSV and Markdown paths are now tested. Adding LaTeX is a new output format.",
+      "owner_need": "lead decides whether the bundle needs LaTeX output"
+    },
+    {
+      "item": "3. Reconciliation against real manifests not run",
+      "class": "OWNER",
+      "reason": "Depends on item 1. No real manifest exists to reconcile.",
+      "owner_need": "follows item 1"
+    }
   ],
-  "authorization_or_resource": "All open items are offline work. Item 1 depends on the producer wiring in RESULT-REGISTRY and RESEARCH-STATISTICS."
+  "authorization_or_resource": "All open items are offline work. Item 1 depends on the producer wiring in RESULT-REGISTRY and RESEARCH-STATISTICS.",
+  "base_note": "ml-wave5 detached at main-native tip 78150aef (descends from audit commit 8e1a49e5). Stream round 2026-11-27 offline close. The evidence index code was absent from main-native. It is brought in by cherry-pick of 2cb9ef72 (child of e3e27682, an ancestor of main-native), held on the evidence-stream chain at 7b8eeb0a and c5c8bf1a.",
+  "triage_note": "partial_audit.json lists these three as OFFLINE. OFFLINE_TRIAGE.md classes items 1 and 3 as OWNER because the producers are not wired; that is the classification recorded here."
 }

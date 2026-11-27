@@ -19900,7 +19900,7 @@
       "name": "HybridActorHeads",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 157,
+      "source_line": 193,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19912,7 +19912,7 @@
       "name": "HybridBoxDistribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 253,
+      "source_line": 289,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19924,7 +19924,7 @@
       "name": "HybridClampedStdMultiInputPolicy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 500,
+      "source_line": 536,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19936,7 +19936,7 @@
       "name": "TradeSetupConditionedActorHeads",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 813,
+      "source_line": 849,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19948,7 +19948,7 @@
       "name": "TradeSetupConditionedClampedStdMultiInputPolicy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1268,
+      "source_line": 1304,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19960,7 +19960,7 @@
       "name": "TradeSetupConditionedHybridBoxDistribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 965,
+      "source_line": 1001,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19972,7 +19972,7 @@
       "name": "_CATEGORICAL_COORDINATES",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 97,
+      "source_line": 133,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -20008,7 +20008,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1387,
+      "source_line": 1423,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -20020,7 +20020,19 @@
       "name": "_categorical_distribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 114,
+      "source_line": 150,
+      "source_module": "learning.rl.hybrid",
+      "source_path": "learning/rl/hybrid.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "learning.rl.hybrid",
+      "kind": "function",
+      "name": "_eligibility_checks_skipped",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 71,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -20032,7 +20044,7 @@
       "name": "_eligibility_mask",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 52,
+      "source_line": 88,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -20044,7 +20056,7 @@
       "name": "_encoded_centers",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 127,
+      "source_line": 163,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -20056,7 +20068,7 @@
       "name": "_normal_distribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 100,
+      "source_line": 136,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -20068,7 +20080,7 @@
       "name": "_trade_setup_logits_width",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 75,
+      "source_line": 111,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -32635,6 +32647,78 @@
       "source_line": 12,
       "source_module": "training.configuration.strategy_overlays",
       "source_path": "training/configuration/strategy_overlays.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "training.configuration.study_design_gate",
+      "kind": "class",
+      "name": "DesignGate",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 45,
+      "source_module": "training.configuration.study_design_gate",
+      "source_path": "training/configuration/study_design_gate.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "training.configuration.study_design_gate",
+      "kind": "value",
+      "name": "PROTOCOL_PATH",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 39,
+      "source_module": "training.configuration.study_design_gate",
+      "source_path": "training/configuration/study_design_gate.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "training.configuration.study_design_gate",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 151,
+      "source_module": "training.configuration.study_design_gate",
+      "source_path": "training/configuration/study_design_gate.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "training.configuration.study_design_gate",
+      "kind": "function",
+      "name": "exposed_window_from_protocol",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 61,
+      "source_module": "training.configuration.study_design_gate",
+      "source_path": "training/configuration/study_design_gate.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "training.configuration.study_design_gate",
+      "kind": "function",
+      "name": "gate_study_design",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 105,
+      "source_module": "training.configuration.study_design_gate",
+      "source_path": "training/configuration/study_design_gate.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "training.configuration.study_design_gate",
+      "kind": "function",
+      "name": "read_design_record",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 80,
+      "source_module": "training.configuration.study_design_gate",
+      "source_path": "training/configuration/study_design_gate.py"
     },
     {
       "classification": "private implementation",

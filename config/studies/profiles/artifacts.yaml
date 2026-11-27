@@ -91,6 +91,7 @@ caller_paths:
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/native_execution/test_manifest_persistence.py
 - tests/unit/research/test_representation_paired_seed_payload.py
+- tools/documentation/evidence_index/build.py
 - training/artifacts/aggregation.py
 - training/artifacts/evaluation_result_writer.py
 - training/artifacts/snapshots.py
