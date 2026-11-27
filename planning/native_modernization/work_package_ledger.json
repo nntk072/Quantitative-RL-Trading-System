@@ -632,7 +632,7 @@
         "DATA-QUERY",
         "EXPERIMENT-CATALOG"
       ],
-      "status": "pending",
+      "status": "partial",
       "base_sha": "6755417ee789fd82aa2c536d71dce2e3ff07c481",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [],
@@ -640,10 +640,10 @@
       "evidence_refs": [],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": null,
+      "blocker": "[\"1. Not wired into producers: the publish builders exist but no experiments/runs or training runner calls them. checkpoints, resource_samples, findings and feature_sets have schema and validation but no producer. Owners: ml_engineer and compute. Offline work to wire the experiment runner.\", \"2. code_identity is a caller-declared string, not verified against a source tree hash, because ARTIFACT-STORE has no typed run and attempt manifest yet. Offline work.\", \"3. The query CLI is python -m experiments.registry.cli, not on qrl-experiment. Needs an entrypoint decision (lead).\", \"4. duckdb 2.0.1 is used but not declared in pyproject.toml or uv.lock. Shared with DATA-QUERY; needs owner approval for the dependency change.\", \"5. The flock writer lock is verified on local disk only, with one writer host. Lustre is not tested; needs a light two-process check on the target filesystem.\", \"6. Existing CSV, JSON and Markdown report outputs are not yet regenerated from the registry query. Offline work.\", \"7. Rebuild cost is not benchmarked. Not in the offline acceptance; needs a bounded CPU allocation through the resource operator.\"]",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "offline part: none; measurement step needs an allocation (Offline engineering stream after ARTIFACT-STORE, DATA-QUERY and EXPERIMENT-CATALOG; no allocation.)"
+      "authorization_or_resource": "Items 1, 2 and 6 are offline work. Item 3 needs a lead entrypoint decision. Item 4 needs owner approval for the duckdb declaration. Item 5 needs a light two-process check on the target filesystem. Item 7 needs one bounded Slurm CPU allocation through the resource operator."
     },
     {
       "id": "EVALUATION-ENGINE",

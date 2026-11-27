@@ -1,0 +1,44 @@
+{
+  "id": "RESULT-REGISTRY",
+  "status": "partial",
+  "base_sha": "afc7c043",
+  "changed_paths": [
+    "experiments/registry/",
+    "experiments/README.md",
+    "tests/unit/experiments/result_registry_support.py",
+    "tests/unit/experiments/test_result_registry_records.py",
+    "tests/unit/experiments/test_result_registry_projection.py",
+    "tests/unit/experiments/test_result_registry_queries.py",
+    "tests/unit/experiments/test_result_registry_guards.py",
+    "config/studies/profiles/experiments.yaml",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "docs/api/usage/experiments/",
+    "docs/documentation_inventory.json"
+  ],
+  "tests_executed": [
+    "pytest tests/unit/experiments/test_result_registry_{records,projection,queries,guards}.py: exit 0 (in the stream run)",
+    "pytest tests/unit/artifacts tests/unit/market_data tests/unit/training/test_variant_registry.py: exit 0",
+    "pytest tests/unit/experiments tests/unit/training/test_variant_registry_catalog.py: exit 0",
+    "pytest tests/unit/research_tools tests/unit/tooling tests/architecture: exit 1 before the fixes (stale study count 94 and stale api_usage pages); after the fixes, study catalog and audit tests pass (27 passed)",
+    "public_api, api_usage, inventory --check: exit 0 after regeneration",
+    "ruff format --check, ruff check, mypy on the 13 touched Python files: exit 0 (in the stream run)"
+  ],
+  "what_is_built": [
+    "DuckDB projection with 14 logical tables, explicit keys, FK-equivalent checks, CHECK vocabularies",
+    "long-form metrics with validity states (valid, non_finite, missing, unavailable, not_evaluated)",
+    "canonical digest-named publication files; single writer via market_data.dataset_sql.writer_lock; atomic rebuild",
+    "blob verification via the ARTIFACT-STORE BlobStore; lineage through verified ledger chunks",
+    "CSV, JSON and Markdown rendered from one Table; query CLI at python -m experiments.registry.cli"
+  ],
+  "blocker": [
+    "1. Not wired into producers: the publish builders exist but no experiments/runs or training runner calls them. checkpoints, resource_samples, findings and feature_sets have schema and validation but no producer. Owners: ml_engineer and compute. Offline work to wire the experiment runner.",
+    "2. code_identity is a caller-declared string, not verified against a source tree hash, because ARTIFACT-STORE has no typed run and attempt manifest yet. Offline work.",
+    "3. The query CLI is python -m experiments.registry.cli, not on qrl-experiment. Needs an entrypoint decision (lead).",
+    "4. duckdb 2.0.1 is used but not declared in pyproject.toml or uv.lock. Shared with DATA-QUERY; needs owner approval for the dependency change.",
+    "5. The flock writer lock is verified on local disk only, with one writer host. Lustre is not tested; needs a light two-process check on the target filesystem.",
+    "6. Existing CSV, JSON and Markdown report outputs are not yet regenerated from the registry query. Offline work.",
+    "7. Rebuild cost is not benchmarked. Not in the offline acceptance; needs a bounded CPU allocation through the resource operator."
+  ],
+  "authorization_or_resource": "Items 1, 2 and 6 are offline work. Item 3 needs a lead entrypoint decision. Item 4 needs owner approval for the duckdb declaration. Item 5 needs a light two-process check on the target filesystem. Item 7 needs one bounded Slurm CPU allocation through the resource operator."
+}
