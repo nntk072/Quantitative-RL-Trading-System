@@ -105,7 +105,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `evaluate_episode_ledger`](../../../../evaluation/ledger/engine.py#L66)
+1. [test fixture: `_ledger`](../../../../tests/unit/market_data/test_dataset_quality_views.py#L407)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _ledger(directory: Path, equity: list[float | None], trades: list[dict[str, Any]]) -> Any:
+    spec = EpisodeLedgerSpec(
+        initial_balance=100.0,
+        periods_per_year=252,
+        n_sessions=1,
+        n_breach_sessions=0,
+        breach_count=0,
+        completed_data_split=True,
+        account_state_trace_complete=True,
+    )
+    write_episode_ledger(directory, spec, equity=equity, trades=trades, chunk_rows=3)
+    return open_episode_ledger(directory)
+```
+
+2. [production caller: `evaluate_episode_ledger`](../../../../evaluation/ledger/engine.py#L66)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

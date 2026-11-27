@@ -20560,7 +20560,7 @@
       "name": "_COVERAGE_FROM_FILES_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 57,
+      "source_line": 70,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20572,7 +20572,19 @@
       "name": "_COVERAGE_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 72,
+      "source_line": 85,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "value",
+      "name": "_EQUITY_METRICS_SQL",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 131,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20584,7 +20596,19 @@
       "name": "_EXPLAIN_RANGE_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 100,
+      "source_line": 144,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "value",
+      "name": "_FEATURE_COVERAGE_SQL",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 124,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20596,7 +20620,7 @@
       "name": "_FINGERPRINT_DATASETS_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 65,
+      "source_line": 78,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20608,7 +20632,7 @@
       "name": "_FINGERPRINT_META_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 71,
+      "source_line": 84,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20620,7 +20644,7 @@
       "name": "_FINGERPRINT_PARTITIONS_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 68,
+      "source_line": 81,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20632,7 +20656,7 @@
       "name": "_GAPS_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 86,
+      "source_line": 99,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20644,7 +20668,7 @@
       "name": "_INSERT_DATASET_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 55,
+      "source_line": 68,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20656,7 +20680,7 @@
       "name": "_INSERT_META_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 54,
+      "source_line": 67,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20668,7 +20692,19 @@
       "name": "_INSERT_PARTITION_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 56,
+      "source_line": 69,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "value",
+      "name": "_QUOTE_QUALITY_SQL",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 113,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20680,7 +20716,7 @@
       "name": "_SCHEMA_STATEMENTS",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 39,
+      "source_line": 52,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20692,7 +20728,7 @@
       "name": "_SELECTED_PATHS_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 79,
+      "source_line": 92,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20704,7 +20740,19 @@
       "name": "_SESSION_SQL",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 53,
+      "source_line": 66,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "value",
+      "name": "_TRADE_METRICS_SQL",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 139,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20716,7 +20764,7 @@
       "name": "_UTC_NS",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 37,
+      "source_line": 50,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20728,7 +20776,7 @@
       "name": "_configure",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 127,
+      "source_line": 171,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20740,7 +20788,7 @@
       "name": "_coverage_table",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 382,
+      "source_line": 426,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20752,7 +20800,19 @@
       "name": "_date_bound",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 370,
+      "source_line": 414,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "function",
+      "name": "_file_sha256",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 744,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20764,7 +20824,7 @@
       "name": "_find_scan",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 482,
+      "source_line": 526,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20776,7 +20836,7 @@
       "name": "_fingerprint",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 162,
+      "source_line": 206,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20788,7 +20848,7 @@
       "name": "_populate",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 223,
+      "source_line": 267,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20800,7 +20860,31 @@
       "name": "_remove_database_files",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 302,
+      "source_line": 346,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "function",
+      "name": "_schema_signature",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 732,
+      "source_module": "market_data.dataset_sql",
+      "source_path": "market_data/dataset_sql.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.dataset_sql",
+      "kind": "function",
+      "name": "_selected_files",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 636,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20812,7 +20896,7 @@
       "name": "_stored_fingerprint",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 200,
+      "source_line": 244,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20824,7 +20908,7 @@
       "name": "_utc_day_bounds",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 464,
+      "source_line": 508,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -20836,7 +20920,19 @@
       "name": "_UTC_NS",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 31,
+      "source_line": 38,
+      "source_module": "market_data.dataset_views",
+      "source_path": "market_data/dataset_views.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.dataset_views",
+      "kind": "function",
+      "name": "_optional_float",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 356,
       "source_module": "market_data.dataset_views",
       "source_path": "market_data/dataset_views.py"
     },
@@ -21733,10 +21829,34 @@
       "documented": false,
       "exported_from": "market_data.partitioned_bars",
       "kind": "value",
+      "name": "_KIND_SCHEMA",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 44,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "value",
+      "name": "_KIND_SOURCE_COLUMN",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 50,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "value",
       "name": "_NS_PER_DAY",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 31,
+      "source_line": 39,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -21748,7 +21868,19 @@
       "name": "_PARTITION_PATTERN",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 32,
+      "source_line": 40,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "function",
+      "name": "_canonical_list_names",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 145,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -21760,7 +21892,19 @@
       "name": "_canonical_manifest",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 166,
+      "source_line": 209,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "function",
+      "name": "_check_identifier",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 289,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -21772,7 +21916,7 @@
       "name": "_ipc_bytes",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 109,
+      "source_line": 129,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -21784,7 +21928,31 @@
       "name": "_partitions",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 140,
+      "source_line": 183,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "function",
+      "name": "_publish_partitions",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 406,
+      "source_module": "market_data.partitioned_bars",
+      "source_path": "market_data/partitioned_bars.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.partitioned_bars",
+      "kind": "function",
+      "name": "_require_single",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 303,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },
@@ -21796,7 +21964,7 @@
       "name": "_sha256",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 97,
+      "source_line": 117,
       "source_module": "market_data.partitioned_bars",
       "source_path": "market_data/partitioned_bars.py"
     },

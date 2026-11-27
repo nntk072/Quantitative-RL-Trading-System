@@ -59,33 +59,45 @@ def _resolve_chunk(self, chunk: LedgerChunk) -> Path:
 
 **Observed usage:**
 
-1. [production caller: `open_episode_ledger`](../../../../evaluation/ledger/reader.py#L167)
+1. [test fixture: `_ledger`](../../../../tests/unit/market_data/test_dataset_quality_views.py#L397)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-        raise EpisodeLedgerError("ledger manifest must be a JSON object")
-    if manifest.get("schema_version") != LEDGER_SCHEMA_VERSION:
-        raise EpisodeLedgerError(
-            f"unsupported ledger schema version: {manifest.get('schema_version')!r}"
-        )
+def _ledger(directory: Path, equity: list[float | None], trades: list[dict[str, Any]]) -> Any:
     spec = EpisodeLedgerSpec(
-        initial_balance=_manifest_value(manifest, "initial_balance"),
-        periods_per_year=_manifest_value(manifest, "periods_per_year"),
-        n_sessions=_manifest_value(manifest, "n_sessions"),
-        n_breach_sessions=_manifest_value(manifest, "n_breach_sessions"),
-        breach_count=_manifest_value(manifest, "breach_count"),
-        completed_data_split=_manifest_value(manifest, "completed_data_split"),
-        account_state_trace_complete=_manifest_value(manifest, "account_state_trace_complete"),
+        initial_balance=100.0,
+        periods_per_year=252,
+        n_sessions=1,
+        n_breach_sessions=0,
+        breach_count=0,
+        completed_data_split=True,
+        account_state_trace_complete=True,
     )
-    breach_recorded = _manifest_value(manifest, "breach_events_recorded")
-    if not isinstance(breach_recorded, bool):
-        raise EpisodeLedgerError("breach_events_recorded must be a bool")
-    tables = manifest.get("tables")
-    if not isinstance(tables, dict) or set(tables) != set(LEDGER_TABLES):
-# … caller assertions omitted …
+    write_episode_ledger(directory, spec, equity=equity, trades=trades, chunk_rows=3)
+    return open_episode_ledger(directory)
 ```
+
+2. [test fixture: `_write`](../../../../tests/unit/research_tools/test_query_episode_ledger.py#L38)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _write(directory: Path) -> Path:
+    spec = EpisodeLedgerSpec(
+        initial_balance=100.0,
+        periods_per_year=252,
+        n_sessions=1,
+        n_breach_sessions=0,
+        breach_count=0,
+        completed_data_split=True,
+        account_state_trace_complete=True,
+    )
+    write_episode_ledger(directory, spec, equity=EQUITY, trades=TRADES, chunk_rows=3)
+    return directory
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

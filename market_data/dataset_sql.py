@@ -13,11 +13,15 @@ Rules
   published file read-only. Advisory locks are only as reliable as the filesystem; keep the read
   model on local disk, not on a shared Lustre path written by more than one host.
 - Environment-step code must not import this module; see the isolation test.
+- Episode-ledger views read only chunks that :func:`verified_chunk_files` has checked against the
+  ledger manifest (SHA-256, schema and row count). The caller supplies the manifest entries, so this
+  module never imports the evaluation package.
 """
 
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import os
 from collections.abc import Iterator, Sequence
@@ -29,8 +33,17 @@ from typing import Any
 
 import duckdb
 import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
-from market_data.dataset_views import COVERAGE_SCHEMA, GAP_SCHEMA
+from market_data.dataset_views import (
+    COVERAGE_SCHEMA,
+    FEATURE_COVERAGE_SCHEMA,
+    GAP_SCHEMA,
+    QUOTE_QUALITY_SCHEMA,
+    EquityRunMetrics,
+    TradeRunMetrics,
+    select_partitions,
+)
 from market_data.partitioned_bars import ResolvedDataset
 
 READ_MODEL_VERSION = "dataset-read-model.v1"
@@ -96,6 +109,37 @@ _GAPS_SQL = (
     ") AS g "
     "WHERE prev_ns IS NOT NULL AND delta_ns <> CAST(? AS BIGINT) "
     "ORDER BY event_ns"
+)
+_QUOTE_QUALITY_SQL = (
+    "SELECT day, count(*), "
+    "count(*) FILTER (WHERE (bid IS NULL) <> (ask IS NULL)), "
+    "count(*) FILTER (WHERE bid IS NULL AND ask IS NULL), "
+    "count(*) FILTER (WHERE bid > ask), "
+    "min(ask - bid) FILTER (WHERE bid IS NOT NULL AND ask IS NOT NULL), "
+    "max(ask - bid) FILTER (WHERE bid IS NOT NULL AND ask IS NOT NULL) "
+    "FROM (SELECT CAST(timezone('UTC', event_time) AS DATE)::VARCHAR AS day, bid, ask "
+    "FROM read_parquet(?)) AS q "
+    "GROUP BY day ORDER BY day"
+)
+_FEATURE_COVERAGE_SQL = (
+    "SELECT day, pos, count(*), count(value), count(value)::DOUBLE / count(*)::DOUBLE "
+    "FROM (SELECT CAST(timezone('UTC', event_time) AS DATE)::VARCHAR AS day, "
+    'unnest("values") AS value, unnest(range(0, len("values"))) AS pos '
+    "FROM read_parquet(?)) AS f "
+    "GROUP BY day, pos ORDER BY day, pos"
+)
+_EQUITY_METRICS_SQL = (
+    "WITH run AS ("
+    "SELECT bar_index, equity, "
+    "max(equity) OVER (ORDER BY bar_index ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) "
+    "AS peak FROM read_parquet(?)) "
+    "SELECT count(*), count(equity), arg_min(equity, bar_index), arg_max(equity, bar_index), "
+    "min(equity), max(equity), max(peak - equity) FROM run"
+)
+_TRADE_METRICS_SQL = (
+    "SELECT count(*), count(DISTINCT position_id), sum(net_pnl), "
+    "count(*) FILTER (WHERE position_complete), count(*) FILTER (WHERE net_pnl < 0) "
+    "FROM read_parquet(?)"
 )
 _EXPLAIN_RANGE_SQL = (
     "EXPLAIN ANALYZE (FORMAT JSON) SELECT epoch_ns(event_time) FROM read_parquet(?) "
@@ -557,4 +601,252 @@ def explain_date_range(
         scanned_files=scanned,
         pushed_filters=str(scan.get("Filters", "")),
         bytes_read=bytes_read,
+    )
+
+
+def open_ephemeral_connection() -> duckdb.DuckDBPyConnection:
+    """Open an in-memory DuckDB connection with the same session settings. No file is written.
+
+    Returns:
+        A new in-memory connection; the caller closes it.
+    """
+    con = duckdb.connect(":memory:")
+    _configure(con)
+    return con
+
+
+def open_ephemeral_read_model(datasets: Sequence[ResolvedDataset]) -> duckdb.DuckDBPyConnection:
+    """Build the read model in memory from resolved manifests, for a single process.
+
+    Args:
+        datasets: Datasets resolved from their manifests.
+
+    Returns:
+        An in-memory connection holding the same tables a published read model holds.
+    """
+    con = duckdb.connect(":memory:")
+    try:
+        _populate(con, datasets)
+    except BaseException:
+        con.close()
+        raise
+    return con
+
+
+def _selected_files(
+    dataset: ResolvedDataset, start_date: str | None, end_date: str | None
+) -> list[str]:
+    """Return absolute paths of the manifest partitions in a date range, in path order.
+
+    Args:
+        dataset: Resolved dataset.
+        start_date: Optional inclusive lower UTC date bound.
+        end_date: Optional inclusive upper UTC date bound.
+
+    Returns:
+        Absolute partition paths. Dates are validated by ``select_partitions``.
+    """
+    root = dataset.root.resolve()
+    return [
+        str(root / part.path)
+        for part in select_partitions(dataset, start_date=start_date, end_date=end_date)
+    ]
+
+
+def quote_quality_by_day_sql(
+    con: duckdb.DuckDBPyConnection,
+    dataset: ResolvedDataset,
+    *,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> pa.Table:
+    """Return the same per-day quote quality as :func:`market_data.dataset_views.quote_quality_by_day`.
+
+    Args:
+        con: Any DuckDB connection; the query reads the manifest-listed Parquet files directly.
+        dataset: Resolved quote dataset.
+        start_date: Optional inclusive lower UTC date bound (YYYY-MM-DD).
+        end_date: Optional inclusive upper UTC date bound (YYYY-MM-DD).
+
+    Returns:
+        Table with QUOTE_QUALITY_SCHEMA.
+    """
+    files = _selected_files(dataset, start_date, end_date)
+    if not files:
+        return QUOTE_QUALITY_SCHEMA.empty_table()
+    rows = con.execute(_QUOTE_QUALITY_SQL, [files]).fetchall()
+    return pa.Table.from_pylist(
+        [
+            {
+                "date": str(day),
+                "row_count": int(n),
+                "one_sided_count": int(one_sided),
+                "empty_count": int(empty),
+                "crossed_count": int(crossed),
+                "min_spread": None if lo is None else float(lo),
+                "max_spread": None if hi is None else float(hi),
+            }
+            for day, n, one_sided, empty, crossed, lo, hi in rows
+        ],
+        schema=QUOTE_QUALITY_SCHEMA,
+    )
+
+
+def feature_coverage_by_day_sql(
+    con: duckdb.DuckDBPyConnection,
+    dataset: ResolvedDataset,
+    *,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> pa.Table:
+    """Return the same per-day feature coverage as :func:`market_data.dataset_views.feature_coverage_by_day`.
+
+    Args:
+        con: Any DuckDB connection; the query reads the manifest-listed Parquet files directly.
+        dataset: Resolved feature-row dataset.
+        start_date: Optional inclusive lower UTC date bound (YYYY-MM-DD).
+        end_date: Optional inclusive upper UTC date bound (YYYY-MM-DD).
+
+    Returns:
+        Table with FEATURE_COVERAGE_SCHEMA.
+    """
+    files = _selected_files(dataset, start_date, end_date)
+    if not files:
+        return FEATURE_COVERAGE_SCHEMA.empty_table()
+    rows = con.execute(_FEATURE_COVERAGE_SQL, [files]).fetchall()
+    return pa.Table.from_pylist(
+        [
+            {
+                "date": str(day),
+                "feature_index": int(position),
+                "row_count": int(n),
+                "non_null_count": int(present),
+                "coverage": float(share),
+            }
+            for day, position, n, present, share in rows
+        ],
+        schema=FEATURE_COVERAGE_SCHEMA,
+    )
+
+
+def _schema_signature(schema: pa.Schema) -> tuple[tuple[str, str, bool], ...]:
+    """Return the name, type and nullability of every field, for exact schema comparison.
+
+    Args:
+        schema: Arrow schema.
+
+    Returns:
+        Tuple of (name, type text, nullable) per field.
+    """
+    return tuple((field.name, str(field.type), field.nullable) for field in schema)
+
+
+def _file_sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of a file, read in bounded chunks.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Hex digest of the file bytes.
+    """
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verified_chunk_files(
+    root: Path, chunks: Sequence[tuple[str, str, int]], schema: pa.Schema
+) -> list[str]:
+    """Check manifest-listed Parquet chunks and return their absolute paths for DuckDB.
+
+    Each chunk must stay inside ``root``, match its SHA-256, carry the expected schema and have the
+    listed row count. Nothing is read beyond the listed files.
+
+    Args:
+        root: Ledger directory that holds the chunks.
+        chunks: ``(relative path, SHA-256, row count)`` per chunk, in manifest order.
+        schema: Expected physical schema of every chunk.
+
+    Returns:
+        Absolute chunk paths in manifest order.
+
+    Raises:
+        ValueError: On an escaping, missing, altered, mis-typed or mis-sized chunk.
+    """
+    expected = _schema_signature(schema)
+    paths: list[str] = []
+    for relative, sha256, rows in chunks:
+        rel = Path(relative)
+        if rel.is_absolute() or ".." in rel.parts:
+            raise ValueError(f"chunk path escapes the ledger: {relative}")
+        path = root / rel
+        if not path.is_file():
+            raise ValueError(f"chunk is missing: {relative}")
+        if _file_sha256(path) != sha256:
+            raise ValueError(f"chunk checksum mismatch: {relative}")
+        parquet = pq.ParquetFile(path)
+        if _schema_signature(parquet.schema_arrow) != expected:
+            raise ValueError(f"chunk schema mismatch: {relative}")
+        if parquet.metadata.num_rows != rows:
+            raise ValueError(f"chunk row count mismatch: {relative}")
+        paths.append(str(path.resolve()))
+    return paths
+
+
+def equity_run_metrics_sql(
+    con: duckdb.DuckDBPyConnection, files: Sequence[str]
+) -> EquityRunMetrics:
+    """Return the run summary of verified equity chunks, computed in DuckDB.
+
+    The drawdown is the largest running-peak minus equity, with the peak taken over bar order.
+
+    Args:
+        con: Any DuckDB connection.
+        files: Verified equity chunk paths from :func:`verified_chunk_files`.
+
+    Returns:
+        The same values as :func:`market_data.dataset_views.equity_run_metrics`.
+    """
+    if not files:
+        return EquityRunMetrics(0, 0, None, None, None, None, None)
+    row = con.execute(_EQUITY_METRICS_SQL, [list(files)]).fetchone()
+    if row is None:
+        raise RuntimeError("equity summary returned no row")
+    rows, valued, first, last, low, high, drawdown = row
+    return EquityRunMetrics(
+        rows=int(rows),
+        valued_rows=int(valued),
+        first_equity=None if first is None else float(first),
+        last_equity=None if last is None else float(last),
+        min_equity=None if low is None else float(low),
+        max_equity=None if high is None else float(high),
+        max_drawdown=None if drawdown is None else float(drawdown),
+    )
+
+
+def trade_run_metrics_sql(con: duckdb.DuckDBPyConnection, files: Sequence[str]) -> TradeRunMetrics:
+    """Return the run summary of verified trade chunks, computed in DuckDB.
+
+    Args:
+        con: Any DuckDB connection.
+        files: Verified trade chunk paths from :func:`verified_chunk_files`.
+
+    Returns:
+        The same values as :func:`market_data.dataset_views.trade_run_metrics`.
+    """
+    if not files:
+        return TradeRunMetrics(0, 0, None, 0, 0)
+    row = con.execute(_TRADE_METRICS_SQL, [list(files)]).fetchone()
+    if row is None:
+        raise RuntimeError("trade summary returned no row")
+    rows, positions, net, complete, losing = row
+    return TradeRunMetrics(
+        trade_rows=int(rows),
+        positions=int(positions),
+        net_pnl_sum=None if net is None else float(net),
+        complete_rows=int(complete),
+        losing_rows=int(losing),
     )

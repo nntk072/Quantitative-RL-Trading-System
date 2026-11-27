@@ -37,19 +37,47 @@ This page contains 1 public callable records owned by `evaluation.ledger.writer`
       or a row cannot be represented in the typed schema.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `_ledger`](../../../../tests/unit/market_data/test_dataset_quality_views.py#L406)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = write_episode_ledger(directory=..., spec=..., equity=..., trades=..., account_state=..., breach_events=..., chunk_rows=...)
+def _ledger(directory: Path, equity: list[float | None], trades: list[dict[str, Any]]) -> Any:
+    spec = EpisodeLedgerSpec(
+        initial_balance=100.0,
+        periods_per_year=252,
+        n_sessions=1,
+        n_breach_sessions=0,
+        breach_count=0,
+        completed_data_split=True,
+        account_state_trace_complete=True,
+    )
+    write_episode_ledger(directory, spec, equity=equity, trades=trades, chunk_rows=3)
+    return open_episode_ledger(directory)
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+2. [test fixture: `_write`](../../../../tests/unit/research_tools/test_query_episode_ledger.py#L47)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _write(directory: Path) -> Path:
+    spec = EpisodeLedgerSpec(
+        initial_balance=100.0,
+        periods_per_year=252,
+        n_sessions=1,
+        n_breach_sessions=0,
+        breach_count=0,
+        completed_data_split=True,
+        account_state_trace_complete=True,
+    )
+    write_episode_ledger(directory, spec, equity=EQUITY, trades=TRADES, chunk_rows=3)
+    return directory
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

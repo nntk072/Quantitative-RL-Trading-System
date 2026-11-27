@@ -9,8 +9,10 @@ api_paths:
 - evaluation/candidate_quote_coverage.py
 - evaluation/contracts.py
 - evaluation/ledger/__init__.py
+- evaluation/ledger/reader.py
 - evaluation/ledger/record.py
 - evaluation/ledger/schema.py
+- evaluation/ledger/writer.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
 - evaluation/metrics/decision_diversity.py
@@ -156,9 +158,11 @@ caller_paths:
 - tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/learning/test_learning_supervised_reference.py
+- tests/unit/market_data/test_dataset_quality_views.py
 - tests/unit/models/test_legacy_checkpoint_migration.py
 - tests/unit/research/test_numerical_report_verifier.py
 - tests/unit/research/test_paired_seed_statistics.py
+- tests/unit/research_tools/test_query_episode_ledger.py
 - tests/unit/simulation/test_environment/test_bundle_eval.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/training/test_dashboard.py

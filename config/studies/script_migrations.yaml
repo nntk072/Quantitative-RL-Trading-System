@@ -676,6 +676,13 @@ scripts:
   - tests/unit/research_tools/test_query_partitioned_bars.py
   - tests/unit/market_data/test_partitioned_bars_resolution.py
   migration_state: complete
+- path: scripts/research/analysis/market_data/query_episode_ledger.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.query_episode_ledger
+  entrypoint: cli
+  tests:
+  - tests/unit/research_tools/test_query_episode_ledger.py
+  migration_state: complete
 - path: scripts/research/analysis/market_data/build_reconstructed_quote_coverage.py
   owner_module: market_data
   target: research_tools.market_data.market_data.build_reconstructed_quote_coverage

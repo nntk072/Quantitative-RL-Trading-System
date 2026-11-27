@@ -191,12 +191,12 @@ def test_partition_date_must_match_event_time_and_hash(tmp_path: Path) -> None:
         pb.verify_dataset(pb.resolve_dataset(root))
 
 
-def test_non_bar_event_kind_has_no_verifier(tmp_path: Path) -> None:
-    rel = f"source=mt5-export/instrument={INSTRUMENT}/event_kind=quote/date=2024-12-30/part-0000.parquet"
+def test_event_kind_without_a_verifier_is_rejected(tmp_path: Path) -> None:
+    rel = f"source=mt5-export/instrument={INSTRUMENT}/event_kind=trade/date=2024-12-30/part-0000.parquet"
     root = _craft(
         tmp_path,
         _base_manifest(
-            event_kind="quote",
+            event_kind="trade",
             row_count=1,
             partitions=[{"path": rel, "row_count": 1, "content_sha256": "x"}],
         ),

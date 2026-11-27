@@ -148,6 +148,7 @@ caller_paths:
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/market_data/test_arrow_schemas.py
 - tests/unit/market_data/test_data_split.py
+- tests/unit/market_data/test_dataset_quality_views.py
 - tests/unit/market_data/test_dataset_source_contract.py
 - tests/unit/market_data/test_dataset_sql.py
 - tests/unit/market_data/test_dataset_views.py
