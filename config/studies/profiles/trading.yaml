@@ -3,10 +3,10 @@ source_roots:
 - trading
 - research_tools/trading
 api_paths:
-- trading/account/limits.py
 - trading/__init__.py
 - trading/account/__init__.py
 - trading/account/account_state.py
+- trading/account/limits.py
 - trading/account/snapshots.py
 - trading/baselines/__init__.py
 - trading/baselines/cash_hold.py
@@ -25,9 +25,11 @@ api_paths:
 - trading/policy/__init__.py
 - trading/policy/config.py
 - trading/positions/__init__.py
+- trading/positions/multi_tp.py
 - trading/risk/__init__.py
 - trading/risk/budget.py
 - trading/risk/contracts.py
+- trading/risk/execution_reserve.py
 - trading/risk/ftmo_clock.py
 - trading/risk/guardrails.py
 - trading/risk/sizing.py
@@ -38,8 +40,6 @@ api_paths:
 - trading/strategies/feature_row_contract.py
 - trading/strategies/po3_ifvg.py
 - trading/strategies/strategy_contract.py
-- trading/positions/multi_tp.py
-- trading/risk/execution_reserve.py
 caller_paths:
 - evaluation/candidate_execution.py
 - evaluation/plotting/chart_levels.py
@@ -118,6 +118,9 @@ caller_paths:
 - tests/unit/evaluation/test_trade_note.py
 - tests/unit/models/test_hybrid_actor.py
 - tests/unit/native_domain/test_native_domain_differential.py
+- tests/unit/native_environment/intent_cases.py
+- tests/unit/native_environment/test_intent_parity.py
+- tests/unit/native_environment/test_real_trading_env_position_tapes.py
 - tests/unit/native_execution/reference_oracle.py
 - tests/unit/native_execution/test_backtest_equivalence.py
 - tests/unit/research/test_numerical_report_verifier.py
