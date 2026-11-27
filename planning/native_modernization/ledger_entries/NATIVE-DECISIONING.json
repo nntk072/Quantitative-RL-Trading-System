@@ -7,9 +7,9 @@
     "NATIVE-DOMAIN",
     "SHARED-DATA-ABI"
   ],
-  "base_sha": "cc07a82d",
+  "base_sha": "f96d8d08",
   "base_ref": "main-native HEAD cc07a82d (detached worktree /scratch/work/nguyenl37/worktrees/decisioning-wave13; local branch wave13/decisioning)",
-  "previous_base_sha": "c1eaf871",
+  "previous_base_sha": "66785845",
   "implementation_sha": "recorded in the stream's final report (the commit that adds this entry on wave13/decisioning)",
   "wave": "decisioning-wave13 (OFFLINE item 5: entry_idea_context ideas, timeframes, gap reactions and stop floor; sl_candidate_audit; item 8: qrl-native wheel build)",
   "closed_items": {
@@ -184,20 +184,66 @@
         "tests_passed": 3
       },
       "public_items_added": []
+    },
+    "5_candidate_quote_lookup_step": {
+      "class": "OFFLINE",
+      "status": "closed (tick-book quote lookup and reference quote ported; the observation loop uses them)",
+      "what": "native/decisioning/src/candidate_observation.rs ports TickBook.bar_quotes (the half-open decision-bar window over sorted timestamps, stored order), the last-quote selection, _select_reference_quote and _reference_quote, and the bar-price fallback (raw spread points times the point size, else the cost model's default spread; ask = close + spread). Pinned by the replay of env_candidate_snapshot_v1.json against env_candidate_inputs_v1.json: the tick-book quotes of every recorded step, the bar fallback, and the reference quote, exact.",
+      "test_files": [
+        "native/decisioning/tests/candidate_observation.rs",
+        "tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py"
+      ],
+      "exit_codes": {
+        "cargo_test_candidate_observation": 0,
+        "python_inputs_fixture_tests": 0
+      },
+      "public_items_added": [
+        "qrl_decisioning::candidate_observation (module): TickBook, bar_quote, select_reference_quote, reference_quote, limit_price_from_atr_offset"
+      ]
+    },
+    "5_candidate_assembly_step": {
+      "class": "OFFLINE",
+      "status": "closed (per-slot assembly loop ported over recorded resolutions; the resolutions themselves remain Python-side, see blockers)",
+      "what": "native/decisioning/src/candidate_observation.rs assemble_observation ports the loop of build_candidate_geometry_observation: the no-trade frame when the action is off, the decision index is out of range, the quote, the ATR or the session is absent, or a cost input is invalid; the round-trip cost and TTL fraction (candidate_geometry.rs); the market slot (ask for long, bid for short) and the passive-limit slot (offset in (0, max], limit_price_from_atr_offset, passive and inside the zone, recorded bounds at the limit price), each admitted only when all features are finite (CandidateGeometryFrame::admit). The candidate set is the active trade-setup mask in ascending id order. Resolutions enter as recorded inputs: the session clock (DATA), the source zone, the candidate age, the signal quality and the protective distance bounds at each entry price. Pinned by the exact replay of the recorded steps: candidate identifiers, float32 features and eligibility mask of every step (20 steps, 6 or more admitted slots). A mutation of the limit price rounding (floor to ceil) fails the replay (exit 101); source restored and the replay passes.",
+      "test_files": [
+        "native/decisioning/tests/candidate_observation.rs",
+        "tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py",
+        "tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py"
+      ],
+      "exit_codes": {
+        "cargo_test_candidate_observation": 0,
+        "mutation_limit_rounding_floor_to_ceil": 101,
+        "cargo_test_candidate_observation_restored": 0,
+        "cargo_test_decisioning_full": 0,
+        "cargo_fmt_check": 0,
+        "clippy_decisioning_all_targets_deny_warnings": 0
+      },
+      "counts": {
+        "recorded_steps": 20,
+        "replay_tests": 2,
+        "decisioning_binaries": 17
+      },
+      "public_items_added": [
+        "qrl_decisioning::candidate_observation: CandidateRecord, Constants, ObservationInputs, Observation, assemble_observation"
+      ]
     }
   },
   "changed_paths": [
     "native/decisioning/fixtures/entry_idea_context_v1.json",
+    "native/decisioning/fixtures/env_candidate_inputs_v1.json",
     "native/decisioning/fixtures/env_candidate_snapshot_v1.json",
     "native/decisioning/fixtures/sl_candidate_audit_v1.json",
+    "native/decisioning/src/candidate_observation.rs",
     "native/decisioning/src/entry_idea_zones.rs",
     "native/decisioning/src/entry_ideas.rs",
     "native/decisioning/src/lib.rs",
     "native/decisioning/src/protective_menus.rs",
+    "native/decisioning/tests/candidate_observation.rs",
     "native/decisioning/tests/entry_idea_context.rs",
     "native/decisioning/tests/protective_menus.rs",
     "planning/native_modernization/ledger_entries/NATIVE-DECISIONING.json",
     "tests/unit/decisioning/test_native_entry_idea_context_fixture.py",
+    "tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py",
     "tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py",
     "tests/unit/decisioning/test_native_protective_menus_fixture.py",
     "tests/unit/decisioning/test_native_sl_candidate_audit_fixture.py"
@@ -346,6 +392,36 @@
       "exit_code": 0,
       "result": "ruff format clean; ruff check passed; mypy success, no issues in 1681 source files",
       "log": "logs/agents/architect/2026-11-27_wave13_decisioning/full_ruff_format_round2.log, full_ruff_check_round2.log, full_mypy_round2.log"
+    },
+    {
+      "command": "cargo test -p qrl-decisioning --offline --test candidate_observation",
+      "exit_code": 0,
+      "result": "2 passed (fixture shape; replay of 20 recorded steps exact)",
+      "log": "logs/agents/architect/2026-11-27_wave13_decisioning/cargo_candidate_observation1.log"
+    },
+    {
+      "command": "mutation: limit rounding floor to ceil in candidate_observation.rs; cargo test --test candidate_observation; source restored",
+      "exit_code": 101,
+      "result": "every_recorded_step_reproduces_the_tick_book_and_the_observation failed; rerun after restore exit 0",
+      "log": "logs/agents/architect/2026-11-27_wave13_decisioning/cargo_candidate_observation_restored.log"
+    },
+    {
+      "command": "cargo fmt --all -- --check; cargo clippy -p qrl-decisioning --all-targets --offline -- -D warnings; cargo test -p qrl-decisioning --offline (round 3)",
+      "exit_code": 0,
+      "result": "fmt clean; clippy clean; 17 test binaries passed",
+      "log": "logs/agents/architect/2026-11-27_wave13_decisioning/clippy_round3.log, cargo_test_round3.log"
+    },
+    {
+      "command": "pytest tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py and snapshot fixture (inputs regenerated; snapshot file unchanged)",
+      "exit_code": 0,
+      "result": "5 passed",
+      "log": "logs/agents/architect/2026-11-27_wave13_decisioning/pytest_inputs_round3.log"
+    },
+    {
+      "command": "full-tree ruff format --check ., ruff check ., mypy . (round 3)",
+      "exit_code": 0,
+      "result": "format clean; check passed; mypy success, no issues in 1682 source files",
+      "log": "logs/agents/architect/2026-11-27_wave13_decisioning/full_ruff_format_round3.log, full_ruff_check_round3.log, full_mypy_round3.log"
     }
   ],
   "evidence_refs": [
@@ -371,34 +447,28 @@
   ],
   "blocker": [
     {
-      "item": "5 (env state: Rust port)",
+      "item": "5 (env state: resolution wiring)",
       "class": "OFFLINE",
-      "reason": "The Rust port of the tick-book lookup (_reference_quote and _select_reference_quote), the per-slot assembly loop of build_candidate_geometry_observation, and the replay of env_candidate_snapshot_v1.json are not done. The snapshot is recorded; the port is not started.",
+      "reason": "The loop takes the source zone, candidate age, signal quality and protective distance bounds as recorded inputs. Deriving them in Rust from the feature row needs the zone selection (_select_zone), the candidate age wiring (the identities and age arithmetic are ported), and the protective bounds from place_strategy_order with the env's strategy snapshot and risk settings (_min_sl_distance, _max_tp_here, rr range, sl buffer). Each is ported in part; the wiring and the env snapshot of the strategy and risk settings are not done.",
       "owner_need": null
-    },
-    {
-      "item": "5 (env state: TradingEnv switch)",
-      "class": "NATIVE-ENVIRONMENT",
-      "reason": "Switching TradingEnv to the native EntryStateMachine is NATIVE-ENVIRONMENT work and is not done here; the snapshot records the Python reference and does not need the switch.",
-      "owner_need": "NATIVE-ENVIRONMENT stream owns the switch; it can replay env_candidate_snapshot_v1.json as its reference."
-    },
-    {
-      "item": "8 (wheel publication and tag)",
-      "class": "OWNER",
-      "reason": "The wheel is built at head 66785845 and its binding parity suite passes (133). It is not published, and a manylinux2014 tag is not built.",
-      "owner_need": "Owner decides the wheel's publication target and tag policy."
     },
     {
       "item": "5 (session calendar)",
       "class": "DATA",
-      "reason": "_session_remaining needs timezone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database). No timezone crate is in the offline registry.",
+      "reason": "The session clock (_session_remaining) uses the session calendar and the time-zone rules (session_reference_index for ftmo_mt5_us_dst and the pandas tz database). No timezone crate is in the offline registry; the clock is a recorded input here.",
       "owner_need": "Recorded tz table from the data owner, or an approved timezone dependency."
     },
     {
-      "item": "5 (protective menus: real strategy snapshot)",
-      "class": "OFFLINE",
-      "reason": "The fixtures record the strategy reads from a stub. A snapshot of a real strategy class was not taken; no real run is needed for the port's contract.",
-      "owner_need": null
+      "item": "5 (env state: TradingEnv switch)",
+      "class": "NATIVE-ENVIRONMENT",
+      "reason": "Switching TradingEnv to the native EntryStateMachine and calling the Rust observation from the env are NATIVE-ENVIRONMENT work and are not done here. The recorded snapshot and inputs are its reference.",
+      "owner_need": "NATIVE-ENVIRONMENT stream owns the switch and can replay env_candidate_snapshot_v1.json and env_candidate_inputs_v1.json."
+    },
+    {
+      "item": "8 (wheel publication and tag)",
+      "class": "OWNER",
+      "reason": "The wheel is built at head 66785845 and its binding parity suite passes (133). It is not published, and a manylinux2014 tag is not built. The new observation port is not in the wheel (native/python is unchanged in this round).",
+      "owner_need": "Owner decides the wheel's publication target and tag policy."
     },
     {
       "item": "4",
@@ -449,7 +519,7 @@
       "owner_need": "Features owner decides whether the reference should refuse these inputs too, or pins its conversion."
     }
   ],
-  "decision": "Partial. Item 5 closes two more pure steps with exact fixtures: entry_idea_context (ideas, source timeframes, gap reactions and the stop-timeframe floor, feeding the zone step) and the stop audit sl_candidate_audit (diagnostic; the menus are unchanged). Item 5 stays open for the session calendar (DATA) and the env-state switch (NATIVE-ENVIRONMENT), which were not touched. Item 8: the qrl-native PyO3 wheel (the decisioning binding; no separate decisioning crate exists) built with maturin in release, and one decision round trip ran in a fresh process; binding parity tests and publication remain. maturin 1.16.0 was installed into .venv-x86 under the owner's approval after a dry run showed no other package change. No Python behaviour changed; the protective fixture is byte-identical; the zone and identity fixtures are unchanged; work_package_ledger.json and reports untouched. Round 2: the native/python parity suite passes (133, exit 0) against the head wheel; the TradingEnv candidate-geometry snapshot is recorded read-only (env_candidate_snapshot_v1.json); its Rust port and the TradingEnv switch remain, the switch under NATIVE-ENVIRONMENT.",
+  "decision": "Partial. Item 5 closes two more pure steps with exact fixtures: entry_idea_context (ideas, source timeframes, gap reactions and the stop-timeframe floor, feeding the zone step) and the stop audit sl_candidate_audit (diagnostic; the menus are unchanged). Item 5 stays open for the session calendar (DATA) and the env-state switch (NATIVE-ENVIRONMENT), which were not touched. Item 8: the qrl-native PyO3 wheel (the decisioning binding; no separate decisioning crate exists) built with maturin in release, and one decision round trip ran in a fresh process; binding parity tests and publication remain. maturin 1.16.0 was installed into .venv-x86 under the owner's approval after a dry run showed no other package change. No Python behaviour changed; the protective fixture is byte-identical; the zone and identity fixtures are unchanged; work_package_ledger.json and reports untouched. Round 2: the native/python parity suite passes (133, exit 0) against the head wheel; the TradingEnv candidate-geometry snapshot is recorded read-only (env_candidate_snapshot_v1.json); its Rust port and the TradingEnv switch remain, the switch under NATIVE-ENVIRONMENT. Round 3: the tick-book quote lookup and the candidate-observation assembly loop are ported and replayed exactly against the recorded snapshot (20 steps). The inputs they consume are recorded (env_candidate_inputs_v1.json): the session clock (DATA), the source zone, the candidate age, the signal quality and the protective bounds. Wiring those resolutions from the feature row and the env's strategy is open (OFFLINE); the TradingEnv switch is NATIVE-ENVIRONMENT.",
   "reviewer": null,
   "authorization_or_resource": "Offline only; no srun, sbatch, scancel, spool, GPU or market-data read beyond the local fixtures. The maturin wheel build ran on the login host (approved). Cargo target directories and the throwaway wheel venv were kept in the scratchpad and removed after the wave. The project inode quota was the binding limit; regenerable __pycache__ under the scratch tree was removed to make room. Benchmarks (items 4, 11) remain ALLOCATION.",
   "wheel": {

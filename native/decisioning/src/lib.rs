@@ -16,6 +16,7 @@
 //! Checkpoints are accepted only with an exact action identity; any migration is refused here.
 
 pub mod candidate_geometry;
+pub mod candidate_observation;
 pub mod checkpoint;
 pub mod coordinates;
 pub mod discrete;
