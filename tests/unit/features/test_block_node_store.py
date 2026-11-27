@@ -209,7 +209,9 @@ def test_changed_entry_idea_recomputes_only_the_entry_idea_nodes(
     _build(bars, changed, secondary, store=store)
     computed = _computed(block_reports)
     assert computed
-    assert all(name.endswith(".entry_ideas") for name in computed)
+    # The entry-idea flags stage reads the candidate geometry, so it is a dependent of the changed block.
+    assert all(name.endswith(".entry_ideas") or name == "M1.entry_idea_flags" for name in computed)
+    assert "M1.entry_idea_flags" in computed
     assert "M1.structure" not in computed
 
 

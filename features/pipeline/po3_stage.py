@@ -5,68 +5,30 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from features.context.liquidity import detect_bos, detect_liquidity_sweeps
-from features.po3.ifvg_detection import IFVGConfig
+from features.pipeline.po3_stage_nodes import (
+    asian_range_columns,
+    build_ifvg_config,
+    ifvg_params,
+    ifvg_stage,
+    mtf_state_block,
+)
+from features.pipeline.stage_nodes import StageRunner, select_columns, unprefix
 from features.po3.ifvg_state import build_po3_ifvg_state
 from features.po3.po3_phase_state import (
-    align_ifvg_zone_timeframes,
     build_distribution_after_ifvg,
-    build_ifvg_zone_features,
     build_po3_state,
 )
 from features.technical.htf_sweeps import detect_confirmed_htf_sweeps
 from features.technical.structure import detect_session_levels, structure_levels
-from market_data.transforms.align import timeframe_close_times
 from market_data.transforms.resample import resample
 
 _MTF_STATE_TFS = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
 
 AlignBlocks = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
-
-
-def _build_po3_timeframe_state(
-    bars: pd.DataFrame,
-    sweeps: pd.DataFrame,
-    levels: pd.DataFrame,
-    ifvg_zones: pd.DataFrame,
-    *,
-    phase_mode: str,
-    max_ifvg_age_bars: int,
-) -> pd.DataFrame:
-    """Build one source-timeframe PO3 state with its IFVG-qualified flag.
-
-    Args:
-        bars: OHLC bars for one source timeframe.
-        sweeps: Confirmed liquidity-sweep events aligned to the bars.
-        levels: Structural price levels for standard PO3 phase detection.
-        ifvg_zones: IFVG zone state used to qualify distribution.
-        phase_mode: PO3 lifecycle variant to construct.
-        max_ifvg_age_bars: Maximum age of an IFVG zone eligible for qualification.
-
-    Returns:
-        PO3 state frame with IFVG-qualified distribution fields.
-    """
-    if phase_mode == "reclaim_then_ifvg":
-        return build_po3_ifvg_state(
-            bars,
-            sweeps,
-            ifvg_zones,
-            max_ifvg_age_bars=max_ifvg_age_bars,
-        )
-
-    state = build_po3_state(bars, sweeps, levels)
-    state["po3_distribution_after_ifvg"] = build_distribution_after_ifvg(
-        state["po3_distribution_direction"].to_numpy(dtype=float),
-        state["po3_manipulation_active"].to_numpy(dtype=float),
-        state["po3_manipulation_direction"].to_numpy(dtype=float),
-        ifvg_zones["ifvg_bull_confirmed"].to_numpy(dtype=float),
-        ifvg_zones["ifvg_bear_confirmed"].to_numpy(dtype=float),
-    )
-    return state
 
 
 def append_po3_state_features(
@@ -82,8 +44,13 @@ def append_po3_state_features(
     structure: pd.DataFrame | None,
     mtf_sweep_levels: dict[str, pd.DataFrame],
     align_blocks: AlignBlocks,
+    stages: StageRunner | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Append configured PO3/IFVG state and return its optional sweep audit.
+
+    Each stage (sweeps, BOS, IFVG zones, PO3 state, asian range and distances, after-IFVG
+    distribution and each higher-timeframe PO3 state) is one node. The higher-timeframe sweep audit
+    of ``htf_confirmed`` is a second output of the same detector and is computed inline.
 
     Args:
         primary: Tabular data used for the primary.
@@ -97,6 +64,7 @@ def append_po3_state_features(
         structure: Tabular data used for the structure.
         mtf_sweep_levels: Tabular data used for the mtf sweep levels.
         align_blocks: Align blocks used by the operation described above.
+        stages: Stage runner; the direct computation when omitted.
 
     Returns:
         DataFrame returned by ``append_po3_state_features``.
@@ -104,6 +72,7 @@ def append_po3_state_features(
     sweep_audit = pd.DataFrame()
     if feature_config is None or not bool(getattr(feature_config, "include_strategy_state", False)):
         return features, sweep_audit
+    runner = StageRunner() if stages is None else stages
 
     def primary_tf_bars(timeframe: str) -> pd.DataFrame:
         """Return cached primary bars or derive them for the requested timeframe.
@@ -184,103 +153,95 @@ def append_po3_state_features(
             return_audit=True,
         )
     elif reference_mode == "m1_legacy":
-        sweeps = detect_liquidity_sweeps(primary, swing_period=swings)
+        sweeps = runner.run(
+            "M1.strategy_sweeps",
+            index=primary.index,
+            sources={"bars": primary},
+            params={"swing_period": swings, "reference_mode": "m1_legacy"},
+            compute=lambda: detect_liquidity_sweeps(primary, swing_period=swings),
+        )
     else:
         raise ValueError(
             "features.po3_reference_mode must be 'm1_legacy' or 'htf_confirmed', "
             f"got {reference_mode!r}"
         )
 
-    bos = (
-        detect_bos(primary, structure)
-        if structure is not None
-        else detect_bos(
-            primary,
-            structure_levels(primary, swing_period=swings)[["last_swing_high", "last_swing_low"]],
-        )
+    if structure is not None:
+        bos_levels = structure
+    else:
+        bos_levels = structure_levels(primary, swing_period=swings)[
+            ["last_swing_high", "last_swing_low"]
+        ]
+    bos = runner.run(
+        "M1.strategy_bos",
+        index=primary.index,
+        sources={"bars": primary, "levels": bos_levels},
+        params={},
+        compute=lambda: detect_bos(primary, bos_levels),
     )
     phase_mode = str(getattr(feature_config, "po3_phase_mode", "legacy"))
     if phase_mode not in {"legacy", "reclaim_then_ifvg"}:
         raise ValueError(
             f"features.po3_phase_mode must be 'legacy' or 'reclaim_then_ifvg', got {phase_mode!r}"
         )
-    close_threshold = (
-        OmegaConf.select(cfg, "strategy.ifvg.close_through_threshold") if cfg else None
-    )
-    gap_reaction_buffer = (
-        OmegaConf.select(cfg, "features.gap_reaction_buffer_fraction") if cfg else None
-    )
-    configured_buffer_enabled = (
-        OmegaConf.select(cfg, "features.gap_reaction_buffer_enabled") if cfg else None
-    )
-    gap_reaction_buffer_enabled = (
-        True if configured_buffer_enabled is None else bool(configured_buffer_enabled)
-    )
-    inverse_opposing = bool(
-        (OmegaConf.select(cfg, "strategy.ifvg.require_opposing_fvg") if cfg else False) or False
-    )
-    ifvg_config = IFVGConfig(
-        close_through_threshold=(
-            float(gap_reaction_buffer)
-            if gap_reaction_buffer is not None
-            else float(close_threshold)
-            if close_threshold is not None
-            else 0.1
-        ),
-        inverse_opposing_fvg=inverse_opposing,
-        close_through_buffer_enabled=gap_reaction_buffer_enabled,
-    )
-    ifvg_zones = build_ifvg_zone_features(primary, ifvg_config=ifvg_config)
-    state_ifvg_zones = ifvg_zones.copy()
-    state_ifvg_zones["_ifvg_bull_confirmation_tf_code"] = np.where(
-        state_ifvg_zones["ifvg_bull_confirmed"] > 0.0, 1.0, 0.0
-    )
-    state_ifvg_zones["_ifvg_bear_confirmation_tf_code"] = np.where(
-        state_ifvg_zones["ifvg_bear_confirmed"] > 0.0, 1.0, 0.0
-    )
-    higher_ifvg: dict[str, tuple[pd.DataFrame, pd.DataFrame]] = {}
-    ifvg_mtf_blocks = pd.DataFrame(index=primary.index)
-    if enabled("ifvg_mtf", False):
+    ifvg_config = build_ifvg_config(cfg, feature_config)
+    ifvg_mtf_on = enabled("ifvg_mtf", False)
+    ifvg_tf_bars: dict[str, pd.DataFrame] = {}
+    if ifvg_mtf_on:
         for timeframe in htf_list("ifvg_mtf", _MTF_STATE_TFS):
             if timeframe == "M1":
                 continue
-            timeframe_bars = resample_pair(timeframe)
-            if timeframe_bars.empty:
-                continue
-            higher_ifvg[timeframe] = (
-                timeframe_bars,
-                build_ifvg_zone_features(timeframe_bars, ifvg_config=ifvg_config),
-            )
-        state_ifvg_zones, ifvg_mtf_blocks = align_ifvg_zone_timeframes(
+            ifvg_tf_bars[timeframe] = resample_pair(timeframe)
+    ifvg_block = runner.run(
+        "M1.strategy_ifvg",
+        index=primary.index,
+        sources={"bars": primary, **{f"bars:{tf}": frame for tf, frame in ifvg_tf_bars.items()}},
+        params={
+            "ifvg": ifvg_params(ifvg_config),
+            "aligned": ifvg_mtf_on,
+            "timeframes": list(ifvg_tf_bars),
+            "scheduled_closes": dict(scheduled_closes),
+            "session_start": session_start,
+        },
+        compute=lambda: ifvg_stage(
             primary,
-            ifvg_zones,
-            higher_ifvg,
-            availability_times={
-                timeframe: timeframe_close_times(
-                    timeframe_bars, timeframe, scheduled_closes, session_start
-                )
-                for timeframe, (timeframe_bars, _) in higher_ifvg.items()
-            },
-        )
+            ifvg_config,
+            ifvg_tf_bars,
+            scheduled_closes=scheduled_closes,
+            session_start=session_start,
+            aligned=ifvg_mtf_on,
+        ),
+    )
+    zones = unprefix(ifvg_block, "zone|")
+    state_ifvg_zones = unprefix(ifvg_block, "state|")
+    ifvg_mtf_blocks = unprefix(ifvg_block, "mtf|")
 
+    max_ifvg_age_bars = int(
+        (OmegaConf.select(cfg, "strategy.ifvg.max_age_bars") if cfg else None) or 50
+    )
     if phase_mode == "reclaim_then_ifvg":
-        po3_state = build_po3_ifvg_state(
-            primary,
-            sweeps,
-            state_ifvg_zones,
-            max_ifvg_age_bars=int(
-                (OmegaConf.select(cfg, "strategy.ifvg.max_age_bars") if cfg else None) or 50
+        po3_state = runner.run(
+            "M1.strategy_po3",
+            index=primary.index,
+            sources={"bars": primary, "sweeps": sweeps, "ifvg": state_ifvg_zones},
+            params={"phase_mode": phase_mode, "max_ifvg_age_bars": max_ifvg_age_bars},
+            compute=lambda: build_po3_ifvg_state(
+                primary, sweeps, state_ifvg_zones, max_ifvg_age_bars=max_ifvg_age_bars
             ),
         )
     else:
-        po3_state = build_po3_state(primary, sweeps, levels)
+        po3_state = runner.run(
+            "M1.strategy_po3",
+            index=primary.index,
+            sources={"bars": primary, "sweeps": sweeps, "levels": levels},
+            params={"phase_mode": phase_mode, "max_ifvg_age_bars": max_ifvg_age_bars},
+            compute=lambda: build_po3_state(primary, sweeps, levels),
+        )
 
     bull_confirmation = state_ifvg_zones["ifvg_bull_confirmed"].to_numpy(dtype=float)
     bear_confirmation = state_ifvg_zones["ifvg_bear_confirmed"].to_numpy(dtype=float)
-    zone_columns = [
-        column for column in ifvg_zones.columns if not str(column).endswith("_confirmed")
-    ]
-    features = pd.concat([features, sweeps, bos, po3_state, ifvg_zones[zone_columns]], axis=1)
+    zone_columns = [column for column in zones.columns if not str(column).endswith("_confirmed")]
+    features = pd.concat([features, sweeps, bos, po3_state, zones[zone_columns]], axis=1)
     features["ifvg_bull_confirmed"] = bull_confirmation
     features["ifvg_bear_confirmed"] = bear_confirmation
     features["ifvg_bull_confirmation_tf_code"] = state_ifvg_zones[
@@ -292,45 +253,46 @@ def append_po3_state_features(
     if not ifvg_mtf_blocks.empty:
         features = pd.concat([features, ifvg_mtf_blocks], axis=1)
 
-    atr5 = features["atr_5"].where(features["atr_5"] > 0)
-    features["asian_range"] = features["asian_high"] - features["asian_low"]
-    features["price_to_asian_high_atr"] = (features["asian_high"] - primary["close"]) / atr5
-    features["price_to_asian_low_atr"] = (primary["close"] - features["asian_low"]) / atr5
-    features["manipulation_low_distance_atr"] = (
-        primary["close"] - features["po3_manipulation_low"]
-    ) / atr5
-    features["manipulation_high_distance_atr"] = (
-        features["po3_manipulation_high"] - primary["close"]
-    ) / atr5
+    asian_inputs = select_columns(
+        features,
+        (
+            "asian_high",
+            "asian_low",
+            "atr_5",
+            "po3_manipulation_low",
+            "po3_manipulation_high",
+        ),
+    )
+    asian_block = runner.run(
+        "M1.strategy_levels",
+        index=primary.index,
+        sources={"levels": asian_inputs, "close": primary["close"].to_frame("close")},
+        params={},
+        compute=lambda: asian_range_columns(primary, asian_inputs),
+    )
+    features = pd.concat([features, asian_block], axis=1)
 
     if enabled("po3_state_mtf", False):
         po3_mtf_blocks: dict[str, pd.DataFrame] = {}
-        max_ifvg_age_bars = int(
-            (OmegaConf.select(cfg, "strategy.ifvg.max_age_bars") if cfg else None) or 50
-        )
         for timeframe in htf_list("po3_state_mtf", _MTF_STATE_TFS):
             if timeframe == "M1":
                 continue
             timeframe_bars = resample_pair(timeframe)
             if timeframe_bars.empty:
                 continue
-            timeframe_sweeps = detect_liquidity_sweeps(timeframe_bars, swing_period=swings)
             cached_levels = mtf_sweep_levels.get(timeframe)
             po3_levels = (
                 cached_levels
                 if cached_levels is not None and len(cached_levels) == len(timeframe_bars)
                 else detect_session_levels(timeframe_bars)
             )
-            timeframe_ifvg_zones = (
-                higher_ifvg[timeframe][1]
-                if timeframe in higher_ifvg
-                else build_ifvg_zone_features(timeframe_bars, ifvg_config=ifvg_config)
-            )
-            po3_mtf_blocks[timeframe] = _build_po3_timeframe_state(
+            po3_mtf_blocks[timeframe] = mtf_state_block(
+                runner,
+                timeframe,
                 timeframe_bars,
-                timeframe_sweeps,
                 po3_levels,
-                timeframe_ifvg_zones,
+                ifvg_config,
+                swing_period=swings,
                 phase_mode=phase_mode,
                 max_ifvg_age_bars=max_ifvg_age_bars,
             )
@@ -338,13 +300,34 @@ def append_po3_state_features(
             features = align_blocks(features, po3_mtf_blocks)
 
     if phase_mode == "legacy":
-        features["po3_distribution_after_ifvg"] = build_distribution_after_ifvg(
-            po3_state["po3_distribution_direction"].to_numpy(dtype=float),
-            po3_state["po3_manipulation_active"].to_numpy(dtype=float),
-            po3_state["po3_manipulation_direction"].to_numpy(dtype=float),
-            bull_confirmation,
-            bear_confirmation,
+        distribution = runner.run(
+            "M1.strategy_po3_after_ifvg",
+            index=primary.index,
+            sources={
+                "po3": po3_state[
+                    [
+                        "po3_distribution_direction",
+                        "po3_manipulation_active",
+                        "po3_manipulation_direction",
+                    ]
+                ],
+                "ifvg": state_ifvg_zones[["ifvg_bull_confirmed", "ifvg_bear_confirmed"]],
+            },
+            params={},
+            compute=lambda: pd.DataFrame(
+                {
+                    "po3_distribution_after_ifvg": build_distribution_after_ifvg(
+                        po3_state["po3_distribution_direction"].to_numpy(dtype=float),
+                        po3_state["po3_manipulation_active"].to_numpy(dtype=float),
+                        po3_state["po3_manipulation_direction"].to_numpy(dtype=float),
+                        bull_confirmation,
+                        bear_confirmation,
+                    )
+                },
+                index=primary.index,
+            ),
         )
+        features = pd.concat([features, distribution], axis=1)
     return features, sweep_audit
 
 

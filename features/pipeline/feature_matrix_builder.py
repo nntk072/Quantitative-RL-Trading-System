@@ -21,14 +21,17 @@ from omegaconf import DictConfig, OmegaConf
 
 from artifacts.atomic import write_json_atomic, write_text_atomic
 from configuration.paths import repository_root
-from features.context.entry_ideas import build_entry_idea_features
-from features.context.liquidity import detect_bos, detect_mss
-from features.context.premium_discount import (
-    build_pd_context_features,
-    build_trader_context_features,
-)
 from features.context.swing_retracement import SWING_LEVELS
 from features.pipeline.block_node_store import BlockJob, run_block_jobs
+from features.pipeline.context_stage_nodes import (
+    decision_close_column,
+    entry_idea_flag_columns,
+    htf_distance_columns,
+    london_distance_columns,
+    ltf_structure_columns,
+    pd_context_columns,
+    trader_context_columns,
+)
 from features.pipeline.feature_build_inputs import (
     DEFAULT_MTF_CONTEXT_TIMEFRAMES,
     configured_feature_timeframes,
@@ -51,10 +54,11 @@ from features.pipeline.normalization import (
     rolling_zscore,
 )
 from features.pipeline.po3_stage import append_po3_state_features
+from features.pipeline.po3_stage_nodes import po3_full_columns, po3_tag_columns
 from features.pipeline.primary_family_nodes import build_primary_families
-from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.session_stage import append_session_features
-from features.pipeline.structure_stage import append_structure_features, htf_swing_distances
+from features.pipeline.stage_nodes import StageRunner
+from features.pipeline.structure_stage import append_structure_features
 from features.pipeline.technical_node_store import (
     MAX_BUILD_WORKERS,
     NodeOutputStore,
@@ -70,8 +74,6 @@ from features.pipeline.timeframe_block_nodes import (
     order_block_job,
     smt_job,
 )
-from features.po3.entries import build_po3_phase_features
-from features.po3.trigger_rules import detect_po3_entries
 from features.technical.indicators import ny_session_clock
 from features.technical.streaming_swings import checked_swing_engine
 from features.technical.structure import TIMEFRAME_CONFIG
@@ -85,10 +87,6 @@ _DEFAULT_HTF_TIMEFRAMES = DEFAULT_MTF_CONTEXT_TIMEFRAMES
 _FVG_DIST_CAP = 5.0
 # Kept off the z-score path: prices for the stop ladder, and the 0/1 retest
 # and active flags the entry gate reads on any timeframe prefix.
-
-# Numeric encoding of detect_po3_entries' entry_trigger_type string column so
-# the feature matrix stays homogeneous float (TradingEnv casts to float32).
-_PO3_TRIGGER_CODE = {"": 0, "retest": 1, "close_through": 2, "ltf_fvg": 3}
 
 
 def _technical_timeframes(feat_cfg: DictConfig) -> list[str]:
@@ -448,6 +446,13 @@ def build_features(
     # the missing ones run in the bounded pool here. The stages below consume the frames in the same
     # order as the former inline loops, so the matrix layout is unchanged.
     block_store = None if node_store_dir is None else NodeOutputStore(Path(node_store_dir))
+    # Inline stages are content-addressed nodes too: each is read from block_store when its key is
+    # present and computed otherwise, through the same block runner the block nodes use.
+    stages = StageRunner(
+        store=block_store,
+        identity=code_identity() if block_store is not None else "",
+        runner=run_block_jobs,
+    )
     block_jobs: list[BlockJob] = []
     htf_cfg_tfs = getattr(feat_cfg, "htf_timeframes", None) if feat_cfg is not None else None
     block_htf_tfs = list(htf_cfg_tfs) if htf_cfg_tfs is not None else list(_DEFAULT_HTF_TIMEFRAMES)
@@ -734,10 +739,11 @@ def build_features(
         # PO3 phase tag: time-derived, identical across TFs once aligned.
         if bool(getattr(feat_cfg, "include_po3", False)):
             session = OmegaConf.select(cfg, "session") if cfg is not None else None
-            po3 = build_po3_phase_features(
-                pd.DatetimeIndex(primary.index),
+            po3 = po3_tag_columns(
+                primary.index,
                 session_start=str(session.get("start", "16:30")) if session else "16:30",
                 session_end=str(session.get("end", "23:00")) if session else "23:00",
+                stages=stages,
             )
             feat = pd.concat([feat, po3], axis=1)
 
@@ -847,25 +853,15 @@ def build_features(
     if feat_cfg is not None and bool(getattr(feat_cfg, "include_po3_full", False)):
         po3_htf = str(getattr(feat_cfg, "po3_htf", "M15")).upper()
         po3_ltf = str(getattr(feat_cfg, "po3_ltf", "M5")).upper()
-        po3_signals = detect_po3_entries(
+        po3_feats = po3_full_columns(
             primary,
             htf=po3_htf,
-            primary_tf=po3_ltf,
-            timeframe_bars=primary_timeframes,
-            availability_times={
-                po3_htf: timeframe_close_times(
-                    primary_tf_bars(po3_htf), po3_htf, scheduled_closes, session_start
-                ),
-                po3_ltf: timeframe_close_times(
-                    primary_tf_bars(po3_ltf), po3_ltf, scheduled_closes, session_start
-                ),
-            },
-        )
-        po3_feats = po3_signals[["entry_long", "entry_short", "entry_trigger_type"]].copy()
-        # entry_trigger_type is a string column; encode numerically so the
-        # matrix stays homogeneous float for TradingEnv's float32 cast.
-        po3_feats["entry_trigger_type"] = (
-            po3_feats["entry_trigger_type"].map(_PO3_TRIGGER_CODE).fillna(0.0).astype("float64")
+            ltf=po3_ltf,
+            htf_bars=primary_tf_bars(po3_htf),
+            ltf_bars=primary_tf_bars(po3_ltf),
+            scheduled_closes=scheduled_closes,
+            session_start=session_start,
+            stages=stages,
         )
         feat = pd.concat([feat, po3_feats], axis=1)
 
@@ -887,12 +883,13 @@ def build_features(
             if cfg is not None
             else "native"
         )
-        pd_ctx = build_pd_context_features(
+        pd_ctx = pd_context_columns(
             primary,
             feat["atr_5"],
             tz=sess_tz,
             ny_end=session_end,
             source_clock_model=source_clock_model,
+            stages=stages,
         )
         feat = pd.concat([feat, pd_ctx], axis=1)
 
@@ -931,7 +928,7 @@ def build_features(
         feat = pd.concat(
             [
                 feat,
-                htf_swing_distances(feat, primary["close"], list(_mtf_struct_levels)),
+                *htf_distance_columns(feat, primary["close"], list(_mtf_struct_levels), stages),
             ],
             axis=1,
         )
@@ -948,6 +945,7 @@ def build_features(
         structure=structure,
         mtf_sweep_levels=_mtf_sweep_levels,
         align_blocks=align_blocks,
+        stages=stages,
     )
 
     # With include_strategy_state, BOS is already present; with include_pd_context
@@ -957,22 +955,9 @@ def build_features(
         or bool(getattr(feat_cfg, "include_pd_context", False))
     )
     if need_ltf_stack and structure is not None:
-        atr5_ltf = feat["atr_5"].where(feat["atr_5"] > 0)
-        if "bos_up" not in feat.columns:
-            bos_m1 = detect_bos(primary, structure)
-            feat = pd.concat([feat, bos_m1], axis=1)
-        if "bos_up_dist_atr" not in feat.columns:
-            feat["bos_up_dist_atr"] = (feat["bos_up_level"] - primary["close"]) / atr5_ltf
-            feat["bos_down_dist_atr"] = (primary["close"] - feat["bos_down_level"]) / atr5_ltf
-        if "mss_up" not in feat.columns:
-            bos_for_mss = feat[["bos_up", "bos_down", "bos_up_level", "bos_down_level"]]
-            mss_m1 = detect_mss(primary, structure, bos_for_mss)
-            feat = pd.concat([feat, mss_m1], axis=1)
-        if "mss_up_dist_atr" not in feat.columns:
-            feat["mss_up_dist_atr"] = (feat["mss_up_level"] - primary["close"]) / atr5_ltf
-            feat["mss_down_dist_atr"] = (primary["close"] - feat["mss_down_level"]) / atr5_ltf
+        feat = pd.concat([feat, ltf_structure_columns(primary, feat, structure, stages)], axis=1)
 
-    feat = append_session_features(primary, feat, cfg, feat_cfg)
+    feat = append_session_features(primary, feat, cfg, feat_cfg, stages=stages)
 
     # Trader-context columns depend on premium/discount context or strategy-state features.
     need_trader_ctx = feat_cfg is not None and (
@@ -980,15 +965,17 @@ def build_features(
         or bool(getattr(feat_cfg, "include_pd_context", False))
     )
     if need_trader_ctx:
-        trader_ctx = build_trader_context_features(feat)
+        trader_ctx = trader_context_columns(feat, stages)
         for col in trader_ctx.columns:
             feat[col] = trader_ctx[col]
 
-    feat = ensure_london_atr_distances(feat, primary["close"])
+    feat = pd.concat([feat, london_distance_columns(feat, primary["close"], stages)], axis=1)
     # Retain decision price for opt-in setup-entry gating but exclude it from
     # the model observation sequence.
     if feat_cfg is not None and bool(getattr(feat_cfg, "include_previous_session_pd", False)):
-        feat["decision_close"] = primary["close"].reindex(feat.index)
+        feat = pd.concat(
+            [feat, decision_close_column(primary["close"], feat.index, stages)], axis=1
+        )
     session = OmegaConf.select(cfg, "session") if cfg is not None else None
     source_clock_model = str(
         OmegaConf.select(cfg, "data.timestamp_clock", default="native")
@@ -1039,7 +1026,7 @@ def build_features(
 
             # Preserve concurrent ideas as independent flags; one candidate
             # must not suppress another.
-        feat = pd.concat([feat, build_entry_idea_features(feat)], axis=1)
+        feat = pd.concat([feat, entry_idea_flag_columns(feat, stages)], axis=1)
 
     feat = feat.dropna(how="all")
     feat.columns = feat.columns.map(str)
