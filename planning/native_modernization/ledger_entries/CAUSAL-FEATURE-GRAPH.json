@@ -17,7 +17,9 @@
     "features/technical/streaming_atr.py",
     "features/technical/streaming_sweeps.py",
     "tests/unit/features/test_streaming_atr.py",
-    "tests/unit/features/test_streaming_sweeps.py"
+    "tests/unit/features/test_streaming_sweeps.py",
+    "features/technical/session_engine.py",
+    "tests/unit/features/test_session_engine.py"
   ],
   "tests_executed": [
     {
@@ -357,6 +359,42 @@
       "exit_code": 0,
       "result": "69 passed",
       "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/pytest_architecture_control_main_native_cc07a82d.log"
+    },
+    {
+      "command": "pytest -q tests/unit/features/test_session_engine.py",
+      "exit_code": 0,
+      "result": "14 passed",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/pytest_session_engine.log"
+    },
+    {
+      "command": "pytest -q targeted (12 files: session engine, streaming ATR/sweeps/swings/structure/indicators/ADX-levels/registry/corrections/window kernels, pivots, session levels) (wave 13 session-engine head)",
+      "exit_code": 0,
+      "result": "656 passed",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/pytest_wave13_final2.log"
+    },
+    {
+      "command": "ruff format --check --no-cache (session_engine.py, test_session_engine.py)",
+      "exit_code": 0,
+      "result": "already formatted",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/ruff_format_session.log"
+    },
+    {
+      "command": "ruff check --no-cache (session_engine.py, test_session_engine.py)",
+      "exit_code": 0,
+      "result": "All checks passed",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/ruff_check_session.log"
+    },
+    {
+      "command": "mypy --cache-dir=/dev/null (session_engine.py, test_session_engine.py)",
+      "exit_code": 0,
+      "result": "zero errors",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/mypy_session.log"
+    },
+    {
+      "command": "compare_identity.py <worktree> default <base78_default.pkl> (session-engine head)",
+      "exit_code": 0,
+      "result": "IDENTICAL (2880, 400); logical hash 17c6f4e1",
+      "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/identity_default_final2.log"
     }
   ],
   "evidence_refs": [
@@ -426,7 +464,9 @@
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/identity_reclaim.log",
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/pytest_wave13_final.log",
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/atr_exact_probe.py",
-    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/sweeps_exact_probe.py"
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/sweeps_exact_probe.py",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/pytest_session_engine.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave13_causal/identity_default_final2.log"
   ],
   "blocker": [
     {
@@ -481,7 +521,7 @@
     "7b": "Wave 11. Batch-versus-streaming row equivalence (check_exact) for every structure kernel closed under 5b, in tests/unit/features/test_streaming_structure.py (260 cases), plus the M1 and HTF block engine comparisons and the prefix invariance of the kernels. Evidence: exit codes in the wave-11 entries of tests_executed.",
     "5c": "Wave 13. Streamed ATR: features/technical/streaming_atr.py (EwmMeanState, StreamingAtrExact, atr_streaming) reproduces features.technical.indicators.atr bit for bit (int64 bit comparison) on the example bars, synthetic series, NaN-injected series, a leading NaN run, short series, a flat final candle and prefix invariance. The existing streaming.StreamingAtr agrees only to rounding (2795 of 2880 example rows differ in the last bits) and is not used. swing_frame(engine='streaming') and swing_features_streaming (atr=None) now use the exact streamed ATR; default and opt-in matrices are unchanged (identity hashes below).",
     "5d": "Wave 13. Liquidity sweeps: features/technical/streaming_sweeps.py (liquidity_sweeps_streaming, liquidity_sweeps_retained_streaming, SweepSideState) equals detect_liquidity_sweeps and detect_liquidity_sweeps_retained with check_exact=True on the example for swing_period 3 and 5 and ATR 5 and 14, on synthetic series, on a short series and on prefixes. Inputs are the streamed swing frame and the streamed ATR and retained levels. Not wired into the feature builder; the batch functions stay the reference.",
-    "7c": "Wave 13. detect_session_levels: StreamingSessionLevels (features/technical/streaming_levels.py) equals detect_session_levels exactly (check_exact on values and NaN pattern) on the example and on synthetic multi-day series, given the batch whole-history gates as inputs. The gate itself is not streamed (see blocker session_min_bars); the stream refuses NaN bars (finite-only domain)."
+    "7c": "Wave 13 (session engine). features/technical/session_engine.py: session_level_frame(engine='streaming') runs StreamingSessionLevels with the batch whole-history gates (same clock masks and count) on streamable input and falls back to detect_session_levels for any input the kernel cannot reproduce exactly: any NaN or NaT in the frame or index, an empty frame, a non-chronological index, a non-DatetimeIndex, or unordered windows. No streamed NaN handling. Test: tests/unit/features/test_session_engine.py (exact equality on the example, synthetic, NaN in high/low/close/volume, NaT index error parity, non-monotonic and unordered-window fallback, disabled gate; monkeypatching proves the stream runs on clean input and is not called on NaN input). detect_session_levels and its min_bars_per_session gate are unchanged (session_min_bars stays open)."
   },
   "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
   "changed_paths_base": "cf32f10d (wave 5 integrated head); paths below are wave 6 only",
