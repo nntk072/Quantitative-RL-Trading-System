@@ -34,10 +34,16 @@ classDiagram
     HtfSweepsModule ..> CausalTechnicalValues : records availability
 ```
 
-## Streaming state (slice 1)
+## Streaming state
 
-`streaming.py` holds append-only state for EMA and ATR. Each update returns a new immutable
-snapshot. It matches the batch functions in `indicators.py` on the tracked example within a relative
-tolerance of 1e-12, and it refuses non-finite inputs instead of carrying them forward. Window-based
-indicators, the feature-graph registry integration and the checkpoint layout are not implemented yet.
+`streaming.py` holds append-only state for the recursive and window indicators: EMA, ATR, RSI, MACD,
+Bollinger bands, stochastic, log returns, realized volatility, time encoding, ATR-normalised price,
+volume spike and Wilder ADX. Each update returns a new immutable snapshot. Each kernel matches its
+batch function in `indicators.py` row for row, within a relative tolerance of 1e-10 to 1e-12, and it
+refuses non-finite inputs instead of carrying them forward.
+
+`streaming_levels.py` streams the session levels (Asian and London rolling ranges and the previous
+day's range). It takes the batch's whole-history window gate as an explicit input, because the batch
+decides it from the full series. Swing and structure families, higher-timeframe blocks and the
+feature-graph integration of the streaming kernels are not implemented yet.
 

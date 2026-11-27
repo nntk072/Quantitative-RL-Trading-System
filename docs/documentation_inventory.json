@@ -1472,7 +1472,7 @@
         "../../../../market_data/splits/walkforward.py#L88",
         "../../../../market_data/splits/walkforward.py#L136",
         "../../../../market_data/splits/walkforward.py#L37",
-        "../../../../tests/unit/features/test_feature_registry_values.py#L185",
+        "../../../../tests/unit/features/test_feature_registry_values.py#L188",
         "../../../../tests/unit/market_data/test_walkforward.py#L16"
       ],
       "orphan_status": "in toctree",
@@ -1690,9 +1690,9 @@
     },
     {
       "links": [
-        "../../../../features/pipeline/feature_matrix_builder.py#L177",
+        "../../../../features/pipeline/feature_matrix_builder.py#L173",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99",
-        "../../../../features/pipeline/feature_matrix_builder.py#L177",
+        "../../../../features/pipeline/feature_matrix_builder.py#L173",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99"
       ],
       "orphan_status": "in toctree",
@@ -1753,9 +1753,9 @@
     {
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L869",
+        "../../../../features/pipeline/feature_matrix_builder.py#L874",
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L869"
+        "../../../../features/pipeline/feature_matrix_builder.py#L874"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__session_context_features.md",
@@ -1785,7 +1785,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/feature_matrix_builder.py#L528"
+        "../../../../features/pipeline/feature_matrix_builder.py#L542"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -2797,7 +2797,7 @@
     {
       "links": [
         "../../../../market_data/transforms/session_schedule.py#L13",
-        "../../../../features/pipeline/feature_matrix_builder.py#L346"
+        "../../../../features/pipeline/feature_matrix_builder.py#L347"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__transforms__session_schedule.md",
@@ -6855,7 +6855,7 @@
         "../../features/contracts.py#L35",
         "../../features/pipeline/schema.py#L122",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L177",
+        "../../features/pipeline/feature_matrix_builder.py#L173",
         "../../features/po3/fvg.py#L28",
         "../../features/po3/entries.py#L11",
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
@@ -6874,7 +6874,7 @@
         "../../features/pipeline/schema.py#L122",
         "../../features/pipeline/normalization.py#L106",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L177",
+        "../../features/pipeline/feature_matrix_builder.py#L173",
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",

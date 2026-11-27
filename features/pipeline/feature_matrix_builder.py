@@ -53,6 +53,7 @@ from features.pipeline.normalization import (
     rolling_zscore,
 )
 from features.pipeline.po3_stage import append_po3_state_features
+from features.pipeline.primary_family_nodes import build_primary_families
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.session_stage import append_session_features
 from features.pipeline.structure_stage import append_structure_features, htf_swing_distances
@@ -65,19 +66,14 @@ from features.po3.entries import build_po3_phase_features
 from features.po3.fvg import build_fvg_zone_features
 from features.po3.fvg_detection import FVGConfig
 from features.po3.trigger_rules import detect_po3_entries
-from features.technical.indicators import (
-    atr,
-    ny_session_clock,
-    sweep_velocity,
-    volume_spike,
-    wick_ratio,
-)
+from features.technical.indicators import ny_session_clock
 from features.technical.structure import (
     TIMEFRAME_CONFIG,
     detect_pivots,
     detect_session_levels,
     detect_swings,
 )
+from market_data.transforms.activity import activity_series
 from market_data.transforms.align import align_timeframes, timeframe_close_times
 from market_data.transforms.resample import resample
 from market_data.transforms.session_schedule import scheduled_session_close_map
@@ -220,7 +216,12 @@ def build_features(
     # The declared graph is validated before any cache is read: a cycle, a missing dependency or a
     # duplicate output refuses the build rather than producing an unlabeled matrix.
     declared_nodes = (
-        registry_nodes(cfg.features, with_secondary=secondary is not None)
+        registry_nodes(
+            cfg.features,
+            with_secondary=secondary is not None,
+            with_session_id="session_id" in primary.columns,
+            with_activity=activity_series(primary) is not None,
+        )
         if cfg is not None and "features" in cfg
         else None
     )
@@ -420,6 +421,19 @@ def build_features(
             store=None if node_store_dir is None else NodeOutputStore(Path(node_store_dir)),
             max_workers=build_workers,
         )
+    # Primary families outside the technical block (session levels, previous-day range, ATR(5),
+    # volume spike, wick ratio, sweep velocity). Each is a node: reused from the store when its
+    # content hash matches, otherwise computed in the bounded pool, first wave then second wave.
+    primary_families, _primary_report = build_primary_families(
+        primary,
+        nodes=None if declared_nodes is None else {node.node_id: node for node in declared_nodes},
+        store=(
+            None
+            if node_store_dir is None or declared_nodes is None
+            else NodeOutputStore(Path(node_store_dir))
+        ),
+        max_workers=build_workers,
+    )
 
     if feat_cfg is not None:
         feat = technical_blocks["M1"]
@@ -721,16 +735,15 @@ def build_features(
         )
         feat = pd.concat([feat, po3_feats], axis=1)
 
-    levels = detect_session_levels(primary)
+    levels = pd.concat(
+        [primary_families["session_levels"], primary_families["prev_day_range"]], axis=1
+    )
     feat = pd.concat([feat, levels], axis=1)
-    from market_data.transforms.activity import activity_series
-
-    vol_s = activity_series(primary)
-    if vol_s is not None:
-        feat["volume_spike"] = volume_spike(vol_s, window=20)
+    if "volume_spike" in primary_families:
+        feat["volume_spike"] = primary_families["volume_spike"]["volume_spike"]
     else:
         unavailable_outputs.add("volume_spike")
-    feat["atr_5"] = atr(primary, period=5)
+    feat["atr_5"] = primary_families["atr_5"]["atr_5"]
 
     include_pd = feat_cfg is not None and bool(getattr(feat_cfg, "include_pd_context", False))
     if include_pd:
@@ -768,17 +781,9 @@ def build_features(
         if pd_htf_blocks:
             feat = align_blocks(feat, pd_htf_blocks)
 
-    sweep_vel = sweep_velocity(
-        primary,
-        london_high=levels.get("london_high"),
-        london_low=levels.get("london_low"),
-        asian_high=levels.get("asian_high"),
-        asian_low=levels.get("asian_low"),
-        atr_period=5,
-    )
-    feat = pd.concat([feat, sweep_vel], axis=1)
+    feat = pd.concat([feat, primary_families["sweep_velocity"]], axis=1)
 
-    feat["wick_ratio"] = wick_ratio(primary)
+    feat["wick_ratio"] = primary_families["wick_ratio"]["wick_ratio"]
 
     # Build sweeps on each resampled timeframe to preserve source-bar timing;
     # widened M1 windows would change their meaning.

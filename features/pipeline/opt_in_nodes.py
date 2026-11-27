@@ -63,6 +63,7 @@ from features.pipeline.feature_graph import FeatureNode, OutputColumn
 from features.pipeline.po3_stage import append_po3_state_features
 from features.po3.entries import build_po3_phase_features
 from features.po3.fvg import build_fvg_zone_features
+from features.po3.ifvg_state import build_po3_ifvg_state
 from features.po3.po3_phase_state import (
     align_ifvg_zone_timeframes,
     build_distribution_after_ifvg,
@@ -70,6 +71,7 @@ from features.po3.po3_phase_state import (
     build_po3_state,
 )
 from features.po3.trigger_rules import detect_po3_entries
+from features.technical.indicators import vwap_level
 from features.technical.structure import detect_pivots, detect_swings
 
 PRIMARY = "M1"
@@ -188,6 +190,18 @@ SWEEP = (
     _f("sweep_high_age", "bars", "sparse"),
     _f("sweep_low_age", "bars", "sparse"),
 )
+# Columns the htf_confirmed reference mode adds to the M1 sweeps (detect_confirmed_htf_sweeps), in
+# the order the builder keeps them. They are present whatever the PO3 phase mode.
+SWEEP_HTF_CONFIRMED_EXTRA = (
+    _f("sweep_high_ref_tf_code", "category_code"),
+    _f("sweep_low_ref_tf_code", "category_code"),
+    _f("sweep_high_pivot_time_ns", "epoch_ns", "sparse"),
+    _f("sweep_low_pivot_time_ns", "epoch_ns", "sparse"),
+    _f("sweep_high_confirmed_at_ns", "epoch_ns", "sparse"),
+    _f("sweep_low_confirmed_at_ns", "epoch_ns", "sparse"),
+    _f("sweep_high_candidate_count", "count"),
+    _f("sweep_low_candidate_count", "count"),
+)
 LIQUIDITY_EVENTS = (
     _f("swing_high_event", "flag", "data"),
     _f("swing_low_event", "flag", "data"),
@@ -257,6 +271,36 @@ PO3_STATE = (
     _f("po3_reclaim_time_ns", "epoch_ns", "sparse"),
 )
 PO3_DISTRIBUTION_AFTER_IFVG = _f("po3_distribution_after_ifvg", "flag", "data")
+# The reclaim_then_ifvg lifecycle has its own 26 columns per timeframe (build_po3_ifvg_state). They
+# replace PO3_STATE and PO3_DISTRIBUTION_AFTER_IFVG in that phase mode.
+PO3_RECLAIM_STATE = (
+    _f("po3_manipulation_active", "flag", "data"),
+    _f("po3_manipulation_high", "price", "data"),
+    _f("po3_manipulation_low", "price", "data"),
+    _f("po3_manipulation_end", "flag"),
+    _f("po3_manipulation_direction", "direction"),
+    _f("po3_distribution", "flag"),
+    _f("po3_distribution_direction", "direction"),
+    _f("po3_waiting_ifvg", "flag"),
+    _f("po3_ifvg_confirmed", "flag"),
+    _f("po3_distribution_started", "flag"),
+    _f("po3_distribution_after_ifvg", "flag"),
+    _f("po3_setup_id", "count"),
+    _f("po3_sweep_reference", "price", "data"),
+    _f("po3_sweep_reference_tf_code", "category_code"),
+    _f("po3_sweep_pivot_time_ns", "epoch_ns", "data"),
+    _f("po3_sweep_confirmed_at_ns", "epoch_ns", "data"),
+    _f("po3_sweep_time_ns", "epoch_ns", "data"),
+    _f("po3_reclaim_time_ns", "epoch_ns", "sparse"),
+    _f("po3_ifvg_time_ns", "epoch_ns", "sparse"),
+    _f("po3_ifvg_confirmation_tf_code", "category_code"),
+    _f("po3_ifvg_fvg_origin_bar", "bars", "sparse"),
+    _f("po3_ifvg_fvg_origin_time_ns", "epoch_ns", "sparse"),
+    _f("po3_ifvg_low", "price", "sparse"),
+    _f("po3_ifvg_high", "price", "sparse"),
+    _f("po3_ifvg_through_zone_extreme", "price", "sparse"),
+    _f("po3_sweep_conflict", "flag"),
+)
 BOS = (
     _f("bos_up", "flag", dtype="int64"),
     _f("bos_down", "flag", dtype="int64"),
@@ -331,6 +375,10 @@ SESSION_PRIOR_OTHER = (
     _f("prev_ny_high", "price", "data"),
     _f("prev_ny_low", "price", "data"),
 )
+# Session VWAP price level of the session stage (vwap_level). Data-dependent: it needs session_id and
+# activity, and is appended only with include_session_ohlc. A bar without activity is null, so the
+# level is null-when-inactive, not finite after its first value.
+SESSION_VWAP = (_f("vwap", "price", "sparse"),)
 PREVIOUS_SESSION = (
     _f("previous_session_high", "price", "data"),
     _f("previous_session_low", "price", "data"),
@@ -811,7 +859,8 @@ def liquidity_nodes(cfg: DictConfig) -> list[FeatureNode]:
 def strategy_sweep_nodes(cfg: DictConfig) -> list[FeatureNode]:
     """Declare the M1 liquidity sweeps of the strategy-state block.
 
-    The higher-timeframe reference mode (``htf_confirmed``) builds sweeps without the wick columns.
+    The higher-timeframe reference mode (``htf_confirmed``) builds sweeps without the wick columns
+    and adds the reference-timeframe, pivot and candidate columns.
 
     Args:
         cfg: The resolved ``features`` configuration node.
@@ -823,7 +872,10 @@ def strategy_sweep_nodes(cfg: DictConfig) -> list[FeatureNode]:
         return []
     families: tuple[Family, ...] = SWEEP
     if str(_select(cfg, "po3_reference_mode", "m1_legacy")) == "htf_confirmed":
-        families = tuple(f for f in SWEEP if f.name not in _SWEEP_WICK_NAMES)
+        families = (
+            *(f for f in SWEEP if f.name not in _SWEEP_WICK_NAMES),
+            *SWEEP_HTF_CONFIRMED_EXTRA,
+        )
     return [
         _node(
             "strategy_sweeps",
@@ -852,8 +904,8 @@ def strategy_state_nodes(cfg: DictConfig) -> list[FeatureNode]:
         "reference_mode": str(_select(cfg, "po3_reference_mode", "m1_legacy")),
         "phase_mode": str(_select(cfg, "po3_phase_mode", "legacy")),
     }
-    # The reclaim_then_ifvg lifecycle appends its PO3 columns in another order and adds its own
-    # state names. Its PO3 layout is not declared yet, so no PO3 node is declared for that mode.
+    # The reclaim_then_ifvg lifecycle has its own PO3 columns (PO3_RECLAIM_STATE) and no separate
+    # after-IFVG distribution column, so the legacy PO3 nodes are not declared for that mode.
     reclaim = config["phase_mode"] == "reclaim_then_ifvg"
     nodes = [
         _node(
@@ -865,7 +917,18 @@ def strategy_state_nodes(cfg: DictConfig) -> list[FeatureNode]:
             implementation=(append_po3_state_features,),
         ),
     ]
-    if not reclaim:
+    if reclaim:
+        nodes.append(
+            _node(
+                "strategy_po3_reclaim",
+                PRIMARY,
+                PO3_RECLAIM_STATE,
+                prefix="",
+                config=config,
+                implementation=(build_po3_ifvg_state,),
+            )
+        )
+    else:
         nodes.append(
             _node(
                 "strategy_po3",
@@ -910,18 +973,24 @@ def strategy_state_nodes(cfg: DictConfig) -> list[FeatureNode]:
             implementation=(append_po3_state_features,),
         )
     )
-    if feature_block_enabled(cfg, "po3_state_mtf", False) and not reclaim:
+    if feature_block_enabled(cfg, "po3_state_mtf", False):
         for timeframe in _timeframes(cfg, "po3_state_mtf", _MTF_STATE_TIMEFRAMES):
             if timeframe == PRIMARY:
                 continue
+            if reclaim:
+                families: tuple[Family, ...] = PO3_RECLAIM_STATE
+                implementation: tuple[Callable[..., Any], ...] = (build_po3_ifvg_state,)
+            else:
+                families = (*PO3_STATE, PO3_DISTRIBUTION_AFTER_IFVG)
+                implementation = (build_po3_state, build_distribution_after_ifvg)
             nodes.append(
                 _node(
                     "po3_mtf",
                     timeframe,
-                    (*PO3_STATE, PO3_DISTRIBUTION_AFTER_IFVG),
+                    families,
                     prefix=_tf_prefix(timeframe),
                     config=config,
-                    implementation=(build_po3_state, build_distribution_after_ifvg),
+                    implementation=implementation,
                 )
             )
     if not reclaim:
@@ -985,14 +1054,17 @@ def ltf_structure_nodes(cfg: DictConfig) -> list[FeatureNode]:
     return nodes
 
 
-def session_nodes(cfg: DictConfig) -> list[FeatureNode]:
+def session_nodes(cfg: DictConfig, *, session_vwap: bool = False) -> list[FeatureNode]:
     """Declare the session OHLC (``include_session_ohlc``) and previous-session PD blocks.
 
     Args:
         cfg: The resolved ``features`` configuration node.
+        session_vwap: Whether the bars carry ``session_id`` and activity, so the session stage
+            appends its VWAP level (``vwap_session`` on).
 
     Returns:
-        Session windows, prior-period levels, quadrants per range, then the previous-session block.
+        Session windows, prior-period levels, quadrants per range, the session VWAP level when
+        ``session_vwap`` is set, then the previous-session block.
     """
     nodes: list[FeatureNode] = []
     if bool(_select(cfg, "include_session_ohlc", False)):
@@ -1045,6 +1117,17 @@ def session_nodes(cfg: DictConfig) -> list[FeatureNode]:
                     prefix="",
                     config=config,
                     implementation=(range_quadrants,),
+                )
+            )
+        if session_vwap:
+            nodes.append(
+                _node(
+                    "session_vwap",
+                    PRIMARY,
+                    SESSION_VWAP,
+                    prefix="",
+                    config={},
+                    implementation=(vwap_level,),
                 )
             )
     if bool(_select(cfg, "include_previous_session_pd", False)):
@@ -1171,6 +1254,8 @@ def opt_in_nodes(
     *,
     secondary: bool,
     htf_timeframes: Sequence[str],
+    session_id: bool = False,
+    activity: bool = False,
 ) -> dict[str, list[FeatureNode]]:
     """Declare every opt-in block, grouped by the builder stage that appends it.
 
@@ -1181,6 +1266,8 @@ def opt_in_nodes(
         cfg: The resolved ``features`` configuration node.
         secondary: Whether the build receives a secondary (correlated) series.
         htf_timeframes: The configured higher timeframes (``htf_timeframes``).
+        session_id: Whether the primary bars carry a ``session_id`` column.
+        activity: Whether the primary bars carry tick-count or volume activity.
 
     Returns:
         Nodes keyed by stage: ``smt``, ``po3_tag``, ``fvg``, ``order_blocks``, ``po3_full``,
@@ -1198,7 +1285,10 @@ def opt_in_nodes(
         "strategy_sweeps": strategy_sweep_nodes(cfg),
         "strategy": strategy_state_nodes(cfg),
         "ltf": ltf_structure_nodes(cfg),
-        "session": session_nodes(cfg),
+        "session": session_nodes(
+            cfg,
+            session_vwap=session_id and activity and bool(_select(cfg, "vwap_session", False)),
+        ),
         "trader": trader_context_nodes(cfg),
         "decision_close": decision_close_nodes(cfg),
         "candidates": candidate_geometry_nodes(cfg),

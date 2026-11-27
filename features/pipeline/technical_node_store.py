@@ -1,6 +1,6 @@
 """Content-addressed store and bounded executor for technical feature-node outputs.
 
-CAUSAL-FEATURE-GRAPH items 3, 4 and 11, for the eleven technical families only. Each family on each
+CAUSAL-FEATURE-GRAPH items 3, 4 and 11, for the eleven technical families. Each family on each
 timeframe is one node. Its output frame is stored under a key built from the node's content hash
 (definition, configuration, bars source hash, upstream hashes and implementation), the code identity
 and the feature cache version. A configuration change therefore recomputes only the nodes whose
@@ -9,7 +9,11 @@ hash changed. Independent missing nodes are computed in a pool bounded by ``MAX_
 The stored frames are raw, before normalization. Normalization and the cross-family matrix stages
 still run on the assembled matrix, so a node's stored output does not depend on fit state.
 
-Session VWAP is not a declared family. It is recomputed on each build and is not stored.
+Session VWAP (``vwap_dist`` on the primary block, present only when the bars carry ``session_id``) is
+declared as a data-dependent node. It is recomputed on each build and is not stored.
+
+The same node-store machinery backs the primary families of ``primary_family_nodes``; ``map_bounded``
+is the bounded pool both use.
 """
 
 from __future__ import annotations
@@ -18,10 +22,11 @@ import hashlib
 import json
 import os
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypeVar
 
 import pandas as pd
 from omegaconf import DictConfig
@@ -40,10 +45,23 @@ from features.technical.indicators import (
     technical_family_frame,
 )
 
+T = TypeVar("T")
+U = TypeVar("U")
 MAX_BUILD_WORKERS = 4
 NODE_STORE_SCHEMA = "feature-node-output-v1"
-# Bar columns that any technical family may read. Missing ones are skipped in the source hash.
-SOURCE_COLUMNS: tuple[str, ...] = ("open", "high", "low", "close", "volume", "session_id")
+# Bar columns that any node may read. Missing ones are skipped in the source hash. The activity
+# columns are the ones ``activity_series`` reads, so a change of activity source is a source change.
+SOURCE_COLUMNS: tuple[str, ...] = (
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "session_id",
+    "tick_count",
+    "tickvol",
+    "vol",
+)
 
 
 @dataclass(frozen=True)
@@ -170,7 +188,7 @@ def bars_source_hash(bars: pd.DataFrame) -> str:
     return feature_matrix_logical_hash(bars[columns])
 
 
-def _check_workers(max_workers: int) -> None:
+def check_workers(max_workers: int) -> None:
     """Refuse a worker count outside the bounded pool.
 
     Args:
@@ -181,6 +199,27 @@ def _check_workers(max_workers: int) -> None:
     """
     if not 1 <= max_workers <= MAX_BUILD_WORKERS:
         raise ValueError(f"build_workers must be between 1 and {MAX_BUILD_WORKERS}")
+
+
+def map_bounded(items: Sequence[T], function: Callable[[T], U], max_workers: int) -> list[U]:
+    """Apply a function to each item, in a pool bounded by ``max_workers``, keeping item order.
+
+    Args:
+        items: Independent work items.
+        function: Pure function of one item; it must not share mutable state with the others.
+        max_workers: Pool size, from 1 to ``MAX_BUILD_WORKERS``.
+
+    Returns:
+        The results, in the order of ``items``.
+
+    Raises:
+        ValueError: If ``max_workers`` is outside the bounded pool.
+    """
+    check_workers(max_workers)
+    if max_workers > 1 and len(items) > 1:
+        with ThreadPoolExecutor(max_workers=min(max_workers, len(items))) as pool:
+            return list(pool.map(function, items))
+    return [function(item) for item in items]
 
 
 def build_technical_blocks(
@@ -208,7 +247,7 @@ def build_technical_blocks(
     Raises:
         ValueError: If ``max_workers`` is outside the bounded pool.
     """
-    _check_workers(max_workers)
+    check_workers(max_workers)
     timeframes = list(bars_by_timeframe)
     node_keys: dict[tuple[str, str], str] = {}
     if store is not None:
@@ -245,11 +284,7 @@ def build_technical_blocks(
         tf, family = item
         return technical_family_frame(bars_by_timeframe[tf], feature_cfg, family)
 
-    if max_workers > 1 and len(missing) > 1:
-        with ThreadPoolExecutor(max_workers=min(max_workers, len(missing))) as pool:
-            computed_frames = list(pool.map(compute, missing))
-    else:
-        computed_frames = [compute(item) for item in missing]
+    computed_frames = map_bounded(missing, compute, max_workers)
     for item, frame in zip(missing, computed_frames, strict=True):
         frames[item] = frame
         if store is not None:
@@ -282,5 +317,6 @@ __all__: list[str] = [
     "SOURCE_COLUMNS",
     "bars_source_hash",
     "build_technical_blocks",
+    "map_bounded",
     "node_storage_key",
 ]

@@ -22,6 +22,7 @@ api_paths:
 - features/pipeline/normalization.py
 - features/pipeline/opt_in_nodes.py
 - features/pipeline/po3_stage.py
+- features/pipeline/primary_family_nodes.py
 - features/pipeline/schema.py
 - features/pipeline/structure_stage.py
 - features/pipeline/technical_node_store.py
@@ -38,6 +39,7 @@ api_paths:
 - features/technical/htf_sweeps.py
 - features/technical/indicators.py
 - features/technical/streaming.py
+- features/technical/streaming_levels.py
 - features/technical/structure.py
 - features/technical/swings.py
 caller_paths:
@@ -124,6 +126,7 @@ caller_paths:
 - tests/unit/features/test_feature_source_identity.py
 - tests/unit/features/test_fold_normalize.py
 - tests/unit/features/test_htf_alignment.py
+- tests/unit/features/test_htf_leading_runs_long_fixture.py
 - tests/unit/features/test_htf_sweeps.py
 - tests/unit/features/test_liquidity.py
 - tests/unit/features/test_opt_in_block_declarations.py
@@ -143,6 +146,8 @@ caller_paths:
 - tests/unit/features/test_smt.py
 - tests/unit/features/test_stage_a_observation.py
 - tests/unit/features/test_streaming_corrections.py
+- tests/unit/features/test_primary_family_nodes.py
+- tests/unit/features/test_streaming_adx_and_levels.py
 - tests/unit/features/test_streaming_indicators.py
 - tests/unit/features/test_streaming_registry_equivalence.py
 - tests/unit/features/test_streaming_window_kernels.py
@@ -194,14 +199,14 @@ studies:
     type: code_check
     question: Do feature families produce the declared ordered schema and bind all behavior-changing inputs to cache identity?
     source_paths: [features/pipeline/feature_matrix_builder.py, features/pipeline/schema.py, features/pipeline/feature_cache_identity.py]
-    checks: [tests/unit/features/test_feature_cache_and_fit_scope.py, tests/unit/features/test_cache_hash_full_column.py]
+    checks: [tests/unit/features/test_feature_cache_and_fit_scope.py, tests/unit/features/test_cache_hash_full_column.py, tests/unit/features/test_primary_family_nodes.py, tests/unit/features/test_opt_in_block_declarations.py]
     outputs: [feature_schema_and_cache_check]
   - id: features.causal_availability
     type: audit
     question: Are feature values available only after their source information is observable, including higher-timeframe close boundaries?
     audit_tool: features.causal_availability
     source_paths: [features/pipeline/feature_build_inputs.py, market_data/transforms/align.py, scripts/research/analysis/features/build_feature_causality_matrix.py, research_tools/studies/handlers/features.py]
-    checks: [tests/unit/features/test_htf_alignment.py, tests/research/test_feature_prefix_invariance.py]
+    checks: [tests/unit/features/test_htf_alignment.py, tests/unit/features/test_htf_leading_runs_long_fixture.py, tests/research/test_feature_prefix_invariance.py]
     outputs: [feature_causality_matrix, prefix_invariance_results]
   - id: features.fit_scope_and_missing_values
     type: code_check
@@ -237,7 +242,7 @@ studies:
     type: code_check
     question: Do indicator windows, warmup rows, units, and session-reset rules match their declared inputs?
     source_paths: [features/technical/indicators.py]
-    checks: [tests/unit/features/test_causal_features.py, tests/unit/features/test_build_pipeline.py]
+    checks: [tests/unit/features/test_causal_features.py, tests/unit/features/test_build_pipeline.py, tests/unit/features/test_streaming_adx_and_levels.py]
     outputs: [indicator_window_and_unit_check]
   - id: features.confirmed_swings_and_structure
     type: code_check

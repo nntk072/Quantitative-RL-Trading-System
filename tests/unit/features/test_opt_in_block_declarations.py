@@ -201,7 +201,7 @@ def test_constant_warmup_nodes_declare_at_least_the_measured_leading_run(
 # ---- variants --------------------------------------------------------------------------------
 
 
-def test_reclaim_variant_declares_a_subset_of_its_matrix_in_order(
+def test_reclaim_variant_declares_its_matrix_exactly_in_order(
     cfg: DictConfig, opt_in_bars: pd.DataFrame
 ) -> None:
     variant = _with(
@@ -214,13 +214,18 @@ def test_reclaim_variant_declares_a_subset_of_its_matrix_in_order(
     )
     built = build_features(opt_in_bars, secondary=_secondary(opt_in_bars), cfg=variant)
     nodes = registry_nodes(variant.features, with_secondary=True)
-    declared = [column.name for node in nodes for column in node.outputs]
-    assert set(declared) <= set(built.columns)
+    declared = [(column.name, column.dtype) for node in nodes for column in node.outputs]
+    # The reclaim lifecycle and the htf_confirmed sweeps declare their own columns; the declared
+    # names, their order and their dtypes equal the built matrix exactly.
+    assert [name for name, _ in declared] == list(built.columns)
     assert_output_layout(nodes, list(built.columns))
-    # PO3 state declarations are withheld under the reclaim lifecycle, whose columns differ.
+    assert all(str(built[name].dtype) == dtype for name, dtype in declared)
     node_ids = {node.node_id for node in nodes}
     assert not {"M1.strategy_po3", "M1.strategy_po3_after_ifvg"} & node_ids
-    assert not any(node_id.endswith(".po3_mtf") for node_id in node_ids)
+    assert "M1.strategy_po3_reclaim" in node_ids
+    assert {
+        f"{tf}.po3_mtf" for tf in ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
+    } <= node_ids
 
 
 OPT_IN_BLOCK_NAMES = {
@@ -295,12 +300,86 @@ def test_htf_confirmed_reference_mode_withholds_the_sweep_wick_columns(
     assert not {"sweep_high_wick", "sweep_low_wick"} & htf_names
 
 
-def test_reclaim_phase_declares_no_po3_state_node(cfg: DictConfig) -> None:
+def test_reclaim_phase_declares_its_own_po3_state_not_the_legacy_nodes(cfg: DictConfig) -> None:
     reclaim = _with(cfg, {"include_strategy_state": True, "po3_phase_mode": "reclaim_then_ifvg"})
-    ids = {node.node_id for node in registry_nodes(reclaim.features)}
-    assert "M1.strategy_po3" not in ids
-    assert "M1.strategy_po3_after_ifvg" not in ids
-    assert "M1.strategy_ifvg" in ids
+    nodes = {node.node_id: node for node in registry_nodes(reclaim.features)}
+    assert "M1.strategy_po3" not in nodes
+    assert "M1.strategy_po3_after_ifvg" not in nodes
+    assert "M1.strategy_ifvg" in nodes
+    reclaim_state = nodes["M1.strategy_po3_reclaim"]
+    assert len(reclaim_state.outputs) == 26
+    assert reclaim_state.outputs[0].name == "po3_manipulation_active"
+    assert reclaim_state.outputs[-1].name == "po3_sweep_conflict"
+
+
+def test_htf_confirmed_sweeps_declare_their_reference_and_candidate_columns(
+    cfg: DictConfig,
+) -> None:
+    for phase in ("legacy", "reclaim_then_ifvg"):
+        variant = _with(
+            cfg,
+            {
+                "include_strategy_state": True,
+                "po3_reference_mode": "htf_confirmed",
+                "po3_phase_mode": phase,
+            },
+        )
+        sweeps = _node(registry_nodes(variant.features), "M1.strategy_sweeps")
+        names = [column.name for column in sweeps.outputs]
+        assert names[-8:] == [
+            "sweep_high_ref_tf_code",
+            "sweep_low_ref_tf_code",
+            "sweep_high_pivot_time_ns",
+            "sweep_low_pivot_time_ns",
+            "sweep_high_confirmed_at_ns",
+            "sweep_low_confirmed_at_ns",
+            "sweep_high_candidate_count",
+            "sweep_low_candidate_count",
+        ]
+        assert "sweep_high_wick" not in names
+
+
+def test_session_vwap_is_declared_only_with_session_id_activity_and_the_flag(
+    cfg: DictConfig,
+) -> None:
+    session = _with(cfg, {"include_session_ohlc": True})
+    plain = {n.node_id for n in registry_nodes(session.features)}
+    assert "M1.vwap" not in plain and "M1.session_vwap" not in plain
+    with_id = {n.node_id for n in registry_nodes(session.features, with_session_id=True)}
+    assert "M1.vwap" in with_id and "M1.session_vwap" not in with_id
+    both = {
+        n.node_id
+        for n in registry_nodes(session.features, with_session_id=True, with_activity=True)
+    }
+    assert "M1.session_vwap" in both
+    flagged_off = _with(cfg, {"vwap_session": False})
+    assert "M1.vwap" not in {
+        n.node_id for n in registry_nodes(flagged_off.features, with_session_id=True)
+    }
+
+
+def test_session_vwap_distance_follows_the_stochastic_family_in_the_technical_block(
+    cfg: DictConfig,
+) -> None:
+    nodes = registry_nodes(cfg.features, with_session_id=True)
+    ids = [node.node_id for node in nodes]
+    assert ids.index("M1.vwap") == ids.index("M1.stochastic") + 1
+    assert _node(nodes, "M1.vwap").outputs[0].name == "vwap_dist"
+
+
+def test_session_id_build_layout_equals_the_declared_layout(
+    opt_in_cfg: DictConfig, opt_in_bars: pd.DataFrame
+) -> None:
+    bars = opt_in_bars.copy()
+    bars["session_id"] = pd.factorize(pd.DatetimeIndex(bars.index).normalize())[0].astype(float)
+    built = build_features(bars, secondary=_secondary(bars), cfg=opt_in_cfg)
+    nodes = registry_nodes(
+        opt_in_cfg.features, with_secondary=True, with_session_id=True, with_activity=True
+    )
+    declared = [(column.name, column.dtype) for node in nodes for column in node.outputs]
+    assert [name for name, _ in declared] == list(built.columns)
+    assert all(str(built[name].dtype) == dtype for name, dtype in declared)
+    assert {"vwap_dist", "vwap"} <= set(built.columns)
 
 
 def test_fvg_normalized_nodes_precede_the_raw_nodes_for_every_timeframe(

@@ -142,8 +142,11 @@ def test_changing_bars_inside_an_open_hour_does_not_reach_earlier_htf_values(bar
 
 def test_warmup_is_exactly_the_declared_leading_null_run(bars, cfg, base) -> None:
     for node in registry_nodes(cfg.features):
-        # prev_day_range has no fixed bar warm-up: its nulls cover the first session day only.
+        # prev_day_range has no fixed bar warm-up: its nulls cover the first session day only. RSI is
+        # null until its first down move, a price-path event; the long-fixture module checks it.
         if node.timeframe != PRIMARY or not node.outputs or node.node_id == "M1.prev_day_range":
+            continue
+        if node.validity == "finite_after_first_confirmation":
             continue
         leads = [leading_nulls(base[column.name]) for column in node.outputs]
         assert max(leads) == node.warmup_bars, node.node_id

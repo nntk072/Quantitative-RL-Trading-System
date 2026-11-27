@@ -193,15 +193,22 @@ def _node(family: str, tf: str, deps: Names, outputs: Columns, warmup: int,
 # fmt: on
 
 
-def _technical(tf: str, f: Mapping[str, Any]) -> list[FeatureNode]:
+def _technical(
+    tf: str, f: Mapping[str, Any], *, with_session_id: bool = False
+) -> list[FeatureNode]:
     """Declare the eleven indicator families of ``build_indicators`` for one timeframe.
+
+    With ``vwap_session`` on and a ``session_id`` column in the bars, the session VWAP distance
+    follows the stochastic family, as ``technical_families`` orders it.
 
     Args:
         tf: Timeframe label used as the node id prefix.
         f: Plain ``features`` configuration mapping.
+        with_session_id: Whether the bars of this timeframe carry a ``session_id`` column.
 
     Returns:
-        One node per technical family, in ``TECHNICAL`` order.
+        One node per technical family, in ``TECHNICAL`` order, with ``vwap`` after ``stochastic``
+        when it applies.
     """
     periods = [int(p) for p in f["ema_periods"]]
     horizons = [int(h) for h in f["return_horizons"]]
@@ -228,8 +235,41 @@ def _technical(tf: str, f: Mapping[str, Any]) -> list[FeatureNode]:
         outputs, warmup, config = specs[family]
         deps = (f"{tf}.bars", f"{tf}.atr") if family == "atr_norm" else (f"{tf}.bars",)
         prefixed = tuple((prefix + name, units) for name, units in outputs)
+        # RSI is null until the smoothed loss is positive, that is until the first down move. The run
+        # is a price-path event, not a bar count, so it is declared as a confirmation event.
+        if family == "rsi":
+            nodes.append(
+                _node(family, tf, deps, prefixed, 0, config, "finite_after_first_confirmation")
+            )
+            continue
         nodes.append(_node(family, tf, deps, prefixed, warmup, config))
+        if family == "stochastic" and with_session_id and bool(f.get("vwap_session", False)):
+            nodes.append(_session_vwap_node(tf))
     return nodes
+
+
+def _session_vwap_node(tf: str) -> FeatureNode:
+    """Declare the session VWAP distance of the technical block (``technical_family_frame``).
+
+    It is tick-count weighted, resets per ``session_id``, and its leading run is the bars before
+    the first non-zero activity. The distance is normalized by the VWAP, not by ATR.
+
+    Args:
+        tf: Timeframe label of the bars that carry ``session_id``.
+
+    Returns:
+        The declared feature node, outputs ``{tf}_vwap_dist`` (prefix empty on M1).
+    """
+    prefix = "" if tf == PRIMARY else f"{tf}_"
+    return _node(
+        "vwap",
+        tf,
+        (f"{tf}.bars",),
+        ((prefix + "vwap_dist", "ratio"),),
+        0,
+        {"source": "tick_count_session"},
+        "null_when_inactive",
+    )
 
 
 # M1 families that the builder appends after the HTF structure blocks: (extra deps, outputs, warmup,
@@ -390,7 +430,13 @@ def technical_nodes(features_cfg: DictConfig, timeframes: Sequence[str]) -> list
     return nodes
 
 
-def registry_nodes(features_cfg: DictConfig, *, with_secondary: bool = False) -> list[FeatureNode]:
+def registry_nodes(
+    features_cfg: DictConfig,
+    *,
+    with_secondary: bool = False,
+    with_session_id: bool = False,
+    with_activity: bool = False,
+) -> list[FeatureNode]:
     """Declare every family for the given ``features`` configuration node.
 
     The declaration order equals the column order of the built matrix for the same configuration,
@@ -402,6 +448,10 @@ def registry_nodes(features_cfg: DictConfig, *, with_secondary: bool = False) ->
         features_cfg: The resolved ``features`` configuration node.
         with_secondary: Whether the build receives a secondary (correlated) series, which adds the
             M1 SMT divergence columns.
+        with_session_id: Whether the primary bars carry a ``session_id`` column, which adds the
+            session VWAP distance to the M1 technical block when ``vwap_session`` is on.
+        with_activity: Whether the primary bars carry tick-count or volume activity, which the
+            session VWAP level needs.
 
     Returns:
         Feature nodes for the primary timeframe, each higher timeframe and each opt-in block.
@@ -409,8 +459,17 @@ def registry_nodes(features_cfg: DictConfig, *, with_secondary: bool = False) ->
     f: dict[str, Any] = OmegaConf.to_container(features_cfg, resolve=True)  # type: ignore[assignment]
     htf_tfs = [str(t).upper() for t in f["htf_timeframes"]]
     structure_tfs = _htf_structure_timeframes(features_cfg)
-    opt = opt_in_nodes(features_cfg, secondary=with_secondary, htf_timeframes=htf_tfs)
-    nodes = [_node("bars", PRIMARY, (), (), 0, {}), *_technical(PRIMARY, f)]
+    opt = opt_in_nodes(
+        features_cfg,
+        secondary=with_secondary,
+        htf_timeframes=htf_tfs,
+        session_id=with_session_id,
+        activity=with_activity,
+    )
+    nodes = [
+        _node("bars", PRIMARY, (), (), 0, {}),
+        *_technical(PRIMARY, f, with_session_id=with_session_id),
+    ]
     nodes += opt["smt"]
     for tf in htf_tfs:
         nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]

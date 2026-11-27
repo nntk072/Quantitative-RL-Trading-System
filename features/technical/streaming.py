@@ -6,16 +6,16 @@ caller can resume from any prefix. The recursions match the batch definitions in
 ``ewm(alpha=1/period, adjust=False)`` mean of the true range against the previous close.
 
 Kernels cover EMA, ATR, RSI, MACD, Bollinger bands, stochastic, log returns, realized volatility,
-time-of-day/day-of-week encoding, ATR-normalised price and volume spike. Each one equals its batch
-definition in :mod:`features.technical.indicators` on finite inputs (see the equivalence tests). They
-are refused, rather than carried forward, when an input is missing. Log returns also refuse
-non-positive closes. The batch definition returns NaN there, and a streaming state cannot hold a
-silent NaN.
+time-of-day/day-of-week encoding, ATR-normalised price, volume spike and ADX. Each one equals its
+batch definition in :mod:`features.technical.indicators` on finite inputs (see the equivalence
+tests). They are refused, rather than carried forward, when an input is missing. Log returns also
+refuse non-positive closes. The batch definition returns NaN there, and a streaming state cannot
+hold a silent NaN. Session levels are streamed in :mod:`features.technical.streaming_levels`.
 
-Not covered: ADX, swing and structure families, session levels, and higher-timeframe blocks. Those
-remain batch-only. :class:`StreamCheckpoints` records the state after each bar, keyed by bar time, so
-a source correction invalidates only the snapshots at or after the corrected bar and replays from the
-last unchanged one.
+Not covered: swing and structure families and higher-timeframe blocks. Those remain batch-only.
+:class:`StreamCheckpoints` records the state after each bar, keyed by bar time, so a source
+correction invalidates only the snapshots at or after the corrected bar and replays from the last
+unchanged one.
 
 Value convention: a kernel returns ``None`` until it has consumed one bar, and a NaN for a value the
 batch definition leaves undefined during warm-up (fewer than ``period`` observations) or on a zero
@@ -27,7 +27,7 @@ from __future__ import annotations
 import bisect
 import math
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Generic, TypeVar
 
@@ -794,6 +794,194 @@ class StreamingVolumeSpike:
         if median == 0.0:
             return math.nan
         return self.volumes[-1] / median
+
+
+@dataclass(frozen=True, slots=True)
+class AdxValues:
+    """Wilder ADX and directional indicators after one bar, NaN where the batch leaves them undefined.
+
+    Attributes:
+        adx: Average directional index.
+        plus_di: Positive directional indicator, in percent.
+        minus_di: Negative directional indicator, in percent.
+    """
+
+    adx: float
+    plus_di: float
+    minus_di: float
+
+
+@dataclass(frozen=True, slots=True)
+class StreamingAdx:
+    """Streaming Wilder ADX matching ``features.technical.indicators.adx``.
+
+    The batch seeds each Wilder average with the sum of the first ``period - 1`` raw values after
+    the first bar, then smooths recursively from bar ``period``. ADX is seeded with the mean of the
+    first ``period`` directional indices, at bar ``2 * period - 1``. Every quantity at bar ``i``
+    depends only on bars ``0..i``, so a snapshot equals the batch frame's row at that bar.
+
+    Attributes:
+        period: Wilder smoothing period, at least 1; alpha is ``1 / period``.
+        count: Number of bars consumed.
+        prev_high: High of the previous bar, or None before the first bar.
+        prev_low: Low of the previous bar, or None before the first bar.
+        prev_close: Close of the previous bar, or None before the first bar.
+        seed_true_range: Sum of true ranges of bars 1 to ``period - 1``.
+        seed_plus: Sum of positive directional movement of bars 1 to ``period - 1``.
+        seed_minus: Sum of negative directional movement of bars 1 to ``period - 1``.
+        smooth_true_range: Wilder-smoothed true range, or None before bar ``period``.
+        smooth_plus: Wilder-smoothed positive directional movement, or None before bar ``period``.
+        smooth_minus: Wilder-smoothed negative directional movement, or None before bar ``period``.
+        dx_seed: Sum of directional indices of bars ``period`` to ``2 * period - 1``.
+        adx: Current ADX, or None before bar ``2 * period - 1``.
+        plus_di: Current positive directional indicator, or None before bar ``period``.
+        minus_di: Current negative directional indicator, or None before bar ``period``.
+    """
+
+    period: int
+    count: int
+    prev_high: float | None
+    prev_low: float | None
+    prev_close: float | None
+    seed_true_range: float
+    seed_plus: float
+    seed_minus: float
+    smooth_true_range: float | None
+    smooth_plus: float | None
+    smooth_minus: float | None
+    dx_seed: float
+    adx: float | None
+    plus_di: float | None
+    minus_di: float | None
+
+    @classmethod
+    def start(cls, period: int) -> StreamingAdx:
+        """Create an empty ADX state for a period.
+
+        Args:
+            period: Wilder smoothing period, at least 1.
+
+        Returns:
+            A state with no bars.
+
+        Raises:
+            ValueError: If period is below 1.
+        """
+        if period < 1:
+            raise ValueError("period must be at least 1")
+        return cls(
+            period, 0, None, None, None, 0.0, 0.0, 0.0, None, None, None, 0.0, None, None, None
+        )
+
+    def update(self, high: float, low: float, close: float) -> StreamingAdx:
+        """Return the state after one completed bar.
+
+        Args:
+            high: Bar high, finite.
+            low: Bar low, finite and not above high.
+            close: Bar close, finite.
+
+        Returns:
+            A new snapshot.
+
+        Raises:
+            ValueError: If an input is non-finite or the bar has low above high.
+        """
+        _require_finite("high", high)
+        _require_finite("low", low)
+        _require_finite("close", close)
+        if low > high:
+            raise ValueError("bar low must not exceed bar high")
+        period = self.period
+        index = self.count
+        if self.prev_high is None or self.prev_low is None or self.prev_close is None:
+            return replace(
+                self,
+                count=index + 1,
+                prev_high=high,
+                prev_low=low,
+                prev_close=close,
+            )
+        true_range = max(high - low, abs(high - self.prev_close), abs(low - self.prev_close))
+        up = high - self.prev_high
+        down = self.prev_low - low
+        plus = up if (up > down and up > 0.0) else 0.0
+        minus = down if (down > up and down > 0.0) else 0.0
+        seed_tr, seed_plus, seed_minus = self.seed_true_range, self.seed_plus, self.seed_minus
+        smooth_tr, smooth_plus, smooth_minus = (
+            self.smooth_true_range,
+            self.smooth_plus,
+            self.smooth_minus,
+        )
+        if index < period:
+            # Bars 1 to period - 1 form the seed sums; bar 0 has no true range or movement.
+            seed_tr += true_range
+            seed_plus += plus
+            seed_minus += minus
+        alpha = 1.0 / period
+        if index == period:
+            smooth_tr = (seed_tr - seed_tr / period + true_range) / period
+            smooth_plus = (seed_plus - seed_plus / period + plus) / period
+            smooth_minus = (seed_minus - seed_minus / period + minus) / period
+        elif (
+            index > period
+            and smooth_tr is not None
+            and smooth_plus is not None
+            and smooth_minus is not None
+        ):
+            smooth_tr = smooth_tr + alpha * (true_range - smooth_tr)
+            smooth_plus = smooth_plus + alpha * (plus - smooth_plus)
+            smooth_minus = smooth_minus + alpha * (minus - smooth_minus)
+        plus_di: float | None = None
+        minus_di: float | None = None
+        dx_seed = self.dx_seed
+        adx = self.adx
+        if smooth_tr is not None and smooth_plus is not None and smooth_minus is not None:
+            plus_di = 100.0 * smooth_plus / smooth_tr if smooth_tr != 0.0 else 0.0
+            minus_di = 100.0 * smooth_minus / smooth_tr if smooth_tr != 0.0 else 0.0
+            directional_sum = plus_di + minus_di
+            dx = (
+                100.0 * abs(plus_di - minus_di) / directional_sum if directional_sum != 0.0 else 0.0
+            )
+            first_adx = 2 * period - 1
+            if period <= index <= first_adx:
+                dx_seed += dx
+            if index == first_adx:
+                adx = dx_seed / period
+            elif index > first_adx and adx is not None:
+                adx = adx + alpha * (dx - adx)
+        return StreamingAdx(
+            period,
+            index + 1,
+            high,
+            low,
+            close,
+            seed_tr,
+            seed_plus,
+            seed_minus,
+            smooth_tr,
+            smooth_plus,
+            smooth_minus,
+            dx_seed,
+            adx,
+            plus_di,
+            minus_di,
+        )
+
+    @property
+    def value(self) -> AdxValues | None:
+        """Current ADX, +DI and -DI after the consumed bars.
+
+        Returns:
+            None before the first bar; otherwise the three values, NaN where the batch is undefined.
+        """
+        if self.count == 0:
+            return None
+        return AdxValues(
+            adx=math.nan if self.adx is None else self.adx,
+            plus_di=math.nan if self.plus_di is None else self.plus_di,
+            minus_di=math.nan if self.minus_di is None else self.minus_di,
+        )
 
 
 def time_features_at(moment: datetime) -> tuple[float, float, float, float]:
