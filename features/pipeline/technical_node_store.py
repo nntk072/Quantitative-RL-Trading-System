@@ -92,11 +92,15 @@ class NodeOutputStore:
     root: Path | None = None
     _memory: dict[str, pd.DataFrame] = field(default_factory=dict)
 
-    def get(self, key: str) -> pd.DataFrame | None:
+    def get(
+        self, key: str, *, digest: Callable[[pd.DataFrame], str] = feature_matrix_logical_hash
+    ) -> pd.DataFrame | None:
         """Return the stored frame for a key, or None on a miss.
 
         Args:
             key: Storage key from :func:`node_storage_key`.
+            digest: Logical content hash the entry was written with. Matrix nodes use the default;
+                row-table sidecars use ``table_logical_hash``.
 
         Returns:
             A copy of the stored frame, or None when the entry is absent or does not verify.
@@ -112,14 +116,21 @@ class NodeOutputStore:
         except (OSError, ValueError):
             return None
         recorded = sidecar_path.read_text(encoding="utf-8").strip()
-        return frame if recorded == feature_matrix_logical_hash(frame) else None
+        return frame if recorded == digest(frame) else None
 
-    def put(self, key: str, frame: pd.DataFrame) -> None:
+    def put(
+        self,
+        key: str,
+        frame: pd.DataFrame,
+        *,
+        digest: Callable[[pd.DataFrame], str] = feature_matrix_logical_hash,
+    ) -> None:
         """Store a frame under a key, replacing any previous entry.
 
         Args:
             key: Storage key from :func:`node_storage_key`.
             frame: Node output to store.
+            digest: Logical content hash recorded beside the entry; see :meth:`get`.
         """
         if self.root is None:
             self._memory[key] = frame.copy()
@@ -136,7 +147,7 @@ class NodeOutputStore:
             os.replace(temporary_path, parquet_path)
         finally:
             temporary_path.unlink(missing_ok=True)
-        write_text_atomic(sidecar_path, feature_matrix_logical_hash(frame) + "\n")
+        write_text_atomic(sidecar_path, digest(frame) + "\n")
 
     def _paths(self, key: str) -> tuple[Path, Path]:
         """Return the parquet and sidecar paths for a key in the on-disk store.

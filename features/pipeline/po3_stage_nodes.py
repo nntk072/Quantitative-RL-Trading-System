@@ -9,7 +9,7 @@ unchanged.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -28,6 +28,7 @@ from features.po3.po3_phase_state import (
     build_po3_state,
 )
 from features.po3.trigger_rules import detect_po3_entries
+from features.technical.htf_sweeps import detect_confirmed_htf_sweeps
 from market_data.transforms.align import timeframe_close_times
 
 PO3_TRIGGER_CODE: Mapping[str, int] = {"": 0, "retest": 1, "close_through": 2, "ltf_fvg": 3}
@@ -356,11 +357,62 @@ def asian_range_columns(primary: pd.DataFrame, levels: pd.DataFrame) -> pd.DataF
     return new_columns(work, levels)
 
 
+def htf_sweep_nodes(
+    primary: pd.DataFrame, timeframes: Sequence[str], *, stages: StageRunner
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return the ``htf_confirmed`` M1 sweep features and their audit, each a node of its own.
+
+    The detector (``detect_confirmed_htf_sweeps``) makes one pass that yields both outputs. The sweep
+    features are aligned to the bar index and are the node ``M1.strategy_sweeps``. The audit lists every
+    crossed reference, so its length is the number of crossings and it cannot sit on the bar index; it
+    is the sidecar node ``M1.strategy_htf_sweep_audit`` with its own key, length and dtypes. The
+    detector runs at most once per call, and only when either node is missing from the store.
+
+    Args:
+        primary: Primary M1 bars the detector reads.
+        timeframes: Configured higher timeframes whose confirmed pivots are swept.
+        stages: Stage runner; the direct batch computation when it has no store.
+
+    Returns:
+        The sweep feature frame on ``primary.index`` and the audit row table.
+    """
+    detected: dict[str, tuple[pd.DataFrame, pd.DataFrame]] = {}
+
+    def detect() -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Run the detector once per call and return its features and audit.
+
+        Returns:
+            The aligned sweep features and the crossed-reference audit.
+        """
+        if not detected:
+            detected["out"] = detect_confirmed_htf_sweeps(
+                primary, timeframes=tuple(timeframes), return_audit=True
+            )
+        return detected["out"]
+
+    params = {"reference_mode": "htf_confirmed", "timeframes": [str(tf) for tf in timeframes]}
+    sweeps = stages.run(
+        "M1.strategy_sweeps",
+        index=primary.index,
+        sources={"bars": primary},
+        params=params,
+        compute=lambda: detect()[0],
+    )
+    audit = stages.run_sidecar(
+        "M1.strategy_htf_sweep_audit",
+        sources={"bars": primary},
+        params=params,
+        compute=lambda: detect()[1],
+    )
+    return sweeps, audit
+
+
 __all__ = [
     "PO3_TRIGGER_CODE",
     "asian_range_columns",
     "build_ifvg_config",
     "build_po3_timeframe_state",
+    "htf_sweep_nodes",
     "ifvg_params",
     "ifvg_stage",
     "mtf_state_block",

@@ -188,6 +188,34 @@ def feature_matrix_logical_hash(frame: pd.DataFrame) -> str:
     return h.hexdigest()
 
 
+def table_logical_hash(frame: pd.DataFrame) -> str:
+    """Digest of a row table: its length, index, column names and order, dtypes and values.
+
+    The sweep audit sidecar is a row table with its own length and mixed column types, so it cannot be
+    digested as a float matrix. Each column keeps its own dtype and its values are digested with
+    ``pandas.util.hash_pandas_object``. Float values are canonicalized as in
+    :func:`feature_matrix_logical_hash`, so negative zero hashes as zero.
+
+    Args:
+        frame: Row table to digest.
+
+    Returns:
+        Hex sha256 digest.
+    """
+    h = hashlib.sha256()
+    h.update(f"rows:{len(frame)}".encode())
+    h.update(f"index:{frame.index.dtype}".encode())
+    h.update(pd.util.hash_pandas_object(frame.index, index=False).to_numpy().tobytes())
+    h.update("\0".join(str(column) for column in frame.columns).encode())
+    for column in frame.columns:
+        series = frame[column]
+        if pd.api.types.is_float_dtype(series.dtype):
+            series = series + 0.0
+        h.update(f"{column}:{series.dtype}".encode())
+        h.update(pd.util.hash_pandas_object(series, index=False).to_numpy().tobytes())
+    return h.hexdigest()
+
+
 def feature_cache_logical_path(cache_path: Path | str) -> Path:
     """Return the sidecar path that records the logical content hash of a cached matrix.
 

@@ -83,6 +83,49 @@ class StageRunner:
         self.computed.extend(report.computed)
         return frames[name]
 
+    def run_sidecar(
+        self,
+        name: str,
+        *,
+        sources: Mapping[str, pd.DataFrame],
+        params: Mapping[str, Any],
+        compute: Callable[[], pd.DataFrame],
+    ) -> pd.DataFrame:
+        """Return a row-table sidecar output, reusing its stored node when the key is present.
+
+        A sidecar has its own length and dtypes and is not aligned to the bar index, so it is keyed by
+        its name, its sources and its parameters exactly as a stage is, but stored and verified with
+        the row-table digest. It is the output of a detector whose main output is index-aligned; the
+        caller computes both from one pass when either is missing.
+
+        Args:
+            name: Node id of the sidecar, unique within one call.
+            sources: Each frame the sidecar reads, by name.
+            params: JSON-serializable values the sidecar reads that are not in ``sources``.
+            compute: Zero-argument pure function returning the sidecar frame.
+
+        Returns:
+            The sidecar frame, as computed or as read back from the store.
+        """
+        if self.store is None:
+            return compute()
+        # Imported here for the same cycle reason as ``run``.
+        from features.pipeline.block_node_store import block_storage_key, source_digest
+        from features.pipeline.feature_cache_identity import table_logical_hash
+
+        digests = {source: source_digest(frame) for source, frame in sources.items()}
+        key = block_storage_key(name, digests, params, self.identity)
+        hit = self.store.get(key, digest=table_logical_hash)
+        if hit is not None:
+            self.reused.append(name)
+            return hit
+        frame = compute()
+        if not isinstance(frame, pd.DataFrame):
+            raise TypeError(f"sidecar {name} must be a DataFrame")
+        self.store.put(key, frame, digest=table_logical_hash)
+        self.computed.append(name)
+        return frame
+
 
 def select_columns(frame: pd.DataFrame, names: Sequence[str]) -> pd.DataFrame:
     """Return the named columns that the frame carries, in the given order.

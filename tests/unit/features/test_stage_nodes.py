@@ -23,16 +23,18 @@ from configuration.configuration_loader import load_config
 from features import build_features
 from features.context.entry_ideas import build_entry_idea_features
 from features.context.premium_discount import build_trader_context_features
-from features.pipeline import feature_matrix_builder
+from features.pipeline import feature_matrix_builder, po3_stage_nodes
 from features.pipeline.block_node_store import BlockBuildReport, BlockJob, run_block_jobs
 from features.pipeline.context_stage_nodes import (
     ENTRY_IDEA_INPUT_FRAGMENTS,
     STAGE_DECLARED_NODES,
     TRADER_INPUTS,
 )
+from features.pipeline.feature_cache_identity import table_logical_hash
 from features.pipeline.feature_registry import registry_nodes
 from features.pipeline.stage_nodes import StageRunner, select_columns
 from features.pipeline.technical_node_store import NodeOutputStore
+from features.technical.htf_sweeps import detect_confirmed_htf_sweeps
 from market_data.arrow_schemas import mt5_export_to_bars
 
 REPO = Path(__file__).resolve().parents[3]
@@ -365,3 +367,175 @@ def test_changed_ifvg_parameter_recomputes_its_stage_and_only_its_dependents(
     assert computed - {"M1.strategy_ifvg"} <= dependents | {
         name for name in computed if name.endswith(".po3_mtf")
     } | {name for name in computed if name.endswith(".entry_ideas")}
+
+
+# ---- the htf_confirmed sweep audit as a sidecar node (CAUSAL-FEATURE-GRAPH item 3b) ----------------
+
+
+def _audit_table(index: pd.DatetimeIndex, rows: int) -> pd.DataFrame:
+    """Return a row table shaped like the htf sweep audit: timestamps, text, floats and flags."""
+    return pd.DataFrame(
+        {
+            "sweep_time": index[:rows],
+            "side": ["high"] * rows,
+            "reference_timeframe": ["M5"] * rows,
+            "reference_price": np.arange(rows, dtype=float) + 0.5,
+            "pivot_time": index[:rows],
+            "confirmed_at": index[:rows],
+            "overshoot": np.arange(rows, dtype=float) * -0.0,
+            "eligible": [True] * rows,
+            "selected": [False] * rows,
+        }
+    )
+
+
+def _must_not_run() -> pd.DataFrame:
+    """Fail if a node that the store should provide is computed again."""
+    raise AssertionError("a stored node was computed")
+
+
+def test_sidecar_without_store_returns_the_direct_computation() -> None:
+    runner = StageRunner()
+    out = runner.run_sidecar(
+        "M1.toy_sidecar", sources={}, params={}, compute=lambda: pd.DataFrame({"x": [1.0, 2.0]})
+    )
+    assert list(out["x"]) == [1.0, 2.0]
+    assert runner.computed == [] and runner.reused == []
+
+
+def test_sidecar_keeps_its_own_length_and_dtypes_and_is_reused_by_its_key(tmp_path: Path) -> None:
+    index = pd.date_range("2025-01-02 00:00", periods=20, freq="min", tz="UTC")
+    source = pd.DataFrame({"close": np.arange(20.0)}, index=index)
+    audit = _audit_table(index, rows=3)
+    store = NodeOutputStore(tmp_path)
+    first = StageRunner(store=store, identity="code-a")
+    computed = first.run_sidecar(
+        "M1.toy_audit", sources={"bars": source}, params={"tf": "M5"}, compute=lambda: audit
+    )
+    second = StageRunner(store=store, identity="code-a")
+    reused = second.run_sidecar(
+        "M1.toy_audit", sources={"bars": source}, params={"tf": "M5"}, compute=_must_not_run
+    )
+    assert first.computed == ["M1.toy_audit"] and second.reused == ["M1.toy_audit"]
+    assert len(reused) == 3 and len(reused) != len(source)
+    assert reused.dtypes.to_dict() == audit.dtypes.to_dict()
+    pd.testing.assert_frame_equal(reused, computed, check_exact=True)
+    assert table_logical_hash(reused) == table_logical_hash(audit)
+
+
+def test_sidecar_empty_table_round_trips_its_dtypes(tmp_path: Path) -> None:
+    index = pd.date_range("2025-01-02 00:00", periods=5, freq="min", tz="UTC")
+    empty = _audit_table(index, rows=0)
+    store = NodeOutputStore(tmp_path)
+    StageRunner(store=store, identity="code-a").run_sidecar(
+        "M1.toy_audit",
+        sources={"bars": pd.DataFrame(index=index)},
+        params={},
+        compute=lambda: empty,
+    )
+    warm = StageRunner(store=store, identity="code-a")
+    out = warm.run_sidecar(
+        "M1.toy_audit",
+        sources={"bars": pd.DataFrame(index=index)},
+        params={},
+        compute=_must_not_run,
+    )
+    assert warm.reused == ["M1.toy_audit"]
+    assert len(out) == 0 and out.dtypes.to_dict() == empty.dtypes.to_dict()
+
+
+def test_sidecar_changed_params_or_damaged_entry_is_recomputed(tmp_path: Path) -> None:
+    index = pd.date_range("2025-01-02 00:00", periods=8, freq="min", tz="UTC")
+    source = pd.DataFrame({"close": np.arange(8.0)}, index=index)
+    store = NodeOutputStore(tmp_path)
+    StageRunner(store=store, identity="code-a").run_sidecar(
+        "M1.toy_audit",
+        sources={"bars": source},
+        params={"tf": "M5"},
+        compute=lambda: _audit_table(index, 2),
+    )
+    changed = StageRunner(store=store, identity="code-a")
+    changed.run_sidecar(
+        "M1.toy_audit",
+        sources={"bars": source},
+        params={"tf": "M15"},
+        compute=lambda: _audit_table(index, 2),
+    )
+    assert changed.computed == ["M1.toy_audit"]
+    for parquet in tmp_path.glob("*.parquet"):
+        parquet.write_bytes(b"damaged")
+    damaged = StageRunner(store=store, identity="code-a")
+    out = damaged.run_sidecar(
+        "M1.toy_audit",
+        sources={"bars": source},
+        params={"tf": "M5"},
+        compute=lambda: _audit_table(index, 2),
+    )
+    assert damaged.computed == ["M1.toy_audit"] and damaged.reused == []
+    assert len(out) == 2
+
+
+def test_table_logical_hash_covers_length_dtype_and_canonical_zero(tmp_path: Path) -> None:
+    base = pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]})
+    assert table_logical_hash(base) == table_logical_hash(base.copy())
+    assert table_logical_hash(base) != table_logical_hash(base.iloc[:1])
+    assert table_logical_hash(base) != table_logical_hash(
+        base.assign(a=base["a"].astype("float32"))
+    )
+    assert table_logical_hash(base.assign(b=["x", "z"])) != table_logical_hash(base)
+    assert table_logical_hash(pd.DataFrame({"a": [-0.0]})) == table_logical_hash(
+        pd.DataFrame({"a": [0.0]})
+    )
+
+
+def test_htf_sweep_nodes_equal_the_batch_detector_cold_and_warm(
+    bars: pd.DataFrame, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    timeframes = ("M5", "M15", "H1")
+    batch_features, batch_audit = detect_confirmed_htf_sweeps(
+        bars, timeframes=timeframes, return_audit=True
+    )
+    calls: list[int] = []
+    real = detect_confirmed_htf_sweeps
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(po3_stage_nodes, "detect_confirmed_htf_sweeps", counting)
+    direct_features, direct_audit = po3_stage_nodes.htf_sweep_nodes(
+        bars, timeframes, stages=StageRunner()
+    )
+    assert len(calls) == 1
+    pd.testing.assert_frame_equal(direct_features, batch_features, check_exact=True)
+    pd.testing.assert_frame_equal(direct_audit, batch_audit, check_exact=True)
+
+    store = NodeOutputStore(tmp_path)
+    cold = StageRunner(store=store, identity="code-a")
+    cold_features, cold_audit = po3_stage_nodes.htf_sweep_nodes(bars, timeframes, stages=cold)
+    assert cold.computed == ["M1.strategy_sweeps", "M1.strategy_htf_sweep_audit"]
+    warm = StageRunner(store=store, identity="code-a")
+    calls.clear()
+    warm_features, warm_audit = po3_stage_nodes.htf_sweep_nodes(bars, timeframes, stages=warm)
+    assert calls == []
+    assert warm.computed == [] and warm.reused == [
+        "M1.strategy_sweeps",
+        "M1.strategy_htf_sweep_audit",
+    ]
+    pd.testing.assert_frame_equal(cold_features, batch_features, check_exact=True)
+    pd.testing.assert_frame_equal(warm_features, batch_features, check_exact=True)
+    pd.testing.assert_frame_equal(cold_audit, batch_audit, check_exact=True)
+    pd.testing.assert_frame_equal(warm_audit, batch_audit, check_exact=True)
+    assert len(warm_audit) != len(bars)
+
+
+def test_htf_sweep_audit_is_recomputed_when_its_timeframes_change(
+    bars: pd.DataFrame, tmp_path: Path
+) -> None:
+    store = NodeOutputStore(tmp_path)
+    po3_stage_nodes.htf_sweep_nodes(
+        bars, ("M5", "M15", "H1"), stages=StageRunner(store=store, identity="code-a")
+    )
+    changed = StageRunner(store=store, identity="code-a")
+    po3_stage_nodes.htf_sweep_nodes(bars, ("M5", "H1"), stages=changed)
+    assert changed.computed == ["M1.strategy_sweeps", "M1.strategy_htf_sweep_audit"]

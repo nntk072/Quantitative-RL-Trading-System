@@ -12,6 +12,7 @@ from features.context.liquidity import detect_bos, detect_liquidity_sweeps
 from features.pipeline.po3_stage_nodes import (
     asian_range_columns,
     build_ifvg_config,
+    htf_sweep_nodes,
     ifvg_params,
     ifvg_stage,
     mtf_state_block,
@@ -22,7 +23,6 @@ from features.po3.po3_phase_state import (
     build_distribution_after_ifvg,
     build_po3_state,
 )
-from features.technical.htf_sweeps import detect_confirmed_htf_sweeps
 from features.technical.structure import detect_session_levels, structure_levels
 from market_data.transforms.resample import resample
 
@@ -50,7 +50,7 @@ def append_po3_state_features(
 
     Each stage (sweeps, BOS, IFVG zones, PO3 state, asian range and distances, after-IFVG
     distribution and each higher-timeframe PO3 state) is one node. The higher-timeframe sweep audit
-    of ``htf_confirmed`` is a second output of the same detector and is computed inline.
+    of ``htf_confirmed`` is a sidecar node of the same detector (``htf_sweep_nodes``).
 
     Args:
         primary: Tabular data used for the primary.
@@ -147,11 +147,7 @@ def append_po3_state_features(
     reference_mode = str(getattr(feature_config, "po3_reference_mode", "m1_legacy"))
     if reference_mode == "htf_confirmed":
         reference_timeframes = tuple(htf_list("po3_reference", ("M5", "M15", "H1")))
-        sweeps, sweep_audit = detect_confirmed_htf_sweeps(
-            primary,
-            timeframes=reference_timeframes,
-            return_audit=True,
-        )
+        sweeps, sweep_audit = htf_sweep_nodes(primary, reference_timeframes, stages=runner)
     elif reference_mode == "m1_legacy":
         sweeps = runner.run(
             "M1.strategy_sweeps",
