@@ -22,15 +22,13 @@ from omegaconf import DictConfig, OmegaConf
 from artifacts.atomic import write_json_atomic, write_text_atomic
 from configuration.paths import repository_root
 from features.context.entry_ideas import build_entry_idea_features
-from features.context.liquidity import detect_bos, detect_liquidity_sweeps, detect_mss
-from features.context.order_blocks import build_order_block_features
+from features.context.liquidity import detect_bos, detect_mss
 from features.context.premium_discount import (
-    build_htf_pd_distance_features,
     build_pd_context_features,
     build_trader_context_features,
 )
-from features.context.smt import smt_divergence
-from features.context.swing_retracement import SWING_LEVELS, build_swing_retracement_features
+from features.context.swing_retracement import SWING_LEVELS
+from features.pipeline.block_node_store import BlockJob, run_block_jobs
 from features.pipeline.feature_build_inputs import (
     DEFAULT_MTF_CONTEXT_TIMEFRAMES,
     configured_feature_timeframes,
@@ -46,7 +44,7 @@ from features.pipeline.feature_cache_identity import (
     feature_matrix_logical_hash,
 )
 from features.pipeline.feature_graph import FeatureGraph, assert_output_layout
-from features.pipeline.feature_registry import registry_nodes
+from features.pipeline.feature_registry import code_identity, registry_nodes
 from features.pipeline.normalization import (
     apply_rolling_zscore_state,
     fit_rolling_zscore_state,
@@ -62,17 +60,20 @@ from features.pipeline.technical_node_store import (
     NodeOutputStore,
     build_technical_blocks,
 )
+from features.pipeline.timeframe_block_nodes import (
+    entry_idea_job,
+    fvg_job,
+    htf_pd_distance_job,
+    htf_structure_job,
+    liquidity_jobs,
+    m1_structure_job,
+    order_block_job,
+    smt_job,
+)
 from features.po3.entries import build_po3_phase_features
-from features.po3.fvg import build_fvg_zone_features
-from features.po3.fvg_detection import FVGConfig
 from features.po3.trigger_rules import detect_po3_entries
 from features.technical.indicators import ny_session_clock
-from features.technical.structure import (
-    TIMEFRAME_CONFIG,
-    detect_pivots,
-    detect_session_levels,
-    detect_swings,
-)
+from features.technical.structure import TIMEFRAME_CONFIG
 from market_data.transforms.activity import activity_series
 from market_data.transforms.align import align_timeframes, timeframe_close_times
 from market_data.transforms.resample import resample
@@ -435,6 +436,210 @@ def build_features(
         max_workers=build_workers,
     )
 
+    # Block nodes of the per-timeframe and structure stages (CAUSAL-FEATURE-GRAPH items 3, 4, 11).
+    # Each reads only bars, the M1 ATR(5) or the configuration, never the matrix being assembled, so
+    # the missing ones run in the bounded pool here. The stages below consume the frames in the same
+    # order as the former inline loops, so the matrix layout is unchanged.
+    block_store = None if node_store_dir is None else NodeOutputStore(Path(node_store_dir))
+    block_jobs: list[BlockJob] = []
+    htf_cfg_tfs = getattr(feat_cfg, "htf_timeframes", None) if feat_cfg is not None else None
+    block_htf_tfs = list(htf_cfg_tfs) if htf_cfg_tfs is not None else list(_DEFAULT_HTF_TIMEFRAMES)
+    smt_tfs_used: list[str] = []
+    fvg_tfs_used: list[str] = []
+    order_block_tfs: list[str] = []
+    order_block_m1 = False
+    liquidity_tfs: list[str] = []
+    entry_idea_tfs: list[str] = []
+    pd_htf_tfs: list[str] = []
+    structure_tfs: list[str] = []
+    if feat_cfg is not None:
+        block_jobs.append(m1_structure_job(primary, cfg))
+        if secondary is not None:
+            smt_swing = int(getattr(feat_cfg, "smt_swing_period", 5))
+            smt_window = int(getattr(feat_cfg, "smt_corr_window", 20))
+            block_jobs.append(
+                smt_job("M1", primary, secondary, swing_period=smt_swing, corr_window=smt_window)
+            )
+            if feature_block_enabled(feat_cfg, "smt", False):
+                for tf in configured_feature_timeframes(
+                    feat_cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES
+                ):
+                    if str(tf) == "M1":
+                        continue  # M1 already present unprefixed
+                    pri_tf, sec_tf = resample_market_pair(
+                        primary,
+                        secondary_m1,
+                        str(tf),
+                        primary_timeframes,
+                        secondary_timeframe_frames,
+                    )
+                    if sec_tf is None or pri_tf.empty or sec_tf.empty:
+                        continue
+                    smt_tfs_used.append(str(tf))
+                    block_jobs.append(
+                        smt_job(
+                            str(tf),
+                            pri_tf,
+                            sec_tf,
+                            swing_period=smt_swing,
+                            corr_window=smt_window,
+                        )
+                    )
+        if bool(getattr(feat_cfg, "include_fvg_ifvg", False)):
+            fvg_cfg_tfs = getattr(feat_cfg, "fvg_timeframes", None)
+            if fvg_cfg_tfs is not None:
+                fvg_block_tfs = [str(t) for t in list(fvg_cfg_tfs)]
+            else:
+                fvg_block_tfs = ["M1", *[str(t) for t in block_htf_tfs]]
+            configured_buffer_fraction = (
+                OmegaConf.select(cfg, "features.gap_reaction_buffer_fraction")
+                if cfg is not None
+                else None
+            )
+            configured_buffer_enabled = (
+                OmegaConf.select(cfg, "features.gap_reaction_buffer_enabled")
+                if cfg is not None
+                else None
+            )
+            buffer_enabled = (
+                True if configured_buffer_enabled is None else bool(configured_buffer_enabled)
+            )
+            reaction_buffer_fraction = (
+                (
+                    float(configured_buffer_fraction)
+                    if configured_buffer_fraction is not None
+                    else 0.1
+                )
+                if buffer_enabled
+                else 0.0
+            )
+            for tf in fvg_block_tfs:
+                fvg_tfs_used.append(str(tf))
+                block_jobs.append(
+                    fvg_job(
+                        str(tf),
+                        primary_tf_bars(str(tf)),
+                        reaction_buffer_fraction=reaction_buffer_fraction,
+                        reaction_buffer_enabled=buffer_enabled,
+                    )
+                )
+        if feature_block_enabled(feat_cfg, "order_blocks", False):
+            ob_cfg = getattr(feat_cfg, "order_blocks", None)
+            ob_tfs = configured_feature_timeframes(
+                feat_cfg, "order_blocks", ("M1", *_DEFAULT_HTF_TIMEFRAMES)
+            )
+            ob_swing = int(getattr(ob_cfg, "swing_period", 5))
+            ob_impulse = float(getattr(ob_cfg, "impulse_atr", 0.5))
+            ob_search = int(getattr(ob_cfg, "search_bars", 10))
+            ob_max_age = int(getattr(ob_cfg, "max_age_bars", 240))
+            if "M1" in {str(tf).upper() for tf in ob_tfs}:
+                order_block_m1 = True
+                block_jobs.append(
+                    order_block_job(
+                        "M1",
+                        primary,
+                        swing_period=ob_swing,
+                        impulse_atr=ob_impulse,
+                        search_bars=ob_search,
+                        max_age_bars=ob_max_age,
+                    )
+                )
+            for timeframe in ob_tfs:
+                tf_name = str(timeframe).upper()
+                if tf_name == "M1":
+                    continue
+                tf_bars = primary_tf_bars(tf_name)
+                if tf_bars.empty:
+                    continue
+                order_block_tfs.append(tf_name)
+                block_jobs.append(
+                    order_block_job(
+                        tf_name,
+                        tf_bars,
+                        swing_period=ob_swing,
+                        impulse_atr=ob_impulse,
+                        search_bars=ob_search,
+                        max_age_bars=ob_max_age,
+                    )
+                )
+        if feature_block_enabled(feat_cfg, "liquidity", False):
+            liquidity_swing = int(getattr(feat_cfg, "smt_swing_period", 5))
+            for tf in configured_feature_timeframes(
+                feat_cfg, "liquidity", DEFAULT_MTF_CONTEXT_TIMEFRAMES
+            ):
+                if str(tf) == "M1":
+                    continue
+                pri_tf, _ = resample_market_pair(primary, None, str(tf), primary_timeframes)
+                if pri_tf.empty:
+                    continue
+                sweep_job, level_job = liquidity_jobs(str(tf), pri_tf, swing_period=liquidity_swing)
+                liquidity_tfs.append(str(tf))
+                block_jobs.extend([sweep_job, level_job])
+        if feature_block_enabled(feat_cfg, "entry_ideas", False):
+            idea_timeframes = configured_feature_timeframes(
+                feat_cfg,
+                "entry_ideas",
+                ("M1", *_DEFAULT_HTF_TIMEFRAMES),
+            )
+            idea_low = float(getattr(feat_cfg.entry_ideas, "retracement_low", 0.5))
+            idea_high = float(getattr(feat_cfg.entry_ideas, "retracement_high", 0.786))
+            raw_idea_levels = getattr(feat_cfg.entry_ideas, "levels", SWING_LEVELS)
+            idea_levels = tuple(float(value) for value in raw_idea_levels)
+            if not 0.0 <= idea_low < idea_high <= 1.0:
+                raise ValueError("entry-idea retracement bounds must satisfy 0 <= low < high <= 1")
+            for timeframe in idea_timeframes:
+                tf_name = str(timeframe).upper()
+                if tf_name not in TIMEFRAME_CONFIG:
+                    raise ValueError(f"unsupported entry-idea timeframe: {tf_name}")
+                tf_bars = primary_tf_bars(tf_name)
+                if tf_bars.empty:
+                    continue
+                entry_idea_tfs.append(tf_name)
+                block_jobs.append(
+                    entry_idea_job(
+                        tf_name,
+                        tf_bars,
+                        retracement_low=idea_low,
+                        retracement_high=idea_high,
+                        level_values=idea_levels,
+                    )
+                )
+        if bool(getattr(feat_cfg, "include_pd_context", False)):
+            for tf in block_htf_tfs:
+                pri_tf, _ = resample_market_pair(primary, None, str(tf), primary_timeframes)
+                if pri_tf.empty:
+                    continue
+                tf_cfg = TIMEFRAME_CONFIG.get(str(tf), TIMEFRAME_CONFIG["M1"])
+                pd_htf_tfs.append(str(tf))
+                block_jobs.append(
+                    htf_pd_distance_job(
+                        str(tf),
+                        pri_tf,
+                        primary_families["atr_5"]["atr_5"],
+                        swing_period=int(tf_cfg["left"]),
+                        atr_mult=float(tf_cfg["atr_mult"]),
+                    )
+                )
+        if feature_block_enabled(feat_cfg, "structure", False):
+            for timeframe in configured_feature_timeframes(
+                feat_cfg, "structure", DEFAULT_MTF_CONTEXT_TIMEFRAMES
+            ):
+                if str(timeframe) == "M1":
+                    continue
+                structure_bars, _ = resample_market_pair(
+                    primary, None, str(timeframe), primary_timeframes
+                )
+                if structure_bars.empty:
+                    continue
+                structure_tfs.append(str(timeframe))
+                block_jobs.append(htf_structure_job(str(timeframe), structure_bars, cfg))
+    block_frames, _block_report = run_block_jobs(
+        block_jobs,
+        store=block_store,
+        identity=code_identity() if block_store is not None else "",
+        max_workers=build_workers,
+    )
+
     if feat_cfg is not None:
         feat = technical_blocks["M1"]
     else:
@@ -448,34 +653,11 @@ def build_features(
         # normalisation for the same treatment. Secondary is resampled from its
         # own M1 bars so each TF compares like-for-like bars.
     if secondary is not None and feat_cfg is not None:
-        smt = smt_divergence(
-            primary,
-            secondary,
-            swing_period=int(getattr(feat_cfg, "smt_swing_period", 5)),
-            corr_window=int(getattr(feat_cfg, "smt_corr_window", 20)),
-        )
-        feat = pd.concat([feat, smt], axis=1)
+        feat = pd.concat([feat, block_frames["M1.smt"]], axis=1)
         if feature_block_enabled(feat_cfg, "smt", False):
-            smt_tfs = configured_feature_timeframes(feat_cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES)
-            smt_blocks: dict[str, pd.DataFrame] = {}
-            for tf in smt_tfs:
-                if str(tf) == "M1":
-                    continue  # M1 already present unprefixed
-                pri_tf, sec_tf = resample_market_pair(
-                    primary,
-                    secondary_m1,
-                    str(tf),
-                    primary_timeframes,
-                    secondary_timeframe_frames,
-                )
-                if sec_tf is None or pri_tf.empty or sec_tf.empty:
-                    continue
-                smt_blocks[str(tf)] = smt_divergence(
-                    pri_tf,
-                    sec_tf,
-                    swing_period=int(getattr(feat_cfg, "smt_swing_period", 5)),
-                    corr_window=int(getattr(feat_cfg, "smt_corr_window", 20)),
-                )
+            smt_blocks: dict[str, pd.DataFrame] = {
+                tf: block_frames[f"{tf}.smt"] for tf in smt_tfs_used
+            }
             if smt_blocks:
                 feat = align_blocks(feat, smt_blocks)
 
@@ -551,43 +733,9 @@ def build_features(
             # into the loop: ["M1"] + htf_timeframes (config-overridable via
             # fvg_timeframes), giving M1_fvg_*/M5_fvg_*/... columns.
         if bool(getattr(feat_cfg, "include_fvg_ifvg", False)):
-            fvg_cfg_tfs = getattr(feat_cfg, "fvg_timeframes", None)
-            if fvg_cfg_tfs is not None:
-                fvg_tfs = [str(t) for t in list(fvg_cfg_tfs)]
-            else:
-                fvg_tfs = ["M1", *[str(t) for t in htf_tfs]]
-            fvg_blocks: dict[str, pd.DataFrame] = {}
-            configured_buffer_fraction = (
-                OmegaConf.select(cfg, "features.gap_reaction_buffer_fraction")
-                if cfg is not None
-                else None
-            )
-            configured_buffer_enabled = (
-                OmegaConf.select(cfg, "features.gap_reaction_buffer_enabled")
-                if cfg is not None
-                else None
-            )
-            buffer_enabled = (
-                True if configured_buffer_enabled is None else bool(configured_buffer_enabled)
-            )
-            reaction_buffer_fraction = (
-                (
-                    float(configured_buffer_fraction)
-                    if configured_buffer_fraction is not None
-                    else 0.1
-                )
-                if buffer_enabled
-                else 0.0
-            )
-            for tf in fvg_tfs:
-                tf_bars = primary_tf_bars(str(tf))
-                fvg_blocks[str(tf)] = build_fvg_zone_features(
-                    tf_bars,
-                    fvg_config=FVGConfig(
-                        reaction_buffer_fraction=reaction_buffer_fraction,
-                        reaction_buffer_enabled=buffer_enabled,
-                    ),
-                )
+            fvg_blocks: dict[str, pd.DataFrame] = {
+                tf: block_frames[f"{tf}.fvg"] for tf in fvg_tfs_used
+            }
             feat = align_blocks(feat, fvg_blocks)
             # Zone prices and the retest flag must stay raw. The distance
             # columns above are normalised with the rest of the matrix.
@@ -649,6 +797,10 @@ def build_features(
     if len(_fvg_raw.columns) > 0:
         feat = pd.concat([feat, _fvg_raw], axis=1)
 
+    structure_frames: dict[str, pd.DataFrame] = {}
+    if feat_cfg is not None:
+        structure_frames["M1"] = block_frames["M1.structure"]
+        structure_frames.update({tf: block_frames[f"{tf}.htf_structure"] for tf in structure_tfs})
     feat, structure, _mtf_struct_levels = append_structure_features(
         primary,
         feat,
@@ -661,6 +813,7 @@ def build_features(
         timeframe_list=configured_feature_timeframes,
         enabled=feature_block_enabled,
         default_timeframes=DEFAULT_MTF_CONTEXT_TIMEFRAMES,
+        blocks=structure_frames or None,
     )
 
     # Context-qualified order blocks are calculated on each source timeframe,
@@ -668,43 +821,11 @@ def build_features(
     # remain raw metadata for stop/target selection; flags and ATR distances are
     # available to the policy as features.
     if feat_cfg is not None and feature_block_enabled(feat_cfg, "order_blocks", False):
-        ob_cfg = getattr(feat_cfg, "order_blocks", None)
-        ob_blocks: dict[str, pd.DataFrame] = {}
-        ob_tfs = configured_feature_timeframes(
-            feat_cfg, "order_blocks", ("M1", *_DEFAULT_HTF_TIMEFRAMES)
-        )
-        swing_period = int(getattr(ob_cfg, "swing_period", 5))
-        impulse_atr = float(getattr(ob_cfg, "impulse_atr", 0.5))
-        search_bars = int(getattr(ob_cfg, "search_bars", 10))
-        max_age_bars = int(getattr(ob_cfg, "max_age_bars", 240))
-        if "M1" in {str(tf).upper() for tf in ob_tfs}:
-            feat = pd.concat(
-                [
-                    feat,
-                    build_order_block_features(
-                        primary,
-                        swing_period=swing_period,
-                        impulse_atr=impulse_atr,
-                        search_bars=search_bars,
-                        max_age_bars=max_age_bars,
-                    ),
-                ],
-                axis=1,
-            )
-        for timeframe in ob_tfs:
-            tf_name = str(timeframe).upper()
-            if tf_name == "M1":
-                continue
-            tf_bars = primary_tf_bars(tf_name)
-            if tf_bars.empty:
-                continue
-            ob_blocks[tf_name] = build_order_block_features(
-                tf_bars,
-                swing_period=swing_period,
-                impulse_atr=impulse_atr,
-                search_bars=search_bars,
-                max_age_bars=max_age_bars,
-            )
+        if order_block_m1:
+            feat = pd.concat([feat, block_frames["M1.order_blocks"]], axis=1)
+        ob_blocks: dict[str, pd.DataFrame] = {
+            tf: block_frames[f"{tf}.order_blocks"] for tf in order_block_tfs
+        }
         if ob_blocks:
             feat = align_blocks(feat, ob_blocks)
 
@@ -766,18 +887,9 @@ def build_features(
         # from the copied technical indicators.
         htf_cfg_tfs = getattr(feat_cfg, "htf_timeframes", None)
         htf_tfs = list(htf_cfg_tfs) if htf_cfg_tfs is not None else list(_DEFAULT_HTF_TIMEFRAMES)
-        pd_htf_blocks: dict[str, pd.DataFrame] = {}
-        for tf in htf_tfs:
-            pri_tf, _ = resample_market_pair(primary, None, str(tf), primary_timeframes)
-            if pri_tf.empty:
-                continue
-            tf_cfg = TIMEFRAME_CONFIG.get(str(tf), TIMEFRAME_CONFIG["M1"])
-            pd_htf_blocks[str(tf)] = build_htf_pd_distance_features(
-                pri_tf,
-                feat["atr_5"],
-                swing_period=int(tf_cfg["left"]),
-                atr_mult=float(tf_cfg["atr_mult"]),
-            )
+        pd_htf_blocks: dict[str, pd.DataFrame] = {
+            tf: block_frames[f"{tf}.pd_distance"] for tf in pd_htf_tfs
+        }
         if pd_htf_blocks:
             feat = align_blocks(feat, pd_htf_blocks)
 
@@ -789,23 +901,11 @@ def build_features(
     # widened M1 windows would change their meaning.
     _mtf_sweep_levels: dict[str, pd.DataFrame] = {}
     if feat_cfg is not None and feature_block_enabled(feat_cfg, "liquidity", False):
-        swing = int(getattr(feat_cfg, "smt_swing_period", 5))
-        sweep_blocks: dict[str, pd.DataFrame] = {}
-        for tf in configured_feature_timeframes(
-            feat_cfg, "liquidity", DEFAULT_MTF_CONTEXT_TIMEFRAMES
-        ):
-            if str(tf) == "M1":
-                continue
-            pri_tf, _ = resample_market_pair(primary, None, str(tf), primary_timeframes)
-            if pri_tf.empty:
-                continue
-            sweeps_tf = detect_liquidity_sweeps(pri_tf, swing_period=swing)
-            tf_cfg = TIMEFRAME_CONFIG.get(str(tf), TIMEFRAME_CONFIG["M1"])
-            pivots_tf = detect_pivots(pri_tf, left=int(tf_cfg["left"]), right=int(tf_cfg["right"]))
-            swings_tf = detect_swings(pri_tf, pivots_tf, atr_mult=float(tf_cfg["atr_mult"]))
-            events_tf = swings_tf[["swing_high_event", "swing_low_event"]].astype(float)
-            sweep_blocks[str(tf)] = pd.concat([sweeps_tf, events_tf], axis=1)
-            _mtf_sweep_levels[str(tf)] = detect_session_levels(pri_tf)
+        sweep_blocks: dict[str, pd.DataFrame] = {
+            tf: block_frames[f"{tf}.liquidity_sweeps"] for tf in liquidity_tfs
+        }
+        for tf in liquidity_tfs:
+            _mtf_sweep_levels[tf] = block_frames[f"{tf}.liquidity_session_levels"]
         if sweep_blocks:
             feat = align_blocks(feat, sweep_blocks)
 
@@ -882,50 +982,44 @@ def build_features(
         if cfg is not None
         else "native"
     )
-    clock = ny_session_clock(
-        pd.DatetimeIndex(feat.index),
-        session_start,
-        session_end,
-        session_tz=session_timezone,
-        source_clock_model=source_clock_model,
+    # The NY session clock depends only on the index and the session settings: a single block node.
+    clock_index = pd.DatetimeIndex(feat.index)
+    clock_job = BlockJob(
+        name="M1.ny_session",
+        sources={"index": pd.DataFrame(index=clock_index)},
+        params={
+            "start": session_start,
+            "end": session_end,
+            "session_tz": session_timezone,
+            "source_clock_model": source_clock_model,
+        },
+        index=clock_index,
+        compute=lambda: ny_session_clock(
+            clock_index,
+            session_start,
+            session_end,
+            session_tz=session_timezone,
+            source_clock_model=source_clock_model,
+        ),
     )
-    feat = pd.concat([feat, clock], axis=1)
+    clock_frames, _clock_report = run_block_jobs(
+        [clock_job],
+        store=block_store,
+        identity=code_identity() if block_store is not None else "",
+        max_workers=build_workers,
+    )
+    feat = pd.concat([feat, clock_frames["M1.ny_session"]], axis=1)
 
     # The fib-like swing retracement idea is calculated independently on each
     # configured timeframe. Higher-timeframe signals are visible only after
     # that source candle closes.
     if feat_cfg is not None and feature_block_enabled(feat_cfg, "entry_ideas", False):
-        idea_timeframes = configured_feature_timeframes(
-            feat_cfg,
-            "entry_ideas",
-            ("M1", *_DEFAULT_HTF_TIMEFRAMES),
-        )
-        retracement_low = float(getattr(feat_cfg.entry_ideas, "retracement_low", 0.5))
-        retracement_high = float(getattr(feat_cfg.entry_ideas, "retracement_high", 0.786))
-        raw_levels = getattr(feat_cfg.entry_ideas, "levels", SWING_LEVELS)
-        retracement_levels = tuple(float(value) for value in raw_levels)
-        if not 0.0 <= retracement_low < retracement_high <= 1.0:
-            raise ValueError("entry-idea retracement bounds must satisfy 0 <= low < high <= 1")
         retracement_blocks: dict[str, pd.DataFrame] = {}
-        for timeframe in idea_timeframes:
-            tf_name = str(timeframe).upper()
-            if tf_name not in TIMEFRAME_CONFIG:
-                raise ValueError(f"unsupported entry-idea timeframe: {tf_name}")
-            tf_bars = primary_tf_bars(tf_name)
-            if tf_bars.empty:
-                continue
-            tf_config = TIMEFRAME_CONFIG[tf_name]
-            block = build_swing_retracement_features(
-                tf_bars,
-                swing_period=int(tf_config["left"]),
-                atr_mult=float(tf_config["atr_mult"]),
-                retracement_low=retracement_low,
-                retracement_high=retracement_high,
-                level_values=retracement_levels,
-            )
+        for tf_name in entry_idea_tfs:
+            block = block_frames[f"{tf_name}.entry_ideas"]
             if tf_name == "M1":
                 feat = pd.concat([feat, block], axis=1)
-            elif not tf_bars.empty:
+            else:
                 retracement_blocks[tf_name] = block
         if retracement_blocks:
             feat = align_blocks(feat, retracement_blocks)
