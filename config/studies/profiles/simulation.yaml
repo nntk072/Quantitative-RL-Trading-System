@@ -67,6 +67,8 @@ caller_paths:
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_sac_agent_integration.py
 - tests/integration/test_strategy_integration.py
+- tests/unit/decisioning/test_native_candidate_distance_fixture.py
+- tests/unit/decisioning/test_native_candidate_resolution_fixture.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py
 - tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py

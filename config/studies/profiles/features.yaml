@@ -110,6 +110,7 @@ caller_paths:
 - tests/research/test_candidate_geometry_support.py
 - tests/research/test_ifvg_zone_event_ledger.py
 - tests/research/test_trade_setup_opportunity_census.py
+- tests/unit/decisioning/test_native_candidate_resolution_fixture.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/decisioning/test_native_entry_idea_context_fixture.py
 - tests/unit/decisioning/test_native_entry_idea_zones_fixture.py
