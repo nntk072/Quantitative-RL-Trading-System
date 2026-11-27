@@ -29,6 +29,10 @@ UNITS: frozenset[str] = frozenset(
         "log_return_stdev",  # standard deviation of per-bar log returns
         "bars",  # count of bars
         "epoch_ms",  # Unix time in milliseconds
+        "epoch_ns",  # Unix time in nanoseconds
+        "correlation",  # Pearson correlation, in [-1, 1]
+        "category_code",  # integer code of a categorical state; the code carries no order
+        "count",  # count of active items, for example entry ideas
         "flag",  # 0 or 1 indicator
         "direction",  # +1, -1, or null
         "unit_circle",  # sine or cosine encoding, in [-1, 1]
@@ -40,8 +44,15 @@ UNITS: frozenset[str] = frozenset(
 # finite_after_first_confirmation: leading nulls end at the first confirmed event (for example the
 #   first higher-timeframe swing). The run length depends on the price path, so warmup_bars is 0
 #   and is not a declared constant; every value after the first confirmation is finite.
+# null_when_inactive: nulls mark an absent event or level (no active zone, sweep, order block or
+#   swing candidate on that bar). They are not a warm-up, so no leading run is declared.
 VALIDITY_POLICIES: frozenset[str] = frozenset(
-    {"finite_after_warmup", "finite_after_prior_day", "finite_after_first_confirmation"}
+    {
+        "finite_after_warmup",
+        "finite_after_prior_day",
+        "finite_after_first_confirmation",
+        "null_when_inactive",
+    }
 )
 
 

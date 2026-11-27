@@ -47,6 +47,7 @@ caller_paths:
 - tests/unit/features/test_feature_node_declarations.py
 - tests/unit/features/test_feature_registry.py
 - tests/unit/features/test_feature_registry_values.py
+- tests/unit/features/test_opt_in_block_declarations.py
 - tests/unit/features/test_pd_context.py
 - tests/unit/features/test_streaming_registry_equivalence.py
 - tests/unit/features/test_streaming_window_kernels.py

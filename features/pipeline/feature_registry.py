@@ -21,6 +21,7 @@ from features.pipeline.feature_build_inputs import (
     feature_block_enabled,
 )
 from features.pipeline.feature_graph import FeatureNode, OutputColumn, implementation_hash
+from features.pipeline.opt_in_nodes import opt_in_nodes, opt_in_timeframes
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.structure_stage import htf_swing_distances
 from features.technical import indicators as ind
@@ -369,20 +370,6 @@ def _htf_distance_nodes(timeframes: list[str]) -> list[FeatureNode]:
     return nodes
 
 
-def _trader_context_enabled(features_cfg: DictConfig) -> bool:
-    """Return whether the builder adds the trader-context block, which supplies London distances.
-
-    Args:
-        features_cfg: The resolved ``features`` configuration node.
-
-    Returns:
-        True when ``include_strategy_state`` or ``include_pd_context`` is set.
-    """
-    return bool(OmegaConf.select(features_cfg, "include_strategy_state", default=False)) or bool(
-        OmegaConf.select(features_cfg, "include_pd_context", default=False)
-    )
-
-
 def technical_nodes(features_cfg: DictConfig, timeframes: Sequence[str]) -> list[FeatureNode]:
     """Declare the eleven technical families for each timeframe, each preceded by its bars node.
 
@@ -403,43 +390,65 @@ def technical_nodes(features_cfg: DictConfig, timeframes: Sequence[str]) -> list
     return nodes
 
 
-def registry_nodes(features_cfg: DictConfig) -> list[FeatureNode]:
+def registry_nodes(features_cfg: DictConfig, *, with_secondary: bool = False) -> list[FeatureNode]:
     """Declare every family for the given ``features`` configuration node.
 
     The declaration order equals the column order of the built matrix for the same configuration,
     so the checkpoint observation layout is the same whether it is read from the matrix or from
-    the declarations.
+    the declarations. Opt-in blocks are placed where ``build_features`` appends them; each block's
+    declaration lives in ``features.pipeline.opt_in_nodes``.
 
     Args:
         features_cfg: The resolved ``features`` configuration node.
+        with_secondary: Whether the build receives a secondary (correlated) series, which adds the
+            M1 SMT divergence columns.
 
     Returns:
-        Feature nodes for the primary timeframe and each higher timeframe.
+        Feature nodes for the primary timeframe, each higher timeframe and each opt-in block.
     """
     f: dict[str, Any] = OmegaConf.to_container(features_cfg, resolve=True)  # type: ignore[assignment]
-    nodes = [_node("bars", PRIMARY, (), (), 0, {}), *_technical(PRIMARY, f)]
     htf_tfs = [str(t).upper() for t in f["htf_timeframes"]]
     structure_tfs = _htf_structure_timeframes(features_cfg)
+    opt = opt_in_nodes(features_cfg, secondary=with_secondary, htf_timeframes=htf_tfs)
+    nodes = [_node("bars", PRIMARY, (), (), 0, {}), *_technical(PRIMARY, f)]
+    nodes += opt["smt"]
     for tf in htf_tfs:
         nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]
+    nodes += opt["po3_tag"]
+    nodes += opt["fvg"]
     # A structure timeframe outside htf_timeframes still needs its own bars node.
     for tf in structure_tfs:
         if tf not in htf_tfs:
             nodes.append(_node("bars", tf, (), (), 0, {}))
     nodes.append(_m1("structure"))
     nodes += _htf_structure_nodes(features_cfg, structure_tfs)
+    nodes += opt["order_blocks"]
+    nodes += opt["po3_full"]
     for family in (
         "session_levels",
         "prev_day_range",
         "volume_spike",
         "atr_5",
-        "sweep_velocity",
-        "wick_ratio",
     ):
         nodes.append(_m1(family))
+    nodes += opt["pd"]
+    nodes += [_m1("sweep_velocity"), _m1("wick_ratio")]
+    nodes += opt["liquidity"]
     nodes += _htf_distance_nodes(structure_tfs)
-    # The builder skips the London ATR distances when the trader-context block provides its own pair.
-    if not _trader_context_enabled(features_cfg):
+    nodes += opt["strategy_sweeps"]
+    nodes += opt["strategy"]
+    nodes += opt["ltf"]
+    nodes += opt["session"]
+    nodes += opt["trader"]
+    # The builder skips the London ATR distances when the PD context already provides its pair.
+    if not bool(OmegaConf.select(features_cfg, "include_pd_context", default=False)):
         nodes.append(_m1("london_distance"))
+    nodes += opt["decision_close"]
     nodes.append(_m1("ny_session"))
+    nodes += opt["candidates"]
+    nodes += opt["entry_ideas"]
+    # Bars nodes for opt-in timeframes that no default family declares. They carry no outputs.
+    declared_bars = {node.timeframe for node in nodes if node.node_id.endswith(".bars")}
+    for tf in sorted(opt_in_timeframes(features_cfg) - declared_bars):
+        nodes.append(_node("bars", tf, (), (), 0, {}))
     return nodes

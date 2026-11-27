@@ -219,7 +219,11 @@ def build_features(
         raise ValueError(f"build_workers must be between 1 and {MAX_BUILD_WORKERS}")
     # The declared graph is validated before any cache is read: a cycle, a missing dependency or a
     # duplicate output refuses the build rather than producing an unlabeled matrix.
-    declared_nodes = registry_nodes(cfg.features) if cfg is not None and "features" in cfg else None
+    declared_nodes = (
+        registry_nodes(cfg.features, with_secondary=secondary is not None)
+        if cfg is not None and "features" in cfg
+        else None
+    )
     # Declared outputs that the build cannot produce from its inputs (absent activity data).
     unavailable_outputs: set[str] = set()
     if declared_nodes is not None:
