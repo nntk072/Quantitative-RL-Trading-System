@@ -1,27 +1,44 @@
 {
   "id": "ROLLOUT-BUFFERS",
   "status": "partial",
-  "base_sha": "86ccb84e",
+  "base_sha": "27d75ea5",
   "changed_paths": [
     "learning/rl/rollout_store.py",
+    "learning/rl/replay_store.py",
+    "learning/rl/batched_writer.py",
+    "learning/rl/rollout_double_buffer.py",
     "tests/unit/learning/rollout_store_support.py",
     "tests/unit/learning/test_rollout_store.py",
     "tests/unit/learning/test_rollout_store_advantages.py",
+    "tests/unit/learning/test_replay_store.py",
+    "tests/unit/learning/test_batched_writer.py",
+    "tests/unit/learning/test_rollout_double_buffer.py",
     "config/studies/profiles/learning.yaml",
     "docs/reference/public_api.json",
     "docs/reference/public_api.md"
   ],
   "tests_executed": [
-    "pytest tests/unit/learning/test_rollout_store.py tests/unit/learning/test_rollout_store_advantages.py: exit 0 (62 passed)",
-    "pytest tests/unit/learning tests/unit/research_tools tests/unit/tooling tests/architecture: exit 0 (381 passed, 2 skipped, 1 xfailed)",
-    "ruff format --check and ruff check on the four new Python files: exit 0 (per the stream report)",
-    "mypy on the four new Python files: exit 0 (per the stream report)",
-    "mutation checks: truncation bootstrap from the next value, episode cut removed, episode-start check removed; each caught (pytest exit 1), sources restored byte-identical",
-    "public_api, api_usage, inventory --write and --check: exit 0 each (per the stream report)"
+    "pytest tests/unit/learning/test_replay_store.py tests/unit/learning/test_batched_writer.py tests/unit/learning/test_rollout_double_buffer.py: exit 0 (30 passed)",
+    "pytest tests/unit/learning tests/unit/research_tools tests/unit/tooling tests/architecture (first run): exit 1, 1 failed (generated public API inventory stale after a later edit), 472 passed; cause fixed by regenerating docs with the --write commands below",
+    "pytest tests/unit/learning tests/unit/research_tools tests/unit/tooling tests/architecture (final run, logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/suites_final.log): exit 0 (473 passed, 2 skipped, 1 xfailed)",
+    "pytest tests/architecture/test_documentation_contracts.py after regeneration: exit 0 (15 passed)",
+    "mutation check: replay sample range set to capacity: pytest tests/unit/learning/test_replay_store.py exit 1 (caught); source restored byte-identical",
+    "mutation check: double-buffer release skips store reset: pytest tests/unit/learning/test_rollout_double_buffer.py exit 1 (caught); source restored byte-identical",
+    "ruff format --check on the six new or changed Python files: exit 0",
+    "ruff check on the six new or changed Python files: exit 0",
+    "mypy --cache-dir=/dev/null on the six new or changed Python files: exit 0",
+    "python -m tools.documentation.public_api --write, api_usage --write, inventory --write: exit 0 each",
+    "python -m tools.documentation.public_api --check, api_usage --check, inventory --check: exit 0 each"
   ],
   "evidence_refs": [
     "logs/agents/ml_engineer/2026-11-27_rollout_buffers/rollout_tests.log",
-    "logs/agents/ml_engineer/2026-11-27_rollout_buffers/suites.log"
+    "logs/agents/ml_engineer/2026-11-27_rollout_buffers/suites.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/suites_final.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/mutation_replay_sample_range.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/mutation_double_buffer_reset.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/public_api_check.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/api_usage_check.log",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_rollout_buffers_wave3/inventory_check.log"
   ],
   "what_is_built": [
     "TypedRolloutStore: preallocated [time, env, ...] store built from a validated RolloutLayout",
@@ -29,15 +46,20 @@
     "refused writes when full; deterministic zero-fill reset",
     "GAE with termination (bootstrap 0) and truncation (bootstrap from terminal value) handled separately",
     "contiguous minibatch gathers from a seeded permutation",
-    "in-memory state_dict/load_state_dict and NPZ save/load with allow_pickle=False"
+    "in-memory state_dict/load_state_dict and NPZ save/load with allow_pickle=False",
+    "SAC ring replay store (learning/rl/replay_store.py): fixed-capacity [slot, env, ...] ring with explicit evicted_rows accounting, sampling only from filled slots, validated atomic row writes, state_dict round-trip; sample draws follow the Stable-Baselines3 ReplayBuffer RandomState order and match it on partly filled, full and wrapped rings (known-answer test against SB3). The SB3 SAC path itself is unchanged.",
+    "BatchedRecordWriter (learning/rl/batched_writer.py): background-thread writer with a bounded queue, batches of at most batch_size in submission order, WriterBackpressureError when the queue stays full for put_timeout_s (no silent drops), sink failures raised on submit/flush/close with rejected counts. Not wired into any step loop.",
+    "RolloutDoubleBuffer (learning/rl/rollout_double_buffer.py): two TypedRolloutStore slots with FREE/FILLING/READY/LEARNING ownership; a held learner slot is never handed to the collector; publish requires a full rollout; release resets the store; threaded overlap test where the collector fills the other slot while the learner reads. Not wired into PPO or SAC collectors."
   ],
   "blocker": [
-    "1. Not wired into the PPO or SAC collectors, and no learner-update integration test with terminal observations and masked hybrid actions. Reason: changes the learning path; needs a separately approved change.",
-    "2. Measured collection and update throughput, bounded memory at full workload, and pinned vs pageable transfer on GH200. Needs one GH200 GPU allocation for the transfer test and one CPU allocation for the memory test, requested through the resource operator.",
-    "3. SAC ring replay buffer and replay sample equivalence: outside the assigned offline core; offline work.",
-    "4. Batched ledger and telemetry writes with bounded backpressure: outside the assigned offline core; offline work.",
-    "5. Zero-copy CPU-array-to-tensor path: not implemented; needs a learner-side decision and a measurement.",
-    "6. Learner and collector overlap with double-buffering: not implemented; only the write refusal when full is tested."
+    "1. Not wired into the PPO or SAC collectors, and no learner-update integration test with terminal observations and masked hybrid actions. Class: OWNER. Reason: changes the learning path; needs a separately approved change.",
+    "2. Measured collection and update throughput, bounded memory at full workload, and pinned vs pageable transfer on GH200. Class: ALLOCATION. Reason: needs one GH200 GPU allocation and one CPU allocation through the resource operator with explicit user authorization.",
+    "5. Zero-copy CPU-array-to-tensor path: not implemented. Class: OWNER. Reason: needs a learner-side decision and a measurement."
   ],
-  "authorization_or_resource": "Items 1, 3, 4 and 6 are offline work. Item 2 needs one GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. Item 5 needs a learner-side decision."
+  "authorization_or_resource": "Item 1 needs a separately approved learning-path change. Item 2 needs one GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. Item 5 needs a learner-side decision.",
+  "offline_items_closed": {
+    "3": "SAC ring replay buffer and sample equivalence: closed at offline scope by learning/rl/replay_store.py and tests/unit/learning/test_replay_store.py (SB3 oracle).",
+    "4": "Batched ledger and telemetry writes with bounded backpressure: closed at offline scope by learning/rl/batched_writer.py and tests/unit/learning/test_batched_writer.py. Not yet wired into a production ledger or telemetry caller.",
+    "6": "Learner and collector double-buffering: closed at offline scope by learning/rl/rollout_double_buffer.py and tests/unit/learning/test_rollout_double_buffer.py. Collector wiring stays under item 1 approval."
+  }
 }

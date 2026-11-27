@@ -26,6 +26,9 @@ api_paths:
 - learning/self_supervised/vae_pre_ny.py
 - learning/supervised/reference.py
 - learning/rl/rollout_store.py
+- learning/rl/batched_writer.py
+- learning/rl/replay_store.py
+- learning/rl/rollout_double_buffer.py
 caller_paths:
 - evaluation/reanalysis/sb3_checkpoint_backend.py
 - experiments/runs/checkpoint_lineage.py
@@ -37,6 +40,7 @@ caller_paths:
 - tests/unit/experiments/test_experiment_run_checkpoint_migration.py
 - tests/unit/learning/test_candidate_geometry_actor.py
 - tests/unit/learning/test_candidate_geometry_agent.py
+- tests/unit/learning/test_batched_writer.py
 - tests/unit/learning/test_candidate_geometry_policy.py
 - tests/unit/learning/test_checkpoint_resume.py
 - tests/unit/learning/test_feature_graph.py
@@ -47,6 +51,8 @@ caller_paths:
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/learning/test_overlap_collect.py
+- tests/unit/learning/test_replay_store.py
+- tests/unit/learning/test_rollout_double_buffer.py
 - tests/unit/learning/test_survival_objective_config.py
 - tests/unit/learning/test_transition_contract.py
 - tests/unit/learning/test_update_graph.py
