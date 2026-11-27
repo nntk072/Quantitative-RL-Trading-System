@@ -364,9 +364,13 @@ def test_changed_ifvg_parameter_recomputes_its_stage_and_only_its_dependents(
         "M1.trader_context",
         "M1.entry_idea_flags",
     }
-    assert computed - {"M1.strategy_ifvg"} <= dependents | {
+    # A higher-timeframe join is a node too: it is recomputed only with the stage it aligns.
+    joins = {name for name in computed if name.startswith("align.")}
+    assert computed - {"M1.strategy_ifvg"} - joins <= dependents | {
         name for name in computed if name.endswith(".po3_mtf")
     } | {name for name in computed if name.endswith(".entry_ideas")}
+    stage_timeframes = {name.split(".")[0] for name in computed - joins}
+    assert joins <= {f"align.{timeframe}" for timeframe in stage_timeframes}
 
 
 # ---- the htf_confirmed sweep audit as a sidecar node (CAUSAL-FEATURE-GRAPH item 3b) ----------------

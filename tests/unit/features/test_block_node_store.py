@@ -210,12 +210,16 @@ def test_changed_entry_idea_recomputes_only_the_entry_idea_nodes(
     computed = _computed(block_reports)
     assert computed
     # The entry-idea flags stage reads the candidate geometry, so it is a dependent of the changed block.
-    assert all(name.endswith(".entry_ideas") or name == "M1.entry_idea_flags" for name in computed)
+    # A higher-timeframe entry block is joined onto the spine by its own align node, recomputed with it.
+    entry_nodes = {name for name in computed if name.endswith(".entry_ideas")}
+    joins = {name for name in computed if name.startswith("align.")}
+    assert entry_nodes | joins | {"M1.entry_idea_flags"} == computed
+    assert joins <= {f"align.{name.split('.')[0]}" for name in entry_nodes}
     assert "M1.entry_idea_flags" in computed
     assert "M1.structure" not in computed
 
 
-def test_technical_change_reuses_every_block_node(
+def test_technical_change_recomputes_only_the_joins_and_normalization_that_read_it(
     bars: pd.DataFrame,
     cfg: DictConfig,
     tmp_path: Path,
@@ -224,7 +228,11 @@ def test_technical_change_reuses_every_block_node(
     _build(bars, cfg, None, store=tmp_path)
     block_reports.clear()
     _build(bars, _with(cfg, {"rsi_period": 9}), None, store=tmp_path)
-    assert _computed(block_reports) == set()
+    computed = _computed(block_reports)
+    # A technical frame reaches a block node only through the higher-timeframe joins and the
+    # normalization of the matrix that read it. The structure and the other block nodes do not.
+    assert computed
+    assert all(name.startswith(("align.", "matrix.")) for name in computed)
     assert "M1.structure" in _reused(block_reports)
 
 

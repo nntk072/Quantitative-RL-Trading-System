@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import tempfile
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,7 @@ from features.pipeline.feature_cache_identity import (
     feature_cache_content_hash,
     feature_cache_logical_path,
     feature_matrix_logical_hash,
+    table_logical_hash,
 )
 from features.pipeline.feature_graph import FeatureGraph, assert_output_layout
 from features.pipeline.feature_registry import code_identity, registry_nodes
@@ -87,6 +89,88 @@ _DEFAULT_HTF_TIMEFRAMES = DEFAULT_MTF_CONTEXT_TIMEFRAMES
 _FVG_DIST_CAP = 5.0
 # Kept off the z-score path: prices for the stop ladder, and the 0/1 retest
 # and active flags the entry gate reads on any timeframe prefix.
+
+
+def _align_block(
+    spine: pd.Index,
+    timeframe: str,
+    block: pd.DataFrame,
+    bars: pd.DataFrame,
+    *,
+    completed_bars: bool,
+    scheduled_closes: dict[str, str],
+    session_start: str,
+) -> pd.DataFrame:
+    """Causally align one higher-timeframe block onto the spine: the output of one align node.
+
+    The availability of each row is the close of its source bar (clipped to the scheduled close), as in
+    ``align_blocks``. The result carries only the aligned columns.
+
+    Args:
+        spine: Index of the target rows.
+        timeframe: Timeframe label of the block; prefixes its columns.
+        block: Higher-timeframe feature block on the bars index.
+        bars: Bars the block was computed from; their index gives the availability times.
+        completed_bars: Whether to shift blocks that lack close timestamps.
+        scheduled_closes: Date-specific scheduled close times.
+        session_start: Session start used to clip availability.
+
+    Returns:
+        The aligned block columns, indexed on ``spine``.
+    """
+    close_times = timeframe_close_times(bars, timeframe, scheduled_closes, session_start)
+    return align_timeframes(
+        pd.DataFrame(index=spine),
+        {timeframe: block},
+        completed_bars=completed_bars,
+        availability_times={timeframe: close_times},
+    )
+
+
+def _zscore_node(
+    stages: StageRunner,
+    name: str,
+    frame: pd.DataFrame,
+    *,
+    train_mask: pd.Series | None,
+    window: int,
+    mode: str,
+) -> pd.DataFrame:
+    """Train-only rolling z-score of one frame, keyed as a frame node when the runner has a store.
+
+    The node output is a frame. The fit state that a persisted run also records is a JSON side product
+    and stays inline in the builder: it is computed from the same frame and mask only when requested.
+
+    Args:
+        stages: Stage runner; without a store the z-score is computed directly.
+        name: Node id, unique within one build.
+        frame: Frame to normalize, on its final spine.
+        train_mask: Boolean training selector, or None for unmasked statistics.
+        window: Rolling window in rows.
+        mode: Normalization mode.
+
+    Returns:
+        The normalized frame, equal to ``rolling_zscore`` on the same inputs.
+    """
+    if stages.store is None:
+        return rolling_zscore(frame, window=window, train_mask=train_mask, mode=mode)
+    params = {
+        "window": int(window),
+        "mode": str(mode),
+        "frame_sha256": table_logical_hash(frame),
+        "train_mask_sha256": (
+            None
+            if train_mask is None
+            else table_logical_hash(pd.DataFrame({"train_mask": train_mask}))
+        ),
+    }
+    return stages.run(
+        name,
+        index=frame.index,
+        sources={},
+        params=params,
+        compute=partial(rolling_zscore, frame, window=window, train_mask=train_mask, mode=mode),
+    )
 
 
 def _technical_timeframes(feat_cfg: DictConfig) -> list[str]:
@@ -370,8 +454,21 @@ def build_features(
         (OmegaConf.select(cfg, "session.end") if cfg is not None else None) or default_session_end
     )
 
+    # Inline stages and block nodes share one store. Each stage is keyed by its inputs, so a stage whose
+    # inputs are unchanged is read back. Without a store every stage is computed directly.
+    block_store = None if node_store_dir is None else NodeOutputStore(Path(node_store_dir))
+    stages = StageRunner(
+        store=block_store,
+        identity=code_identity() if block_store is not None else "",
+        runner=run_block_jobs,
+    )
+    primary_digest = "" if block_store is None else table_logical_hash(primary)
+
     def primary_tf_bars(tf: str) -> pd.DataFrame:
         """Return cached primary bars or derive them for one timeframe.
+
+        A resampled table is a pure function of the M1 bars: it is keyed by their table digest and the
+        timeframe when a node store is given.
 
         Args:
             tf: Target market timeframe label.
@@ -382,9 +479,25 @@ def build_features(
         key = str(tf).upper()
         frame = primary_timeframes.get(key)
         if frame is None:
-            frame = primary if key == "M1" else resample(primary, key)  # type: ignore[arg-type]
+            if key == "M1":
+                frame = primary
+            elif block_store is None:
+                frame = resample(primary, key)  # type: ignore[arg-type]
+            else:
+                frame = stages.run_sidecar(
+                    f"resample.{key}",
+                    sources={},
+                    params={"m1_table_sha256": primary_digest, "timeframe": key},
+                    compute=lambda: resample(primary, key),  # type: ignore[arg-type]
+                )
             primary_timeframes[key] = frame
         return frame
+
+    if block_store is not None:
+        # Every timeframe the builder can read is resampled once here, through the keyed path, so no
+        # later stage calls ``resample`` directly on the node-store path.
+        for timeframe in TIMEFRAME_CONFIG:
+            primary_tf_bars(timeframe)
 
     def align_blocks(
         target: pd.DataFrame,
@@ -394,6 +507,10 @@ def build_features(
     ) -> pd.DataFrame:
         """Align feature blocks using their timestamped bar-close availability.
 
+        Each block is aligned by its own node when a store is given: the node is keyed by the block
+        digest, its bars index, the target spine and the availability parameters, so a join whose
+        block is unchanged is read back. The result equals the single ``align_timeframes`` join.
+
         Args:
             target: Base timeframe index that receives the merged features.
             blocks: Higher-timeframe feature blocks keyed by timeframe.
@@ -402,18 +519,54 @@ def build_features(
         Returns:
             Target rows with causally aligned feature columns.
         """
-        availability = {
-            str(tf): timeframe_close_times(
-                primary_tf_bars(str(tf)), str(tf), scheduled_closes, session_start
+        if block_store is None:
+            availability = {
+                str(tf): timeframe_close_times(
+                    primary_tf_bars(str(tf)), str(tf), scheduled_closes, session_start
+                )
+                for tf in blocks
+            }
+            return align_timeframes(
+                target,
+                blocks,
+                completed_bars=completed_bars,
+                availability_times=availability,
             )
-            for tf in blocks
-        }
-        return align_timeframes(
-            target,
-            blocks,
-            completed_bars=completed_bars,
-            availability_times=availability,
+        spine = table_logical_hash(pd.DataFrame(index=target.index))
+        jobs: list[BlockJob] = []
+        for tf, block in blocks.items():
+            if block is None or block.empty:
+                continue
+            name = str(tf)
+            bars = primary_tf_bars(name)
+            jobs.append(
+                BlockJob(
+                    name=f"align.{name}",
+                    sources={"bars": pd.DataFrame(index=bars.index)},
+                    params={
+                        "block_sha256": table_logical_hash(block),
+                        "completed_bars": bool(completed_bars),
+                        "scheduled_closes": scheduled_closes,
+                        "session_start": session_start,
+                        "spine_sha256": spine,
+                    },
+                    index=target.index,
+                    compute=partial(
+                        _align_block,
+                        target.index,
+                        name,
+                        block,
+                        bars,
+                        completed_bars=completed_bars,
+                        scheduled_closes=scheduled_closes,
+                        session_start=session_start,
+                    ),
+                )
+            )
+        aligned, _align_report = run_block_jobs(
+            jobs, store=block_store, identity=stages.identity, max_workers=build_workers
         )
+        return pd.concat([target, *aligned.values()], axis=1)
 
     htf_sweep_audit = pd.DataFrame()
 
@@ -445,14 +598,8 @@ def build_features(
     # Each reads only bars, the M1 ATR(5) or the configuration, never the matrix being assembled, so
     # the missing ones run in the bounded pool here. The stages below consume the frames in the same
     # order as the former inline loops, so the matrix layout is unchanged.
-    block_store = None if node_store_dir is None else NodeOutputStore(Path(node_store_dir))
-    # Inline stages are content-addressed nodes too: each is read from block_store when its key is
-    # present and computed otherwise, through the same block runner the block nodes use.
-    stages = StageRunner(
-        store=block_store,
-        identity=code_identity() if block_store is not None else "",
-        runner=run_block_jobs,
-    )
+    # Inline stages are content-addressed nodes too (see ``stages`` above): each is read from block_store
+    # when its key is present and computed otherwise, through the same block runner the block nodes use.
     block_jobs: list[BlockJob] = []
     htf_cfg_tfs = getattr(feat_cfg, "htf_timeframes", None) if feat_cfg is not None else None
     block_htf_tfs = list(htf_cfg_tfs) if htf_cfg_tfs is not None else list(_DEFAULT_HTF_TIMEFRAMES)
@@ -654,7 +801,7 @@ def build_features(
     block_frames, _block_report = run_block_jobs(
         block_jobs,
         store=block_store,
-        identity=code_identity() if block_store is not None else "",
+        identity=stages.identity,
         max_workers=build_workers,
     )
 
@@ -724,10 +871,12 @@ def build_features(
                                 window=window,
                                 mode=normalization_mode,
                             )
-                        block = rolling_zscore(
+                        block = _zscore_node(
+                            stages,
+                            f"{tf_name}.source_zscore",
                             block,
-                            window=window,
                             train_mask=daily_train_mask,
+                            window=window,
                             mode=normalization_mode,
                         )
                     d1_source_normalized_columns = [f"D1_{column}" for column in block.columns]
@@ -785,10 +934,12 @@ def build_features(
                     window=window,
                     mode=normalization_mode,
                 )
-            feat = rolling_zscore(
+            feat = _zscore_node(
+                stages,
+                "matrix.zscore",
                 matrix_to_normalize,
-                window=window,
                 train_mask=train_mask,
+                window=window,
                 mode=normalization_mode,
             )
         feat = pd.concat([feat, source_normalized], axis=1).reindex(columns=original_columns)
@@ -810,8 +961,13 @@ def build_features(
                     window=window,
                     mode=normalization_mode,
                 )
-            feat = rolling_zscore(
-                feat, window=window, train_mask=train_mask, mode=normalization_mode
+            feat = _zscore_node(
+                stages,
+                "matrix.zscore_unsourced",
+                feat,
+                train_mask=train_mask,
+                window=window,
+                mode=normalization_mode,
             )
     if len(_fvg_raw.columns) > 0:
         feat = pd.concat([feat, _fvg_raw], axis=1)
@@ -1005,7 +1161,7 @@ def build_features(
     clock_frames, _clock_report = run_block_jobs(
         [clock_job],
         store=block_store,
-        identity=code_identity() if block_store is not None else "",
+        identity=stages.identity,
         max_workers=build_workers,
     )
     feat = pd.concat([feat, clock_frames["M1.ny_session"]], axis=1)
