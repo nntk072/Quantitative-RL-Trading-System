@@ -15520,7 +15520,7 @@
       "name": "feature_cache_path",
       "numpy_style": false,
       "package": "features",
-      "source_line": 204,
+      "source_line": 232,
       "source_module": "features.pipeline.feature_cache_identity",
       "source_path": "features/pipeline/feature_cache_identity.py"
     },
@@ -16540,7 +16540,7 @@
       "name": "feature_cache_path",
       "numpy_style": false,
       "package": "features",
-      "source_line": 204,
+      "source_line": 232,
       "source_module": "features.pipeline.feature_cache_identity",
       "source_path": "features/pipeline/feature_cache_identity.py"
     },
@@ -17236,7 +17236,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 334,
+      "source_line": 330,
       "source_module": "features.pipeline.po3_stage",
       "source_path": "features/pipeline/po3_stage.py"
     },
@@ -17260,7 +17260,7 @@
       "name": "PO3_TRIGGER_CODE",
       "numpy_style": false,
       "package": "features",
-      "source_line": 33,
+      "source_line": 34,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17272,7 +17272,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 359,
+      "source_line": 410,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17284,7 +17284,7 @@
       "name": "asian_range_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 337,
+      "source_line": 338,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17296,7 +17296,7 @@
       "name": "build_ifvg_config",
       "numpy_style": false,
       "package": "features",
-      "source_line": 166,
+      "source_line": 167,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17308,7 +17308,19 @@
       "name": "build_po3_timeframe_state",
       "numpy_style": false,
       "package": "features",
-      "source_line": 125,
+      "source_line": 126,
+      "source_module": "features.pipeline.po3_stage_nodes",
+      "source_path": "features/pipeline/po3_stage_nodes.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "features.pipeline.po3_stage_nodes",
+      "kind": "function",
+      "name": "htf_sweep_nodes",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 360,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17320,7 +17332,7 @@
       "name": "ifvg_params",
       "numpy_style": false,
       "package": "features",
-      "source_line": 204,
+      "source_line": 205,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17332,7 +17344,7 @@
       "name": "ifvg_stage",
       "numpy_style": false,
       "package": "features",
-      "source_line": 220,
+      "source_line": 221,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17344,7 +17356,7 @@
       "name": "mtf_state_block",
       "numpy_style": false,
       "package": "features",
-      "source_line": 281,
+      "source_line": 282,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17356,7 +17368,7 @@
       "name": "po3_full_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 62,
+      "source_line": 63,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17368,7 +17380,7 @@
       "name": "po3_tag_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 36,
+      "source_line": 37,
       "source_module": "features.pipeline.po3_stage_nodes",
       "source_path": "features/pipeline/po3_stage_nodes.py"
     },
@@ -17560,7 +17572,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 128,
+      "source_line": 171,
       "source_module": "features.pipeline.stage_nodes",
       "source_path": "features/pipeline/stage_nodes.py"
     },
@@ -17572,7 +17584,7 @@
       "name": "new_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 100,
+      "source_line": 143,
       "source_module": "features.pipeline.stage_nodes",
       "source_path": "features/pipeline/stage_nodes.py"
     },
@@ -17584,7 +17596,7 @@
       "name": "select_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 87,
+      "source_line": 130,
       "source_module": "features.pipeline.stage_nodes",
       "source_path": "features/pipeline/stage_nodes.py"
     },
@@ -17596,7 +17608,7 @@
       "name": "unprefix",
       "numpy_style": false,
       "package": "features",
-      "source_line": 113,
+      "source_line": 156,
       "source_module": "features.pipeline.stage_nodes",
       "source_path": "features/pipeline/stage_nodes.py"
     },
@@ -17788,7 +17800,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 312,
+      "source_line": 323,
       "source_module": "features.pipeline.technical_node_store",
       "source_path": "features/pipeline/technical_node_store.py"
     },
@@ -17800,7 +17812,7 @@
       "name": "bars_source_hash",
       "numpy_style": false,
       "package": "features",
-      "source_line": 178,
+      "source_line": 189,
       "source_module": "features.pipeline.technical_node_store",
       "source_path": "features/pipeline/technical_node_store.py"
     },
@@ -17812,7 +17824,7 @@
       "name": "build_technical_blocks",
       "numpy_style": false,
       "package": "features",
-      "source_line": 225,
+      "source_line": 236,
       "source_module": "features.pipeline.technical_node_store",
       "source_path": "features/pipeline/technical_node_store.py"
     },
@@ -17824,7 +17836,7 @@
       "name": "map_bounded",
       "numpy_style": false,
       "package": "features",
-      "source_line": 204,
+      "source_line": 215,
       "source_module": "features.pipeline.technical_node_store",
       "source_path": "features/pipeline/technical_node_store.py"
     },
@@ -17836,7 +17848,7 @@
       "name": "node_storage_key",
       "numpy_style": false,
       "package": "features",
-      "source_line": 158,
+      "source_line": 169,
       "source_module": "features.pipeline.technical_node_store",
       "source_path": "features/pipeline/technical_node_store.py"
     },

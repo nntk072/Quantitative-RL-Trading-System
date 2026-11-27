@@ -1670,12 +1670,12 @@
         "../../../../features/pipeline/feature_cache_identity.py#L20",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
         "../../../../tests/unit/features/test_feature_source_identity.py#L123",
-        "../../../../features/pipeline/feature_cache_identity.py#L204",
+        "../../../../features/pipeline/feature_cache_identity.py#L232",
         "../../../../features/pipeline/walkforward_feature_fitting.py#L87",
         "../../../../features/pipeline/feature_cache_identity.py#L20",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
         "../../../../tests/unit/features/test_feature_source_identity.py#L123",
-        "../../../../features/pipeline/feature_cache_identity.py#L204",
+        "../../../../features/pipeline/feature_cache_identity.py#L232",
         "../../../../features/pipeline/walkforward_feature_fitting.py#L87"
       ],
       "orphan_status": "in toctree",
@@ -1785,7 +1785,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/po3_stage_nodes.py#L56"
+        "../../../../features/pipeline/po3_stage_nodes.py#L57"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -6865,7 +6865,7 @@
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",
-        "../../features/pipeline/feature_cache_identity.py#L204",
+        "../../features/pipeline/feature_cache_identity.py#L232",
         "../../features/input_view.py#L10",
         "../../features/pipeline/schema.py#L125",
         "../../features/pipeline/schema.py#L152",
@@ -6882,7 +6882,7 @@
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",
-        "../../features/pipeline/feature_cache_identity.py#L204",
+        "../../features/pipeline/feature_cache_identity.py#L232",
         "../../features/pipeline/normalization.py#L40",
         "../../features/pipeline/normalization.py#L158",
         "../../features/pipeline/schema.py#L125",

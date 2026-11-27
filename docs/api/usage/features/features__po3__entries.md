@@ -28,7 +28,7 @@ This page contains 1 public callable records owned by `features.po3.entries`. St
 
 **Observed usage:**
 
-1. [production caller: `po3_tag_columns`](../../../../features/pipeline/po3_stage_nodes.py#L56)
+1. [production caller: `po3_tag_columns`](../../../../features/pipeline/po3_stage_nodes.py#L57)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

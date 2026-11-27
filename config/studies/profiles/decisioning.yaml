@@ -73,6 +73,7 @@ caller_paths:
 - tests/unit/decisioning/test_candidate_geometry_schema_validation.py
 - tests/unit/decisioning/test_contracts.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
+- tests/unit/decisioning/test_native_event_identity_fixture.py
 - tests/unit/decisioning/test_observations.py
 - tests/unit/decisioning/test_trade_setup_contract.py
 - tests/unit/decisioning/test_trade_setup_properties.py

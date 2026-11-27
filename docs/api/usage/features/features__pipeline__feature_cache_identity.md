@@ -85,7 +85,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:204](../../../../features/pipeline/feature_cache_identity.py#L204)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:232](../../../../features/pipeline/feature_cache_identity.py#L232)
 
 **Inputs and outputs:**
 
@@ -227,7 +227,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:204](../../../../features/pipeline/feature_cache_identity.py#L204)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:232](../../../../features/pipeline/feature_cache_identity.py#L232)
 
 **Inputs and outputs:**
 
