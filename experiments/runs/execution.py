@@ -60,6 +60,7 @@ from compute.slurm.worker_resources import (
 from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
+from experiments.registry.run_completion import record_run_completion
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
 )
@@ -88,6 +89,7 @@ from experiments.runs.checkpoint_lineage import (
     verify_initial_checkpoint_models as verify_initial_checkpoint_models,
 )
 from experiments.runs.constants import DEFAULT_VARIANTS, ROOT
+from experiments.runs.resume_identity import job_effective_variant
 from experiments.runs.runtime_metadata import (
     runtime_metadata as runtime_metadata,
 )
@@ -127,6 +129,7 @@ from experiments.runs.state_store import (
 from experiments.runs.state_store import (
     validate_inputs as validate_inputs,
 )
+from training.configuration.variant_registry import EffectiveVariant
 
 VARIANT_WORKER_MODULE = "experiments.runs.variant_worker"
 RESOURCE_SAMPLER_SCRIPT = ROOT / "compute" / "slurm" / "resources.py"
@@ -1020,6 +1023,7 @@ def main() -> int:
     events = experiment_run_artifacts.queue
     scheduler = experiment_run_artifacts.log("scheduler.jsonl")
     running: dict[str, tuple[subprocess.Popen[bytes], TextIO, dict[str, Any]]] = {}
+    registry_variants: dict[str, EffectiveVariant] = {}
     signal.signal(signal.SIGTERM, signal_stop)
     signal.signal(signal.SIGINT, signal_stop)
     print(
@@ -1102,12 +1106,26 @@ def main() -> int:
         run_out = experiment_run_artifacts.attempt(key, attempt)
         run_out.mkdir(parents=True, exist_ok=True)
         resume_from_attempt = job.pop("resume_from_attempt", None)
+        effective, identity_reason = job_effective_variant(
+            job["variant"],
+            int(job["seed"]),
+            steps=args.timesteps,
+            config_overrides=experiment_run_config_override_lines(config_overrides).splitlines(),
+            vae_path=os.getenv("VAE_PATH") or None,
+        )
+        run_identity = effective.run_identity(int(job["seed"])) if effective else None
+        resume_id = run_identity.resume_id if run_identity is not None else None
+        if effective is not None:
+            registry_variants[key] = effective
+        job["resume_id"] = resume_id
+        job["resume_identity_reason"] = identity_reason
         resume_checkpoint, resume_origin = choose_resume_checkpoint(
             out,
             key,
             int(resume_from_attempt) if resume_from_attempt else None,
             fingerprint,
             archived_bootstrap,
+            resume_id=resume_id,
         )
         bootstrap_lineage = initial_checkpoints.get(key)
         resume_checkpoint_hash = sha256_file(resume_checkpoint) if resume_checkpoint else None
@@ -1178,6 +1196,8 @@ def main() -> int:
                 "worker_node": worker_node,
                 "worker_gpu_id": job.get("worker_gpu_id"),
                 "resume_from_attempt": resume_from_attempt,
+                "resume_id": resume_id,
+                "resume_identity_reason": identity_reason,
                 "resume_checkpoint": str(resume_checkpoint) if resume_checkpoint else None,
                 "resume_checkpoint_sha256": resume_checkpoint_hash,
                 "resume_origin": resume_origin,
@@ -1325,6 +1345,36 @@ def main() -> int:
                 artifact_error=reason if ret == 0 else "",
                 artifact_hashes=artifact_hashes,
             )
+            effective_variant = registry_variants.get(key)
+            if effective_variant is not None:
+                try:
+                    record_run_completion(
+                        out / "registry",
+                        effective=effective_variant,
+                        identity=effective_variant.run_identity(int(job["seed"])),
+                        attempt_number=int(job["attempts"]),
+                        engineering_status=str(job["status"]),
+                        config_bytes=json.dumps(
+                            {
+                                "experiment_run_fingerprint": fingerprint,
+                                "experiment_run_identity": identity,
+                                "job": {"key": key, "variant": job["variant"], "seed": job["seed"]},
+                            },
+                            sort_keys=True,
+                        ).encode("utf-8"),
+                        failure_reason=failure_reason,
+                    )
+                except (OSError, ValueError) as exc:
+                    job["registry_error"] = str(exc)
+                    record(
+                        events,
+                        {
+                            "event": "registry_publish_failed",
+                            "key": key,
+                            "attempt": job["attempts"],
+                            "reason": str(exc),
+                        },
+                    )
             if success:
                 experiment_run_artifacts.completion_marker(key).touch()
             else:

@@ -5,6 +5,13 @@ handoff between resolved variants, training, evaluation, and summaries. It
 coordinates attempts; it does not change the scientific meaning of a variant
 or the simulator's execution rules.
 
+Each attempt records the variant's registry `resume_id` in its provenance. An
+interrupted attempt's checkpoint is reused only when its recorded `resume_id` is
+the one the resumed job resolves to; a backend or performance-profile change
+therefore refuses the checkpoint and the attempt restarts from the parent input
+or from scratch. Jobs whose variant has no complete registry identity are not
+reused from an interrupted attempt.
+
 Before a run starts, the resolver and manifest should capture selected
 variants, seeds, data/cache identity, source revision, budget, and effective
 configuration. Recovery validates these fields and checkpoint lineage before

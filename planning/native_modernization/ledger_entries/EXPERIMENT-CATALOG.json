@@ -8,111 +8,76 @@
     "CAUSAL-FEATURE-GRAPH"
   ],
   "status": "partial",
-  "base_sha": "afc7c043c4072fda33c2259e145594b9f458f838",
+  "base_sha": "cf32f10d",
   "base_sha_parent": "8f1d17a4",
   "implementation_sha_or_diff_hash": "afc7c043 (offline implementation, written by the earlier stream); abf9fe28 (verification fixes D1 to D3, committed in the verification worktree)",
   "worktree": "/scratch/work/nguyenl37/worktrees/catalog-verify (detached; removed after this entry was committed)",
-  "decision": "Verified offline by ml_engineer verification agent. Status partial: acceptance items for identity invalidation (B1, B2, B5) and the planner's incomplete-identity policy (B3) are open, and the optional Optuna adapter (B4) is not done. Owner approval is not claimed.",
+  "decision": "Wave 6 (registry stream): B5 closed with tests. B1 and B2 are OWNER items and are not changed. B3 and B4 are unchanged. Status partial. Owner approval is not claimed.",
   "owner_approval": "Not obtained and not claimed.",
   "changed_paths": [
-    "config/studies/profiles/artifacts.yaml",
-    "config/studies/profiles/compute.yaml",
-    "config/studies/profiles/configuration.yaml",
-    "config/studies/profiles/experiments.yaml",
-    "config/studies/profiles/training.yaml",
-    "config/variant_catalog.yaml",
-    "docs/api/usage/index.md",
-    "docs/api/usage/training/index.md",
-    "docs/api/usage/training/training__configuration__variant_registry.md",
-    "docs/api/usage/training/training__configuration__variant_resolution.md",
-    "docs/documentation_inventory.json",
-    "docs/model_variants.md",
-    "docs/reference/public_api.json",
-    "docs/reference/public_api.md",
-    "experiments/variants/README.md",
-    "experiments/variants/catalog.py",
-    "experiments/variants/run_graph.py",
-    "tests/fixtures/variant_registry/large_manifest.yaml",
-    "tests/fixtures/variant_registry/legacy_resolution_sha256.json",
-    "tests/fixtures/variant_registry/synthetic_catalog.yaml",
-    "tests/unit/research_tools/test_study_catalog.py",
-    "tests/unit/training/test_variant_registry.py",
-    "tests/unit/training/test_variant_registry_catalog.py",
-    "training/configuration/README.md",
-    "training/configuration/variant_registry.py",
-    "training/configuration/variant_resolution.py",
+    "experiments/runs/checkpoint_lineage.py",
+    "experiments/runs/execution.py",
+    "experiments/runs/resume_identity.py",
+    "experiments/runs/README.md",
+    "tests/unit/experiments/test_experiment_run_resume_identity.py",
+    "tests/unit/experiments/test_experiment_run_checkpoint_migration.py",
     "planning/native_modernization/ledger_entries/EXPERIMENT-CATALOG.json"
   ],
   "tests_executed": [
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check .",
+      "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
       "exit_code": 0,
-      "result": "1597 files already formatted"
+      "result": "325 passed in 698.11s (final run, log /scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log)"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check .",
+      "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/architecture/test_documentation_contracts.py",
+      "exit_code": 1,
+      "result": "1 failed, 14 passed: test_generated_public_api_inventory_matches_source. The generated inventory is stale because this wave adds public functions; regeneration belongs to the lead (log architecture_pytest.log)"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check --no-cache experiments/registry experiments/runs training/configuration/study_design_gate.py tests/unit/experiments tests/unit/training tests/unit/tooling",
+      "exit_code": 0,
+      "result": "136 files already formatted"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check --no-cache experiments/registry experiments/runs training/configuration/study_design_gate.py tests/unit/experiments tests/unit/training tests/unit/tooling",
       "exit_code": 0,
       "result": "All checks passed!"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy .",
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/unit/tooling/test_evidence_index_registry_figures.py",
       "exit_code": 0,
-      "result": "Success: no issues found in 1550 source files"
+      "result": "Success: no issues found in 10 source files"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/training/test_variant_registry.py -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "40 passed"
+      "command": "pytest tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/tooling/test_evidence_index_render.py (BEFORE the fixes below, pre-final run)",
+      "exit_code": 1,
+      "result": "27 failed, 285 passed, 13 errors in 411s. Causes: (a) a docstring edit to experiments/registry/run_completion.py during the run changed the source closure digest, so declared code identities no longer matched (38 CodeIdentityMismatchError); (b) tests/unit/experiments/test_experiment_run_checkpoint_migration.py asserted the pre-change reuse of an interrupted checkpoint without a resume identity. (b) is updated to the recorded-resume-id contract. Superseded by the final run above."
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/training/test_variant_registry_catalog.py -q -p no:cacheprovider",
+      "command": "pytest tests/unit/experiments/test_experiment_run_resume_identity.py (first pass with seed fixes)",
       "exit_code": 0,
-      "result": "62 passed"
+      "result": "7 passed in 21.69s"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/experiments -q -p no:cacheprovider",
+      "command": "pytest tests/unit/experiments/test_result_registry_run_completion.py",
       "exit_code": 0,
-      "result": "235 passed"
+      "result": "5 passed in 11.07s"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/research_tools -q -p no:cacheprovider",
+      "command": "pytest tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_study_design_gate.py",
       "exit_code": 0,
-      "result": "117 passed (after study count fix)"
+      "result": "18 passed in 4.70s"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/tooling -q -p no:cacheprovider",
+      "command": "pytest tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
       "exit_code": 0,
-      "result": "86 passed"
+      "result": "9 passed in 39.60s (before the placeholder assertion was added; the final run includes it)"
     },
     {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/architecture -q -p no:cacheprovider",
-      "exit_code": 0,
-      "result": "69 passed"
-    },
-    {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --check",
-      "exit_code": 0,
-      "result": "705/705 callables documented; 0 undocumented"
-    },
-    {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --check",
-      "exit_code": 0,
-      "result": "Function API usage guides are current (185 navigable pages)"
-    },
-    {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --check",
-      "exit_code": 0,
-      "result": "Documentation inventory is current (498 pages; no orphans)"
-    },
-    {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m experiments.variants.catalog --check",
-      "exit_code": 0,
-      "result": "Model variant catalog is current."
-    },
-    {
-      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -c \"import sys; sys.argv=['qrl-experiment','catalog','--check']; from experiments.cli import main; main()\"",
-      "exit_code": 0,
-      "result": "Model variant catalog is current."
+      "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
+      "exit_code": 1,
+      "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
     }
   ],
   "pre_fix_and_failed_runs": [
@@ -197,7 +162,12 @@
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_experiment-catalog-verify/probes/dedup_probe.py",
     "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_experiment-catalog-verify/probes/base_count.py",
     "commit afc7c043 (offline implementation; parent 8f1d17a4)",
-    "commit abf9fe28 (verification fixes)"
+    "commit abf9fe28 (verification fixes)",
+    "experiments/runs/resume_identity.py",
+    "experiments/runs/checkpoint_lineage.py (choose_resume_checkpoint, latest_resumable_checkpoint resume_id)",
+    "experiments/runs/execution.py (start: resume_id, attempt_provenance)",
+    "tests/unit/experiments/test_experiment_run_resume_identity.py",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log"
   ],
   "acceptance": {
     "each_existing_selectable_variant_resolves": {
@@ -219,7 +189,7 @@
     "changes_to_relevant_inputs_invalidate_cache_and_resume_identity": {
       "status": "partial",
       "evidence": "Covered: design overrides, budget and component selection (test_identity_changes_when_design_inputs_change); implementation module content (test_identity_changes_when_an_implementation_module_changes, synthetic); VAE checkpoint content (test_vae_identity_depends_on_the_checkpoint_content); backend change changes resume id only (test_identity_separates_design_seed_and_resume_scope).",
-      "gaps": "Not covered: base configuration file for 38 of 45 selectable variants (config/features/full_po3_mtf.yaml is not hashed and base_config is not in design_id; see blocker B1). Implementation identity uses hand-declared module lists (see B2). No consumer checks resume_id before reuse (see B5)."
+      "gaps": "Not covered: base configuration file for 38 of 45 selectable variants (B1, OWNER) and narrow implementation module lists (B2, OWNER). B5 is closed in wave 6: the executor consumes resume_id (see closed_items)."
     },
     "shared_arm_counted_once_reported_in_each_comparison": {
       "status": "evidenced",
@@ -249,23 +219,39 @@
   "blocker": [
     {
       "item": "B1: base configuration not in design identity for 38 of 45 selectable variants",
-      "reason": "resolve_effective_variant takes base_config from FULL_PO3_BASE (config/features/full_po3_mtf.yaml) or DEFAULT_BASE. design_id hashes components, budget, overrides, parameters and identity_complete, but not base_config and not the full_po3 base file. probes/base_config_probe.py showed design_id unchanged when the full_po3 base path and content changed. Only config/base/default.yaml is hashed (through the fold dimension). Fixing this requires hashing the base file, which changes design_id for the 38 full_po3 variants. Those are resolved identities of existing selectable variants, so the fix is recorded open per the rule; it was not applied."
+      "class": "OWNER",
+      "reason": "design_id does not hash the base configuration (config/features/full_po3_mtf.yaml) for the 38 full_po3 variants. Hashing it changes design_id, run_id and resume_id of those existing variants. Not changed in this wave.",
+      "owner_need": "owner approves changing design identity for the 38 full_po3 variants (hash the base file into design_id); decision recorded before any change"
     },
     {
       "item": "B2: implementation identity covers only hand-declared modules",
-      "reason": "Component implementation digests hash the module list in config/variant_catalog.yaml. The encoder dimension hashes only models/architecture_ids.py, so edits to the TCN, GRU, transformer or MTF encoder code do not change design_id. Observation, execution and feature_set are similarly narrow. Widening the lists changes design_id for existing variants, so it is recorded open and was not applied."
+      "class": "OWNER",
+      "reason": "Component implementation digests hash the module lists in config/variant_catalog.yaml; edits to TCN, GRU, transformer or MTF encoder code do not change design_id. Widening the lists changes design_id of existing variants. Not changed in this wave.",
+      "owner_need": "owner approves the widened module lists and the resulting design_id changes"
     },
     {
       "item": "B3: incomplete identities are planned without refusal",
-      "reason": "A VAE variant whose checkpoint is missing gets identity_complete=False, but plan_comparison_runs and run_task_graph accept it and emit run ids. test_task_graph_has_one_training_node_per_unique_run plans ablation_conditional_narrative with a missing checkpoint and passes. Refusing such plans is a policy decision and would break that test, so it is open."
+      "class": "OWNER",
+      "reason": "A VAE variant with a missing checkpoint gets identity_complete=False but plan_comparison_runs and run_task_graph still accept it. Refusing it would break test_task_graph_has_one_training_node_per_unique_run. Policy decision; not changed.",
+      "owner_need": "owner decides whether incomplete identities are refused at planning time"
     },
     {
       "item": "B4: Optuna adapter not implemented",
-      "reason": "Optional in the plan. Not present in afc7c043 or abf9fe28. Not done; no fixed sampler seed, budget or objective declaration exists."
+      "class": "OWNER",
+      "reason": "Optional in the plan. No fixed sampler seed, budget or objective exists.",
+      "owner_need": "owner decides whether the optional adapter is in scope"
     },
     {
-      "item": "B5: resume identity not consumed by any executor",
-      "reason": "resume_id is computed but no runner, checkpoint loader or cache reuse path reads it. The variant_ablation_runner and training runner still use the legacy resolver. Exact-resume invalidation is therefore evidenced at identity level only. Wiring it into training and checkpoint reuse is integration work outside this offline package."
+      "item": "B5 follow-on: interrupted attempts recorded before this wave carry no resume_id",
+      "class": "OWNER",
+      "reason": "After this wave an interrupted attempt without a recorded resume_id is restarted rather than resumed from its checkpoint. This is the intended B5 behaviour but changes resume for in-flight runs created before this wave.",
+      "owner_need": "owner accepts that pre-wave interrupted attempts restart from the parent input or scratch"
+    },
+    {
+      "item": "Generated public API inventory (docs/reference/public_api.json and .md) is stale",
+      "class": "OWNER",
+      "reason": "This wave adds public functions (experiments.runs.resume_identity.job_effective_variant, experiments.registry.run_completion.record_run_completion, training.configuration.study_design_gate.main). tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source fails with exit 1. Generated docs are not edited by this stream.",
+      "owner_need": "lead regenerates the public API inventory and api_usage/inventory pages"
     }
   ],
   "defects_found_and_resolved": [
@@ -277,5 +263,120 @@
     "plan_comparison_runs deduplicates on resume_id. Arms that differ only by backend or performance profile are separate runs. For the 45 selectable variants nothing changes (199 unique runs).",
     "attempt_key and the training task_id derive from resume_id. Design, run and resume identity values are unchanged.",
     "No selectable variant's resolved configuration or identity changed. The legacy resolution hash fixture passes, and the resolver change in afc7c043 is additive only."
-  ]
+  ],
+  "prior_base_sha": "afc7c043c4072fda33c2259e145594b9f458f838",
+  "wave6_branch": "wave6/registry",
+  "prior_changed_paths": [
+    "config/studies/profiles/artifacts.yaml",
+    "config/studies/profiles/compute.yaml",
+    "config/studies/profiles/configuration.yaml",
+    "config/studies/profiles/experiments.yaml",
+    "config/studies/profiles/training.yaml",
+    "config/variant_catalog.yaml",
+    "docs/api/usage/index.md",
+    "docs/api/usage/training/index.md",
+    "docs/api/usage/training/training__configuration__variant_registry.md",
+    "docs/api/usage/training/training__configuration__variant_resolution.md",
+    "docs/documentation_inventory.json",
+    "docs/model_variants.md",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "experiments/variants/README.md",
+    "experiments/variants/catalog.py",
+    "experiments/variants/run_graph.py",
+    "tests/fixtures/variant_registry/large_manifest.yaml",
+    "tests/fixtures/variant_registry/legacy_resolution_sha256.json",
+    "tests/fixtures/variant_registry/synthetic_catalog.yaml",
+    "tests/unit/research_tools/test_study_catalog.py",
+    "tests/unit/training/test_variant_registry.py",
+    "tests/unit/training/test_variant_registry_catalog.py",
+    "training/configuration/README.md",
+    "training/configuration/variant_registry.py",
+    "training/configuration/variant_resolution.py",
+    "planning/native_modernization/ledger_entries/EXPERIMENT-CATALOG.json"
+  ],
+  "prior_tests_executed": [
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check .",
+      "exit_code": 0,
+      "result": "1597 files already formatted"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check .",
+      "exit_code": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy .",
+      "exit_code": 0,
+      "result": "Success: no issues found in 1550 source files"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/training/test_variant_registry.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "40 passed"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/training/test_variant_registry_catalog.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "62 passed"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/experiments -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "235 passed"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/research_tools -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "117 passed (after study count fix)"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/unit/tooling -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "86 passed"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest tests/architecture -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "69 passed"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.public_api --check",
+      "exit_code": 0,
+      "result": "705/705 callables documented; 0 undocumented"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.api_usage --check",
+      "exit_code": 0,
+      "result": "Function API usage guides are current (185 navigable pages)"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m tools.documentation.inventory --check",
+      "exit_code": 0,
+      "result": "Documentation inventory is current (498 pages; no orphans)"
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m experiments.variants.catalog --check",
+      "exit_code": 0,
+      "result": "Model variant catalog is current."
+    },
+    {
+      "command": "cd /scratch/work/nguyenl37/worktrees/catalog-verify && PYTHONPATH=/scratch/work/nguyenl37/worktrees/catalog-verify OMP_NUM_THREADS=2 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -c \"import sys; sys.argv=['qrl-experiment','catalog','--check']; from experiments.cli import main; main()\"",
+      "exit_code": 0,
+      "result": "Model variant catalog is current."
+    }
+  ],
+  "closed_items": [
+    {
+      "item": "B5: resume_id is consumed by the experiment-run executor",
+      "change": "experiments/runs/resume_identity.job_effective_variant resolves each job's variant with the registry (same budget, seed and run-scoped overrides as the training worker). execution.start records resume_id and resume_identity_reason in attempt_provenance.json and passes resume_id to checkpoint_lineage.choose_resume_checkpoint. An interrupted attempt's checkpoint is reused only when its recorded resume_id equals the job's; a job without a complete identity reuses no interrupted-attempt checkpoint.",
+      "tests": [
+        "tests/unit/experiments/test_experiment_run_resume_identity.py: interrupted checkpoint reused only with the recorded resume_id; attempts without a recorded resume_id are not reused; identity is deterministic and sensitive to budget and seed; unknown variant reports its reason; controller test: a resumed attempt records the recorded resume_id and reuses the checkpoint only for the same identity (parametrized shared/other)",
+        "tests/unit/experiments/test_experiment_run_checkpoint_migration.py: updated so reuse requires the recorded resume_id and a changed identity falls back to the parent checkpoint"
+      ],
+      "gate": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py -> exit 0"
+    }
+  ],
+  "authorization_or_resource": "Offline only. No training, no srun, sbatch, salloc or scancel. Behaviour change: pre-wave interrupted attempts restart (OWNER item above)."
 }

@@ -1,20 +1,20 @@
 {
   "id": "RESULT-REGISTRY",
   "status": "partial",
-  "base_sha": "afc7c043",
+  "base_sha": "cf32f10d",
   "changed_paths": [
-    "experiments/registry/",
-    "experiments/README.md",
-    "tests/unit/experiments/result_registry_support.py",
-    "tests/unit/experiments/test_result_registry_records.py",
-    "tests/unit/experiments/test_result_registry_projection.py",
-    "tests/unit/experiments/test_result_registry_queries.py",
-    "tests/unit/experiments/test_result_registry_guards.py",
-    "config/studies/profiles/experiments.yaml",
-    "docs/reference/public_api.json",
-    "docs/reference/public_api.md",
-    "docs/api/usage/experiments/",
-    "docs/documentation_inventory.json"
+    "experiments/registry/publish.py",
+    "experiments/registry/run_completion.py",
+    "experiments/registry/README.md",
+    "experiments/runs/execution.py",
+    "tests/unit/experiments/test_result_registry_run_completion.py",
+    "tests/fixtures/result_registry_reports/compare.csv",
+    "tests/fixtures/result_registry_reports/compare.json",
+    "tests/fixtures/result_registry_reports/compare.md",
+    "tests/fixtures/result_registry_reports/incomplete.csv",
+    "tests/fixtures/result_registry_reports/incomplete.json",
+    "tests/fixtures/result_registry_reports/incomplete.md",
+    "planning/native_modernization/ledger_entries/RESULT-REGISTRY.json"
   ],
   "fix_attempt_identity": {
     "cause": "abf9fe28 changed attempt_key to <resume_id>/attempt-NNN; the registry validator still required <run_id>/attempt-NNN.",
@@ -29,6 +29,126 @@
     ]
   },
   "tests_executed": [
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
+      "exit_code": 0,
+      "result": "325 passed in 698.11s (final run, log /scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log)"
+    },
+    {
+      "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/architecture/test_documentation_contracts.py",
+      "exit_code": 1,
+      "result": "1 failed, 14 passed: test_generated_public_api_inventory_matches_source. The generated inventory is stale because this wave adds public functions; regeneration belongs to the lead (log architecture_pytest.log)"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff format --check --no-cache experiments/registry experiments/runs training/configuration/study_design_gate.py tests/unit/experiments tests/unit/training tests/unit/tooling",
+      "exit_code": 0,
+      "result": "136 files already formatted"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m ruff check --no-cache experiments/registry experiments/runs training/configuration/study_design_gate.py tests/unit/experiments tests/unit/training tests/unit/tooling",
+      "exit_code": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/unit/tooling/test_evidence_index_registry_figures.py",
+      "exit_code": 0,
+      "result": "Success: no issues found in 10 source files"
+    },
+    {
+      "command": "pytest tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/tooling/test_evidence_index_render.py (BEFORE the fixes below, pre-final run)",
+      "exit_code": 1,
+      "result": "27 failed, 285 passed, 13 errors in 411s. Causes: (a) a docstring edit to experiments/registry/run_completion.py during the run changed the source closure digest, so declared code identities no longer matched (38 CodeIdentityMismatchError); (b) tests/unit/experiments/test_experiment_run_checkpoint_migration.py asserted the pre-change reuse of an interrupted checkpoint without a resume identity. (b) is updated to the recorded-resume-id contract. Superseded by the final run above."
+    },
+    {
+      "command": "pytest tests/unit/experiments/test_experiment_run_resume_identity.py (first pass with seed fixes)",
+      "exit_code": 0,
+      "result": "7 passed in 21.69s"
+    },
+    {
+      "command": "pytest tests/unit/experiments/test_result_registry_run_completion.py",
+      "exit_code": 0,
+      "result": "5 passed in 11.07s"
+    },
+    {
+      "command": "pytest tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_study_design_gate.py",
+      "exit_code": 0,
+      "result": "18 passed in 4.70s"
+    },
+    {
+      "command": "pytest tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
+      "exit_code": 0,
+      "result": "9 passed in 39.60s (before the placeholder assertion was added; the final run includes it)"
+    },
+    {
+      "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
+      "exit_code": 1,
+      "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
+    }
+  ],
+  "what_is_built": [
+    "DuckDB projection with 14 logical tables, explicit keys, FK-equivalent checks, CHECK vocabularies",
+    "long-form metrics with validity states (valid, non_finite, missing, unavailable, not_evaluated)",
+    "canonical digest-named publication files; single writer via market_data.dataset_sql.writer_lock; atomic rebuild",
+    "blob verification via the ARTIFACT-STORE BlobStore; lineage through verified ledger chunks",
+    "CSV, JSON and Markdown rendered from one Table; query CLI at python -m experiments.registry.cli"
+  ],
+  "blocker": [
+    {
+      "item": "1b. Other producers not wired: checkpoints, resource_samples, findings, feature_sets",
+      "class": "OWNER",
+      "reason": "Schema and validation exist for these tables, but no producer writes them. Only the run-completion producer is wired in this wave.",
+      "owner_need": "ml_engineer (checkpoints, findings) and compute owners (resource_samples) wire their producers; feature_sets owner per DATA-QUERY"
+    },
+    {
+      "item": "3. Query CLI is python -m experiments.registry.cli, not on qrl-experiment",
+      "class": "OWNER",
+      "reason": "Entrypoint placement is a lead decision; not changed.",
+      "owner_need": "lead decides the entrypoint"
+    },
+    {
+      "item": "4. duckdb 2.0.1 used but not declared in pyproject.toml or uv.lock",
+      "class": "OWNER",
+      "reason": "Dependency declaration needs owner approval; shared with DATA-QUERY item 5.",
+      "owner_need": "owner approves declaring duckdb 2.0.1 in pyproject.toml, requirements.txt and uv.lock"
+    },
+    {
+      "item": "5. flock writer lock verified on local disk only",
+      "class": "OFFLINE",
+      "reason": "Light two-process check on the target filesystem is not in this stream's scope and was not run.",
+      "owner_need": "a later offline stream runs the two-process check from the login host"
+    },
+    {
+      "item": "7. Rebuild cost not benchmarked",
+      "class": "ALLOCATION",
+      "reason": "Benchmark needs a bounded CPU allocation through the resource operator.",
+      "owner_need": "resource operator grants one bounded CPU allocation (batch-skl, 8 CPUs, 1 h proposed)"
+    },
+    {
+      "item": "Generated public API inventory (docs/reference/public_api.json and .md) is stale",
+      "class": "OWNER",
+      "reason": "This wave adds public functions (experiments.runs.resume_identity.job_effective_variant, experiments.registry.run_completion.record_run_completion, training.configuration.study_design_gate.main). tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source fails with exit 1. Generated docs are not edited by this stream.",
+      "owner_need": "lead regenerates the public API inventory and api_usage/inventory pages"
+    }
+  ],
+  "authorization_or_resource": "Offline only for items 1, 2 and 6. Items 1b, 3, 4 and 5 need the owners named above. Item 7 needs one bounded allocation through the resource operator.",
+  "prior_base_sha": "afc7c043",
+  "wave6_branch": "wave6/registry",
+  "prior_status": "partial",
+  "prior_changed_paths": [
+    "experiments/registry/",
+    "experiments/README.md",
+    "tests/unit/experiments/result_registry_support.py",
+    "tests/unit/experiments/test_result_registry_records.py",
+    "tests/unit/experiments/test_result_registry_projection.py",
+    "tests/unit/experiments/test_result_registry_queries.py",
+    "tests/unit/experiments/test_result_registry_guards.py",
+    "config/studies/profiles/experiments.yaml",
+    "docs/reference/public_api.json",
+    "docs/reference/public_api.md",
+    "docs/api/usage/experiments/",
+    "docs/documentation_inventory.json"
+  ],
+  "prior_tests_executed": [
     "pytest tests/unit/experiments/test_result_registry_guards.py tests/unit/experiments/test_result_registry_projection.py tests/unit/experiments/test_result_registry_queries.py tests/unit/experiments/test_result_registry_records.py -q -p no:cacheprovider: exit 0 (82 passed; before the fix 23 failed, 8 errors)",
     "pytest tests/unit/experiments tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py -q -p no:cacheprovider: exit 0 (419 passed)",
     "pytest tests/unit/research_tools tests/unit/tooling tests/architecture -q -p no:cacheprovider: exit 0 (272 passed, after regeneration)",
@@ -39,21 +159,37 @@
     "pytest tests/unit/artifacts tests/unit/market_data tests/unit/training/test_variant_registry.py: exit 0 (from the earlier stream run, not rerun for this fix)",
     "research_tools/tooling/architecture before the fix: exit 1 (stale public inventory and api_usage pages), cleared by regeneration above"
   ],
-  "what_is_built": [
-    "DuckDB projection with 14 logical tables, explicit keys, FK-equivalent checks, CHECK vocabularies",
-    "long-form metrics with validity states (valid, non_finite, missing, unavailable, not_evaluated)",
-    "canonical digest-named publication files; single writer via market_data.dataset_sql.writer_lock; atomic rebuild",
-    "blob verification via the ARTIFACT-STORE BlobStore; lineage through verified ledger chunks",
-    "CSV, JSON and Markdown rendered from one Table; query CLI at python -m experiments.registry.cli"
+  "closed_items": [
+    {
+      "item": "1. Wired into producers (at least the run-completion producer)",
+      "change": "experiments/registry/run_completion.record_run_completion writes one publication per finished attempt (run_specs row, run_attempts row, frozen configuration blob). experiments/runs/execution.py calls it when an attempt ends, with the registry root <experiment run>/registry. A failed publication is recorded as job registry_error and a registry_publish_failed event; the run status is not changed.",
+      "tests": [
+        "tests/unit/experiments/test_experiment_run_resume_identity.py::test_attempts_are_published_to_the_run_registry",
+        "tests/unit/experiments/test_result_registry_run_completion.py::test_completion_publications_rebuild_into_a_read_model_with_the_run"
+      ]
+    },
+    {
+      "item": "2. code_identity computed by the registry rather than caller-declared",
+      "change": "publish.attempt_rows and attempt_with_evaluation_rows take an optional code_identity. When omitted, the registry computes the source closure digest (code_identity.current_code_identity). A declared value is still verified. The stored row is identical for a matching declared value, so record identities are unchanged.",
+      "tests": [
+        "tests/unit/experiments/test_result_registry_run_completion.py: computed identity equals the closure digest; matching declared identity gives the same row; mismatched declared identity refused"
+      ]
+    },
+    {
+      "item": "6. CSV, JSON and Markdown outputs regenerated from the registry and checked",
+      "change": "tests/fixtures/result_registry_reports regenerated from the registry query (write_reports) on the synthetic study fixture. Only run_id, attempt_id and evaluation_id columns changed, because the synthetic variant's implementation digests follow learning/rl/hybrid.py (0d2a04b6) and features/pipeline/feature_graph.py (79c860ee). Verified: with both files at 82b1916d the old run_id c78aa70c... is reproduced; metric values are unchanged. Record identities of production rows are not affected because no producer had written rows before this wave.",
+      "tests": [
+        "tests/unit/experiments/test_result_registry_reports.py (golden bytes, CLI and library equality): in final run exit 0"
+      ]
+    }
   ],
-  "blocker": [
-    "1. Not wired into producers: the publish builders exist but no experiments/runs or training runner calls them. checkpoints, resource_samples, findings and feature_sets have schema and validation but no producer. Owners: ml_engineer and compute. Offline work to wire the experiment runner.",
-    "2. code_identity is a caller-declared string, not verified against a source tree hash, because ARTIFACT-STORE has no typed run and attempt manifest yet. Offline work.",
-    "3. The query CLI is python -m experiments.registry.cli, not on qrl-experiment. Needs an entrypoint decision (lead).",
-    "4. duckdb 2.0.1 is used but not declared in pyproject.toml or uv.lock. Shared with DATA-QUERY; needs owner approval for the dependency change.",
-    "5. The flock writer lock is verified on local disk only, with one writer host. Lustre is not tested; needs a light two-process check on the target filesystem.",
-    "6. Existing CSV, JSON and Markdown report outputs are not yet regenerated from the registry query. Offline work.",
-    "7. Rebuild cost is not benchmarked. Not in the offline acceptance; needs a bounded CPU allocation through the resource operator."
-  ],
-  "authorization_or_resource": "Items 1, 2 and 6 are offline work. Item 3 needs a lead entrypoint decision. Item 4 needs owner approval for the duckdb declaration. Item 5 needs a light two-process check on the target filesystem. Item 7 needs one bounded Slurm CPU allocation through the resource operator."
+  "decision": "Wave 6 (registry stream): items 1 (run-completion producer), 2 and 6 closed with tests. Items 1b, 3, 4, 5, 7 stay open with class. Status partial.",
+  "evidence_refs": [
+    "experiments/registry/run_completion.py",
+    "experiments/registry/publish.py (attempt_rows, attempt_with_evaluation_rows code_identity)",
+    "experiments/runs/execution.py (completion block: record_run_completion)",
+    "tests/unit/experiments/test_result_registry_run_completion.py",
+    "tests/unit/experiments/test_result_registry_reports.py",
+    "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log"
+  ]
 }

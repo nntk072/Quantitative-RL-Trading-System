@@ -28,7 +28,7 @@ from training.configuration.variant_registry import (
 )
 
 from .catalog import EPISODE_AGGREGATION, METRIC_CATALOG
-from .code_identity import verify_code_identity
+from .code_identity import current_code_identity, verify_code_identity
 from .records import Publication, RegistryLayout, publication_from_rows, store_publication
 from .schema import NOT_EVALUATED
 
@@ -229,7 +229,7 @@ def attempt_rows(
     attempt_number: int,
     engineering_status: str,
     config_bytes: bytes,
-    code_identity: str,
+    code_identity: str | None = None,
     scientific_outcome: str = NOT_EVALUATED,
     failure_reason: str | None = None,
 ) -> Rows:
@@ -244,7 +244,8 @@ def attempt_rows(
         attempt_number: One-based attempt number.
         engineering_status: Engineering state of the attempt.
         config_bytes: Frozen resolved configuration of the run.
-        code_identity: Declared source identity; must equal the current source closure digest
+        code_identity: Optional declared source identity. When omitted, the registry computes
+            the source closure digest of the tree on disk. When given, it must equal that digest
             (see :func:`experiments.registry.code_identity.verify_code_identity`).
         scientific_outcome: Outcome; must be ``not_evaluated`` unless the attempt succeeded.
         failure_reason: Reason text for failed, interrupted or blocked attempts.
@@ -253,10 +254,12 @@ def attempt_rows(
         Rows for ``artifact_refs`` and ``run_attempts``.
 
     Raises:
-        ValueError: If the code identity is empty.
-        CodeIdentityMismatchError: If the code identity does not match the source tree.
+        ValueError: If a declared code identity is empty.
+        CodeIdentityMismatchError: If a declared code identity does not match the source tree.
     """
-    verify_code_identity(code_identity)
+    code_identity = (
+        current_code_identity() if code_identity is None else verify_code_identity(code_identity)
+    )
     config_ref = blobs.put_bytes(config_bytes, media_type=CONFIG_MEDIA_TYPE)
     attempt = {
         "attempt_id": attempt_key(identity, attempt_number),
@@ -380,7 +383,7 @@ def attempt_with_evaluation_rows(
     ledger_dir: Path,
     window: str,
     config_bytes: bytes,
-    code_identity: str,
+    code_identity: str | None = None,
 ) -> Rows:
     """Evaluate a committed episode ledger and return its attempt, evaluation and ledger rows.
 
@@ -395,18 +398,19 @@ def attempt_with_evaluation_rows(
         ledger_dir: Committed episode ledger directory.
         window: Non-empty window the metrics cover, for example a data split name.
         config_bytes: Frozen resolved configuration of the run.
-        code_identity: Declared source identity, verified against the source tree.
+        code_identity: Optional declared source identity. When omitted, the registry computes
+            it from the source tree; when given, it is verified against the source tree.
 
     Returns:
         Rows for ``artifact_refs``, ``run_attempts``, ``evaluations``,
         ``ledger_artifacts`` and ``metrics``.
 
     Raises:
-        ValueError: If the window or code identity is empty.
-        CodeIdentityMismatchError: If the code identity does not match the source tree.
+        ValueError: If the window is empty or a declared code identity is empty.
+        CodeIdentityMismatchError: If a declared code identity does not match the source tree.
     """
-    if not window or not code_identity:
-        raise ValueError("window and code_identity must be non-empty")
+    if not window or (code_identity is not None and not code_identity):
+        raise ValueError("window must be non-empty and a declared code_identity must be non-empty")
     record = evaluate_episode_ledger(ledger_dir)
     ledger = open_episode_ledger(ledger_dir)
     outcome = attempt_rows(
