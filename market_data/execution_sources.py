@@ -69,7 +69,19 @@ NativeEvent = NativeBar | NativeQuote
 
 
 def _ticks(values: np.ndarray[Any, Any], tick_size: float, label: str) -> np.ndarray[Any, Any]:
-    """Convert prices to int64 ticks, refusing any price that is not an integer number of ticks."""
+    """Convert prices to int64 ticks, refusing any price that is not an integer number of ticks.
+
+    Args:
+        values: Price column to convert.
+        tick_size: Price size of one tick.
+        label: Column name used in the refusal message.
+
+    Returns:
+        The prices as int64 tick counts.
+
+    Raises:
+        ValueError: If a price is not a whole number of ticks.
+    """
     scaled = np.asarray(values, dtype=np.float64) / tick_size
     rounded = np.rint(scaled)
     off = np.flatnonzero(np.abs(scaled - rounded) > _TICK_TOLERANCE)
@@ -83,21 +95,53 @@ def _ticks(values: np.ndarray[Any, Any], tick_size: float, label: str) -> np.nda
 
 
 def _check_tick_size(tick_size: float) -> None:
+    """Refuse a tick size that is not a finite positive number.
+
+    Args:
+        tick_size: Price size of one tick.
+
+    Raises:
+        ValueError: If the tick size is not finite and positive.
+    """
     if not np.isfinite(tick_size) or tick_size <= 0:
         raise ValueError("tick_size must be a finite positive number")
 
 
 def _check_sequence(seq: np.ndarray[Any, Any]) -> None:
+    """Refuse a source sequence outside the unsigned 64-bit range.
+
+    Args:
+        seq: Source sequence column.
+
+    Raises:
+        ValueError: If a sequence value is negative or above the 64-bit maximum.
+    """
     if seq.size and (int(seq.min()) < 0 or int(seq.max()) > _MAX_U64):
         raise ValueError("source_sequence must be a non-negative 64-bit value")
 
 
 def _check_single_instrument(table: pa.Table) -> None:
+    """Refuse a table that carries more than one instrument.
+
+    Args:
+        table: Table whose instrument column is checked.
+
+    Raises:
+        ValueError: If the table carries more than one instrument.
+    """
     if table.num_rows and len(set(_column(table, "instrument_id").tolist())) != 1:
         raise ValueError("an execution source carries exactly one instrument")
 
 
 def _check_strictly_increasing(events: Sequence[NativeEvent]) -> None:
+    """Refuse events whose ``(time_ns, seq)`` keys are not strictly increasing.
+
+    Args:
+        events: Events in the order they will be served.
+
+    Raises:
+        ValueError: If two consecutive keys are equal or out of order.
+    """
     previous: tuple[int, int] | None = None
     for event in events:
         key = (event.time_ns, event.seq)
@@ -155,6 +199,17 @@ def quotes_to_native(table: pa.Table, *, tick_size: float) -> list[NativeQuote]:
     """Convert a validated QUOTE_SCHEMA table to ordered integer-tick quotes.
 
     A one-sided quote (a null bid or ask) is refused: the native quote event needs both sides.
+
+    Args:
+        table: Normalized quote table with exactly the QUOTE_SCHEMA layout.
+        tick_size: Price size of one tick; every bid and ask must be a whole number of ticks.
+
+    Returns:
+        The quotes sorted by ``(time_ns, seq)``.
+
+    Raises:
+        ValueError: On a wrong layout, a failing row, several instruments, a one-sided quote, a
+            non-tick price or a repeated ``(time_ns, seq)`` key.
     """
     _check_tick_size(tick_size)
     require_layout(table, QUOTE_SCHEMA, name="quote layout")
@@ -182,11 +237,20 @@ class _TapeSource:
     """Pull cursor over a list of converted events, shared by the file sources."""
 
     def __init__(self, events: Sequence[NativeEvent]) -> None:
+        """Hold the converted events in engine order, with the cursor at the first one.
+
+        Args:
+            events: Converted events in engine order.
+        """
         self._events = list(events)
         self._next = 0
 
     def next_event(self) -> NativeEvent | None:
-        """The next event in engine order, or ``None`` when the source is exhausted."""
+        """Return the next event in engine order.
+
+        Returns:
+            The next event, or ``None`` when the source is exhausted.
+        """
         if self._next >= len(self._events):
             return None
         event = self._events[self._next]
@@ -194,6 +258,11 @@ class _TapeSource:
         return event
 
     def __len__(self) -> int:
+        """Return the number of events the source holds, consumed or not.
+
+        Returns:
+            The total number of events.
+        """
         return len(self._events)
 
 
@@ -205,6 +274,15 @@ class ArrowParquetEventSource(_TapeSource):
     """
 
     def __init__(self, path: str | Path, *, tick_size: float) -> None:
+        """Read the Parquet file and convert it to native events.
+
+        Args:
+            path: Local Parquet file in the bar or quote layout.
+            tick_size: Price size of one tick.
+
+        Raises:
+            ValueError: If the file is in neither layout or fails validation.
+        """
         table = pq.read_table(Path(path))
         events = _events_from_table(table, tick_size=tick_size)
         super().__init__(events)
@@ -226,6 +304,18 @@ class Mt5CsvBarSource(_TapeSource):
         tick_size: float,
         source_id: str = "mt5-export",
     ) -> None:
+        """Read the MT5 export and convert its convertible rows to native bars.
+
+        Args:
+            path: Local MT5 chart export, tab separated.
+            instrument_id: Instrument identifier written into every bar.
+            timeframe: Bar timeframe label.
+            tick_size: Price size of one tick.
+            source_id: Source label recorded with the bars.
+
+        Raises:
+            ValueError: If a converted bar fails validation or is not a whole number of ticks.
+        """
         frame = read_mt5_export(path)
         table, problems = mt5_export_to_bars(
             frame, instrument_id=instrument_id, timeframe=timeframe, source_id=source_id
@@ -235,14 +325,32 @@ class Mt5CsvBarSource(_TapeSource):
 
 
 def read_mt5_export(path: str | Path) -> pd.DataFrame:
-    """Read an MT5 chart export as strings with the ``<``/``>`` header markers removed."""
+    """Read an MT5 chart export as strings with the ``<``/``>`` header markers removed.
+
+    Args:
+        path: Local MT5 chart export, tab separated.
+
+    Returns:
+        The export as a frame of string columns with cleaned header names.
+    """
     return pd.read_csv(Path(path), sep="\t", dtype=str).rename(
         columns=lambda name: name.strip().strip("<>")
     )
 
 
 def _events_from_table(table: pa.Table, *, tick_size: float) -> Sequence[NativeEvent]:
-    """Dispatch a table to the bar or quote converter by its physical layout."""
+    """Dispatch a table to the bar or quote converter by its physical layout.
+
+    Args:
+        table: Table read from a Parquet file.
+        tick_size: Price size of one tick.
+
+    Returns:
+        The converted events in engine order.
+
+    Raises:
+        ValueError: If the table is neither the bar layout nor the quote layout.
+    """
     if table.schema.equals(BAR_SCHEMA):
         return bars_to_native(table, tick_size=tick_size)
     if table.schema.equals(QUOTE_SCHEMA):

@@ -3622,6 +3622,8 @@
         "../../../../trading/orders/entries.py#L31",
         "../../../../trading/orders/entries.py#L126",
         "../../../../trading/orders/entries.py#L165",
+        "../../../../tests/unit/decisioning/test_native_entry_levels_fixture.py#L107",
+        "../../../../tests/unit/decisioning/test_native_entry_levels_fixture.py#L166",
         "../../../../trading/orders/entries.py#L202",
         "../../../../tests/integration/backtest/test_entry_levels.py#L68",
         "../../../../tests/integration/backtest/test_entry_levels.py#L334",
