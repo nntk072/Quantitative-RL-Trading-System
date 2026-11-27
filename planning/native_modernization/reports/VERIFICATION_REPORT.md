@@ -11,7 +11,7 @@ Checks below ran on the integrated tree c5dd552c (code). Later commits e0efce9b 
 | Architecture, tooling, research_tools | 364 passed, exit 0; four documentation checks OK | spool gate 33 |
 | Documentation checks: public_api, api_usage, inventory, configuration_reference (--check) | exit 0 each | spool gate 33 |
 | cargo fmt --all -- --check | exit 0 (head 2f5dc06c) | logs/agents/architect/2026-11-27_final_gate_r4/fmt.log |
-| pytest tests/research/test_feature_causality_matrix.py | 2 passed, exit 0. The 87 public functions added in waves 7 to 11 are reviewed at source level only (evidence_status source_reviewed_only; no fixture claimed). | logs/agents/architect/2026-11-27_causal_wave11_verify/causality_matrix.log |
+| pytest tests/research/test_feature_causality_matrix.py | 2 passed, exit 0. The 90 public functions added in waves 7 to 13 are reviewed at source level only (evidence_status source_reviewed_only; no fixture claimed). | logs/agents/architect/2026-11-27_causal_wave11_verify/causality_matrix.log |
 | cargo clippy --workspace --all-targets -D warnings | exit 0 (login host, owner-approved, head 2f5dc06c) | logs/agents/architect/2026-11-27_final_gate_r4/clippy.log |
 | cargo test --workspace --offline | exit 0, 407 passed, 0 failed (login host, owner-approved, head 2f5dc06c) | logs/agents/architect/2026-11-27_final_gate_r4/test.log |
 

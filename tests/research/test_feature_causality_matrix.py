@@ -99,11 +99,11 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     flag_rows = [row for row in rows if row["record_type"] == "setup_entry_idea_flag"]
 
     assert summary["schema_version"] == 2
-    assert summary["public_feature_function_count"] == 186
+    assert summary["public_feature_function_count"] == 189
     assert summary["upstream_time_session_function_count"] == 12
     assert summary["setup_entry_idea_flag_count"] == 108
     assert summary["supported_setup_entry_idea_flag_count"] == 24
-    assert len(function_rows) == 186
+    assert len(function_rows) == 189
     assert len(upstream_rows) == 12
     assert any(
         row["source_path"] == "market_data/transforms/sessions.py"
@@ -287,12 +287,15 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("features/technical/indicators.py", "wick_ratio"),
         ("features/technical/streaming.py", "replay_after_correction"),
         ("features/technical/streaming.py", "time_features_at"),
+        ("features/technical/streaming_atr.py", "atr_streaming"),
         ("features/technical/streaming_structure.py", "classify_structure_streaming"),
         ("features/technical/streaming_structure.py", "detect_bos_streaming"),
         ("features/technical/streaming_structure.py", "recent_unswept_swing_candidates_streaming"),
         ("features/technical/streaming_structure.py", "retained_swing_levels_streaming"),
         ("features/technical/streaming_structure.py", "swing_features_streaming"),
         ("features/technical/streaming_structure.py", "swing_history_streaming"),
+        ("features/technical/streaming_sweeps.py", "liquidity_sweeps_retained_streaming"),
+        ("features/technical/streaming_sweeps.py", "liquidity_sweeps_streaming"),
         ("features/technical/streaming_swings.py", "checked_swing_engine"),
         ("features/technical/streaming_swings.py", "run_streaming_swings"),
         ("features/technical/streaming_swings.py", "swing_frame"),
@@ -318,7 +321,7 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("market_data/transforms/sessions.py", "ny_session_mask"),
         ("market_data/transforms/sessions.py", "session_reference_index"),
     }
-    assert summary["reviewed_function_metadata_count"] == 198
+    assert summary["reviewed_function_metadata_count"] == 201
     assert summary["unassessed_function_metadata_count"] == 0
     reachability_adapter = reviewed[("features/context/reachability.py", "attach_reachable_r")]
     assert "optional reachable_r_valid" in reachability_adapter["output_features"]
