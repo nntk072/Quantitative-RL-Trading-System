@@ -92,54 +92,29 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [tutorial example: `swings-liquidity-smt-po3-fvg-ifvg · code cell 2`](../../../../docs/subjects/B_market_structure_setups/examples/swings-liquidity-smt-po3-fvg-ifvg.ipynb)
+1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L126)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-import pandas as pd
-
-from features.po3.fvg_detection import FVGConfig, detect_fvg
-from features.technical.swings import detect_pivots
-
-idx = pd.date_range("2026-01-05 09:00", periods=8, freq="1min", tz="Etc/GMT-3")
-bars = pd.DataFrame(
-    {
-        "open": [9.0, 10.0, 12.0, 11.0, 9.0, 11.0, 12.0, 12.0],
-        "high": [10.0, 12.0, 13.0, 12.0, 11.0, 14.0, 15.0, 13.0],
-        "low": [8.0, 11.0, 12.0, 10.0, 8.0, 13.0, 14.0, 12.0],
-        "close": [9.0, 11.0, 12.5, 10.5, 9.0, 13.5, 14.5, 12.5],
-    },
-    index=idx,
-)
-pivots = detect_pivots(bars, left=1, right=1)
-assert pivots.loc[idx[3], "pivot_high_event"]
-assert pivots.loc[idx[3], "pivot_high_location"] == 2
-assert not pivots.loc[idx[2], "pivot_high_event"]
-fvgs = detect_fvg(bars, FVGConfig(min_imbalance_pts=1.0))
-assert fvgs.loc[idx[2], "fvg_bullish"] == 1
-assert fvgs.loc[idx[4], "fvg_bearish"] == 1
-(
-    pivots.loc[[idx[2], idx[3]], ["pivot_high_event", "pivot_high_location"]],
-    fvgs[["fvg_bullish", "fvg_bearish"]],
-)
+def _batch_swings(bars: pd.DataFrame, left: int, right: int, atr_mult: float) -> pd.DataFrame:
+    pivots = detect_pivots(bars, left=left, right=right)
+    return detect_swings(bars, pivots, atr=atr(bars, period=14), atr_mult=atr_mult)
 ```
 
-2. [production caller: `smt_divergence`](../../../../features/context/smt.py#L33)
+2. [test fixture: `test_pivots_equal_batch_on_synthetic`](../../../../tests/unit/features/test_streaming_swings.py#L134)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-    sec_close = secondary["close"].reindex(primary.index, method="ffill")
-
-    pr_piv = detect_pivots(primary, left=swing_period, right=swing_period)
-    # Detect pivots only on observed secondary bars. Forward-filled OHLC rows
-    # are useful for a synchronized close/spread, but they are not new bars and
-    # must not count toward a fractal's left/right confirmation window.
-    sec_piv = detect_pivots(secondary, left=swing_period, right=swing_period)
-    primary_times_ns = pd.DatetimeIndex(primary.index).to_numpy(dtype="datetime64[ns]").view("i8")
-# … caller assertions omitted …
+def test_pivots_equal_batch_on_synthetic(left: int, right: int, seed: int) -> None:
+    bars = _synthetic(seed)
+    batch = detect_pivots(bars, left=left, right=right)
+    streamed = _streaming_pivot_frame(bars, left, right)
+    pd.testing.assert_frame_equal(streamed, batch[list(PIVOT_COLUMNS)], check_exact=True)
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -173,20 +148,33 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `structure_levels`](../../../../features/technical/structure.py#L74)
+1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L127)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-    pivots = detect_pivots(bars, left=swing_period, right=swing_period)
-    swings = detect_swings(bars, pivots, atr_mult=atr_mult)
-    times = np.asarray(bars.index, dtype="datetime64[ns]")
-    loc_h = swings["swing_high_location"].to_numpy(dtype=float)
-    loc_l = swings["swing_low_location"].to_numpy(dtype=float)
-    sh_times = np.full(len(bars), np.datetime64("NaT"), dtype="datetime64[ns]")
-    sl_times = np.full(len(bars), np.datetime64("NaT"), dtype="datetime64[ns]")
-# … caller assertions omitted …
+def _batch_swings(bars: pd.DataFrame, left: int, right: int, atr_mult: float) -> pd.DataFrame:
+    pivots = detect_pivots(bars, left=left, right=right)
+    return detect_swings(bars, pivots, atr=atr(bars, period=14), atr_mult=atr_mult)
 ```
+
+2. [test fixture: `test_non_finite_atr_counts_as_zero_threshold`](../../../../tests/unit/features/test_streaming_swings.py#L168)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_non_finite_atr_counts_as_zero_threshold(atr_mult: float) -> None:
+    bars = _synthetic(7)
+    atr_values = atr(bars, period=14).copy()
+    atr_values.iloc[::5] = np.nan
+    batch = detect_swings(
+        bars, detect_pivots(bars, left=3, right=3), atr=atr_values, atr_mult=atr_mult
+    )
+    streamed = run_streaming_swings(bars, atr_values, left=3, right=3, atr_mult=atr_mult)
+    pd.testing.assert_frame_equal(streamed, batch[list(SWING_COLUMNS)], check_exact=True)
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

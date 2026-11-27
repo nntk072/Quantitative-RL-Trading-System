@@ -1,20 +1,20 @@
 module_id: simulation
 source_roots: [simulation, research_tools/simulation, research_tools/studies/handlers/simulation.py]
 api_paths:
-- simulation/environment/action_runtime.py
 - simulation/backtest/__init__.py
 - simulation/backtest/accounting.py
 - simulation/backtest/cross_validation/backtrader_runner.py
 - simulation/backtest/cross_validation/main.py
 - simulation/backtest/cross_validation/run.py
 - simulation/backtest/event_driven_backtest.py
-- simulation/backtest/quotes.py
 - simulation/backtest/protective_events.py
+- simulation/backtest/quotes.py
 - simulation/backtest/runtime.py
 - simulation/contracts/__init__.py
 - simulation/entry_state.py
 - simulation/environment/__init__.py
 - simulation/environment/action_diagnostics.py
+- simulation/environment/action_runtime.py
 - simulation/environment/bundles.py
 - simulation/environment/candidate_geometry_observation.py
 - simulation/environment/diagnostics.py
@@ -23,14 +23,15 @@ api_paths:
 - simulation/environment/entry_state.py
 - simulation/environment/env.py
 - simulation/environment/episode_equity.py
-- simulation/environment/market_view.py
 - simulation/environment/market_access.py
+- simulation/environment/market_view.py
+- simulation/environment/native_env_adapters.py
+- simulation/environment/native_feature_block.py
 - simulation/environment/observations.py
 - simulation/environment/po3_reward.py
 - simulation/environment/rewards.py
+- simulation/environment/risk_runtime.py
 - simulation/environment/shared_bundle.py
-- simulation/environment/native_env_adapters.py
-- simulation/environment/native_feature_block.py
 - simulation/environment/spec.py
 - simulation/environment/sweep_reward.py
 - simulation/environment/timebase.py

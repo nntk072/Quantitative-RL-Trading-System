@@ -136,7 +136,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_an_invalid_episode_keeps_one_not_evaluated_row_per_metric`](../../../../tests/unit/experiments/test_result_registry_guards.py#L280)
+1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L267)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    )
+
+    layout = RegistryLayout(out / "registry")
+    blobs = BlobStore(layout.blobs)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        rows = con.execute(
+            "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
+            " FROM run_attempts"
+        ).fetchall()
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_an_invalid_episode_keeps_one_not_evaluated_row_per_metric`](../../../../tests/unit/experiments/test_result_registry_guards.py#L280)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -153,26 +173,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             "SELECT validity, count(*) FROM metrics WHERE evaluation_id IN "
             "(SELECT evaluation_id FROM evaluations WHERE status = 'invalid') GROUP BY validity"
         ).fetchall()
-# … caller assertions omitted …
-```
-
-2. [test fixture: `_built_evaluation`](../../../../tests/unit/experiments/test_result_registry_guards.py#L385)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    work = tmp_path / "work"
-    work.mkdir()
-    support.publish_study(layout, work)
-    blobs = BlobStore(layout.blobs)
-    rebuild_registry(layout, blobs)
-    con = open_registry(layout, blobs)
-    try:
-        evaluation_id = str(
-            scalar(con, "SELECT evaluation_id FROM evaluations WHERE status = 'complete'")
-        )
-        config_sha = str(
 # … caller assertions omitted …
 ```
 
@@ -216,7 +216,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L105)
+1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L266)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        _run_controller(monkeypatch, controller_root, resume=False, variant_effective=recorded) == 1
+    )
+
+    layout = RegistryLayout(out / "registry")
+    blobs = BlobStore(layout.blobs)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        rows = con.execute(
+            "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
+            " FROM run_attempts"
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L105)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -227,21 +247,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         metrics=lambda _rows: [],
     )
     with pytest.raises(RegistryIntegrityError, match="has an outcome but no evaluation"):
-        rebuild_registry(layout, BlobStore(layout.blobs))
-```
-
-2. [test fixture: `test_an_evaluation_missing_one_metric_row_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L115)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_an_evaluation_missing_one_metric_row_is_refused(tmp_path: Path) -> None:
-    layout = RegistryLayout(tmp_path / "reg")
-    _planner(layout)
-    work = tmp_path / "work"
-    work.mkdir()
-    _attempt(layout, work, "complete", metrics=lambda rows: rows[1:])
-    with pytest.raises(RegistryIntegrityError, match="metric rows, expected"):
         rebuild_registry(layout, BlobStore(layout.blobs))
 ```
 

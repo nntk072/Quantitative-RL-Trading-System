@@ -111,6 +111,7 @@ caller_paths:
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_strategy_integration.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
+- tests/unit/decisioning/test_native_entry_levels_fixture.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_cost_decomposition.py
 - tests/unit/evaluation/test_order_chart.py

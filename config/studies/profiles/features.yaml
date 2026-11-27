@@ -14,6 +14,7 @@ api_paths:
 - features/context/trade_setup_candidates.py
 - features/contracts.py
 - features/pipeline/__init__.py
+- features/pipeline/block_node_store.py
 - features/pipeline/feature_build_inputs.py
 - features/pipeline/feature_cache_identity.py
 - features/pipeline/feature_graph.py
@@ -40,6 +41,7 @@ api_paths:
 - features/technical/indicators.py
 - features/technical/streaming.py
 - features/technical/streaming_levels.py
+- features/technical/streaming_swings.py
 - features/technical/structure.py
 - features/technical/swings.py
 caller_paths:
@@ -110,6 +112,7 @@ caller_paths:
 - tests/unit/evaluation/test_rollout.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
 - tests/unit/features/test_assembled_causality.py
+- tests/unit/features/test_block_node_store.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/features/test_cache_hash_full_column.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py
@@ -140,16 +143,17 @@ caller_paths:
 - tests/unit/features/test_po3_state.py
 - tests/unit/features/test_policy_market_context.py
 - tests/unit/features/test_prev_day_levels.py
+- tests/unit/features/test_primary_family_nodes.py
 - tests/unit/features/test_session_levels.py
 - tests/unit/features/test_session_ohlc.py
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_smt.py
 - tests/unit/features/test_stage_a_observation.py
-- tests/unit/features/test_streaming_corrections.py
-- tests/unit/features/test_primary_family_nodes.py
 - tests/unit/features/test_streaming_adx_and_levels.py
+- tests/unit/features/test_streaming_corrections.py
 - tests/unit/features/test_streaming_indicators.py
 - tests/unit/features/test_streaming_registry_equivalence.py
+- tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_streaming_window_kernels.py
 - tests/unit/features/test_structure.py
 - tests/unit/features/test_technical_node_store.py

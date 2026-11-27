@@ -46,8 +46,11 @@ api_paths:
 - training/setup/tick_execution_preflight.py
 caller_paths:
 - experiments/registry/publish.py
+- experiments/registry/run_completion.py
 - experiments/runs/baseline_cache_rebuild.py
+- experiments/runs/execution.py
 - experiments/runs/named_cache_rebuild.py
+- experiments/runs/resume_identity.py
 - experiments/runs/variant_worker.py
 - experiments/variants/catalog.py
 - experiments/variants/run_graph.py
@@ -60,6 +63,7 @@ caller_paths:
 - tests/unit/experiments/test_model_variant_catalog.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
 - tests/unit/experiments/test_result_registry_identity.py
+- tests/unit/experiments/test_result_registry_run_completion.py
 - tests/unit/models/test_mtf_encoder_registration.py
 - tests/unit/models/test_ppo_log_std.py
 - tests/unit/models/test_trade_setup_observation_schema.py
@@ -93,6 +97,7 @@ caller_paths:
 - tests/unit/training/test_run_log.py
 - tests/unit/training/test_sac_smoke.py
 - tests/unit/training/test_study_design_gate.py
+- tests/unit/training/test_study_design_gate_cli.py
 - tests/unit/training/test_survival_campaign_resume.py
 - tests/unit/training/test_survival_gate.py
 - tests/unit/training/test_sustainable_growth_variant_resolution.py

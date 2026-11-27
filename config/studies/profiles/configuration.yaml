@@ -41,6 +41,7 @@ caller_paths:
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/unit/features/test_block_node_store.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py
 - tests/unit/features/test_feature_build_layout.py
@@ -53,8 +54,8 @@ caller_paths:
 - tests/unit/features/test_primary_family_nodes.py
 - tests/unit/features/test_streaming_registry_equivalence.py
 - tests/unit/features/test_streaming_window_kernels.py
-- tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_synthetic_entry_timing_examples.py
+- tests/unit/features/test_technical_node_store.py
 - tests/unit/models/test_lite_tcn_agent.py
 - tests/unit/models/test_tcn_regime.py
 - tests/unit/research/test_survival_correctness_smoke.py

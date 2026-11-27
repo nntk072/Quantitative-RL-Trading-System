@@ -210,6 +210,7 @@ caller_paths:
 - tests/unit/tooling/test_evidence_index_build.py
 - tests/unit/tooling/test_evidence_index_cli.py
 - tests/unit/tooling/test_evidence_index_model.py
+- tests/unit/tooling/test_evidence_index_registry_figures.py
 - tests/unit/tooling/test_evidence_index_render.py
 - tests/unit/tooling/test_public_api.py
 - tests/unit/tooling/test_repository_audit.py

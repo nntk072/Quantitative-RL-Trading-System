@@ -181,6 +181,7 @@ caller_paths:
 - tests/unit/tooling/evidence_index_support.py
 - tests/unit/training/test_dashboard.py
 - tests/unit/training/test_study_design_gate.py
+- tests/unit/training/test_study_design_gate_cli.py
 - tests/unit/training/test_survival_gate.py
 - tests/unit/training/test_train_rl_decomposition.py
 - tools/documentation/evidence_index/build.py

@@ -14,7 +14,29 @@ This page contains 18 public callable records owned by `trading.risk.guardrails`
 
 **Observed usage:**
 
-1. [test fixture: `_env_stub`](../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L57)
+1. [test fixture: `entry_sizing_cases`](../../../../tests/unit/native_environment/intent_cases.py#L321)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        limit,
+    ), stop, costs in grid:
+        slippage, commission = costs
+        entry = 20_000.0
+        if limit_mode == "percent_equity":
+            guardrails = FTMOGuardrails(
+                limit_value_mode="percent_equity", risk_per_trade_limit_pct=limit
+            )
+        else:
+            guardrails = FTMOGuardrails(limit_value_mode="fixed_usd", risk_per_trade_limit=limit)
+        account = AccountState(initial_balance=100_000.0)
+        account.equity = equity
+        cost_model = SimpleNamespace(
+# … caller assertions omitted …
+```
+
+2. [test fixture: `_env_stub`](../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L57)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -32,26 +54,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         "_risk_budget_usd",
         "_risk_band_action_unit",
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_fixed_mode_ignores_equity_drift`](../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L160)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_fixed_mode_ignores_equity_drift() -> None:
-    entry, stop = 25_000.0, 80.0
-    sizes = set()
-    for equity in (25_000.0, 100_000.0, 500_000.0):
-        env = _env_stub(
-            "fixed",
-            500.0,
-            equity=equity,
-            guardrails=FTMOGuardrails(limit_value_mode="fixed_usd"),
-        )
-        lots = env._compute_lots_for(0.0, entry, entry - stop)
-        sizes.add(round(lots * stop, 6))
-    assert sizes == {500.0}
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

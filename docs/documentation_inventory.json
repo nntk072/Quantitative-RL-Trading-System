@@ -320,9 +320,9 @@
         "../../../../evaluation/reporting/run_artifact_writer.py#L902",
         "../../../../artifacts/layout.py#L271",
         "../../../../experiments/runs/cache_failure_recovery.py#L110",
-        "../../../../experiments/runs/checkpoint_lineage.py#L39",
+        "../../../../experiments/runs/checkpoint_lineage.py#L45",
         "../../../../artifacts/layout.py#L309",
-        "../../../../experiments/runs/checkpoint_lineage.py#L330",
+        "../../../../experiments/runs/checkpoint_lineage.py#L338",
         "../../../../artifacts/layout.py#L297",
         "../../../../artifacts/layout.py#L144",
         "../../../../artifacts/layout.py#L355",
@@ -342,7 +342,7 @@
         "../../../../artifacts/layout.py#L216",
         "../../../../artifacts/layout.py#L339",
         "../../../../experiments/runs/cache_failure_recovery.py#L140",
-        "../../../../experiments/runs/checkpoint_lineage.py#L244",
+        "../../../../experiments/runs/checkpoint_lineage.py#L252",
         "../../../../artifacts/layout.py#L224",
         "../../../../experiments/runs/cache_failure_recovery.py#L165",
         "../../../../experiments/runs/reporting.py#L408",
@@ -1521,11 +1521,11 @@
         "../../../../tests/unit/experiments/test_result_registry_projection.py#L87",
         "../../../../tests/unit/experiments/test_result_registry_projection.py#L253",
         "../../../../experiments/registry/projection.py#L425",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L267",
         "../../../../tests/unit/experiments/test_result_registry_guards.py#L280",
-        "../../../../tests/unit/experiments/test_result_registry_guards.py#L385",
         "../../../../experiments/registry/projection.py#L306",
-        "../../../../tests/unit/experiments/test_result_registry_guards.py#L105",
-        "../../../../tests/unit/experiments/test_result_registry_guards.py#L115"
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L266",
+        "../../../../tests/unit/experiments/test_result_registry_guards.py#L105"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/experiments/experiments__registry__projection.md",
@@ -1545,11 +1545,11 @@
         "../../../../experiments/registry/projection.py#L132",
         "../../../../experiments/registry/projection.py#L168",
         "../../../../experiments/registry/records.py#L47",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L264",
         "../../../../tests/unit/experiments/test_result_registry_guards.py#L92",
-        "../../../../tests/unit/experiments/test_result_registry_guards.py#L109",
         "../../../../experiments/registry/records.py#L66",
         "../../../../tests/unit/experiments/result_registry_support.py#L302",
-        "../../../../tests/unit/experiments/test_result_registry_guards.py#L63",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L265",
         "../../../../experiments/registry/records.py#L75",
         "../../../../tests/unit/experiments/test_result_registry_guards.py#L160",
         "../../../../tests/unit/experiments/test_result_registry_guards.py#L423",
@@ -1690,9 +1690,9 @@
     },
     {
       "links": [
-        "../../../../features/pipeline/feature_matrix_builder.py#L173",
+        "../../../../features/pipeline/feature_matrix_builder.py#L174",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99",
-        "../../../../features/pipeline/feature_matrix_builder.py#L173",
+        "../../../../features/pipeline/feature_matrix_builder.py#L174",
         "../../../../evaluation/reporting/order_chart_regeneration.py#L99"
       ],
       "orphan_status": "in toctree",
@@ -1753,9 +1753,9 @@
     {
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L874",
+        "../../../../features/pipeline/feature_matrix_builder.py#L974",
         "../../../../features/pipeline/session_context_features.py#L8",
-        "../../../../features/pipeline/feature_matrix_builder.py#L874"
+        "../../../../features/pipeline/feature_matrix_builder.py#L974"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__session_context_features.md",
@@ -1785,7 +1785,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/feature_matrix_builder.py#L542"
+        "../../../../features/pipeline/feature_matrix_builder.py#L724"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -1956,10 +1956,11 @@
         "../../../../tests/unit/features/test_pivots_swings.py#L48",
         "../../../../tests/unit/features/test_pivots_swings.py#L101",
         "../../../../features/technical/swings.py#L26",
-        "../../../../docs/subjects/B_market_structure_setups/examples/swings-liquidity-smt-po3-fvg-ifvg.ipynb",
-        "../../../../features/context/smt.py#L33",
+        "../../../../tests/unit/features/test_streaming_swings.py#L126",
+        "../../../../tests/unit/features/test_streaming_swings.py#L134",
         "../../../../features/technical/swings.py#L86",
-        "../../../../features/technical/structure.py#L74"
+        "../../../../tests/unit/features/test_streaming_swings.py#L127",
+        "../../../../tests/unit/features/test_streaming_swings.py#L168"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__technical__swings.md",
@@ -2797,7 +2798,7 @@
     {
       "links": [
         "../../../../market_data/transforms/session_schedule.py#L13",
-        "../../../../features/pipeline/feature_matrix_builder.py#L347"
+        "../../../../features/pipeline/feature_matrix_builder.py#L348"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__transforms__session_schedule.md",
@@ -3898,6 +3899,7 @@
     {
       "links": [
         "../../../../trading/risk/execution_reserve.py#L6",
+        "../../../../tests/unit/native_environment/intent_cases.py#L272",
         "../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L154"
       ],
       "orphan_status": "in toctree",
@@ -3930,8 +3932,8 @@
     {
       "links": [
         "../../../../trading/risk/guardrails.py#L83",
+        "../../../../tests/unit/native_environment/intent_cases.py#L321",
         "../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L57",
-        "../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L160",
         "../../../../trading/risk/guardrails.py#L49",
         "../../../../tests/unit/trading/test_guardrails.py#L68",
         "../../../../tests/unit/trading/test_guardrails.py#L80",
@@ -3993,10 +3995,10 @@
       "links": [
         "../../../../trading/risk/sizing.py#L93",
         "../../../../tests/integration/backtest/test_entry_levels.py#L755",
-        "../../../../tests/unit/native_environment/intent_cases.py#L89",
+        "../../../../tests/unit/native_environment/intent_cases.py#L107",
         "../../../../trading/risk/sizing.py#L151",
-        "../../../../tests/unit/trading/test_risk.py#L23",
-        "../../../../tests/unit/trading/test_risk.py#L37",
+        "../../../../tests/unit/native_environment/intent_cases.py#L249",
+        "../../../../tests/unit/native_environment/test_intent_parity.py#L123",
         "../../../../trading/risk/sizing.py#L33",
         "../../../../tests/unit/trading/test_risk.py#L83",
         "../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L156",
@@ -6857,7 +6859,7 @@
         "../../features/contracts.py#L35",
         "../../features/pipeline/schema.py#L122",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L173",
+        "../../features/pipeline/feature_matrix_builder.py#L174",
         "../../features/po3/fvg.py#L28",
         "../../features/po3/entries.py#L11",
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
@@ -6876,7 +6878,7 @@
         "../../features/pipeline/schema.py#L122",
         "../../features/pipeline/normalization.py#L106",
         "../../features/context/reachability.py#L193",
-        "../../features/pipeline/feature_matrix_builder.py#L173",
+        "../../features/pipeline/feature_matrix_builder.py#L174",
         "../../features/pipeline/walkforward_feature_fitting.py#L32",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L20",

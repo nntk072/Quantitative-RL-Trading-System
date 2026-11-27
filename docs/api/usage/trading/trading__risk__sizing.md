@@ -60,7 +60,7 @@ def test_wider_stop_returns_fewer_lots() -> None:
     assert wide < tight
 ```
 
-2. [test fixture: `sizing_cases`](../../../../tests/unit/native_environment/intent_cases.py#L89)
+2. [test fixture: `sizing_cases`](../../../../tests/unit/native_environment/intent_cases.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -128,52 +128,51 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_trading_risk_primitives_share_risk_and_reserve_sizing`](../../../../tests/unit/trading/test_risk.py#L23)
+1. [test fixture: `reserve_cases`](../../../../tests/unit/native_environment/intent_cases.py#L249)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_trading_risk_primitives_share_risk_and_reserve_sizing() -> None:
-    assert stop_loss_risk_usd(10.0, 2.0, 1.5, 2.0) == 60.0
-    assert risk_budget_from_equity(100_000.0, 0.01) == 1_000.0
-    assert risk_budget_from_equity(-100.0, 0.01) == 0.0
-    assert compute_lots_with_execution_reserve(
-        total_risk_budget_usd=100.0,
-        equity=100_000.0,
-        risk_frac=0.01,
-        entry_price=100.0,
-        sl_price=90.0,
-        contract_size=1.0,
-        execution_reserve_per_lot=2.0,
-        min_lot=0.01,
-        max_lot=20.0,
-    ) == pytest.approx(8.33)
+# … caller setup omitted …
+            "min_lot": min_lot,
+            "max_lot": max_lot,
+            "point_value": point,
+            "lot_step": step,
+        }
+        lots = compute_lots_with_execution_reserve(
+            total_risk_budget_usd=total,
+            equity=100_000.0,
+            risk_frac=0.01,
+            entry_price=entry,
+            sl_price=entry - stop,
+            contract_size=contract,
+            execution_reserve_per_lot=reserve,
+            min_lot=min_lot,
+            max_lot=max_lot,
+            point_value=point,
+            lot_step=step,
+        )
+        cases.append({"input": inputs, "expected_lots": float(lots)})
+    return cases
 ```
 
-2. [test fixture: `test_execution_reserved_lots_round_down_to_broker_volume_step`](../../../../tests/unit/trading/test_risk.py#L37)
+2. [test fixture: `test_zero_contract_size_in_reserve_sizing_returns_zero_in_python`](../../../../tests/unit/native_environment/test_intent_parity.py#L123)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_execution_reserved_lots_round_down_to_broker_volume_step() -> None:
+def test_zero_contract_size_in_reserve_sizing_returns_zero_in_python() -> None:
     lots = compute_lots_with_execution_reserve(
         total_risk_budget_usd=100.0,
         equity=100_000.0,
         risk_frac=0.01,
-        entry_price=100.0,
-        sl_price=90.0,
-        contract_size=1.0,
-        execution_reserve_per_lot=2.0,
-        min_lot=0.1,
-        max_lot=20.0,
-        lot_step=0.1,
+        entry_price=20_000.0,
+        sl_price=19_990.0,
+        contract_size=0.0,
+        execution_reserve_per_lot=0.0,
+        point_value=1.0,
     )
-    assert lots == 8.3
-    assert lots * 12.0 <= 100.0
-
-    below_step_boundary = compute_lots_with_execution_reserve(
-        total_risk_budget_usd=0.8999999999,
-# … caller assertions omitted …
+    assert lots == 0.0
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

@@ -99,7 +99,27 @@ def _check_attempt_identity(tables: Tables) -> None:
 
 **Observed usage:**
 
-1. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L92)
+1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L264)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+
+    assert (
+        _run_controller(monkeypatch, controller_root, resume=False, variant_effective=recorded) == 1
+    )
+
+    layout = RegistryLayout(out / "registry")
+    blobs = BlobStore(layout.blobs)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        rows = con.execute(
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L92)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -112,21 +132,6 @@ def test_an_outcome_without_any_evaluation_is_refused(tmp_path: Path) -> None:
     _attempt(
         layout,
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_an_evaluation_missing_one_metric_row_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L109)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_an_evaluation_missing_one_metric_row_is_refused(tmp_path: Path) -> None:
-    layout = RegistryLayout(tmp_path / "reg")
-    _planner(layout)
-    work = tmp_path / "work"
-    work.mkdir()
-    _attempt(layout, work, "complete", metrics=lambda rows: rows[1:])
-    with pytest.raises(RegistryIntegrityError, match="metric rows, expected"):
-        rebuild_registry(layout, BlobStore(layout.blobs))
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -169,21 +174,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_attempt`](../../../../tests/unit/experiments/test_result_registry_guards.py#L63)
+2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L265)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-    _, plan, _ = support.synthetic_effective()
-    run = next(r for r in plan.runs if r.identity.seed == 1 and r.variants == ("shared",))
-    ledger = support.write_scenario(work / f"ledger-{scenario}", scenario)
-    rows: dict[str, Any] = attempt_with_evaluation_rows(
-        BlobStore(layout.blobs),
-        identity=run.identity,
-        attempt_number=1,
-        ledger_dir=ledger,
-        window=WINDOW,
-        config_bytes=config_bytes("shared", 1),
+# … caller setup omitted …
+    assert (
+        _run_controller(monkeypatch, controller_root, resume=False, variant_effective=recorded) == 1
+    )
+
+    layout = RegistryLayout(out / "registry")
+    blobs = BlobStore(layout.blobs)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        rows = con.execute(
+            "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
 # … caller assertions omitted …
 ```
 

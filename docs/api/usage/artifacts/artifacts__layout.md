@@ -545,7 +545,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `latest_resumable_checkpoint`](../../../../experiments/runs/checkpoint_lineage.py#L39)
+2. [production caller: `latest_resumable_checkpoint`](../../../../experiments/runs/checkpoint_lineage.py#L45)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -588,7 +588,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `archive_initial_checkpoints`](../../../../experiments/runs/checkpoint_lineage.py#L330)
+1. [production caller: `archive_initial_checkpoints`](../../../../experiments/runs/checkpoint_lineage.py#L338)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1031,7 +1031,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_initial_checkpoint_map`](../../../../experiments/runs/checkpoint_lineage.py#L244)
+2. [production caller: `build_initial_checkpoint_map`](../../../../experiments/runs/checkpoint_lineage.py#L252)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

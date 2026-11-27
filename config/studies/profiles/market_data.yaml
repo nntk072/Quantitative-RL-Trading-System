@@ -15,6 +15,7 @@ api_paths:
 - market_data/dataset_sql.py
 - market_data/dataset_views.py
 - market_data/event_schemas.py
+- market_data/execution_sources.py
 - market_data/export_window.py
 - market_data/loading/__init__.py
 - market_data/loading/bars.py
@@ -132,15 +133,16 @@ caller_paths:
 - tests/unit/experiments/test_result_registry_projection.py
 - tests/unit/experiments/test_triton_prebuild_cache.py
 - tests/unit/features/test_alignment_properties.py
+- tests/unit/features/test_block_node_store.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py
 - tests/unit/features/test_causal_prefix_invariance.py
 - tests/unit/features/test_feature_build_inputs.py
 - tests/unit/features/test_feature_build_layout.py
 - tests/unit/features/test_feature_registry.py
 - tests/unit/features/test_feature_registry_values.py
-- tests/unit/features/test_opt_in_block_declarations.py
 - tests/unit/features/test_htf_alignment.py
 - tests/unit/features/test_htf_leading_runs_long_fixture.py
+- tests/unit/features/test_opt_in_block_declarations.py
 - tests/unit/features/test_pd_context.py
 - tests/unit/features/test_po3_config.py
 - tests/unit/features/test_po3_mtf_state.py
@@ -149,6 +151,7 @@ caller_paths:
 - tests/unit/features/test_session_filter.py
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_streaming_adx_and_levels.py
+- tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_technical_node_store.py
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/learning/test_learning_contracts.py
@@ -181,6 +184,7 @@ caller_paths:
 - tests/unit/market_data/test_timeframe_reconciliation.py
 - tests/unit/market_data/test_walkforward.py
 - tests/unit/market_data/test_walkforward_properties.py
+- tests/unit/native_execution/test_market_event_sources.py
 - tests/unit/research_tools/test_query_partitioned_bars.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
@@ -274,6 +278,9 @@ source_scopes:
   study_ids:
   - market_data.source_parsing_and_quality
 - path: market_data/native_abi.py
+  study_ids:
+  - market_data.source_parsing_and_quality
+- path: market_data/execution_sources.py
   study_ids:
   - market_data.source_parsing_and_quality
 - path: market_data/export_window.py

@@ -10,6 +10,7 @@ api_paths:
 - experiments/registry/publish.py
 - experiments/registry/queries.py
 - experiments/registry/records.py
+- experiments/registry/run_completion.py
 - experiments/registry/schema.py
 - experiments/runs/__init__.py
 - experiments/runs/baseline_cache_rebuild.py
@@ -19,6 +20,7 @@ api_paths:
 - experiments/runs/orchestration.py
 - experiments/runs/preflight_migration.py
 - experiments/runs/reporting.py
+- experiments/runs/resume_identity.py
 - experiments/runs/source_snapshot.py
 - experiments/runs/state_store.py
 - experiments/runs/status.py
@@ -41,6 +43,7 @@ caller_paths:
 - tests/unit/experiments/test_experiment_run_artifacts.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_experiment_run_results_summary.py
+- tests/unit/experiments/test_experiment_run_resume_identity.py
 - tests/unit/experiments/test_experiment_run_state_store.py
 - tests/unit/experiments/test_matrix_experiment_run_controller.py
 - tests/unit/experiments/test_model_variant_catalog.py
@@ -53,6 +56,7 @@ caller_paths:
 - tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/experiments/test_result_registry_records.py
 - tests/unit/experiments/test_result_registry_reports.py
+- tests/unit/experiments/test_result_registry_run_completion.py
 - tests/unit/experiments/test_result_registry_writer_lock.py
 - tests/unit/experiments/test_task_commit.py
 - tests/unit/experiments/test_task_controller.py
@@ -62,6 +66,7 @@ caller_paths:
 - tests/unit/experiments/test_triton_experiment_run_recovery.py
 - tests/unit/experiments/test_triton_report_experiment_run_status.py
 - tests/unit/experiments/test_weekly_orchestration_cli.py
+- tests/unit/tooling/test_evidence_index_registry_figures.py
 - tests/unit/tooling/test_evidence_index_render.py
 - tests/unit/training/test_variant_registry_catalog.py
 - tests/unit/training/test_variant_resolver.py
