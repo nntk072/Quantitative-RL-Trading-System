@@ -1,37 +1,21 @@
-# Final report: native modernization plan on main-native (2026-11-26)
+# Final report: native modernization on main-native (2026-11-27)
 
-## Scope and status by gate
-- All 35 work packages are recorded in work_package_ledger.json. None is accepted. Each is blocked with its exact cause.
-- Offline work is partial. Evidence exists for BASELINE-AUDIT, SEMANTIC-ORACLE (limits, sizing, costs), NATIVE-TOOLCHAIN (x86_64), NATIVE-DOMAIN (order, fill, position), DATA-SCHEMAS (example data), CAUSAL-FEATURE-GRAPH (two indicators), RESOURCE-RUNTIME (library, offline) and QUALITY-AND-SECURITY (partial).
-- Benchmark gates: not run. See BENCHMARK_COMPARISON.md.
-- Production and product gates: not started, per the goal (owner approval needed).
-
-## Commits
-- main-native: see `git log --oneline 6755417e..main-native`.
-- main: 0d9304d3 holds the Python batch (six commits plus regenerated docs). Its CI is green.
-
-## Upstream reuse
-- planning/native_modernization/upstream_reuse_register.md: 47 of 48 references cloned as bare mirrors at pinned SHAs. None evaluated yet. Apache Iceberg was not cloned (quota).
-
-## Verification
-- See VERIFICATION_REPORT.md.
-
-## Remaining blockers
-- See BLOCKER_INVENTORY.md.
-
-## Evidence index
-- Verification log: logs/agents/architect/2026-11-25_baseline_audit/pytest_unit_final2.log (not tracked by git).
-- Decisions: logs/agents/architect/2026-11-25_native_goal/DECISIONS.md (not tracked by git).
-- Resource log: logs/agents/architect/2026-11-25_native_goal/RESOURCES.md (not tracked by git).
-- Ledger: planning/native_modernization/work_package_ledger.json.
-
-## Publication to remote main (goal condition c)
-
-- Commits on remote main since 11bcf4e1: one batch, 0d9304d3 (six Python commits and the regenerated docs). The owner named the commit list.
-- Pushed once. The first push attempt over SSH failed (no key). The same batch was pushed over HTTPS with no force.
-- CI runs on 0d9304d3: CI 45720268537 (success), Documentation website 45720268551 (success), Push on main (CodeQL) 45720268143 (success).
+Generated from work_package_ledger.json on 2026-11-27 (head e0efce9b; this commit regenerates the reports). Do not edit by hand; regenerate from the ledger.
 
 ## Ledger status (condition a)
+Packages: 35. accepted 5, partial 14, blocked 16, rejected 0, not applicable 0.
+- Accepted: BASELINE-AUDIT, SEMANTIC-ORACLE, PERFORMANCE-POLICY, SHARED-DATA-ABI, QUALITY-AND-SECURITY.
+- Not accepted: 30 packages. Their exact needs are in BLOCKER_INVENTORY.md. Blocked packages name an owner approval, an allocation, or data. Partial packages still have offline items open and are not finished.
 
-- 35 work packages: all blocked. Each carries a cause and an authorization_or_resource field in work_package_ledger.json.
-- Nothing is accepted. The acceptance criteria are not met for any package.
+## Reconciliation (condition b)
+- Counts above come from work_package_ledger.json. BLOCKER_INVENTORY.md and this file are generated from the same ledger.
+- VERIFICATION_REPORT.md cites only gates that ran on c5dd552c. The Rust clippy and cargo test gates are not verified.
+- BENCHMARK_COMPARISON.md reports no timing claims except through ledger rows.
+
+## Commits and publication (condition c)
+- Integrated on main-native since 6755417e: execution b585b150, NATIVE-ENVIRONMENT 69749b12, batched fbfee817, registry f6091e8f, CAUSAL d7f85bda, docs and profile c5dd552c, ledgers b8a1d0a1 and e0efce9b, docstring fix d57cbf4c.
+- Remote main: one earlier batch, 0d9304d3, was published with the owner's named commit list. CI on it was green (CI, Documentation website, CodeQL).
+- Nothing new is published. No commit set has been named by the owner for remote main since 0d9304d3.
+
+## Upstream reuse
+- upstream_reuse_register.md is unchanged by this round.
