@@ -18,7 +18,7 @@ PLUGIN = "tools.quality.local_checks.pytest_receipts"
 
 
 def collect_test_inventory(
-    out: Path, timeout: int, paths: list[str], marker: str
+    out: Path, timeout: int, paths: list[str], marker: str, env: dict[str, str] | None = None
 ) -> dict[str, Any]:
     """Collect exact node IDs with the project-owned pytest marker rules."""
     if not paths or any(p.startswith("-") for p in paths):
@@ -39,7 +39,7 @@ def collect_test_inventory(
         ],
         out / "collection.log",
         timeout,
-        env={"QRL_LOCAL_INVENTORY": str(target)},
+        env={**(env or {}), "QRL_LOCAL_INVENTORY": str(target)},
     )
     if run["status"] != "ok":
         return {"status": "incomplete", "collection": run}
@@ -97,7 +97,13 @@ def balance_test_shards(
 
 
 def _execute_test_shard(
-    index: int, shard: dict[str, Any], out: Path, timeout: int, paths: list[str], marker: str
+    index: int,
+    shard: dict[str, Any],
+    out: Path,
+    timeout: int,
+    paths: list[str],
+    marker: str,
+    env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Execute one selected shard using a selection file, then reconcile all receipts."""
     directory = out / f"shard-{index}"
@@ -123,6 +129,7 @@ def _execute_test_shard(
         timeout,
         findings_codes=(1,),
         env={
+            **(env or {}),
             "QRL_LOCAL_SELECTION": str(selection),
             "QRL_LOCAL_INVENTORY": str(inventory),
             "QRL_LOCAL_RECEIPTS": str(receipts),
@@ -160,9 +167,10 @@ def run_balanced_test_shards(
     memory_mib: int,
     history: list[Path],
     affinity: bool,
+    env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Collect, plan and run with affinity/cgroup/memory limits and isolated receipts."""
-    collected = collect_test_inventory(out, timeout, paths, marker)
+    collected = collect_test_inventory(out, timeout, paths, marker, env)
     if collected["status"] != "ok":
         return collected
     shards = balance_test_shards(
@@ -175,7 +183,7 @@ def run_balanced_test_shards(
         return {"status": "insufficient_resources", "capacity": capacity}
     with ThreadPoolExecutor(max_workers=min(capacity["workers"], len(shards))) as pool:
         futures = [
-            pool.submit(_execute_test_shard, i, shard, out, timeout, paths, marker)
+            pool.submit(_execute_test_shard, i, shard, out, timeout, paths, marker, env)
             for i, shard in enumerate(shards)
         ]
         runs = [future.result() for future in futures]

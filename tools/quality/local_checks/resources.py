@@ -152,3 +152,36 @@ def schedule_resource_waves(
             waves.append([name])
             used.append(ram)
     return waves
+
+
+def accelerator_capability() -> dict[str, Any]:
+    """Identify real CUDA or ROCm hardware and exercise a small device computation."""
+    try:
+        import torch
+    except ImportError:
+        return {"status": "missing_tool", "backend": None, "reason": "torch_unavailable"}
+    hip = getattr(torch.version, "hip", None)
+    cuda = getattr(torch.version, "cuda", None)
+    backend = "rocm" if hip else "cuda" if cuda else None
+    result = {
+        "backend": backend,
+        "torch_version": str(torch.__version__),
+        "cuda_version": cuda,
+        "hip_version": hip,
+        "device_count": torch.cuda.device_count(),
+    }
+    if not backend or not torch.cuda.is_available():
+        return {**result, "status": "missing_resource", "reason": "accelerator_unavailable"}
+    device = torch.tensor([1.0, 2.0], device="cuda")
+    value = float((device * device).sum().item())
+    torch.cuda.synchronize()
+    if not device.is_cuda or value != 5.0:
+        raise RuntimeError("Accelerator smoke computation failed")
+    return {
+        **result,
+        "status": "ok",
+        "device_name": torch.cuda.get_device_name(0),
+        "memory_bytes": torch.cuda.get_device_properties(0).total_memory,
+        "bf16_supported": torch.cuda.is_bf16_supported(),
+        "device_smoke": True,
+    }

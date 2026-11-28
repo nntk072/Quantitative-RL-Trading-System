@@ -34,6 +34,11 @@ jobs:
           - mutation-risk-sizing
           - mutation-walkforward
           - mutation-bootstrap
+          - mutation-costs
+          - mutation-alignment
+          - mutation-artifact-identity
+          - mutation-config-hashing
+          - mutation-host-mask
           - native-environment
           - coverity
     steps:
@@ -151,7 +156,7 @@ jobs:
             scientific-parity)
               run_check product-oracles "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_product_oracles.py
               run_check semantic-registry quality semantic
-              run_check semantic-cpu quality --timeout 300 semantic --run
+              run_check semantic-cpu quality --timeout 300 semantic --run --include-slow
               for pair in frame-bundle gym-transition backtest rollout-buffer ppo-math; do
                 run_check "$pair" quality --timeout 180 product-parity "$pair"
               done
@@ -173,6 +178,21 @@ jobs:
               ;;
             mutation-bootstrap)
               run_check bootstrap quality --timeout 300 mutation --scope bootstrap --test tests/unit/evaluation/test_bootstrap_edge_cases.py --children 2
+              ;;
+            mutation-costs)
+              run_check costs quality --timeout 300 mutation --scope costs --test tests/unit/trading/test_cost_model.py --children 2
+              ;;
+            mutation-alignment)
+              run_check alignment quality --timeout 300 mutation --scope alignment --test tests/unit/features/test_alignment_properties.py --children 2
+              ;;
+            mutation-artifact-identity)
+              run_check artifact-identity quality --timeout 300 mutation --scope artifact-identity --test tests/unit/artifacts/test_artifact_lifecycle.py --children 2
+              ;;
+            mutation-config-hashing)
+              run_check config-hashing quality --timeout 300 mutation --scope config-hashing --test tests/unit/configuration/test_configuration_helpers.py --children 2
+              ;;
+            mutation-host-mask)
+              run_check host-mask quality --timeout 300 mutation --scope host-mask --test tests/unit/learning/test_host_mask_check.py --children 2
               ;;
             native-environment)
               run_check native-inventory quality native
@@ -234,12 +254,13 @@ jobs:
                   "scenario_counts": result.get("counts") if data["action"] == "semantic" else None,
                   "scenarios": [
                       {k: s.get(k) for k in ("id", "domain", "platform", "status",
-                                            "expected_count", "unexecuted_count")}
+                                            "expected_count", "unexecuted_count", "platform_excluded_count")}
                       for s in result.get("scenarios", [])
                   ] if data["action"] == "semantic" else [],
                   "duration_seconds": (datetime.fromisoformat(data["finished_at"]) -
                                        datetime.fromisoformat(data["started_at"])).total_seconds(),
                   "tree_sha256": data["tree_sha256"],
+                  "hardware": result.get("hardware_evidence", result.get("accelerator")),
                   "diagnostic": result.get("error") if result.get("error") in {
                       "Unexpected test or phase", "Duplicate or invalid receipt",
                       "Invalid test duration", "Collected tests are missing execution evidence",
@@ -351,7 +372,8 @@ jobs:
           expected = {"infrastructure", "static-analysis", "technical-debt", "security",
                       "scientific-parity", "property-fuzz", "mutation", "native-environment",
                       "mutation-risk-sizing", "mutation-walkforward", "mutation-bootstrap",
-                      "coverity", "codeql"}
+                      "mutation-costs", "mutation-alignment", "mutation-artifact-identity",
+                      "mutation-config-hashing", "mutation-host-mask", "coverity", "codeql"}
           reports = {}
           for path in sorted(root.glob("advisory-*/status.json")):
               row = json.loads(path.read_text())

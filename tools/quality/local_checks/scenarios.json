@@ -428,5 +428,45 @@
     "criticality": "critical",
     "platform": "rocm",
     "selectors": []
+  },
+  {
+    "id": "models.accelerator.encoder.cuda",
+    "domain": "models",
+    "requirement": "Actual accelerator encoder BF16 forward and gradient finiteness",
+    "criticality": "critical",
+    "platform": "cuda",
+    "selectors": [
+      "tests/unit/models/test_encoders.py::TestLiteTCNEncoder::test_cuda_bf16_forward_and_gradients_are_finite_when_available"
+    ]
+  },
+  {
+    "id": "learning.accelerator.ppo.cuda",
+    "domain": "learning",
+    "requirement": "Actual accelerator PPO update and checkpoint round-trip",
+    "criticality": "critical",
+    "platform": "cuda",
+    "selectors": [
+      "tests/unit/models/test_hybrid_actor.py::test_hybrid_ppo_accelerator_update_and_roundtrip"
+    ]
+  },
+  {
+    "id": "models.accelerator.encoder.rocm",
+    "domain": "models",
+    "requirement": "Actual accelerator encoder BF16 forward and gradient finiteness",
+    "criticality": "critical",
+    "platform": "rocm",
+    "selectors": [
+      "tests/unit/models/test_encoders.py::TestLiteTCNEncoder::test_cuda_bf16_forward_and_gradients_are_finite_when_available"
+    ]
+  },
+  {
+    "id": "learning.accelerator.ppo.rocm",
+    "domain": "learning",
+    "requirement": "Actual accelerator PPO update and checkpoint round-trip",
+    "criticality": "critical",
+    "platform": "rocm",
+    "selectors": [
+      "tests/unit/models/test_hybrid_actor.py::test_hybrid_ppo_accelerator_update_and_roundtrip"
+    ]
   }
 ]

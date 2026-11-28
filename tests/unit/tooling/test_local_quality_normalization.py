@@ -299,3 +299,18 @@ def test_finding_comparison_never_resolves_unassessed_scope() -> None:
     assert not comparable_scan(row, {**row, "version_sha256": "other"})
     assert not comparable_scan(row, {**row, "status": "scope_limited"})
     assert not comparable_scan(row, {**row, "scope": {"inventory_status": "unverified"}})
+
+
+def test_semantic_hardware_exclusion_requires_explicit_mapping() -> None:
+    """An unmapped hardware-marked case must not silently disappear from CPU evidence."""
+    from tools.quality.local_checks.scenario_registry import semantic_platform_exclusions
+
+    selector = "tests/test_device.py::test_gpu"
+    inventory = [
+        {"nodeid": selector + "[bf16]", "markers": ["gpu"]},
+        {"nodeid": "tests/test_device.py::test_unmapped", "markers": ["gpu"]},
+        {"nodeid": "tests/test_device.py::test_cpu", "markers": ["unit"]},
+    ]
+    registry = [{"platform": "cuda", "selectors": [selector]}]
+    assert semantic_platform_exclusions(registry, inventory, "cpu") == {selector + "[bf16]"}
+    assert not semantic_platform_exclusions(registry, inventory, "cuda")

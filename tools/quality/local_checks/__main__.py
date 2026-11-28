@@ -124,6 +124,7 @@ def quality_parser() -> argparse.ArgumentParser:
     semantic.add_argument("--platform", choices=["cpu", "cuda", "rocm"], default="cpu")
     semantic.add_argument("--manifest", type=Path)
     semantic.add_argument("--run", action="store_true")
+    semantic.add_argument("--include-slow", action="store_true")
     parity = sub.add_parser("product-parity")
     parity.add_argument(
         "pair", choices=["frame-bundle", "gym-transition", "backtest", "rollout-buffer", "ppo-math"]
@@ -207,11 +208,13 @@ def _test_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
 
 
 def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
-    """Report existing scenario evidence or run the registered CPU selectors only."""
+    """Execute or report registered scenarios on a verified execution platform."""
+    from tools.quality.local_checks.resources import accelerator_capability
     from tools.quality.local_checks.scenario_registry import (
         reconcile_semantic_scenarios,
         report_semantic_scenarios,
         scenario_selectors,
+        semantic_platform_exclusions,
         semantic_run_outcomes,
     )
     from tools.quality.local_checks.test_scheduling import (
@@ -223,42 +226,61 @@ def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
         if args.manifest:
             raise ValueError("Choose a run or imported manifest, not both")
         selectors = scenario_selectors(args.domain, args.platform)
-        if args.platform != "cpu" or not selectors:
-            return {
-                "status": "not_run",
-                "reason": "No registered executable hardware scenario suite",
+        if not selectors:
+            return {"status": "not_run", "reason": "No registered executable scenario suite"}
+        environment = None
+        hardware = {"status": "ok", "backend": "cpu", "visibility_isolated": True}
+        marker = "not gpu and not triton and not research"
+        if args.platform == "cpu":
+            environment = {
+                "CUDA_VISIBLE_DEVICES": "",
+                "HIP_VISIBLE_DEVICES": "",
+                "ROCR_VISIBLE_DEVICES": "",
             }
+        else:
+            hardware = accelerator_capability()
+            if hardware["status"] != "ok" or hardware["backend"] != args.platform:
+                return {"status": "missing_resource", "hardware_evidence": hardware}
+            marker = "gpu and not triton and not research"
+        if not args.include_slow:
+            marker += " and not slow"
         # A whole-file selector subsumes all node selectors in the same file.
         selected = [s for s in selectors if "::" not in s or s.split("::", 1)[0] not in selectors]
         selected = sorted(set(selected))
-        all_cases = collect_test_inventory(out / "unfiltered-scenarios", args.timeout, selected, "")
+        all_cases = collect_test_inventory(
+            out / "unfiltered-scenarios", args.timeout, selected, "", environment
+        )
         if all_cases["status"] != "ok":
             return all_cases
         result = run_balanced_test_shards(
             out,
             args.timeout,
             selected,
-            "not slow and not gpu and not triton and not research",
+            marker,
             1,
             1,
             1024,
             [],
             True,
+            environment,
         )
-        result["validation_platform"] = "cpu"
+        result["validation_platform"] = args.platform
+        result["hardware_evidence"] = hardware
         result["scenario_domain"] = args.domain
         result["scenario_selectors"] = selectors
         if result["status"] in {"ok", "findings"}:
             artifacts = [
                 path.relative_to(out).as_posix() for path in out.glob("shard-*/outcomes.json")
             ]
+            registry = read_quality_json(HERE / "scenarios.json")
             reconciled = reconcile_semantic_scenarios(
-                read_quality_json(HERE / "scenarios.json"),
+                registry,
                 semantic_run_outcomes(out, artifacts),
                 {row["nodeid"] for row in all_cases["inventory"]},
                 args.domain,
                 args.platform,
                 set(selectors),
+                semantic_platform_exclusions(registry, all_cases["inventory"], args.platform),
             )
             result["scenarios"] = reconciled["scenarios"]
             result["counts"] = reconciled["counts"]
@@ -436,7 +458,13 @@ def _other_quality_command(args: argparse.Namespace, out: Path) -> dict[str, Any
             )
         case "native":
             if args.profile == "inventory":
-                return {"status": "ok", "components": discover_native_components()}
+                from tools.quality.local_checks.resources import accelerator_capability
+
+                return {
+                    "status": "ok",
+                    "components": discover_native_components(),
+                    "accelerator": accelerator_capability(),
+                }
             return run_native_profile(
                 out, args.timeout, args.profile, args.check, args.target, args.arguments
             )

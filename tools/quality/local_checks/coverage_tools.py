@@ -254,9 +254,7 @@ def hosted_coverage_identity(report: Path) -> dict[str, Any]:
     }
 
 
-def validate_hosted_coverage_identity(
-    actual: dict[str, Any], expected: dict[str, Any]
-) -> None:
+def validate_hosted_coverage_identity(actual: dict[str, Any], expected: dict[str, Any]) -> None:
     """Validate matching run, source, lock and report identity; permit same-run retries."""
     keys = (
         "schema_version",

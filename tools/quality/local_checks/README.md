@@ -185,3 +185,16 @@ The advisory consumer validates it and independently checks the executable
 product statement inventory against coverage.py. An unavailable or mismatched
 provenance record cannot certify complete imported coverage. A status-only
 `advisory-coverage` artifact is published alongside the required coverage report.
+
+CPU semantic campaigns hide accelerator devices. Hardware-marked cases are
+excluded from a CPU scenario only when explicitly mapped to separate CUDA or
+ROCm requirements. The hosted CPU campaign includes the small, previously
+slow-marked seed replay test. `semantic --platform cuda --run` and
+`semantic --platform rocm --run` require actual matching hardware and a device
+smoke computation; their evidence stays platform-specific. Unsupported BF16
+and broader unmapped graph/precision requirements remain visible.
+
+The bounded hosted mutation matrix additionally covers transaction costs,
+timeframe alignment, artifact identity, configuration hashing and action-mask
+validation. All product families have named local mutation scopes; expanded
+scopes still require explicit relevant test selections and resource budgets.

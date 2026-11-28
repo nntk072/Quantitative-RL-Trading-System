@@ -307,7 +307,9 @@ def test_imported_coverage_inventory_detects_unreported_executable_module(
     source = tmp_path / "trading" / "example.py"
     source.parent.mkdir()
     source.write_text("value = 1\n")
-    monkeypatch.setattr(coverage_tools, "quality_source_paths", lambda _root: ["trading/example.py"])
+    monkeypatch.setattr(
+        coverage_tools, "quality_source_paths", lambda _root: ["trading/example.py"]
+    )
     with pytest.raises(ValueError, match="Missing executable source"):
         coverage_tools._validate_product_file_inventory({"files": {}}, config, root=tmp_path)
     report = {"files": {"trading/example.py": {"executed_lines": [1], "missing_lines": []}}}

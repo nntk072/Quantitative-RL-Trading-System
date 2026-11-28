@@ -56,6 +56,26 @@ def _matches_selector(node: str, selector: str) -> bool:
     return node == selector or node.startswith(selector + "::") or node.startswith(selector + "[")
 
 
+def semantic_platform_exclusions(
+    registry: list[dict[str, Any]], inventory: list[dict[str, Any]], platform: str
+) -> set[str]:
+    """Exclude hardware-marked CPU cases only when separately mapped to hardware requirements."""
+    if platform != "cpu":
+        return set()
+    hardware = [
+        selector
+        for row in registry
+        if row["platform"] in {"cuda", "rocm"}
+        for selector in row["selectors"]
+    ]
+    return {
+        row["nodeid"]
+        for row in inventory
+        if "gpu" in row["markers"]
+        and any(_matches_selector(row["nodeid"], selector) for selector in hardware)
+    }
+
+
 def reconcile_semantic_scenarios(
     registry: list[dict[str, Any]],
     outcomes: dict[str, Any],
@@ -63,12 +83,16 @@ def reconcile_semantic_scenarios(
     domain: str | None,
     platform: str,
     source_selectors: set[str],
+    platform_exclusions: set[str] | None = None,
 ) -> dict[str, Any]:
     """Require unfiltered collection and complete passing receipts for a passed scenario."""
     if len({row["id"] for row in registry}) != len(registry):
         raise ValueError("Duplicate semantic scenario")
-    if expected is not None and not set(outcomes).issubset(expected):
+    excluded = platform_exclusions or set()
+    if expected is not None and not (set(outcomes) | excluded).issubset(expected):
         raise ValueError("Unexpected semantic test receipt")
+    if excluded.intersection(outcomes):
+        raise ValueError("Executed test marked as a platform exclusion")
     if any(
         value["status"] not in {"passed", "failed", "skipped", "incomplete"}
         for value in outcomes.values()
@@ -80,7 +104,8 @@ def reconcile_semantic_scenarios(
             continue
         selectors = row["selectors"]
         missing = [s for s in selectors if not _valid_scenario_selector(s)]
-        relevant = {s: {n for n in expected or set() if _matches_selector(n, s)} for s in selectors}
+        eligible = (expected or set()) - excluded
+        relevant = {s: {n for n in eligible if _matches_selector(n, s)} for s in selectors}
         required = set().union(*relevant.values()) if relevant else set()
         executed = {
             n: value["status"]
@@ -115,6 +140,9 @@ def reconcile_semantic_scenarios(
                 "missing_selectors": missing,
                 "outcomes": executed,
                 "expected_count": len(required) if expected is not None else None,
+                "platform_excluded_count": sum(
+                    any(_matches_selector(n, s) for s in selectors) for n in excluded
+                ),
                 "unexecuted_count": len(required - executed.keys())
                 if expected is not None
                 else None,
@@ -152,6 +180,7 @@ def report_semantic_scenarios(
     outcomes: dict[str, Any] = {}
     expected: set[str] | None = None
     source_selectors: set[str] = set()
+    exclusions: set[str] = set()
     source = None
     if manifest_path:
         verify_quality_manifest(manifest_path)
@@ -162,18 +191,21 @@ def report_semantic_scenarios(
             raise ValueError("Incomplete execution evidence")
         if source["result"].get("validation_platform", "cpu") != platform:
             raise ValueError("Evidence belongs to another validation platform")
+        if platform != "cpu":
+            hardware = source["result"].get("hardware_evidence", {})
+            if hardware.get("status") != "ok" or hardware.get("backend") != platform:
+                raise ValueError("Hardware evidence does not verify the requested platform")
         outcomes = semantic_run_outcomes(manifest_path.parent, list(source["artifacts"]))
         inventory = "unfiltered-scenarios/test-inventory.json"
         if source["action"] == "semantic" and inventory in source["artifacts"]:
             from tools.quality.local_checks.receipts import read_collected_inventory
 
-            expected = {
-                row["nodeid"]
-                for row in read_collected_inventory([manifest_path.parent / inventory])
-            }
+            collected = read_collected_inventory([manifest_path.parent / inventory])
+            expected = {row["nodeid"] for row in collected}
+            exclusions = semantic_platform_exclusions(registry, collected, platform)
             source_selectors = set(source["result"].get("scenario_selectors", []))
     result = reconcile_semantic_scenarios(
-        registry, outcomes, expected, domain, platform, source_selectors
+        registry, outcomes, expected, domain, platform, source_selectors, exclusions
     )
     result["source_commit"] = source.get("source_commit") if source else None
     return result

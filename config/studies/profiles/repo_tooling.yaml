@@ -109,6 +109,7 @@ api_paths:
 - tools/quality/test_overlap.py
 - tools/quality/local_checks/__init__.py
 - tools/quality/local_checks/quality_reporting.py
+- tools/quality/local_checks/scenario_registry.py
 - tools/quality/local_checks/analyzer_scope.py
 - tools/quality/local_checks/finding_history.py
 - tools/quality/local_checks/impact.py
