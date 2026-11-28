@@ -339,8 +339,26 @@ def test_hosted_report_reconciliation_distinguishes_missing_and_advisory_finding
     ]
     result = consolidate_hosted_reports(rows, identity)
     assert result["status"] == "ok"
-    assert set(result["findings_groups"]) == set(EXPECTED_CHECKS)
+    assert set(result["findings_groups"]) == {
+        group for group, actions in EXPECTED_ACTIONS.items() if actions
+    }
     assert consolidate_hosted_reports(rows[:-1], identity)["status"] == "incomplete"
     assert consolidate_hosted_reports(rows + rows[:1], identity)["invalid_groups"]
     rows[0]["checks"][0]["exit"] = 2
     assert consolidate_hosted_reports(rows, identity)["incomplete_groups"] == ["infrastructure"]
+
+
+def test_hosted_performance_fixture_failure_is_not_clean() -> None:
+    """A real fixture receipt is required even when no local-quality manifest is produced."""
+    from tools.quality.local_checks.hosted_reporting import consolidate_hosted_reports
+
+    identity = {"commit": "sha", "head_sha": "head", "run_id": "123"}
+    row = {
+        **identity,
+        "group": "performance-evidence",
+        "checks": [{"check": "performance-comparator", "exit": 1}],
+        "manifests": [],
+    }
+    result = consolidate_hosted_reports([row], identity)
+    assert result["incomplete_groups"] == ["performance-evidence"]
+    assert result["status"] == "incomplete"

@@ -1,8 +1,9 @@
 # Local quality campaign
 
 Run from a clean checkout of the authorized feature branch. Existing mandatory
-CI remains unchanged. Hosted advisory is limited to actionlint, ShellCheck,
-Bandit and reused coverage. Do not dispatch heavy GitHub campaigns.
+CI remains unchanged. Every quality domain retains a bounded hosted advisory
+group; exhaustive execution stays local. Do not dispatch heavy GitHub campaigns.
+See README.md for the hosted group inventory and budget.
 
 ## Preparation (network access only if needed)
 

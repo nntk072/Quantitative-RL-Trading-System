@@ -6,12 +6,51 @@ from collections import Counter
 from typing import Any
 
 EXPECTED_CHECKS = {
-    "infrastructure": ("workflow-and-shell",),
+    "infrastructure": ("quality-format", "infrastructure-tests", "workflow-and-shell"),
     "static-analysis": ("python-static",),
+    "technical-debt": ("debt", "complexity"),
+    "security": ("security",),
+    "scientific-parity": (
+        "product-oracles",
+        "semantic-registry",
+        "semantic-cpu",
+        "frame-bundle",
+        "gym-transition",
+        "backtest",
+        "rollout-buffer",
+        "ppo-math",
+    ),
+    "property-testing": ("properties",),
+    "fuzzing": ("risk", "actions", "ticks", "chronology", "accounting", "provenance"),
+    "mutation": ("bounded-mutation",),
+    "native": ("native-inventory", "rust-format", "cpp-analysis", "sql-lint", "web-lint"),
+    "environment": (
+        "tool-inventory",
+        "cpu",
+        "gpu",
+        "analyzers",
+        "cache",
+        "repository-inventory",
+        "dashboard",
+    ),
+    "performance-evidence": ("performance-comparator",),
+    "coverity": ("coverity",),
+    "codeql": ("codeql-analysis",),
 }
 EXPECTED_ACTIONS = {
     "infrastructure": ("static",),
     "static-analysis": ("static",),
+    "technical-debt": ("debt", "static"),
+    "security": ("static",),
+    "scientific-parity": ("semantic",) * 2 + ("product-parity",) * 5,
+    "property-testing": ("properties",),
+    "fuzzing": ("fuzz",) * 6,
+    "mutation": ("mutation",),
+    "native": ("native",) * 5,
+    "environment": ("doctor",) + ("environment",) * 3 + ("cache", "inventory", "dashboard"),
+    "performance-evidence": (),
+    "coverity": ("coverity",),
+    "codeql": ("codeql",),
 }
 
 VALID_STATUSES = {"ok", "findings", "scope_limited", "not_applicable", "disabled", "missing_tool"}
@@ -26,6 +65,7 @@ def consolidate_hosted_reports(
     incomplete: list[str] = []
     limited: list[str] = []
     findings: list[str] = []
+    unavailable: list[str] = []
     for row in rows:
         group = row.get("group")
         if not isinstance(group, str) or group not in EXPECTED_CHECKS:
@@ -46,6 +86,13 @@ def consolidate_hosted_reports(
             invalid.append(group)
             continue
         statuses = {m.get("status") for m in manifests}
+        if (
+            group == "coverity"
+            and statuses == {"missing_tool"}
+            and all(c["exit"] == 2 for c in checks)
+        ):
+            unavailable.append(group)
+            continue
         if any(c["exit"] for c in checks) or statuses - VALID_STATUSES or "missing_tool" in statuses:
             incomplete.append(group)
         if "scope_limited" in statuses:
@@ -62,5 +109,5 @@ def consolidate_hosted_reports(
         "incomplete_groups": sorted(incomplete),
         "scope_limited_groups": sorted(limited),
         "findings_groups": sorted(findings),
-        "unavailable_groups": [],
+        "unavailable_groups": sorted(unavailable),
     }

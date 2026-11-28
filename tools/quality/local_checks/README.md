@@ -115,14 +115,36 @@ existing build configuration, actual instrumentation and local toolchain.
 
 ## Hosted advisory groups
 
-Hosted checks run on every push and pull-request event and manual dispatch.
-Only actionlint, ShellCheck and Bandit run in the independent advisory matrix.
-The separate coverage advisory job reuses required CI coverage evidence.
-Required CI already runs Ruff, Mypy, unit/integration tests, dependency and
-secret checks, architecture, parity and documentation; do not duplicate them.
-The report validates only the two hosted groups. All other quality campaigns
-are explicitly local-only, not successful hosted checks. See [local campaign](LOCAL_CAMPAIGN.md).
-Advisory findings never enter the required ci-success dependency chain.
+Every push and pull-request opening, synchronization, reopening or readiness
+event runs independent bounded advisory groups. Manual dispatch is also
+supported. Fail-fast is disabled; advisory execution failures remain visible
+but do not enter the existing required ci-success dependency chain.
+
+| Group | Hosted scope |
+| --- | --- |
+| Infrastructure | Quality infrastructure regression tests, workflow and shell/container/SQL analysis |
+| Static analysis | Bandit and Semgrep; required CI already runs Ruff and Mypy |
+| Technical debt | Debt inventory, Vulture, Radon and Xenon |
+| Security | Pip-audit, OSV, Trivy, Gitleaks, Checkov |
+| Scientific parity | CPU scenarios, independent oracles and five parity contracts |
+| Property testing | Six product oracles, dev budget (12 generated examples per target) |
+| Fuzzing | Six independent Atheris targets, 10 seconds per target |
+| Mutation | One bounded account-limits scope, not all nine scopes |
+| Native | Inventory and applicable Rust/C++/SQL/web checks |
+| Environment | Tool and dependency profile inventory, cache and dashboard |
+| Performance evidence | Controlled comparator regression fixture, not real benchmarking |
+| Coverity | Conditional licensed analyzer; unavailable is explicit |
+| CodeQL | Hosted Python scan, no upload to code scanning |
+| Coverage | Reuse the required CI artifact, verify source identity and exclusions |
+| Consolidated report | Reconcile expected group receipts and evidence |
+
+Full mutation scopes, longer property/fuzz campaigns, actual GPU/native
+instrumentation, licensed Coverity execution and real performance benchmarks
+remain local. See [local campaign](LOCAL_CAMPAIGN.md). Required CI already
+performs ordinary lint, typing, unit/integration, architecture and security
+gates; avoid unnecessary duplication except where an advisory measurement
+requires distinct evidence. The hosted profile never certifies the full local
+campaign. An execution error is not an advisory finding or a clean scan.
 
 The PyPI audit explicitly distinguishes the installed editable project and
 the exact locked CUDA PyTorch wheel from PyPI-indexed dependencies. If the
@@ -138,7 +160,7 @@ receipt. Filtered cases remain unexecuted; older manifests without that inventor
 cannot certify a full scenario. The hosted report includes the reconciled counts.
 Previously verified mutation jobs assessed risk sizing, walk-forward splitting
 and bootstrap metrics, with explicit unmutated baseline tests. These are bounded
-scopes, not repository-wide mutation adequacy. Property testing uses the PR budget.
+scopes, not repository-wide mutation adequacy. Hosted property testing uses the dev budget; the local deep campaign uses the nightly budget.
 
 Static analysis now records intended and natively reported assessed inventories
 separately. Exact inventories are available for supported Bandit, Semgrep and
@@ -175,4 +197,4 @@ timeframe alignment, artifact identity, configuration hashing and action-mask
 validation. All product families have named local mutation scopes; expanded
 scopes still require explicit relevant test selections and resource budgets.
 
-Hosted consolidation verifies each group manifest, run/head/checkout identity, exact check receipts and action counts. Missing, duplicate or incomplete reports fail the advisory report; licensed Coverity is now local-only and is not part of the hosted report. Coverage has a separate same-run provenance report in the existing required CI workflow.
+Hosted consolidation verifies each group manifest, run/head/checkout identity, exact check receipts and action counts. Missing, duplicate or incomplete reports fail the advisory report; a missing licensed Coverity tool is explicitly unavailable, not a successful scan. Coverage has a separate same-run provenance report in the existing required CI workflow.
