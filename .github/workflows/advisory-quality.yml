@@ -221,6 +221,10 @@ jobs:
                   "tools": {k: {"status": v.get("status"), "findings": v.get("findings_count"),
                                  "skipped": v.get("skipped_count"), "returncode": v.get("returncode"),
                                  "error_type": v.get("error_type"),
+                                 "scope": {key: v.get("scope", {}).get(key)
+                                           for key in ("kind", "inventory_status", "intended_count",
+                                                       "assessed_count", "unassessed_count")},
+                                 "version_sha256": v.get("version_sha256"),
                                  "scope_exclusions": v.get("skipped", []) if k == "pip-audit" else []}
                             for k, v in result.get("tools", {}).items()},
                   "stages": {k: {"status": v.get("status"), "returncode": v.get("returncode")}

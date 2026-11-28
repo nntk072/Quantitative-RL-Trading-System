@@ -162,3 +162,19 @@ cannot certify a full scenario. The hosted report includes the reconciled counts
 Independent hosted mutation jobs also assess risk sizing, walk-forward splitting
 and bootstrap metrics, with explicit unmutated baseline tests. These are bounded
 scopes, not repository-wide mutation adequacy. Property testing uses the PR budget.
+
+Static analysis now records intended and natively reported assessed inventories
+separately. Exact inventories are available for supported Bandit, Semgrep and
+Radon reports; other tools retain an explicit unverified inventory status.
+A completed scan is not proof of complete source assessment. Tool version
+probes and known configuration digests qualify historical comparisons.
+Normalized finding identities version 2 use source-content anchors where
+available. Compare two verified static manifests with:
+
+```bash
+./tools/check local-quality findings-diff /path/to/before/manifest.json /path/to/after/manifest.json
+```
+
+Comparisons refuse legacy or ambiguous identities, partial scope, missing
+version probes, and changed assessment inventories. Unassessed findings are
+never reported as resolved.

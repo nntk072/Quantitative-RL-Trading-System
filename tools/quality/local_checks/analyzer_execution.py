@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.quality.coverage_report import PRODUCT_PACKAGES
+from tools.quality.local_checks.analyzer_scope import analyzer_scope
 from tools.quality.local_checks.normalization import (
     classify_pypi_scope,
     make_quality_finding,
@@ -20,6 +21,7 @@ from tools.quality.local_checks.run_evidence import (
     HERE,
     ROOT,
     quality_executable,
+    quality_file_sha256,
     quality_source_paths,
     read_quality_json,
     run_quality_process,
@@ -278,23 +280,69 @@ def _read_static_findings(tool: str, report: Path, stderr: Path) -> list[dict[st
     return read_analyzer_report(tool, report, ROOT)
 
 
+def _scanner_config_identity() -> str:
+    """Fingerprint known scanner policy and configuration files for conservative comparisons."""
+    import hashlib
+    import json
+
+    names = {
+        "pyproject.toml",
+        ".ruff.toml",
+        "ruff.toml",
+        "mypy.ini",
+        ".semgrepignore",
+        ".bandit",
+        ".gitleaks.toml",
+        ".shellcheckrc",
+        ".hadolint.yaml",
+        ".sqlfluff",
+        ".checkov.yaml",
+        "tools/quality/local_checks/policy.json",
+        "tools/quality/local_checks/semgrep.yml",
+    }
+    hashes = {
+        name: quality_file_sha256(ROOT / name) for name in names if (ROOT / name).is_file()
+    }
+    return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+
+
+def _scanner_version(tool: str, out: Path, timeout: int) -> str | None:
+    """Record an actual version probe without treating an unavailable version as known."""
+    log = out / f"{tool}-version.log"
+    option = "version" if tool == "gitleaks" else "--version"
+    probe = run_quality_process([tool, option], log, min(timeout, 10))
+    if probe["status"] != "ok":
+        return None
+    return quality_file_sha256(log) if log.stat().st_size else None
+
+
 def run_static_analyzers(out: Path, timeout: int, selected: list[str]) -> dict[str, Any]:
     """Run selected analyzers; malformed reports and incomplete scans fail closed."""
     commands = _static_commands(out)
     if not selected or not set(selected).issubset(commands):
         raise ValueError("Unknown or empty static analyzer selection")
     results: dict[str, Any] = {}
+    files = quality_source_paths()
+    config_identity = _scanner_config_identity()
     for tool in dict.fromkeys(selected):
         argv, codes, file_report = commands[tool]
         if not argv:
-            results[tool] = {"status": "not_applicable"}
+            results[tool] = {
+                "status": "not_applicable",
+                "scope": analyzer_scope(tool, files),
+            }
             continue
         log = out / f"{tool}.log"
         row = run_quality_process(argv, log, timeout, findings_codes=codes)
+        row["scope"] = analyzer_scope(tool, files)
+        row["config_sha256"] = config_identity
         if row["status"] in {"ok", "findings"}:
+            row["version_sha256"] = _scanner_version(tool, out, timeout)
             try:
                 report = file_report or log
                 partial: list[dict[str, Any]] = []
+                if tool in {"bandit", "semgrep", "radon"}:
+                    row["scope"] = analyzer_scope(tool, files, read_quality_json(report))
                 if tool in {"bandit", "semgrep", "pip-audit"}:
                     raw = read_quality_json(report)
                     usable, partial = partition_partial_report(tool, raw, ROOT)
@@ -317,10 +365,10 @@ def run_static_analyzers(out: Path, timeout: int, selected: list[str]) -> dict[s
                     partial = classify_pypi_scope(partial, locked, installed)
                     limited = all(item["scope"] != "unassessed" for item in partial)
                 row.update(
-                    status="scope_limited"
-                    if limited
-                    else "incomplete"
-                    if partial
+                    status="incomplete"
+                    if partial and not limited
+                    else "scope_limited"
+                    if limited or row["scope"]["inventory_status"] == "partial"
                     else "findings"
                     if issues
                     else "ok",

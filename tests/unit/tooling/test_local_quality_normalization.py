@@ -208,7 +208,9 @@ def test_semantic_scope_requires_all_parameterized_cases(monkeypatch: pytest.Mon
     assert result["counts"] == {"failed": 1}
 
 
-def test_performance_comparison_detects_regression_and_rejects_other_workloads(tmp_path: Path) -> None:
+def test_performance_comparison_detects_regression_and_rejects_other_workloads(
+    tmp_path: Path,
+) -> None:
     """Exercise the actual benchmark comparison contract with labeled synthetic measurements."""
     import json
 
@@ -232,6 +234,68 @@ def test_dashboard_skips_noncoverage_summaries() -> None:
     """A mutation summary is not a coverage summary."""
     from tools.quality.local_checks.quality_reporting import _history_metric_rows
 
-    assert _history_metric_rows(
-        [{"integrity": "verified", "result": {"summary": {"counts": {"killed": 1}}}}]
-    ) == []
+    assert (
+        _history_metric_rows(
+            [{"integrity": "verified", "result": {"summary": {"counts": {"killed": 1}}}}]
+        )
+        == []
+    )
+
+
+def test_analyzer_scope_requires_reported_inventory(tmp_path: Path) -> None:
+    """A findings list cannot establish the files assessed by a scanner."""
+    from tools.quality.local_checks.analyzer_scope import analyzer_scope
+
+    files = ["trading/a.py", "trading/b.py", "tests/test_a.py"]
+    unknown = analyzer_scope("ruff", files, [], root=tmp_path)
+    assert unknown["assessed_count"] is None
+    assert unknown["inventory_status"] == "unverified"
+    partial = analyzer_scope(
+        "semgrep", files, {"paths": {"scanned": ["trading/a.py"]}}, root=tmp_path
+    )
+    assert partial["inventory_status"] == "partial"
+    assert partial["unassessed"] == ["trading/b.py"]
+    complete = analyzer_scope(
+        "bandit", files, {"metrics": {"trading/a.py": {}, "trading/b.py": {}}}, root=tmp_path
+    )
+    assert complete["inventory_status"] == "complete"
+
+
+def test_finding_identity_survives_line_movement(tmp_path: Path) -> None:
+    """Line movement and severity change do not create a new source finding."""
+    from tools.quality.local_checks.finding_history import compare_finding_rows
+    from tools.quality.local_checks.normalization import make_quality_finding
+
+    path = tmp_path / "a.py"
+    path.write_text("x = 1\n")
+    old = make_quality_finding("sample", "rule", "issue", tmp_path, file="a.py", line=1)
+    path.write_text("\n\nx = 1\n")
+    new = make_quality_finding(
+        "sample", "rule", "issue", tmp_path, file="a.py", line=3, severity="high"
+    )
+    result = compare_finding_rows([old], [new])
+    assert result["new"] == result["resolved"] == []
+    assert result["moved"] == result["severity_changed"] == [old["fingerprint"]]
+    first = make_quality_finding("xenon", "complexity", "a", tmp_path)
+    second = make_quality_finding("xenon", "complexity", "b", tmp_path)
+    assert first["fingerprint"] != second["fingerprint"]
+
+
+def test_finding_comparison_never_resolves_unassessed_scope() -> None:
+    """Only a verified matching assessment and analyzer identity permit resolution."""
+    from tools.quality.local_checks.finding_history import comparable_scan
+
+    row = {
+        "status": "ok",
+        "version_sha256": "version",
+        "config_sha256": "config",
+        "scope": {
+            "inventory_status": "complete",
+            "intended": ["a.py"],
+            "assessed": ["a.py"],
+        },
+    }
+    assert comparable_scan(row, row)
+    assert not comparable_scan(row, {**row, "version_sha256": "other"})
+    assert not comparable_scan(row, {**row, "status": "scope_limited"})
+    assert not comparable_scan(row, {**row, "scope": {"inventory_status": "unverified"}})

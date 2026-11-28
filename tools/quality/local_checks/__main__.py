@@ -31,6 +31,7 @@ POLICY_ACTIONS = {
     "product-parity": "parity",
     "differential": "parity",
     "import-findings": "static",
+    "findings-diff": "static",
     "mutation-import": "mutation",
     "coverity": "static",
     "codeql": "static",
@@ -95,6 +96,9 @@ def quality_parser() -> argparse.ArgumentParser:
     finding = sub.add_parser("import-findings")
     finding.add_argument("tool")
     finding.add_argument("report", type=Path)
+    findings_diff = sub.add_parser("findings-diff")
+    findings_diff.add_argument("before", type=Path)
+    findings_diff.add_argument("after", type=Path)
     mutation = sub.add_parser("mutation")
     mutation.add_argument("--scope", default="configured")
     mutation.add_argument("--test", action="append", default=[])
@@ -424,6 +428,10 @@ def _other_quality_command(args: argparse.Namespace, out: Path) -> dict[str, Any
             return generate_quality_dashboard(
                 out, args.branch, args.commit, args.action_filter, args.parquet
             )
+        case "findings-diff":
+            from tools.quality.local_checks.finding_history import compare_finding_manifests
+
+            return compare_finding_manifests(args.before, args.after)
         case "performance":
             return compare_performance_evidence(
                 args.before, args.after, read_quality_json(args.metrics), args.max_regression

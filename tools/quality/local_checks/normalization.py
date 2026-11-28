@@ -34,6 +34,24 @@ def _normalize_finding_location(value: Any, root: Path) -> str | None:
     return path
 
 
+def _finding_anchor(path: str | None, line: int | None, root: Path) -> Any:
+    """Anchor source diagnostics to content and occurrence, falling back to the original line."""
+    if path is None or line is None:
+        return line
+    try:
+        source = (root / path).resolve()
+        if not source.is_relative_to(root.resolve()) or not source.is_file():
+            return line
+        lines = source.read_text(encoding="utf-8").splitlines()
+        text = lines[line - 1].strip()
+        if not text:
+            return line
+        occurrence = sum(row.strip() == text for row in lines[:line])
+        return [hashlib.sha256(text.encode()).hexdigest(), occurrence]
+    except (OSError, UnicodeError, IndexError):
+        return line
+
+
 def make_quality_finding(
     tool: str,
     checker: str,
@@ -51,7 +69,10 @@ def make_quality_finding(
     path = _normalize_finding_location(file, root)
     location = line if isinstance(line, int) and not isinstance(line, bool) and line > 0 else None
     fingerprint = hashlib.sha256(
-        json.dumps([tool, checker, path, location, package, native_id], sort_keys=True).encode()
+        json.dumps(
+            [tool, checker, path, _finding_anchor(path, location, root), package, native_id, message],
+            sort_keys=True,
+        ).encode()
     ).hexdigest()
     return {
         "tool": tool,
@@ -64,6 +85,7 @@ def make_quality_finding(
         "package": package or (path.split("/")[0] if path else None),
         "finding_id": fingerprint,
         "fingerprint": fingerprint,
+        "fingerprint_version": 2,
         "native_id": native_id,
         "status": "untriaged",
     }
