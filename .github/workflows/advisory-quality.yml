@@ -31,6 +31,9 @@ jobs:
           - scientific-parity
           - property-fuzz
           - mutation
+          - mutation-risk-sizing
+          - mutation-walkforward
+          - mutation-bootstrap
           - native-environment
           - coverity
     steps:
@@ -44,7 +47,7 @@ jobs:
           enable-cache: true
       - name: Install locked product environment
         run: |
-          if [[ "$GROUP" == mutation ]]; then
+          if [[ "$GROUP" == mutation* ]]; then
             uv sync --extra dev --extra mutation
           else
             uv sync --extra dev
@@ -154,13 +157,22 @@ jobs:
               done
               ;;
             property-fuzz)
-              run_check properties quality --timeout 120 properties --target all --profile dev
+              run_check properties quality --timeout 180 properties --target all --profile pr
               for target in risk actions ticks chronology accounting provenance; do
                 run_check "$target" quality --timeout 90 fuzz --target "$target" --seconds 10
               done
               ;;
             mutation)
               run_check bounded-mutation quality --timeout 240 mutation --scope account-limits --test tests/unit/trading/test_semantic_oracle_limits_sizing.py --children 2
+              ;;
+            mutation-risk-sizing)
+              run_check risk-sizing quality --timeout 300 mutation --scope risk-sizing --test tests/unit/trading/test_semantic_oracle_limits_sizing.py --children 2
+              ;;
+            mutation-walkforward)
+              run_check walkforward quality --timeout 300 mutation --scope walkforward --test tests/unit/market_data/test_walkforward_properties.py --test tests/unit/market_data/test_walkforward.py --children 2
+              ;;
+            mutation-bootstrap)
+              run_check bootstrap quality --timeout 300 mutation --scope bootstrap --test tests/unit/evaluation/test_bootstrap_edge_cases.py --children 2
               ;;
             native-environment)
               run_check native-inventory quality native
@@ -325,6 +337,7 @@ jobs:
           root = Path(os.environ["RUNNER_TEMP"]) / "advisory-reports"
           expected = {"infrastructure", "static-analysis", "technical-debt", "security",
                       "scientific-parity", "property-fuzz", "mutation", "native-environment",
+                      "mutation-risk-sizing", "mutation-walkforward", "mutation-bootstrap",
                       "coverity", "codeql"}
           reports = {}
           for path in sorted(root.glob("advisory-*/status.json")):

@@ -52,7 +52,7 @@ def _history_metric_rows(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         result = run.get("result", {})
         summary = result.get("summary") or result.get("analysis", {}).get("summary")
-        if not summary:
+        if not isinstance(summary, dict) or not {"overall", "packages"}.issubset(summary):
             continue
         for name, values in {"overall": summary["overall"], **summary["packages"]}.items():
             rows.append(

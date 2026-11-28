@@ -26,6 +26,9 @@ from tools.quality.local_checks.run_evidence import (
 MUTATION_SCOPES = {
     "risk": ("trading/account/", "trading/risk/", "trading/policy/"),
     "account-limits": ("trading/account/limits.py",),
+    "risk-sizing": ("trading/risk/sizing.py",),
+    "walkforward": ("market_data/splits/walkforward.py",),
+    "bootstrap": ("evaluation/metrics/bootstrap.py",),
     "execution": ("trading/execution/", "trading/orders/", "simulation/"),
     "temporal": ("market_data/", "features/"),
     "decisioning": ("decisioning/",),
@@ -114,6 +117,21 @@ def run_python_mutation(
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
     }
+    if tests:
+        baseline = run_quality_process(
+            [sys.executable, "-m", "pytest", "-q", "-m", "unit", *tests],
+            out / "mutation-baseline.log",
+            timeout,
+            cwd=checkout,
+            env=env,
+        )
+        if baseline["status"] != "ok":
+            return {
+                "status": "incomplete",
+                "worktree": str(checkout),
+                "stages": {"baseline": baseline},
+                "reason": "unmutated_baseline_failed",
+            }
     # Retain the worktree for explicit review/resume. Never remove a user's active checkout.
     run = run_quality_process(
         ["mutmut", "run", "--max-children", str(capacity["workers"]), *patterns],
@@ -123,6 +141,8 @@ def run_python_mutation(
         env=env,
     )
     stages = {"run": run}
+    if tests:
+        stages["baseline"] = baseline
     if (checkout / "mutants").is_dir():
         stages["stats"] = run_quality_process(
             ["mutmut", "export-cicd-stats"],

@@ -154,3 +154,11 @@ PyPI service skips one of those exact locked versions, the tool reports
 or mismatched skip remains incomplete. This is not evidence that the
 non-PyPI wheel is vulnerability-free; OSV and Trivy provide complementary
 checks, not a guarantee of complete vulnerability coverage.
+
+Semantic execution now collects the unfiltered selector inventory before the
+bounded CPU run and reconciles every expected parameterized case against its
+receipt. Filtered cases remain unexecuted; older manifests without that inventory
+cannot certify a full scenario. The hosted report includes the reconciled counts.
+Independent hosted mutation jobs also assess risk sizing, walk-forward splitting
+and bootstrap metrics, with explicit unmutated baseline tests. These are bounded
+scopes, not repository-wide mutation adequacy. Property testing uses the PR budget.

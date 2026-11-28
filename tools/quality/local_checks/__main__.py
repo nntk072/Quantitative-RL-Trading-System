@@ -204,10 +204,15 @@ def _test_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
 def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
     """Report existing scenario evidence or run the registered CPU selectors only."""
     from tools.quality.local_checks.scenario_registry import (
+        reconcile_semantic_scenarios,
         report_semantic_scenarios,
         scenario_selectors,
+        semantic_run_outcomes,
     )
-    from tools.quality.local_checks.test_scheduling import run_balanced_test_shards
+    from tools.quality.local_checks.test_scheduling import (
+        collect_test_inventory,
+        run_balanced_test_shards,
+    )
 
     if args.run:
         if args.manifest:
@@ -220,10 +225,16 @@ def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
             }
         # A whole-file selector subsumes all node selectors in the same file.
         selected = [s for s in selectors if "::" not in s or s.split("::", 1)[0] not in selectors]
+        selected = sorted(set(selected))
+        all_cases = collect_test_inventory(
+            out / "unfiltered-scenarios", args.timeout, selected, ""
+        )
+        if all_cases["status"] != "ok":
+            return all_cases
         result = run_balanced_test_shards(
             out,
             args.timeout,
-            sorted(set(selected)),
+            selected,
             "not slow and not gpu and not triton and not research",
             1,
             1,
@@ -234,6 +245,22 @@ def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
         result["validation_platform"] = "cpu"
         result["scenario_domain"] = args.domain
         result["scenario_selectors"] = selectors
+        if result["status"] in {"ok", "findings"}:
+            artifacts = [
+                path.relative_to(out).as_posix() for path in out.glob("shard-*/outcomes.json")
+            ]
+            reconciled = reconcile_semantic_scenarios(
+                read_quality_json(HERE / "scenarios.json"),
+                semantic_run_outcomes(out, artifacts),
+                {row["nodeid"] for row in all_cases["inventory"]},
+                args.domain,
+                args.platform,
+                set(selectors),
+            )
+            result["scenarios"] = reconciled["scenarios"]
+            result["counts"] = reconciled["counts"]
+            if reconciled["status"] == "findings":
+                result["status"] = "findings"
         return result
     return report_semantic_scenarios(args.manifest, args.domain, args.platform)
 

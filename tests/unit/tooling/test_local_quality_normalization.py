@@ -179,3 +179,32 @@ def test_pypi_scope_only_accepts_exact_locked_non_pypi_versions() -> None:
         "unassessed",
     ]
     assert classify_pypi_scope(skipped[1:2], locked, {"torch": "3"})[0]["scope"] == "unassessed"
+
+
+def test_semantic_scope_requires_all_parameterized_cases(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A filtered or legacy receipt cannot certify a complete scientific requirement."""
+    from tools.quality.local_checks import scenario_registry
+
+    monkeypatch.setattr(scenario_registry, "_valid_scenario_selector", lambda _s: True)
+    selector = "tests/test_example.py::test_case"
+    registry = [
+        {"id": "example", "domain": "example", "platform": "cpu", "selectors": [selector]}
+    ]
+    expected = {selector + "[a]", selector + "[b]"}
+    outcomes = {selector + "[a]": {"status": "passed"}}
+    for inventory in (None, expected):
+        result = scenario_registry.reconcile_semantic_scenarios(
+            registry, outcomes, inventory, None, "cpu", {selector}
+        )
+        assert result["counts"] == {"partial_or_skipped": 1}
+    outcomes[selector + "[b]"] = {"status": "passed"}
+    result = scenario_registry.reconcile_semantic_scenarios(
+        registry, outcomes, expected, None, "cpu", {selector}
+    )
+    assert result["counts"] == {"passed": 1}
+    outcomes[selector + "[b]"]["status"] = "failed"
+    result = scenario_registry.reconcile_semantic_scenarios(
+        registry, outcomes, expected, None, "cpu", {selector}
+    )
+    assert result["status"] == "findings"
+    assert result["counts"] == {"failed": 1}
