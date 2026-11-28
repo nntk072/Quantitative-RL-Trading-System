@@ -198,3 +198,5 @@ The bounded hosted mutation matrix additionally covers transaction costs,
 timeframe alignment, artifact identity, configuration hashing and action-mask
 validation. All product families have named local mutation scopes; expanded
 scopes still require explicit relevant test selections and resource budgets.
+
+Hosted consolidation verifies each group manifest, run/head/checkout identity, exact check receipts and action counts. Missing, duplicate or incomplete reports fail the advisory report; a missing licensed Coverity tool is explicitly classified as unavailable, not a passing scan. Coverage has a separate same-run provenance report in the existing required CI workflow.

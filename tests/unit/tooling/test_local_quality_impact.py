@@ -314,3 +314,33 @@ def test_imported_coverage_inventory_detects_unreported_executable_module(
         coverage_tools._validate_product_file_inventory({"files": {}}, config, root=tmp_path)
     report = {"files": {"trading/example.py": {"executed_lines": [1], "missing_lines": []}}}
     coverage_tools._validate_product_file_inventory(report, config, root=tmp_path)
+
+
+def test_hosted_report_reconciliation_distinguishes_missing_and_advisory_findings() -> None:
+    """Exact receipts and source identity are required, but findings remain advisory."""
+    from tools.quality.local_checks.hosted_reporting import (
+        EXPECTED_ACTIONS,
+        EXPECTED_CHECKS,
+        consolidate_hosted_reports,
+    )
+
+    identity = {"commit": "sha", "head_sha": "head", "run_id": "123"}
+    rows = [
+        {
+            **identity,
+            "group": group,
+            "checks": [{"check": name, "exit": 0} for name in names],
+            "manifests": [
+                {"action": action, "status": "findings", "source_commit": "sha"}
+                for action in EXPECTED_ACTIONS[group]
+            ],
+        }
+        for group, names in EXPECTED_CHECKS.items()
+    ]
+    result = consolidate_hosted_reports(rows, identity)
+    assert result["status"] == "ok"
+    assert set(result["findings_groups"]) == set(EXPECTED_CHECKS)
+    assert consolidate_hosted_reports(rows[:-1], identity)["status"] == "incomplete"
+    assert consolidate_hosted_reports(rows + rows[:1], identity)["invalid_groups"]
+    rows[0]["checks"][0]["exit"] = 2
+    assert consolidate_hosted_reports(rows, identity)["incomplete_groups"] == ["infrastructure"]

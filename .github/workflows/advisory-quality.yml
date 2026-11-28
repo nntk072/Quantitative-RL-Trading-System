@@ -14,6 +14,7 @@ env:
   QRL_CHECK_NO_SYNC: "1"
   SEMGREP_SEND_METRICS: "off"
   QRL_OSV_UPDATE: "1"
+  QRL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   groups:
@@ -215,7 +216,10 @@ jobs:
                 run_check coverity quality --timeout 300 coverity
               else
                 echo "::notice::Coverity unavailable on the hosted runner (licensed kit required)"
-                quality --timeout 30 coverity || true
+                code=0
+                quality --timeout 30 coverity || code=$?
+                printf 'coverity\t%s\n' "$code" >> "$receipts"
+                if [[ "$code" != 2 ]]; then failed=1; fi
               fi
               ;;
           esac
@@ -230,8 +234,10 @@ jobs:
           import os
           from datetime import datetime
           from pathlib import Path
+          from tools.quality.local_checks.run_evidence import verify_quality_manifest
           rows = []
           for path in sorted(Path("outputs/quality-local").glob("*/manifest.json")):
+              verify_quality_manifest(path)
               data = json.loads(path.read_text())
               result = data.get("result", {})
               rows.append({
@@ -276,6 +282,7 @@ jobs:
           checks = [{"check": line.split("\t")[0], "exit": int(line.split("\t")[1])}
                     for line in receipts.read_text().splitlines()] if receipts.is_file() else []
           payload = {"group": os.environ["GROUP"], "commit": os.environ["GITHUB_SHA"],
+                     "head_sha": os.environ["QRL_HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
                      "checks": checks, "manifests": rows}
           (directory / "status.json").write_text(json.dumps(payload, indent=2) + "\n")
           print(json.dumps(payload, indent=2))
@@ -327,15 +334,23 @@ jobs:
           import os
           from pathlib import Path
           reports = list((Path(os.environ["RUNNER_TEMP"]) / "codeql-results").glob("*.sarif"))
-          count = sum(len(run.get("results", [])) for path in reports
-                      for run in json.loads(path.read_text())["runs"])
-          status = ("incomplete" if os.environ["ANALYSIS_OUTCOME"] != "success"
-                    else "findings" if count else "ok" if reports else "unavailable")
+          documents = [json.loads(path.read_text()) for path in reports]
+          valid = bool(documents) and all(
+              doc.get("version") == "2.1.0" and doc.get("runs")
+              and all(inv.get("executionSuccessful") is not False
+                      for run in doc["runs"] for inv in run.get("invocations", []))
+              for doc in documents)
+          count = sum(len(run.get("results", [])) for doc in documents for run in doc["runs"])
+          status = ("incomplete" if os.environ["ANALYSIS_OUTCOME"] != "success" or not valid
+                    else "findings" if count else "ok")
           directory = Path(os.environ["RUNNER_TEMP"]) / "advisory-codeql"
           directory.mkdir(exist_ok=True)
           payload = {"group": "codeql", "commit": os.environ["GITHUB_SHA"],
-                     "checks": [], "manifests": [{"action": "codeql", "status": status,
-                                                  "findings_count": count if reports else None}]}
+                     "head_sha": os.environ["QRL_HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+                     "checks": [{"check": "codeql-analysis", "exit": 2 if status == "incomplete" else 0}],
+                     "manifests": [{"action": "codeql", "status": status,
+                                    "source_commit": os.environ["GITHUB_SHA"],
+                                    "findings_count": count if valid else None}]}
           (directory / "status.json").write_text(json.dumps(payload, indent=2) + "\n")
           print(json.dumps(payload, indent=2))
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
@@ -357,6 +372,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: advisory-*
@@ -369,20 +387,14 @@ jobs:
           import os
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"]) / "advisory-reports"
-          expected = {"infrastructure", "static-analysis", "technical-debt", "security",
-                      "scientific-parity", "property-fuzz", "mutation", "native-environment",
-                      "mutation-risk-sizing", "mutation-walkforward", "mutation-bootstrap",
-                      "mutation-costs", "mutation-alignment", "mutation-artifact-identity",
-                      "mutation-config-hashing", "mutation-host-mask", "coverity", "codeql"}
-          reports = {}
-          for path in sorted(root.glob("advisory-*/status.json")):
-              row = json.loads(path.read_text())
-              if row.get("commit") == os.environ["GITHUB_SHA"]:
-                  reports[row["group"]] = row
-          missing = sorted(expected - reports.keys())
-          payload = {"commit": os.environ["GITHUB_SHA"], "groups": reports,
-                     "missing_groups": missing,
-                     "coverage": "See advisory / coverage in the required CI workflow"}
+          from tools.quality.local_checks.hosted_reporting import EXPECTED_CHECKS, consolidate_hosted_reports
+          expected = set(EXPECTED_CHECKS)
+          rows = [json.loads(path.read_text()) for path in sorted(root.glob("advisory-*/status.json"))]
+          identity = {"commit": os.environ["GITHUB_SHA"], "head_sha": os.environ["QRL_HEAD_SHA"],
+                      "run_id": os.environ["GITHUB_RUN_ID"]}
+          payload = consolidate_hosted_reports(rows, identity)
+          reports = payload["groups"]
+          payload["coverage"] = "See advisory / coverage in the required CI workflow"
           destination = Path(os.environ["RUNNER_TEMP"]) / "advisory-consolidated.json"
           destination.write_text(json.dumps(payload, indent=2) + "\n")
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
@@ -395,8 +407,8 @@ jobs:
                       outcomes.append("nonzero check")
                   f.write(f"| {group} | {', '.join(outcomes) or 'unavailable'} |\n")
               f.write("\nCoverage reuses the required CI artifact in advisory / coverage.\n")
-          if missing:
-              raise SystemExit("Missing or mismatched advisory status reports")
+          if payload["status"] != "ok":
+              raise SystemExit("Missing, invalid or incomplete advisory evidence")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
