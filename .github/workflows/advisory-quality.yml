@@ -273,7 +273,9 @@ jobs:
                   f.write(f"| {row['action']} | {row['status']} |\n")
                   for name, tool in row["tools"].items():
                       f.write(f"| {name} | {tool['status']} |\n")
-              if not rows:
+              if not rows and os.environ["GROUP"] == "performance-evidence" and checks:
+                  f.write("\nControlled performance comparator fixture; no actual benchmark measured.\n")
+              elif not rows:
                   f.write("\nNo local manifests produced; inspect the job steps.\n")
           PY
       - uses: actions/upload-artifact@v4
@@ -383,8 +385,14 @@ jobs:
               for group in sorted(expected):
                   row = reports.get(group)
                   outcomes = sorted({m["status"] for m in row["manifests"]}) if row else []
+                  if group == "performance-evidence" and row and row["checks"]:
+                      outcomes.append("fixture failed" if any(c["exit"] for c in row["checks"]) else "fixture passed (not benchmarked)")
                   if row and any(c["exit"] for c in row["checks"]):
                       outcomes.append("nonzero check")
+                  if group in payload["invalid_groups"]:
+                      outcomes.append("invalid evidence")
+                  if group in payload["incomplete_groups"]:
+                      outcomes.append("incomplete execution")
                   f.write(f"| {group} | {', '.join(outcomes) or 'unavailable'} |\n")
               f.write("\nCoverage reuses the required CI artifact in advisory / coverage.\n")
               f.write("\nBounded hosted profile; full campaigns remain local. Performance uses a synthetic comparator fixture, not a throughput benchmark.\n")
