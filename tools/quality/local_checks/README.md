@@ -23,6 +23,7 @@ QRL_PYTHON=.venv-x86/bin/python ./tools/check local-quality doctor
 ./tools/check local-quality static --profile deep
 ./tools/check local-quality static --profile security
 ./tools/check local-quality static --profile infrastructure
+./tools/check local-quality sbom
 ./tools/check local-quality --timeout 1800 coverity
 ./tools/check local-quality --timeout 1800 codeql
 ./tools/check local-quality import-findings codeql /path/to/results.sarif

@@ -304,6 +304,63 @@ def _scanner_config_identity() -> str:
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
 
 
+def _vulnerability_db_provenance(tool: str) -> dict[str, Any] | None:
+    """Record vulnerability database/snapshot provenance and offline freshness."""
+    from datetime import UTC, datetime
+
+    if tool == "trivy":
+        cache_root = Path(os.environ.get("TRIVY_CACHE_DIR") or (Path.home() / ".cache/trivy"))
+        meta_path = cache_root / "db" / "metadata.json"
+        if not meta_path.is_file():
+            return {"offline": True, "db_available": False, "metadata_path": str(meta_path)}
+        meta = read_quality_json(meta_path)
+        next_update = meta.get("NextUpdate")
+        stale = None
+        if isinstance(next_update, str):
+            try:
+                stale = datetime.fromisoformat(next_update.replace("Z", "+00:00")) < datetime.now(
+                    UTC
+                )
+            except ValueError:
+                stale = None
+        return {
+            "offline": True,
+            "db_available": True,
+            "metadata_path": str(meta_path),
+            "db_version": meta.get("Version"),
+            "updated_at": meta.get("UpdatedAt"),
+            "next_update": next_update,
+            "downloaded_at": meta.get("DownloadedAt"),
+            "stale": stale,
+        }
+    if tool == "osv-scanner":
+        cache_root = Path(
+            os.environ.get("OSV_SCANNER_LOCAL_DB")
+            or os.environ.get("XDG_CACHE_HOME")
+            or (Path.home() / ".cache")
+        )
+        osv_dir = cache_root if cache_root.name == "osv-scanner" else cache_root / "osv-scanner"
+        db_files = (
+            sorted(osv_dir.rglob("*.db")) + sorted(osv_dir.rglob("*.zip"))
+            if osv_dir.is_dir()
+            else []
+        )
+        latest = max((p.stat().st_mtime for p in db_files), default=None)
+        return {
+            "offline": True,
+            "download_offline_databases": os.environ.get("QRL_OSV_UPDATE") == "1",
+            "db_available": bool(db_files) or os.environ.get("QRL_OSV_UPDATE") == "1",
+            "cache_dir": str(osv_dir),
+            "db_file_count": len(db_files),
+            "latest_mtime_utc": datetime.fromtimestamp(latest, tz=UTC).isoformat()
+            if latest
+            else None,
+        }
+    if tool == "pip-audit":
+        return {"offline": False, "online_lookup": True, "skip_editable": True}
+    return None
+
+
 def _scanner_version(tool: str, out: Path, timeout: int) -> str | None:
     """Record an actual version probe without treating an unavailable version as known."""
     log = out / f"{tool}-version.log"
@@ -334,6 +391,9 @@ def run_static_analyzers(out: Path, timeout: int, selected: list[str]) -> dict[s
         row = run_quality_process(argv, log, timeout, findings_codes=codes)
         row["scope"] = analyzer_scope(tool, files)
         row["config_sha256"] = config_identity
+        db_prov = _vulnerability_db_provenance(tool)
+        if db_prov is not None:
+            row["database_provenance"] = db_prov
         if row["status"] in {"ok", "findings"}:
             row["version_sha256"] = _scanner_version(tool, out, timeout)
             try:

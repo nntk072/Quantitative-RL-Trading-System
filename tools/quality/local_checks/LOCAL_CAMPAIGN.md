@@ -33,6 +33,7 @@ q --timeout 1800 static ruff mypy bandit semgrep
 q --timeout 1800 static vulture radon xenon
 q --timeout 1800 static actionlint shellcheck hadolint sqlfluff
 q --timeout 1800 static pip-audit gitleaks osv-scanner trivy checkov
+q sbom
 q --timeout 1800 codeql
 q --timeout 1800 coverity
 q --timeout 7200 coverage --full --workers 4 --base main

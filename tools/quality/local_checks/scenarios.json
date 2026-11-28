@@ -419,7 +419,9 @@
     "requirement": "Actual CUDA graph replay, FP32/BF16/FP16 and CPU/GPU parity",
     "criticality": "critical",
     "platform": "cuda",
-    "selectors": []
+    "selectors": [
+      "tests/unit/compute/test_accelerator_parity.py::test_cuda_device_parity_and_precision"
+    ]
   },
   {
     "id": "compute.rocm.parity",
@@ -427,7 +429,9 @@
     "requirement": "Actual ROCm device parity and supported precision",
     "criticality": "critical",
     "platform": "rocm",
-    "selectors": []
+    "selectors": [
+      "tests/unit/compute/test_accelerator_parity.py::test_rocm_device_parity_and_precision"
+    ]
   },
   {
     "id": "models.accelerator.encoder.cuda",

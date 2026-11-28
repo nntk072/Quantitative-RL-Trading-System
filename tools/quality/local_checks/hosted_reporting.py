@@ -93,7 +93,11 @@ def consolidate_hosted_reports(
         ):
             unavailable.append(group)
             continue
-        if any(c["exit"] for c in checks) or statuses - VALID_STATUSES or "missing_tool" in statuses:
+        if (
+            any(c["exit"] for c in checks)
+            or statuses - VALID_STATUSES
+            or "missing_tool" in statuses
+        ):
             incomplete.append(group)
         if "scope_limited" in statuses:
             limited.append(group)

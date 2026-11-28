@@ -32,6 +32,7 @@ POLICY_ACTIONS = {
     "differential": "parity",
     "import-findings": "static",
     "findings-diff": "static",
+    "sbom": "static",
     "mutation-import": "mutation",
     "coverity": "static",
     "codeql": "static",
@@ -59,7 +60,7 @@ def quality_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="action", required=True)
     doctor = sub.add_parser("doctor")
     doctor.add_argument("--versions", action="store_true")
-    for name in ("inventory", "repo-audit", "debt"):
+    for name in ("inventory", "repo-audit", "debt", "sbom"):
         sub.add_parser(name)
     coverage = sub.add_parser("coverage")
     coverage.add_argument("--full", action="store_true")
@@ -506,6 +507,10 @@ def _other_quality_command(args: argparse.Namespace, out: Path) -> dict[str, Any
             from tools.quality.local_checks.debt_analysis import audit_technical_debt
 
             return audit_technical_debt()
+        case "sbom":
+            from tools.quality.local_checks.sbom import generate_cyclonedx_sbom
+
+            return generate_cyclonedx_sbom(out)
         case "repo-audit":
             from tools.quality.repository_audit import build_audit
 

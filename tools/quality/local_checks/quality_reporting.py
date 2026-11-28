@@ -69,14 +69,110 @@ def _history_metric_rows(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
+def _consolidate_domain_summaries(history: list[dict[str, Any]]) -> dict[str, Any]:
+    """Consolidate latest verified domain evidence without substituting zeros for missing data."""
+    latest: dict[str, dict[str, Any]] = {}
+    for run in history:
+        if run.get("integrity") != "verified":
+            continue
+        action = run.get("action")
+        if action:
+            latest[str(action)] = run
+
+    def _entry(action: str) -> dict[str, Any] | None:
+        """Return normalized latest run metadata for a given action."""
+        run = latest.get(action)
+        if not run:
+            return None
+        return {
+            "run_id": run.get("run_id"),
+            "source_commit": run.get("source_commit"),
+            "execution_status": run.get("execution_status"),
+            "result": run.get("result", {}),
+        }
+
+    sem = _entry("semantic")
+    mut = _entry("mutation") or _entry("mutation-import")
+    sta = _entry("static")
+    cov = _entry("coverage") or _entry("coverage-diff")
+    sbo = _entry("sbom")
+    dbt = _entry("debt")
+    prp = _entry("properties")
+    fuz = _entry("fuzz")
+
+    return {
+        "coverage": {
+            "run_id": cov["run_id"],
+            "status": cov["execution_status"],
+            "scope": cov["result"].get("scope"),
+            "summary": cov["result"].get("summary")
+            or cov["result"].get("analysis", {}).get("summary"),
+        }
+        if cov
+        else None,
+        "scientific_scenarios": {
+            "run_id": sem["run_id"],
+            "status": sem["execution_status"],
+            "platform": sem["result"].get("validation_platform"),
+            "counts": sem["result"].get("counts"),
+        }
+        if sem
+        else None,
+        "static_security": {
+            "run_id": sta["run_id"],
+            "status": sta["execution_status"],
+            "tools": {
+                k: {
+                    "status": v.get("status"),
+                    "findings_count": v.get("findings_count"),
+                    "skipped_count": v.get("skipped_count"),
+                    "database_provenance": v.get("database_provenance"),
+                }
+                for k, v in sta["result"].get("tools", {}).items()
+            },
+        }
+        if sta
+        else None,
+        "mutation": {
+            "run_id": mut["run_id"],
+            "status": mut["execution_status"],
+            "summary": mut["result"].get("summary"),
+        }
+        if mut
+        else None,
+        "sbom": {
+            "run_id": sbo["run_id"],
+            "status": sbo["execution_status"],
+            "format": sbo["result"].get("format"),
+            "locked_count": sbo["result"].get("locked_count"),
+            "installed_count": sbo["result"].get("installed_count"),
+            "unrepresented_installed": sbo["result"].get("unrepresented_installed"),
+            "non_pypi_packages": sbo["result"].get("non_pypi_packages"),
+        }
+        if sbo
+        else None,
+        "debt": {
+            "run_id": dbt["run_id"],
+            "status": dbt["execution_status"],
+            "findings_count": dbt["result"].get("findings_count"),
+        }
+        if dbt
+        else None,
+        "properties": {"run_id": prp["run_id"], "status": prp["execution_status"]} if prp else None,
+        "fuzz": {"run_id": fuz["run_id"], "status": fuz["execution_status"]} if fuz else None,
+    }
+
+
 def generate_quality_dashboard(
     out: Path, branch: str | None, commit: str | None, action: str | None, parquet: bool
 ) -> dict[str, Any]:
     """Generate static evidence reports and optional DuckDB/Parquet tables from actual results."""
     history = collect_quality_history(branch, commit, action)
     metrics = _history_metric_rows(history)
+    summaries = _consolidate_domain_summaries(history)
     write_quality_json(out / "history.json", history)
     write_quality_json(out / "metrics.json", metrics)
+    write_quality_json(out / "summaries.json", summaries)
     columns = (
         "run_id",
         "source_branch",
@@ -190,10 +286,49 @@ def generate_quality_dashboard(
     }
 
 
+PERFORMANCE_METRIC_REGISTRY: dict[str, dict[str, str]] = {
+    "data_rows_per_s": {"unit": "rows/s", "direction": "higher"},
+    "io_latency_ms": {"unit": "ms", "direction": "lower"},
+    "feature_throughput_rows_s": {"unit": "rows/s", "direction": "higher"},
+    "env_steps_per_s": {"unit": "steps/s", "direction": "higher"},
+    "ppo_collect_fps": {"unit": "fps", "direction": "higher"},
+    "ppo_update_throughput": {"unit": "updates/s", "direction": "higher"},
+    "e2e_fps": {"unit": "fps", "direction": "higher"},
+    "inference_latency_ms": {"unit": "ms", "direction": "lower"},
+    "peak_rss_mib": {"unit": "MiB", "direction": "lower"},
+    "gpu_vram_mib": {"unit": "MiB", "direction": "lower"},
+    "ci_duration_s": {"unit": "s", "direction": "lower"},
+}
+
+
+def _extract_metric_samples(raw: Any, key: str) -> tuple[list[float], str | None]:
+    """Validate scalar or repeated positive finite measurements and optional unit."""
+    import math
+
+    unit: str | None = None
+    if isinstance(raw, dict):
+        unit = raw.get("unit")
+        raw = raw.get("samples")
+    values = list(raw) if isinstance(raw, list) else [raw]
+    if not values:
+        raise ValueError(f"Empty performance samples for {key}")
+    samples: list[float] = []
+    for v in values:
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise ValueError(f"Invalid comparable metric: {key}")
+        fv = float(v)
+        if not math.isfinite(fv) or fv <= 0:
+            raise ValueError(f"Invalid or nonfinite comparable metric: {key}")
+        samples.append(fv)
+    return samples, unit
+
+
 def compare_performance_evidence(
     before: Path, after: Path, metrics: dict[str, str], maximum_regression: float
 ) -> dict[str, Any]:
     """Compare explicitly named comparable benchmark metrics without launching benchmarks."""
+    import statistics
+
     if not 0 <= maximum_regression < 1 or not metrics:
         raise ValueError("Invalid performance policy")
     a, b = read_quality_json(before), read_quality_json(after)
@@ -201,21 +336,30 @@ def compare_performance_evidence(
         "benchmark_identity"
     ):
         raise ValueError("Benchmark configurations, workload and hardware identity must match")
+    for field in ("schema_version", "protocol", "hardware", "software", "dataset", "backend"):
+        if (field in a or field in b) and a.get(field) != b.get(field):
+            raise ValueError(f"Benchmark {field} must match")
     comparisons = []
     for key, direction in metrics.items():
-        old, new = a["metrics"][key], b["metrics"][key]
-        if direction not in {"higher", "lower"} or old <= 0 or new <= 0:
+        if direction not in {"higher", "lower"}:
             raise ValueError(f"Invalid comparable metric: {key}")
-        import math
-
-        if not math.isfinite(old) or not math.isfinite(new):
-            raise ValueError("Nonfinite performance evidence")
+        samples_a, unit_a = _extract_metric_samples(a["metrics"][key], key)
+        samples_b, unit_b = _extract_metric_samples(b["metrics"][key], key)
+        if unit_a != unit_b:
+            raise ValueError(f"Mismatched units for metric: {key}")
+        old = statistics.fmean(samples_a)
+        new = statistics.fmean(samples_b)
         regression = (old - new) / old if direction == "higher" else (new - old) / old
         comparisons.append(
             {
                 "metric": key,
+                "unit": unit_a or PERFORMANCE_METRIC_REGISTRY.get(key, {}).get("unit"),
                 "before": old,
                 "after": new,
+                "sample_count_before": len(samples_a),
+                "sample_count_after": len(samples_b),
+                "stdev_before": statistics.stdev(samples_a) if len(samples_a) >= 2 else None,
+                "stdev_after": statistics.stdev(samples_b) if len(samples_b) >= 2 else None,
                 "regression_fraction": regression,
                 "regressed": regression > maximum_regression,
             }
