@@ -28,14 +28,10 @@ def analyzer_scope(
     kind = "repository"
     if tool in PYTHON_SCANS:
         kind = "product_python"
-        intended = {
-            p for p in files if p.endswith(".py") and p.split("/")[0] in PRODUCT_PACKAGES
-        }
+        intended = {p for p in files if p.endswith(".py") and p.split("/")[0] in PRODUCT_PACKAGES}
         if isinstance(raw, dict):
             if tool == "bandit" and isinstance(raw.get("metrics"), dict):
-                assessed = {
-                    _report_path(p, root) for p in raw["metrics"] if p != "_totals"
-                }
+                assessed = {_report_path(p, root) for p in raw["metrics"] if p != "_totals"}
             elif tool == "semgrep" and isinstance(raw.get("paths", {}).get("scanned"), list):
                 assessed = {_report_path(p, root) for p in raw["paths"]["scanned"]}
             elif tool == "radon":

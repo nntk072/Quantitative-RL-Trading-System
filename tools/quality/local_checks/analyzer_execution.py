@@ -300,9 +300,7 @@ def _scanner_config_identity() -> str:
         "tools/quality/local_checks/policy.json",
         "tools/quality/local_checks/semgrep.yml",
     }
-    hashes = {
-        name: quality_file_sha256(ROOT / name) for name in names if (ROOT / name).is_file()
-    }
+    hashes = {name: quality_file_sha256(ROOT / name) for name in names if (ROOT / name).is_file()}
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
 
 

@@ -13,6 +13,7 @@ from tools.quality.local_checks.coverage_tools import (
     changed_coverage_metrics,
     changed_source_lines,
     validate_coverage_report,
+    validate_hosted_coverage_identity,
 )
 from tools.quality.local_checks.impact import (
     reverse_imports,
@@ -274,3 +275,40 @@ def test_subtest_receipts_preserve_failures_and_parent_duration(tmp_path: Path) 
     receipts.write_text("\n".join(json.dumps(row) for row in [*rows, subtests[0]]))
     with pytest.raises(ValueError, match="Duplicate"):
         validate_test_receipts(receipts, {passed, failed})
+
+
+def test_hosted_coverage_identity_rejects_mismatched_artifacts() -> None:
+    """A matching run ID alone is insufficient to establish coverage provenance."""
+    identity = {
+        "schema_version": 1,
+        "repository": "example/project",
+        "run_id": "123",
+        "run_attempt": "1",
+        "source_commit": "commit",
+        "git_tree_sha": "tree",
+        "lock_sha256": "lock",
+        "coverage_config_sha256": "config",
+        "report_sha256": "report",
+    }
+    validate_hosted_coverage_identity({**identity, "run_attempt": "2"}, identity)
+    for key in ("run_id", "source_commit", "git_tree_sha", "report_sha256", "lock_sha256"):
+        with pytest.raises(ValueError, match="provenance"):
+            validate_hosted_coverage_identity({**identity, key: "wrong"}, identity)
+
+
+def test_imported_coverage_inventory_detects_unreported_executable_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An executable source file cannot disappear from a complete imported report."""
+    from tools.quality.local_checks import coverage_tools
+
+    config = tmp_path / "coverage.ini"
+    config.write_text("[run]\nbranch = True\n")
+    source = tmp_path / "trading" / "example.py"
+    source.parent.mkdir()
+    source.write_text("value = 1\n")
+    monkeypatch.setattr(coverage_tools, "quality_source_paths", lambda _root: ["trading/example.py"])
+    with pytest.raises(ValueError, match="Missing executable source"):
+        coverage_tools._validate_product_file_inventory({"files": {}}, config, root=tmp_path)
+    report = {"files": {"trading/example.py": {"executed_lines": [1], "missing_lines": []}}}
+    coverage_tools._validate_product_file_inventory(report, config, root=tmp_path)

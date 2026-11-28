@@ -70,7 +70,15 @@ def make_quality_finding(
     location = line if isinstance(line, int) and not isinstance(line, bool) and line > 0 else None
     fingerprint = hashlib.sha256(
         json.dumps(
-            [tool, checker, path, _finding_anchor(path, location, root), package, native_id, message],
+            [
+                tool,
+                checker,
+                path,
+                _finding_anchor(path, location, root),
+                package,
+                native_id,
+                message,
+            ],
             sort_keys=True,
         ).encode()
     ).hexdigest()

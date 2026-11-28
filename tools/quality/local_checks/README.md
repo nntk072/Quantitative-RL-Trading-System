@@ -178,3 +178,10 @@ available. Compare two verified static manifests with:
 Comparisons refuse legacy or ambiguous identities, partial scope, missing
 version probes, and changed assessment inventories. Unassessed findings are
 never reported as resolved.
+
+The hosted coverage producer now attaches a same-run provenance record
+(repository, run, checked-out commit/tree, lock/config digest and report hash).
+The advisory consumer validates it and independently checks the executable
+product statement inventory against coverage.py. An unavailable or mismatched
+provenance record cannot certify complete imported coverage. A status-only
+`advisory-coverage` artifact is published alongside the required coverage report.

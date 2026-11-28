@@ -177,6 +177,15 @@ jobs:
           path: coverage-data
           merge-multiple: true
       - run: QRL_COVERAGE_DATA_DIR=coverage-data ./tools/check coverage-report
+      - name: Record advisory coverage provenance
+        continue-on-error: true
+        run: |
+          .venv/bin/python - <<'PY'
+          from pathlib import Path
+          from tools.quality.local_checks.coverage_tools import hosted_coverage_identity
+          from tools.quality.local_checks.run_evidence import write_quality_json
+          write_quality_json(Path("coverage-provenance.json"), hosted_coverage_identity(Path("coverage.json")))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -184,6 +193,7 @@ jobs:
           path: |
             coverage.xml
             coverage.json
+            coverage-provenance.json
           if-no-files-found: ignore
 
   advisory-coverage:
@@ -223,7 +233,7 @@ jobs:
           failed=0
           ./tools/check local-quality exclusions --base "$base" || failed=1
           if [[ "$COVERAGE_GATE" == success ]]; then
-            ./tools/check local-quality coverage-diff "$RUNNER_TEMP/advisory-coverage-input/coverage.json" --full --base "$base" || failed=1
+            ./tools/check local-quality coverage-diff "$RUNNER_TEMP/advisory-coverage-input/coverage.json" --full --base "$base" --ci-provenance "$RUNNER_TEMP/advisory-coverage-input/coverage-provenance.json" || failed=1
           else
             echo "::warning::Full coverage evidence unavailable because the required coverage gate did not pass"
             failed=1
@@ -231,11 +241,15 @@ jobs:
           exit "$failed"
       - name: Summarize coverage and exclusions
         if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          COVERAGE_GATE: ${{ needs.coverage-report.result }}
         run: |
           python - <<'PY'
           import json
           import os
           from pathlib import Path
+          rows = []
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
               f.write("## Advisory coverage (reused required CI evidence)\n")
               for p in sorted(Path("outputs/quality-local").glob("*/manifest.json")):
@@ -248,8 +262,29 @@ jobs:
                           f.write(f"\n  - {metric}: {summary[metric]:.2%}")
                   if isinstance(result.get("findings"), list):
                       f.write(f"\n  - Findings: {len(result['findings'])}")
+                  rows.append({"action": data["action"], "status": data["execution_status"],
+                               "source_commit": data["source_commit"], "metrics": summary,
+                               "provenance_verified": bool(result.get("hosted_provenance")),
+                               "findings": len(result["findings"]) if isinstance(result.get("findings"), list) else None})
                   f.write("\n")
+          coverage = [r for r in rows if r["action"] == "coverage-diff"]
+          payload = {"group": "coverage", "commit": os.environ["GITHUB_SHA"],
+                     "head_sha": os.environ["HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+                     "required_coverage_gate": os.environ["COVERAGE_GATE"], "manifests": rows,
+                     "status": coverage[0]["status"] if len(coverage) == 1 else "incomplete"}
+          if len(coverage) != 1 or not coverage[0]["provenance_verified"]:
+              payload["status"] = "incomplete"
+          path = Path(os.environ["RUNNER_TEMP"]) / "advisory-coverage-status.json"
+          path.write_text(json.dumps(payload, indent=2) + "\n")
+          print(json.dumps(payload, indent=2))
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: advisory-coverage
+          path: ${{ runner.temp }}/advisory-coverage-status.json
+          retention-days: 7
+          if-no-files-found: warn
 
   parity:
     needs: dependency-lock

@@ -72,6 +72,7 @@ def quality_parser() -> argparse.ArgumentParser:
     diff.add_argument("report", type=Path)
     diff.add_argument("--base", default="main")
     diff.add_argument("--full", action="store_true", help="validate a complete imported report")
+    diff.add_argument("--ci-provenance", type=Path)
     baseline = sub.add_parser("baseline-candidate")
     baseline.add_argument("manifest", type=Path)
     baseline.add_argument("--ref", default="main")
@@ -369,16 +370,31 @@ def _coverage_reporting_command(args: argparse.Namespace) -> dict[str, Any]:
         source_quality_inventory,
         verified_baseline_candidate,
     )
-    from tools.quality.local_checks.coverage_tools import analyze_local_coverage
+    from tools.quality.local_checks.coverage_tools import (
+        analyze_local_coverage,
+        verify_hosted_coverage,
+    )
     from tools.quality.local_checks.impact import plan_impacted_tests
 
     match args.action:
         case "inventory":
             return source_quality_inventory()
         case "coverage-diff":
+            if args.ci_provenance and not args.full:
+                raise ValueError("Hosted coverage provenance requires full coverage")
+            identity = (
+                verify_hosted_coverage(args.report, args.ci_provenance)
+                if args.ci_provenance
+                else None
+            )
             return {
                 **analyze_local_coverage(args.report, args.base, args.full),
-                "qualification": "Imported report; source identity unverified",
+                "hosted_provenance": identity,
+                "qualification": (
+                    "Same-run GitHub artifact verified; not a remote attestation"
+                    if identity
+                    else "Imported report; source identity unverified"
+                ),
             }
         case "baseline-candidate":
             return verified_baseline_candidate(args.manifest, args.ref)
