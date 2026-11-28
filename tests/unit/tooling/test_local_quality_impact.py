@@ -30,7 +30,10 @@ from tools.quality.local_checks.run_evidence import (
     verify_quality_manifest,
     write_quality_json,
 )
-from tools.quality.local_checks.test_scheduling import balance_test_shards, read_test_duration_history
+from tools.quality.local_checks.test_scheduling import (
+    balance_test_shards,
+    read_test_duration_history,
+)
 
 
 def test_impact_combines_transitive_imports_and_contexts() -> None:
