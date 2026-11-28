@@ -30,7 +30,7 @@ from tools.quality.local_checks.run_evidence import (
     verify_quality_manifest,
     write_quality_json,
 )
-from tools.quality.local_checks.test_scheduling import balance_test_shards
+from tools.quality.local_checks.test_scheduling import balance_test_shards, read_test_duration_history
 
 
 def test_impact_combines_transitive_imports_and_contexts() -> None:
@@ -217,3 +217,57 @@ def test_receipt_destination_survives_test_environment_changes(tmp_path: Path) -
     assert completed.returncode == 0, completed.stdout + completed.stderr
     outcomes = validate_test_receipts(receipts, {"test_environment.py::test_environment"})
     assert outcomes["test_environment.py::test_environment"]["status"] == "passed"
+
+
+def test_subtest_receipts_preserve_failures_and_parent_duration(tmp_path: Path) -> None:
+    """Reconcile pytest 9 subtests without accepting duplicate ordinary phase reports."""
+    source = tmp_path / "test_subtests.py"
+    source.write_text(
+        "import unittest\n"
+        "class TestCases(unittest.TestCase):\n"
+        "    def test_pass(self):\n"
+        "        for value in (1, 2):\n"
+        "            with self.subTest(value=value):\n"
+        "                self.assertGreater(value, 0)\n"
+        "    def test_fail(self):\n"
+        "        for value in (1, 2):\n"
+        "            with self.subTest(value=value):\n"
+        "                self.assertEqual(value, 1)\n"
+    )
+    receipts = tmp_path / "receipts.jsonl"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-p",
+            "tools.quality.local_checks.pytest_receipts",
+            "--rootdir",
+            str(tmp_path),
+            "-q",
+            str(source),
+        ],
+        env={
+            **{key: value for key, value in os.environ.items() if not key.startswith("QRL_LOCAL_")},
+            "QRL_LOCAL_RECEIPTS": str(receipts),
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    passed = "test_subtests.py::TestCases::test_pass"
+    failed = "test_subtests.py::TestCases::test_fail"
+    outcomes = validate_test_receipts(receipts, {passed, failed})
+    assert outcomes[passed]["status"] == "passed"
+    assert outcomes[failed]["status"] == "failed"
+    assert read_test_duration_history([receipts]) == {
+        node: result["seconds"] for node, result in outcomes.items()
+    }
+    rows = [json.loads(line) for line in receipts.read_text().splitlines()]
+    subtests = [row for row in rows if row.get("subtest_index") is not None]
+    assert len(subtests) == 4
+    receipts.write_text("\n".join(json.dumps(row) for row in [*rows, subtests[0]]))
+    with pytest.raises(ValueError, match="Duplicate"):
+        validate_test_receipts(receipts, {passed, failed})

@@ -30,28 +30,39 @@ def read_collected_inventory(files: list[Path]) -> list[dict[str, Any]]:
 def validate_test_receipts(path: Path, expected: set[str]) -> dict[str, dict[str, Any]]:
     """Require every collected test to have a unique and valid execution receipt."""
     phases: dict[str, dict[str, dict[str, Any]]] = {}
+    subtests: dict[str, list[dict[str, Any]]] = {}
     for line in path.read_text().splitlines():
         row = json.loads(line)
         node, phase = row["nodeid"], row["phase"]
         if node not in expected or phase not in {"setup", "call", "teardown"}:
             raise ValueError("Unexpected test or phase")
-        seen = phases.setdefault(node, {})
-        if phase in seen or row["outcome"] not in {"passed", "failed", "skipped"}:
+        if row["outcome"] not in {"passed", "failed", "skipped"}:
             raise ValueError("Duplicate or invalid receipt")
         duration = row["seconds"]
         if not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration < 0:
             raise ValueError("Invalid test duration")
-        seen[phase] = row
+        index = row.get("subtest_index")
+        if index is not None:
+            entries = subtests.setdefault(node, [])
+            if phase != "call" or type(index) is not int or index != len(entries):
+                raise ValueError("Duplicate or invalid receipt")
+            entries.append(row)
+        else:
+            seen = phases.setdefault(node, {})
+            if phase in seen:
+                raise ValueError("Duplicate or invalid receipt")
+            seen[phase] = row
     if phases.keys() != expected:
         raise ValueError("Collected tests are missing execution evidence")
     result: dict[str, dict[str, Any]] = {}
     for node, seen in phases.items():
-        statuses = {r["outcome"] for r in seen.values()}
+        reports = [*seen.values(), *subtests.get(node, [])]
+        statuses = {r["outcome"] for r in reports}
         status = (
             "failed"
             if "failed" in statuses
             else "skipped"
-            if "skipped" in statuses or any(r["xfail"] for r in seen.values())
+            if "skipped" in statuses or any(r["xfail"] for r in reports)
             else "passed"
             if seen.keys() == {"setup", "call", "teardown"}
             else "incomplete"

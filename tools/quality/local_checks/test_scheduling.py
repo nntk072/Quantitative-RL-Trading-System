@@ -57,6 +57,9 @@ def read_test_duration_history(receipts: list[Path]) -> dict[str, float]:
             seconds = float(row["seconds"])
             if not math.isfinite(seconds) or seconds < 0:
                 raise ValueError("Invalid test duration")
+            # Subtest durations are already included in the parent call duration.
+            if row.get("subtest_index") is not None:
+                continue
             node = row["nodeid"]
             durations[node] = durations.get(node, 0.0) + seconds
         for node, duration in durations.items():

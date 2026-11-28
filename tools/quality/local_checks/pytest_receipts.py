@@ -44,16 +44,23 @@ class _ReceiptWriter:
     """Bind the receipt destination before tests can alter the process environment."""
 
     def __init__(self, target: Path) -> None:
+        """Initialize the destination and independent subtest sequence counters."""
         self.target = target
+        self.subtest_counts: dict[str, int] = {}
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
         """Record phase outcomes on the controller for the whole pytest session."""
+        subtest_index: int | None = None
+        if isinstance(report, pytest.SubtestReport):
+            subtest_index = self.subtest_counts.get(report.nodeid, 0)
+            self.subtest_counts[report.nodeid] = subtest_index + 1
         with self.target.open("a", encoding="utf-8") as stream:
             stream.write(
                 json.dumps(
                     {
                         "nodeid": report.nodeid,
                         "phase": report.when,
+                        "subtest_index": subtest_index,
                         "outcome": report.outcome,
                         "seconds": report.duration,
                         "xfail": bool(getattr(report, "wasxfail", False)),
