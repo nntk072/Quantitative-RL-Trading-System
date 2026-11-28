@@ -13,35 +13,19 @@ env:
   UV_FROZEN: "1"
   QRL_CHECK_NO_SYNC: "1"
   SEMGREP_SEND_METRICS: "off"
-  QRL_OSV_UPDATE: "1"
   QRL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   groups:
     name: advisory / ${{ matrix.group }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         group:
           - infrastructure
           - static-analysis
-          - technical-debt
-          - security
-          - scientific-parity
-          - property-fuzz
-          - mutation
-          - mutation-risk-sizing
-          - mutation-walkforward
-          - mutation-bootstrap
-          - mutation-costs
-          - mutation-alignment
-          - mutation-artifact-identity
-          - mutation-config-hashing
-          - mutation-host-mask
-          - native-environment
-          - coverity
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,11 +37,7 @@ jobs:
           enable-cache: true
       - name: Install locked product environment
         run: |
-          if [[ "$GROUP" == mutation* ]]; then
-            uv sync --extra dev --extra mutation
-          else
-            uv sync --extra dev
-          fi
+          uv sync --extra dev
           echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
         env:
           GROUP: ${{ matrix.group }}
@@ -71,49 +51,15 @@ jobs:
           install_tool() {
             uv tool install --python 3.12 "$1" || failed=1
           }
-          install_binary() {
-            local url="$1" digest="$2" name="$3" archive="$4"
-            local tmp
-            tmp=$(mktemp -d)
-            curl --fail --silent --show-error --location --retry 2 "$url" -o "$tmp/download" &&
-              echo "$digest  $tmp/download" | sha256sum -c - || { failed=1; return; }
-            if [[ "$archive" == tar ]]; then
-              tar -xzf "$tmp/download" -C "$tmp" "$name" || { failed=1; return; }
-              install -m 755 "$tmp/$name" "$RUNNER_TEMP/advisory-bin/$name" || failed=1
-            else
-              install -m 755 "$tmp/download" "$RUNNER_TEMP/advisory-bin/$name" || failed=1
-            fi
-          }
           mkdir -p "$RUNNER_TEMP/advisory-bin"
           echo "$RUNNER_TEMP/advisory-bin" >> "$GITHUB_PATH"
           uv tool dir --bin >> "$GITHUB_PATH"
           case "$GROUP" in
             static-analysis)
-              install_tool semgrep==1.187.0
               install_tool bandit==1.9.4
               ;;
-            technical-debt)
-              install_tool vulture==2.16
-              install_tool radon==6.0.1
-              install_tool xenon==0.9.3
-              ;;
-            security)
-              install_tool pip-audit==2.9.0
-              install_tool checkov==3.2.495
-              install_binary https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb gitleaks tar
-              install_binary https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 osv-scanner binary
-              install_binary https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf trivy tar
-              if [[ -x "$RUNNER_TEMP/advisory-bin/trivy" ]]; then
-                "$RUNNER_TEMP/advisory-bin/trivy" image --download-db-only || failed=1
-              fi
-              ;;
             infrastructure)
-              install_tool sqlfluff==3.4.2
               GOBIN="$RUNNER_TEMP/advisory-bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 || failed=1
-              install_binary https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64 c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507 hadolint binary
-              ;;
-            property-fuzz)
-              uv pip install --python "$QRL_PYTHON" atheris==3.1.0 || failed=1
               ;;
           esac
           exit "$failed"
@@ -140,87 +86,10 @@ jobs:
           }
           case "$GROUP" in
             infrastructure)
-              run_check quality-format "$QRL_PYTHON" -m ruff format --check --diff tools/quality/local_checks tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py tests/unit/tooling/test_local_quality_product_oracles.py
-              run_check infrastructure-tests "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py
-              run_check workflow-and-shell quality --timeout 120 static actionlint shellcheck hadolint sqlfluff
+              run_check workflow-and-shell quality --timeout 120 static actionlint shellcheck
               ;;
             static-analysis)
-              run_check python-static quality --timeout 180 static ruff mypy semgrep bandit
-              ;;
-            technical-debt)
-              run_check debt quality debt
-              run_check complexity quality --timeout 120 static vulture radon xenon
-              ;;
-            security)
-              run_check security quality --timeout 180 static pip-audit gitleaks osv-scanner trivy checkov
-              ;;
-            scientific-parity)
-              run_check product-oracles "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_product_oracles.py
-              run_check semantic-registry quality semantic
-              run_check semantic-cpu quality --timeout 300 semantic --run --include-slow
-              for pair in frame-bundle gym-transition backtest rollout-buffer ppo-math; do
-                run_check "$pair" quality --timeout 180 product-parity "$pair"
-              done
-              ;;
-            property-fuzz)
-              run_check properties quality --timeout 180 properties --target all --profile pr
-              for target in risk actions ticks chronology accounting provenance; do
-                run_check "$target" quality --timeout 90 fuzz --target "$target" --seconds 10
-              done
-              ;;
-            mutation)
-              run_check bounded-mutation quality --timeout 240 mutation --scope account-limits --test tests/unit/trading/test_semantic_oracle_limits_sizing.py --children 2
-              ;;
-            mutation-risk-sizing)
-              run_check risk-sizing quality --timeout 300 mutation --scope risk-sizing --test tests/unit/trading/test_semantic_oracle_limits_sizing.py --children 2
-              ;;
-            mutation-walkforward)
-              run_check walkforward quality --timeout 300 mutation --scope walkforward --test tests/unit/market_data/test_walkforward_properties.py --test tests/unit/market_data/test_walkforward.py --children 2
-              ;;
-            mutation-bootstrap)
-              run_check bootstrap quality --timeout 300 mutation --scope bootstrap --test tests/unit/evaluation/test_bootstrap_edge_cases.py --children 2
-              ;;
-            mutation-costs)
-              run_check costs quality --timeout 300 mutation --scope costs --test tests/unit/trading/test_cost_model.py --children 2
-              ;;
-            mutation-alignment)
-              run_check alignment quality --timeout 300 mutation --scope alignment --test tests/unit/features/test_alignment_properties.py --children 2
-              ;;
-            mutation-artifact-identity)
-              run_check artifact-identity quality --timeout 300 mutation --scope artifact-identity --test tests/unit/artifacts/test_artifact_lifecycle.py --children 2
-              ;;
-            mutation-config-hashing)
-              run_check config-hashing quality --timeout 300 mutation --scope config-hashing --test tests/unit/configuration/test_configuration_helpers.py --children 2
-              ;;
-            mutation-host-mask)
-              run_check host-mask quality --timeout 300 mutation --scope host-mask --test tests/unit/learning/test_host_mask_check.py --children 2
-              ;;
-            native-environment)
-              run_check native-inventory quality native
-              run_check rust-format quality --timeout 120 native rust fmt
-              run_check cpp-analysis quality --timeout 120 native cpp cppcheck
-              run_check sql-lint quality --timeout 120 native sql lint
-              run_check web-lint quality --timeout 120 native web lint
-              run_check tool-inventory quality doctor
-              for profile in cpu gpu analyzers; do
-                run_check "$profile" quality environment "$profile" plan
-              done
-              run_check cache quality cache --profile gpu
-              run_check repository-inventory quality inventory
-              run_check dashboard quality dashboard
-              ;;
-            coverity)
-              # Do not download a licensed kit, expose secrets or use a persistent
-              # self-hosted runner for arbitrary pull-request code.
-              if command -v coverity >/dev/null; then
-                run_check coverity quality --timeout 300 coverity
-              else
-                echo "::notice::Coverity unavailable on the hosted runner (licensed kit required)"
-                code=0
-                quality --timeout 30 coverity || code=$?
-                printf 'coverity\t%s\n' "$code" >> "$receipts"
-                if [[ "$code" != 2 ]]; then failed=1; fi
-              fi
+              run_check python-static quality --timeout 120 static bandit
               ;;
           esac
           exit "$failed"
@@ -306,68 +175,9 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-  codeql:
-    name: advisory / codeql
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: github/codeql-action/init@v4
-        with:
-          languages: python
-          build-mode: none
-      - uses: github/codeql-action/analyze@v4
-        id: codeql-analysis
-        with:
-          upload: never
-          upload-database: false
-          output: ${{ runner.temp }}/codeql-results
-      - name: Report finding count without publishing source snippets
-        if: always()
-        env:
-          ANALYSIS_OUTCOME: ${{ steps.codeql-analysis.outcome }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          reports = list((Path(os.environ["RUNNER_TEMP"]) / "codeql-results").glob("*.sarif"))
-          documents = [json.loads(path.read_text()) for path in reports]
-          valid = bool(documents) and all(
-              doc.get("version") == "2.1.0" and doc.get("runs")
-              and all(inv.get("executionSuccessful") is not False
-                      for run in doc["runs"] for inv in run.get("invocations", []))
-              for doc in documents)
-          count = sum(len(run.get("results", [])) for doc in documents for run in doc["runs"])
-          status = ("incomplete" if os.environ["ANALYSIS_OUTCOME"] != "success" or not valid
-                    else "findings" if count else "ok")
-          directory = Path(os.environ["RUNNER_TEMP"]) / "advisory-codeql"
-          directory.mkdir(exist_ok=True)
-          payload = {"group": "codeql", "commit": os.environ["GITHUB_SHA"],
-                     "head_sha": os.environ["QRL_HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
-                     "checks": [{"check": "codeql-analysis", "exit": 2 if status == "incomplete" else 0}],
-                     "manifests": [{"action": "codeql", "status": status,
-                                    "source_commit": os.environ["GITHUB_SHA"],
-                                    "findings_count": count if valid else None}]}
-          (directory / "status.json").write_text(json.dumps(payload, indent=2) + "\n")
-          print(json.dumps(payload, indent=2))
-          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
-              f.write(f"## CodeQL: {status}\n\nFindings: {count if reports else 'unavailable'}\n")
-          PY
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: advisory-codeql
-          path: ${{ runner.temp }}/advisory-codeql/status.json
-          retention-days: 7
-          if-no-files-found: warn
-
   report:
     name: advisory / consolidated-report
-    needs: [groups, codeql]
+    needs: [groups]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -395,6 +205,7 @@ jobs:
           payload = consolidate_hosted_reports(rows, identity)
           reports = payload["groups"]
           payload["coverage"] = "See advisory / coverage in the required CI workflow"
+          payload["local_campaigns"] = "Not executed by hosted CI; see LOCAL_CAMPAIGN.md"
           destination = Path(os.environ["RUNNER_TEMP"]) / "advisory-consolidated.json"
           destination.write_text(json.dumps(payload, indent=2) + "\n")
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:

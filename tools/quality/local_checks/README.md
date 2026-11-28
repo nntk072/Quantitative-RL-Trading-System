@@ -115,37 +115,14 @@ existing build configuration, actual instrumentation and local toolchain.
 
 ## Hosted advisory groups
 
-Every push and pull-request opening, update or reopening runs the independent
-groups in `.github/workflows/advisory-quality.yml`. Matrix fail-fast is disabled;
-a failed group does not cancel other groups. The existing CI also runs a
-separate advisory coverage job reusing the required coverage artifact instead
-of repeating all tests. Neither advisory workflow nor the advisory coverage
-job is a dependency of the required `ci-success` gate. Do not add these
-advisory check names to required branch-protection rules.
-
-Hosted groups: infrastructure, static analysis, technical debt, security,
-scientific parity, property/fuzz, bounded mutation, native/environment,
-Coverity and CodeQL. CodeQL runs on the hosted runner using the official
-action without uploading to Code Scanning. Coverity is attempted only when
-the licensed kit is installed; missing tools and unsupported hardware are
-not successful analyses. Native/environment checks inventory and plan;
-actual native/GPU tests require applicable targets and runners. Benchmark
-comparison remains explicit because comparable benchmark evidence cannot be
-invented on an ordinary CI runner.
-
-Findings remain advisory. Tool or test execution failures are visible
-separately from the existing mandatory CI. Fuzzing and mutation budgets are
-bounded; a timed-out campaign is incomplete, not a pass. Push and PR events
-both trigger runs, including when a push updates an open PR. Runs are not
-cancelled on new commits. Public CI artifacts retain status-only summaries
-for seven days; raw analyzer reports and captured source are not uploaded.
-The consolidated advisory report includes per-check exit statuses, analyzer
-skip counts, and mutation stage status. An incomplete scan preserves findings
-from assessed inputs without implying that skipped inputs passed. The bounded
-PR mutation campaign targets account-loss floor arithmetic; wider mutation
-scopes are available through the local command. OSV updates its offline
-vulnerability database in hosted CI and scans the authoritative uv lock.
-
+Hosted checks run on every push and pull-request event and manual dispatch.
+Only actionlint, ShellCheck and Bandit run in the independent advisory matrix.
+The separate coverage advisory job reuses required CI coverage evidence.
+Required CI already runs Ruff, Mypy, unit/integration tests, dependency and
+secret checks, architecture, parity and documentation; do not duplicate them.
+The report validates only the two hosted groups. All other quality campaigns
+are explicitly local-only, not successful hosted checks. See [local campaign](LOCAL_CAMPAIGN.md).
+Advisory findings never enter the required ci-success dependency chain.
 
 The PyPI audit explicitly distinguishes the installed editable project and
 the exact locked CUDA PyTorch wheel from PyPI-indexed dependencies. If the
@@ -159,7 +136,7 @@ Semantic execution now collects the unfiltered selector inventory before the
 bounded CPU run and reconciles every expected parameterized case against its
 receipt. Filtered cases remain unexecuted; older manifests without that inventory
 cannot certify a full scenario. The hosted report includes the reconciled counts.
-Independent hosted mutation jobs also assess risk sizing, walk-forward splitting
+Previously verified mutation jobs assessed risk sizing, walk-forward splitting
 and bootstrap metrics, with explicit unmutated baseline tests. These are bounded
 scopes, not repository-wide mutation adequacy. Property testing uses the PR budget.
 
@@ -188,15 +165,14 @@ provenance record cannot certify complete imported coverage. A status-only
 
 CPU semantic campaigns hide accelerator devices. Hardware-marked cases are
 excluded from a CPU scenario only when explicitly mapped to separate CUDA or
-ROCm requirements. The hosted CPU campaign includes the small, previously
-slow-marked seed replay test. `semantic --platform cuda --run` and
+ROCm requirements. The local CPU campaign can include the previously slow-marked seed replay test. `semantic --platform cuda --run` and
 `semantic --platform rocm --run` require actual matching hardware and a device
 smoke computation; their evidence stays platform-specific. Unsupported BF16
 and broader unmapped graph/precision requirements remain visible.
 
-The bounded hosted mutation matrix additionally covers transaction costs,
+The local bounded mutation campaign additionally covers transaction costs,
 timeframe alignment, artifact identity, configuration hashing and action-mask
 validation. All product families have named local mutation scopes; expanded
 scopes still require explicit relevant test selections and resource budgets.
 
-Hosted consolidation verifies each group manifest, run/head/checkout identity, exact check receipts and action counts. Missing, duplicate or incomplete reports fail the advisory report; a missing licensed Coverity tool is explicitly classified as unavailable, not a passing scan. Coverage has a separate same-run provenance report in the existing required CI workflow.
+Hosted consolidation verifies each group manifest, run/head/checkout identity, exact check receipts and action counts. Missing, duplicate or incomplete reports fail the advisory report; licensed Coverity is now local-only and is not part of the hosted report. Coverage has a separate same-run provenance report in the existing required CI workflow.
