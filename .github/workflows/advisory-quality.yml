@@ -208,6 +208,7 @@ jobs:
           python - <<'PY'
           import json
           import os
+          from datetime import datetime
           from pathlib import Path
           rows = []
           for path in sorted(Path("outputs/quality-local").glob("*/manifest.json")):
@@ -227,6 +228,14 @@ jobs:
                   "mutation_counts": result.get("summary", {}).get("counts") if data["action"] == "mutation" else None,
                   "findings_count": result.get("findings_count"),
                   "scenario_counts": result.get("counts") if data["action"] == "semantic" else None,
+                  "scenarios": [
+                      {k: s.get(k) for k in ("id", "domain", "platform", "status",
+                                            "expected_count", "unexecuted_count")}
+                      for s in result.get("scenarios", [])
+                  ] if data["action"] == "semantic" else [],
+                  "duration_seconds": (datetime.fromisoformat(data["finished_at"]) -
+                                       datetime.fromisoformat(data["started_at"])).total_seconds(),
+                  "tree_sha256": data["tree_sha256"],
                   "diagnostic": result.get("error") if result.get("error") in {
                       "Unexpected test or phase", "Duplicate or invalid receipt",
                       "Invalid test duration", "Collected tests are missing execution evidence",

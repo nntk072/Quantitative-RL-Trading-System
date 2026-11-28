@@ -80,9 +80,7 @@ def reconcile_semantic_scenarios(
             continue
         selectors = row["selectors"]
         missing = [s for s in selectors if not _valid_scenario_selector(s)]
-        relevant = {
-            s: {n for n in expected or set() if _matches_selector(n, s)} for s in selectors
-        }
+        relevant = {s: {n for n in expected or set() if _matches_selector(n, s)} for s in selectors}
         required = set().union(*relevant.values()) if relevant else set()
         executed = {
             n: value["status"]
@@ -117,7 +115,9 @@ def reconcile_semantic_scenarios(
                 "missing_selectors": missing,
                 "outcomes": executed,
                 "expected_count": len(required) if expected is not None else None,
-                "unexecuted_count": len(required - executed.keys()) if expected is not None else None,
+                "unexecuted_count": len(required - executed.keys())
+                if expected is not None
+                else None,
             }
         )
     return {

@@ -226,9 +226,7 @@ def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
         # A whole-file selector subsumes all node selectors in the same file.
         selected = [s for s in selectors if "::" not in s or s.split("::", 1)[0] not in selectors]
         selected = sorted(set(selected))
-        all_cases = collect_test_inventory(
-            out / "unfiltered-scenarios", args.timeout, selected, ""
-        )
+        all_cases = collect_test_inventory(out / "unfiltered-scenarios", args.timeout, selected, "")
         if all_cases["status"] != "ok":
             return all_cases
         result = run_balanced_test_shards(

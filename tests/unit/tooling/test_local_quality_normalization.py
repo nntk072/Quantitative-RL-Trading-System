@@ -187,9 +187,7 @@ def test_semantic_scope_requires_all_parameterized_cases(monkeypatch: pytest.Mon
 
     monkeypatch.setattr(scenario_registry, "_valid_scenario_selector", lambda _s: True)
     selector = "tests/test_example.py::test_case"
-    registry = [
-        {"id": "example", "domain": "example", "platform": "cpu", "selectors": [selector]}
-    ]
+    registry = [{"id": "example", "domain": "example", "platform": "cpu", "selectors": [selector]}]
     expected = {selector + "[a]", selector + "[b]"}
     outcomes = {selector + "[a]": {"status": "passed"}}
     for inventory in (None, expected):
@@ -208,3 +206,32 @@ def test_semantic_scope_requires_all_parameterized_cases(monkeypatch: pytest.Mon
     )
     assert result["status"] == "findings"
     assert result["counts"] == {"failed": 1}
+
+
+def test_performance_comparison_detects_regression_and_rejects_other_workloads(tmp_path: Path) -> None:
+    """Exercise the actual benchmark comparison contract with labeled synthetic measurements."""
+    import json
+
+    from tools.quality.local_checks.quality_reporting import compare_performance_evidence
+
+    before, after = tmp_path / "before.json", tmp_path / "after.json"
+    identity = {"workload": "synthetic-fixture", "hardware": "fixture-only"}
+    before.write_text(json.dumps({"benchmark_identity": identity, "metrics": {"fps": 100}}))
+    after.write_text(json.dumps({"benchmark_identity": identity, "metrics": {"fps": 90}}))
+    result = compare_performance_evidence(before, after, {"fps": "higher"}, 0.05)
+    assert result["status"] == "findings"
+    assert result["comparisons"][0]["regression_fraction"] == pytest.approx(0.1)
+    after.write_text(json.dumps({"benchmark_identity": identity, "metrics": {"fps": 110}}))
+    assert compare_performance_evidence(before, after, {"fps": "higher"}, 0.05)["status"] == "ok"
+    after.write_text(json.dumps({"benchmark_identity": "different", "metrics": {"fps": 110}}))
+    with pytest.raises(ValueError, match="identity"):
+        compare_performance_evidence(before, after, {"fps": "higher"}, 0.05)
+
+
+def test_dashboard_skips_noncoverage_summaries() -> None:
+    """A mutation summary is not a coverage summary."""
+    from tools.quality.local_checks.quality_reporting import _history_metric_rows
+
+    assert _history_metric_rows(
+        [{"integrity": "verified", "result": {"summary": {"counts": {"killed": 1}}}}]
+    ) == []
