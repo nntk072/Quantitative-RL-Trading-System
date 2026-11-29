@@ -1,9 +1,10 @@
 # Local quality campaign
 
-Run from a clean checkout of the authorized feature branch. Existing mandatory
-CI remains unchanged. Every quality domain retains a bounded hosted advisory
-group; exhaustive execution stays local. Do not dispatch heavy GitHub campaigns.
-See README.md for the hosted group inventory and budget.
+Run from a clean checkout of the authorized feature branch. Previously existing
+mandatory CI checks and coverage thresholds remain unchanged; the required Rust
+quality job is included in the required CI aggregate. Other new quality groups remain bounded
+advisory checks, and exhaustive execution stays local. Do not dispatch heavy
+GitHub campaigns. See README.md for the hosted group inventory and budget.
 
 ## Preparation (network access only if needed)
 

@@ -126,6 +126,7 @@ api_paths:
 - tools/quality/local_checks/receipts.py
 - tools/quality/local_checks/run_evidence.py
 - tools/quality/local_checks/test_scheduling.py
+- tools/quality/__init__.py
 caller_paths:
 - tests/architecture/test_module_size_gate.py
 - tests/architecture/test_documentation_contracts.py
@@ -225,6 +226,7 @@ caller_paths:
 - tests/unit/tooling/test_local_quality_normalization.py
 - tests/unit/tooling/test_local_quality_product_oracles.py
 - tests/unit/tooling/test_local_quality_self_validation.py
+- tests/unit/tooling/test_rust_ci.py
 source_scopes:
   - {path: tools/agent, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/documentation, study_ids: [repo_tooling.package_cli_and_dependency_surface, repo_tooling.architecture_and_documentation_contracts]}
