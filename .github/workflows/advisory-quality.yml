@@ -58,13 +58,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/qrl-environment
         with:
-          profile: ${{ matrix.group == 'mutation' && 'mutation' || (matrix.group == 'static-analysis' || matrix.group == 'coverity') && 'minimal' || 'dev' }}
+          profile: ${{ matrix.group == 'mutation' && 'mutation' || matrix.group == 'coverity' && 'minimal' || 'dev' }}
       - name: Select analyzer Python
         shell: bash
         env:
           GROUP: ${{ matrix.group }}
         run: |
-          if [[ "$GROUP" == static-analysis || "$GROUP" == coverity ]]; then
+          if [[ "$GROUP" == coverity ]]; then
             echo "QRL_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
           else
             echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
