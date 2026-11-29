@@ -22,7 +22,10 @@ from tools.quality.local_checks.run_evidence import (
     verify_quality_manifest,
     write_quality_json,
 )
-from tools.quality.local_checks.sbom import generate_cyclonedx_sbom
+from tools.quality.local_checks.sbom import (
+    _is_non_pypi_wheel,
+    generate_cyclonedx_sbom,
+)
 
 
 def test_n01_ruff_clean_and_defective_controls(tmp_path: Path) -> None:
@@ -67,6 +70,20 @@ def test_n02_mypy_clean_and_defective_controls(tmp_path: Path) -> None:
     )
     assert res_clean["status"] == "ok"
     assert res_bad["status"] == "findings"
+
+
+@pytest.mark.parametrize(
+    ("registry", "expected"),
+    [
+        ("https://pypi.org/simple", False),
+        ("https://pypi.org/simple/download.pytorch.org", False),
+        ("https://download.pytorch.org/whl/cu130", True),
+        ("https://pypi.org.attacker.example/simple", True),
+    ],
+)
+def test_n06_registry_classification_uses_exact_url_host(registry: str, expected: bool) -> None:
+    """Registry provenance is based on the URL host, not domain text in its path."""
+    assert _is_non_pypi_wheel("numpy", "2.2.0", {"registry": registry}) is expected
 
 
 def test_n06_sbom_reconciles_lock_and_unrepresented_packages(tmp_path: Path) -> None:

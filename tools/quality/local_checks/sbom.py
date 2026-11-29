@@ -8,6 +8,7 @@ import tomllib
 from importlib.metadata import distributions
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from tools.quality.local_checks.run_evidence import (
@@ -23,14 +24,20 @@ def _normalize_pkg_name(name: str) -> str:
     return name.lower().replace("_", "-").replace(".", "-")
 
 
+def _registry_host(registry: str) -> str | None:
+    """Return the parsed registry hostname without trusting URL substrings."""
+    value = registry.strip()
+    if not value:
+        return None
+    parsed = urlsplit(value if "://" in value else f"//{value}")
+    return (parsed.hostname or "").lower().rstrip(".") or None
+
+
 def _is_non_pypi_wheel(name: str, version: str, source: dict[str, Any]) -> bool:
     """Identify accelerator or non-PyPI packages that need distinct provenance."""
     registry = str(source.get("registry", ""))
-    return (
-        (name == "torch" and "+" in version)
-        or "download.pytorch.org" in registry
-        or (bool(registry) and "pypi.org" not in registry)
-    )
+    registry_host = _registry_host(registry)
+    return (name == "torch" and "+" in version) or (bool(registry) and registry_host != "pypi.org")
 
 
 def generate_cyclonedx_sbom(
