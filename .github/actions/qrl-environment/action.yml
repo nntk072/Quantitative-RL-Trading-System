@@ -23,9 +23,8 @@ runs:
       id: uv
       with:
         version: "0.12.17"
-        python-version: "3.12"
         enable-cache: ${{ inputs.profile != 'bootstrap' && inputs.profile != 'minimal' }}
-        cache-suffix: qrl-py312-uv01217-wheels-v2
+        cache-suffix: qrl-py312-uv01217-wheels-v3
         cache-dependency-glob: |
           uv.lock
           pyproject.toml
@@ -35,7 +34,7 @@ runs:
       shell: bash
       run: |
         # Keep downloaded wheels, not a checkout-specific virtual environment.
-        time uv sync --frozen --extra dev --extra docs --extra mutation --no-install-project
+        time uv sync --python 3.12 --frozen --extra dev --extra docs --extra mutation --no-install-project
     - name: Synchronize selected locked environment
       if: inputs.profile == 'dev' || inputs.profile == 'docs' || inputs.profile == 'mutation'
       shell: bash
@@ -47,7 +46,7 @@ runs:
           docs) extras+=(--extra docs) ;;
           mutation) extras+=(--extra mutation) ;;
         esac
-        time uv sync --frozen "${extras[@]}"
+        time uv sync --python 3.12 --frozen "${extras[@]}"
         uv run --no-sync -- python -c 'import sys; print(sys.executable, sys.version)'
     - name: Report environment provisioning
       shell: bash
