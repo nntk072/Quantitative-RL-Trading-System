@@ -105,3 +105,19 @@ SHA, commands, outcomes, artifact paths and blocked or unimplemented items.
 Do not claim completion merely from green CI. Fix infrastructure errors,
 not all historical product findings. Keep raw reports local. No merge or
 main push without owner permission.
+
+## Required Rust CI contract
+
+The required `rust-quality` job runs on every push and pull request. A Python-only
+checkout reports Rust as not applicable. If any Rust source or manifest is added,
+the gate requires a root Cargo workspace, tracked `Cargo.lock`, exact pinned
+`rust-toolchain.toml` (or dated toolchain file), and `deny.toml` policy. It then
+runs workspace format, Clippy with warnings denied, build, tests, docs with
+warnings denied, cargo-audit, and cargo-deny. This gives Rust code a required
+baseline without reporting an absent language as a successful analysis.
+The CodeQL job switches to Python and Rust autobuild when the workspace
+is present.
+
+The conditional local native adapter also exposes Miri, coverage, mutation, and
+fuzzing. Those need a real crate and target-specific budgets before they can be
+execution-certified; GPU and timing benchmarks remain outside this plan run.

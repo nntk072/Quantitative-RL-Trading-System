@@ -102,6 +102,38 @@ jobs:
           profile: dev
       - run: ./tools/check contracts
 
+  rust-quality:
+    name: Rust quality (required when applicable)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Rust workspace contract
+        id: rust-scope
+        env:
+          RUST_QUALITY_REPORT_PATH: ${{ runner.temp }}/rust-quality.json
+        run: python3 -m tools.quality.rust_ci inspect --github-output "$GITHUB_OUTPUT"
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        with:
+          components: clippy,rustfmt
+      - name: Install pinned Rust dependency auditors
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo install cargo-deny --version 0.22.2 --locked
+      - name: Run mandatory Rust checks
+        env:
+          RUST_QUALITY_REPORT_PATH: ${{ runner.temp }}/rust-quality.json
+        run: python3 -m tools.quality.rust_ci check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-quality-evidence
+          path: ${{ runner.temp }}/rust-quality.json
+          retention-days: 7
+          if-no-files-found: warn
+
   unit-shards:
     needs: dependency-lock
     strategy:
@@ -321,7 +353,7 @@ jobs:
 
   ci-success:
     if: always()
-    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, unit, build-smoke, integration, coverage-report, parity, training-smoke]
+    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, rust-quality, unit, build-smoke, integration, coverage-report, parity, training-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Require all semantic gates
