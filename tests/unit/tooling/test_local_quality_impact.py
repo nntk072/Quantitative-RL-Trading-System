@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from tools.quality.local_checks.coverage_tools import (
@@ -325,7 +326,7 @@ def test_hosted_report_reconciliation_distinguishes_missing_and_advisory_finding
     )
 
     identity = {"commit": "sha", "head_sha": "head", "run_id": "123"}
-    rows = [
+    rows: list[dict[str, Any]] = [
         {
             **identity,
             "group": group,

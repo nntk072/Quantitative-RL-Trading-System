@@ -199,3 +199,20 @@ validation. All product families have named local mutation scopes; expanded
 scopes still require explicit relevant test selections and resource budgets.
 
 Hosted consolidation verifies each group manifest, run/head/checkout identity, exact check receipts and action counts. Missing, duplicate or incomplete reports fail the advisory report; a missing licensed Coverity tool is explicitly unavailable, not a successful scan. Coverage has a separate same-run provenance report in the existing required CI workflow.
+
+## Hosted environment provisioning
+
+All hosted Python jobs use the common `.github/actions/qrl-environment`
+composite action. It pins Python 3.12 and uv 0.12.17, separates bootstrap,
+minimal, dev, docs and mutation profiles, and restores downloaded dependency
+packages using a key bound to the authoritative lock and project configuration.
+Cache pruning is disabled for this wheel cache: pruning previously discarded
+large prebuilt accelerator wheels. A seed step primes the complete locked
+extras cache before dependent jobs start; a cache miss or unavailable seed
+falls back to a normal frozen synchronization. Static analysis and conditional
+Coverity use a lightweight Python interpreter, not the product environment.
+Optional analyzer downloads have a separate per-group cache. Each job still
+creates its own isolated environment when needed; the primary lock and all
+required checks remain unchanged. The prepare-dependencies job is provisioning,
+not an additional advisory quality domain. Push and PR events remain independent
+because the checked-out merge tree can differ from the pushed head.

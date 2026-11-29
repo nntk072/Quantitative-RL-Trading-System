@@ -30,6 +30,8 @@ UV_BIN="${UV_BIN:-uv}"
 run_module() {
   if [[ -n "$PYTHON_BIN" ]]; then
     "$PYTHON_BIN" -m "$@"
+  elif [[ "${QRL_CHECK_NO_SYNC:-0}" == "1" ]]; then
+    "$UV_BIN" run --no-sync -- python -m "$@"
   else
     "$UV_BIN" run -- python -m "$@"
   fi

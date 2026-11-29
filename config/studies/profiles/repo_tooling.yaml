@@ -117,6 +117,7 @@ api_paths:
 - tools/quality/local_checks/mutation_results.py
 - tools/quality/local_checks/normalization.py
 - tools/quality/local_checks/product_oracles.py
+- tools/quality/local_checks/property_campaign.py
 - tools/quality/local_checks/resources.py
 - tools/quality/local_checks/trace_comparison.py
 - tools/quality/local_checks/coverage_tools.py

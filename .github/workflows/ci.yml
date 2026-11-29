@@ -18,20 +18,24 @@ jobs:
       UV_PYTHON: "3.12"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/qrl-environment
         with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@v5
-        with:
-          version: "0.12.17"
+          profile: bootstrap
       - run: ./tools/check deps
+      - name: Warm shared dependency cache
+        uses: ./.github/actions/qrl-environment
+        continue-on-error: true
+        with:
+          profile: seed
 
   security-deps:
     needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: bootstrap
       - run: ./tools/check security-deps
 
   security-secrets:
@@ -39,7 +43,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: bootstrap
       - run: ./tools/check security-secrets
 
   quality:
@@ -47,8 +53,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check quality
 
   docs:
@@ -56,8 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev --extra docs
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: docs
       - run: ./tools/check docs
 
   architecture:
@@ -65,8 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check architecture
 
   graph-quality:
@@ -74,8 +83,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - name: Install graph analyzer
         run: |
           uv tool install code-review-graph==2.3.9
@@ -87,8 +97,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check contracts
 
   unit-shards:
@@ -112,8 +123,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - name: Run unit shard
         run: QRL_COVERAGE_FILE=.coverage.unit.${{ matrix.shard }} ./tools/check unit-shard ${{ matrix.paths }}
       - uses: actions/upload-artifact@v4
@@ -144,8 +156,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check build
 
   integration:
@@ -153,8 +166,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: QRL_COVERAGE_FILE=.coverage.integration ./tools/check integration
       - uses: actions/upload-artifact@v4
         if: always()
@@ -169,8 +183,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - uses: actions/download-artifact@v4
         with:
           pattern: qrl-coverage-*
@@ -208,11 +223,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/qrl-environment
         with:
-          version: "0.12.17"
-          enable-cache: true
-      - run: uv sync --extra dev
+          profile: dev
       - uses: actions/download-artifact@v4
         if: ${{ needs.coverage-report.result == 'success' }}
         with:
@@ -291,8 +304,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check parity
 
   training-smoke:
@@ -300,8 +314,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check training-smoke
 
   ci-success:

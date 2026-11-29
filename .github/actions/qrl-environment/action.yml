@@ -1,0 +1,63 @@
+name: Prepare QRL Python environment
+description: Restore locked dependency wheels and provision only the requested CI profile.
+inputs:
+  profile:
+    description: bootstrap, seed, dev, docs, mutation, or minimal
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Validate environment profile
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+      run: |
+        case "$PROFILE" in
+          bootstrap|seed|dev|docs|mutation|minimal) ;;
+          *) echo "Unknown CI environment profile: $PROFILE" >&2; exit 2 ;;
+        esac
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - uses: astral-sh/setup-uv@v5
+      id: uv
+      with:
+        version: "0.12.17"
+        python-version: "3.12"
+        enable-cache: ${{ inputs.profile != 'bootstrap' && inputs.profile != 'minimal' }}
+        cache-suffix: qrl-py312-uv01217-wheels-v2
+        cache-dependency-glob: |
+          uv.lock
+          pyproject.toml
+        prune-cache: false
+    - name: Prepare locked dependency cache
+      if: inputs.profile == 'seed' && steps.uv.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        # Keep downloaded wheels, not a checkout-specific virtual environment.
+        time uv sync --frozen --extra dev --extra docs --extra mutation --no-install-project
+    - name: Synchronize selected locked environment
+      if: inputs.profile == 'dev' || inputs.profile == 'docs' || inputs.profile == 'mutation'
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+      run: |
+        extras=(--extra dev)
+        case "$PROFILE" in
+          docs) extras+=(--extra docs) ;;
+          mutation) extras+=(--extra mutation) ;;
+        esac
+        time uv sync --frozen "${extras[@]}"
+        uv run --no-sync -- python -c 'import sys; print(sys.executable, sys.version)'
+    - name: Report environment provisioning
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+        CACHE_HIT: ${{ steps.uv.outputs.cache-hit }}
+      run: |
+        printf 'Environment profile=%s, dependency cache hit=%s\n' "$PROFILE" "${CACHE_HIT:-not_requested}"
+        {
+          echo "### Environment provisioning"
+          echo "- Profile: $PROFILE"
+          echo "- Dependency wheel cache hit: ${CACHE_HIT:-not_requested}"
+        } >> "$GITHUB_STEP_SUMMARY"

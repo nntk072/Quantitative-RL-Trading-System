@@ -17,7 +17,21 @@ env:
   QRL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
+  prepare-dependencies:
+    name: advisory / prepare-dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: seed
+
   groups:
+    needs: prepare-dependencies
+    if: ${{ !cancelled() }}
     name: advisory / ${{ matrix.group }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -42,24 +56,30 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/qrl-environment
         with:
-          version: "0.12.17"
-          enable-cache: true
-      - name: Install locked product environment
-        run: |
-          if [[ "$GROUP" == mutation ]]; then
-            uv sync --extra dev --extra mutation
-          else
-            uv sync --extra dev
-          fi
-          echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+          profile: ${{ matrix.group == 'mutation' && 'mutation' || (matrix.group == 'static-analysis' || matrix.group == 'coverity') && 'minimal' || 'dev' }}
+      - name: Select analyzer Python
+        shell: bash
         env:
           GROUP: ${{ matrix.group }}
+        run: |
+          if [[ "$GROUP" == static-analysis || "$GROUP" == coverity ]]; then
+            echo "QRL_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+          else
+            echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+          fi
+      - name: Restore optional analyzer package cache
+        if: contains(fromJSON('["static-analysis","technical-debt","security","infrastructure","fuzzing"]'), matrix.group)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/qrl-analyzer-cache
+          key: qrl-analyzer-wheels-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.group }}-${{ hashFiles('.github/workflows/advisory-quality.yml') }}
       - name: Install group-specific tools
         shell: bash
         env:
           GROUP: ${{ matrix.group }}
+          UV_CACHE_DIR: ${{ runner.temp }}/qrl-analyzer-cache
         run: |
           set +e
           failed=0
@@ -347,7 +367,7 @@ jobs:
 
   report:
     name: advisory / consolidated-report
-    needs: [groups, codeql]
+    needs: [prepare-dependencies, groups, codeql]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -361,6 +381,8 @@ jobs:
           path: ${{ runner.temp }}/advisory-reports
       - name: Consolidate independent advisory evidence
         if: always()
+        env:
+          DEPENDENCY_PREPARATION: ${{ needs.prepare-dependencies.result }}
         run: |
           python - <<'PY'
           import json
@@ -376,6 +398,7 @@ jobs:
           reports = payload["groups"]
           payload["coverage"] = "See advisory / coverage in the required CI workflow"
           payload["campaign_profile"] = "bounded hosted; exhaustive execution remains local"
+          payload["dependency_preparation"] = os.environ["DEPENDENCY_PREPARATION"]
           payload["performance_scope"] = "synthetic comparator fixture, not actual throughput benchmark"
           destination = Path(os.environ["RUNNER_TEMP"]) / "advisory-consolidated.json"
           destination.write_text(json.dumps(payload, indent=2) + "\n")
