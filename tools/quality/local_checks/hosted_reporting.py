@@ -6,10 +6,15 @@ from collections import Counter
 from typing import Any
 
 EXPECTED_CHECKS = {
-    "infrastructure": ("quality-format", "infrastructure-tests", "workflow-and-shell"),
-    "static-analysis": ("python-static",),
-    "technical-debt": ("debt", "complexity"),
-    "security": ("security",),
+    "infrastructure": (
+        "quality-format",
+        "infrastructure-tests",
+        "detector-controls",
+        "workflow-and-shell",
+    ),
+    "static-analysis": ("python-static", "detector-controls"),
+    "technical-debt": ("debt", "complexity", "detector-controls"),
+    "security": ("security", "detector-controls"),
     "scientific-parity": (
         "product-oracles",
         "semantic-registry",

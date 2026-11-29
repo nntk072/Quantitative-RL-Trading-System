@@ -348,6 +348,8 @@ def test_hosted_report_reconciliation_distinguishes_missing_and_advisory_finding
     )
 
     identity = {"commit": "sha", "head_sha": "head", "run_id": "123"}
+    for group in ("infrastructure", "static-analysis", "technical-debt", "security"):
+        assert "detector-controls" in EXPECTED_CHECKS[group]
     rows: list[dict[str, Any]] = [
         {
             **identity,
