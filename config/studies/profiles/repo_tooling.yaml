@@ -110,6 +110,8 @@ api_paths:
 - tools/quality/local_checks/__init__.py
 - tools/quality/local_checks/quality_reporting.py
 - tools/quality/local_checks/scenario_registry.py
+- tools/quality/local_checks/analyzer_execution.py
+- tools/quality/local_checks/sbom.py
 - tools/quality/local_checks/analyzer_scope.py
 - tools/quality/local_checks/finding_history.py
 - tools/quality/local_checks/hosted_reporting.py
@@ -117,7 +119,6 @@ api_paths:
 - tools/quality/local_checks/mutation_results.py
 - tools/quality/local_checks/normalization.py
 - tools/quality/local_checks/product_oracles.py
-- tools/quality/local_checks/property_campaign.py
 - tools/quality/local_checks/resources.py
 - tools/quality/local_checks/trace_comparison.py
 - tools/quality/local_checks/coverage_tools.py
@@ -221,6 +222,7 @@ caller_paths:
 - tests/unit/tooling/test_local_quality_impact.py
 - tests/unit/tooling/test_local_quality_normalization.py
 - tests/unit/tooling/test_local_quality_product_oracles.py
+- tests/unit/tooling/test_local_quality_self_validation.py
 source_scopes:
   - {path: tools/agent, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/documentation, study_ids: [repo_tooling.package_cli_and_dependency_surface, repo_tooling.architecture_and_documentation_contracts]}
