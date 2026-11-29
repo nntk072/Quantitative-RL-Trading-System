@@ -261,6 +261,31 @@ def test_analyzer_scope_requires_reported_inventory(tmp_path: Path) -> None:
     assert complete["inventory_status"] == "complete"
 
 
+def test_radon_scope_counts_only_modules_with_complexity_blocks(tmp_path: Path) -> None:
+    """Radon omits modules with no functions/classes; these are not unassessed scans."""
+    from tools.quality.local_checks.analyzer_scope import analyzer_scope
+
+    product = tmp_path / "trading"
+    product.mkdir()
+    (product / "logic.py").write_text("def decide(value: int) -> int:\n    return value + 1\n")
+    (product / "constants.py").write_text("LIMIT = 4\n")
+    (product / "broken.py").write_text("def broken(:\n")
+    files = ["trading/logic.py", "trading/constants.py", "trading/broken.py"]
+    raw = {"trading/logic.py": [{"name": "decide"}]}
+
+    scope = analyzer_scope("radon", files, raw, root=tmp_path)
+
+    assert scope["inventory_status"] == "partial"
+    assert scope["intended_count"] == 3
+    assert scope["assessed"] == ["trading/logic.py"]
+    assert scope["not_applicable"] == ["trading/constants.py"]
+    assert scope["unassessed"] == ["trading/broken.py"]
+
+    complete = analyzer_scope("radon", files[:2], raw, root=tmp_path)
+    assert complete["inventory_status"] == "complete"
+    assert complete["unassessed"] == []
+
+
 def test_finding_identity_survives_line_movement(tmp_path: Path) -> None:
     """Line movement and severity change do not create a new source finding."""
     from tools.quality.local_checks.finding_history import compare_finding_rows

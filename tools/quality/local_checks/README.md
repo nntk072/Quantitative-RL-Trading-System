@@ -216,3 +216,6 @@ creates its own isolated environment when needed; the primary lock and all
 required checks remain unchanged. The prepare-dependencies job is provisioning,
 not an additional advisory quality domain. Push and PR events remain independent
 because the checked-out merge tree can differ from the pushed head.
+
+The positive and negative scanner controls and their product-oracle mappings
+are listed in [DETECTOR_CONTROLS.md](DETECTOR_CONTROLS.md).

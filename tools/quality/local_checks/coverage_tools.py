@@ -177,7 +177,7 @@ def collect_local_coverage(
     env = {"COVERAGE_FILE": str(out / ".coverage"), "COVERAGE_RCFILE": str(config)}
     for command in (
         ["combine", "--keep", str(out / "raw")],
-        ["json", "--show-contexts", "-o", str(out / "coverage.json")],
+        ["json", "-o", str(out / "coverage.json")],
         ["xml", "-o", str(out / "coverage.xml")],
         ["html", "-d", str(out / "htmlcov")],
     ):

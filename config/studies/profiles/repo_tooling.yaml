@@ -122,6 +122,7 @@ api_paths:
 - tools/quality/local_checks/resources.py
 - tools/quality/local_checks/trace_comparison.py
 - tools/quality/local_checks/coverage_tools.py
+- tools/quality/local_checks/mutation_campaign.py
 - tools/quality/local_checks/receipts.py
 - tools/quality/local_checks/run_evidence.py
 - tools/quality/local_checks/test_scheduling.py
@@ -220,6 +221,7 @@ caller_paths:
 - tests/unit/tooling/test_research_script_migration.py
 - tests/unit/tooling/test_test_overlap.py
 - tests/unit/tooling/test_local_quality_impact.py
+- tests/unit/tooling/test_local_quality_detector_controls.py
 - tests/unit/tooling/test_local_quality_normalization.py
 - tests/unit/tooling/test_local_quality_product_oracles.py
 - tests/unit/tooling/test_local_quality_self_validation.py

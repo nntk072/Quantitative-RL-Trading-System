@@ -155,18 +155,22 @@ jobs:
           }
           case "$GROUP" in
             infrastructure)
-              run_check quality-format "$QRL_PYTHON" -m ruff format --check --diff tools/quality/local_checks tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py tests/unit/tooling/test_local_quality_product_oracles.py
+              run_check quality-format "$QRL_PYTHON" -m ruff format --check --diff tools/quality/local_checks tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py tests/unit/tooling/test_local_quality_product_oracles.py tests/unit/tooling/test_local_quality_detector_controls.py
               run_check infrastructure-tests "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'actionlint or shellcheck'
               run_check workflow-and-shell quality --timeout 120 static actionlint shellcheck hadolint sqlfluff
               ;;
             static-analysis)
               run_check python-static quality --timeout 180 static semgrep bandit
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'bandit or semgrep'
               ;;
             technical-debt)
               run_check debt quality debt
               run_check complexity quality --timeout 120 static vulture radon xenon
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'vulture or radon'
               ;;
             security)
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'gitleaks or checkov'
               run_check security quality --timeout 180 static pip-audit gitleaks osv-scanner trivy checkov
               ;;
             scientific-parity)

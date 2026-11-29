@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from tools.quality.local_checks.impact import (
     select_impacted_tests,
     transitive_import_dependants,
 )
+from tools.quality.local_checks.mutation_campaign import _mutation_configured_project
 from tools.quality.local_checks.receipts import read_collected_inventory, validate_test_receipts
 from tools.quality.local_checks.resources import (
     quality_cache_key,
@@ -28,6 +30,7 @@ from tools.quality.local_checks.resources import (
     worker_capacity_budget,
 )
 from tools.quality.local_checks.run_evidence import (
+    ROOT,
     quality_file_sha256,
     verify_quality_manifest,
     write_quality_json,
@@ -36,6 +39,17 @@ from tools.quality.local_checks.test_scheduling import (
     balance_test_shards,
     read_test_duration_history,
 )
+
+
+def test_mutation_worktree_copies_script_runtime_support() -> None:
+    configured = _mutation_configured_project(
+        (ROOT / "pyproject.toml").read_text(encoding="utf-8"),
+        "provenance",
+        ["tests/unit/experiments/test_experiment_run_artifacts.py"],
+        False,
+    )
+    copied = tomllib.loads(configured)["tool"]["mutmut"]["also_copy"]
+    assert "scripts" in copied
 
 
 def test_impact_combines_transitive_imports_and_contexts() -> None:
@@ -211,7 +225,11 @@ def test_receipt_destination_survives_test_environment_changes(tmp_path: Path) -
             str(source),
         ],
         env={
-            **{key: value for key, value in os.environ.items() if not key.startswith("QRL_LOCAL_")},
+            **{
+                key: value
+                for key, value in os.environ.items()
+                if not key.startswith(("QRL_LOCAL_", "PYTEST_XDIST_"))
+            },
             "QRL_LOCAL_RECEIPTS": str(receipts),
         },
         capture_output=True,
@@ -253,7 +271,11 @@ def test_subtest_receipts_preserve_failures_and_parent_duration(tmp_path: Path) 
             str(source),
         ],
         env={
-            **{key: value for key, value in os.environ.items() if not key.startswith("QRL_LOCAL_")},
+            **{
+                key: value
+                for key, value in os.environ.items()
+                if not key.startswith(("QRL_LOCAL_", "PYTEST_XDIST_"))
+            },
             "QRL_LOCAL_RECEIPTS": str(receipts),
         },
         capture_output=True,

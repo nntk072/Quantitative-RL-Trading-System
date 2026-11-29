@@ -19,7 +19,7 @@ rules:
     languages: [python]
     severity: WARNING
     message: Negative shifts require a review for future-data leakage.
-    pattern: $FRAME.shift(-$N, ...)
+    pattern-regex: '\b[A-Za-z_]\w*\.shift\s*\(\s*-\s*(?:\d|[A-Za-z_])'
   - id: qrl-hot-loop-cuda-sync
     languages: [python]
     severity: WARNING

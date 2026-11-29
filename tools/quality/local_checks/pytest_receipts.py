@@ -54,20 +54,29 @@ class _ReceiptWriter:
         if isinstance(report, pytest.SubtestReport):
             subtest_index = self.subtest_counts.get(report.nodeid, 0)
             self.subtest_counts[report.nodeid] = subtest_index + 1
-        with self.target.open("a", encoding="utf-8") as stream:
-            stream.write(
-                json.dumps(
-                    {
-                        "nodeid": report.nodeid,
-                        "phase": report.when,
-                        "subtest_index": subtest_index,
-                        "outcome": report.outcome,
-                        "seconds": report.duration,
-                        "xfail": bool(getattr(report, "wasxfail", False)),
-                    }
-                )
-                + "\n"
+        # Tests may patch pathlib and builtins file-open helpers to simulate
+        # unreadable inputs. Receipt persistence is harness I/O and must remain
+        # independent of those application-level patches.
+        payload = (
+            json.dumps(
+                {
+                    "nodeid": report.nodeid,
+                    "phase": report.when,
+                    "subtest_index": subtest_index,
+                    "outcome": report.outcome,
+                    "seconds": report.duration,
+                    "xfail": bool(getattr(report, "wasxfail", False)),
+                }
             )
+            + "\n"
+        ).encode("utf-8")
+        descriptor = os.open(self.target, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o666)
+        try:
+            remaining = memoryview(payload)
+            while remaining:
+                remaining = remaining[os.write(descriptor, remaining) :]
+        finally:
+            os.close(descriptor)
 
 
 def pytest_configure(config: pytest.Config) -> None:

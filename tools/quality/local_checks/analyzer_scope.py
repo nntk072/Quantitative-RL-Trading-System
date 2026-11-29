@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 from typing import Any
 
@@ -19,12 +20,25 @@ def _report_path(name: str, root: Path) -> str:
     return path.as_posix()
 
 
+def _radon_has_complexity_blocks(name: str, root: Path) -> bool:
+    """Return whether a valid Python module contains a function or class Radon can score."""
+    try:
+        tree = ast.parse((root / name).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeError):
+        return True
+    return any(
+        isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        for node in ast.walk(tree)
+    )
+
+
 def analyzer_scope(
     tool: str, files: list[str], raw: Any = None, *, root: Path = ROOT
 ) -> dict[str, Any]:
     """Report exact scope only when native evidence identifies the assessed inventory."""
     intended: set[str] | None = None
     assessed: set[str] | None = None
+    not_applicable: set[str] | None = None
     kind = "repository"
     if tool in PYTHON_SCANS:
         kind = "product_python"
@@ -37,6 +51,11 @@ def analyzer_scope(
             elif tool == "radon":
                 assessed = {
                     _report_path(p, root) for p, rows in raw.items() if isinstance(rows, list)
+                }
+                not_applicable = {
+                    path
+                    for path in intended - assessed
+                    if not _radon_has_complexity_blocks(path, root)
                 }
     elif tool == "shellcheck":
         kind = "shell"
@@ -59,7 +78,11 @@ def analyzer_scope(
         intended = {"uv.lock"} if "uv.lock" in files else set()
     elif tool == "pip-audit":
         kind = "installed_distributions"
-    missing = intended - assessed if intended is not None and assessed is not None else None
+    missing = (
+        intended - assessed - (not_applicable or set())
+        if intended is not None and assessed is not None
+        else None
+    )
     extra = assessed - intended if intended is not None and assessed is not None else None
     return {
         "kind": kind,
@@ -79,4 +102,6 @@ def analyzer_scope(
         "intended_count": len(intended) if intended is not None else None,
         "assessed_count": len(assessed) if assessed is not None else None,
         "unassessed_count": len(missing) if missing is not None else None,
+        "not_applicable": sorted(not_applicable) if not_applicable is not None else None,
+        "not_applicable_count": len(not_applicable) if not_applicable is not None else None,
     }

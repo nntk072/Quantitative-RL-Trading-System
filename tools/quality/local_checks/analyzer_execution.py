@@ -164,7 +164,7 @@ def _static_commands(out: Path) -> dict[str, tuple[list[str], tuple[int, ...], P
             (1,),
             None,
         ),
-        "vulture": (["vulture", *owned, "--min-confidence", "80"], (3,), None),
+        "vulture": (["vulture", *owned, "--min-confidence", "60"], (3,), None),
         "radon": (["radon", "cc", "-j", *owned], (), None),
         "xenon": (
             ["xenon", "--max-absolute", "B", "--max-modules", "B", "--max-average", "A", *owned],

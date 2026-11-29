@@ -77,7 +77,7 @@ def _mutation_configured_project(
         configured["only_mutate"] = ["trading/account/limits.py"]
     # Keep imports outside the mutation scope resolvable in the copied checkout.
     configured["also_copy"] = sorted(
-        set(configured.get("also_copy", [])) | {"config", "research_tools", "tools"}
+        set(configured.get("also_copy", [])) | {"config", "research_tools", "scripts", "tools"}
     )
     if tests:
         configured["pytest_add_cli_args_test_selection"] = ["-m", "unit", *tests]
