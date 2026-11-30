@@ -522,7 +522,9 @@ def test_untyped_dict_get_with_string_key_is_builtin_mapping_call(monkeypatch) -
     assert metrics["counts"].get("internal_ambiguous", 0) == 0
 
 
-def _single_edge_db(target: str, receiver: str, extra: str, candidates: list[tuple]) -> Any:
+def _single_edge_db(
+    target: str, receiver: str, extra: str, candidates: list[tuple[str, str, str, str]]
+) -> Any:
     c = _db()
     src = str((mod.ROOT / "pkg" / "a.py").resolve())
     c.executemany(

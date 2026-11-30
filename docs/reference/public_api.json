@@ -15262,7 +15262,7 @@
       "name": "_EntryIdeaRowSnapshot",
       "numpy_style": false,
       "package": "features",
-      "source_line": 361,
+      "source_line": 372,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15322,7 +15322,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 701,
+      "source_line": 712,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15334,7 +15334,7 @@
       "name": "_expand_row_value",
       "numpy_style": false,
       "package": "features",
-      "source_line": 306,
+      "source_line": 317,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15370,7 +15370,7 @@
       "name": "_po3_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 551,
+      "source_line": 562,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15406,7 +15406,7 @@
       "name": "_row_first_value",
       "numpy_style": false,
       "package": "features",
-      "source_line": 383,
+      "source_line": 394,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15418,7 +15418,7 @@
       "name": "_row_items",
       "numpy_style": false,
       "package": "features",
-      "source_line": 343,
+      "source_line": 354,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15430,7 +15430,7 @@
       "name": "_row_positive",
       "numpy_style": false,
       "package": "features",
-      "source_line": 403,
+      "source_line": 414,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15442,7 +15442,7 @@
       "name": "_row_values",
       "numpy_style": false,
       "package": "features",
-      "source_line": 324,
+      "source_line": 335,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15454,7 +15454,7 @@
       "name": "_timeframe_for_column",
       "numpy_style": false,
       "package": "features",
-      "source_line": 423,
+      "source_line": 434,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15478,7 +15478,7 @@
       "name": "_zone_contexts",
       "numpy_style": false,
       "package": "features",
-      "source_line": 438,
+      "source_line": 449,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15502,7 +15502,7 @@
       "name": "entry_idea_context",
       "numpy_style": false,
       "package": "features",
-      "source_line": 589,
+      "source_line": 600,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },

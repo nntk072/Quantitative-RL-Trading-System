@@ -419,7 +419,7 @@ def test_feature_builder_rejects_duplicate_produced_column_names(
     bars = _bars(40)
     cfg = _cfg(entry_ideas={"enabled": True, "timeframes": ["M1"]})
 
-    def duplicate_idea_columns(features: pd.DataFrame) -> pd.DataFrame:
+    def duplicate_idea_columns(features: pd.DataFrame, timeframes: object = None) -> pd.DataFrame:
         return pd.DataFrame(
             np.zeros((len(features), 2)), index=features.index, columns=["duplicate", "duplicate"]
         )
