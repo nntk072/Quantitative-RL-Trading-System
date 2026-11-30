@@ -163,3 +163,19 @@ The repository's own report (`outputs/code_graph_quality/plan1_m1check.json`) re
 - Drift check: the unchanged-tree baseline exact count was 20,724. The final probe shows 20,723. One call changed category during rule development and was not traced to its source line; the real gate's fresh graph gives 20,889 exact. This drift is unexplained and should be checked in the next graph review.
 - Tests: 26 unit tests in `tests/unit/tooling/test_code_graph_quality.py` cover each rule, the deferral cases, and the existing conservative case for a top-level candidate. Ruff, format, and mypy pass on the changed tooling files.
 - Recommendation: keep the rule set documented as a metric change; do not treat the 0.80 internal figure as an unconditional resolution-quality claim.
+
+## H02_L09 exhaustive outcome replay — run on laptop CPU (2026-11-30)
+
+Approved by the user for laptop CPU with no time cap. No raw data was copied; the run used checksummed copies of the local proposal, coverage, and outcome packets under `outputs/pre_experiment_readiness/20261130T014000Z-plan1-feature-evidence/l09_laptop_replay_packet/`.
+
+- **Result:** `verified_training_conditional_outcome_packet`, schema `candidate-conditional-outcome-verification-v2`. Full-row independent recalculation covered 1,072,254 outcome rows and 54,676 proposal rows, with 0 mismatches. Status counts match the expected values: 272,834 filled_resolved, 29,669 unfilled_expired, and 769,751 unresolved_data. Resolved arithmetic (fill and exit quote matches, net R) matched all 272,834 rows. `account_state_evaluated` is false and `policy_value_claim` is false.
+- **Runtime:** 6,118 seconds (about 1 h 42 min) on 8 logical CPUs, with peak RSS about 6.1 GiB. The run did not hit a cap.
+- **Report:** `l09_laptop_replay_packet/outcome/independent_verification.json`. The parquet hash matches the pin in the report, and the outcome manifest hash matches the staged pin.
+
+**Deviations from the staged H02 command (recorded, not hidden):**
+1. The staged `--coverage-dir` (`candidate_quote_coverage`) did not match the outcome packet's pinned quote-coverage manifest. The verifier rejected it. The coverage manifest the outcome packet references is `fresh_helsinki/data/tick_quote_coverage_us100` (hash `9d7bf8fe…`), and the run used that folder. The staged pin `9d7bf8fe…` for `candidate_quote_coverage` is stale; the candidate coverage packet's own manifest records the same hash as its packet reference. This provenance chain should be reconciled before any external citation.
+2. The production differential sample (`same_production_replay_function_used_for_sample`) was not run: the report shows `false` with a null sample. The acceptance criteria did not require it, but the verifier docstring says it is a differential control, so this is a remaining limitation.
+
+**Limitations:** This verifies the fixed-entry outcome packet only. It does not establish account state, policy value, or live broker parity.
+
+H02_L09 is recorded as completed on laptop CPU. The H02 cluster run is no longer needed for this item.
