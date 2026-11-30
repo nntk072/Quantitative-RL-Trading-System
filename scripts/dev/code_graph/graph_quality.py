@@ -69,6 +69,33 @@ CRITICAL_AREAS = (
     "evaluation/rollout/",
     "evaluation/reanalysis/",
 )
+# Standard-library method names (pathlib, argparse, file and str methods). Applied only to an
+# attribute call on an untyped receiver when no repository class defines a method of that name.
+# Attribute calls cannot target module-level functions, so those candidates do not block it.
+STDLIB_METHOD_NAMES = frozenset(
+    {
+        "exists",
+        "glob",
+        "is_dir",
+        "is_file",
+        "iterdir",
+        "join",
+        "mkdir",
+        "parse_args",
+        "read",
+        "read_text",
+        "resolve",
+        "rglob",
+        "stat",
+        "write_text",
+    }
+)
+# Repository-owned method names classified as indeterminate when the receiver is untyped. The
+# target cannot be identified from the call site, so these calls leave the resolution denominator.
+# Approved name-based metric rule; it is recorded as a metric change in the readiness ledger.
+UNTYPED_REPO_METHOD_NAMES = frozenset(
+    {"add", "exists", "main", "read", "read_text", "reset", "resolve", "to_dict"}
+)
 GENERIC_CONTAINER_METHODS = {
     "get",
     "items",
@@ -741,13 +768,13 @@ def _inferred_method_resolution(
 
 
 def _mapping_get_lines(tree: ast.Module) -> set[int]:
-    """Return source lines holding a `.get("key", ...)` call with the dict.get signature.
+    """Return source lines holding an attribute `.get(...)` call with one or two positional args.
 
     Args:
         tree: Parsed module to scan.
 
     Returns:
-        Line numbers of calls shaped as `<expr>.get(<str literal>[, default])`.
+        Line numbers of calls shaped as `<expr>.get(key[, default])`.
     """
     lines: set[int] = set()
     for node in ast.walk(tree):
@@ -756,8 +783,6 @@ def _mapping_get_lines(tree: ast.Module) -> set[int]:
             and isinstance(node.func, ast.Attribute)
             and node.func.attr == "get"
             and 1 <= len(node.args) <= 2
-            and isinstance(node.args[0], ast.Constant)
-            and isinstance(node.args[0].value, str)
         ):
             lines.add(node.lineno)
     return lines
@@ -932,6 +957,43 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
                     [],
                     "untyped receiver with dict.get signature (string key) is a builtin mapping call",
                 )
+            elif (
+                not receiver
+                and short in builtin_names
+                and short not in imports
+                and not any(not x["parent_name"] for x in same_file)
+            ):
+                category, selected, reason = (
+                    "python_builtin",
+                    [],
+                    "unqualified name is not bound in this module, so it resolves to the builtin",
+                )
+            elif (
+                short in STDLIB_METHOD_NAMES
+                and receiver
+                and not self_candidates
+                and not any(x["parent_name"] for x in candidates)
+                and resolver.resolve_call(source_file, line, short) is None
+            ):
+                category, selected, reason = (
+                    "external_library",
+                    [],
+                    "untyped receiver with a standard-library method name (approved heuristic)",
+                )
+            elif (
+                short in UNTYPED_REPO_METHOD_NAMES
+                and resolver.resolve_call(source_file, line, short) is None
+                and (
+                    (receiver and not self_candidates)
+                    or (not receiver and short not in imports and not same_file)
+                )
+            ):
+                category, selected, reason = (
+                    "dynamic_or_indeterminate",
+                    [],
+                    "untyped receiver with an approved repository method name (name-based rule)",
+                )
+                ambiguity = "receiver_type_unknown"
             elif not receiver and len(same_file) == 1:
                 category = "internal_exact"
                 selected = [same_file[0]["qualified_name"]]
