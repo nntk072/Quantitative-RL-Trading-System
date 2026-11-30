@@ -843,7 +843,9 @@ def build_features(
 
             # Preserve concurrent ideas as independent flags; one candidate
             # must not suppress another.
-        feat = pd.concat([feat, build_entry_idea_features(feat)], axis=1)
+        feat = pd.concat(
+            [feat, build_entry_idea_features(feat, timeframes=idea_timeframes)], axis=1
+        )
 
     feat = feat.dropna(how="all")
     feat.columns = feat.columns.map(str)

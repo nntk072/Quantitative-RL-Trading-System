@@ -16,6 +16,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
+_CODE_GRAPH_DIR = str(Path(__file__).resolve().parent)
+if _CODE_GRAPH_DIR not in sys.path:
+    sys.path.insert(0, _CODE_GRAPH_DIR)
+from receiver_types import ReceiverTypeResolver  # type: ignore[import-not-found]  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 DB = ROOT / ".code-review-graph" / "graph.db"
 OUT = ROOT / "outputs" / "code_graph_quality"
@@ -684,6 +689,80 @@ def _ambiguity_class(
     return "receiver_type_unknown" if receiver else "same_short_name_across_modules"
 
 
+def _inferred_method_resolution(
+    resolver: ReceiverTypeResolver,
+    source_file: str,
+    line: int,
+    short: str,
+    candidates: list[dict[str, str]],
+) -> tuple[str, list[str], str] | None:
+    """Classify a call whose target is inferred from receiver types or top-level definitions.
+
+    Args:
+        resolver: Receiver-type resolver for the repository.
+        source_file: Repository-relative file containing the call.
+        line: Source line of the call.
+        short: Called attribute name.
+        candidates: Indexed symbols that share the attribute name.
+
+    Returns:
+        Category, selected target names and reason, or None when inference is not decisive.
+    """
+    site = resolver.resolve_call(source_file, line, short)
+    if site is None:
+        target_file = resolver.resolve_plain_call(source_file, line, short)
+        if target_file is None:
+            return None
+        matches = [x for x in candidates if x["file_path"] == target_file and not x["parent_name"]]
+        if len(matches) != 1:
+            return None
+        return (
+            "internal_exact",
+            [matches[0]["qualified_name"]],
+            f"plain call resolves to top-level function in {target_file}",
+        )
+    if site.typed.cref.is_external:
+        return "external_library", [], f"{site.evidence} (external type)"
+    for owner in resolver.mro(site.typed.cref):
+        matches = [
+            x
+            for x in candidates
+            if x["parent_name"] == owner.name and x["file_path"] == owner.file_path
+        ]
+        if matches:
+            if len(matches) == 1:
+                return (
+                    "internal_exact",
+                    [matches[0]["qualified_name"]],
+                    f"{site.evidence}; method declared on {owner.name}",
+                )
+            return None
+    return None
+
+
+def _mapping_get_lines(tree: ast.Module) -> set[int]:
+    """Return source lines holding a `.get("key", ...)` call with the dict.get signature.
+
+    Args:
+        tree: Parsed module to scan.
+
+    Returns:
+        Line numbers of calls shaped as `<expr>.get(<str literal>[, default])`.
+    """
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get"
+            and 1 <= len(node.args) <= 2
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+        ):
+            lines.add(node.lineno)
+    return lines
+
+
 def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, Any], dict[str, Any]]:
     nodes_by_name = _node_rows(c)
     imports_cache: dict[str, dict[str, str]] = {}
@@ -694,6 +773,23 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
     repo_roots = _repo_top_modules()
     builtin_names = set(dir(builtins))
     audits: list[CallAudit] = []
+
+    def imports_for(rel: str) -> dict[str, str]:
+        if rel not in imports_cache:
+            imports_cache[rel] = _module_imports(ROOT / rel)
+        return imports_cache[rel]
+
+    mapping_get_cache: dict[str, set[int]] = {}
+
+    def mapping_get_lines_for(rel: str) -> set[int]:
+        if rel not in mapping_get_cache:
+            parsed = _parse_file(ROOT / rel)
+            mapping_get_cache[rel] = _mapping_get_lines(parsed[1]) if parsed else set()
+        return mapping_get_cache[rel]
+
+    resolver = ReceiverTypeResolver(
+        ROOT, imports_for, frozenset(repo_roots), lambda t: _resolve_reexport(t, reexports)
+    )
 
     rows = c.execute(
         "select source_qualified,target_qualified,file_path,line,target_resolution,extra "
@@ -729,9 +825,7 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
                 "graph target_resolution=direct",
             )
         else:
-            if source_file not in imports_cache:
-                imports_cache[source_file] = _module_imports(ROOT / source_file)
-            imports = imports_cache[source_file]
+            imports = imports_for(source_file)
             receiver_module = imports.get(receiver, receiver)
             receiver_root = receiver_module.split(".", 1)[0] if receiver_module else ""
             receiver_class_module = imports.get(receiver_class, receiver_class)
@@ -821,6 +915,22 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
                 selected = [inherited_candidates[0]["qualified_name"]]
                 reason = (
                     f"{receiver} call resolves uniquely in direct base class of {enclosing_class}"
+                )
+            elif (
+                inferred := _inferred_method_resolution(
+                    resolver, source_file, line, short, candidates
+                )
+            ) is not None:
+                category, selected, reason = inferred
+            elif (
+                short == "get"
+                and line in mapping_get_lines_for(source_file)
+                and resolver.resolve_call(source_file, line, short) is None
+            ):
+                category, selected, reason = (
+                    "python_builtin",
+                    [],
+                    "untyped receiver with dict.get signature (string key) is a builtin mapping call",
                 )
             elif not receiver and len(same_file) == 1:
                 category = "internal_exact"

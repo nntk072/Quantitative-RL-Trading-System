@@ -12,7 +12,7 @@ data:
   # Date-specific index-CFD closes use the Helsinki source-wall clock; source notices use MetaTrader time.
   # A close at the session open represents a full-day instrument closure.
   session_schedule_file: "config/ny_session_schedule.csv"
-  tz: "Etc/GMT-3"                      # fixed-offset carrier for Helsinki wall-clock labels
+  tz: "Europe/Helsinki"                # DST-aware carrier for Helsinki wall-clock labels
   timestamp_clock: "europe_helsinki"    # source chart timestamps are Helsinki local time
   bar_timestamp_convention: "open"      # bar export timestamp marks the interval open
   require_native_timeframes: true        # missing native bars fail unless explicitly derived

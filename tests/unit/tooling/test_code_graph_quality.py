@@ -490,3 +490,33 @@ def test_check_report_is_not_persisted(monkeypatch, capsys) -> None:
     assert mod.main() == 0
     assert observed == [("check", False)]
     assert "Code graph quality: internal=1.0000" in capsys.readouterr().out
+
+
+def test_mapping_get_lines_requires_string_key_and_one_or_two_args() -> None:
+    tree = mod.ast.parse("a.get('k')\nb.get(k)\nc.get('k', 1)\nd.get('k', 1, 2)\n")
+    assert mod._mapping_get_lines(tree) == {1, 3}
+
+
+def test_untyped_dict_get_with_string_key_is_builtin_mapping_call(monkeypatch) -> None:
+    c = _db()
+    src = str((mod.ROOT / "pkg" / "a.py").resolve())
+    c.executemany(
+        "insert into nodes values (?,?,?,?,?)",
+        [
+            ("get", f"{src}::Store.get", src, "Store", "Function"),
+            ("get", f"{src}::Other.get", src, "Other", "Function"),
+        ],
+    )
+    c.executemany(
+        "insert into edges values (?,?,?,?,?,?,?)",
+        [
+            (f"{src}::f", "get", src, 2, "unresolved", '{"receiver":"data"}', "CALLS"),
+        ],
+    )
+    snippet = "def f(data):\n    return data.get('k')\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, metrics, _ = mod.classify_calls(c)
+    assert [x.category for x in audits] == ["python_builtin"]
+    assert metrics["counts"].get("internal_ambiguous", 0) == 0

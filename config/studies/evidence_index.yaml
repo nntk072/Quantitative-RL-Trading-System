@@ -110,3 +110,16 @@ items:
     kind: raw_source_inventory
     status: inventory_not_quality_approval
     study_ids: [market_data.raw_data_quality_and_coverage]
+
+  - path: docs/research/laptop_research_readiness_plan1.md
+    kind: research_readiness_plan
+    status: preparation_status_not_release_approval
+    study_ids: [repo_tooling.architecture_and_documentation_contracts, experiments.registered_research_configs, training.full_path_survival_qualification]
+  - path: docs/research/laptop_research_readiness_crosswalk.csv
+    kind: thesis_evidence_crosswalk
+    status: source_bound_claim_inventory_with_pending_gates
+    study_ids: [experiments.registered_research_configs, evaluation.provenance_and_checkpoint_reanalysis]
+  - path: docs/research/plan1_v76_scope_amendment.patch
+    kind: manuscript_scope_amendment_patch
+    status: draft_for_exact_v76_archive_not_published
+    study_ids: [experiments.registered_research_configs, training.full_path_survival_qualification]

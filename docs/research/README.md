@@ -31,6 +31,7 @@ result_identity_and_evidence
 research_evidence_report
 validation_protocol
 evaluation_methodology
+laptop_research_readiness_plan1
 findings_register
 limitations
 ../research_reference
