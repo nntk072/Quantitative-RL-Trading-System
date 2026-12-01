@@ -115,6 +115,10 @@ items:
     kind: research_readiness_plan
     status: preparation_status_not_release_approval
     study_ids: [repo_tooling.architecture_and_documentation_contracts, experiments.registered_research_configs, training.full_path_survival_qualification]
+  - path: docs/research/hpc_request_h02_l07.md
+    kind: hpc_continuation_request
+    status: requested_not_submitted_not_release_approval
+    study_ids: [repo_tooling.architecture_and_documentation_contracts, training.full_path_survival_qualification]
   - path: docs/research/laptop_research_readiness_crosswalk.csv
     kind: thesis_evidence_crosswalk
     status: source_bound_claim_inventory_with_pending_gates
