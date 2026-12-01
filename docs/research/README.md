@@ -32,6 +32,7 @@ research_evidence_report
 validation_protocol
 evaluation_methodology
 laptop_research_readiness_plan1
+hpc_request_h02_l07
 findings_register
 limitations
 ../research_reference
