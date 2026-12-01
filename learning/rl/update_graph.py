@@ -41,6 +41,23 @@ class _StepGraph:
         self.kl = torch.zeros((), device=device)
         self.loss = torch.zeros((), device=device)
         self.bad = torch.zeros((), dtype=torch.bool, device=device)
+        optimizer = model.policy.optimizer
+        self._capturable_optimizer = bool(
+            optimizer.param_groups
+            and all(bool(group.get("capturable", False)) for group in optimizer.param_groups)
+        )
+        saved_lrs: list[float] = []
+        if self._capturable_optimizer:
+            for group in optimizer.param_groups:
+                lr_val = group["lr"]
+                saved_lr = (
+                    float(lr_val.item()) if isinstance(lr_val, torch.Tensor) else float(lr_val)
+                )
+                saved_lrs.append(saved_lr)
+                if not isinstance(lr_val, torch.Tensor):
+                    group["lr"] = torch.zeros((), dtype=torch.float32, device=device)
+                else:
+                    lr_val.zero_()
         for parameter in model.policy.parameters():
             if parameter.grad is None:
                 parameter.grad = torch.zeros_like(parameter)
@@ -66,6 +83,14 @@ class _StepGraph:
                 if _set_stale_capture is not None:
                     _set_stale_capture(False)
         torch.cuda.synchronize()
+        if self._capturable_optimizer:
+            for group, saved_lr in zip(optimizer.param_groups, saved_lrs, strict=True):
+                group["lr"].fill_(saved_lr)
+            for slot in optimizer.state.values():
+                if isinstance(slot, dict):
+                    for tensor in slot.values():
+                        if isinstance(tensor, torch.Tensor):
+                            tensor.zero_()
         # Warm-up and capture ran the Python side effects once; undo them.
         model.policy.reset_mode_prior_stats()
         self.bad.zero_()
@@ -94,6 +119,8 @@ class _StepGraph:
         policy.optimizer.zero_grad(set_to_none=False)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(policy.parameters(), model.max_grad_norm)
+        if self._capturable_optimizer:
+            policy.optimizer.step()
         self.stats.copy_(
             torch.stack(
                 (
@@ -123,7 +150,8 @@ class _StepGraph:
         self.advantages.copy_(sample.advantages)
         self.returns.copy_(sample.returns)
         self.graph.replay()
-        self.model.policy.optimizer.step()
+        if not getattr(self, "_capturable_optimizer", False):
+            self.model.policy.optimizer.step()
         stats_total.add_(self.stats)
         kl_epoch.add_(self.kl)
 
@@ -162,7 +190,18 @@ def _graphed_train(model: Any, original_train: Callable[[], None], state: dict[s
         return
     policy = model.policy
     policy.set_training_mode(True)
-    model._update_learning_rate(policy.optimizer)
+    param_groups = getattr(policy.optimizer, "param_groups", None)
+    if (
+        isinstance(param_groups, list)
+        and param_groups
+        and isinstance(param_groups[0].get("lr"), torch.Tensor)
+    ):
+        new_lr = float(model.lr_schedule(model._current_progress_remaining))
+        for group in param_groups:
+            group["lr"].fill_(new_lr)
+        model.logger.record("train/learning_rate", new_lr)
+    else:
+        model._update_learning_rate(policy.optimizer)
     clip_range = model.clip_range(model._current_progress_remaining)
 
     # Epoch 0 draws its permutation on the first next(); the first sample also stages the rollout.

@@ -483,6 +483,12 @@ def build_agent(
         from learning.rl.rollout_buffer import DeviceDictRolloutBuffer
 
         ppo_kwargs["rollout_buffer_class"] = DeviceDictRolloutBuffer
+    on_cuda = device is not None and torch.device(device).type == "cuda"
+    if on_cuda:
+        opt_kwargs = dict(policy_kwargs.get("optimizer_kwargs") or {})
+        opt_kwargs.setdefault("fused", True)
+        opt_kwargs.setdefault("capturable", True)
+        policy_kwargs["optimizer_kwargs"] = opt_kwargs
     if device is not None:
         ppo_kwargs["device"] = device
     policy, policy_kwargs, ppo_kwargs["ent_coef"] = _ppo_policy_and_ent_coef(
@@ -498,6 +504,15 @@ def build_agent(
         policy_kwargs=policy_kwargs,
         **ppo_kwargs,
     )
+    if (
+        on_cuda
+        and (
+            bool(cfg.ppo.get("update_graph", False))
+            or bool(cfg.ppo.get("rollout_feature_graph", False))
+        )
+        and not torch.are_deterministic_algorithms_enabled()
+    ):
+        torch.backends.cudnn.benchmark = True
     observation_schema = getattr(env, "observation_schema", None)
     if observation_schema is not None:
         schema_manifest = observation_schema.to_dict()

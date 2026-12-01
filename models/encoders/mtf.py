@@ -15,7 +15,6 @@ from models.encoders.sequence_encoder_components import (
     _resolve_account_dim,
     _valid_lengths,
 )
-from models.encoders.tcn import _TemporalBlock
 
 _AVAILABLE_MTF_TIMEFRAMES = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
 
@@ -24,6 +23,75 @@ _MTF_STREAMS: tuple[tuple[str, str], ...] = (("seq", "seq_mask"),) + tuple(
     for timeframe in _AVAILABLE_MTF_TIMEFRAMES
     if timeframe != "M1"
 )
+
+
+class _Chomp2d(nn.Module):
+    """Trim right-side width padding to preserve causal output length."""
+
+    def __init__(self, chomp_size: int) -> None:
+        super().__init__()
+        self.chomp_size = int(chomp_size)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return x if self.chomp_size == 0 else x[:, :, :, : -self.chomp_size]
+
+
+def _upgrade_legacy_conv1d_state_dict(
+    _module: nn.Module,
+    state_dict: dict[str, Any],
+    prefix: str,
+    local_metadata: dict[str, Any],
+    strict: bool,
+    missing_keys: list[str],
+    unexpected_keys: list[str],
+    error_msgs: list[str],
+) -> None:
+    """Unsqueeze legacy 3D Conv1d weights to 4D (1, K) Conv2d weights on load."""
+    del local_metadata, strict, missing_keys, unexpected_keys, error_msgs
+    for key in list(state_dict.keys()):
+        if not key.startswith(prefix):
+            continue
+        tensor = state_dict[key]
+        if isinstance(tensor, torch.Tensor) and tensor.ndim == 3:
+            state_dict[key] = tensor.unsqueeze(2)
+
+
+class _CausalBlock2d(nn.Module):
+    """Channels-last Conv2d (1, K) causal temporal block equivalent to 1D _TemporalBlock."""
+
+    def __init__(
+        self,
+        n_in: int,
+        n_out: int,
+        kernel_size: int,
+        dilation: int,
+        dropout: float,
+    ) -> None:
+        super().__init__()
+        padding = (kernel_size - 1) * dilation
+        self.net = nn.Sequential(
+            nn.utils.parametrizations.weight_norm(
+                nn.Conv2d(
+                    n_in, n_out, (1, kernel_size), padding=(0, padding), dilation=(1, dilation)
+                )
+            ),
+            _Chomp2d(padding),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+            nn.utils.parametrizations.weight_norm(
+                nn.Conv2d(
+                    n_out, n_out, (1, kernel_size), padding=(0, padding), dilation=(1, dilation)
+                )
+            ),
+            _Chomp2d(padding),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+        )
+        self.downsample = nn.Conv2d(n_in, n_out, (1, 1)) if n_in != n_out else None
+        self.relu = nn.ReLU()
+        self.register_load_state_dict_pre_hook(  # type: ignore[no-untyped-call]
+            _upgrade_legacy_conv1d_state_dict
+        )
 
 
 class _CausalTCN(nn.Module):
@@ -51,8 +119,9 @@ class _CausalTCN(nn.Module):
         layers: list[nn.Module] = []
         for i, out_ch in enumerate(channels):
             in_ch = n_features if i == 0 else channels[i - 1]
-            layers.append(_TemporalBlock(in_ch, out_ch, kernel_size, dilations[i], dropout))
+            layers.append(_CausalBlock2d(in_ch, out_ch, kernel_size, dilations[i], dropout))
         self.tcn = nn.Sequential(*layers)
+        self.tcn.to(memory_format=torch.channels_last)
         self.proj = nn.Linear(channels[-1], latent_dim)
 
     def forward(self, seq: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -72,15 +141,25 @@ class _CausalTCN(nn.Module):
         steps = seq.shape[1]
         starts = steps - lengths
         is_valid = torch.arange(steps, device=seq.device).unsqueeze(0) >= starts.unsqueeze(1)
-        keep = is_valid.unsqueeze(1).to(dtype=seq.dtype)
-        hidden = seq.transpose(1, 2) * keep
+        target_dtype = (
+            torch.get_autocast_dtype("cuda")
+            if seq.is_cuda and torch.is_autocast_enabled("cuda")
+            else seq.dtype
+        )
+        keep = is_valid.unsqueeze(1).unsqueeze(2).to(dtype=target_dtype)
+        hidden = (
+            seq.unsqueeze(1)
+            .permute(0, 3, 1, 2)
+            .to(dtype=target_dtype, memory_format=torch.channels_last)
+            * keep
+        )
         for block in self.tcn:
-            temporal = cast(_TemporalBlock, block)
+            temporal = cast(_CausalBlock2d, block)
             residual = hidden if temporal.downsample is None else temporal.downsample(hidden)
             hidden = temporal.net[:4](hidden) * keep
             hidden = temporal.net[4:](hidden) * keep
             hidden = temporal.relu(hidden + residual) * keep
-        return cast(torch.Tensor, self.proj(hidden[:, :, -1]))
+        return cast(torch.Tensor, self.proj(hidden[:, :, 0, -1]))
 
 
 class MTFEncoder(BaseFeaturesExtractor):
