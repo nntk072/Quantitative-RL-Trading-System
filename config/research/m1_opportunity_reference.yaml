@@ -13,7 +13,11 @@ data:
 
 features:
   include_strategy_state: true
-  htf_timeframes: [M3, M5, M10, M15, M30, H1, H4, D1]
+  # A uses only M1 observations; HTF bars remain loaded for shared data identity.
+  htf_timeframes: []
+  structure:
+    enabled: true
+    timeframes: [M1]
   entry_ideas:
     enabled: true
     timeframes: [M1]
@@ -49,7 +53,8 @@ trading_policy:
   daily_loss_reset_source: supplied_session_id_transition
 
 risk:
-  target_timeframes: [M3, M5, M10, M15, M30, H1, H4, D1]
+  # Keep stop/target reference selection inside A's M1-only opportunity contract.
+  target_timeframes: [M1]
 
 training:
   episode_mode: full_split

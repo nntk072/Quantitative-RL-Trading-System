@@ -27,6 +27,8 @@ _SKIP_DIRS = {
     ".venv-v100",
     ".venv-x86",
     ".codex",
+    ".cache",
+    ".vscode",
     "__pycache__",
     "data",
     "logs",

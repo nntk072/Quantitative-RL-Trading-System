@@ -344,8 +344,8 @@ def build_ledger(
             if int(position) not in quote_cache:
                 quotes = tickbook.bar_quotes(bar_start, bar_minutes=1)
                 last_quote = None
-                for _last_quote in quotes:
-                    pass
+                for source_quote in quotes:
+                    last_quote = source_quote
                 quote_cache[int(position)] = last_quote
             quote = quote_cache[int(position)]
             if quote is None:

@@ -233,15 +233,26 @@ def _po3_direction(frame: pd.DataFrame, side: str, timeframe: str | None = None)
     return signals & active_distribution & active_gap
 
 
-def build_entry_idea_features(features: pd.DataFrame) -> pd.DataFrame:
+def build_entry_idea_features(
+    features: pd.DataFrame, timeframes: Sequence[str] = _TIMEFRAMES
+) -> pd.DataFrame:
     """Add overlapping multi-hot idea flags used as context and setup eligibility.
 
     Args:
         features: Feature values supplied to the operation.
+        timeframes: Timeframes whose per-timeframe idea flags are emitted.
 
     Returns:
         DataFrame returned by ``build_entry_idea_features``.
+
+    Raises:
+        ValueError: If a requested timeframe is not a supported entry-idea timeframe.
     """
+    requested = {str(timeframe).upper() for timeframe in timeframes}
+    unsupported = sorted(requested - set(_TIMEFRAMES))
+    if unsupported:
+        raise ValueError(f"unsupported entry-idea timeframes: {unsupported}")
+    selected_timeframes = [timeframe for timeframe in _TIMEFRAMES if timeframe in requested]
     columns: dict[str, pd.Series] = {
         "entry_idea_po3_long": _po3_direction(features, "long").astype("float64"),
         "entry_idea_po3_short": _po3_direction(features, "short").astype("float64"),
@@ -264,7 +275,7 @@ def build_entry_idea_features(features: pd.DataFrame) -> pd.DataFrame:
         columns[f"entry_idea_standard_deviation_{side}"] = _positive_any(
             features, f"standard_deviation_entry_{side}"
         ).astype("float64")
-        for timeframe in _TIMEFRAMES:
+        for timeframe in selected_timeframes:
             timeframe_ideas = {
                 "po3": _po3_direction(features, side, timeframe),
                 "order_block": _timeframe_signal(features, f"ob_{source_side}_retest", timeframe),

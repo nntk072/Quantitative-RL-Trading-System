@@ -233,26 +233,9 @@ def test_m1_reference_target_timeframes_are_execution_only() -> None:
 
     assert list(config.features.entry_ideas.timeframes) == ["M1"]
     assert list(config.data.timeframes) == ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
-    assert list(config.features.htf_timeframes) == [
-        "M3",
-        "M5",
-        "M10",
-        "M15",
-        "M30",
-        "H1",
-        "H4",
-        "D1",
-    ]
-    assert list(config.risk.target_timeframes) == [
-        "M3",
-        "M5",
-        "M10",
-        "M15",
-        "M30",
-        "H1",
-        "H4",
-        "D1",
-    ]
+    assert list(config.features.htf_timeframes) == []
+    assert list(config.features.structure.timeframes) == ["M1"]
+    assert list(config.risk.target_timeframes) == ["M1"]
     assert schema["candidate_timeframes"] == ["M1"]
     assert schema["eligible_candidate_ids"] == m1_candidate_ids
     assert schema["candidate_count"] == TRADE_SETUP_CATEGORY_COUNT

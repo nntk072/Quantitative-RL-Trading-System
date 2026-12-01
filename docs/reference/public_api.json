@@ -15262,7 +15262,7 @@
       "name": "_EntryIdeaRowSnapshot",
       "numpy_style": false,
       "package": "features",
-      "source_line": 361,
+      "source_line": 372,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15322,7 +15322,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 701,
+      "source_line": 712,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15334,7 +15334,7 @@
       "name": "_expand_row_value",
       "numpy_style": false,
       "package": "features",
-      "source_line": 306,
+      "source_line": 317,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15370,7 +15370,7 @@
       "name": "_po3_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 551,
+      "source_line": 562,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15406,7 +15406,7 @@
       "name": "_row_first_value",
       "numpy_style": false,
       "package": "features",
-      "source_line": 383,
+      "source_line": 394,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15418,7 +15418,7 @@
       "name": "_row_items",
       "numpy_style": false,
       "package": "features",
-      "source_line": 343,
+      "source_line": 354,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15430,7 +15430,7 @@
       "name": "_row_positive",
       "numpy_style": false,
       "package": "features",
-      "source_line": 403,
+      "source_line": 414,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15442,7 +15442,7 @@
       "name": "_row_values",
       "numpy_style": false,
       "package": "features",
-      "source_line": 324,
+      "source_line": 335,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15454,7 +15454,7 @@
       "name": "_timeframe_for_column",
       "numpy_style": false,
       "package": "features",
-      "source_line": 423,
+      "source_line": 434,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15478,7 +15478,7 @@
       "name": "_zone_contexts",
       "numpy_style": false,
       "package": "features",
-      "source_line": 438,
+      "source_line": 449,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15502,7 +15502,7 @@
       "name": "entry_idea_context",
       "numpy_style": false,
       "package": "features",
-      "source_line": 589,
+      "source_line": 600,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -29650,7 +29650,7 @@
       "name": "DEVELOPMENT_PERIOD",
       "numpy_style": false,
       "package": "training",
-      "source_line": 22,
+      "source_line": 23,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29662,7 +29662,7 @@
       "name": "EQUAL_FIELDS",
       "numpy_style": false,
       "package": "training",
-      "source_line": 39,
+      "source_line": 40,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29674,7 +29674,7 @@
       "name": "EXPECTED_SEEDS",
       "numpy_style": false,
       "package": "training",
-      "source_line": 19,
+      "source_line": 20,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29698,19 +29698,7 @@
       "name": "EXPOSED_PERIOD",
       "numpy_style": false,
       "package": "training",
-      "source_line": 23,
-      "source_module": "training.configuration.representation_study",
-      "source_path": "training/configuration/representation_study.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": false,
-      "exported_from": "training.configuration.representation_study",
-      "kind": "value",
-      "name": "LOCAL_OFFSET",
-      "numpy_style": false,
-      "package": "training",
-      "source_line": 21,
+      "source_line": 24,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29722,7 +29710,19 @@
       "name": "LOCAL_TIMEZONE",
       "numpy_style": false,
       "package": "training",
-      "source_line": 20,
+      "source_line": 21,
+      "source_module": "training.configuration.representation_study",
+      "source_path": "training/configuration/representation_study.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "training.configuration.representation_study",
+      "kind": "value",
+      "name": "LOCAL_ZONE",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 22,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29734,7 +29734,7 @@
       "name": "PAYLOAD_SCHEMA",
       "numpy_style": false,
       "package": "training",
-      "source_line": 18,
+      "source_line": 19,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29746,7 +29746,7 @@
       "name": "SCIENTIFIC_INVALID_REASONS",
       "numpy_style": false,
       "package": "training",
-      "source_line": 31,
+      "source_line": 32,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29758,7 +29758,7 @@
       "name": "STUDY_SCHEMA_VERSION",
       "numpy_style": false,
       "package": "training",
-      "source_line": 17,
+      "source_line": 18,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29770,7 +29770,7 @@
       "name": "VALID_ECONOMIC_OUTCOMES",
       "numpy_style": false,
       "package": "training",
-      "source_line": 24,
+      "source_line": 25,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29782,7 +29782,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "training",
-      "source_line": 213,
+      "source_line": 217,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29794,7 +29794,7 @@
       "name": "_mapping",
       "numpy_style": false,
       "package": "training",
-      "source_line": 63,
+      "source_line": 64,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29806,7 +29806,7 @@
       "name": "load_representation_study",
       "numpy_style": false,
       "package": "training",
-      "source_line": 106,
+      "source_line": 110,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29818,7 +29818,7 @@
       "name": "parse_local_row_timestamp",
       "numpy_style": false,
       "package": "training",
-      "source_line": 78,
+      "source_line": 79,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },
@@ -29830,7 +29830,7 @@
       "name": "validate_representation_study",
       "numpy_style": false,
       "package": "training",
-      "source_line": 123,
+      "source_line": 127,
       "source_module": "training.configuration.representation_study",
       "source_path": "training/configuration/representation_study.py"
     },

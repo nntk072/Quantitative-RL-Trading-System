@@ -1,5 +1,5 @@
 {
-  "page_count": 471,
+  "page_count": 473,
   "pages": [
     {
       "links": [
@@ -7604,6 +7604,26 @@
       "section": "research",
       "status": "research status is stated on page",
       "title": "Research findings register",
+      "type": "research"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/research/hpc_request_h02_l07.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "HPC request: H02_L07 full-window feature prefix check",
+      "type": "research"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/research/laptop_research_readiness_plan1.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "Plan 1 laptop research readiness",
       "type": "research"
     },
     {

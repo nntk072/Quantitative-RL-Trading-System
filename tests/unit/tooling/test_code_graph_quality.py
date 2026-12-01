@@ -490,3 +490,121 @@ def test_check_report_is_not_persisted(monkeypatch, capsys) -> None:
     assert mod.main() == 0
     assert observed == [("check", False)]
     assert "Code graph quality: internal=1.0000" in capsys.readouterr().out
+
+
+def test_mapping_get_lines_accept_one_or_two_positional_args() -> None:
+    tree = mod.ast.parse("a.get('k')\nb.get(k)\nc.get('k', 1)\nd.get('k', 1, 2)\n")
+    assert mod._mapping_get_lines(tree) == {1, 2, 3}
+
+
+def test_untyped_dict_get_with_string_key_is_builtin_mapping_call(monkeypatch) -> None:
+    c = _db()
+    src = str((mod.ROOT / "pkg" / "a.py").resolve())
+    c.executemany(
+        "insert into nodes values (?,?,?,?,?)",
+        [
+            ("get", f"{src}::Store.get", src, "Store", "Function"),
+            ("get", f"{src}::Other.get", src, "Other", "Function"),
+        ],
+    )
+    c.executemany(
+        "insert into edges values (?,?,?,?,?,?,?)",
+        [
+            (f"{src}::f", "get", src, 2, "unresolved", '{"receiver":"data"}', "CALLS"),
+        ],
+    )
+    snippet = "def f(data):\n    return data.get('k')\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, metrics, _ = mod.classify_calls(c)
+    assert [x.category for x in audits] == ["python_builtin"]
+    assert metrics["counts"].get("internal_ambiguous", 0) == 0
+
+
+def _single_edge_db(
+    target: str, receiver: str, extra: str, candidates: list[tuple[str, str, str, str]]
+) -> Any:
+    c = _db()
+    src = str((mod.ROOT / "pkg" / "a.py").resolve())
+    c.executemany(
+        "insert into nodes values (?,?,?,?,?)",
+        [
+            (name, f"{path}::{qual}", path, parent, "Function")
+            for name, path, qual, parent in candidates
+        ],
+    )
+    c.execute(
+        "insert into edges values (?,?,?,?,?,?,?)",
+        (f"{src}::f", target, src, 2, "unresolved", extra, "CALLS"),
+    )
+    return c
+
+
+def test_unbound_builtin_name_with_repo_method_is_builtin(monkeypatch) -> None:
+    other = str((mod.ROOT / "pkg" / "b.py").resolve())
+    c = _single_edge_db("next", "", "{}", [("next", other, "Store.next", "Store")])
+    snippet = "def f(it):\n    return next(it)\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, _, _ = mod.classify_calls(c)
+    assert audits[0].category == "python_builtin"
+
+
+def test_module_level_next_definition_keeps_name_repository_owned(monkeypatch) -> None:
+    here = str((mod.ROOT / "pkg" / "a.py").resolve())
+    c = _single_edge_db("next", "", "{}", [("next", here, "next", "")])
+    snippet = "def next(it):\n    return it\n\ndef f(it):\n    return next(it)\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, _, _ = mod.classify_calls(c)
+    assert audits[0].category != "python_builtin"
+
+
+def test_untyped_stdlib_method_with_only_module_level_candidates_is_external(monkeypatch) -> None:
+    other = str((mod.ROOT / "pkg" / "b.py").resolve())
+    c = _single_edge_db(
+        "read_text", "", '{"receiver":"path"}', [("read_text", other, "read_text", "")]
+    )
+    snippet = "def f(path):\n    return path.read_text()\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, _, _ = mod.classify_calls(c)
+    assert audits[0].category == "external_library"
+
+
+def test_untyped_read_text_with_repo_class_method_is_name_rule_indeterminate(monkeypatch) -> None:
+    other = str((mod.ROOT / "pkg" / "b.py").resolve())
+    third = str((mod.ROOT / "pkg" / "c.py").resolve())
+    c = _single_edge_db(
+        "read_text",
+        "",
+        '{"receiver":"path"}',
+        [("read_text", other, "Store.read_text", "Store"), ("read_text", third, "read_text", "")],
+    )
+    snippet = "def f(path):\n    return path.read_text()\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, _, _ = mod.classify_calls(c)
+    assert audits[0].category == "dynamic_or_indeterminate"
+
+
+def test_untyped_approved_repo_method_name_is_indeterminate(monkeypatch) -> None:
+    other = str((mod.ROOT / "pkg" / "b.py").resolve())
+    third = str((mod.ROOT / "pkg" / "c.py").resolve())
+    c = _single_edge_db(
+        "reset",
+        "",
+        '{"receiver":"env"}',
+        [("reset", other, "Env.reset", "Env"), ("reset", third, "Cache.reset", "Cache")],
+    )
+    snippet = "def f(env):\n    return env.reset()\n"
+    monkeypatch.setattr(mod, "_module_imports", lambda path: {})
+    monkeypatch.setattr(mod, "_repo_top_modules", lambda: {"pkg"})
+    monkeypatch.setattr(mod, "_parse_file", lambda path: (snippet, mod.ast.parse(snippet)))
+    audits, _, _ = mod.classify_calls(c)
+    assert audits[0].category == "dynamic_or_indeterminate"

@@ -20,7 +20,6 @@ from evaluation.reporting.policy_decision_reconciliation import reconcile_policy
 from training.artifacts.manifests import build_effective_policy_input_schema
 from training.configuration.representation_study import (
     EXPECTED_TIMEFRAMES,
-    LOCAL_OFFSET,
     parse_local_row_timestamp,
 )
 
@@ -43,15 +42,9 @@ def _read_json(path: Path) -> dict[str, Any]:
 def _parse_local_timestamp(value: str, name: str) -> pd.Timestamp:
     canonical = value.replace(" ", "T", 1) if "T" not in value else value
     try:
-        timestamp = pd.Timestamp(canonical)
+        timestamp = pd.Timestamp(parse_local_row_timestamp(canonical, name))
     except (TypeError, ValueError) as error:
-        raise ValueError(f"{name} must be an ISO-8601 timestamp") from error
-    if (
-        timestamp.tzinfo is None
-        or timestamp.utcoffset() != LOCAL_OFFSET
-        or timestamp.isoformat() != canonical
-    ):
-        raise ValueError(f"{name} must use canonical Etc/GMT-3 time")
+        raise ValueError(f"{name} must use canonical Europe/Helsinki time") from error
     return timestamp
 
 

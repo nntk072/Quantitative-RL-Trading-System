@@ -538,3 +538,25 @@ def test_swing_retracement_rejects_levels_with_colliding_column_tokens() -> None
             swing_period=1,
             level_values=(0.12345671, 0.12345672),
         )
+
+
+def test_entry_ideas_emit_only_requested_timeframe_columns() -> None:
+    higher = {"M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"}
+    source = pd.DataFrame(
+        {
+            "fvg_retest_bull": [1.0],
+            "M5_fvg_retest_bull": [1.0],
+            "H1_fvg_retest_bull": [1.0],
+        }
+    )
+
+    m1_only = build_entry_idea_features(source, timeframes=["M1"])
+    full = build_entry_idea_features(source)
+
+    assert not [column for column in m1_only.columns if set(column.split("_")) & higher]
+    assert [column for column in full.columns if set(column.split("_")) & higher]
+    assert m1_only.loc[0, "entry_idea_fvg_retest_M1_long"] == 1.0
+    assert "entry_idea_fvg_retest_H1_long" not in m1_only.columns
+    assert "entry_idea_fvg_retest_H1_long" in full.columns
+    with pytest.raises(ValueError, match="unsupported entry-idea timeframes"):
+        build_entry_idea_features(source, timeframes=["M2"])
