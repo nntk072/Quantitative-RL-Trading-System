@@ -179,3 +179,7 @@ Approved by the user for laptop CPU with no time cap. No raw data was copied; th
 **Limitations:** This verifies the fixed-entry outcome packet only. It does not establish account state, policy value, or live broker parity.
 
 H02_L09 is recorded as completed on laptop CPU. The H02 cluster run is no longer needed for this item.
+
+## H02_L07 HPC request (2026-12-01)
+
+The laptop cannot finish the full-window feature prefix check. Local shard attempts (3, 7, and 13) stopped under memory and swap limits, and no report was produced. The HPC continuation request, including the pin that must be refreshed before submission, is in `docs/research/hpc_request_h02_l07.md`. Status: requested, not submitted.
