@@ -699,8 +699,9 @@ if _SB3_AVAILABLE:
                         Result of process TrainingDashboardCallback.
                     """
                     total = real_clip(parameters, max_norm, *args, **kwargs)
-                    with contextlib.suppress(TypeError, ValueError):
-                        norms.append(float(total))
+                    if not (torch.cuda.is_available() and torch.cuda.is_current_stream_capturing()):
+                        with contextlib.suppress(TypeError, ValueError):
+                            norms.append(float(total))
                     return total
 
                 torch.nn.utils.clip_grad_norm_ = _cap
