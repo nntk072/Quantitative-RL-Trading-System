@@ -31,6 +31,65 @@ def install_single_copy_add(buffer: Any) -> None:
     buffer._single_copy_add = True
 
 
+def install_pinned_rollout_obs(model: Any) -> None:
+    """Use pinned host staging and non-blocking H2D copies during ``collect_rollouts``."""
+    if getattr(model, "_pinned_rollout_obs", False):
+        return
+    device = getattr(model, "device", None)
+    if device is None or torch.device(device).type != "cuda":
+        return
+    try:
+        import stable_baselines3.common.on_policy_algorithm as opa
+    except ImportError:
+        return
+
+    original_collect = model.collect_rollouts
+    original_obs_as_tensor = opa.obs_as_tensor  # type: ignore[attr-defined]
+    pinned_pool: dict[str, torch.Tensor] = {}
+    device_pool: dict[str, torch.Tensor] = {}
+
+    def _pinned_obs_as_tensor(obs: Any, target_device: Any) -> Any:
+        if not isinstance(obs, dict):
+            return original_obs_as_tensor(obs, target_device)
+        dev = (
+            target_device
+            if isinstance(target_device, torch.device)
+            else torch.device(target_device)
+        )
+        if dev.type != "cuda":
+            return original_obs_as_tensor(obs, target_device)
+        out: dict[str, torch.Tensor] = {}
+        for key, arr in obs.items():
+            np_arr = np.asarray(arr)
+            src_dtype = torch.from_numpy(np_arr[:0]).dtype
+            pinned = pinned_pool.get(key)
+            if (
+                pinned is None
+                or tuple(pinned.shape) != tuple(np_arr.shape)
+                or pinned.dtype != src_dtype
+            ):
+                pinned = torch.empty(np_arr.shape, dtype=src_dtype, pin_memory=True)
+                pinned_pool[key] = pinned
+            np.copyto(pinned.numpy(), np_arr)
+            dst = device_pool.get(key)
+            if dst is None or tuple(dst.shape) != tuple(np_arr.shape) or dst.dtype != src_dtype:
+                dst = torch.empty(np_arr.shape, dtype=src_dtype, device=dev)
+                device_pool[key] = dst
+            dst.copy_(pinned, non_blocking=True)
+            out[key] = dst
+        return out
+
+    def _collect_with_pinned_obs(*args: Any, **kwargs: Any) -> Any:
+        opa.obs_as_tensor = _pinned_obs_as_tensor  # type: ignore[attr-defined,assignment]
+        try:
+            return original_collect(*args, **kwargs)
+        finally:
+            opa.obs_as_tensor = original_obs_as_tensor  # type: ignore[attr-defined]
+
+    model.collect_rollouts = _collect_with_pinned_obs
+    model._pinned_rollout_obs = True
+
+
 def _single_copy_add(
     self: Any,
     obs: dict[str, np.ndarray[Any, Any]],

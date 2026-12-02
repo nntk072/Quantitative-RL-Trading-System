@@ -552,9 +552,10 @@ def build_agent(
         cast(Any, ppo_model)._candidate_geometry_observation_schema = candidate_schema
         cast(Any, ppo_model.policy)._candidate_geometry_observation_schema = candidate_schema
     persist_action_schema(ppo_model, env)
-    from learning.rl.rollout_buffer import install_single_copy_add
+    from learning.rl.rollout_buffer import install_pinned_rollout_obs, install_single_copy_add
 
     install_single_copy_add(ppo_model.rollout_buffer)
+    install_pinned_rollout_obs(ppo_model)
     # CUDA graphs need a GPU; on other devices the same eager path runs, so one config serves both.
     on_cuda = device is not None and torch.device(device).type == "cuda"
     if bool(cfg.ppo.get("rollout_feature_graph", False)) and on_cuda:
