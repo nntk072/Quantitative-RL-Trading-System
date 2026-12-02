@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 10 |
 | cross-package internal | 654 |
-| private implementation | 1127 |
+| private implementation | 1139 |
 
 ## Public package exports
 
@@ -115,8 +115,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `ENTRY_STATES` | value | [decisioning.observation_state](../../decisioning/observation_state.py#L9) | stable |
 | `ENTRY_STATE_DIM` | value | [decisioning.observation_state](../../decisioning/observation_state.py#L10) | stable |
 | `NO_TRADE_ID` | value | [decisioning.trade_setup](../../decisioning/trade_setup.py#L45) | stable |
-| `OBSERVATION_SCHEMA_REPEATED_PAYOUT` | value | [decisioning.observations](../../decisioning/observations.py#L110) | stable |
-| `ObservationSchema` | class | [decisioning.observations](../../decisioning/observations.py#L155) | stable |
+| `OBSERVATION_SCHEMA_REPEATED_PAYOUT` | value | [decisioning.observations](../../decisioning/observations.py#L112) | stable |
+| `ObservationSchema` | class | [decisioning.observations](../../decisioning/observations.py#L157) | stable |
 | `PredictorMetadata` | class | [decisioning.contracts](../../decisioning/contracts.py#L66) | stable |
 | `StructuredAction` | class | [decisioning.contracts](../../decisioning/contracts.py#L48) | stable |
 | `TRADE_SETUP_ACTION_VERSION` | value | [decisioning.trade_setup](../../decisioning/trade_setup.py#L11) | stable |
@@ -135,7 +135,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `build_action_schema` | function | [decisioning.actions](../../decisioning/actions.py#L185) | stable |
 | `build_action_schema_from_config` | function | [decisioning.actions](../../decisioning/actions.py#L229) | stable |
 | `build_discrete_trading_action_schema` | function | [decisioning.actions](../../decisioning/actions.py#L67) | stable |
-| `build_observation_schema` | function | [decisioning.observations](../../decisioning/observations.py#L185) | stable |
+| `build_observation_schema` | function | [decisioning.observations](../../decisioning/observations.py#L187) | stable |
 | `build_trade_setup_action_schema` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L290) | stable |
 | `candidate_geometry_observation_schema` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L103) | stable |
 | `candidate_geometry_slot` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L48) | stable |
@@ -144,9 +144,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `decode_trade_setup_execution_choice` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L338) | stable |
 | `decode_trade_setup_geometry_choice` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L387) | stable |
 | `entry_state_one_hot` | function | [decisioning.observation_state](../../decisioning/observation_state.py#L13) | stable |
-| `normalized_account_vector` | function | [decisioning.observations](../../decisioning/observations.py#L51) | stable |
-| `pad_observation_window` | function | [decisioning.observations](../../decisioning/observations.py#L17) | stable |
-| `requires_normalized_account_observation` | function | [decisioning.observations](../../decisioning/observations.py#L228) | stable |
+| `normalized_account_vector` | function | [decisioning.observations](../../decisioning/observations.py#L53) | stable |
+| `pad_observation_window` | function | [decisioning.observations](../../decisioning/observations.py#L18) | stable |
+| `requires_normalized_account_observation` | function | [decisioning.observations](../../decisioning/observations.py#L230) | stable |
 | `to_policy_action` | function | [decisioning.contracts](../../decisioning/contracts.py#L110) | stable |
 | `trade_setup_candidate` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L501) | stable |
 | `trade_setup_candidate_id` | function | [decisioning.trade_setup](../../decisioning/trade_setup.py#L517) | stable |
@@ -164,8 +164,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `DiscreteActionSchema.width` | method | [decisioning.actions](../../decisioning/actions.py#L29) | stable |
 | `DecisionProvider.metadata` | method | [decisioning.contracts](../../decisioning/contracts.py#L89) | stable |
 | `DecisionProvider.predict` | method | [decisioning.contracts](../../decisioning/contracts.py#L97) | stable |
-| `ObservationSchema.to_dict` | method | [decisioning.observations](../../decisioning/observations.py#L171) | stable |
-| `ObservationSchema.width` | method | [decisioning.observations](../../decisioning/observations.py#L163) | stable |
+| `ObservationSchema.to_dict` | method | [decisioning.observations](../../decisioning/observations.py#L173) | stable |
+| `ObservationSchema.width` | method | [decisioning.observations](../../decisioning/observations.py#L165) | stable |
 | `TradeSetupActionSchema.indices` | method | [decisioning.trade_setup](../../decisioning/trade_setup.py#L223) | stable |
 | `TradeSetupActionSchema.key` | method | [decisioning.trade_setup](../../decisioning/trade_setup.py#L235) | stable |
 | `TradeSetupActionSchema.to_dict` | method | [decisioning.trade_setup](../../decisioning/trade_setup.py#L243) | stable |
@@ -614,7 +614,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `M1TCNHTFLiteReasoningEncoder` | class | [models.encoders.mtf_m1_htf_lite_reasoning](../../models/encoders/mtf_m1_htf_lite_reasoning.py#L19) | stable |
 | `M1TCNHTFSnapshotReasoningEncoder` | class | [models.encoders.mtf_m1_htf_snapshot_reasoning](../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L19) | stable |
 | `MTFEmptyStreamMaskedV1Encoder` | class | [models.encoders.mtf_empty_stream_masked](../../models/encoders/mtf_empty_stream_masked.py#L10) | stable |
-| `MTFEncoder` | class | [models.encoders.mtf](../../models/encoders/mtf.py#L86) | stable |
+| `MTFEncoder` | class | [models.encoders.mtf](../../models/encoders/mtf.py#L198) | stable |
 | `MTFReasoningEncoder` | class | [models.encoders.mtf_reasoning](../../models/encoders/mtf_reasoning.py#L13) | stable |
 | `SharedTCNMTFReasoningEncoder` | class | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L77) | stable |
 | `TCNEncoder` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L141) | stable |
@@ -624,7 +624,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `GRUEncoder.forward` | method | [models.encoders.gru](../../models/encoders/gru.py#L80) | stable |
 | `LiteTCNEncoder.forward` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L171) | stable |
 | `LiteTCNEncoder.receptive_field` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L149) | stable |
-| `MTFEncoder.forward` | method | [models.encoders.mtf](../../models/encoders/mtf.py#L140) | stable |
+| `MTFEncoder.forward` | method | [models.encoders.mtf](../../models/encoders/mtf.py#L252) | stable |
 | `MTFEmptyStreamMaskedV1Encoder.forward` | method | [models.encoders.mtf_empty_stream_masked](../../models/encoders/mtf_empty_stream_masked.py#L27) | stable |
 | `M1TCNHTFLiteReasoningEncoder.encoder_provenance` | method | [models.encoders.mtf_m1_htf_lite_reasoning](../../models/encoders/mtf_m1_htf_lite_reasoning.py#L79) | stable |
 | `M1TCNHTFLiteReasoningEncoder.forward` | method | [models.encoders.mtf_m1_htf_lite_reasoning](../../models/encoders/mtf_m1_htf_lite_reasoning.py#L97) | stable |
@@ -701,10 +701,10 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `DEFAULT_HTF_WINDOWS` | value | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L33) | stable |
 | `DEFAULT_MTF_TIMEFRAMES` | value | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L32) | stable |
 | `HTF_BRANCHES` | value | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L27) | stable |
-| `closed_window` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L516) | stable |
+| `closed_window` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L715) | stable |
 | `closed_window_raw` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L172) | stable |
 | `prepare_observation_feature_channels` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L61) | stable |
-| `prepare_observation_feature_channels_many` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L475) | stable |
+| `prepare_observation_feature_channels_many` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L674) | stable |
 | `run_starts` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L121) | stable |
 | `sanitize_observation_values` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L45) | stable |
 | `split_obs_columns` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L88) | stable |

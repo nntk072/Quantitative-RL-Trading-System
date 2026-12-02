@@ -12,15 +12,25 @@ _EntryIdeaContextCache = tuple[
 
 
 def _clone_without_zones(full_context: dict[str, Any]) -> dict[str, Any]:
-    """Return an isolated shallow copy of ``full_context`` with an empty zone list."""
-    return {
-        "ideas": list(full_context["ideas"]),
-        "timeframes": {k: list(v) for k, v in full_context["timeframes"].items()},
-        "stop_timeframe_floor": full_context["stop_timeframe_floor"],
-        "standard_deviation_timeframes": list(full_context["standard_deviation_timeframes"]),
-        "gap_reactions": {k: list(v) for k, v in full_context["gap_reactions"].items()},
-        "zones": [],
-    }
+    """Return an isolated shallow copy of ``full_context`` with an empty zone list.
+
+    Args:
+        full_context: Cached entry-idea context mapping.
+
+    Returns:
+        Shallow-isolated context mapping with ``"zones": []``.
+    """
+    cloned: dict[str, Any] = {}
+    for key, value in full_context.items():
+        if key == "zones":
+            cloned[key] = []
+        elif isinstance(value, list):
+            cloned[key] = list(value)
+        elif isinstance(value, dict):
+            cloned[key] = {k: list(v) if isinstance(v, list) else v for k, v in value.items()}
+        else:
+            cloned[key] = value
+    return cloned
 
 
 def cached_entry_idea_context(

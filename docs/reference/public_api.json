@@ -1870,7 +1870,7 @@
       "name": "OBSERVATION_SCHEMA_REPEATED_PAYOUT",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 110,
+      "source_line": 112,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -1882,7 +1882,7 @@
       "name": "ObservationSchema",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 155,
+      "source_line": 157,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2122,7 +2122,7 @@
       "name": "build_observation_schema",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 185,
+      "source_line": 187,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2230,7 +2230,7 @@
       "name": "normalized_account_vector",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 51,
+      "source_line": 53,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2242,7 +2242,7 @@
       "name": "pad_observation_window",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 17,
+      "source_line": 18,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2254,7 +2254,7 @@
       "name": "requires_normalized_account_observation",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 228,
+      "source_line": 230,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2662,7 +2662,7 @@
       "name": "ObservationSchema.to_dict",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 171,
+      "source_line": 173,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2674,7 +2674,7 @@
       "name": "ObservationSchema.width",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 163,
+      "source_line": 165,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2686,7 +2686,7 @@
       "name": "_LEGACY_REPEATED_PAYOUT_SCHEMA_ID",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 111,
+      "source_line": 113,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2698,7 +2698,7 @@
       "name": "_canonicalize_saved_observation_schema_id",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 211,
+      "source_line": 213,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -2710,7 +2710,7 @@
       "name": "_ratio",
       "numpy_style": false,
       "package": "decisioning",
-      "source_line": 273,
+      "source_line": 275,
       "source_module": "decisioning.observations",
       "source_path": "decisioning/observations.py"
     },
@@ -15238,7 +15238,31 @@
       "name": "ENTRY_IDEA_NAMES",
       "numpy_style": false,
       "package": "features",
-      "source_line": 21,
+      "source_line": 22,
+      "source_module": "features.context.entry_ideas",
+      "source_path": "features/context/entry_ideas.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "features.context.entry_ideas",
+      "kind": "value",
+      "name": "_ENTRY_IDEA_SCHEMA_CACHE",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 601,
+      "source_module": "features.context.entry_ideas",
+      "source_path": "features/context/entry_ideas.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "features.context.entry_ideas",
+      "kind": "value",
+      "name": "_ENTRY_IDEA_SCHEMA_CACHE_LIMIT",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 602,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15250,7 +15274,7 @@
       "name": "_EntryIdeaRow",
       "numpy_style": false,
       "package": "features",
-      "source_line": 71,
+      "source_line": 72,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15262,7 +15286,19 @@
       "name": "_EntryIdeaRowSnapshot",
       "numpy_style": false,
       "package": "features",
-      "source_line": 372,
+      "source_line": 373,
+      "source_module": "features.context.entry_ideas",
+      "source_path": "features/context/entry_ideas.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.context.entry_ideas",
+      "kind": "class",
+      "name": "_FeatureRowEntryIndex",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 605,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15274,7 +15310,7 @@
       "name": "_FeatureRowLike",
       "numpy_style": false,
       "package": "features",
-      "source_line": 25,
+      "source_line": 26,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15286,7 +15322,7 @@
       "name": "_TIMEFRAMES",
       "numpy_style": false,
       "package": "features",
-      "source_line": 19,
+      "source_line": 20,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15298,7 +15334,7 @@
       "name": "_TIMEFRAME_CODES",
       "numpy_style": false,
       "package": "features",
-      "source_line": 20,
+      "source_line": 21,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15310,7 +15346,7 @@
       "name": "_TIMEFRAME_RANK",
       "numpy_style": false,
       "package": "features",
-      "source_line": 22,
+      "source_line": 23,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15322,7 +15358,19 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "features",
-      "source_line": 712,
+      "source_line": 930,
+      "source_module": "features.context.entry_ideas",
+      "source_path": "features/context/entry_ideas.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.context.entry_ideas",
+      "kind": "function",
+      "name": "_entry_idea_context_fast",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 703,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15334,7 +15382,19 @@
       "name": "_expand_row_value",
       "numpy_style": false,
       "package": "features",
-      "source_line": 317,
+      "source_line": 318,
+      "source_module": "features.context.entry_ideas",
+      "source_path": "features/context/entry_ideas.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.context.entry_ideas",
+      "kind": "function",
+      "name": "_get_feature_row_entry_index",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 683,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15346,7 +15406,7 @@
       "name": "_matching_positions",
       "numpy_style": false,
       "package": "features",
-      "source_line": 74,
+      "source_line": 75,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15358,7 +15418,7 @@
       "name": "_po3_direction",
       "numpy_style": false,
       "package": "features",
-      "source_line": 174,
+      "source_line": 175,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15370,7 +15430,7 @@
       "name": "_po3_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 562,
+      "source_line": 563,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15382,7 +15442,7 @@
       "name": "_positive_any",
       "numpy_style": false,
       "package": "features",
-      "source_line": 112,
+      "source_line": 113,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15394,7 +15454,7 @@
       "name": "_positive_any_positions",
       "numpy_style": false,
       "package": "features",
-      "source_line": 91,
+      "source_line": 92,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15406,7 +15466,7 @@
       "name": "_row_first_value",
       "numpy_style": false,
       "package": "features",
-      "source_line": 394,
+      "source_line": 395,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15418,7 +15478,7 @@
       "name": "_row_items",
       "numpy_style": false,
       "package": "features",
-      "source_line": 354,
+      "source_line": 355,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15430,7 +15490,7 @@
       "name": "_row_positive",
       "numpy_style": false,
       "package": "features",
-      "source_line": 414,
+      "source_line": 415,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15442,7 +15502,7 @@
       "name": "_row_values",
       "numpy_style": false,
       "package": "features",
-      "source_line": 335,
+      "source_line": 336,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15454,7 +15514,7 @@
       "name": "_timeframe_for_column",
       "numpy_style": false,
       "package": "features",
-      "source_line": 434,
+      "source_line": 435,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15466,7 +15526,7 @@
       "name": "_timeframe_signal",
       "numpy_style": false,
       "package": "features",
-      "source_line": 125,
+      "source_line": 126,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15478,7 +15538,7 @@
       "name": "_zone_contexts",
       "numpy_style": false,
       "package": "features",
-      "source_line": 449,
+      "source_line": 450,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15490,7 +15550,7 @@
       "name": "build_entry_idea_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 236,
+      "source_line": 237,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -15502,7 +15562,7 @@
       "name": "entry_idea_context",
       "numpy_style": false,
       "package": "features",
-      "source_line": 600,
+      "source_line": 815,
       "source_module": "features.context.entry_ideas",
       "source_path": "features/context/entry_ideas.py"
     },
@@ -18214,7 +18274,7 @@
       "name": "_autocast_override",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 722,
+      "source_line": 766,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -18226,7 +18286,7 @@
       "name": "_finalize_cuda_policy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 735,
+      "source_line": 779,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -18238,7 +18298,7 @@
       "name": "_ppo_policy_and_ent_coef",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 583,
+      "source_line": 627,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -18250,7 +18310,7 @@
       "name": "_validate_survival_objective_config",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 560,
+      "source_line": 604,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -19114,7 +19174,7 @@
       "name": "_single_copy_add",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 34,
+      "source_line": 115,
       "source_module": "learning.rl.rollout_buffer",
       "source_path": "learning/rl/rollout_buffer.py"
     },
@@ -19210,7 +19270,7 @@
       "name": "_StepGraph",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 22,
+      "source_line": 23,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
     },
@@ -19222,7 +19282,7 @@
       "name": "_WARMUP_ITERATIONS",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 19,
+      "source_line": 20,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
     },
@@ -19234,7 +19294,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 222,
+      "source_line": 360,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
     },
@@ -19246,7 +19306,7 @@
       "name": "_graph_supported",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 131,
+      "source_line": 234,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
     },
@@ -19258,7 +19318,7 @@
       "name": "_graphed_train",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 149,
+      "source_line": 252,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
     },
@@ -19270,7 +19330,7 @@
       "name": "install_graphed_update",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 206,
+      "source_line": 344,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
     },
@@ -21514,7 +21574,7 @@
       "name": "MTFEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 86,
+      "source_line": 198,
       "source_module": "models.encoders.mtf",
       "source_path": "models/encoders/mtf.py"
     },
@@ -21682,7 +21742,7 @@
       "name": "MTFEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 86,
+      "source_line": 198,
       "source_module": "models.encoders.mtf",
       "source_path": "models/encoders/mtf.py"
     },
@@ -21718,7 +21778,7 @@
       "name": "_CausalTCN",
       "numpy_style": false,
       "package": "models",
-      "source_line": 29,
+      "source_line": 130,
       "source_module": "models.encoders.mtf",
       "source_path": "models/encoders/mtf.py"
     },
@@ -21766,7 +21826,7 @@
       "name": "_MTF_STREAMS",
       "numpy_style": false,
       "package": "models",
-      "source_line": 22,
+      "source_line": 21,
       "source_module": "models.encoders.mtf",
       "source_path": "models/encoders/mtf.py"
     },
@@ -21850,7 +21910,7 @@
       "name": "MTFEncoder.forward",
       "numpy_style": false,
       "package": "models",
-      "source_line": 140,
+      "source_line": 252,
       "source_module": "models.encoders.mtf",
       "source_path": "models/encoders/mtf.py"
     },
@@ -21862,7 +21922,43 @@
       "name": "_AVAILABLE_MTF_TIMEFRAMES",
       "numpy_style": false,
       "package": "models",
-      "source_line": 20,
+      "source_line": 19,
+      "source_module": "models.encoders.mtf",
+      "source_path": "models/encoders/mtf.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "models.encoders.mtf",
+      "kind": "class",
+      "name": "_CausalBlock2d",
+      "numpy_style": false,
+      "package": "models",
+      "source_line": 83,
+      "source_module": "models.encoders.mtf",
+      "source_path": "models/encoders/mtf.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "models.encoders.mtf",
+      "kind": "class",
+      "name": "_Chomp2d",
+      "numpy_style": false,
+      "package": "models",
+      "source_line": 28,
+      "source_module": "models.encoders.mtf",
+      "source_path": "models/encoders/mtf.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "models.encoders.mtf",
+      "kind": "function",
+      "name": "_upgrade_legacy_conv1d_state_dict",
+      "numpy_style": false,
+      "package": "models",
+      "source_line": 52,
       "source_module": "models.encoders.mtf",
       "source_path": "models/encoders/mtf.py"
     },
@@ -23938,7 +24034,7 @@
       "name": "_EntryIdeaContextCache",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 10,
+      "source_line": 9,
       "source_module": "simulation.environment.entries.context_cache",
       "source_path": "simulation/environment/entries/context_cache.py"
     },
@@ -23950,7 +24046,19 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 57,
+      "source_line": 77,
+      "source_module": "simulation.environment.entries.context_cache",
+      "source_path": "simulation/environment/entries/context_cache.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.entries.context_cache",
+      "kind": "function",
+      "name": "_clone_without_zones",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 14,
       "source_module": "simulation.environment.entries.context_cache",
       "source_path": "simulation/environment/entries/context_cache.py"
     },
@@ -23962,7 +24070,7 @@
       "name": "cached_entry_idea_context",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 15,
+      "source_line": 36,
       "source_module": "simulation.environment.entries.context_cache",
       "source_path": "simulation/environment/entries/context_cache.py"
     },
@@ -24334,7 +24442,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 311,
+      "source_line": 324,
       "source_module": "simulation.environment.episode.info",
       "source_path": "simulation/environment/episode/info.py"
     },
@@ -24658,7 +24766,7 @@
       "name": "ObservationRuntimeMixin",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 28,
+      "source_line": 31,
       "source_module": "simulation.environment.observations.runtime",
       "source_path": "simulation/environment/observations/runtime.py"
     },
@@ -24742,7 +24850,7 @@
       "name": "closed_window",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 516,
+      "source_line": 715,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -24778,7 +24886,7 @@
       "name": "prepare_observation_feature_channels_many",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 475,
+      "source_line": 674,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -24832,13 +24940,25 @@
     },
     {
       "classification": "private implementation",
+      "documented": false,
+      "exported_from": "simulation.environment.observations.runtime",
+      "kind": "value",
+      "name": "_DEFAULT_CLOSED_WINDOW_HELPER",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 28,
+      "source_module": "simulation.environment.observations.runtime",
+      "source_path": "simulation/environment/observations/runtime.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": true,
       "exported_from": "simulation.environment.observations.schema",
       "kind": "class",
       "name": "_PreparedRollingWindowCacheEntry",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 233,
+      "source_line": 268,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -24859,10 +24979,34 @@
       "documented": true,
       "exported_from": "simulation.environment.observations.schema",
       "kind": "function",
+      "name": "_fast_visible_end",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 234,
+      "source_module": "simulation.environment.observations.schema",
+      "source_path": "simulation/environment/observations/schema.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.observations.schema",
+      "kind": "function",
+      "name": "_prepare_and_pad_closed_window",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 510,
+      "source_module": "simulation.environment.observations.schema",
+      "source_path": "simulation/environment/observations/schema.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.observations.schema",
+      "kind": "function",
       "name": "_prepare_closed_window_with_prefix_cache",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 336,
+      "source_line": 371,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -24874,7 +25018,7 @@
       "name": "_prepare_rolling_window_with_cache",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 245,
+      "source_line": 280,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },

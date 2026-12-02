@@ -29,10 +29,23 @@ class _Chomp2d(nn.Module):
     """Trim right-side width padding to preserve causal output length."""
 
     def __init__(self, chomp_size: int) -> None:
+        """Initialize _Chomp2d with right-side trim width.
+
+        Args:
+            chomp_size: Number of trailing time elements to trim.
+        """
         super().__init__()
         self.chomp_size = int(chomp_size)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Trim trailing causal padding along the time width axis.
+
+        Args:
+            x: 4D activation tensor of shape ``(B, C, 1, W)``.
+
+        Returns:
+            Causally trimmed 4D tensor.
+        """
         return x if self.chomp_size == 0 else x[:, :, :, : -self.chomp_size]
 
 
@@ -46,7 +59,18 @@ def _upgrade_legacy_conv1d_state_dict(
     unexpected_keys: list[str],
     error_msgs: list[str],
 ) -> None:
-    """Unsqueeze legacy 3D Conv1d weights to 4D (1, K) Conv2d weights on load."""
+    """Unsqueeze legacy 3D Conv1d weights to 4D (1, K) Conv2d weights on load.
+
+    Args:
+        _module: Target module receiving the state dict.
+        state_dict: Mutable state dictionary being loaded.
+        prefix: Key prefix for this module in ``state_dict``.
+        local_metadata: Module serialization metadata.
+        strict: Whether strict key matching is active.
+        missing_keys: Accumulator for missing keys.
+        unexpected_keys: Accumulator for unexpected keys.
+        error_msgs: Accumulator for load error messages.
+    """
     del local_metadata, strict, missing_keys, unexpected_keys, error_msgs
     for key in list(state_dict.keys()):
         if not key.startswith(prefix):
@@ -67,6 +91,15 @@ class _CausalBlock2d(nn.Module):
         dilation: int,
         dropout: float,
     ) -> None:
+        """Initialize a causal 2D (1, K) temporal residual block.
+
+        Args:
+            n_in: Input channel count.
+            n_out: Output channel count.
+            kernel_size: Temporal convolution kernel width.
+            dilation: Temporal dilation factor.
+            dropout: Dropout probability.
+        """
         super().__init__()
         padding = (kernel_size - 1) * dilation
         self.net = nn.Sequential(

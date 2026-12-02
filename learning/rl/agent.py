@@ -59,6 +59,11 @@ try:
         """Serial DummyVecEnv avoiding per-step deepcopy of fresh info dicts."""
 
         def step_wait(self) -> Any:
+            """Step all serial environments and return fresh info dict references.
+
+            Returns:
+                Tuple of observations, rewards, dones, and shallow-copied info list.
+            """
             for env_idx in range(self.num_envs):
                 obs, self.buf_rews[env_idx], terminated, truncated, self.buf_infos[env_idx] = (
                     self.envs[env_idx].step(self.actions[env_idx])

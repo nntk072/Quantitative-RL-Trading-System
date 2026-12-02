@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `models.encoders.mtf`. Sta
 
 **Purpose:** One causal TCN per configured timeframe window, fused to one latent.
 
-**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder` · **Source:** [models/encoders/mtf.py:86](../../../../models/encoders/mtf.py#L86)
+**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder` · **Source:** [models/encoders/mtf.py:198](../../../../models/encoders/mtf.py#L198)
 
 **Observed usage:**
 
@@ -52,7 +52,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode aligned timeframe streams and account state into policy features.
 
-**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder.forward` · **Source:** [models/encoders/mtf.py:140](../../../../models/encoders/mtf.py#L140)
+**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder.forward` · **Source:** [models/encoders/mtf.py:252](../../../../models/encoders/mtf.py#L252)
 
 **Inputs and outputs:**
 

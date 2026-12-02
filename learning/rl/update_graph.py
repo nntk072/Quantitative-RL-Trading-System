@@ -187,7 +187,11 @@ class _StepGraph:
             self.kl_epoch.add_(self.kl)
 
     def load_rollout(self, rollout_tensors: dict[str, torch.Tensor]) -> None:
-        """Copy one full staged rollout into the fixed-address GPU rollout buffers."""
+        """Copy one full staged rollout into the fixed-address GPU rollout buffers.
+
+        Args:
+            rollout_tensors: Staged rollout dictionary from ``DeviceDictRolloutBuffer``.
+        """
         for key, dst in self.rollout_obs.items():
             dst.copy_(rollout_tensors[f"observation:{key}"])
         self.rollout_actions.copy_(rollout_tensors["actions"])
@@ -196,7 +200,11 @@ class _StepGraph:
         self.rollout_returns.copy_(rollout_tensors["returns"].flatten())
 
     def run_indexed(self, batch_indices_gpu: torch.Tensor) -> None:
-        """Copy one minibatch index vector in and replay the captured indexed step."""
+        """Copy one minibatch index vector in and replay the captured indexed step.
+
+        Args:
+            batch_indices_gpu: 1D ``int64`` device tensor of minibatch row indices.
+        """
         self.batch_indices.copy_(batch_indices_gpu)
         self.graph.replay()
         if not getattr(self, "_capturable_optimizer", False):

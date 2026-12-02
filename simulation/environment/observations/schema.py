@@ -236,7 +236,16 @@ def _fast_visible_end(
     decision: int,
     previous: _PreparedWindowPrefixCacheEntry | None,
 ) -> int:
-    """Return ``searchsorted(starts, decision, side='right')`` in O(1) on sequential steps."""
+    """Return ``searchsorted(starts, decision, side='right')`` in O(1) on sequential steps.
+
+    Args:
+        starts: Sorted 1D array of HTF candle start indices.
+        decision: Current M1 decision bar index.
+        previous: Previous cached prefix entry if available.
+
+    Returns:
+        Number of visible completed HTF candles at ``decision``.
+    """
     n_starts = int(starts.size)
     if n_starts == 0:
         return 0
@@ -510,7 +519,22 @@ def _prepare_and_pad_closed_window(
     cache: MutableMapping[str, _PreparedWindowPrefixCacheEntry],
     zero_fill: bool = False,
 ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
-    """Build and left-pad one HTF window directly from the cached prefix template."""
+    """Build and left-pad one HTF window directly from the cached prefix template.
+
+    Args:
+        block: Contiguous source feature matrix.
+        starts: M1 row offsets marking each completed higher-timeframe candle.
+        end: Current decision row index.
+        length: Target padded sequence length.
+        columns: Optional source-column indices to include.
+        include_validity: Whether to append feature-validity channels.
+        cache_key: Key identifying this environment's higher-timeframe window.
+        cache: Mutable per-environment prepared-prefix cache.
+        zero_fill: Whether to return zeroed window and mask arrays.
+
+    Returns:
+        Tuple of padded ``float32`` feature window and ``float32`` validity mask.
+    """
     decision = int(end)
     window_length = int(length)
     if block.ndim != 2 or decision < 0 or starts.size == 0:

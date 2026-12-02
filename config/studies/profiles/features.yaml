@@ -123,6 +123,7 @@ caller_paths:
 - tests/unit/features/test_smt.py
 - tests/unit/features/test_stage_a_observation.py
 - tests/unit/features/test_structure.py
+- tests/unit/simulation/test_context_cache_isolation.py
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/features/test_trade_setup_event_validity.py
 - tests/unit/features/test_variants.py

@@ -8,7 +8,7 @@ This page contains 8 public callable records owned by `simulation.environment.ob
 
 **Purpose:** Last ``length`` closed runs at or before ``end``, oldest to newest.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window` · **Source:** [simulation/environment/observations/schema.py:516](../../../../simulation/environment/observations/schema.py#L516)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window` · **Source:** [simulation/environment/observations/schema.py:715](../../../../simulation/environment/observations/schema.py#L715)
 
 **Inputs and outputs:**
 
@@ -100,7 +100,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `_prepare_closed_window_with_prefix_cache`](../../../../simulation/environment/observations/schema.py#L372)
+1. [production caller: `_prepare_closed_window_with_prefix_cache`](../../../../simulation/environment/observations/schema.py#L407)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -199,7 +199,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** ``prepare_observation_feature_channels`` for several windows in one pass.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.prepare_observation_feature_channels_many` · **Source:** [simulation/environment/observations/schema.py:475](../../../../simulation/environment/observations/schema.py#L475)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.prepare_observation_feature_channels_many` · **Source:** [simulation/environment/observations/schema.py:674](../../../../simulation/environment/observations/schema.py#L674)
 
 **Inputs and outputs:**
 
@@ -328,7 +328,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_get_observation`](../../../../simulation/environment/observations/runtime.py#L295)
+2. [production caller: `_get_observation`](../../../../simulation/environment/observations/runtime.py#L339)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

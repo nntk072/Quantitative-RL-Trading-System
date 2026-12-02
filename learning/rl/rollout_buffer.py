@@ -32,7 +32,11 @@ def install_single_copy_add(buffer: Any) -> None:
 
 
 def install_pinned_rollout_obs(model: Any) -> None:
-    """Use pinned host staging and non-blocking H2D copies during ``collect_rollouts``."""
+    """Use pinned host staging and non-blocking H2D copies during ``collect_rollouts``.
+
+    Args:
+        model: PPO model whose ``collect_rollouts`` method is wrapped on CUDA.
+    """
     if getattr(model, "_pinned_rollout_obs", False):
         return
     device = getattr(model, "device", None)
@@ -49,6 +53,15 @@ def install_pinned_rollout_obs(model: Any) -> None:
     device_pool: dict[str, torch.Tensor] = {}
 
     def _pinned_obs_as_tensor(obs: Any, target_device: Any) -> Any:
+        """Copy NumPy observation dicts to CUDA via persistent pinned host buffers.
+
+        Args:
+            obs: Observation array or dict of observation arrays.
+            target_device: Target PyTorch device.
+
+        Returns:
+            Device tensor or dict of device tensors.
+        """
         if not isinstance(obs, dict):
             return original_obs_as_tensor(obs, target_device)
         dev = (
@@ -80,6 +93,15 @@ def install_pinned_rollout_obs(model: Any) -> None:
         return out
 
     def _collect_with_pinned_obs(*args: Any, **kwargs: Any) -> Any:
+        """Collect rollouts with pinned async observation transfers enabled.
+
+        Args:
+            *args: Positional arguments forwarded to ``collect_rollouts``.
+            **kwargs: Keyword arguments forwarded to ``collect_rollouts``.
+
+        Returns:
+            Result returned by ``collect_rollouts``.
+        """
         opa.obs_as_tensor = _pinned_obs_as_tensor  # type: ignore[attr-defined,assignment]
         try:
             return original_collect(*args, **kwargs)
@@ -155,7 +177,16 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         *,
         target_dtype: torch.dtype | None = None,
     ) -> torch.Tensor:
-        """Copy one NumPy array to ``self.device`` using pinned async staging on CUDA."""
+        """Copy one NumPy array to ``self.device`` using pinned async staging on CUDA.
+
+        Args:
+            cache_key: Stable key identifying the staged tensor slot.
+            array: Source NumPy array to transfer.
+            target_dtype: Optional target dtype on the destination device.
+
+        Returns:
+            Staged tensor on ``self.device``.
+        """
         if self.device.type != "cuda":
             tensor = torch.as_tensor(array, device=self.device)
             return tensor.to(dtype=target_dtype) if target_dtype is not None else tensor
@@ -189,7 +220,11 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         return dst
 
     def stage_to_device(self) -> dict[str, torch.Tensor]:
-        """Flatten and stage the complete rollout onto ``self.device`` once."""
+        """Flatten and stage the complete rollout onto ``self.device`` once.
+
+        Returns:
+            Mapping of staged device tensors keyed by observation and rollout field.
+        """
         assert self.full, ""
         if self.generator_ready and self._device_rollout:
             return self._device_rollout

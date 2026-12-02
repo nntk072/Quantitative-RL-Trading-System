@@ -617,6 +617,11 @@ class _FeatureRowEntryIndex:
     )
 
     def __init__(self, col_to_idx: Mapping[str, int]) -> None:
+        """Index entry-idea, gap-reaction, and PO3 columns once per schema.
+
+        Args:
+            col_to_idx: Mapping from feature column name to array column index.
+        """
         self.po3_dist_after_ifvg_idx = tuple(
             idx
             for col, idx in col_to_idx.items()
@@ -676,6 +681,14 @@ class _FeatureRowEntryIndex:
 
 
 def _get_feature_row_entry_index(col_to_idx: Mapping[str, int]) -> _FeatureRowEntryIndex:
+    """Return a cached ``_FeatureRowEntryIndex`` for ``col_to_idx``.
+
+    Args:
+        col_to_idx: Mapping from feature column name to array column index.
+
+    Returns:
+        Cached column-index table for fast entry-idea context extraction.
+    """
     key = id(col_to_idx)
     cached = _ENTRY_IDEA_SCHEMA_CACHE.get(key)
     if cached is not None and cached[0] is col_to_idx:
@@ -693,6 +706,16 @@ def _entry_idea_context_fast(
     *,
     include_zones: bool,
 ) -> dict[str, Any]:
+    """Build ``entry_idea_context`` directly from a ``FeatureRow`` value array.
+
+    Args:
+        row: FeatureRow instance exposing ``_values`` and ``_col_to_idx``.
+        side: Normalized trade side (``"long"`` or ``"short"``).
+        include_zones: Whether to include source zone metadata.
+
+    Returns:
+        Entry-idea context dictionary matching ``entry_idea_context``.
+    """
     vals = row._values
     idx_obj = _get_feature_row_entry_index(row._col_to_idx)
     source_side = "bull" if side == "long" else "bear"

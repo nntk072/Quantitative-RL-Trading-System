@@ -37,6 +37,7 @@ caller_paths:
 - features/context/entry_ideas.py
 - features/context/trade_setup_candidates.py
 - learning/rl/agent.py
+- tests/unit/simulation/test_observation_buffer_aliasing.py
 - learning/rl/agent_contracts.py
 - learning/rl/callback_diagnostics.py
 - learning/rl/candidate_geometry.py
