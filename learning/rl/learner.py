@@ -11,13 +11,13 @@ from learning.contracts import FitRequest, FitResult, Learner
 
 
 def save_sb3_checkpoint(model: Any, path: str | Path) -> None:
-    """Save SB3 weights without serializing unpickleable ``train``/``learn`` hooks.
+    """Save SB3 weights without serializing unpickleable ``train``/``learn``/``collect_rollouts`` hooks.
 
     Args:
         model: Model used for this operation.
         path: Path to the input file or directory.
     """
-    model.save(path, exclude=["train", "learn"])
+    model.save(path, exclude=["train", "learn", "collect_rollouts"])
 
 
 class SB3Learner:
