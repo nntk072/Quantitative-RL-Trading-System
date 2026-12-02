@@ -8,11 +8,11 @@ This page contains 7 public callable records owned by `decisioning.observations`
 
 **Purpose:** Explicit coordinate names and version for the account branch.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema` · **Source:** [decisioning/observations.py:155](../../../../decisioning/observations.py#L155)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema` · **Source:** [decisioning/observations.py:157](../../../../decisioning/observations.py#L157)
 
 **Observed usage:**
 
-1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L208)
+1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L210)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -45,7 +45,7 @@ def build_observation_schema(
 
 **Purpose:** Return a named schema; never infer semantics from a vector width.
 
-**Exact API:** {py:obj}`decisioning.observations.build_observation_schema` · **Source:** [decisioning/observations.py:185](../../../../decisioning/observations.py#L185)
+**Exact API:** {py:obj}`decisioning.observations.build_observation_schema` · **Source:** [decisioning/observations.py:187](../../../../decisioning/observations.py#L187)
 
 **Inputs and outputs:**
 
@@ -119,7 +119,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the legacy normalized account input coordinates.
 
-**Exact API:** {py:obj}`decisioning.observations.normalized_account_vector` · **Source:** [decisioning/observations.py:51](../../../../decisioning/observations.py#L51)
+**Exact API:** {py:obj}`decisioning.observations.normalized_account_vector` · **Source:** [decisioning/observations.py:53](../../../../decisioning/observations.py#L53)
 
 **Inputs and outputs:**
 
@@ -204,7 +204,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Left-pad a sequence window and mark which rows contain real events.
 
-**Exact API:** {py:obj}`decisioning.observations.pad_observation_window` · **Source:** [decisioning/observations.py:17](../../../../decisioning/observations.py#L17)
+**Exact API:** {py:obj}`decisioning.observations.pad_observation_window` · **Source:** [decisioning/observations.py:18](../../../../decisioning/observations.py#L18)
 
 **Inputs and outputs:**
 
@@ -261,7 +261,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Whether an account observation schema requires normalized account values.
 
-**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:228](../../../../decisioning/observations.py#L228)
+**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:230](../../../../decisioning/observations.py#L230)
 
 **Inputs and outputs:**
 
@@ -329,7 +329,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the ordered observation contract as JSON-compatible data.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.to_dict` · **Source:** [decisioning/observations.py:171](../../../../decisioning/observations.py#L171)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.to_dict` · **Source:** [decisioning/observations.py:173](../../../../decisioning/observations.py#L173)
 
 **Inputs and outputs:**
 
@@ -390,7 +390,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the total number of flattened observation coordinates.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.width` · **Source:** [decisioning/observations.py:163](../../../../decisioning/observations.py#L163)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.width` · **Source:** [decisioning/observations.py:165](../../../../decisioning/observations.py#L165)
 
 **Inputs and outputs:**
 

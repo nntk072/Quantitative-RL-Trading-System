@@ -227,6 +227,41 @@ class _PreparedWindowPrefixCacheEntry:
     starts_identity: int
     columns_identity: int
     values: np.ndarray[Any, Any]
+    padded_template: np.ndarray[Any, Any] | None = None
+    mask: np.ndarray[Any, Any] | None = None
+
+
+def _fast_visible_end(
+    starts: np.ndarray[Any, Any],
+    decision: int,
+    previous: _PreparedWindowPrefixCacheEntry | None,
+) -> int:
+    """Return ``searchsorted(starts, decision, side='right')`` in O(1) on sequential steps.
+
+    Args:
+        starts: Sorted 1D array of HTF candle start indices.
+        decision: Current M1 decision bar index.
+        previous: Previous cached prefix entry if available.
+
+    Returns:
+        Number of visible completed HTF candles at ``decision``.
+    """
+    n_starts = int(starts.size)
+    if n_starts == 0:
+        return 0
+    if previous is not None and previous.starts_identity == id(starts):
+        prev_end = previous.visible_end
+        if prev_end < n_starts:
+            if int(starts[prev_end]) > decision:
+                if prev_end == 0 or int(starts[prev_end - 1]) <= decision:
+                    return prev_end
+            else:
+                next_end = prev_end + 1
+                if next_end == n_starts or int(starts[next_end]) > decision:
+                    return next_end
+        elif prev_end == n_starts and int(starts[n_starts - 1]) <= decision:
+            return prev_end
+    return int(np.searchsorted(starts, decision, side="right"))
 
 
 @dataclass(slots=True)
@@ -470,6 +505,170 @@ def _prepare_closed_window_with_prefix_cache(
         include_validity=include_validity,
     )
     return np.concatenate((prepared_prefix, prepared_current), axis=0), cache_hit
+
+
+def _prepare_and_pad_closed_window(
+    block: np.ndarray[Any, Any],
+    starts: np.ndarray[Any, Any],
+    end: int,
+    length: int,
+    *,
+    columns: np.ndarray[Any, Any] | None,
+    include_validity: bool,
+    cache_key: str,
+    cache: MutableMapping[str, _PreparedWindowPrefixCacheEntry],
+    zero_fill: bool = False,
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
+    """Build and left-pad one HTF window directly from the cached prefix template.
+
+    Args:
+        block: Contiguous source feature matrix.
+        starts: M1 row offsets marking each completed higher-timeframe candle.
+        end: Current decision row index.
+        length: Target padded sequence length.
+        columns: Optional source-column indices to include.
+        include_validity: Whether to append feature-validity channels.
+        cache_key: Key identifying this environment's higher-timeframe window.
+        cache: Mutable per-environment prepared-prefix cache.
+        zero_fill: Whether to return zeroed window and mask arrays.
+
+    Returns:
+        Tuple of padded ``float32`` feature window and ``float32`` validity mask.
+    """
+    decision = int(end)
+    window_length = int(length)
+    if block.ndim != 2 or decision < 0 or starts.size == 0:
+        values, _ = _prepare_closed_window_with_prefix_cache(
+            block,
+            starts,
+            decision,
+            window_length,
+            columns=columns,
+            include_validity=include_validity,
+            cache_key=cache_key,
+            cache=cache,
+            write_current_row_directly=True,
+        )
+        from decisioning.observations import pad_observation_window
+
+        window, mask = pad_observation_window(values, window_length)
+        if zero_fill:
+            window.fill(0.0)
+            mask.fill(0.0)
+        return window, mask
+
+    selected_columns = None if columns is None else np.asarray(columns, dtype=np.int64)
+    width = int(block.shape[1]) if selected_columns is None else int(selected_columns.size)
+    if width == 0:
+        values, _ = _prepare_closed_window_with_prefix_cache(
+            block,
+            starts,
+            decision,
+            window_length,
+            columns=columns,
+            include_validity=include_validity,
+            cache_key=cache_key,
+            cache=cache,
+            write_current_row_directly=True,
+        )
+        from decisioning.observations import pad_observation_window
+
+        window, mask = pad_observation_window(values, window_length)
+        if zero_fill:
+            window.fill(0.0)
+            mask.fill(0.0)
+        return window, mask
+
+    previous = cache.get(cache_key)
+    visible_end = _fast_visible_end(starts, decision, previous)
+    if visible_end == 0:
+        from decisioning.observations import pad_observation_window
+
+        values, _ = _prepare_closed_window_with_prefix_cache(
+            block,
+            starts,
+            decision,
+            window_length,
+            columns=columns,
+            include_validity=include_validity,
+            cache_key=cache_key,
+            cache=cache,
+            write_current_row_directly=True,
+        )
+        window, mask = pad_observation_window(values, window_length)
+        if zero_fill:
+            window.fill(0.0)
+            mask.fill(0.0)
+        return window, mask
+
+    first_visible = max(0, visible_end - window_length)
+    columns_identity = 0 if columns is None else id(columns)
+    entry: _PreparedWindowPrefixCacheEntry | None = None
+    if (
+        previous is not None
+        and previous.visible_end == visible_end
+        and previous.length == window_length
+        and previous.include_validity is bool(include_validity)
+        and previous.block_identity == id(block)
+        and previous.starts_identity == id(starts)
+        and previous.columns_identity == columns_identity
+    ):
+        entry = previous
+    else:
+        prepared_prefix, _ = _prepare_closed_window_with_prefix_cache(
+            block,
+            starts,
+            decision,
+            window_length,
+            columns=columns,
+            include_validity=include_validity,
+            cache_key=cache_key,
+            cache=cache,
+            write_current_row_directly=False,
+        )
+        entry = cache.get(cache_key)
+        if entry is None:
+            entry = _PreparedWindowPrefixCacheEntry(
+                visible_end=visible_end,
+                first_visible=first_visible,
+                length=window_length,
+                include_validity=bool(include_validity),
+                block_identity=id(block),
+                starts_identity=id(starts),
+                columns_identity=columns_identity,
+                values=prepared_prefix,
+            )
+            cache[cache_key] = entry
+
+    if zero_fill:
+        total_width = int(entry.values.shape[1])
+        return np.zeros((window_length, total_width), dtype=np.float32), np.zeros(
+            window_length, dtype=np.float32
+        )
+
+    if entry.padded_template is None or entry.mask is None:
+        n_prefix = int(entry.values.shape[0])
+        total_width = int(entry.values.shape[1])
+        tmpl = np.zeros((window_length, total_width), dtype=np.float32)
+        if n_prefix > 0:
+            tmpl[window_length - 1 - n_prefix : window_length - 1] = entry.values
+        mask_arr = np.zeros(window_length, dtype=np.float32)
+        mask_arr[window_length - 1 - n_prefix :] = 1.0
+        entry.padded_template = tmpl
+        entry.mask = mask_arr
+
+    window = entry.padded_template.copy()
+    mask = entry.mask.copy()
+    current_row = block[decision]
+    if selected_columns is not None:
+        current_row = current_row[selected_columns]
+    current_row = np.asarray(current_row, dtype=np.float32)
+    finite = np.isfinite(current_row)
+    feature_width = int(current_row.size)
+    np.copyto(window[-1, :feature_width], current_row, where=finite)
+    if include_validity:
+        window[-1, feature_width:] = finite
+    return window, mask
 
 
 def prepare_observation_feature_channels_many(

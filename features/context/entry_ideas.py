@@ -8,6 +8,7 @@ remains available in either case.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, Protocol
 
@@ -597,6 +598,220 @@ def _po3_timeframes(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, side: str) -> se
     return timeframes
 
 
+_ENTRY_IDEA_SCHEMA_CACHE: dict[int, tuple[Mapping[str, int], _FeatureRowEntryIndex]] = {}
+_ENTRY_IDEA_SCHEMA_CACHE_LIMIT = 64
+
+
+class _FeatureRowEntryIndex:
+    """Precomputed column indices for O(1) entry_idea_context on FeatureRow."""
+
+    __slots__ = (
+        "entry_idea_flag_idx",
+        "gap_idx_tf",
+        "ifvg_active_idx_tf",
+        "ifvg_conf_tf_code_idx",
+        "ifvg_confirmed_idx",
+        "po3_dist_after_ifvg_idx",
+        "po3_dist_dir_idx_tf",
+        "source_idx_tf",
+    )
+
+    def __init__(self, col_to_idx: Mapping[str, int]) -> None:
+        """Index entry-idea, gap-reaction, and PO3 columns once per schema.
+
+        Args:
+            col_to_idx: Mapping from feature column name to array column index.
+        """
+        self.po3_dist_after_ifvg_idx = tuple(
+            idx
+            for col, idx in col_to_idx.items()
+            if col == "po3_distribution_after_ifvg" or col.endswith("_po3_distribution_after_ifvg")
+        )
+        self.po3_dist_dir_idx_tf = tuple(
+            (idx, _timeframe_for_column(col))
+            for col, idx in col_to_idx.items()
+            if col == "po3_distribution_direction" or col.endswith("_po3_distribution_direction")
+        )
+        self.ifvg_active_idx_tf: dict[str, tuple[tuple[int, str], ...]] = {}
+        self.ifvg_conf_tf_code_idx: dict[str, int | None] = {}
+        self.ifvg_confirmed_idx: dict[str, int | None] = {}
+        for source_side in ("bull", "bear"):
+            gap_suf = f"ifvg_{source_side}_active"
+            self.ifvg_active_idx_tf[source_side] = tuple(
+                (idx, _timeframe_for_column(col))
+                for col, idx in col_to_idx.items()
+                if col == gap_suf or col.endswith(f"_{gap_suf}")
+            )
+            self.ifvg_conf_tf_code_idx[source_side] = col_to_idx.get(
+                f"ifvg_{source_side}_confirmation_tf_code"
+            )
+            self.ifvg_confirmed_idx[source_side] = col_to_idx.get(f"ifvg_{source_side}_confirmed")
+
+        self.entry_idea_flag_idx: dict[tuple[str, str], int | None] = {}
+        self.source_idx_tf: dict[tuple[str, str], tuple[tuple[int, str], ...]] = {}
+        self.gap_idx_tf: dict[tuple[str, str], tuple[tuple[int, str], ...]] = {}
+        for side in ("long", "short"):
+            source_side = "bull" if side == "long" else "bear"
+            source_suffixes = {
+                "order_block": (f"ob_{source_side}_retest",),
+                "standard_deviation": (f"standard_deviation_entry_{side}",),
+                "fvg_retest": (f"fvg_retest_{source_side}",),
+                "ifvg_retest": (f"ifvg_retest_{source_side}",),
+                "ifvg_unretested": (f"ifvg_{source_side}_confirmed",),
+            }
+            for idea in ENTRY_IDEA_NAMES:
+                self.entry_idea_flag_idx[(idea, side)] = col_to_idx.get(f"entry_idea_{idea}_{side}")
+                if idea != "po3":
+                    sufs = source_suffixes[idea]
+                    self.source_idx_tf[(idea, side)] = tuple(
+                        (idx, _timeframe_for_column(col))
+                        for suf in sufs
+                        for col, idx in col_to_idx.items()
+                        if col == suf or col.endswith(f"_{suf}")
+                    )
+            for label, suf in (
+                ("FVG", f"fvg_retest_{source_side}"),
+                ("IFVG", f"ifvg_retest_{source_side}"),
+            ):
+                self.gap_idx_tf[(label, side)] = tuple(
+                    (idx, _timeframe_for_column(col))
+                    for col, idx in col_to_idx.items()
+                    if col == suf or col.endswith(f"_{suf}")
+                )
+
+
+def _get_feature_row_entry_index(col_to_idx: Mapping[str, int]) -> _FeatureRowEntryIndex:
+    """Return a cached ``_FeatureRowEntryIndex`` for ``col_to_idx``.
+
+    Args:
+        col_to_idx: Mapping from feature column name to array column index.
+
+    Returns:
+        Cached column-index table for fast entry-idea context extraction.
+    """
+    key = id(col_to_idx)
+    cached = _ENTRY_IDEA_SCHEMA_CACHE.get(key)
+    if cached is not None and cached[0] is col_to_idx:
+        return cached[1]
+    built = _FeatureRowEntryIndex(col_to_idx)
+    if len(_ENTRY_IDEA_SCHEMA_CACHE) >= _ENTRY_IDEA_SCHEMA_CACHE_LIMIT:
+        _ENTRY_IDEA_SCHEMA_CACHE.pop(next(iter(_ENTRY_IDEA_SCHEMA_CACHE)))
+    _ENTRY_IDEA_SCHEMA_CACHE[key] = (col_to_idx, built)
+    return built
+
+
+def _entry_idea_context_fast(
+    row: Any,
+    side: str,
+    *,
+    include_zones: bool,
+) -> dict[str, Any]:
+    """Build ``entry_idea_context`` directly from a ``FeatureRow`` value array.
+
+    Args:
+        row: FeatureRow instance exposing ``_values`` and ``_col_to_idx``.
+        side: Normalized trade side (``"long"`` or ``"short"``).
+        include_zones: Whether to include source zone metadata.
+
+    Returns:
+        Entry-idea context dictionary matching ``entry_idea_context``.
+    """
+    vals = row._values
+    idx_obj = _get_feature_row_entry_index(row._col_to_idx)
+    source_side = "bull" if side == "long" else "bear"
+    ideas: list[str] = []
+    timeframes: dict[str, list[str]] = {}
+    for idea in ENTRY_IDEA_NAMES:
+        flag_idx = idx_obj.entry_idea_flag_idx[(idea, side)]
+        if flag_idx is None:
+            continue
+        flag_val = float(vals[flag_idx])
+        if not (math.isfinite(flag_val) and flag_val > 0.0):
+            continue
+        ideas.append(idea)
+        if idea == "po3":
+            if any(
+                math.isfinite(v := float(vals[i])) and v > 0.0
+                for i in idx_obj.po3_dist_after_ifvg_idx
+            ):
+                dist_sign = 1.0 if side == "long" else -1.0
+                active_tfs = {
+                    tf
+                    for i, tf in idx_obj.po3_dist_dir_idx_tf
+                    if math.isfinite(d := float(vals[i])) and d * dist_sign > 0.0
+                }
+                for i, tf in idx_obj.ifvg_active_idx_tf[source_side]:
+                    v = float(vals[i])
+                    if math.isfinite(v) and v > 0.0:
+                        active_tfs.add(tf)
+            else:
+                active_tfs = set()
+        else:
+            active_tfs = {
+                tf
+                for i, tf in idx_obj.source_idx_tf[(idea, side)]
+                if math.isfinite(v := float(vals[i])) and v > 0.0
+            }
+        if idea == "ifvg_unretested":
+            conf_idx = idx_obj.ifvg_confirmed_idx[source_side]
+            if conf_idx is not None and math.isfinite(cv := float(vals[conf_idx])) and cv > 0.0:
+                code_idx = idx_obj.ifvg_conf_tf_code_idx[source_side]
+                if code_idx is not None:
+                    code_val = float(vals[code_idx])
+                    code = int(code_val) if math.isfinite(code_val) else 0
+                else:
+                    code = 0
+                if code in _TIMEFRAME_CODES:
+                    if code != 1:
+                        active_tfs.discard("M1")
+                    active_tfs.add(_TIMEFRAME_CODES[code])
+        timeframes[idea] = sorted(active_tfs) or ["M1"]
+
+    gap_reactions: dict[str, list[str]] = {}
+    for label in ("FVG", "IFVG"):
+        active_tfs = {
+            tf
+            for i, tf in idx_obj.gap_idx_tf[(label, side)]
+            if math.isfinite(v := float(vals[i])) and v > 0.0
+        }
+        if label == "IFVG":
+            conf_idx = idx_obj.ifvg_confirmed_idx[source_side]
+            if conf_idx is not None and math.isfinite(cv := float(vals[conf_idx])) and cv > 0.0:
+                code_idx = idx_obj.ifvg_conf_tf_code_idx[source_side]
+                if code_idx is not None:
+                    code_val = float(vals[code_idx])
+                    code = int(code_val) if math.isfinite(code_val) else 0
+                else:
+                    code = 0
+                if code in _TIMEFRAME_CODES:
+                    active_tfs.add(_TIMEFRAME_CODES[code])
+                elif code == 0:
+                    active_tfs.add("M1")
+        if active_tfs:
+            gap_reactions[label] = sorted(active_tfs)
+
+    active_timeframes = [
+        timeframe
+        for values in timeframes.values()
+        for timeframe in values
+        if timeframe in _TIMEFRAME_RANK
+    ]
+    stop_timeframe_floor = (
+        max(active_timeframes, key=_TIMEFRAME_RANK.__getitem__) if active_timeframes else "M1"
+    )
+    standard_deviation_timeframes = sorted(
+        timeframes.get("standard_deviation", []), key=_TIMEFRAME_RANK.__getitem__
+    )
+    return {
+        "ideas": ideas,
+        "timeframes": timeframes,
+        "stop_timeframe_floor": stop_timeframe_floor,
+        "standard_deviation_timeframes": standard_deviation_timeframes,
+        "gap_reactions": gap_reactions,
+        "zones": _zone_contexts(row, ideas, timeframes, side) if include_zones else [],
+    }
+
+
 def entry_idea_context(
     row: _EntryIdeaRow,
     direction: int,
@@ -623,6 +838,9 @@ def entry_idea_context(
             "gap_reactions": {},
             "zones": [],
         }
+
+    if hasattr(row, "_col_to_idx") and hasattr(row, "_values"):
+        return _entry_idea_context_fast(row, side, include_zones=include_zones)
 
     row_lookup = _EntryIdeaRowSnapshot(row)
     source_side = "bull" if side == "long" else "bear"

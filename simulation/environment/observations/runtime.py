@@ -18,15 +18,20 @@ from ..mixin_base import RuntimeMixinBase
 from .schema import (
     DEFAULT_HTF_WINDOWS,
     HTF_BRANCHES,
+    _prepare_and_pad_closed_window,
     _prepare_closed_window_with_prefix_cache,
     _prepare_rolling_window_with_cache,
     prepare_observation_feature_channels,
     sanitize_observation_values,
 )
 
+_DEFAULT_CLOSED_WINDOW_HELPER = _prepare_closed_window_with_prefix_cache
+
 
 class ObservationRuntimeMixin(RuntimeMixinBase):
     """Build policy observations and action masks from the current step state."""
+
+    _session_seq_start_cache: tuple[Any, int, int, int] | None
 
     def _trade_setup_mask_for_step(self, step_idx: int | None = None) -> np.ndarray[Any, Any]:
         """Return exact cached candidate eligibility for one decision row.
@@ -38,6 +43,11 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             Array returned by ``_trade_setup_mask_for_step``.
         """
         index = int(self.step_idx if step_idx is None else step_idx)
+        cache: tuple[Any, int, np.ndarray[Any, Any]] | None = getattr(
+            self, "_trade_setup_mask_cache", None
+        )
+        if cache is not None and cache[0] is self._features_arr and cache[1] == index:
+            return cache[2].copy()
         mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
         mask[NO_TRADE_ID] = 1.0
         if not self.trade_setup_actions or not 0 <= index < self._n_bars:
@@ -45,7 +55,8 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         raw = self._features_arr[index, self._trade_setup_feature_indices]
         active = np.isfinite(raw) & (raw > 0.0)
         mask[self._trade_setup_candidate_ids[active]] = 1.0
-        return mask
+        self._trade_setup_mask_cache = (self._features_arr, index, mask)
+        return mask.copy()
 
     def _session_seq_start(self) -> int:
         """First absolute bar index included in the session-scoped ``seq`` window.
@@ -56,13 +67,30 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         Returns:
             Numeric result returned by ``_session_seq_start``.
         """
-        window_start = max(0, int(self.step_idx) - int(self.obs_window))
-        if self._session_ids_arr is None or not (0 <= self.step_idx < len(self._session_ids_arr)):
+        step = int(self.step_idx)
+        window_start = max(0, step - int(self.obs_window))
+        session_ids = self._session_ids_arr
+        if session_ids is None or not (0 <= step < len(session_ids)):
             return window_start
-        sid = int(self._session_ids_arr[self.step_idx])
-        i = int(self.step_idx)
-        while i > window_start and int(self._session_ids_arr[i - 1]) == sid:
+        sid = int(session_ids[step])
+        cache: tuple[Any, int, int, int] | None = getattr(self, "_session_seq_start_cache", None)
+        if (
+            cache is not None
+            and cache[0] is session_ids
+            and cache[2] == sid
+            and step == cache[1] + 1
+        ):
+            session_start = cache[3]
+            self._session_seq_start_cache = (session_ids, step, sid, session_start)
+            return window_start if window_start > session_start else session_start
+        i = step
+        while i > 0 and int(session_ids[i - 1]) == sid and i > window_start:
             i -= 1
+        # Only cache exact session start when we reached the true session boundary
+        if i == 0 or int(session_ids[i - 1]) != sid:
+            self._session_seq_start_cache = (session_ids, step, sid, i)
+        else:
+            self._session_seq_start_cache = None
         return i
 
     def _get_observation(self) -> dict[str, np.ndarray[Any, Any]]:
@@ -143,7 +171,15 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             position = self.position
             position_age_bars = 0.0
             if position is not None and position.entry_timestamp is not None:
-                entry_time = pd.Timestamp(cast(Any, position.entry_timestamp))
+                entry_ts_raw = position.entry_timestamp
+                ts_cache: tuple[Any, pd.Timestamp] | None = getattr(
+                    self, "_entry_timestamp_cache", None
+                )
+                if ts_cache is not None and ts_cache[0] == entry_ts_raw:
+                    entry_time = ts_cache[1]
+                else:
+                    entry_time = pd.Timestamp(cast(Any, entry_ts_raw))
+                    self._entry_timestamp_cache = (entry_ts_raw, entry_time)
                 now = self._bar_time(self.step_idx)
                 minutes = max(float(self._minutes_per_step), 1.0)
                 position_age_bars = max((now - entry_time).total_seconds() / 60.0 / minutes, 0.0)
@@ -239,32 +275,40 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             obs.update(build_candidate_geometry_observation(self))
         if self.mtf:
             decision = int(self.step_idx)
-            # Reuse immutable closed-candle prefixes; refresh each current row.
-            lengths = [
-                int(self._mtf_windows.get(key, DEFAULT_HTF_WINDOWS[key]))
-                for key, _, _ in HTF_BRANCHES
-            ]
-            prepared_windows = [
-                _prepare_closed_window_with_prefix_cache(
-                    self._obs_features_arr,
-                    self._htf_starts[key],
-                    decision,
-                    length,
-                    columns=self._htf_idx[key],
-                    include_validity=self.feature_validity_channels,
-                    cache_key=key,
-                    cache=self._htf_prepared_observation_cache,
-                    write_current_row_directly=True,
-                )[0]
-                for (key, _, _), length in zip(HTF_BRANCHES, lengths, strict=False)
-            ]
-            for (key, _, seq_key), length, values in zip(
-                HTF_BRANCHES, lengths, prepared_windows, strict=False
-            ):
-                window, mask = pad_observation_window(values, length)
-                if not self.completed_htf_history_enabled:
-                    window.fill(0.0)
-                    mask.fill(0.0)
+            zero_fill = not self.completed_htf_history_enabled
+            use_fast_padded = (
+                _prepare_closed_window_with_prefix_cache is _DEFAULT_CLOSED_WINDOW_HELPER
+            )
+            for key, _, seq_key in HTF_BRANCHES:
+                length = int(self._mtf_windows.get(key, DEFAULT_HTF_WINDOWS[key]))
+                if use_fast_padded:
+                    window, mask = _prepare_and_pad_closed_window(
+                        self._obs_features_arr,
+                        self._htf_starts[key],
+                        decision,
+                        length,
+                        columns=self._htf_idx[key],
+                        include_validity=self.feature_validity_channels,
+                        cache_key=key,
+                        cache=self._htf_prepared_observation_cache,
+                        zero_fill=zero_fill,
+                    )
+                else:
+                    values, _ = _prepare_closed_window_with_prefix_cache(
+                        self._obs_features_arr,
+                        self._htf_starts[key],
+                        decision,
+                        length,
+                        columns=self._htf_idx[key],
+                        include_validity=self.feature_validity_channels,
+                        cache_key=key,
+                        cache=self._htf_prepared_observation_cache,
+                        write_current_row_directly=True,
+                    )
+                    window, mask = pad_observation_window(values, length)
+                    if zero_fill:
+                        window.fill(0.0)
+                        mask.fill(0.0)
                 obs[seq_key] = window
                 obs[f"mask_{key}"] = mask
 

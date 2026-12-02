@@ -75,7 +75,20 @@ class StepInfoRuntimeMixin(RuntimeMixinBase):
                 "sl_update",
             ):
                 close_reason = str(last_trade.get("reason") or "")
-        decision_time = pd.Timestamp(bar_time) + pd.Timedelta(minutes=self._minutes_per_step)
+        step_delta = getattr(self, "_step_timedelta_cache", None)
+        if step_delta is None or step_delta[0] != self._minutes_per_step:
+            step_delta = (self._minutes_per_step, pd.Timedelta(minutes=self._minutes_per_step))
+            self._step_timedelta_cache = step_delta
+        dt_cache = getattr(self, "_decision_time_cache", None)
+        if (
+            dt_cache is not None
+            and dt_cache[0] == bar_time
+            and dt_cache[1] == self._minutes_per_step
+        ):
+            decision_time = dt_cache[2]
+        else:
+            decision_time = pd.Timestamp(bar_time) + step_delta[1]
+            self._decision_time_cache = (bar_time, self._minutes_per_step, decision_time)
         # Same boolean as a full scan; the matching rejection is normally recent,
         # so search from the end and stop at the first match.
         pending_rejection_already_logged = self._entry_rejection_order_id is not None and any(

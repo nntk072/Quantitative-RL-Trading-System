@@ -55,6 +55,33 @@ try:
     from stable_baselines3 import PPO, SAC
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
+    class _FastSerialVecEnv(DummyVecEnv):
+        """Serial DummyVecEnv avoiding per-step deepcopy of fresh info dicts."""
+
+        def step_wait(self) -> Any:
+            """Step all serial environments and return fresh info dict references.
+
+            Returns:
+                Tuple of observations, rewards, dones, and shallow-copied info list.
+            """
+            for env_idx in range(self.num_envs):
+                obs, self.buf_rews[env_idx], terminated, truncated, self.buf_infos[env_idx] = (
+                    self.envs[env_idx].step(self.actions[env_idx])
+                )
+                self.buf_dones[env_idx] = terminated or truncated
+                self.buf_infos[env_idx]["TimeLimit.truncated"] = truncated and not terminated
+                if self.buf_dones[env_idx]:
+                    self.buf_infos[env_idx]["terminal_observation"] = obs
+                    obs, self.reset_infos[env_idx] = self.envs[env_idx].reset()
+                self._save_obs(env_idx, obs)
+            return (
+                self._obs_from_buf(),
+                np.copy(self.buf_rews),
+                np.copy(self.buf_dones),
+                list(self.buf_infos),
+            )
+
+    _SB3_DUMMY_VEC_ENV = DummyVecEnv
     _SB3_AVAILABLE = True
 except ImportError:
     _SB3_AVAILABLE = False
@@ -89,8 +116,9 @@ def build_vector_env(
             "env.vector_backend must be 'subproc', 'serial', or 'sharded_bundle', "
             f"got {vector_backend!r}"
         )
+    serial_cls = _FastSerialVecEnv if DummyVecEnv is _SB3_DUMMY_VEC_ENV else DummyVecEnv
     if n_envs <= 1 or env_fn is None:
-        return DummyVecEnv([lambda: env])
+        return serial_cls([lambda: env])
 
     bundle_workers = str(cfg.env.get("data_source", "frames")) == "bundle"
     use_forkserver = bundle_workers and "forkserver" in multiprocessing.get_all_start_methods()
@@ -119,7 +147,7 @@ def build_vector_env(
         return env_fn()
 
     if vector_backend == "serial":
-        return DummyVecEnv([_thread_capped_env_fn] * n_envs)
+        return serial_cls([_thread_capped_env_fn] * n_envs)
 
     start_method = "forkserver" if use_forkserver else None
     if vector_backend == "sharded_bundle":
@@ -483,6 +511,12 @@ def build_agent(
         from learning.rl.rollout_buffer import DeviceDictRolloutBuffer
 
         ppo_kwargs["rollout_buffer_class"] = DeviceDictRolloutBuffer
+    on_cuda = device is not None and torch.device(device).type == "cuda"
+    if on_cuda:
+        opt_kwargs = dict(policy_kwargs.get("optimizer_kwargs") or {})
+        opt_kwargs.setdefault("fused", True)
+        opt_kwargs.setdefault("capturable", True)
+        policy_kwargs["optimizer_kwargs"] = opt_kwargs
     if device is not None:
         ppo_kwargs["device"] = device
     policy, policy_kwargs, ppo_kwargs["ent_coef"] = _ppo_policy_and_ent_coef(
@@ -498,6 +532,15 @@ def build_agent(
         policy_kwargs=policy_kwargs,
         **ppo_kwargs,
     )
+    if (
+        on_cuda
+        and (
+            bool(cfg.ppo.get("update_graph", False))
+            or bool(cfg.ppo.get("rollout_feature_graph", False))
+        )
+        and not torch.are_deterministic_algorithms_enabled()
+    ):
+        torch.backends.cudnn.benchmark = True
     observation_schema = getattr(env, "observation_schema", None)
     if observation_schema is not None:
         schema_manifest = observation_schema.to_dict()
@@ -514,9 +557,10 @@ def build_agent(
         cast(Any, ppo_model)._candidate_geometry_observation_schema = candidate_schema
         cast(Any, ppo_model.policy)._candidate_geometry_observation_schema = candidate_schema
     persist_action_schema(ppo_model, env)
-    from learning.rl.rollout_buffer import install_single_copy_add
+    from learning.rl.rollout_buffer import install_pinned_rollout_obs, install_single_copy_add
 
     install_single_copy_add(ppo_model.rollout_buffer)
+    install_pinned_rollout_obs(ppo_model)
     # CUDA graphs need a GPU; on other devices the same eager path runs, so one config serves both.
     on_cuda = device is not None and torch.device(device).type == "cuda"
     if bool(cfg.ppo.get("rollout_feature_graph", False)) and on_cuda:
@@ -763,6 +807,9 @@ def _finalize_cuda_policy(
             extractors.append(getattr(component, "features_extractor", None))
 
     autocast_dtype = get_autocast_dtype(dev, autocast)
+    rollout_buffer = getattr(model, "rollout_buffer", None)
+    if rollout_buffer is not None:
+        rollout_buffer._autocast_dtype = autocast_dtype
     seen_extractors: set[int] = set()
     for extractor in extractors:
         if extractor is None or id(extractor) in seen_extractors:

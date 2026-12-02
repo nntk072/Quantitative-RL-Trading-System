@@ -560,3 +560,41 @@ def test_entry_ideas_emit_only_requested_timeframe_columns() -> None:
     assert "entry_idea_fvg_retest_H1_long" in full.columns
     with pytest.raises(ValueError, match="unsupported entry-idea timeframes"):
         build_entry_idea_features(source, timeframes=["M2"])
+
+
+def test_entry_idea_context_ifvg_unretested_confirmed_tf_codes() -> None:
+    from types import SimpleNamespace
+
+    base_row = {
+        "entry_idea_ifvg_unretested_long": 1.0,
+        "M1_ifvg_unretested_bull": 1.0,
+        "ifvg_bull_confirmed": 1.0,
+    }
+    ctx_m5 = entry_idea_context({**base_row, "ifvg_bull_confirmation_tf_code": 5.0}, 1)
+    assert ctx_m5["timeframes"]["ifvg_unretested"] == ["M5"]
+    assert ctx_m5["gap_reactions"]["IFVG"] == ["M5"]
+
+    ctx_zero = entry_idea_context({**base_row, "ifvg_bull_confirmation_tf_code": 0.0}, 1)
+    assert ctx_zero["timeframes"]["ifvg_unretested"] == ["M1"]
+    assert ctx_zero["gap_reactions"]["IFVG"] == ["M1"]
+
+    # Also exercise the fast numpy-view path (_entry_idea_context_fast).
+    cols = [
+        "entry_idea_ifvg_unretested_long",
+        "M1_ifvg_unretested_bull",
+        "ifvg_bull_confirmed",
+        "ifvg_bull_confirmation_tf_code",
+    ]
+    col_to_idx = {name: i for i, name in enumerate(cols)}
+    fast_m5 = SimpleNamespace(_values=np.array([1.0, 1.0, 1.0, 5.0]), _col_to_idx=col_to_idx)
+    assert entry_idea_context(fast_m5, 1)["timeframes"]["ifvg_unretested"] == ["M5"]
+
+    fast_zero = SimpleNamespace(_values=np.array([1.0, 1.0, 1.0, 0.0]), _col_to_idx=col_to_idx)
+    assert entry_idea_context(fast_zero, 1)["gap_reactions"]["IFVG"] == ["M1"]
+
+    cols_no_code = cols[:3]
+    fast_no_code = SimpleNamespace(
+        _values=np.array([1.0, 1.0, 1.0]),
+        _col_to_idx={name: i for i, name in enumerate(cols_no_code)},
+    )
+    assert entry_idea_context(fast_no_code, 1)["timeframes"]["ifvg_unretested"] == ["M1"]
