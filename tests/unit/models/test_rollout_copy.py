@@ -181,3 +181,22 @@ def test_install_pinned_rollout_obs_cuda_staging(monkeypatch: object) -> None:
     assert isinstance(out2, dict) and out2["seq"] is out1["seq"]
     assert isinstance(cpu_out, dict) and torch.equal(cpu_out["seq"], torch.ones(2, 4, 3))
     assert torch.equal(arr_out, torch.ones(2, 4, 3))
+
+    # Also exercise DeviceDictRolloutBuffer._stage_array_to_device CUDA pinned pool path.
+    obs_space = _space()
+    action_space = spaces.Box(-1.0, 1.0, (2,), dtype=np.float32)
+    staged = DeviceDictRolloutBuffer(2, obs_space, action_space, device="cpu", n_envs=2)
+    staged.observations["seq"][:] = 1.0
+    staged.observations["account"][:] = 2.0
+    staged.actions[:] = 0.5
+    staged.values[:] = 1.0
+    staged.log_probs[:] = -0.5
+    staged.advantages[:] = 0.25
+    staged.returns[:] = 1.25
+    staged.pos = staged.buffer_size
+    staged.full = True
+    staged.device = torch.device("cuda")
+    first_cuda = staged.stage_to_device()
+    second_cuda = staged.stage_to_device()
+    assert first_cuda["observation:seq"] is second_cuda["observation:seq"]
+    assert torch.equal(second_cuda["observation:seq"], torch.ones(4, 4, 3))
