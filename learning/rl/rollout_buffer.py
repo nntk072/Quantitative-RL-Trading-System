@@ -89,6 +89,73 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         self._device_rollout: dict[str, torch.Tensor] = {}
         super().reset()
 
+    def _stage_array_to_device(
+        self,
+        cache_key: str,
+        array: np.ndarray[Any, Any],
+        *,
+        target_dtype: torch.dtype | None = None,
+    ) -> torch.Tensor:
+        """Copy one NumPy array to ``self.device`` using pinned async staging on CUDA."""
+        if self.device.type != "cuda":
+            tensor = torch.as_tensor(array, device=self.device)
+            return tensor.to(dtype=target_dtype) if target_dtype is not None else tensor
+
+        pinned_pool: dict[str, torch.Tensor] | None = getattr(self, "_pinned_host", None)
+        if pinned_pool is None:
+            pinned_pool = {}
+            self._pinned_host = pinned_pool
+        dev_pool: dict[str, torch.Tensor] | None = getattr(self, "_persistent_device_pool", None)
+        if dev_pool is None:
+            dev_pool = {}
+            self._persistent_device_pool = dev_pool
+
+        src_torch_dtype = torch.from_numpy(array[:0]).dtype
+        pinned = pinned_pool.get(cache_key)
+        if (
+            pinned is None
+            or tuple(pinned.shape) != tuple(array.shape)
+            or pinned.dtype != src_torch_dtype
+        ):
+            pinned = torch.empty(array.shape, dtype=src_torch_dtype, pin_memory=True)
+            pinned_pool[cache_key] = pinned
+        np.copyto(pinned.numpy(), array)
+
+        dst_dtype = src_torch_dtype if target_dtype is None else target_dtype
+        dst = dev_pool.get(cache_key)
+        if dst is None or tuple(dst.shape) != tuple(array.shape) or dst.dtype != dst_dtype:
+            dst = torch.empty(array.shape, dtype=dst_dtype, device=self.device)
+            dev_pool[cache_key] = dst
+        dst.copy_(pinned, non_blocking=True)
+        return dst
+
+    def stage_to_device(self) -> dict[str, torch.Tensor]:
+        """Flatten and stage the complete rollout onto ``self.device`` once."""
+        assert self.full, ""
+        if self.generator_ready and self._device_rollout:
+            return self._device_rollout
+        use_bf16_seq = getattr(self, "_autocast_dtype", None) == torch.bfloat16
+        for key, observations in self.observations.items():
+            flattened = self.swap_and_flatten(observations)
+            seq_dtype = (
+                torch.bfloat16
+                if use_bf16_seq and (key == "seq" or key.startswith("seq_"))
+                else None
+            )
+            self._device_rollout[f"observation:{key}"] = self._stage_array_to_device(
+                f"observation:{key}", flattened, target_dtype=seq_dtype
+            )
+            self.observations[key] = flattened
+
+        for name in ("actions", "values", "log_probs", "advantages", "returns"):
+            flattened = self.swap_and_flatten(getattr(self, name))
+            if name == "actions":
+                flattened = flattened.astype(np.float32, copy=False)
+            self._device_rollout[name] = self._stage_array_to_device(name, flattened)
+            setattr(self, name, flattened)
+        self.generator_ready = True
+        return self._device_rollout
+
     def get(self, batch_size: int | None = None) -> Generator[DictRolloutBufferSamples, None, None]:  # type: ignore[override]
         """Yield shuffled PPO minibatches from the staged device-side rollout.
 
@@ -103,20 +170,7 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         indices = np.random.permutation(sample_count)
 
         if not self.generator_ready:
-            for key, observations in self.observations.items():
-                flattened = self.swap_and_flatten(observations)
-                self._device_rollout[f"observation:{key}"] = torch.as_tensor(
-                    flattened, device=self.device
-                )
-                self.observations[key] = flattened
-
-            for name in ("actions", "values", "log_probs", "advantages", "returns"):
-                flattened = self.swap_and_flatten(getattr(self, name))
-                if name == "actions":
-                    flattened = flattened.astype(np.float32, copy=False)
-                self._device_rollout[name] = torch.as_tensor(flattened, device=self.device)
-                setattr(self, name, flattened)
-            self.generator_ready = True
+            self.stage_to_device()
 
         if batch_size is None:
             batch_size = sample_count

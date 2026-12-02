@@ -76,6 +76,7 @@ try:
                 list(self.buf_infos),
             )
 
+    _SB3_DUMMY_VEC_ENV = DummyVecEnv
     _SB3_AVAILABLE = True
 except ImportError:
     _SB3_AVAILABLE = False
@@ -110,8 +111,9 @@ def build_vector_env(
             "env.vector_backend must be 'subproc', 'serial', or 'sharded_bundle', "
             f"got {vector_backend!r}"
         )
+    serial_cls = _FastSerialVecEnv if DummyVecEnv is _SB3_DUMMY_VEC_ENV else DummyVecEnv
     if n_envs <= 1 or env_fn is None:
-        return _FastSerialVecEnv([lambda: env])
+        return serial_cls([lambda: env])
 
     bundle_workers = str(cfg.env.get("data_source", "frames")) == "bundle"
     use_forkserver = bundle_workers and "forkserver" in multiprocessing.get_all_start_methods()
@@ -140,7 +142,7 @@ def build_vector_env(
         return env_fn()
 
     if vector_backend == "serial":
-        return _FastSerialVecEnv([_thread_capped_env_fn] * n_envs)
+        return serial_cls([_thread_capped_env_fn] * n_envs)
 
     start_method = "forkserver" if use_forkserver else None
     if vector_backend == "sharded_bundle":
@@ -799,6 +801,9 @@ def _finalize_cuda_policy(
             extractors.append(getattr(component, "features_extractor", None))
 
     autocast_dtype = get_autocast_dtype(dev, autocast)
+    rollout_buffer = getattr(model, "rollout_buffer", None)
+    if rollout_buffer is not None:
+        rollout_buffer._autocast_dtype = autocast_dtype
     seen_extractors: set[int] = set()
     for extractor in extractors:
         if extractor is None or id(extractor) in seen_extractors:
