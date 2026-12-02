@@ -23025,6 +23025,54 @@
       "source_path": "market_data/arrow_schemas.py"
     },
     {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.broker_execution_reports",
+      "kind": "function",
+      "name": "_publish",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 132,
+      "source_module": "market_data.broker_execution_reports",
+      "source_path": "market_data/broker_execution_reports.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.broker_execution_reports",
+      "kind": "function",
+      "name": "_read_table",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 66,
+      "source_module": "market_data.broker_execution_reports",
+      "source_path": "market_data/broker_execution_reports.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.broker_execution_reports",
+      "kind": "function",
+      "name": "_sha256",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 54,
+      "source_module": "market_data.broker_execution_reports",
+      "source_path": "market_data/broker_execution_reports.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.broker_execution_reports",
+      "kind": "function",
+      "name": "_validate",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 87,
+      "source_module": "market_data.broker_execution_reports",
+      "source_path": "market_data/broker_execution_reports.py"
+    },
+    {
       "classification": "stable",
       "documented": false,
       "exported_from": "market_data.cache",

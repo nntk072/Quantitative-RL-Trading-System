@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 776 |
-| private implementation | 1504 |
+| private implementation | 1508 |
 
 ## Public package exports
 
