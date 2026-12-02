@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
 import torch
 from torch import nn
@@ -139,3 +140,93 @@ def test_step_graph_captures_cpu_math_and_restores_capture_contexts(
     assert graph.replays == 2
     assert torch.allclose(stats_total, step.stats)
     assert torch.allclose(kl_epoch, step.kl)
+
+
+def test_install_graphed_update_indexed_and_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    from learning.rl import update_graph as ug
+
+    side_stream = _FakeStream()
+    current_stream = _FakeStream()
+    graph = _FakeGraph()
+    monkeypatch.setattr(torch.cuda, "Stream", lambda: side_stream)
+    monkeypatch.setattr(torch.cuda, "current_stream", lambda: current_stream)
+    monkeypatch.setattr(torch.cuda, "stream", lambda _stream: nullcontext())
+    monkeypatch.setattr(torch.cuda, "graph", lambda _graph, **_kwargs: nullcontext())
+    monkeypatch.setattr(torch.cuda, "CUDAGraph", lambda: graph)
+    monkeypatch.setattr(torch.cuda, "synchronize", lambda: None)
+    monkeypatch.setattr(
+        torch.autograd.graph,
+        "set_override_stale_capture_stream",
+        lambda _flag: None,
+        raising=False,
+    )
+
+    orig_as_tensor = torch.as_tensor
+    monkeypatch.setattr(
+        torch,
+        "as_tensor",
+        lambda data, dtype=None, device=None: orig_as_tensor(data, dtype=dtype),
+    )
+
+    class _IndexedPolicy(_Policy):
+        trade_setup_mask_key = "x"
+        log_std = torch.nn.Parameter(torch.zeros(1))
+
+        def set_training_mode(self, _mode: bool) -> None:
+            pass
+
+        def validate_rollout_masks(self, _obs: dict[str, torch.Tensor]) -> None:
+            pass
+
+    policy = _IndexedPolicy()
+    policy.optimizer.param_groups[0]["lr"] = torch.tensor(0.0)
+    rollout_tensors = {
+        "observation:x": torch.tensor([1.0, 2.0, 3.0, 4.0]),
+        "actions": torch.tensor([0.0, 0.0, 0.1, 0.2]),
+        "log_probs": torch.tensor([-0.2, -0.1, -0.3, -0.4]),
+        "advantages": torch.tensor([1.0, -1.0, 0.5, -0.5]),
+        "returns": torch.tensor([0.5, 1.5, 1.0, 2.0]),
+    }
+
+    class _FakeBuffer:
+        buffer_size = 2
+        n_envs = 2
+        values = np.array([[0.5, 1.0], [1.5, 2.0]], dtype=np.float32)
+        returns = np.array([[0.5, 1.5], [1.0, 2.0]], dtype=np.float32)
+
+        def stage_to_device(self) -> dict[str, torch.Tensor]:
+            return rollout_tensors
+
+    recorded: dict[str, Any] = {}
+    fallback_calls: list[None] = []
+
+    model = SimpleNamespace(
+        policy=policy,
+        rollout_buffer=_FakeBuffer(),
+        batch_size=2,
+        n_epochs=2,
+        normalize_advantage=True,
+        ent_coef=0.01,
+        vf_coef=0.5,
+        max_grad_norm=1.0,
+        _n_updates=0,
+        _current_progress_remaining=1.0,
+        lr_schedule=lambda _p: 3e-4,
+        clip_range=lambda _p: 0.2,
+        logger=SimpleNamespace(record=lambda k, v, **_kw: recorded.setdefault(k, v)),
+        train=lambda: fallback_calls.append(None),
+    )
+
+    # First verify _graph_supported returns False on CPU and falls back.
+    assert not ug._graph_supported(model)
+    ug.install_graphed_update(model)
+    model.train()
+    assert len(fallback_calls) == 1
+
+    # Now enable _graph_supported and run two updates (capture + load_rollout).
+    monkeypatch.setattr(ug, "_graph_supported", lambda _m: True)
+    model.train()
+    model.train()
+    assert model._n_updates == 4
+    assert "train/loss" in recorded
+    assert "train/std" in recorded

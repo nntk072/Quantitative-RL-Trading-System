@@ -144,3 +144,40 @@ def test_install_pinned_rollout_obs_and_stage_to_device() -> None:
     assert model.collect_rollouts() == "ok"
     assert called == ["collect"]
     assert not hasattr(model, "_pinned_rollout_obs")
+
+
+def test_install_pinned_rollout_obs_cuda_staging(monkeypatch: object) -> None:
+    from typing import Any
+
+    import pytest
+    import stable_baselines3.common.on_policy_algorithm as opa
+
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    orig_empty = torch.empty
+
+    def _cpu_empty(*size: Any, **kwargs: Any) -> torch.Tensor:
+        kwargs.pop("pin_memory", None)
+        kwargs.pop("device", None)
+        return orig_empty(*size, **kwargs)
+
+    monkeypatch.setattr(torch, "empty", _cpu_empty)
+    obs = {"seq": np.ones((2, 4, 3), dtype=np.float32)}
+
+    class _FakeCudaModel:
+        device = torch.device("cuda")
+
+        def collect_rollouts(self) -> tuple[Any, Any, tuple[Any, Any]]:
+            cuda_out = opa.obs_as_tensor(obs, torch.device("cuda"))  # type: ignore[attr-defined]
+            cuda_out2 = opa.obs_as_tensor(obs, torch.device("cuda"))  # type: ignore[attr-defined]
+            cpu_out = opa.obs_as_tensor(obs, torch.device("cpu"))  # type: ignore[attr-defined]
+            arr_out = opa.obs_as_tensor(obs["seq"], torch.device("cpu"))  # type: ignore[attr-defined]
+            return cuda_out, cuda_out2, (cpu_out, arr_out)
+
+    model = _FakeCudaModel()
+    install_pinned_rollout_obs(model)
+    assert getattr(model, "_pinned_rollout_obs", False) is True
+    out1, out2, (cpu_out, arr_out) = model.collect_rollouts()
+    assert isinstance(out1, dict) and torch.equal(out1["seq"], torch.ones(2, 4, 3))
+    assert isinstance(out2, dict) and out2["seq"] is out1["seq"]
+    assert isinstance(cpu_out, dict) and torch.equal(cpu_out["seq"], torch.ones(2, 4, 3))
+    assert torch.equal(arr_out, torch.ones(2, 4, 3))
