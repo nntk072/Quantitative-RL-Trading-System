@@ -35,7 +35,7 @@ class _Policy(nn.Module):
     def __init__(self) -> None:
         super().__init__()
         self.weight = nn.Parameter(torch.tensor(0.5))
-        self.optimizer = torch.optim.SGD(self.parameters(), lr=0.0)
+        self.optimizer: torch.optim.Optimizer = torch.optim.SGD(self.parameters(), lr=0.0)
         self.device = torch.device("cpu")
         self.reset_mode_prior_stats = Mock()
         self.evaluate_calls = 0
@@ -179,7 +179,8 @@ def test_install_graphed_update_indexed_and_fallback(monkeypatch: pytest.MonkeyP
             pass
 
     policy = _IndexedPolicy()
-    policy.optimizer.param_groups[0]["lr"] = torch.tensor(0.0)
+    policy.optimizer.param_groups[0]["capturable"] = True
+    policy.optimizer.state[policy.weight] = {"step": torch.tensor(1.0)}
     rollout_tensors = {
         "observation:x": torch.tensor([1.0, 2.0, 3.0, 4.0]),
         "actions": torch.tensor([0.0, 0.0, 0.1, 0.2]),
@@ -213,6 +214,7 @@ def test_install_graphed_update_indexed_and_fallback(monkeypatch: pytest.MonkeyP
         _current_progress_remaining=1.0,
         lr_schedule=lambda _p: 3e-4,
         clip_range=lambda _p: 0.2,
+        _update_learning_rate=lambda _opt: None,
         logger=SimpleNamespace(record=lambda k, v, **_kw: recorded.setdefault(k, v)),
         train=lambda: fallback_calls.append(None),
     )
