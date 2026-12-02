@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 _COLUMN_MATCH_CACHE: dict[tuple[int, tuple[str, ...]], tuple[Any, tuple[str, ...]]] = {}
-_COLUMN_MATCH_CACHE_LIMIT = 64
+_COLUMN_MATCH_CACHE_LIMIT = 4096
 
 
 def suffix_columns(columns: Any, suffixes: tuple[str, ...]) -> tuple[str, ...]:
@@ -40,7 +40,7 @@ def suffix_columns(columns: Any, suffixes: tuple[str, ...]) -> tuple[str, ...]:
         )
     )
     if len(_COLUMN_MATCH_CACHE) >= _COLUMN_MATCH_CACHE_LIMIT:
-        _COLUMN_MATCH_CACHE.clear()
+        _COLUMN_MATCH_CACHE.pop(next(iter(_COLUMN_MATCH_CACHE)))
     _COLUMN_MATCH_CACHE[key] = (columns, matches)
     return matches
 

@@ -55,6 +55,27 @@ try:
     from stable_baselines3 import PPO, SAC
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
+    class _FastSerialVecEnv(DummyVecEnv):
+        """Serial DummyVecEnv avoiding per-step deepcopy of fresh info dicts."""
+
+        def step_wait(self) -> Any:
+            for env_idx in range(self.num_envs):
+                obs, self.buf_rews[env_idx], terminated, truncated, self.buf_infos[env_idx] = (
+                    self.envs[env_idx].step(self.actions[env_idx])
+                )
+                self.buf_dones[env_idx] = terminated or truncated
+                self.buf_infos[env_idx]["TimeLimit.truncated"] = truncated and not terminated
+                if self.buf_dones[env_idx]:
+                    self.buf_infos[env_idx]["terminal_observation"] = obs
+                    obs, self.reset_infos[env_idx] = self.envs[env_idx].reset()
+                self._save_obs(env_idx, obs)
+            return (
+                self._obs_from_buf(),
+                np.copy(self.buf_rews),
+                np.copy(self.buf_dones),
+                list(self.buf_infos),
+            )
+
     _SB3_AVAILABLE = True
 except ImportError:
     _SB3_AVAILABLE = False
@@ -90,7 +111,7 @@ def build_vector_env(
             f"got {vector_backend!r}"
         )
     if n_envs <= 1 or env_fn is None:
-        return DummyVecEnv([lambda: env])
+        return _FastSerialVecEnv([lambda: env])
 
     bundle_workers = str(cfg.env.get("data_source", "frames")) == "bundle"
     use_forkserver = bundle_workers and "forkserver" in multiprocessing.get_all_start_methods()
@@ -119,7 +140,7 @@ def build_vector_env(
         return env_fn()
 
     if vector_backend == "serial":
-        return DummyVecEnv([_thread_capped_env_fn] * n_envs)
+        return _FastSerialVecEnv([_thread_capped_env_fn] * n_envs)
 
     start_method = "forkserver" if use_forkserver else None
     if vector_backend == "sharded_bundle":
