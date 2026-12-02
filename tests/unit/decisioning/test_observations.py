@@ -217,3 +217,37 @@ def test_account_state_v2_rejects_overflowed_normalized_output() -> None:
             position_direction=0.0,
             open_pnl=1e100,
         )
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "initial_balance",
+        "position_direction",
+        "open_pnl",
+        "planned_risk_usd",
+        "trailing_drawdown_pct",
+        "trailing_drawdown_limit",
+        "daily_loss",
+        "daily_loss_limit",
+        "loss_from_initial",
+        "max_loss_limit",
+        "risk_per_trade_limit",
+        "current_price",
+        "entry_price",
+        "remaining_size",
+        "initial_size",
+        "position_age_bars",
+        "position_age_scale_bars",
+    ],
+)
+def test_account_state_v2_rejects_non_finite_numeric_inputs(field_name: str) -> None:
+    kwargs: dict[str, Any] = {
+        "equity": 100_000.0,
+        "initial_balance": 100_000.0,
+        "position_direction": 0.0,
+        "open_pnl": 0.0,
+    }
+    kwargs[field_name] = float("nan")
+    with pytest.raises(ValueError, match=f"account-state-v2 input {field_name} must be finite"):
+        account_state_v2(**kwargs)

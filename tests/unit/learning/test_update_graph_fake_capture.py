@@ -119,3 +119,23 @@ def test_step_graph_captures_cpu_math_and_restores_capture_contexts(
     assert side_stream.waited_for == [current_stream]
     assert current_stream.waited_for == [side_stream]
     assert synchronizations == [None]
+
+    rollout_tensors = {
+        "observation:x": torch.tensor([1.0, 2.0, 3.0, 4.0]),
+        "actions": torch.tensor([0.0, 0.0, 0.1, 0.2]),
+        "log_probs": torch.tensor([-0.2, -0.1, -0.3, -0.4]),
+        "advantages": torch.tensor([1.0, -1.0, 0.5, -0.5]),
+        "returns": torch.tensor([0.5, 1.5, 1.0, 2.0]),
+    }
+    indexed_step = _StepGraph(model, sample, rollout_tensors=rollout_tensors, batch_size=2)
+    indexed_step.load_rollout(rollout_tensors)
+    indexed_step.run_indexed(torch.tensor([0, 2]))
+    assert graph.replays == 1
+    assert torch.equal(indexed_step.batch_indices, torch.tensor([0, 2]))
+
+    stats_total = torch.zeros(4)
+    kl_epoch = torch.zeros(())
+    step.run(sample, stats_total, kl_epoch)
+    assert graph.replays == 2
+    assert torch.allclose(stats_total, step.stats)
+    assert torch.allclose(kl_epoch, step.kl)

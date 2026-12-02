@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from gymnasium import spaces
 
-from models.encoders.mtf import _CausalTCN
+from models.encoders.mtf import _CausalTCN, _upgrade_legacy_conv1d_state_dict
 from models.encoders.mtf_reasoning import MTFReasoningEncoder
 from models.encoders.tcn import _TemporalBlock
 
@@ -58,3 +58,8 @@ def test_causal_tcn_loads_legacy_3d_conv1d_weights_with_exact_parity() -> None:
         out = branch(seq, mask)
 
     assert torch.allclose(out, ref, atol=1e-5, rtol=1e-5)
+
+    mixed_state = {"other.weight": torch.randn(2, 2, 2), "target.weight": torch.randn(2, 2, 3)}
+    _upgrade_legacy_conv1d_state_dict(branch.tcn, mixed_state, "target.", {}, True, [], [], [])
+    assert mixed_state["other.weight"].ndim == 3
+    assert mixed_state["target.weight"].ndim == 4

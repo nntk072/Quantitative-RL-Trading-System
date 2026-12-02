@@ -7,7 +7,11 @@ import torch
 from gymnasium import spaces
 from stable_baselines3.common.buffers import DictRolloutBuffer
 
-from learning.rl.rollout_buffer import DeviceDictRolloutBuffer, install_single_copy_add
+from learning.rl.rollout_buffer import (
+    DeviceDictRolloutBuffer,
+    install_pinned_rollout_obs,
+    install_single_copy_add,
+)
 
 
 def _space() -> spaces.Dict:
@@ -97,3 +101,46 @@ def test_device_rollout_buffer_matches_sb3_minibatches_and_resets() -> None:
     staged.reset()
     assert staged._device_rollout == {}
     assert not staged.generator_ready
+
+
+def test_install_pinned_rollout_obs_and_stage_to_device() -> None:
+    obs_space = _space()
+    action_space = spaces.Box(-1.0, 1.0, (2,), dtype=np.float32)
+    staged = DeviceDictRolloutBuffer(2, obs_space, action_space, device="cpu", n_envs=2)
+    staged.observations["seq"][:] = 1.0
+    staged.observations["account"][:] = 2.0
+    staged.actions[:] = 0.5
+    staged.values[:] = 1.0
+    staged.log_probs[:] = -0.5
+    staged.advantages[:] = 0.25
+    staged.returns[:] = 1.25
+    staged.pos = staged.buffer_size
+    staged.full = True
+
+    tensors = staged.stage_to_device()
+    assert set(tensors) >= {
+        "observation:seq",
+        "observation:account",
+        "actions",
+        "log_probs",
+        "advantages",
+        "returns",
+    }
+    assert tensors["observation:seq"].shape == (4, 4, 3)
+
+    called: list[str] = []
+
+    class _FakeModel:
+        device = torch.device("cpu")
+
+        def collect_rollouts(self, *args: object, **kwargs: object) -> str:
+            called.append("collect")
+            return "ok"
+
+    model = _FakeModel()
+    install_pinned_rollout_obs(model)
+    # Re-installing is idempotent
+    install_pinned_rollout_obs(model)
+    assert model.collect_rollouts() == "ok"
+    assert called == ["collect"]
+    assert not hasattr(model, "_pinned_rollout_obs")
