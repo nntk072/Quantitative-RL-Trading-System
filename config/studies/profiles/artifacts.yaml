@@ -149,6 +149,7 @@ source_scopes:
   - {path: artifacts/checkpoint_export.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/safetensors_format.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/typed_manifests.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/stage_verify.py, study_ids: [artifacts.identity_and_atomic_storage]}
 config_paths: []
 test_paths: [tests/unit/artifacts]
 studies:

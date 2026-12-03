@@ -1,5 +1,5 @@
 {
-  "page_count": 506,
+  "page_count": 512,
   "pages": [
     {
       "links": [
@@ -3071,7 +3071,7 @@
       "links": [
         "../../../../models/runtime/precision.py#L13",
         "../../../../tests/integration/test_device.py#L471",
-        "../../../../learning/rl/agent.py#L1045"
+        "../../../../learning/rl/agent.py#L1049"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/models/models__runtime__precision.md",
@@ -6305,6 +6305,66 @@
       "section": "operations",
       "status": "operational",
       "title": "Canonical Quant Repository Cleanup, Refactor, and Thesis Research Campaign",
+      "type": "operations"
+    },
+    {
+      "links": [],
+      "orphan_status": "orphan",
+      "path": "docs/operations/runbooks/broker_disconnect.md",
+      "primary_navigation_owner": [],
+      "section": "operations",
+      "status": "operational",
+      "title": "Runbook: broker disconnect",
+      "type": "operations"
+    },
+    {
+      "links": [],
+      "orphan_status": "orphan",
+      "path": "docs/operations/runbooks/broker_outage.md",
+      "primary_navigation_owner": [],
+      "section": "operations",
+      "status": "operational",
+      "title": "Runbook: broker outage (prolonged)",
+      "type": "operations"
+    },
+    {
+      "links": [],
+      "orphan_status": "orphan",
+      "path": "docs/operations/runbooks/corrupt_checkpoint.md",
+      "primary_navigation_owner": [],
+      "section": "operations",
+      "status": "operational",
+      "title": "Runbook: corrupt checkpoint or event log",
+      "type": "operations"
+    },
+    {
+      "links": [],
+      "orphan_status": "orphan",
+      "path": "docs/operations/runbooks/data_gap.md",
+      "primary_navigation_owner": [],
+      "section": "operations",
+      "status": "operational",
+      "title": "Runbook: market data gap",
+      "type": "operations"
+    },
+    {
+      "links": [],
+      "orphan_status": "orphan",
+      "path": "docs/operations/runbooks/database_restore.md",
+      "primary_navigation_owner": [],
+      "section": "operations",
+      "status": "operational",
+      "title": "Runbook: control database restore",
+      "type": "operations"
+    },
+    {
+      "links": [],
+      "orphan_status": "orphan",
+      "path": "docs/operations/runbooks/emergency_halt.md",
+      "primary_navigation_owner": [],
+      "section": "operations",
+      "status": "operational",
+      "title": "Runbook: emergency halt",
       "type": "operations"
     },
     {

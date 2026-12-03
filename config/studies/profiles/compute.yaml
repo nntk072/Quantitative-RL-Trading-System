@@ -17,6 +17,7 @@ api_paths:
 - compute/slurm/worker_dispatch.py
 - compute/slurm/worker_resources.py
 caller_paths:
+- experiments/runs/dag_bridge.py
 - experiments/runs/execution.py
 - experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py

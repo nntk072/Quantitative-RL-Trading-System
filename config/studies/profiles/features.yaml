@@ -220,6 +220,9 @@ source_scopes:
   - {path: features/__init__.py, study_ids: [features.family_schema_and_cache]}
   - {path: research_tools/studies/handlers/features.py, study_ids: [features.causal_availability, features.prefix_causality_and_fit_scope, features.candidate_geometry_and_proposal_preflight]}
   - {path: research_tools/features, study_ids: [features.family_schema_and_cache, features.causal_availability, features.fit_scope_and_missing_values, features.context_candidates_and_session_masks, features.prefix_causality_and_fit_scope, features.candidate_geometry_and_proposal_preflight]}
+  - {path: features/kernels/__init__.py, study_ids: [features.family_schema_and_cache]}
+  - {path: features/kernels/differential.py, study_ids: [features.family_schema_and_cache]}
+  - {path: features/kernels/polars_rolling.py, study_ids: [features.family_schema_and_cache]}
 config_paths: [config/base/default.yaml, config/features/technical_mtf.yaml, config/features/po3_mtf.yaml, config/features/pd_context.yaml, config/features/pd_context_mtf_swing_candidates.yaml, config/features/fvg_ifvg_mtf.yaml, config/features/full_po3_mtf.yaml]
 test_paths: [tests/unit/features, tests/research]
 studies:

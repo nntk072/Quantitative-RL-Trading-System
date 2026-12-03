@@ -175,6 +175,7 @@ caller_paths:
 - tests/unit/market_data/test_dataset_views.py
 - tests/unit/market_data/test_discover.py
 - tests/unit/market_data/test_event_schemas.py
+- tests/unit/market_data/test_execution_source_binding.py
 - tests/unit/market_data/test_helsinki_ny_sessions.py
 - tests/unit/market_data/test_market_data_ingestion.py
 - tests/unit/market_data/test_mt5_export_to_bars.py

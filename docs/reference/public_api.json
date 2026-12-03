@@ -1257,6 +1257,18 @@
       "source_path": "artifacts/safetensors_format.py"
     },
     {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "artifacts.stage_verify",
+      "kind": "function",
+      "name": "_sha256",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 23,
+      "source_module": "artifacts.stage_verify",
+      "source_path": "artifacts/stage_verify.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": true,
       "exported_from": "artifacts.typed_manifests",
@@ -14817,6 +14829,42 @@
       "source_path": "experiments/runs/cache_failure_recovery.py"
     },
     {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.dag_bridge",
+      "kind": "class",
+      "name": "_Launcher",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 165,
+      "source_module": "experiments.runs.dag_bridge",
+      "source_path": "experiments/runs/dag_bridge.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "experiments.runs.dag_bridge",
+      "kind": "value",
+      "name": "_RESULT_NAME",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 26,
+      "source_module": "experiments.runs.dag_bridge",
+      "source_path": "experiments/runs/dag_bridge.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "experiments.runs.dag_bridge",
+      "kind": "value",
+      "name": "_UNSAFE",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 25,
+      "source_module": "experiments.runs.dag_bridge",
+      "source_path": "experiments/runs/dag_bridge.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": false,
       "exported_from": "experiments.runs.execution",
@@ -14836,7 +14884,7 @@
       "name": "RESOURCE_SAMPLER_SCRIPT",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 139,
+      "source_line": 140,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -14860,7 +14908,7 @@
       "name": "STOP",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 187,
+      "source_line": 188,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -14872,7 +14920,7 @@
       "name": "VARIANT_WORKER_MODULE",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 138,
+      "source_line": 139,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -14884,7 +14932,7 @@
       "name": "_CACHE_FILE_HASHES",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 188,
+      "source_line": 189,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -14896,7 +14944,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 141,
+      "source_line": 142,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -15028,7 +15076,7 @@
       "name": "experiment_run_config_override_lines",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 312,
+      "source_line": 313,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -15100,7 +15148,7 @@
       "name": "load_experiment_run_data_profile",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 246,
+      "source_line": 247,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -15112,7 +15160,7 @@
       "name": "main",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 371,
+      "source_line": 372,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -15124,7 +15172,7 @@
       "name": "normalize_experiment_run_config_overrides",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 192,
+      "source_line": 193,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -15220,7 +15268,7 @@
       "name": "signal_stop",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 333,
+      "source_line": 334,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -17371,6 +17419,30 @@
       "source_line": 10,
       "source_module": "features.input_view",
       "source_path": "features/input_view.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "features.kernels",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 10,
+      "source_module": "features.kernels",
+      "source_path": "features/kernels/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "features.kernels.polars_rolling",
+      "kind": "function",
+      "name": "_check",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 17,
+      "source_module": "features.kernels.polars_rolling",
+      "source_path": "features/kernels/polars_rolling.py"
     },
     {
       "classification": "stable",
@@ -21976,7 +22048,7 @@
       "name": "_autocast_override",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 996,
+      "source_line": 1000,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -21988,7 +22060,7 @@
       "name": "_finalize_cuda_policy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1009,
+      "source_line": 1013,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -22000,7 +22072,7 @@
       "name": "_ppo_policy_and_ent_coef",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 857,
+      "source_line": 861,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -22012,7 +22084,7 @@
       "name": "_validate_survival_objective_config",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 834,
+      "source_line": 838,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -23061,6 +23133,18 @@
       "source_path": "learning/rl/rollout_buffer.py"
     },
     {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "learning.rl.rollout_buffer",
+      "kind": "function",
+      "name": "_single_copy_replay_add",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 185,
+      "source_module": "learning.rl.rollout_buffer",
+      "source_path": "learning/rl/rollout_buffer.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": true,
       "exported_from": "learning.rl.rollout_store",
@@ -23719,6 +23803,198 @@
       "source_line": 3,
       "source_module": "live",
       "source_path": "live/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.app",
+      "kind": "function",
+      "name": "_read_intents",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 62,
+      "source_module": "live.app",
+      "source_path": "live/app.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.app",
+      "kind": "function",
+      "name": "_read_quotes",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 45,
+      "source_module": "live.app",
+      "source_path": "live/app.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 11,
+      "source_module": "live.contract",
+      "source_path": "live/contract/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.event_log",
+      "kind": "function",
+      "name": "_canonical",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 23,
+      "source_module": "live.contract.event_log",
+      "source_path": "live/contract/event_log.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.event_log",
+      "kind": "function",
+      "name": "_crc",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 27,
+      "source_module": "live.contract.event_log",
+      "source_path": "live/contract/event_log.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.mock_broker",
+      "kind": "class",
+      "name": "_BrokerOrder",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 27,
+      "source_module": "live.contract.mock_broker",
+      "source_path": "live/contract/mock_broker.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.orders",
+      "kind": "value",
+      "name": "_ALLOWED",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 34,
+      "source_module": "live.contract.orders",
+      "source_path": "live/contract/orders.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.runtime",
+      "kind": "value",
+      "name": "_REPORT_STATES",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 31,
+      "source_module": "live.contract.runtime",
+      "source_path": "live/contract/runtime.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.runtime",
+      "kind": "function",
+      "name": "_execution_from",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 77,
+      "source_module": "live.contract.runtime",
+      "source_path": "live/contract/runtime.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.runtime",
+      "kind": "function",
+      "name": "_execution_payload",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 363,
+      "source_module": "live.contract.runtime",
+      "source_path": "live/contract/runtime.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.runtime",
+      "kind": "function",
+      "name": "_intent_from",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 64,
+      "source_module": "live.contract.runtime",
+      "source_path": "live/contract/runtime.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.contract.runtime",
+      "kind": "function",
+      "name": "_intent_payload",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 356,
+      "source_module": "live.contract.runtime",
+      "source_path": "live/contract/runtime.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.control_plane",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 10,
+      "source_module": "live.control_plane",
+      "source_path": "live/control_plane/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.operability",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 5,
+      "source_module": "live.operability",
+      "source_path": "live/operability/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.operability.logging",
+      "kind": "value",
+      "name": "_SECRET_WORDS",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 14,
+      "source_module": "live.operability.logging",
+      "source_path": "live/operability/logging.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.operability.slo",
+      "kind": "function",
+      "name": "_observed",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 36,
+      "source_module": "live.operability.slo",
+      "source_path": "live/operability/slo.py"
     },
     {
       "classification": "private implementation",
