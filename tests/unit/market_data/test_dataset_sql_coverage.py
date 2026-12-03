@@ -10,7 +10,7 @@ import duckdb
 import pytest
 
 from market_data import dataset_sql as dsql
-from market_data.arrow_schemas import QUOTE_QUALITY_SCHEMA
+from market_data.dataset_views import QUOTE_QUALITY_SCHEMA
 from market_data.partitioned_bars import ResolvedDataset
 
 

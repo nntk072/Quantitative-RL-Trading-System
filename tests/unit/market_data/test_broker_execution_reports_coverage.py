@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
-from market_data import broker_execution_reports as broker
 from market_data.broker_execution_reports import BrokerReportError, import_execution_report
 
 HEADER = "execution_id,order_id,instrument_id,side,quantity,price,event_time,status"
@@ -49,7 +49,7 @@ def test_failed_publish_rename_removes_staging_and_publishes_nothing(
     def refuse_rename(src: str, dst: str) -> None:
         raise OSError("rename refused by filesystem")
 
-    monkeypatch.setattr(broker.os, "rename", refuse_rename)
+    monkeypatch.setattr(os, "rename", refuse_rename)
 
     with pytest.raises(OSError, match="rename refused by filesystem"):
         import_execution_report(_report(GOOD_ROW), store, source_id="unit")

@@ -53,6 +53,7 @@ class _VanishingRequestOs:
 
     def __init__(self, pending: Path) -> None:
         self._pending = pending
+        self.vanished: list[Path] = []
 
     def __getattr__(self, name: str) -> object:
         return getattr(os, name)
@@ -61,6 +62,7 @@ class _VanishingRequestOs:
         source = Path(src)
         if source.parent == self._pending:
             source.unlink()
+            self.vanished.append(source)
             raise FileNotFoundError(f"request vanished before claim: {source}")
         os.replace(src, dst)
 
@@ -97,7 +99,8 @@ def test_manager_drops_a_request_that_vanishes_before_it_is_claimed(
         lambda: {"memory_limit_bytes": None, "cpu_affinity": 1, "cpu_ids": [0]},
     )
     monkeypatch.setattr(worker_dispatch, "gpu_memory_inventory", lambda: [])
-    monkeypatch.setattr(worker_dispatch, "os", _VanishingRequestOs(pending))
+    fake_os = _VanishingRequestOs(pending)
+    monkeypatch.setattr(worker_dispatch, "os", fake_os)
 
     assert worker_dispatch._manager() == 0
-    assert not (pending / "req-1.json").exists()
+    assert fake_os.vanished == [pending / "req-1.json"]

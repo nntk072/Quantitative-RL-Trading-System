@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import os
 import shutil
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -85,7 +86,7 @@ def test_failed_publish_rename_with_no_published_copy_reraises_and_cleans_stagin
     def refuse_rename(src: str, dst: str) -> None:
         raise OSError("rename refused")
 
-    monkeypatch.setattr(pb.os, "rename", refuse_rename)
+    monkeypatch.setattr(os, "rename", refuse_rename)
 
     with pytest.raises(OSError, match="rename refused"):
         _publish_features(store)

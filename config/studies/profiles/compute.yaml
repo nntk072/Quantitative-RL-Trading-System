@@ -18,7 +18,6 @@ api_paths:
 - compute/slurm/worker_resources.py
 caller_paths:
 - experiments/runs/dag_bridge.py
-- tests/unit/compute/test_worker_visible_device_tokens.py
 - experiments/runs/execution.py
 - experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py
@@ -29,18 +28,29 @@ caller_paths:
 - tests/integration/test_device.py
 - tests/unit/compute/test_admission_control.py
 - tests/unit/compute/test_compute_cli.py
+- tests/unit/compute/test_compute_cli.py
 - tests/unit/compute/test_compute_contracts.py
 - tests/unit/compute/test_continuation_handoff.py
+- tests/unit/compute/test_continuation_handoff.py
+- tests/unit/compute/test_coverage_gap_paths.py
+- tests/unit/compute/test_device_coverage.py
 - tests/unit/compute/test_device_sizing.py
+- tests/unit/compute/test_device_sizing.py
+- tests/unit/compute/test_inventory_coverage.py
 - tests/unit/compute/test_resource_inventory.py
 - tests/unit/compute/test_resource_request_contract.py
+- tests/unit/compute/test_resources_coverage.py
 - tests/unit/compute/test_thread_limits.py
 - tests/unit/compute/test_triton_resource_sampler.py
 - tests/unit/compute/test_worker_admission.py
 - tests/unit/compute/test_worker_capacity_plan.py
+- tests/unit/compute/test_worker_dispatch_coverage.py
+- tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/compute/test_worker_resources.py
+- tests/unit/compute/test_worker_resources_coverage.py
 - tests/unit/compute/test_worker_runtime_contracts.py
+- tests/unit/compute/test_worker_visible_device_tokens.py
 - tests/unit/experiments/test_experiment_run_artifacts.py
 - tests/unit/experiments/test_task_controller.py
 - tests/unit/experiments/test_task_dispatch.py
@@ -54,11 +64,6 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/training.py
 - training/runner/vae.py
-- tests/unit/compute/test_compute_cli.py
-- tests/unit/compute/test_continuation_handoff.py
-- tests/unit/compute/test_device_sizing.py
-- tests/unit/compute/test_worker_dispatch_parsing.py
-- tests/unit/compute/test_coverage_gap_paths.py
 source_scopes:
   - {path: compute/environment, study_ids: [compute.device_and_precision_selection]}
   - {path: compute/slurm, study_ids: [compute.resource_and_worker_contract]}

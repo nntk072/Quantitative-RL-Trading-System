@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import struct
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -34,7 +34,7 @@ def test_write_refuses_blank_and_reserved_tensor_names() -> None:
 
 def test_write_refuses_non_string_metadata() -> None:
     with pytest.raises(SafetensorsError, match="metadata must map strings to strings"):
-        write_safetensors({"a": _one_float()}, metadata={"step": 3})  # type: ignore[arg-type]
+        write_safetensors({"a": _one_float()}, metadata=cast("dict[str, str]", {"step": 3}))
 
 
 def test_read_refuses_header_that_is_not_utf8() -> None:
