@@ -46,6 +46,19 @@ def _intent_fields(**overrides: Any) -> OrderIntent:
 # --- value objects and protocol surface -------------------------------------------------------
 
 
+def _order_state(runtime: LiveExecutionRuntime, client_order_id: str) -> OrderState:
+    """Read one order state through a call, so type narrowing from earlier asserts does not apply.
+
+    Args:
+        runtime: Runtime that owns the order.
+        client_order_id: Client identifier of the order.
+
+    Returns:
+        The current state of the order.
+    """
+    return runtime.state.orders[client_order_id].state
+
+
 def test_value_objects_hold_fields_and_are_frozen() -> None:
     """Value objects keep their fields and refuse assignment."""
     intent = OrderIntent("c9", "US100", Side.SELL, OrderKind.LIMIT, 2, 105, NOW, expires_ns=7)
@@ -975,7 +988,7 @@ def test_partial_fills_then_remainder_reach_filled(tmp_path: Path) -> None:
     assert runtime.state.local_net_lots == {"US100": 2}
     broker.feed_quote(_quote_at(ask=101))
     runtime.process(NOW)
-    assert runtime.state.orders["P1"].state is OrderState.FILLED
+    assert _order_state(runtime, "P1") is OrderState.FILLED
     assert runtime.state.local_net_lots == {"US100": 3}
 
 

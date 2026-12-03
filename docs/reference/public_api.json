@@ -27778,7 +27778,7 @@
       "name": "_read_intents",
       "numpy_style": false,
       "package": "live",
-      "source_line": 71,
+      "source_line": 72,
       "source_module": "live.app",
       "source_path": "live/app.py"
     },
@@ -27790,7 +27790,7 @@
       "name": "_read_quotes",
       "numpy_style": false,
       "package": "live",
-      "source_line": 46,
+      "source_line": 47,
       "source_module": "live.app",
       "source_path": "live/app.py"
     },

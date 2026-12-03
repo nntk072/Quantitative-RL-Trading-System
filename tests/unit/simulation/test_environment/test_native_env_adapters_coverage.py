@@ -370,7 +370,8 @@ def test_single_env_builds_the_binding_and_the_spaces(native: _NativeStub) -> No
     assert session_ids is None
     assert diagnostics == "standard"
     assert env.observation_space.shape == (DIM,)
-    assert env.action_space.n == 2
+    discrete: Any = env.action_space
+    assert discrete.n == 2
 
 
 def test_single_env_refuses_an_empty_table_at_construction(native: _NativeStub) -> None:
@@ -620,7 +621,8 @@ def test_vec_env_builds_the_batch_and_the_sb3_spaces(native: _NativeStub) -> Non
 
     assert env.num_envs == 3
     assert env.observation_space.shape == (DIM,)
-    assert env.action_space.n == 2
+    discrete: Any = env.action_space
+    assert discrete.n == 2
     assert native.batches[0].count == 3
 
 
