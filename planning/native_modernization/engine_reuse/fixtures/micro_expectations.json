@@ -1,0 +1,279 @@
+{
+  "schema_version": "engine-reuse-micro-expectations.v1",
+  "note": "Expected values written by hand before any engine ran. Cost model: spread 0.6 price units (ask = bid + 0.6), commission 0, contract size 1, point value 1, lots 1, stop 15, target 10, initial balance 100000, margin 2 percent. Session anchor 100000 (single UTC day).",
+  "scenarios": {
+    "micro_ambiguous_v1": {
+      "tape": "tape_micro_ambiguous_v1.json",
+      "config": {
+        "daily_loss_limit": 5000.0,
+        "max_loss_limit": 10000.0
+      },
+      "fills": [
+        {
+          "bar": 1,
+          "reason": "entry",
+          "direction": 1,
+          "price": 20000.6,
+          "hand_calculation": "bar 1 open 20000.00 + spread 0.60 = ask 20000.60; long fills at ask; SL 19985.60, TP 20010.60"
+        },
+        {
+          "bar": 2,
+          "reason": "stop",
+          "direction": 1,
+          "price": 19985.6,
+          "hand_calculation": "bar 2 low 19984.00 <= SL 19985.60 and high 20011.00 >= TP 20010.60: ambiguous, stop wins; open 20000.00 is above the stop, so the fill is at the level 19985.60"
+        },
+        {
+          "bar": 4,
+          "reason": "entry",
+          "direction": -1,
+          "price": 20002.0,
+          "hand_calculation": "bar 4 open 20002.00 bid; short fills at bid; SL 20017.00, TP 19992.00"
+        },
+        {
+          "bar": 5,
+          "reason": "stop",
+          "direction": -1,
+          "price": 20017.0,
+          "hand_calculation": "bar 5 high 20018.00 + spread 0.60 = 20018.60 >= SL 20017.00; low 19995.00 + 0.60 = 19995.60 > TP 19992.00 so no target; open 20002.00 + 0.60 = 20002.60 is below the stop, so the fill is at the level 20017.00"
+        },
+        {
+          "bar": 7,
+          "reason": "entry",
+          "direction": 1,
+          "price": 20010.6,
+          "hand_calculation": "bar 7 open 20010.00 + 0.60 = ask 20010.60"
+        }
+      ],
+      "equity_after_bar": {
+        "0": 100000.0,
+        "1": 99999.4,
+        "2": 99985.0,
+        "3": 99985.0,
+        "4": 99984.4,
+        "5": 99970.0,
+        "6": 99970.0,
+        "7": 99969.4
+      },
+      "equity_hand_calculation": {
+        "1": "long at 20000.60, MTM at bid close 20000.00: open pnl -0.60, equity 99999.40",
+        "2": "stop at 19985.60: realised -15.00, balance 99985.00, flat",
+        "4": "short at 20002.00, MTM at ask close 20002.60: open pnl -0.60, equity 99984.40",
+        "5": "stop at 20017.00: realised (20017.00 - 20002.00) * -1 = -15.00, balance 99970.00, flat",
+        "7": "long at 20010.60, MTM at bid close 20010.00: open pnl -0.60, equity 99969.40"
+      },
+      "risk_outcomes": [
+        {
+          "bar": 2,
+          "outcome": "ambiguous_stop_wins"
+        },
+        {
+          "bar": 2,
+          "action": 0,
+          "outcome": "no_trade",
+          "hand_calculation": "a1 = hold decided at the close of bar 1 is recorded at the execution bar 2 (risk keys use the execution bar)"
+        }
+      ],
+      "breach": null,
+      "truncated_last_step": true
+    },
+    "micro_gap_breach_v1": {
+      "tape": "tape_micro_gap_breach_v1.json",
+      "config": {
+        "daily_loss_limit": 20.0,
+        "max_loss_limit": 10000.0
+      },
+      "fills": [
+        {
+          "bar": 1,
+          "reason": "entry",
+          "direction": 1,
+          "price": 20000.6,
+          "hand_calculation": "bar 1 open 20000.00 + 0.60 = ask 20000.60"
+        },
+        {
+          "bar": 2,
+          "reason": "stop",
+          "direction": 1,
+          "price": 19980.0,
+          "hand_calculation": "bar 2 opens at 19980.00, through SL 19985.60 at the open: gap fill at the open, not the level; realised -20.60, balance 99979.40"
+        }
+      ],
+      "equity_after_bar": {
+        "0": 100000.0,
+        "1": 99999.4,
+        "2": 99979.4,
+        "3": 99979.4
+      },
+      "equity_hand_calculation": {
+        "2": "flat at 99979.40 after the gap stop; session floor = 100000.00 - 20.00 = 99980.00; 99979.40 is strictly below, so daily_loss breach latches at bar 2 and the reward is the breach penalty -10"
+      },
+      "breach": {
+        "bar": 2,
+        "reason": "daily_loss",
+        "reward": -10.0
+      },
+      "risk_outcomes": [
+        {
+          "bar": 3,
+          "action": 1,
+          "outcome": "rejected_latched",
+          "hand_calculation": "decision at bar 2 close is long while latched; refused at the close, executed nowhere"
+        }
+      ],
+      "truncated_last_step": true
+    },
+    "micro_session_gap_target_v1": {
+      "tape": "tape_micro_session_gap_target_v1.json",
+      "config": {
+        "daily_loss_limit": 5000.0,
+        "max_loss_limit": 10000.0
+      },
+      "fills": [
+        {
+          "bar": 1,
+          "reason": "entry",
+          "direction": 1,
+          "price": 20000.6,
+          "hand_calculation": "bar 1 (23:59) open 20000.00 + 0.60 = ask 20000.60; SL 19985.60, TP 20010.60"
+        },
+        {
+          "bar": 2,
+          "reason": "target",
+          "direction": 1,
+          "price": 20015.0,
+          "hand_calculation": "bar 2 (00:00 next UTC day) opens at 20015.00, through TP 20010.60 at the open: gap fill at the open 20015.00; realised (20015.00 - 20000.60) = +14.40; balance 100014.40"
+        },
+        {
+          "bar": 3,
+          "reason": "entry",
+          "direction": -1,
+          "price": 20015.0,
+          "hand_calculation": "bar 3 open 20015.00 bid; short at bid; SL 20030.00, TP 20005.00"
+        },
+        {
+          "bar": 4,
+          "reason": "stop",
+          "direction": -1,
+          "price": 20030.0,
+          "hand_calculation": "bar 4 high 20031.00 + 0.60 = 20031.60 >= SL 20030.00 and low 20000.00 + 0.60 = 20000.60 <= TP 20005.00: ambiguous, stop wins; open 20014.00 + 0.60 = 20014.60 is below the stop, so the fill is at the level 20030.00; realised (20030.00 - 20015.00) * -1 = -15.00; balance 99999.40"
+        }
+      ],
+      "equity_after_bar": {
+        "0": 100000.0,
+        "1": 99999.4,
+        "2": 100014.4,
+        "3": 100014.8,
+        "4": 99999.4
+      },
+      "equity_hand_calculation": {
+        "1": "long at 20000.60, MTM at bid close 20000.00: -0.60, equity 99999.40. This is the session anchor for 2025-01-07.",
+        "2": "gap target fill: balance 100014.40, flat, equity 100014.40. The session anchor resets at the first bar of the new UTC day to 99999.40, the equity before the gap.",
+        "3": "short at 20015.00, MTM at ask close 20014.60: (20014.60 - 20015.00) * -1 = +0.40, equity 100014.80",
+        "4": "stop at 20030.00: balance 99999.40, flat"
+      },
+      "risk_outcomes": [
+        {
+          "bar": 3,
+          "action": 2,
+          "outcome": "accepted"
+        },
+        {
+          "bar": 4,
+          "outcome": "ambiguous_stop_wins"
+        }
+      ],
+      "breach": null,
+      "truncated_last_step": true
+    },
+    "micro_gap_maxloss_v1": {
+      "tape": "tape_micro_gap_breach_v1.json",
+      "reuses_bars_of": "micro_gap_breach_v1",
+      "config": {
+        "daily_loss_limit": 5000.0,
+        "max_loss_limit": 20.0
+      },
+      "fills": [
+        {
+          "bar": 1,
+          "reason": "entry",
+          "direction": 1,
+          "price": 20000.6,
+          "hand_calculation": "bar 1 open 20000.00 + 0.60 = ask 20000.60"
+        },
+        {
+          "bar": 2,
+          "reason": "stop",
+          "direction": 1,
+          "price": 19980.0,
+          "hand_calculation": "bar 2 opens at 19980.00, through SL 19985.60 at the open: gap fill at the open, not the level; realised -20.60, balance 99979.40"
+        }
+      ],
+      "equity_after_bar": {
+        "0": 100000.0,
+        "1": 99999.4,
+        "2": 99979.4,
+        "3": 99979.4
+      },
+      "equity_hand_calculation": {
+        "2": "same gap fill as micro_gap_breach_v1: flat at 99979.40. Account floor = 100000.00 - 20.00 = 99980.00; 99979.40 is strictly below, so the max_loss breach is checked first and latches; reward -10"
+      },
+      "breach": {
+        "bar": 2,
+        "reason": "max_loss",
+        "reward": -10.0
+      },
+      "risk_outcomes": [
+        {
+          "bar": 3,
+          "action": 1,
+          "outcome": "rejected_latched"
+        }
+      ],
+      "truncated_last_step": true
+    },
+    "micro_gap_stop_sibling_v1": {
+      "tape": "tape_micro_gap_stop_sibling_v1.json",
+      "config": {
+        "daily_loss_limit": 5000.0,
+        "max_loss_limit": 10000.0
+      },
+      "purpose": "regression for protective-order sibling cancel: the stop gaps through at the open of bar 2 while the target order may still be pending; price then rallies through the target on bar 3, which must not fill",
+      "fills": [
+        {
+          "bar": 1,
+          "reason": "entry",
+          "direction": 1,
+          "price": 20000.6,
+          "hand_calculation": "bar 1 open 20000.00 + 0.60 = ask 20000.60; SL 19985.60, TP 20010.60"
+        },
+        {
+          "bar": 2,
+          "reason": "stop",
+          "direction": 1,
+          "price": 19980.0,
+          "hand_calculation": "bar 2 opens at 19980.00 through SL 19985.60: gap fill at the open; realised -20.60; balance 99979.40"
+        }
+      ],
+      "equity_after_bar": {
+        "0": 100000.0,
+        "1": 99999.4,
+        "2": 99979.4,
+        "3": 99979.4
+      },
+      "equity_hand_calculation": {
+        "3": "bar 3 high 20025.00 >= TP 20010.60, but the target was cancelled by the stop fill, so no fill; flat at 99979.40"
+      },
+      "breach": null,
+      "risk_outcomes": [
+        {
+          "bar": 3,
+          "action": 0,
+          "outcome": "no_trade"
+        }
+      ],
+      "truncated_last_step": true
+    }
+  },
+  "note_risk_bar_convention": "risk_outcomes.bar is the execution bar: the decision made at the close of bar k-1 is keyed bar k"
+}

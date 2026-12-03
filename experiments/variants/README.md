@@ -10,6 +10,16 @@ settings source. Resolved settings belong in configuration and frozen run
 records. A listed variant is selectable only when it exists in the configured
 matrix and its required configuration validates.
 
+The component registry in `config/variant_catalog.yaml` (`components`) registers
+each dimension component once with a selection rule, compatibility predicates
+and a content-addressed implementation identity. `resolve_effective_variant` in
+`training/configuration/variant_resolution.py` reuses the legacy overrides and
+returns the immutable effective variant with design, run and resume identities.
+Runs are deduplicated only on identical full run identities
+(`plan_comparison_runs`); `run_graph.run_task_graph` maps each unique run to one
+EXECUTION-DAG `train` node. There is no Cartesian product: manifest axes are
+explicit and filtered by the compatibility predicates.
+
 The generated [model and experiment catalog](../../docs/model_variants.md)
 must be checked after resolver or catalog metadata changes. See
 [`experiments/README.md`](../README.md).

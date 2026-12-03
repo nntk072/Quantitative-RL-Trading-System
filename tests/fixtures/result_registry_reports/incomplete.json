@@ -1,0 +1,9 @@
+[
+  {
+    "attempt_id": "a3ff0250a072868b8b2db359f2979754dd60307421d7149b1a0074f65aa09ce2/attempt-001",
+    "engineering_status": "failed",
+    "failure_reason": "worker exited with status 137",
+    "run_id": "59e9a6dd06b1a946694088b915e00622986a18a926447952d258a3c057273db4",
+    "scientific_outcome": "not_evaluated"
+  }
+]

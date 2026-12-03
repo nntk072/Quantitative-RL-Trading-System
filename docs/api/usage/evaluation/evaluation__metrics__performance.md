@@ -12,7 +12,7 @@ This page contains 14 public callable records owned by `evaluation.metrics.perfo
 
 **Observed usage:**
 
-1. [production caller: `compute_metrics`](../../../../evaluation/metrics/performance.py#L722)
+1. [production caller: `compute_metrics`](../../../../evaluation/metrics/performance.py#L732)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -65,7 +65,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return only complete, typed account-path evidence for metric calculation.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:785](../../../../evaluation/metrics/performance.py#L785)
+**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:795](../../../../evaluation/metrics/performance.py#L795)
 
 **Inputs and outputs:**
 
@@ -81,19 +81,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   Validated trace, breach events, and completion flag for metric calculation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `existing_metrics`](../../../../tests/unit/evaluation/ledger_engine_support.py#L198)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = account_path_metric_inputs(result=...)
+# … caller setup omitted …
+        trades=trades,
+        n_sessions=fixture.spec.n_sessions,
+        n_breach_sessions=fixture.spec.n_breach_sessions,
+        periods_per_year=fixture.spec.periods_per_year,
+        initial_balance=fixture.spec.initial_balance,
+        **account_path_metric_inputs(result),
+    )
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -106,7 +111,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Pandas-friendly adapter matching the legacy ``eval.metrics`` signature.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:814](../../../../evaluation/metrics/performance.py#L814)
+**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:824](../../../../evaluation/metrics/performance.py#L824)
 
 **Inputs and outputs:**
 
@@ -159,6 +164,28 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
+2. [test fixture: `existing_metrics`](../../../../tests/unit/evaluation/ledger_engine_support.py#L191)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        "account_state_trace": trace,
+        "account_state_trace_complete": fixture.spec.account_state_trace_complete,
+        "breach_events": None if fixture.breach_events is None else list(fixture.breach_events),
+        "completed_data_split": fixture.spec.completed_data_split,
+    }
+    return calculate_metrics(
+        pd.Series(list(fixture.equity), dtype=float),
+        trades=trades,
+        n_sessions=fixture.spec.n_sessions,
+        n_breach_sessions=fixture.spec.n_breach_sessions,
+        periods_per_year=fixture.spec.periods_per_year,
+        initial_balance=fixture.spec.initial_balance,
+        **account_path_metric_inputs(result),
+    )
+```
+
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
@@ -172,7 +199,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute the standard metric set for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:553](../../../../evaluation/metrics/performance.py#L553)
+**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:563](../../../../evaluation/metrics/performance.py#L563)
 
 **Inputs and outputs:**
 
@@ -212,7 +239,32 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/learn/tutorials/05_evaluation.ipynb)
+1. [test fixture: `existing_compute_metrics`](../../../../tests/unit/evaluation/ledger_engine_support.py#L221)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    records = [dict(row) for row in fixture.trades]
+    pnls, _, _ = completed_position_trade_pnls(records)
+    trace = [dict(row) for row in fixture.account_state] if fixture.account_state else None
+    if not fixture.spec.account_state_trace_complete:
+        trace = None
+    return compute_metrics(
+        np.asarray(list(fixture.equity), dtype=float),
+        initial_balance=fixture.spec.initial_balance,
+        trade_pnls=pnls,
+        periods_per_year=fixture.spec.periods_per_year,
+        breach_count=fixture.spec.breach_count,
+        n_sessions=fixture.spec.n_sessions,
+        n_breach_sessions=fixture.spec.n_breach_sessions,
+        account_state_trace=trace,
+        breach_events=None if fixture.breach_events is None else list(fixture.breach_events),
+        completed_data_split=fixture.spec.completed_data_split,
+    )
+```
+
+2. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/learn/tutorials/05_evaluation.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -238,35 +290,7 @@ print(
 )
 ```
 
-2. [production caller: `calculate_metrics`](../../../../evaluation/metrics/performance.py#L888)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        elif isinstance(account_state_trace, Sequence) and not isinstance(
-            account_state_trace, (str, bytes)
-        ):
-            trace_records = account_state_trace
-
-    return compute_metrics(
-        curve,
-        initial_balance=init_bal,
-        trade_pnls=trade_pnls,
-        periods_per_year=periods_per_year,
-        breach_count=n_breach_sessions if n_breach_sessions is not None else 0,
-        n_sessions=n_sessions,
-        n_breach_sessions=n_breach_sessions,
-        account_state_trace=trace_records,
-        breach_events=breach_events,
-        completed_data_split=completed_data_split,
-        extras={
-            "fill_count": float(fill_count),
-            "incomplete_positions": float(incomplete_positions),
-            "entry_active": float(bool(trade_pnls)),
-        },
-    )
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -279,7 +303,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve annualization basis, preserving legacy M1 values for old configs.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:759](../../../../evaluation/metrics/performance.py#L759)
+**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:769](../../../../evaluation/metrics/performance.py#L769)
 
 **Inputs and outputs:**
 
@@ -328,7 +352,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return peak-to-trough decline as a positive fraction.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:450](../../../../evaluation/metrics/performance.py#L450)
+**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:460](../../../../evaluation/metrics/performance.py#L460)
 
 **Inputs and outputs:**
 
@@ -465,7 +489,7 @@ def build_run_report(
 
 **Observed usage:**
 
-1. [production caller: `compute_metrics`](../../../../evaluation/metrics/performance.py#L722)
+1. [production caller: `compute_metrics`](../../../../evaluation/metrics/performance.py#L732)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -518,7 +542,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return only complete, typed account-path evidence for metric calculation.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:785](../../../../evaluation/metrics/performance.py#L785)
+**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:795](../../../../evaluation/metrics/performance.py#L795)
 
 **Inputs and outputs:**
 
@@ -534,19 +558,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   Validated trace, breach events, and completion flag for metric calculation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `existing_metrics`](../../../../tests/unit/evaluation/ledger_engine_support.py#L198)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = account_path_metric_inputs(result=...)
+# … caller setup omitted …
+        trades=trades,
+        n_sessions=fixture.spec.n_sessions,
+        n_breach_sessions=fixture.spec.n_breach_sessions,
+        periods_per_year=fixture.spec.periods_per_year,
+        initial_balance=fixture.spec.initial_balance,
+        **account_path_metric_inputs(result),
+    )
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -559,7 +588,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Pandas-friendly adapter matching the legacy ``eval.metrics`` signature.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:814](../../../../evaluation/metrics/performance.py#L814)
+**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:824](../../../../evaluation/metrics/performance.py#L824)
 
 **Inputs and outputs:**
 
@@ -612,6 +641,28 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
+2. [test fixture: `existing_metrics`](../../../../tests/unit/evaluation/ledger_engine_support.py#L191)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        "account_state_trace": trace,
+        "account_state_trace_complete": fixture.spec.account_state_trace_complete,
+        "breach_events": None if fixture.breach_events is None else list(fixture.breach_events),
+        "completed_data_split": fixture.spec.completed_data_split,
+    }
+    return calculate_metrics(
+        pd.Series(list(fixture.equity), dtype=float),
+        trades=trades,
+        n_sessions=fixture.spec.n_sessions,
+        n_breach_sessions=fixture.spec.n_breach_sessions,
+        periods_per_year=fixture.spec.periods_per_year,
+        initial_balance=fixture.spec.initial_balance,
+        **account_path_metric_inputs(result),
+    )
+```
+
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
@@ -625,7 +676,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute the standard metric set for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:553](../../../../evaluation/metrics/performance.py#L553)
+**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:563](../../../../evaluation/metrics/performance.py#L563)
 
 **Inputs and outputs:**
 
@@ -665,7 +716,32 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/learn/tutorials/05_evaluation.ipynb)
+1. [test fixture: `existing_compute_metrics`](../../../../tests/unit/evaluation/ledger_engine_support.py#L221)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    records = [dict(row) for row in fixture.trades]
+    pnls, _, _ = completed_position_trade_pnls(records)
+    trace = [dict(row) for row in fixture.account_state] if fixture.account_state else None
+    if not fixture.spec.account_state_trace_complete:
+        trace = None
+    return compute_metrics(
+        np.asarray(list(fixture.equity), dtype=float),
+        initial_balance=fixture.spec.initial_balance,
+        trade_pnls=pnls,
+        periods_per_year=fixture.spec.periods_per_year,
+        breach_count=fixture.spec.breach_count,
+        n_sessions=fixture.spec.n_sessions,
+        n_breach_sessions=fixture.spec.n_breach_sessions,
+        account_state_trace=trace,
+        breach_events=None if fixture.breach_events is None else list(fixture.breach_events),
+        completed_data_split=fixture.spec.completed_data_split,
+    )
+```
+
+2. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/learn/tutorials/05_evaluation.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -691,35 +767,7 @@ print(
 )
 ```
 
-2. [production caller: `calculate_metrics`](../../../../evaluation/metrics/performance.py#L888)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        elif isinstance(account_state_trace, Sequence) and not isinstance(
-            account_state_trace, (str, bytes)
-        ):
-            trace_records = account_state_trace
-
-    return compute_metrics(
-        curve,
-        initial_balance=init_bal,
-        trade_pnls=trade_pnls,
-        periods_per_year=periods_per_year,
-        breach_count=n_breach_sessions if n_breach_sessions is not None else 0,
-        n_sessions=n_sessions,
-        n_breach_sessions=n_breach_sessions,
-        account_state_trace=trace_records,
-        breach_events=breach_events,
-        completed_data_split=completed_data_split,
-        extras={
-            "fill_count": float(fill_count),
-            "incomplete_positions": float(incomplete_positions),
-            "entry_active": float(bool(trade_pnls)),
-        },
-    )
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -732,7 +780,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve annualization basis, preserving legacy M1 values for old configs.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:759](../../../../evaluation/metrics/performance.py#L759)
+**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:769](../../../../evaluation/metrics/performance.py#L769)
 
 **Inputs and outputs:**
 
@@ -781,7 +829,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return peak-to-trough decline as a positive fraction.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:450](../../../../evaluation/metrics/performance.py#L450)
+**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:460](../../../../evaluation/metrics/performance.py#L460)
 
 **Inputs and outputs:**
 

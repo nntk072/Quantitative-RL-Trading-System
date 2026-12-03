@@ -1,23 +1,44 @@
 module_id: evaluation
 source_roots: [evaluation, research_tools/evaluation]
 api_paths:
+- evaluation/metrics/calibration.py
+- evaluation/metrics/candle_quality.py
+- evaluation/plotting/interactive_plot_rendering.py
+- evaluation/plotting/interactive_comparison.py
+- evaluation/plotting/interactive/__init__.py
+- evaluation/reanalysis/checkpoint.py
 - evaluation/__init__.py
 - evaluation/candidate_eligibility.py
 - evaluation/candidate_execution.py
 - evaluation/candidate_outcomes.py
 - evaluation/candidate_proposals.py
 - evaluation/candidate_quote_coverage.py
+- evaluation/cli.py
 - evaluation/contracts.py
+- evaluation/ledger/__init__.py
+- evaluation/ledger/cost_stress.py
+- evaluation/ledger/engine.py
+- evaluation/ledger/polars_aggregates.py
+- evaluation/ledger/reader.py
+- evaluation/ledger/record.py
+- evaluation/ledger/schema.py
+- evaluation/ledger/v1_derive.py
+- evaluation/ledger/v1_store.py
+- evaluation/ledger/v1_tables.py
+- evaluation/ledger/writer.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
 - evaluation/metrics/decision_diversity.py
 - evaluation/metrics/deflated_sharpe.py
 - evaluation/metrics/distributions.py
+- evaluation/metrics/inference.py
 - evaluation/metrics/leakage.py
 - evaluation/metrics/limit_execution_sensitivity.py
 - evaluation/metrics/matched_comparison.py
 - evaluation/metrics/performance.py
 - evaluation/metrics/reward_attribution.py
+- evaluation/metrics/study_design.py
+- evaluation/metrics/study_findings.py
 - evaluation/metrics/trade_diagnostics.py
 - evaluation/metrics/trade_excursions.py
 - evaluation/metrics/trade_setup_policy.py
@@ -25,15 +46,20 @@ api_paths:
 - evaluation/plotting/__init__.py
 - evaluation/plotting/chart_indicators.py
 - evaluation/plotting/chart_levels.py
+- evaluation/plotting/shared/__init__.py
 - evaluation/plotting/chart_overlays.py
 - evaluation/plotting/data_plots.py
 - evaluation/plotting/defense_plots.py
+- evaluation/plotting/data/__init__.py
 - evaluation/plotting/distribution_plots.py
 - evaluation/plotting/order_chart.py
+- evaluation/plotting/orders/__init__.py
+- evaluation/plotting/orders/events.py
+- evaluation/plotting/orders/geometry.py
 - evaluation/plotting/order_chart_data.py
 - evaluation/plotting/order_chart_renderers.py
 - evaluation/plotting/order_window.py
-- evaluation/plotting/orders.py
+- evaluation/plotting/performance/__init__.py
 - evaluation/plotting/overlay_events.py
 - evaluation/plotting/plot_series.py
 - evaluation/plotting/plots.py
@@ -43,12 +69,15 @@ api_paths:
 - evaluation/reanalysis/__init__.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
+- evaluation/reanalysis/ledger_reanalysis.py
 - evaluation/reanalysis/provenance.py
 - evaluation/reanalysis/validation.py
 - evaluation/reporting/__init__.py
 - evaluation/reporting/account_state_trace_reconciliation.py
 - evaluation/reporting/box_table.py
 - evaluation/reporting/cost_decomposition.py
+- evaluation/rollout/__init__.py
+- evaluation/rollout/baseline_features.py
 - evaluation/reporting/dataset_renderers.py
 - evaluation/reporting/diagnostics.py
 - evaluation/reporting/diversity_artifacts.py
@@ -65,19 +94,64 @@ api_paths:
 - evaluation/reporting/trade_note.py
 - evaluation/reporting/trade_setup_plots.py
 - evaluation/rollout/baseline_signal_actions.py
+- evaluation/rollout/decision_tape.py
 - evaluation/rollout/episode_rollout.py
+- evaluation/rollout/ledger_episode.py
 - evaluation/rollout/matched_setup_baselines.py
 - evaluation/rollout/provider.py
 - evaluation/rollout/random_eligible_setup.py
 - evaluation/rollout/structure_priority_setup.py
 - evaluation/rollout/trained_policy_rollout.py
+- evaluation/plotting/interactive_performance.py
 caller_paths:
+- experiments/registry/catalog.py
+- experiments/registry/findings_completion.py
+- experiments/registry/publish.py
+- tests/unit/evaluation/test_order_chart_mplfinance_contracts.py
+- tests/unit/evaluation/test_decision_diversity_coverage.py
+- tests/unit/evaluation/test_checkpoint_reanalysis_and_order_helpers.py
+- tests/unit/evaluation/test_baseline_stop_features.py
+- tests/unit/evaluation/test_interactive_baseline_comparison.py
+- tests/unit/training/test_seed_runtime_additional_coverage.py
+- tests/unit/evaluation/test_reanalysis_main_flow_contracts.py
+- tests/unit/evaluation/test_bootstrap_edge_cases.py
+- tests/unit/evaluation/test_calibration.py
+- tests/unit/evaluation/test_candidate_boundary_contracts.py
+- tests/unit/evaluation/test_order_plot_origin_contract.py
+- tests/unit/evaluation/test_plot_data_selection_contracts.py
+- tests/unit/evaluation/test_order_chart_trace_contract.py
+- tests/unit/evaluation/test_overlay_event_edge_contracts.py
+- tests/unit/evaluation/test_reanalysis_output_safety.py
+- tests/unit/evaluation/test_matched_return_contracts.py
+- tests/unit/evaluation/test_matched_baseline_validation_contracts.py
+- tests/unit/evaluation/test_metrics_path_edge_contracts.py
+- tests/unit/evaluation/test_reanalysis_checkpoint.py
+- tests/unit/evaluation/test_reanalysis_dataset_paths.py
+- tests/unit/evaluation/test_reanalysis_provenance_contracts.py
+- tests/unit/evaluation/test_reanalysis_runtime_paths.py
+- tests/unit/evaluation/test_order_chart_plotter_contracts.py
+- tests/unit/evaluation/test_matched_setup_baseline_bundle.py
+- tests/unit/evaluation/test_matched_baseline_bundle_input_boundaries.py
+- tests/unit/evaluation/test_order_chart_regeneration_summary_contracts.py
+- tests/unit/evaluation/test_matched_setup_baseline_control_rollout.py
+- tests/unit/evaluation/test_reanalysis_remaining_coverage.py
+- tests/unit/evaluation/test_reporting_remaining_coverage.py
+- tests/unit/evaluation/test_reanalysis_validation.py
+- tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
+- tests/unit/evaluation/test_order_chart_data_legacy_fallbacks.py
+- tests/unit/evaluation/test_reconciliation_missing_evidence_contracts.py
+- tests/unit/evaluation/test_reporting_coverage_paths.py
+- tests/unit/evaluation/test_policy_decision_reconciliation_remaining_contracts.py
+- tests/unit/evaluation/test_overlay_events_remaining_contracts.py
+- tests/unit/evaluation/test_account_state_trace_reconciliation_remaining_contracts.py
+- tests/unit/evaluation/test_episode_rollout_contracts.py
 - experiments/variants/variant_ablation_runner.py
 - tests/integration/backtest/test_account_transition_parity.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
 - tests/integration/backtest/test_entry_levels.py
 - tests/integration/backtest/test_risk_lifecycle_characterization.py
 - tests/integration/backtest/test_setup_mask_backtest_boundary.py
+- tests/integration/backtest/test_v1_tables_from_simulator.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/evaluation/test_random_eligible_setup_rollout.py
 - tests/integration/test_bootstrap_drawdown_interval.py
@@ -88,6 +162,10 @@ caller_paths:
 - tests/integration/test_metric_input_contract.py
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_runner.py
+- tests/unit/artifacts/test_artifact_ledger_storage.py
+- tests/unit/artifacts/test_run_manifest_typed.py
+- tests/unit/evaluation/ledger_engine_support.py
+- tests/unit/evaluation/research_statistics_support.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
 - tests/unit/evaluation/test_active_prior.py
 - tests/unit/evaluation/test_baseline_signal_actions.py
@@ -96,6 +174,7 @@ caller_paths:
 - tests/unit/evaluation/test_candidate_outcomes.py
 - tests/unit/evaluation/test_candidate_proposals.py
 - tests/unit/evaluation/test_candidate_quote_coverage.py
+- tests/unit/evaluation/test_cli.py
 - tests/unit/evaluation/test_chart_overlays.py
 - tests/unit/evaluation/test_cost_decomposition.py
 - tests/unit/evaluation/test_data_plots.py
@@ -111,22 +190,43 @@ caller_paths:
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/evaluation/test_initial_balance_contract.py
+- tests/unit/evaluation/test_ledger_engine_batch.py
+- tests/unit/evaluation/test_ledger_engine_blobs.py
+- tests/unit/evaluation/test_ledger_engine_compaction.py
+- tests/unit/evaluation/test_ledger_engine_differential.py
+- tests/unit/evaluation/test_ledger_engine_legacy.py
+- tests/unit/evaluation/test_ledger_engine_metrics.py
+- tests/unit/evaluation/test_ledger_engine_outcomes.py
+- tests/unit/evaluation/test_ledger_engine_reader.py
+- tests/unit/evaluation/test_ledger_engine_reconciliation.py
+- tests/unit/evaluation/test_ledger_engine_rollout.py
+- tests/unit/evaluation/test_ledger_engine_rollout_batch.py
+- tests/unit/evaluation/test_ledger_fingerprint_identity.py
+- tests/unit/evaluation/test_ledger_polars_equivalence.py
+- tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
+- tests/unit/evaluation/test_ledger_v1_store.py
+- tests/unit/evaluation/test_ledger_v1_tables.py
 - tests/unit/evaluation/test_limit_execution_sensitivity.py
 - tests/unit/evaluation/test_matched_comparison.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
 - tests/unit/evaluation/test_metrics.py
 - tests/unit/evaluation/test_order_chart.py
 - tests/unit/evaluation/test_order_chart_regeneration.py
+- tests/unit/evaluation/test_performance_metric_remaining_contracts.py
 - tests/unit/evaluation/test_plots_export.py
 - tests/unit/evaluation/test_po3_plots.py
 - tests/unit/evaluation/test_policy_decision_reconciliation.py
+- tests/unit/evaluation/test_policy_decision_reconciliation_remaining_contracts.py
 - tests/unit/evaluation/test_random_eligible_setup.py
+- tests/unit/evaluation/test_research_inference.py
 - tests/unit/evaluation/test_reward_attribution.py
 - tests/unit/evaluation/test_rollout.py
 - tests/unit/evaluation/test_run_artifact_writer_limits.py
 - tests/unit/evaluation/test_run_manifest.py
 - tests/unit/evaluation/test_run_summary.py
 - tests/unit/evaluation/test_structure_priority_setup.py
+- tests/unit/evaluation/test_study_design_validation.py
+- tests/unit/evaluation/test_study_findings_linkage.py
 - tests/unit/evaluation/test_temporal_distributions.py
 - tests/unit/evaluation/test_trade_excursions.py
 - tests/unit/evaluation/test_trade_metrics.py
@@ -134,19 +234,34 @@ caller_paths:
 - tests/unit/evaluation/test_trade_plots.py
 - tests/unit/evaluation/test_trade_setup_plots.py
 - tests/unit/evaluation/test_trade_setup_policy_diagnostics.py
+- tests/unit/experiments/result_registry_support.py
+- tests/unit/experiments/test_result_registry_findings.py
+- tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_queries.py
+- tests/unit/experiments/test_task_state.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/learning/test_learning_supervised_reference.py
+- tests/unit/market_data/test_dataset_quality_views.py
 - tests/unit/models/test_legacy_checkpoint_migration.py
+- tests/unit/native_environment/test_cost_stress.py
 - tests/unit/research/test_numerical_report_verifier.py
 - tests/unit/research/test_paired_seed_statistics.py
+- tests/unit/research_tools/test_query_episode_ledger.py
 - tests/unit/simulation/test_environment/test_bundle_eval.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
+- tests/unit/tooling/evidence_index_support.py
 - tests/unit/training/test_dashboard.py
+- tests/unit/training/test_study_design_gate.py
+- tests/unit/training/test_study_design_gate_cli.py
+- tests/unit/training/test_seed_runtime_coverage.py
+- tests/unit/training/test_walk_forward_validation_coverage.py
 - tests/unit/training/test_survival_gate.py
 - tests/unit/training/test_train_rl_decomposition.py
+- tools/documentation/evidence_index/build.py
 - training/artifacts/evaluation_result_writer.py
 - training/artifacts/manifests.py
 - training/callbacks/dashboard.py
+- training/configuration/study_design_gate.py
 - training/configuration/survival_gate.py
 - training/runner/backtest.py
 - training/runner/baselines.py
@@ -157,8 +272,11 @@ caller_paths:
 - training/runner/training.py
 - training/runner/walk_forward_validation.py
 - training/setup/environments.py
+- tests/unit/evaluation/test_performance_metric_remaining_contracts.py
 source_scopes:
-  - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
+  - {path: evaluation/ledger/fingerprint.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
+  - {path: evaluation/reanalysis/ledger_reanalysis.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
+  - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.research_statistics_preregistration, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/reporting, study_ids: [evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports]}
   - {path: evaluation/plotting, study_ids: [evaluation.reporting_and_exports]}
@@ -169,18 +287,31 @@ source_scopes:
   - {path: evaluation/candidate_proposals.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_quote_coverage.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/contracts.py, study_ids: [evaluation.metrics_and_inference]}
+  - {path: evaluation/ledger, study_ids: [evaluation.metrics_and_inference, evaluation.reporting_and_exports]}
   - {path: evaluation/cli.py, study_ids: [evaluation.reporting_and_exports]}
   - {path: evaluation/__init__.py, study_ids: [evaluation.metrics_and_inference]}
   - {path: research_tools/evaluation, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
 config_paths: [config/base/default.yaml, config/research/research_output_contract.yaml, config/research/representation_study.yaml]
 test_paths: [tests/unit/evaluation, tests/integration/evaluation]
 studies:
+  - id: evaluation.retained_ledger_storage_and_reanalysis
+    type: code_check
+    question: Are chunked episode ledgers indexed, compacted without changing their fingerprint, and recomputable from retained blobs without retraining?
+    source_paths: [evaluation/ledger/fingerprint.py, evaluation/reanalysis/ledger_reanalysis.py]
+    checks: [tests/unit/artifacts/test_artifact_ledger_storage.py, tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py]
+    outputs: [retained_ledger_storage_and_reanalysis_check]
   - id: evaluation.metrics_and_inference
     type: code_check
     question: Are metric sources, estimands, pairing, uncertainty, multiplicity, and valid outcome states explicit?
     source_paths: [evaluation/metrics/performance.py, evaluation/metrics/matched_comparison.py, evaluation/metrics/bootstrap.py]
-    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py]
+    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/evaluation/test_ledger_engine_differential.py, tests/unit/evaluation/test_ledger_engine_metrics.py, tests/unit/evaluation/test_ledger_engine_outcomes.py, tests/unit/evaluation/test_ledger_engine_batch.py, tests/unit/evaluation/test_ledger_engine_blobs.py, tests/unit/evaluation/test_ledger_engine_compaction.py, tests/unit/evaluation/test_ledger_engine_legacy.py, tests/unit/evaluation/test_ledger_engine_reconciliation.py, tests/unit/evaluation/test_ledger_engine_rollout.py, tests/unit/evaluation/test_ledger_engine_rollout_batch.py, tests/unit/training/test_seed_runtime_additional_coverage.py]
     outputs: [metric_and_inference_check]
+  - id: evaluation.research_statistics_preregistration
+    type: code_check
+    question: Do pre-registration records, locked-window selection logs, and research findings enforce the frozen design, exposed-period exclusion, complete denominators, reconciled evidence, and the separation of engineering throughput from economic claims?
+    source_paths: [evaluation/metrics/study_design.py, evaluation/metrics/study_findings.py, evaluation/metrics/inference.py]
+    checks: [tests/unit/evaluation/test_research_inference.py, tests/unit/evaluation/test_study_design_validation.py, tests/unit/evaluation/test_study_findings_linkage.py]
+    outputs: [design_validation_check, locked_window_selection_log, findings_linkage_check, interval_and_multiplicity_known_answers]
   - id: evaluation.cohorts_and_baseline_matching
     type: code_check
     question: Do baselines and treatments use the same timestamps, candidate cohort, execution model, and account limits?
@@ -191,13 +322,13 @@ studies:
     type: code_check
     question: Can results be rebuilt from immutable run identity, saved config, source data, checkpoint, and evaluation inputs?
     source_paths: [evaluation/reporting/run_manifest.py, evaluation/reporting/evaluation_manifest.py, evaluation/reanalysis/checkpoint_reanalysis.py]
-    checks: [tests/unit/evaluation/test_run_manifest.py, tests/unit/evaluation/test_evaluation_manifest.py]
+    checks: [tests/unit/evaluation/test_run_manifest.py, tests/unit/evaluation/test_evaluation_manifest.py, tests/unit/evaluation/test_reanalysis_dataset_paths.py, tests/unit/evaluation/test_reanalysis_runtime_paths.py, tests/unit/evaluation/test_reporting_coverage_paths.py, tests/unit/evaluation/test_reanalysis_main_flow_contracts.py]
     outputs: [evaluation_provenance_check]
   - id: evaluation.reporting_and_exports
     type: code_check
     question: Do tables, trade exports, plots, and outcome labels derive from verified result artifacts and preserve missing evidence?
-    source_paths: [evaluation/reporting/run_artifact_writer.py, evaluation/reporting/trade_event_export.py, evaluation/reporting/box_table.py]
-    checks: [tests/unit/evaluation/test_run_artifact_writer_limits.py, tests/unit/evaluation/test_evaluation_report_dataset.py]
+    source_paths: [evaluation/reporting/run_artifact_writer.py, evaluation/reporting/trade_event_export.py, evaluation/reporting/box_table.py, evaluation/reporting/trade_note.py, evaluation/reporting/order_chart_regeneration.py, evaluation/reporting/policy_decision_reconciliation.py, evaluation/reporting/account_state_trace_reconciliation.py, evaluation/plotting/orders/charts.py, evaluation/plotting/orders/window.py, evaluation/plotting/orders/geometry.py, evaluation/plotting/orders/order_chart_features.py, evaluation/plotting/orders/geometry_types.py, evaluation/plotting/orders/renderers.py, evaluation/plotting/orders/overlays.py, evaluation/plotting/orders/events.py, evaluation/plotting/interactive_orders.py]
+    checks: [tests/unit/evaluation/test_run_artifact_writer_limits.py, tests/unit/evaluation/test_evaluation_report_dataset.py, tests/unit/evaluation/test_ledger_engine_reader.py, tests/unit/evaluation/test_reporting_coverage_paths.py, tests/unit/evaluation/test_order_chart_plotter_contracts.py, tests/unit/evaluation/test_plots_export.py, tests/unit/evaluation/test_policy_decision_reconciliation_remaining_contracts.py, tests/unit/evaluation/test_overlay_events_remaining_contracts.py, tests/unit/evaluation/test_account_state_trace_reconciliation_remaining_contracts.py]
     outputs: [report_and_export_check]
   - id: evaluation.candidate_geometry_value
     type: empirical

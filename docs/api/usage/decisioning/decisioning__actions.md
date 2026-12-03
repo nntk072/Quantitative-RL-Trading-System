@@ -233,38 +233,43 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_discrete_action_schema_is_the_fixed_twenty_choice_menu`](../../../../tests/unit/decisioning/test_trade_setup_properties.py#L34)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_discrete_action_schema_is_the_fixed_twenty_choice_menu() -> None:
-    schema = build_discrete_trading_action_schema()
-
-    assert schema.width == 20
-    assert schema.key == "discrete-20"
-    assert schema.names == (
-        "hold",
-# … caller assertions omitted …
-```
-
-2. [test fixture: `test_position_targets_emit_explicit_holds_exits_and_delayed_reversals`](../../../../tests/unit/evaluation/test_baseline_signal_actions.py#L19)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L711)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    index = pd.RangeIndex(9)
-    targets = pd.Series([0, 1, 1, 0, -1, -1, 1, 1, 0], index=index)
+                "names": list(ts_schema.names),
+                "canonical": canonical,
+                "fingerprint": _fingerprint_hex(canonical),
+            }
+        )
+    discrete = build_discrete_trading_action_schema(20)
+    discrete_canonical = _canonical(DISCRETE_TRADING_SCHEMA_VERSION, "discrete-20", discrete.names)
+    return {
+        "fingerprint_algorithm": "fnv1a-64",
+        "discrete": {
+            "version": DISCRETE_TRADING_SCHEMA_VERSION,
+# … caller assertions omitted …
+```
 
-    actions = discrete_actions_for_position_targets(targets)
+2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L1477)
 
-    schema = build_discrete_trading_action_schema()
-    long_action = schema.names.index("enter_long_risk_high_rr_low")
-    short_action = schema.names.index("enter_short_risk_high_rr_low")
-    exit_action = schema.names.index("exit")
-    assert actions.tolist() == [
-        0,
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    invalid = _invalid_cases()
+    _verify_invalid_cases(invalid)
+    frame_rows = sorted(
+        {case["mask"]["row"] for tape in trade_setup_tapes for case in tape["cases"]} - {None}
+    )
+    discrete = build_discrete_trading_action_schema(20)
+    invalid_for_json = [
+        {**case, "action": [_json_number(value) for value in case["action"]]} for case in invalid
+    ]
+    return {
+        "fixture": "qrl-decisioning-schema",
 # … caller assertions omitted …
 ```
 
@@ -353,41 +358,41 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_discrete_action_schema_is_the_fixed_twenty_choice_menu`](../../../../tests/unit/decisioning/test_trade_setup_properties.py#L37)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L678)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_discrete_action_schema_is_the_fixed_twenty_choice_menu() -> None:
-    schema = build_discrete_trading_action_schema()
-
-    assert schema.width == 20
-    assert schema.key == "discrete-20"
-    assert schema.names == (
-        "hold",
-        "enter_long_risk_low_rr_low",
-        "enter_long_risk_low_rr_mid",
-        "enter_long_risk_low_rr_high",
+def _schema_entries() -> dict[str, Any]:
+    overlay = []
+    for flags in _overlay_flag_sets():
+        schema = build_action_schema(**flags)
+        canonical = _canonical(schema.version, schema.key, schema.names)
+        overlay.append(
+            {
+                "flags": flags,
+                "version": schema.version,
+                "key": schema.key,
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_action_schema_flag_combinations_keep_order_and_json_contract`](../../../../tests/unit/decisioning/test_trade_setup_properties.py#L159)
+2. [test fixture: `_checkpoint_cases`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L950)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    expected_coordinates.append("exit")
-
-    serialized = json.loads(json.dumps(schema.to_dict()))
-    expected_contract = {
-        "version": schema.version,
-        "key": schema.key,
-        "width": len(expected_coordinates),
-        "coordinates": expected_coordinates,
-        "has_direction": has_direction,
-        "has_sl_mode": has_sl_mode,
-        "has_tp_mode": has_tp_mode,
+        for expected in family:
+            other = next(
+                (
+                    schema
+                    for schema in family
+                    if schema.width == expected.width and schema.key != expected.key
+                ),
+                None,
+            )
+            variants: list[tuple[str, int, str | None, str | None]] = [
+                ("exact", expected.width, expected.version, expected.key),
 # … caller assertions omitted …
 ```
 
@@ -540,43 +545,41 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_version_and_layout_survive_sb3_save_load_without_training`](../../../../tests/unit/models/test_action_schema_sb3_roundtrip.py#L58)
+1. [test fixture: `test_versioned_continuous_checkpoint_restores_policy_layout_metadata`](../../../../tests/unit/learning/test_action_schema_validation_contracts.py#L99)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_version_and_layout_survive_sb3_save_load_without_training(tmp_path):
-    schema = build_action_schema(has_direction=True)
-    model = PPO("MlpPolicy", _TinyEnv(), n_steps=2, batch_size=2, device="cpu")
-    cast(Any, model)._action_schema_version = schema.version
-    cast(Any, model)._action_layout_key = schema.key
-    path = tmp_path / "schema_saved.zip"
-    model.save(path)
+def test_versioned_continuous_checkpoint_restores_policy_layout_metadata() -> None:
+    schema = build_action_schema()
+    model = _continuous_model(
+        schema.width,
+        _action_schema_version=schema.version,
+        _action_layout_key=schema.key,
+    )
 
-    loaded = PPO.load(path, device="cpu")
-    assert cast(Any, loaded)._action_schema_version == schema.version
-# … caller assertions omitted …
+    assert validate_model_action_schema(model, schema) is None
+    assert model.policy._action_schema_version == schema.version
+    assert model.policy._action_layout_key == schema.key
 ```
 
-2. [production caller: `to_dict`](../../../../decisioning/actions.py#L55)
+2. [test fixture: `test_discrete_legacy_schema_needs_exact_layout_opt_in_and_is_labeled`](../../../../tests/unit/learning/test_action_schema_validation_contracts.py#L119)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def to_dict(self) -> dict[str, object]:
-    return {
-        "kind": "discrete",
-        "version": self.version,
-        "key": self.key,
-        "width": self.width,
-        "n_actions": self.width,
-        "coordinates": list(self.names),
-        "has_direction": False,
-        "has_sl_mode": False,
-        "has_tp_mode": False,
-        "has_multi_tp": False,
-        "has_simplex": False,
-    }
+# … caller setup omitted …
+    disposition = validate_model_discrete_action_schema(
+        model,
+        schema,
+        source_schema=None,
+        allow_legacy=True,
+        legacy_layout_key=schema.key,
+    )
+
+    assert disposition == "legacy_unverified"
+    assert model._action_schema["checkpoint_metadata"] == disposition
+    assert model.policy._action_schema == model._action_schema
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -660,30 +663,47 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_version_and_layout_survive_sb3_save_load_without_training`](../../../../tests/unit/models/test_action_schema_sb3_roundtrip.py#L68)
+1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L718)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    assert cast(Any, loaded)._action_schema_version == schema.version
-    assert cast(Any, loaded)._action_layout_key == schema.key
-    validate_model_action_schema(loaded, schema)
-
-    same_width_other_layout = build_action_schema(has_sl_mode=True)
-    assert same_width_other_layout.width == schema.width
-    with pytest.raises(ValueError, match="layout"):
-        validate_model_action_schema(loaded, same_width_other_layout)
+    return {
+        "fingerprint_algorithm": "fnv1a-64",
+        "discrete": {
+            "version": DISCRETE_TRADING_SCHEMA_VERSION,
+            "key": "discrete-20",
+            "width": discrete.width,
+            "names": list(discrete.names),
+            "canonical": discrete_canonical,
+            "fingerprint": _fingerprint_hex(discrete_canonical),
+        },
+        "overlay": overlay,
+# … caller assertions omitted …
 ```
 
-2. [production caller: `key`](../../../../decisioning/actions.py#L44)
+2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L1488)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def key(self) -> str:
-    return f"discrete-{self.width}"
+# … caller setup omitted …
+        "version": 1,
+        "source": "generated from the Python reference by tests/unit/decisioning/test_native_decisioning_fixture.py",
+        "schemas": _schema_entries(),
+        "catalog": _catalog_entries(),
+        "observations": _observation_entries(),
+        "discrete_tape": [{"index": i, "name": discrete.names[i]} for i in range(discrete.width)],
+        "discrete_decode_tape": _discrete_decode_tape(),
+        "overlay_tapes": overlay_tapes,
+        "entry_idea_frame": _entry_idea_frame_entries(frame_rows),
+        "trade_setup_tapes": trade_setup_tapes,
+        "strict_trade_setup_tapes": _strict_trade_setup_tape(),
+# … caller assertions omitted …
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

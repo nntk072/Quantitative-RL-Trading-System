@@ -26,7 +26,7 @@ run recorded at the end of this file.
 | Inventory: `sched_getaffinity`, cgroup limits, current and peak usage, Slurm CPU/GPU binding, `CUDA_VISIBLE_DEVICES`, GPU memory, node-local disk | `test_resource_inventory.py` (all listed, including job-level vs step-level selection and tightest-ancestor limit) | covered offline; scratch path is caller-supplied, so "node-local" is a configuration choice not tested |
 | No inferred capacity from host totals | `test_resource_inventory.py::test_missing_cgroup_reports_unknown_memory_and_never_substitutes_host_totals`; `test_admission_control.py::test_unknown_memory_limit_or_usage_refuses_memory_rather_than_using_host_ram`, `::test_scratch_request_without_a_measurement_is_refused` | partial: R3 |
 | Admission control reserves headroom | `test_admission_control.py` (CPU, memory, GPU-memory fraction, scratch reserves; refused request reserves nothing); planner headroom in `test_worker_capacity_plan.py` | partial: R2 |
-| Resource request per DAG task (cores, RAM, GPU/HBM, scratch, dependency, wall time, checkpoint margin) | `ResourceRequest` covers cores, RAM, GPUs, GPU memory, scratch bytes | partial: scratch bandwidth, dependency, wall time and checkpoint margin are not modelled here (EXECUTION-DAG owns dependency and timing) |
+| Resource request per DAG task (cores, RAM, GPU/HBM, scratch, dependency, wall time, checkpoint margin) | `ResourceRequest` covers cores, RAM, GPUs, GPU memory, scratch bytes, and the schema fields `depends_on`, `expected_wall_time_s`, `checkpoint_margin_s` (`test_resource_request_contract.py`; admission ignores the new fields, see R8a) | partial: scratch bandwidth is not modelled (R8b, online); dependency and timing enforcement is EXECUTION-DAG's |
 | Bounded thread pools (Rayon, Polars, OMP, MKL, OpenBLAS, PyTorch intra/inter) | `test_thread_limits.py`; `test_worker_runtime_contracts.py` real-child test | partial: R6 |
 | Disjoint CPU sets | `test_worker_resources.py::test_cpu_mask_selects_the_requested_slot_from_allocated_ids` | covered |
 | No scheduler request in a retry loop; bounded retries | `test_worker_runtime_contracts.py::test_failed_scheduler_query_is_issued_once_and_never_retried` (one `sinfo` call on failure); the shim test above. There is no retry code, so the configured bound is zero | covered; R1 is a related residual |
@@ -51,31 +51,53 @@ run recorded at the end of this file.
   marker now appears at launch time, so the test still exercises a running
   worker, and its expected signal sequence is unchanged.
 
-## Residual gaps (offline, not fixed here)
+## Residual gaps after the native-modernization offline pass
+
+Resolved in the offline pass (see the ledger entry `planning/native_modernization/ledger_entries/RESOURCE-RUNTIME.json`):
+
+- R2 (resolved). The manager now admits each claimed request. A request whose CPUs
+  overlap a running child waits. A request that exports `EXPERIMENT_RUN_WORKER_MEMORY_BYTES`
+  reserves that budget against measured cgroup usage minus the admission headroom,
+  and is refused when it can never fit or when the limit or usage is unmeasured. Tests:
+  `tests/unit/compute/test_worker_admission.py`.
+- R3 (resolved). `compute/environment/device.py::scale_training_cfg` no longer reads
+  host `MemTotal`/`MemAvailable`. Available RAM comes only from the cgroup or Slurm limit.
+  With no visible limit it admits one environment worker, as the worker planner does, and
+  exact-geometry runs are refused. Host CPU count is the affinity mask. Tests:
+  `tests/unit/compute/test_device_granted_memory.py`, and `tests/integration/test_device.py`
+  (fixtures now patch the cgroup limit).
+- R6 (resolved). `apply_process_torch_threads` is called once per process at the two real
+  entry points, `training/runner/training.py` (`__main__`) and `training/cli.py::main`.
+  It is idempotent because PyTorch refuses a second inter-op change in one process.
+  Tests: `tests/unit/compute/test_thread_limits.py`.
+- R4 (resolved on the base). The 18 Google-style docstring gaps in
+  `market_data/native_abi.py` were closed by commit `9b2425fc` (Args and Returns sections,
+  API regenerated). `python -m tools.documentation.public_api --check` now reports 729/729
+  documented and exits 0. No change to that file was needed in this pass.
+- R8a (resolved as schema). `ResourceRequest` gains `depends_on` (unique, non-empty task
+  identifiers), `expected_wall_time_s` (positive or unset) and `checkpoint_margin_s`
+  (non-negative, shorter than the wall time when one is given). All three default to values
+  that keep prior requests equal and admitted identically. `ResourceAdmission.admit` does not
+  read them. Enforcement belongs to EXECUTION-DAG. Tests:
+  `tests/unit/compute/test_resource_request_contract.py`.
+
+Still open (offline, not fixed here):
 
 - R1. `_request` waits for its result with no deadline. If the manager dies, the
   shim blocks until the Slurm step ends. A deadline or heartbeat changes
   semantics for long workers, so this needs a policy decision.
-- R2. The dispatcher does not run `ResourceAdmission`. Requests carry no RAM
-  budget, and the manager has no release accounting for finished children.
-  Enforcing RAM admission needs the request contract to carry a per-worker
-  memory budget from the experiment runner. That is outside this package's edit scope.
-- R3. `compute/environment/device.py::scale_training_cfg` falls back to
-  `/proc/meminfo` MemAvailable when no cgroup or Slurm memory limit is visible.
-  That is host-total inference. Failing closed would change local, non-cgroup
-  runs, so it is left for a decision. `os.cpu_count()` in the same function is
-  dead (the value is unused), so it is not changed.
-- R4. `tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source`
-  fails at HEAD already, because `docs/reference/public_api.{json,md}` is stale.
-  New public names in `compute/slurm` keep it stale. Regenerating needs a write
-  under `docs/`, which is outside this package's scope.
-- R5. `tests/architecture/test_project_identity.py::test_current_project_files_use_neutral_identity`
-  fails at HEAD already: `planning/native_modernization/ARCHITECTURE_MODERNIZATION_PLAN.md`
-  contains the word "research" seven times. Not touched here.
-- R6. `apply_torch_threads` has no caller in `compute/`. The training entry point
-  must call it at process start, before parallel work. That file is outside this package's scope.
+- R2b. The experiment runner does not yet export `EXPERIMENT_RUN_WORKER_MEMORY_BYTES`.
+  The admission path is inert for requests without it. The owner of the runner must set it from
+  `plan_worker_capacity` estimates. `memory.current` also includes reclaimable page cache, so a
+  budgeted request can wait longer than needed. A working-set measure from `memory.stat` is not
+  implemented.
+- R5. At the earlier base the architecture test `test_current_project_files_use_neutral_identity`
+  failed on the word "research" in the plan. At base `27d75ea5` the full `tests/architecture` run
+  passes (69 passed), so no action is open here.
 - R7. cgroup v1 memory is not read by the new inventory, so it reports `None`
   and admission refuses memory. This fails closed; the cluster is cgroup v2.
+- R8b. Per-request scratch bandwidth is not modelled. It needs a small on-node probe of
+  node-local disk inside the O1 allocation (online, ALLOCATION).
 
 ## Online-only items and the allocation the lead must request
 
@@ -101,10 +123,16 @@ No allocation was requested or used. Nothing here ran `srun`, `sbatch`,
 
 From the worktree, with `/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python`:
 
-- `python -m pytest tests/unit/compute -q`: 171 passed, exit 0 (118 at baseline, 53 new).
-- `python -m pytest tests/architecture -q`: 67 passed, 2 failed, exit 1. Both failures
-  are pre-existing at HEAD (R4 and R5). The docstring-audit test passes.
-- `ruff format --check` on the 11 touched files: already formatted, exit 0.
-- `ruff check` on the same files: passed, exit 0.
-- `python -m mypy` on the five touched `compute/slurm` modules: no issues, exit 0.
+Final run for the R4/R8a pass, at base `27d75ea5` plus the R8a change (exit codes in the ledger entry):
+
+- `tests/unit/compute`: 225 passed, exit 0.
+- `tests/integration/test_device.py`: 37 passed, exit 0.
+- `tests/unit/compute/test_resource_request_contract.py` with `test_admission_control.py`: 35 passed, exit 0.
+- `tests/unit/research_tools`: 123 passed, exit 0. Needed the new test registered in
+  `config/studies/profiles/compute.yaml` (`caller_paths`, `checks`).
+- `tests/unit/tooling`: 86 passed, exit 0.
+- `tests/architecture`: 69 passed, exit 0.
+- `ruff format --check` and `ruff check` on the touched Python files: exit 0.
+- `mypy` on `compute/slurm/admission.py` and the new test: exit 0.
+- `tools.documentation` `public_api`, `api_usage` and `inventory` `--write` then `--check`: all exit 0.
 - Not run: the full unit suite and full-tree mypy (login-node restriction).

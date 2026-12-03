@@ -1,0 +1,104 @@
+{
+  "id": "ENGINE-REUSE-TRIAL",
+  "package_id": "ENGINE-REUSE-TRIAL",
+  "gate": "OFFLINE/BENCH",
+  "status": "blocked",
+  "base_sha": "cf32f10d7a64e689f6d49918e1914bcf51b2a1e0",
+  "prior_base_sha": "ff3e407270b5d6eae18c1d4b8dca8219de814e40",
+  "implementation_commits": [],
+  "wave": "wave6 (stream batched-wave6, branch wave6/batched); decisions for items (4), (5), (9) only",
+  "packages_installed": [],
+  "shared_venv": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86 was not changed. A uv dry-run showed that installing nautilus_trader there would upgrade pandas 2.3.2 to 3.1.1 and change fsspec, pytz and tzdata, so it was not applied.",
+  "changed_paths": [
+    "planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json",
+    "planning/native_modernization/ledger_entries/BATCHED-ENVIRONMENT.json"
+  ],
+  "closed_items": [
+    {
+      "item": "(5) native Rust port of the minimal engine",
+      "status": "not_applicable_with_evidence",
+      "evidence": "planning/native_modernization/engine_reuse/engine_selection.md section 1 makes the minimal in-process engine a research backend variant and says promotion needs the BENCH gate and a parity run; section 3 (acceptance evidence table) has no port row; section 7 item 5 lists the port as not written, with the NATIVE-TOOLCHAIN dependency as the reason, and does not state that acceptance requires it. ARCHITECTURE_MODERNIZATION_PLAN.md ENGINE-REUSE-TRIAL acceptance (exact fixture parity, measured comparison, portability and maintenance evidence, one primary engine and one independent comparator) does not require a port.",
+      "note": "The plan's Implement text names a minimal Rust deterministic engine as one contender; engine_selection.md chose the Python engine as primary for this trial. The lead may overrule this decision; no port was written."
+    },
+    {
+      "item": "(9) Backtrader as a second comparator",
+      "status": "not_applicable_with_evidence",
+      "evidence": "planning/native_modernization/engine_reuse/engine_selection.md section 1 table: Backtrader is a documented option, not run, and running it as a second comparator is 'an offline follow-up if the owner wants one'; section 7 item 9 says the same. The plan requires one independent comparator, which section 1 selects as NautilusTrader. Presence check (this stream, logs/agents/ml_engineer/2026-11-27_wave6_batched/comparator_presence.log, exit 0): backtrader is installed in .venv-x86 and was not run."
+    }
+  ],
+  "tests_executed": [
+    "comparator presence check: python importlib.util.find_spec for torchrl, nautilus_trader, backtrader, hftbacktest in .venv-x86 -> torchrl absent, nautilus_trader absent, backtrader present, hftbacktest absent: exit 0 (logs/agents/ml_engineer/2026-11-27_wave6_batched/comparator_presence.log)",
+    "no code under planning/native_modernization/engine_reuse changed in this wave, so its tests were not re-run here; the evidence for the earlier spike remains the base-commit run recorded in the prior entry (ff3e4072)"
+  ],
+  "evidence_refs": [
+    "planning/native_modernization/engine_reuse/engine_selection.md",
+    "logs/agents/ml_engineer/2026-11-27_wave6_batched/comparator_presence.log",
+    "planning/native_modernization/ARCHITECTURE_MODERNIZATION_PLAN.md (ENGINE-REUSE-TRIAL)",
+    "planning/native_modernization/work_package_ledger.json"
+  ],
+  "benchmark_ids": [],
+  "decision": "Item (5) native port: not_applicable_with_evidence (engine_selection.md sections 1, 3, 7). Item (9) Backtrader second comparator: not_applicable_with_evidence (sections 1 and 7). Item (4) Nautilus stepped multi-lane parity: blocked, class OWNER, because the required comparator is not installed in .venv-x86; not installed by this stream. The package stays partial.",
+  "reviewer": null,
+  "blocker": [
+    {
+      "item": "(4) Nautilus stepped multi-lane batching: BUILT (Update 46, untested)",
+      "class": "DECIDED",
+      "reason": "Built: NautilusMultiLaneEngine in nautilus_engine.py (one BacktestEngine, one venue and instrument per lane, phase-scheduler order). Tests written in tests/unit/native_modernization/test_engine_reuse_nautilus_multilane.py, not run.",
+      "owner_need": "approval to install nautilus_trader into .venv-x86 for a parity comparison"
+    },
+    {
+      "item": "1. BENCH benchmark leg (stage and end-to-end timing with dispersion, batch sizes 1, 2, 4, 8, 16, 32)",
+      "class": "ALLOCATION",
+      "reason": "requires measured timing on identical hardware; the stream may not run srun, sbatch or scancel; smoke timings are not evidence",
+      "owner_need": "one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 minutes) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for each contender, one process per engine"
+    },
+    {
+      "item": "2. Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE (blocked in work_package_ledger.json)",
+      "class": "ALLOCATION",
+      "reason": "the package cannot be accepted until both are accepted; PERFORMANCE-BASELINE needs the allocation in item 1 and a frozen train-only workload; NATIVE-TOOLCHAIN needs an aarch64 wheel build",
+      "owner_need": "the item 1 allocation plus a frozen train-only workload, and the aarch64 CPU allocation for the NATIVE-TOOLCHAIN wheel build"
+    },
+    {
+      "item": "3. Stable NautilusTrader 1.x (only the 2.0.0rc6 pre-release installs on this host)",
+      "class": "OWNER",
+      "reason": "1.230.0 and 1.231.0 need manylinux_2_35 wheels; this host has glibc 2.34; the sdist needs clang, which is not installed",
+      "owner_need": "a Python 3.12 environment on glibc 2.35 or later, or clang installed on this host, to test a stable 1.x release"
+    },
+    {
+      "item": "6. Breach-liquidation branch (not reachable under the fixed-stop capacity gate)",
+      "class": "OWNER",
+      "reason": "an entry needs capacity at least the stop loss and the loss at the close stays below the stop distance, so the branch cannot be reached",
+      "owner_need": "decide: keep as a defensive path with a unit test asserting unreachability, or remove it"
+    },
+    {
+      "item": "7. SimulationBackend interface adoption (the name does not exist in simulation/; the trial defines it in contract.py)",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): do not adopt the trial's interface as the production contract. The trial interface stays in engine_reuse/contract.py. Naming and placement in simulation/ are not changed.",
+      "owner_need": "quantitative_trading_engineer decision on whether to adopt planning/native_modernization/engine_reuse/contract.py as the simulation contract, and where it lives"
+    },
+    {
+      "item": "8. Explicit action tape for TradingEnv (only the frozen oracle trace is compared)",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): not in v1. TradingEnv stays compared only with its frozen oracle trace.",
+      "owner_need": "owner decision to add an explicit-tape action path to simulation/environment"
+    },
+    {
+      "item": "10. Captured broker quotes for CFD parity (fixtures are synthetic; the tape has 120 bars)",
+      "class": "DATA",
+      "reason": "agreement with the synthetic fixtures is not broker parity; no captured quotes exist in the repository",
+      "owner_need": "the owner supplies captured broker quotes for CFD parity"
+    }
+  ],
+  "authorization_or_resource": "OWNER (4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order): approval to install nautilus_trader into .venv-x86 for a parity comparison; ALLOCATION 1. BENCH benchmark leg (stage and end-to-end timing with dispersion, batch sizes 1, 2, 4, 8, 16, 32): one CPU-only compute-node allocation (1 task, 8 CPUs, 16 GiB, 60 minutes) named and started by the resource operator, to run planning.native_modernization.engine_reuse.timing with --reps 20 for each contender, one process per engine; ALLOCATION 2. Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE (blocked in work_package_ledger.json): the item 1 allocation plus a frozen train-only workload, and the aarch64 CPU allocation for the NATIVE-TOOLCHAIN wheel build; OWNER 3. Stable NautilusTrader 1.x (only the 2.0.0rc6 pre-release installs on this host): a Python 3.12 environment on glibc 2.35 or later, or clang installed on this host, to test a stable 1.x release; OWNER 6. Breach-liquidation branch (not reachable under the fixed-stop capacity gate): decide: keep as a defensive path with a unit test asserting unreachability, or remove it; OWNER 7. SimulationBackend interface adoption (the name does not exist in simulation/; the trial defines it in contract.py): quantitative_trading_engineer decision on whether to adopt planning/native_modernization/engine_reuse/contract.py as the simulation contract, and where it lives; OWNER 8. Explicit action tape for TradingEnv (only the frozen oracle trace is compared): owner decision to add an explicit-tape action path to simulation/environment; OWNER 10. Captured broker quotes for CFD parity (fixtures are synthetic; the tape has 120 bars): the owner supplies captured broker quotes for CFD parity",
+  "open_items": [
+    "(4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order)",
+    "1. BENCH benchmark leg (stage and end-to-end timing with dispersion, batch sizes 1, 2, 4, 8, 16, 32)",
+    "2. Plan dependencies NATIVE-TOOLCHAIN and PERFORMANCE-BASELINE (blocked in work_package_ledger.json)",
+    "3. Stable NautilusTrader 1.x (only the 2.0.0rc6 pre-release installs on this host)",
+    "6. Breach-liquidation branch (not reachable under the fixed-stop capacity gate)",
+    "7. SimulationBackend interface adoption (the name does not exist in simulation/; the trial defines it in contract.py)",
+    "8. Explicit action tape for TradingEnv (only the frozen oracle trace is compared)",
+    "10. Captured broker quotes for CFD parity (fixtures are synthetic; the tape has 120 bars)"
+  ],
+  "changed_paths_note": "This wave changed only the ledger entry; no code under planning/native_modernization/engine_reuse was changed."
+}

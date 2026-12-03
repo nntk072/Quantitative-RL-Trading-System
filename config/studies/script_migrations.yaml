@@ -668,6 +668,21 @@ scripts:
   entrypoint: cli
   tests: *id002
   migration_state: complete
+- path: scripts/research/analysis/market_data/query_partitioned_bars.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.query_partitioned_bars
+  entrypoint: cli
+  tests:
+  - tests/unit/research_tools/test_query_partitioned_bars.py
+  - tests/unit/market_data/test_partitioned_bars_resolution.py
+  migration_state: complete
+- path: scripts/research/analysis/market_data/query_episode_ledger.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.query_episode_ledger
+  entrypoint: cli
+  tests:
+  - tests/unit/research_tools/test_query_episode_ledger.py
+  migration_state: complete
 - path: scripts/research/analysis/market_data/build_reconstructed_quote_coverage.py
   owner_module: market_data
   target: research_tools.market_data.market_data.build_reconstructed_quote_coverage
@@ -856,12 +871,11 @@ scripts:
   tests: *id010
   migration_state: complete
 - path: scripts/research/audits/pretraining_readiness_task_runner.py
-  owner_module: orchestra
-  target: research_tools.orchestra.audits.pretraining_readiness_task_runner
+  owner_module: compute
+  target: research_tools.compute.audits.pretraining_readiness_task_runner
   entrypoint: module
   tests:
-  - tests/unit/orchestra/test_handoff.py
-  - tests/unit/orchestra/test_pipeline.py
+  - tests/unit/research/test_pretraining_parallel_readiness.py
   migration_state: complete
 - path: scripts/research/audits/pretraining_scientific_readiness.py
   owner_module: training

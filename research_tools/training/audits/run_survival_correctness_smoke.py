@@ -119,6 +119,27 @@ def _assert_finite_observation(observation: dict[str, np.ndarray[Any, Any]]) -> 
             raise RuntimeError(f"smoke observation contains nonfinite values in {key}")
 
 
+def _save_checkpoint(model: Any, path: Path) -> None:
+    """Save a policy without serializing runtime-only training hooks."""
+    from learning.rl.learner import save_sb3_checkpoint
+
+    save_sb3_checkpoint(model, path)
+
+
+def _disable_torch_compile_for_smoke(cfg: Any) -> None:
+    """Keep the tiny synthetic smoke independent of a host C++ compiler."""
+    cfg.ppo.torch_compile_features = False
+
+
+def _checkpoint_actions_match(before: Any, after: Any) -> bool:
+    """Compare checkpoint actions with a tight tolerance for float32 roundoff."""
+    before_array = np.asarray(before)
+    after_array = np.asarray(after)
+    return before_array.shape == after_array.shape and bool(
+        np.allclose(before_array, after_array, rtol=1e-6, atol=1e-8)
+    )
+
+
 def _validate_replay_action_mask(replay: dict[str, Any]) -> int:
     """Require every replay choice to be eligible under its observed mask."""
     decisions = replay.get("trade_setup_decisions")
@@ -183,6 +204,7 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
     cfg.ppo.n_steps = 64
     cfg.ppo.batch_size = 32
     cfg.ppo.n_epochs = 1
+    _disable_torch_compile_for_smoke(cfg)
 
     bars, features = _synthetic_inputs()
     env = _build_environment(bars, features, cfg)
@@ -204,7 +226,7 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
 
     output_dir.mkdir(parents=True)
     checkpoint = output_dir / "policy_checkpoint.zip"
-    model.save(checkpoint)
+    _save_checkpoint(model, checkpoint)
     loaded = load_sb3_training_checkpoint(checkpoint, env=env, device=device, algo="ppo")
     validate_model_trade_setup_observation_schema(loaded, schema)
     # Compare the same checkpoint weights on CPU so accelerator kernel
@@ -217,7 +239,7 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
     before, _ = model.predict(observation, deterministic=True)
     after, _ = loaded.predict(observation, deterministic=True)
     max_action_delta = float(np.max(np.abs(np.asarray(before) - np.asarray(after))))
-    if not np.array_equal(before, after):
+    if not _checkpoint_actions_match(before, after):
         raise RuntimeError(
             "deterministic policy output changed after checkpoint reload: "
             f"before={np.asarray(before).tolist()}, after={np.asarray(after).tolist()}, "

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +41,8 @@ class TrainingDataStage:
     env_vae: Any
     pre_ny_by_date: Any
     dataset_records: dict[str, Any]
+    primary_timeframe_bars: dict[str, Any] = field(default_factory=dict)
+    secondary_timeframe_bars: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)

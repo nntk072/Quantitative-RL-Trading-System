@@ -1,0 +1,12 @@
+{
+ "actions": [
+  1,
+  0,
+  0,
+  0
+ ],
+ "generator": "hand-written decisions, see micro_expectations.json",
+ "n_decisions": 4,
+ "name": "micro_gap_stop_sibling_v1",
+ "schema_version": "engine-reuse-action-tape.v1"
+}

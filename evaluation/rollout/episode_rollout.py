@@ -9,7 +9,7 @@ and breaches from ``breach_events``, both maintained by :class:`TradingEnv`.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
@@ -21,6 +21,64 @@ from evaluation.metrics.performance import (
     completed_position_trade_pnls,
     compute_metrics,
 )
+
+
+@dataclass(frozen=True)
+class EpisodeSteps:
+    """Raw per-step outputs of one episode, before any metric is computed.
+
+    Attributes:
+        equities: Equity reported on each step that carried one, in step order.
+        account_state_rows: Account snapshots reported on each step, in step order.
+        last_info: Info mapping of the final step, or an empty mapping when no step ran.
+    """
+
+    equities: list[float]
+    account_state_rows: list[dict[str, Any]]
+    last_info: dict[str, Any]
+
+
+def collect_episode_steps(
+    env: Any,
+    action_fn: Callable[
+        [Any], int | float | np.floating[Any] | np.integer[Any] | np.ndarray[Any, Any]
+    ],
+    *,
+    max_steps: int = 100_000,
+) -> EpisodeSteps:
+    """Step an environment until it terminates, truncates, or reaches ``max_steps``.
+
+    Shared by the metric path and the ledger path, so both read the same steps.
+
+    Args:
+        env: Gym-style environment exposing ``reset()`` and ``step()``.
+        action_fn: Maps the observation to an action accepted by ``env``.
+        max_steps: Safety cap on the number of environment steps.
+
+    Returns:
+        The equity values, account snapshots, and final info of the episode.
+    """
+    observation, _ = env.reset()
+    equities: list[float] = []
+    account_state_rows: list[dict[str, Any]] = []
+    info: dict[str, Any] = {}
+    done = truncated = False
+    steps = 0
+
+    while not (done or truncated) and steps < max_steps:
+        observation, _, done, truncated, info = env.step(action_fn(observation))
+        steps += 1
+        # Some environments emit an empty info dict on the terminal step
+        if "equity" in info:
+            equities.append(float(info["equity"]))
+        snapshot = info.get("account_state_snapshot")
+        if isinstance(snapshot, dict):
+            account_state_rows.append(snapshot)
+    return EpisodeSteps(
+        equities=equities,
+        account_state_rows=account_state_rows,
+        last_info=info,
+    )
 
 
 def run_episode(
@@ -44,21 +102,10 @@ def run_episode(
     Returns:
         Metrics computed over the collected equity curve and trades.
     """
-    observation, _ = env.reset()
-    equities: list[float] = []
-    account_state_rows: list[dict[str, Any]] = []
-    done = truncated = False
-    steps = 0
-
-    while not (done or truncated) and steps < max_steps:
-        observation, _, done, truncated, info = env.step(action_fn(observation))
-        steps += 1
-        # Some environments emit an empty info dict on the terminal step
-        if "equity" in info:
-            equities.append(float(info["equity"]))
-        snapshot = info.get("account_state_snapshot")
-        if isinstance(snapshot, dict):
-            account_state_rows.append(snapshot)
+    steps_taken = collect_episode_steps(env, action_fn, max_steps=max_steps)
+    equities = steps_taken.equities
+    account_state_rows = steps_taken.account_state_rows
+    info = steps_taken.last_info
 
     if not equities:
         raise ValueError("episode produced no steps; equity curve is empty")

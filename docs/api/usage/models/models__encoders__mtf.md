@@ -8,11 +8,21 @@ This page contains 2 public callable records owned by `models.encoders.mtf`. Sta
 
 **Purpose:** One causal TCN per configured timeframe window, fused to one latent.
 
-**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder` · **Source:** [models/encoders/mtf.py:86](../../../../models/encoders/mtf.py#L86)
+**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder` · **Source:** [models/encoders/mtf.py:198](../../../../models/encoders/mtf.py#L198)
 
 **Observed usage:**
 
-1. [test fixture: `test_plain_mtf_batch_matches_each_row_alone`](../../../../tests/unit/models/test_mtf_masked_suffix.py#L63)
+1. [test fixture: `test_mtf_encoder_rejects_invalid_observation_spaces`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L395)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_mtf_encoder_rejects_invalid_observation_spaces(spec, exception, message) -> None:
+    with pytest.raises(exception, match=message):
+        MTFEncoder(spec, latent_dim=8, channels=(4,), dropout=0.0)
+```
+
+2. [test fixture: `test_plain_mtf_batch_matches_each_row_alone`](../../../../tests/unit/models/test_mtf_masked_suffix.py#L63)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -42,7 +52,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode aligned timeframe streams and account state into policy features.
 
-**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder.forward` · **Source:** [models/encoders/mtf.py:140](../../../../models/encoders/mtf.py#L140)
+**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder.forward` · **Source:** [models/encoders/mtf.py:252](../../../../models/encoders/mtf.py#L252)
 
 **Inputs and outputs:**
 

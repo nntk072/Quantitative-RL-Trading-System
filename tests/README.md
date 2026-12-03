@@ -24,5 +24,4 @@ branch coverage baseline, and ratchet are described in
 [the testing strategy](../docs/development/testing.md).
 
 For the current commands and gate policy, see
-[CI verification](../.agents/rules/ci-verification.md) and
-[Orchestra](../orchestra/README.md).
+[CI verification](../.agents/rules/ci-verification.md).

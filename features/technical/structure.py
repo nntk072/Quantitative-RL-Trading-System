@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -41,6 +43,7 @@ def structure_levels(
     swing_candidate_count: int = 1,
     price_increment: float | None = None,
     confirmation_delay_ms: int = 0,
+    swings: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Compute causal swing price levels for structure-based SL/TP.
 
@@ -65,13 +68,17 @@ def structure_levels(
         price_increment: Optional instrument tick size for candidate deduplication.
         confirmation_delay_ms: Duration from the left-labeled source bar to its
             completed-bar confirmation instant.
+        swings: Precomputed swing frame of ``bars`` with fractal settings ``swing_period`` on both
+            sides and the same ``atr_mult``, from either swing engine. None computes the batch
+            definition here.
 
     Returns:
         Frame with ``last_swing_*`` (legacy) plus retained-set and compact
         derived columns.
     """
-    pivots = detect_pivots(bars, left=swing_period, right=swing_period)
-    swings = detect_swings(bars, pivots, atr_mult=atr_mult)
+    if swings is None:
+        pivots = detect_pivots(bars, left=swing_period, right=swing_period)
+        swings = detect_swings(bars, pivots, atr_mult=atr_mult)
     times = np.asarray(bars.index, dtype="datetime64[ns]")
     loc_h = swings["swing_high_location"].to_numpy(dtype=float)
     loc_l = swings["swing_low_location"].to_numpy(dtype=float)
@@ -112,6 +119,23 @@ def structure_levels(
             axis=1,
         )
     return result
+
+
+def _causal_session_gate(
+    mask: np.ndarray[Any, Any], idx: pd.DatetimeIndex, min_bars: int
+) -> pd.Series:
+    """Return, per row, whether the window has at least ``min_bars`` matching bars so far.
+
+    Args:
+        mask: Boolean clock mask of the window, aligned with ``idx``.
+        idx: Bar index.
+        min_bars: Minimum matching observations before the window's level is emitted.
+
+    Returns:
+        Boolean series on ``idx``: True from the row that completes the minimum onward.
+    """
+    seen = np.cumsum(np.asarray(mask, dtype=np.int64))
+    return pd.Series(seen >= min_bars, index=idx)
 
 
 def detect_session_levels(
@@ -163,25 +187,22 @@ def detect_session_levels(
 
     result = pd.DataFrame(index=idx)
 
+    # Causal session gate (AGENTS.md causality invariant): a window's level is emitted on a row
+    # only once that window has at least min_bars_per_session matching bars up to that row. The
+    # count uses past bars only, so an early row never depends on later bars.
     asian_data = df[asian_mask].copy()
-    if len(asian_data) >= min_bars_per_session:
-        asian_high = asian_data["high"].rolling(swing_period, min_periods=1).max()
-        asian_low = asian_data["low"].rolling(swing_period, min_periods=1).min()
-        result["asian_high"] = asian_high.reindex(idx).ffill()
-        result["asian_low"] = asian_low.reindex(idx).ffill()
-    else:
-        result["asian_high"] = np.nan
-        result["asian_low"] = np.nan
+    asian_high = asian_data["high"].rolling(swing_period, min_periods=1).max()
+    asian_low = asian_data["low"].rolling(swing_period, min_periods=1).min()
+    asian_enabled = _causal_session_gate(asian_mask, idx, min_bars_per_session)
+    result["asian_high"] = asian_high.reindex(idx).ffill().where(asian_enabled)
+    result["asian_low"] = asian_low.reindex(idx).ffill().where(asian_enabled)
 
     london_data = df[london_mask].copy()
-    if len(london_data) >= min_bars_per_session:
-        london_high = london_data["high"].rolling(swing_period, min_periods=1).max()
-        london_low = london_data["low"].rolling(swing_period, min_periods=1).min()
-        result["london_high"] = london_high.reindex(idx).ffill()
-        result["london_low"] = london_low.reindex(idx).ffill()
-    else:
-        result["london_high"] = np.nan
-        result["london_low"] = np.nan
+    london_high = london_data["high"].rolling(swing_period, min_periods=1).max()
+    london_low = london_data["low"].rolling(swing_period, min_periods=1).min()
+    london_enabled = _causal_session_gate(london_mask, idx, min_bars_per_session)
+    result["london_high"] = london_high.reindex(idx).ffill().where(london_enabled)
+    result["london_low"] = london_low.reindex(idx).ffill().where(london_enabled)
 
     prev_close = df["close"].shift(1)
     result["prev_day_close"] = prev_close

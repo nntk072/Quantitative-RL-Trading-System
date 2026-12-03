@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,12 @@ def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return [
         {str(key): value for key, value in record.items()} for record in frame.to_dict("records")
     ]
+
+
+def _level_reached(price: float, level: float, *, upward: bool) -> bool:
+    """Match the execution contract's one-ULP protective-level boundary."""
+    boundary = math.nextafter(float(level), -math.inf if upward else math.inf)
+    return float(price) >= boundary if upward else float(price) <= boundary
 
 
 def _limit_fill_price_bound_audit(
@@ -237,16 +244,22 @@ def _independently_recompute_resolved_values(
             tie_rows = np.arange(int(exit_ix[index]), tie_end)
             side_prices = bids[tie_rows] if directions[index] == 1 else asks[tie_rows]
             if exit_reasons[index] == "sl":
-                hit = (
-                    side_prices <= stops[index]
-                    if directions[index] == 1
-                    else side_prices >= stops[index]
+                hit = np.fromiter(
+                    (
+                        _level_reached(price, stops[index], upward=directions[index] == -1)
+                        for price in side_prices
+                    ),
+                    dtype=bool,
+                    count=len(side_prices),
                 )
             else:
-                hit = (
-                    side_prices >= targets[index]
-                    if directions[index] == 1
-                    else side_prices <= targets[index]
+                hit = np.fromiter(
+                    (
+                        _level_reached(price, targets[index], upward=directions[index] == 1)
+                        for price in side_prices
+                    ),
+                    dtype=bool,
+                    count=len(side_prices),
                 )
             qualifying = np.flatnonzero(hit)
             if qualifying.size:

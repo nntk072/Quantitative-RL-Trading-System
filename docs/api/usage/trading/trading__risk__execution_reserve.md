@@ -30,24 +30,45 @@ This page contains 1 public callable records owned by `trading.risk.execution_re
 
 **Observed usage:**
 
-1. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L154)
+1. [test fixture: `reserve_per_lot_cases`](../../../../tests/unit/native_environment/intent_cases.py#L272)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-    if op == "compute_lots":
-        return compute_lots(**args)
-    if op == "compute_lots_with_execution_reserve":
-        return compute_lots_with_execution_reserve(**args)
-    if op == "modeled_execution_reserve_usd":
-        return modeled_execution_reserve_usd(**args)
-    if op == "compute_sl_tp_long":
-        return list(compute_sl_tp_long(**args))
-    if op == "compute_sl_tp_short":
-        return list(compute_sl_tp_short(**args))
-    if op == "compute_sl_tp_from_structure":
+    cases: list[dict[str, Any]] = []
+    for slippage, commission, contract, point in itertools.product(
+        (0.0, 2.0), (0.0, 3.5), (1.0, 0.5), (1.0, 0.25)
+    ):
+        value = modeled_execution_reserve_usd(
+            lots=1.0,
+            slippage_points=slippage,
+            commission_per_lot=commission,
+            contract_size=contract,
+            point_value=point,
+        )
+        cases.append(
+            {
+                "input": {
+                    "lots": 1.0,
+                    "slippage_points": slippage,
 # … caller assertions omitted …
+```
+
+2. [test fixture: `test_native_reserve_matches_the_python_reserve`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L62)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_native_reserve_matches_the_python_reserve(lots, slippage, commission, contract) -> None:
+    want = modeled_execution_reserve_usd(
+        lots=lots,
+        slippage_points=slippage,
+        commission_per_lot=commission,
+        contract_size=contract,
+        point_value=1.0,
+    )
+    got = qrl_native.modeled_reserve_usd(lots, slippage, commission, contract, 1.0)
+    assert math.isclose(got, want, rel_tol=1e-12, abs_tol=0.0)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

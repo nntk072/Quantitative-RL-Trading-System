@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections import Counter
 from typing import Any
 
@@ -38,6 +39,12 @@ COMPARE_FIELDS = (
     "schema_version",
     "estimand",
 )
+
+
+def _level_reached(price: float, level: float, *, upward: bool) -> bool:
+    """Apply the documented one-ULP tolerance to independently checked levels."""
+    boundary = math.nextafter(float(level), -math.inf if upward else math.inf)
+    return float(price) >= boundary if upward else float(price) <= boundary
 
 
 def _timestamp(value: Any, name: str) -> pd.Timestamp:
@@ -390,11 +397,27 @@ def independently_replay_outcomes(
                         exit_side = bids if direction == 1 else asks
                         prices = exit_side[left:right]
                         if direction == 1:
-                            stop_hit = prices <= stop
-                            target_hit = prices >= target
+                            stop_hit = np.fromiter(
+                                (_level_reached(price, stop, upward=False) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
+                            target_hit = np.fromiter(
+                                (_level_reached(price, target, upward=True) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
                         else:
-                            stop_hit = prices >= stop
-                            target_hit = prices <= target
+                            stop_hit = np.fromiter(
+                                (_level_reached(price, stop, upward=True) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
+                            target_hit = np.fromiter(
+                                (_level_reached(price, target, upward=False) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
                         hits = np.flatnonzero(stop_hit | target_hit)
                         if hits.size:
                             trigger_local = int(hits[0])

@@ -1,0 +1,12 @@
+PROBE P1 market order submitted after quote 1 fills on the next quote at ask: [('BUY', 20000.6)]
+PROBE P2 reject_stop_orders=True: fills=[('BUY', 20000.6)] rejects=['STOP_MARKET SELL order stop px of 19990.00 was in the market']
+PROBE P2 reject_stop_orders=False: fills=[('BUY', 20000.6), ('SELL', 19989.99)] rejects=[]
+PROBE P3 stop-market touch at exactly the level fills at: [('SELL', 19990.0)]
+PROBE P3B stop-market through the level on a quote fills at the quote bid: [('SELL', 19985.0)]
+PROBE P4 sibling cancel=False: fills=[20000.6, 19980.0, 20010.0] positions=['SHORT']
+PROBE P4 sibling cancel=True: fills=[20000.6, 19980.0] positions=['FLAT']
+PROBE P5 limit sell at 20010.00 gapped through by bid 20015.00 fills at: [('SELL', 20015.0)]
+PROBE P6 pickle BacktestEngine: TypeError: cannot pickle 'nautilus_trader.backtest.BacktestEngine' object
+PROBE P7 sequential engines (orders booked) in one process reproduce the reference: [True, True]
+PROBE P7 two engines interleaved in one process (orders booked) reproduce the reference: False; exceptions=0; lane0_fills=[] lane1_fills=[('BUY', 20001.6), ('SELL', 19985.0)]
+PROBE P8 two venues in one engine: fills A=[('BUY', 20000.6)] fills B=[] balances=['100000.00 USD', '100000.00 USD']

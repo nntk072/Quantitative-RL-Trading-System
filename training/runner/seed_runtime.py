@@ -1196,6 +1196,7 @@ class SeedRunner:
             feature_cache_path=feat_cache,
             feature_cache_hash=cache_hash,
             checkpoint_path=checkpoint_path,
+            checkpoint_kind="full_resume" if str(args.algo) == "ppo" else "inference_only",
             execution_protocol={
                 "data_source": data_source,
                 "trading_policy": resolve_trading_policy(cfg).to_dict(),

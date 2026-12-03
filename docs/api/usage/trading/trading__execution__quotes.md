@@ -29,7 +29,32 @@ This page contains 9 public callable records owned by `trading.execution.quotes`
 
 **Observed usage:**
 
-1. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L114)
+1. [test fixture: `test_liquidate_at_episode_end_closes_at_adverse_bar_close_quote`](../../../../tests/unit/native_environment/test_real_trading_env_position_tapes.py#L109)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    index = env.step_idx
+    bar = env._bar_at(index)
+    bar_time = env.bars.index[index]
+    position = env.position
+    bid, ask = env._bar_quote(bar)
+    adjusted = adverse_tick_fill_quote(
+        (bid, ask),
+        int(position.direction),
+        float(env.tick_fill_slippage_points),
+        opening=False,
+    )
+    expected_price = env.cost_model.fill_price(adjusted[0], adjusted[1], -int(position.direction))
+
+    entry_price = float(position.entry_price)
+    size = float(position.size)
+    before = len(env.trade_log)
+# … caller assertions omitted …
+```
+
+2. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L114)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -52,25 +77,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             undo_adverse_tick_slippage_quote(
                 _tuple(args["quote"]),
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_adverse_slippage_never_improves_the_transacted_side`](../../../../tests/unit/trading/test_semantic_oracle_properties.py#L60)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_adverse_slippage_never_improves_the_transacted_side(
-    quote: tuple[float, float], direction: int, slippage: float, opening: bool
-) -> None:
-    bid, ask = quote
-    worse_bid, worse_ask = adverse_tick_fill_quote(quote, direction, slippage, opening=opening)
-    transacted_long_buy = (direction == 1) == opening
-    if transacted_long_buy:
-        assert worse_ask >= ask - 1e-12
-        assert worse_bid == bid
-    else:
-        assert worse_bid <= bid + 1e-12
-        assert worse_ask == ask
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

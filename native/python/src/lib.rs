@@ -7,6 +7,10 @@ use pyo3::prelude::*;
 use qrl_domain::{DomainError, Fill, Price, Quantity, Side};
 
 mod abi;
+mod batch_environment;
+mod decisioning;
+mod environment;
+mod execution;
 
 /// Maps a domain refusal to Python: overflow to `OverflowError`, invalid input to `ValueError`.
 fn to_py_err(err: DomainError) -> PyErr {
@@ -130,6 +134,19 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(remaining_daily_capacity_cents, module)?)?;
     module.add_function(wrap_pyfunction!(notional_cents, module)?)?;
     module.add_class::<PyPosition>()?;
+    module.add_class::<environment::PyTradingEnvironment>()?;
+    module.add_function(wrap_pyfunction!(
+        environment::environment_semantics_version,
+        module
+    )?)?;
+    module.add_class::<batch_environment::PyBatchTradingEnvironment>()?;
+    module.add_function(wrap_pyfunction!(environment::size_entry_lots, module)?)?;
+    module.add_function(wrap_pyfunction!(environment::modeled_reserve_usd, module)?)?;
+    module.add_function(wrap_pyfunction!(
+        environment::size_entry_for_policy,
+        module
+    )?)?;
+    execution::register(module)?;
     module.add_function(wrap_pyfunction!(abi::shared_data_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::require_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::abi_layout, module)?)?;
@@ -140,6 +157,7 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<abi::PyFeatureRowBlock>()?;
     module.add_class::<abi::PyObservationWindow>()?;
     module.add_class::<abi::PyDatasetView>()?;
+    decisioning::register(module)?;
     module.add_function(wrap_pyfunction!(
         abi::dataset_view_from_cache_bytes,
         module
