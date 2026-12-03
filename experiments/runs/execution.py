@@ -402,9 +402,9 @@ def main() -> int:
     parser.add_argument(
         "--launch-engine",
         choices=("dag", "legacy"),
-        default="dag",
-        help="dag (default): the task controller schedules, retries and commits every job; "
-        "legacy: the original flat launch loop",
+        default="legacy",
+        help="legacy (default): the original flat launch loop; "
+        "dag: the task controller schedules, retries and commits every job (opt-in until the GPU end-to-end check passes)",
     )
     parser.add_argument(
         "--dag-max-attempts",

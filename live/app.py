@@ -19,6 +19,7 @@ import argparse
 import csv
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -175,7 +176,7 @@ def run_paper(args: argparse.Namespace) -> int:
         ],
         registry,
     )
-    print(json.dumps([v.__dict__ for v in verdicts], sort_keys=True))
+    print(json.dumps([asdict(v) for v in verdicts], sort_keys=True))
     return 0 if all(v.status == "pass" for v in verdicts) else 2
 
 
