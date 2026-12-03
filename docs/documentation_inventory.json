@@ -255,6 +255,7 @@
         "../../../../artifacts/inventory.py#L76",
         "../../../../artifacts/inventory.py#L240",
         "../../../../artifacts/inventory.py#L212",
+        "../../../../tests/unit/artifacts/test_inventory_coverage.py#L15",
         "../../../../artifacts/inventory.py#L62",
         "../../../../artifacts/inventory.py#L87",
         "../../../../tests/unit/artifacts/test_artifact_inventory.py#L85",

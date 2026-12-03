@@ -194,6 +194,7 @@ caller_paths:
 - tests/unit/market_data/test_helsinki_ny_sessions.py
 - tests/unit/market_data/test_ingestion_selection_contract.py
 - tests/unit/market_data/test_market_data_ingestion.py
+- tests/unit/market_data/test_market_data_ingestion_coverage.py
 - tests/unit/market_data/test_mt5_export_to_bars.py
 - tests/unit/market_data/test_mt5_export_to_bars.py
 - tests/unit/market_data/test_mt5_server_protective_fills.py
@@ -206,6 +207,7 @@ caller_paths:
 - tests/unit/market_data/test_partitioned_bars.py
 - tests/unit/market_data/test_partitioned_bars_coverage.py
 - tests/unit/market_data/test_partitioned_bars_resolution.py
+- tests/unit/market_data/test_prebuild_experiment_run_cache_coverage.py
 - tests/unit/market_data/test_quality_audit.py
 - tests/unit/market_data/test_reconciliation.py
 - tests/unit/market_data/test_reconciliation_coverage.py
