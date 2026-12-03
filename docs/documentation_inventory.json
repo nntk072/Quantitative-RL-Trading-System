@@ -458,8 +458,8 @@
         "../../../../tests/integration/test_device.py#L33",
         "../../../../tests/integration/test_device.py#L37",
         "../../../../compute/environment/device.py#L174",
-        "../../../../tests/integration/test_device.py#L405",
-        "../../../../tests/integration/test_device.py#L437"
+        "../../../../tests/integration/test_device.py#L406",
+        "../../../../tests/integration/test_device.py#L438"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/compute/compute__environment__device.md",
@@ -3100,7 +3100,7 @@
     {
       "links": [
         "../../../../models/runtime/precision.py#L13",
-        "../../../../tests/integration/test_device.py#L594",
+        "../../../../tests/integration/test_device.py#L595",
         "../../../../learning/rl/agent.py#L822"
       ],
       "orphan_status": "in toctree",
