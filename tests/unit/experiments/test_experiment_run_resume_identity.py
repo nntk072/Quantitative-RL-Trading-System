@@ -185,6 +185,8 @@ def _run_controller(
         str(root / "config" / "experiment_runs" / "test.yaml"),
         "--test-worker",
         str(root / "fake_worker.py"),
+        "--launch-engine",
+        "legacy",
     ]
     if resume:
         argv.append("--resume")

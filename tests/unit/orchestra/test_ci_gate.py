@@ -41,7 +41,8 @@ def test_hosted_workflow_uses_named_shared_gates() -> None:
         for line in workflow.splitlines()
         if "./tools/check " in line
     }
-    assert invocations == HOSTED_GATES
+    # The unit gate runs as parallel unit-shard jobs; the unit job only aggregates them.
+    assert invocations == (HOSTED_GATES - {"unit"}) | {"unit-shard"}
     assert "ci-success:" in workflow
 
 
