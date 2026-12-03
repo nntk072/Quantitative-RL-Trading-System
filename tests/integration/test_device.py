@@ -393,6 +393,7 @@ def test_scale_training_cfg_cpu_keeps_n_envs(monkeypatch: pytest.MonkeyPatch) ->
 
     from compute.environment import device as device_mod
 
+    monkeypatch.setattr(device_mod, "_read_meminfo", lambda: (256 * _GiB, 56 * _GiB))
     monkeypatch.setattr(device_mod, "_read_cgroup_memory_limit", lambda: (256 * _GiB, 56 * _GiB))
     monkeypatch.setattr(device_mod, "_read_slurm_memory_limit", lambda: None)
     cfg = OmegaConf.create(
