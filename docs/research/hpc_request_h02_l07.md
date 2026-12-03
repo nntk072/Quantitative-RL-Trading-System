@@ -16,13 +16,22 @@ This is H02_L07 in `plan1_handoff/manifest/hpc_pending_tasks.json`. Its command 
 
 ## Inputs to verify before submission
 
-| Input | Pinned in task | Current on laptop | Action |
+| Input | Pinned in task | Earlier laptop snapshot | Action |
 | --- | --- | --- | --- |
 | `data_identity/raw_data_manifest_current.json` | `20d1a180…` | `20d1a180…` | Verify the 20 raw files on the cluster match this manifest. |
-| `fresh_helsinki/features/profile_inventory/feature_configuration_inventory.json` | `7aa7d366…` | `a7d37453…` | **Stale pin.** The inventory was regenerated after the A change. Confirm the new content, then update the pin before running. |
+| `fresh_helsinki/features/profile_inventory/feature_configuration_inventory.json` | `7aa7d366…` | `a7d37453…` | Superseded by the current-source inventory below; use the refreshed pin for this run. |
 | `research_tools/features/features/verify_real_market_feature_prefix_invariance.py` | `92f3f553…` | `92f3f553…` | Matches. |
 | `config/base/default.yaml` | `fa049a91…` | `fa049a91…` | Matches. |
 | `fresh_helsinki/features/prefix_shards_training_only/coverage_summary.json` | `f4772428…` | `f4772428…` | Matches. |
+
+Current-source refresh on 2026-12-02: the inventory generated from source commit
+`abf905cbba4e2f0b1f95def3c1dd28868a61a7e7` is
+`outputs/pre_experiment_readiness/20261202_plan2_resume/audit/features/current_source_inventory/feature_configuration_inventory.json`
+with SHA-256
+`bfed18a7183960a85ad20b7e23c19006fc7789a96d318969ebfee81b8d2f2e5c`.
+It contains 72 profiles and the verifier resolves 15 effective feature-builder
+groups; the 14-shard layout still covers all groups. This replaces the stale
+inventory pin above for the current-source H02 run.
 
 Also confirm the commit being run. Use the PR head (`dc7976aa`, local `24d72e00`) or a newer commit that includes the same source.
 
@@ -30,11 +39,24 @@ Also confirm the commit being run. Use the PR head (`dc7976aa`, local `24d72e00`
 
 Run the staged shard commands from `hpc_pending_tasks.json` (`commands_sequential_only`), in order, for shards `0/14` through `13/14`, writing to `<H02_OUTPUT_ROOT>/training_build_a/group_NN.json`. The same verifier also runs the report-only cutoff. Keep the cutoff and time-zone arguments exactly as staged.
 
-Run shards sequentially. Do not run them in parallel: each shard needs about 19.5 GiB.
+Current checkout audit on 2026-12-02: the referenced
+`plan1_handoff/manifest/hpc_pending_tasks.json` is absent from the canonical
+checkout and was not found in its preserved local worktrees or Git history.
+The refreshed inventory above is verified, but the original exact cutoff and
+time-zone arguments are not recoverable from this request. A current-source
+replacement command manifest is recorded at
+`logs/agents/architect/20261202_plan2_campaign_goal/h02_l07_current_source_command_manifest.json`
+(SHA-256 `6f8d4f1fb1c245ce19945a3ef53f62b36622abe0ac901b027dcb98b5b463447d`).
+It binds the current verifier, refreshed inventory, 14 sequential shards, and
+the task's 2025-12-15 training plus 2026-03-09 report-only cutoffs in the
+configured Europe/Helsinki timezone. This is a transparent current-source
+replacement, not a claim that the original argv was recovered.
+
+Run shards sequentially. Do not run them in parallel. The earlier estimate of about 19.5 GiB per shard is not a safe allocation bound for the current-source run.
 
 ## Resources
 
-- Request 32 GiB RAM per job, one shard at a time, as staged.
+- The current-source shard 0 run (job `21994072`) reached `MaxRSS=32275640K` (about 30.8 GiB) while running under a 32 GiB allocation; it was still in progress at that observation. The laptop-derived 19.5 GiB estimate therefore understates measured peak usage. Preserve this job; for a future retry or fresh H02 run, request at least 64 GiB and keep one shard at a time unless complete per-shard measurements justify a different limit.
 - Wall time is unmeasured. Laptop shard attempts ran for 10–17 minutes before stopping, so plan for tens of minutes per shard and check the first shard before queuing the rest.
 - Replace `<H02_OUTPUT_ROOT>`, the Slurm account, the partition, and the scratch path with values chosen on the cluster. None of these are in the repository.
 

@@ -120,16 +120,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L62)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L76)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-
-    last_validation_bar = validation_index.max()
-    context_primary = primary.loc[:last_validation_bar]
-    context_secondary = secondary.loc[:last_validation_bar] if secondary is not None else None
+        str(timeframe).upper(): bars.loc[:last_validation_bar]
+        for timeframe, bars in (secondary_timeframe_bars or {}).items()
+        if str(timeframe).upper() != "M1"
+    }
     fold_mask = pd.Series(context_primary.index.isin(train_index), index=context_primary.index)
     cache = feature_cache_path(
         cache_dir,
@@ -139,6 +139,8 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         train_mask=fold_mask,
         secondary=context_secondary,
         normalization_mode="frozen_fold",
+        timeframe_bars=context_timeframe_bars,
+        secondary_timeframe_bars=context_secondary_timeframe_bars,
     )
     from features import build_features
 
@@ -271,16 +273,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L62)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L76)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-
-    last_validation_bar = validation_index.max()
-    context_primary = primary.loc[:last_validation_bar]
-    context_secondary = secondary.loc[:last_validation_bar] if secondary is not None else None
+        str(timeframe).upper(): bars.loc[:last_validation_bar]
+        for timeframe, bars in (secondary_timeframe_bars or {}).items()
+        if str(timeframe).upper() != "M1"
+    }
     fold_mask = pd.Series(context_primary.index.isin(train_index), index=context_primary.index)
     cache = feature_cache_path(
         cache_dir,
@@ -290,6 +292,8 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         train_mask=fold_mask,
         secondary=context_secondary,
         normalization_mode="frozen_fold",
+        timeframe_bars=context_timeframe_bars,
+        secondary_timeframe_bars=context_secondary_timeframe_bars,
     )
     from features import build_features
 

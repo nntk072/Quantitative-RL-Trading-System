@@ -1337,12 +1337,12 @@
         "../../../../tests/integration/test_pipeline_splits.py#L362",
         "../../../../docs/subjects/A_data_features/examples/cache-identity.ipynb",
         "../../../../features/pipeline/feature_cache_identity.py#L153",
-        "../../../../features/pipeline/walkforward_feature_fitting.py#L62",
+        "../../../../features/pipeline/walkforward_feature_fitting.py#L76",
         "../../../../features/pipeline/feature_cache_identity.py#L20",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
         "../../../../docs/subjects/A_data_features/examples/cache-identity.ipynb",
         "../../../../features/pipeline/feature_cache_identity.py#L153",
-        "../../../../features/pipeline/walkforward_feature_fitting.py#L62"
+        "../../../../features/pipeline/walkforward_feature_fitting.py#L76"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__feature_cache_identity.md",
@@ -1382,7 +1382,7 @@
         "../../../../tests/unit/features/test_fold_normalize.py#L58",
         "../../../../tests/unit/features/test_fold_normalize.py#L68",
         "../../../../features/pipeline/normalization.py#L158",
-        "../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L627",
+        "../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L628",
         "../../../../tests/unit/features/test_fold_normalize.py#L21"
       ],
       "orphan_status": "in toctree",

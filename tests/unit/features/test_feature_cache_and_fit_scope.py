@@ -20,6 +20,7 @@ from features import (
     feature_cache_path,
 )
 from features.pipeline.normalization import rolling_zscore
+from market_data.transforms import resample
 
 
 def _bars(n: int = 400) -> pd.DataFrame:
@@ -735,3 +736,35 @@ def test_walkforward_fold_rebuilds_using_only_fold_train_fit(tmp_path: Path) -> 
         bars, None, cfg, wider_train, validation, tmp_path, "US100"
     )
     assert wider_cache != cache_path
+
+
+def test_walkforward_fold_preserves_timeframe_session_vwap_schema(tmp_path: Path) -> None:
+    primary = _bars(400)
+    train = primary.iloc[:220]
+    validation = primary.iloc[245:310]
+    cfg = _cfg(vwap_session=True, htf_timeframes=["M3"])
+    timeframe_bars = {"M3": resample(primary, "M3")}
+    timeframe_bars["M3"]["session_id"] = 0
+    context = primary.loc[: validation.index.max()]
+    train_mask = pd.Series(context.index.isin(train.index), index=context.index)
+    expected = build_features(
+        context,
+        cfg=cfg,
+        train_mask=train_mask,
+        timeframe_bars={"M3": timeframe_bars["M3"].loc[: validation.index.max()]},
+        normalization_mode="frozen_fold",
+    )
+
+    fold_train, _, _ = build_walkforward_fold_features(
+        primary,
+        None,
+        cfg,
+        train,
+        validation,
+        tmp_path,
+        "US100",
+        timeframe_bars=timeframe_bars,
+    )
+
+    assert "M3_vwap_dist" in expected.columns
+    assert list(fold_train.columns) == list(expected.columns)

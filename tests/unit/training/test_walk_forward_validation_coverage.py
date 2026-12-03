@@ -139,7 +139,7 @@ def test_walk_forward_validation_trains_evaluates_and_persists_one_fold(
     monkeypatch.setattr(
         module,
         "build_walkforward_fold_features",
-        lambda *_args: (features.copy(), features.copy(), tmp_path / "fold-cache"),
+        lambda *_args, **_kwargs: (features.copy(), features.copy(), tmp_path / "fold-cache"),
     )
     monkeypatch.setattr(
         module, "attach_policy_market_context", lambda _bars, feat, *_args, **_kwargs: feat
