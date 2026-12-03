@@ -118,6 +118,7 @@ caller_paths:
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/experiments/test_triton_prebuild_cache.py
 - tests/unit/features/test_alignment_properties.py
+- tests/unit/features/test_feature_cache_and_fit_scope.py
 - tests/unit/features/test_feature_build_inputs.py
 - tests/unit/features/test_htf_alignment.py
 - tests/unit/features/test_pd_context.py
@@ -178,6 +179,7 @@ caller_paths:
 - evaluation/plotting/shared/indicators.py
 - tests/unit/simulation/test_environment/test_protective_level_runtime.py
 - tests/unit/simulation/test_policy_action_coverage.py
+- tools/quality/local_checks/product_oracles.py
 source_scopes:
 - path: market_data/arrow_schemas.py
   study_ids:

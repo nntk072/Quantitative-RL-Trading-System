@@ -31,6 +31,8 @@ def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:
         env_vae=None,
         pre_ny_by_date=None,
         vae_model=None,
+        primary_timeframe_bars=None,
+        secondary_timeframe_bars=None,
     )
     assets = SimpleNamespace(
         is_multi_seed=True,
@@ -83,6 +85,8 @@ def test_failed_survival_qualification_writes_gate_and_stops_pipeline(
         env_vae=None,
         pre_ny_by_date=None,
         vae_model=None,
+        primary_timeframe_bars=None,
+        secondary_timeframe_bars=None,
     )
     config.device = "cpu"
     assets = SimpleNamespace(

@@ -1,9 +1,28 @@
 from __future__ import annotations
 
+import importlib
+
 import pytest
 from omegaconf import OmegaConf
 
+import training.artifacts as training_artifacts
+import training.configuration as training_configuration
 from training.artifacts import write_run_config_snapshot
+
+
+def test_artifact_package_reexports_its_declared_public_api() -> None:
+    artifacts = importlib.reload(training_artifacts)
+
+    assert artifacts.__all__
+    assert len(artifacts.__all__) == len(set(artifacts.__all__))
+    assert all(hasattr(artifacts, name) for name in artifacts.__all__)
+
+
+def test_configuration_package_reexports_its_declared_public_api() -> None:
+    configuration = importlib.reload(training_configuration)
+
+    assert configuration.__all__ == ["resolve_variant", "train_args"]
+    assert all(callable(getattr(configuration, name)) for name in configuration.__all__)
 
 
 def test_run_config_snapshot_resolves_values_and_is_stable(tmp_path) -> None:
