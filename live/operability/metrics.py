@@ -24,6 +24,9 @@ class Counter:
 
         Raises:
             ValueError: If the amount is negative.
+
+        Args:
+            amount: Non-negative amount to add.
         """
         if amount < 0:
             raise ValueError("a counter cannot decrease")
@@ -39,7 +42,11 @@ class Gauge:
     value: float = 0.0
 
     def set(self, value: float) -> None:
-        """Set the gauge to ``value``."""
+        """Set the gauge to ``value``.
+
+        Args:
+            value: New gauge value.
+        """
         self.value = float(value)
 
 
@@ -55,6 +62,7 @@ class Histogram:
     observations: int = 0
 
     def __post_init__(self) -> None:
+        """Validate the histogram bounds and size the bucket counts."""
         if not self.bounds or list(self.bounds) != sorted(self.bounds):
             raise ValueError("histogram bounds must be non-empty and increasing")
         if not self.counts:
@@ -65,6 +73,9 @@ class Histogram:
 
         Raises:
             ValueError: If the value is not finite.
+
+        Args:
+            value: Observation to record.
         """
         if not math.isfinite(value):
             raise ValueError("histogram observations must be finite")
@@ -78,27 +89,58 @@ class Registry:
     """Holds named metrics and renders them in the Prometheus text format."""
 
     def __init__(self) -> None:
+        """Create an empty metric registry."""
         self._metrics: dict[str, Counter | Gauge | Histogram] = {}
 
     def _add(self, metric: Counter | Gauge | Histogram) -> None:
+        """Register a metric, refusing a duplicate name.
+
+        Args:
+            metric: Metric to register.
+        """
         if metric.name in self._metrics:
             raise ValueError(f"metric {metric.name} is already registered")
         self._metrics[metric.name] = metric
 
     def counter(self, name: str, help: str) -> Counter:
-        """Create and register a counter."""
+        """Create and register a counter.
+
+        Args:
+            name: Metric name.
+            help: Help text for the metric.
+
+        Returns:
+            The registered counter.
+        """
         metric = Counter(name, help)
         self._add(metric)
         return metric
 
     def gauge(self, name: str, help: str) -> Gauge:
-        """Create and register a gauge."""
+        """Create and register a gauge.
+
+        Args:
+            name: Metric name.
+            help: Help text for the metric.
+
+        Returns:
+            The registered gauge.
+        """
         metric = Gauge(name, help)
         self._add(metric)
         return metric
 
     def histogram(self, name: str, help: str, bounds: tuple[float, ...]) -> Histogram:
-        """Create and register a histogram."""
+        """Create and register a histogram.
+
+        Args:
+            name: Metric name.
+            help: Help text for the metric.
+            bounds: Increasing upper bucket bounds.
+
+        Returns:
+            The registered histogram.
+        """
         metric = Histogram(name, help, bounds)
         self._add(metric)
         return metric
@@ -108,11 +150,21 @@ class Registry:
 
         Raises:
             KeyError: If the metric is not registered.
+
+        Args:
+            name: Name of the metric.
+
+        Returns:
+            The registered metric.
         """
         return self._metrics[name]
 
     def render(self) -> str:
-        """Return every metric in the Prometheus text exposition format, sorted by name."""
+        """Return every metric in the Prometheus text exposition format, sorted by name.
+
+        Returns:
+            Metrics in Prometheus text exposition format, sorted by name.
+        """
         lines: list[str] = []
         for name in sorted(self._metrics):
             metric = self._metrics[name]

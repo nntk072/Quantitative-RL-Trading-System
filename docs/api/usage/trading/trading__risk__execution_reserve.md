@@ -54,7 +54,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_native_reserve_matches_the_python_reserve`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L60)
+2. [test fixture: `test_native_reserve_matches_the_python_reserve`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L62)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

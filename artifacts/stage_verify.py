@@ -21,6 +21,14 @@ class StagingError(RuntimeError):
 
 
 def _sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of a file, read in 1 MiB chunks.
+
+    Args:
+        path: File whose bytes are hashed.
+
+    Returns:
+        Lowercase hex SHA-256 digest of the file.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):

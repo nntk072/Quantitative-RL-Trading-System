@@ -21,7 +21,7 @@ source_scopes:
   - {path: live/contract/reconcile.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/contract/risk_gate.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/contract/runtime.py, study_ids: [live.provider_and_execution_boundary]}
-  - {path: live/contract/types.py, study_ids: [live.provider_and_execution_boundary]}
+  - {path: live/contract/value_objects.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/control_plane/__init__.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/control_plane/migrations.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/control_plane/repository.py, study_ids: [live.provider_and_execution_boundary]}

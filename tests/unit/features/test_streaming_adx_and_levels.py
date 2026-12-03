@@ -14,6 +14,7 @@ from datetime import datetime, time
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import pytest
 from numpy.typing import NDArray
@@ -188,7 +189,7 @@ def _session_bars(days: int, seed: int) -> pd.DataFrame:
     return pd.DataFrame({"high": high, "low": low, "close": close}, index=index)
 
 
-def _gates(bars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+def _gates(bars: pd.DataFrame) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
     """Return the causal per-row Asian and London gates with the default ``min_bars_per_session``.
 
     Args:
@@ -205,7 +206,9 @@ def _gates(bars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _stream_levels(
-    bars: pd.DataFrame, gates: tuple[np.ndarray, np.ndarray], swing_period: int = 50
+    bars: pd.DataFrame,
+    gates: tuple[npt.ArrayLike, npt.ArrayLike],
+    swing_period: int = 50,
 ) -> pd.DataFrame:
     """Run the session-level kernel over the bars and collect the seven levels per bar.
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from live.contract.types import PositionSnapshot
+from live.contract.value_objects import PositionSnapshot
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +36,11 @@ class ReconciliationReport:
 
     @property
     def clean(self) -> bool:
-        """True when there is no mismatch and no orphan execution."""
+        """True when there is no mismatch and no orphan execution.
+
+        Returns:
+            True when there is no mismatch and no orphan execution.
+        """
         return not self.mismatches and not self.orphan_execution_ids
 
 

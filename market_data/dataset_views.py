@@ -1,6 +1,7 @@
 """Analytical views over published partitioned bar datasets (DATA-QUERY, offline part).
 
 Writer and reader model
+
 - :func:`market_data.partitioned_bars.publish_bars_dataset` is the only writer. It publishes an
   immutable directory named by the manifest SHA-256 and never changes it afterwards.
 - Every view here starts from :func:`market_data.partitioned_bars.resolve_dataset`, so only the
@@ -12,6 +13,7 @@ Writer and reader model
 - Environment-step code must not import this module; see the isolation test.
 
 Views
+
 - :func:`coverage_by_day`: rows and first/last event time per UTC date partition. Partitions
   outside the requested date range are pruned from the manifest and never opened.
 - :func:`bar_gaps`: consecutive-bar intervals that differ from the native timeframe, with an

@@ -60,7 +60,7 @@ class Decision:
 def decide(
     correctness_passed: bool,
     measurement: Measurement,
-    thresholds: Thresholds = Thresholds(),
+    thresholds: Thresholds | None = None,
     integrated_speedup_lower: float | None = None,
 ) -> Decision:
     """Apply the promotion rule to one candidate.
@@ -75,6 +75,7 @@ def decide(
         The decision with the reasons for it. A rejected candidate leaves the existing
         implementation in place.
     """
+    thresholds = thresholds or Thresholds()
     reasons: list[str] = []
     if not correctness_passed:
         return Decision(False, ("correctness gate failed: never weakened for speed",), thresholds)
@@ -91,7 +92,10 @@ def decide(
         reasons.append(
             f"regression {measurement.worst_regression:.3f} exceeds {thresholds.max_regression:.3f}"
         )
-    if integrated_speedup_lower is not None and integrated_speedup_lower < thresholds.integrated_speedup:
+    if (
+        integrated_speedup_lower is not None
+        and integrated_speedup_lower < thresholds.integrated_speedup
+    ):
         reasons.append(
             f"end-to-end speedup lower bound {integrated_speedup_lower:.3f} is below "
             f"{thresholds.integrated_speedup:.3f}"

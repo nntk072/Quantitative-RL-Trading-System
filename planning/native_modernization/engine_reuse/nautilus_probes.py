@@ -72,6 +72,12 @@ class _Probe(Strategy):
         self.rejects.append(str(event.reason))
 
 
+def _balance_text(eng: BacktestEngine, venue: str) -> str:
+    account = eng.portfolio.account(Venue(venue))
+    assert account is not None
+    return str(account.balance_total(USD))
+
+
 def _make_strategy(eng: BacktestEngine, sid: str, iid: InstrumentId, cancel: bool) -> _Probe:
     strat = _Probe.__new__(_Probe)  # Strategy.__new__ takes no arguments in this release
     _Probe.__init__(strat, sid, iid, cancel)
@@ -319,7 +325,7 @@ def probe_two_venues() -> None:
     eng.run(streaming=True)
     print(
         f"PROBE P8 two venues in one engine: fills A={a.fills} fills B={b.fills} "
-        f"balances={[str(eng.portfolio.account(Venue(v)).balance_total(USD)) for v in ('V0', 'V1')]}"
+        f"balances={[_balance_text(eng, v) for v in ('V0', 'V1')]}"
     )
     eng.dispose()
 

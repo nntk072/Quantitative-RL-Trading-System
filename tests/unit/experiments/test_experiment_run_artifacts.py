@@ -518,6 +518,8 @@ def test_failed_attempt_artifacts_are_hashed_and_remain_terminal_on_resume(
             str(spec_path),
             "--test-worker",
             str(worker),
+            "--dag-max-attempts",
+            "1",
         ],
     )
     cast(Any, controller).STOP = False

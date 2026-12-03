@@ -36,7 +36,7 @@ def _native() -> Any:
         ImportError: When the native wheel is not installed.
     """
     try:
-        import qrl_native  # type: ignore[import-not-found, unused-ignore]
+        import qrl_native  # type: ignore[import-not-found, import-untyped, unused-ignore]
     except ImportError as exc:  # pragma: no cover - exercised only without the wheel
         raise ImportError(
             "native_candidate_observation=True requires the qrl_native wheel"

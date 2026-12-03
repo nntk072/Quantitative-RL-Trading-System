@@ -65,7 +65,6 @@ from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
 from experiments.registry.run_completion import record_run_completion
-from experiments.runs.dag_bridge import DagBridge
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
 )
@@ -94,6 +93,7 @@ from experiments.runs.checkpoint_lineage import (
     verify_initial_checkpoint_models as verify_initial_checkpoint_models,
 )
 from experiments.runs.constants import DEFAULT_VARIANTS, ROOT
+from experiments.runs.dag_bridge import DagBridge
 from experiments.runs.resume_identity import job_effective_variant
 from experiments.runs.runtime_metadata import (
     runtime_metadata as runtime_metadata,
@@ -1324,7 +1324,13 @@ def main() -> int:
     last_sample = 0.0
     stop_sent = False
     stop_deadline: float | None = None
+
     def work_remaining() -> bool:
+        """Return whether any job is still running or waiting to start.
+
+        Returns:
+            True while a job is running or waiting to start.
+        """
         if dag_bridge is not None:
             return not dag_bridge.finished()
         return any(j["status"] == "pending" for j in jobs)
@@ -1426,7 +1432,12 @@ def main() -> int:
                         job["commit_error"] = str(exc)
                         record(
                             events,
-                            {"event": "commit_failed", "key": key, "attempt": job["attempts"], "reason": str(exc)},
+                            {
+                                "event": "commit_failed",
+                                "key": key,
+                                "attempt": job["attempts"],
+                                "reason": str(exc),
+                            },
                         )
             else:
                 job["failure_reason"] = failure_reason

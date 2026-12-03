@@ -11,9 +11,16 @@ from pathlib import Path
 
 import pytest
 
+# The adapter needs nautilus_trader, a pre-release dependency that is not in uv.lock; skip when absent.
+pytest.importorskip("nautilus_trader", reason="nautilus_trader is not in uv.lock")
+
 pytest.importorskip("nautilus_trader")
 
-from planning.native_modernization.engine_reuse.fixture import load_bar_tape  # noqa: E402
+from planning.native_modernization.engine_reuse.contract import SpikeConfig  # noqa: E402
+from planning.native_modernization.engine_reuse.fixture import (  # noqa: E402
+    BarTape,
+    load_bar_tape,
+)
 from planning.native_modernization.engine_reuse.nautilus_engine import (  # noqa: E402
     NautilusMultiLaneEngine,
     NautilusTraderEngine,
@@ -25,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SCEN = scenarios(ROOT)
 
 
-def _scenario(name: str) -> tuple[object, list[int], object]:
+def _scenario(name: str) -> tuple[BarTape, list[int], SpikeConfig]:
     sc = SCEN[name]
     tape = load_bar_tape(Path(sc.bars_csv), sc.bars_sha256)
     actions = load_tape(Path(sc.tape_json))[:40]

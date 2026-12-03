@@ -87,7 +87,14 @@ def _single_step(env: Any, action: dict[str, Any]) -> tuple[bool, Any]:
 
 def _make_batch(case: dict[str, Any], count: int, threads: int) -> Any:
     return qrl_native.BatchTradingEnvironment(
-        case["spec"], case["bars"], case["features"], count, threads, case["session_ids"], "full", case.get("day_ids")
+        case["spec"],
+        case["bars"],
+        case["features"],
+        count,
+        threads,
+        case["session_ids"],
+        "full",
+        case.get("day_ids"),
     )
 
 
@@ -155,7 +162,12 @@ def test_batch_rows_equal_single_native_environments(case: dict[str, Any]) -> No
     batch = _make_batch(case, rows, 2)
     singles = [
         qrl_native.TradingEnvironment(
-            case["spec"], case["bars"], case["features"], case["session_ids"], "full", case.get("day_ids")
+            case["spec"],
+            case["bars"],
+            case["features"],
+            case["session_ids"],
+            "full",
+            case.get("day_ids"),
         )
         for _ in range(rows)
     ]
@@ -197,7 +209,12 @@ def test_rows_with_different_tapes_match_their_own_singles(case: dict[str, Any])
     batch = _make_batch(case, rows, 3)
     singles = [
         qrl_native.TradingEnvironment(
-            case["spec"], case["bars"], case["features"], case["session_ids"], "full", case.get("day_ids")
+            case["spec"],
+            case["bars"],
+            case["features"],
+            case["session_ids"],
+            "full",
+            case.get("day_ids"),
         )
         for _ in range(rows)
     ]
@@ -377,7 +394,12 @@ def test_drained_events_survive_resets_and_are_delivered_once() -> None:
     batch = _make_batch(case, 2, 2)
     batch.reset([0, 1], [case["seed"]] * 2)
     lone = qrl_native.TradingEnvironment(
-        case["spec"], case["bars"], case["features"], case["session_ids"], "full", case.get("day_ids")
+        case["spec"],
+        case["bars"],
+        case["features"],
+        case["session_ids"],
+        "full",
+        case.get("day_ids"),
     )
     lone.reset(case["seed"])
     for action in actions[:4]:
@@ -445,7 +467,12 @@ def _hold_rows(count: int) -> list[float]:
 def test_each_diagnostics_level_reports_its_evidence(level: str) -> None:
     case = _case_named("long_round_trip_wide_target")
     single = qrl_native.TradingEnvironment(
-        case["spec"], case["bars"], case["features"], case["session_ids"], level, case.get("day_ids")
+        case["spec"],
+        case["bars"],
+        case["features"],
+        case["session_ids"],
+        level,
+        case.get("day_ids"),
     )
     single.reset(3)
     batch = _batch_at(case, 1, level)

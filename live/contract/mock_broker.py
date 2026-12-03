@@ -11,7 +11,7 @@ import itertools
 from dataclasses import dataclass, field
 
 from live.contract.broker import BrokerError
-from live.contract.types import (
+from live.contract.value_objects import (
     AccountSnapshot,
     BrokerOrderReport,
     Execution,
@@ -44,8 +44,8 @@ class MockBroker:
     now_ns: int = 0
     connected: bool = True
     fill_at_limit: bool = True
-    _ids: itertools.count = field(default_factory=lambda: itertools.count(1))
-    _seq: itertools.count = field(default_factory=lambda: itertools.count(1))
+    _ids: itertools.count[int] = field(default_factory=lambda: itertools.count(1))
+    _seq: itertools.count[int] = field(default_factory=lambda: itertools.count(1))
     _orders: dict[str, _BrokerOrder] = field(default_factory=dict)
     _quotes: list[MarketQuote] = field(default_factory=list)
     _reports: list[BrokerOrderReport] = field(default_factory=list)
@@ -55,14 +55,23 @@ class MockBroker:
     _last_message_ns: int = 0
 
     def _require_connected(self) -> None:
+        """Raise BrokerError unless the broker is connected."""
         if not self.connected:
             raise BrokerError("broker disconnected")
 
     def _touch(self) -> None:
+        """Record the current time as the last broker message time."""
         self._last_message_ns = self.now_ns
 
     def submit(self, intent: OrderIntent) -> str:
-        """Accept an order and return its broker id. The order rests until a quote fills it."""
+        """Accept an order and return its broker id. The order rests until a quote fills it.
+
+        Args:
+            intent: Order to accept.
+
+        Returns:
+            Broker-assigned order id.
+        """
         self._require_connected()
         broker_id = f"B{next(self._ids):06d}"
         self._orders[broker_id] = _BrokerOrder(intent, broker_id, intent.lots)
@@ -81,7 +90,11 @@ class MockBroker:
         return broker_id
 
     def cancel(self, broker_order_id: str) -> None:
-        """Cancel a resting order and report it canceled."""
+        """Cancel a resting order and report it canceled.
+
+        Args:
+            broker_order_id: Broker id of the order to cancel.
+        """
         self._require_connected()
         order = self._orders.get(broker_order_id)
         if order is None or order.remaining == 0:
@@ -101,8 +114,13 @@ class MockBroker:
         self._touch()
 
     def feed_quote(self, quote: MarketQuote) -> None:
-        """Deliver a quote; resting limit orders that cross it fill, and market orders fill at the ask
-        (buy) or bid (sell)."""
+        """Deliver a quote.
+
+        Resting limit orders that cross it fill; market orders fill at the ask (buy) or bid (sell).
+
+        Args:
+            quote: Market quote to deliver.
+        """
         self._require_connected()
         self._quotes.append(quote)
         self._touch()
@@ -115,6 +133,15 @@ class MockBroker:
             self._fill(order, price, quote.source_ns)
 
     def _fill_price(self, intent: OrderIntent, quote: MarketQuote) -> int | None:
+        """Return the fill price for an intent against a quote, or None if it does not cross.
+
+        Args:
+            intent: Order to price.
+            quote: Quote to fill against.
+
+        Returns:
+            Fill price in ticks, or None when the order does not cross the quote.
+        """
         if intent.kind is OrderKind.MARKET:
             return quote.ask_ticks if intent.side is Side.BUY else quote.bid_ticks
         assert intent.limit_ticks is not None
@@ -127,6 +154,13 @@ class MockBroker:
         return None
 
     def _fill(self, order: _BrokerOrder, price: int, source_ns: int) -> None:
+        """Record a full fill of the remaining lots at the given price.
+
+        Args:
+            order: Resting order to fill; its remaining lots are filled.
+            price: Fill price in ticks.
+            source_ns: Timestamp of the source event, in nanoseconds.
+        """
         lots = order.remaining
         order.remaining = 0
         order.status = "filled"
@@ -143,7 +177,9 @@ class MockBroker:
         )
         self._executions.append(execution)
         sign = 1 if order.intent.side is Side.BUY else -1
-        self._positions[order.intent.symbol] = self._positions.get(order.intent.symbol, 0) + sign * lots
+        self._positions[order.intent.symbol] = (
+            self._positions.get(order.intent.symbol, 0) + sign * lots
+        )
 
     def script_duplicate_last_execution(self) -> None:
         """Re-send the last fill report, as a broker may after a reconnect."""
@@ -151,7 +187,13 @@ class MockBroker:
             self._executions.append(self._executions[-1])
 
     def script_partial_fill(self, broker_order_id: str, lots: int, price_ticks: int) -> None:
-        """Fill part of a resting order at ``price_ticks``."""
+        """Fill part of a resting order at ``price_ticks``.
+
+        Args:
+            broker_order_id: Broker id of the resting order.
+            lots: Number of lots to fill.
+            price_ticks: Fill price in ticks.
+        """
         order = self._orders[broker_order_id]
         if not 0 < lots < order.remaining:
             raise BrokerError("partial fill must leave a positive remainder")
@@ -174,7 +216,12 @@ class MockBroker:
         )
 
     def script_reject(self, intent: OrderIntent, reason: str) -> None:
-        """Report an order rejected by the broker without accepting it."""
+        """Report an order rejected by the broker without accepting it.
+
+        Args:
+            intent: Order to reject.
+            reason: Reason reported to the caller.
+        """
         self._reports.append(
             BrokerOrderReport(
                 f"R{next(self._ids):06d}",
@@ -196,25 +243,41 @@ class MockBroker:
         self.connected = True
 
     def poll_quotes(self) -> list[MarketQuote]:
-        """Return and clear the quotes delivered since the last poll."""
+        """Return and clear the quotes delivered since the last poll.
+
+        Returns:
+            Quotes delivered since the last poll, in order.
+        """
         self._require_connected()
         out, self._quotes = self._quotes, []
         return out
 
     def poll_reports(self) -> list[BrokerOrderReport]:
-        """Return and clear the order reports since the last poll."""
+        """Return and clear the order reports since the last poll.
+
+        Returns:
+            Order reports since the last poll, in order.
+        """
         self._require_connected()
         out, self._reports = self._reports, []
         return out
 
     def poll_executions(self) -> list[Execution]:
-        """Return and clear the fill reports since the last poll."""
+        """Return and clear the fill reports since the last poll.
+
+        Returns:
+            Fill reports since the last poll, in order.
+        """
         self._require_connected()
         out, self._executions = self._executions, []
         return out
 
     def positions(self) -> list[PositionSnapshot]:
-        """Return the mock's positions as snapshots."""
+        """Return the mock's positions as snapshots.
+
+        Returns:
+            The mock's positions.
+        """
         self._require_connected()
         return [
             PositionSnapshot(symbol, lots, self.now_ns, self.now_ns)
@@ -222,14 +285,26 @@ class MockBroker:
         ]
 
     def account(self) -> AccountSnapshot:
-        """Return the mock's account; balance follows the caller's initial balance."""
+        """Return the mock's account; balance follows the caller's initial balance.
+
+        Returns:
+            The mock's account snapshot.
+        """
         self._require_connected()
         return AccountSnapshot(self._balance, self._balance, self.now_ns, self.now_ns)
 
     def set_balance(self, balance_cents: int) -> None:
-        """Set the mock account balance in cents."""
+        """Set the mock account balance in cents.
+
+        Args:
+            balance_cents: New account balance, in cents.
+        """
         self._balance = balance_cents
 
     def heartbeat_ns(self) -> int:
-        """Return the local time of the last message from the mock."""
+        """Return the local time of the last message from the mock.
+
+        Returns:
+            Local UTC time, in nanoseconds, of the last message from the mock.
+        """
         return self._last_message_ns

@@ -47,3 +47,8 @@ day's range). It takes the batch's whole-history window gate as an explicit inpu
 decides it from the full series. Swing and structure families, higher-timeframe blocks and the
 feature-graph integration of the streaming kernels are not implemented yet.
 
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `streaming.py` | The streaming kernels share one state object and its incremental update rules; splitting needs an equivalence test per family first. |

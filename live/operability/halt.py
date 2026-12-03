@@ -22,7 +22,11 @@ class EmergencyHalt:
         self.path = path
 
     def active(self) -> bool:
-        """Return True when the halt file exists."""
+        """Return True when the halt file exists.
+
+        Returns:
+            True when the halt file exists.
+        """
         return self.path.exists()
 
     def raise_halt(self, reason: str) -> None:

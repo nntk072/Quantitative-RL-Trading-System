@@ -1,6 +1,7 @@
 """DuckDB analytical views and a rebuildable read model over manifest-resolved bar datasets (DATA-QUERY).
 
 Rules
+
 - Every value reaches DuckDB as a bound parameter. SQL text is a module constant. Identifiers are
   never formatted from input, and the tests reject f-strings, ``%`` formatting and ``.format`` calls
   in this module.

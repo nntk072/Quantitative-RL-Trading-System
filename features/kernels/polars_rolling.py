@@ -11,10 +11,17 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+import numpy.typing as npt
 import polars as pl
 
 
 def _check(window: int, min_periods: int) -> None:
+    """Reject window and min_periods values that the rolling kernel cannot use.
+
+    Args:
+        window: Rolling window length; must be at least 1.
+        min_periods: Minimum observations required; must lie between 1 and window.
+    """
     if window < 1:
         raise ValueError("window must be at least 1")
     if not 1 <= min_periods <= window:
@@ -22,7 +29,7 @@ def _check(window: int, min_periods: int) -> None:
 
 
 def rolling_frame(
-    values: Sequence[float] | np.ndarray,
+    values: Sequence[float] | npt.NDArray[np.float64],
     window: int,
     min_periods: int,
 ) -> pl.DataFrame:

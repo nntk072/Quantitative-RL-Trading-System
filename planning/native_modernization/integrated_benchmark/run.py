@@ -41,8 +41,14 @@ def compose(transitions: int, reps: int, rows: int) -> dict[str, Any]:
     Returns:
         The document: frozen metadata, the host, the declared transitions and every workload record.
     """
-    harness = _load("performance_baseline_harness", "planning/native_modernization/performance_baseline/harness.py")
-    learner = _load("learner_optimization_timing", "planning/native_modernization/learner_optimization/timing.py")
+    harness = _load(
+        "performance_baseline_harness",
+        "planning/native_modernization/performance_baseline/harness.py",
+    )
+    learner = _load(
+        "learner_optimization_timing",
+        "planning/native_modernization/learner_optimization/timing.py",
+    )
     metadata = harness.frozen_metadata(None)
     workloads = [harness.measure(name, rows, reps) for name in sorted(harness.WORKLOADS)]
     learner_records = learner.time_update_steps(transitions=transitions, reps=max(1, min(reps, 5)))

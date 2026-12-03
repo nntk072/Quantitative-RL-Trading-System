@@ -29,5 +29,17 @@ cli_cookbook
 research_campaign_plan
 ```
 
+```{toctree}
+:maxdepth: 1
+:caption: Runbooks
+
+runbooks/broker_disconnect
+runbooks/broker_outage
+runbooks/corrupt_checkpoint
+runbooks/data_gap
+runbooks/database_restore
+runbooks/emergency_halt
+```
+
 Check current command help and scheduler state before acting. Historical run
 records are evidence, not live scheduler status.

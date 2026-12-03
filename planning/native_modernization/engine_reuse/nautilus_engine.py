@@ -541,7 +541,9 @@ class NautilusTraderEngine:
         return OrderSide.SELL if self._net() > 0 else OrderSide.BUY
 
     def _balance(self) -> float:
-        return float(self._driver().portfolio.account(self._venue).balance_total(USD))
+        account = self._driver().portfolio.account(self._venue)
+        assert account is not None
+        return float(account.balance_total(USD))
 
     def _equity(self) -> float:
         unrealized = self._driver().portfolio.unrealized_pnl(self._instrument)
@@ -661,4 +663,3 @@ class NautilusMultiLaneEngine:
         for lane in self.lanes:
             lane._eng = None
             lane._drv = None
-

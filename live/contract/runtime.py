@@ -18,8 +18,7 @@ from live.contract.event_log import EventLog
 from live.contract.orders import OrderError, OrderRecord, OrderState
 from live.contract.reconcile import ReconciliationReport, reconcile
 from live.contract.risk_gate import RiskGate
-from live.operability.halt import EmergencyHalt
-from live.contract.types import (
+from live.contract.value_objects import (
     BrokerOrderReport,
     Execution,
     MarketQuote,
@@ -27,6 +26,7 @@ from live.contract.types import (
     OrderKind,
     Side,
 )
+from live.operability.halt import EmergencyHalt
 
 _REPORT_STATES = {
     "accepted": OrderState.ACKED,
@@ -62,6 +62,14 @@ class RuntimeState:
 
 
 def _intent_from(payload: dict[str, Any]) -> OrderIntent:
+    """Rebuild an OrderIntent from its logged payload.
+
+    Args:
+        payload: Logged intent payload.
+
+    Returns:
+        OrderIntent rebuilt from the payload.
+    """
     return OrderIntent(
         client_order_id=payload["client_order_id"],
         symbol=payload["symbol"],
@@ -75,6 +83,14 @@ def _intent_from(payload: dict[str, Any]) -> OrderIntent:
 
 
 def _execution_from(payload: dict[str, Any]) -> Execution:
+    """Rebuild an Execution from its logged payload.
+
+    Args:
+        payload: Logged execution payload.
+
+    Returns:
+        Execution rebuilt from the payload.
+    """
     return Execution(
         execution_id=payload["execution_id"],
         broker_order_id=payload["broker_order_id"],
@@ -121,8 +137,9 @@ class LiveExecutionRuntime:
         daily_loss_limit_cents: int,
         max_heartbeat_gap_ns: int,
     ) -> LiveExecutionRuntime:
-        """Take ownership of the log, rebuild state from it, and return a runtime that must be
-        reconciled before it sends anything.
+        """Take ownership of the log and rebuild state from it.
+
+        The returned runtime must be reconciled before it sends anything.
 
         Args:
             broker: The broker adapter.
@@ -166,6 +183,7 @@ class LiveExecutionRuntime:
         self._lock_path = None
 
     def _replay(self) -> None:
+        """Rebuild order state by replaying each log record in order."""
         for record in self.log.records:
             if record.kind == "intent":
                 intent = _intent_from(record.payload)
@@ -188,6 +206,15 @@ class LiveExecutionRuntime:
                 self._apply_execution(execution, log_it=False)
 
     def _apply_execution(self, execution: Execution, *, log_it: bool) -> bool:
+        """Apply an execution to its order and report whether it was new.
+
+        Args:
+            execution: Execution to apply.
+            log_it: Whether to append the execution to the event log.
+
+        Returns:
+            True when the execution was new and applied.
+        """
         client_id = execution.client_order_id or self.state.broker_to_client.get(
             execution.broker_order_id
         )
@@ -219,15 +246,22 @@ class LiveExecutionRuntime:
             confirm; the gate is halted until reconciliation).
         """
         if self.halt_switch is not None and self.halt_switch.active():
-            self.log.append("refused", {"client_order_id": intent.client_order_id, "reason": "operator_halt"})
+            self.log.append(
+                "refused", {"client_order_id": intent.client_order_id, "reason": "operator_halt"}
+            )
             return SubmitResult(intent.client_order_id, "refused", "operator_halt")
         if intent.client_order_id in self.state.orders:
-            self.log.append("refused", {"client_order_id": intent.client_order_id, "reason": "duplicate_client_order_id"})
+            self.log.append(
+                "refused",
+                {"client_order_id": intent.client_order_id, "reason": "duplicate_client_order_id"},
+            )
             return SubmitResult(intent.client_order_id, "refused", "duplicate_client_order_id")
         quote = self.state.latest_quote.get(intent.symbol)
         decision = self.gate.check(intent, quote, now_ns)
         if not decision.admitted:
-            self.log.append("refused", {"client_order_id": intent.client_order_id, "reason": decision.reason})
+            self.log.append(
+                "refused", {"client_order_id": intent.client_order_id, "reason": decision.reason}
+            )
             return SubmitResult(intent.client_order_id, "refused", decision.reason)
         self.log.append("intent", _intent_payload(intent))
         order = OrderRecord(intent=intent)
@@ -245,7 +279,9 @@ class LiveExecutionRuntime:
             return SubmitResult(intent.client_order_id, "unacknowledged", str(exc))
         order.broker_order_id = broker_id
         self.state.broker_to_client[broker_id] = intent.client_order_id
-        self.log.append("submitted", {"client_order_id": intent.client_order_id, "broker_order_id": broker_id})
+        self.log.append(
+            "submitted", {"client_order_id": intent.client_order_id, "broker_order_id": broker_id}
+        )
         self.gate.record_sent(now_ns)
         return SubmitResult(intent.client_order_id, "sent", "", broker_id)
 
@@ -264,7 +300,9 @@ class LiveExecutionRuntime:
         try:
             self.broker.cancel(order.broker_order_id)
         except BrokerError as exc:
-            self.log.append("cancel_failed", {"client_order_id": client_order_id, "reason": str(exc)})
+            self.log.append(
+                "cancel_failed", {"client_order_id": client_order_id, "reason": str(exc)}
+            )
             self.gate.halt()
 
     def process(self, now_ns: int) -> ReconciliationReport | None:
@@ -302,9 +340,9 @@ class LiveExecutionRuntime:
             self.log.append("breach", {"equity_cents": account.equity_cents, "floor_cents": floor})
         if self.halt_switch is not None and self.halt_switch.active():
             self.gate.halt()
-        report = reconcile(self.state.local_net_lots, positions, self.state.orphan_execution_ids)
+        recon = reconcile(self.state.local_net_lots, positions, self.state.orphan_execution_ids)
         operator_halt = self.halt_switch is not None and self.halt_switch.active()
-        if report.clean:
+        if recon.clean:
             if self.gate.halted and not self._halt_reason_outstanding() and not operator_halt:
                 self.gate.resume()
         else:
@@ -312,33 +350,53 @@ class LiveExecutionRuntime:
                 "reconciliation_failed",
                 {
                     "mismatches": [
-                        [m.symbol, m.local_lots, m.broker_lots] for m in report.mismatches
+                        [m.symbol, m.local_lots, m.broker_lots] for m in recon.mismatches
                     ],
-                    "orphans": report.orphan_execution_ids,
+                    "orphans": recon.orphan_execution_ids,
                 },
             )
             self.gate.halt()
-        return report
+        return recon
 
     def _halt_reason_outstanding(self) -> bool:
+        """Return whether the last log record is a halt that an operator must clear.
+
+        Returns:
+            True when the last log record is an unresolved halt.
+        """
         # A halt raised by an unacknowledged submit or a failed cancel stays until an operator
         # resumes; reconciliation alone clears only the halts it raised.
         last = self.log.records[-1] if self.log.records else None
-        return last is not None and last.kind in {"submit_unacknowledged", "cancel_failed", "heartbeat_lost", "broker_error"}
+        return last is not None and last.kind in {
+            "submit_unacknowledged",
+            "cancel_failed",
+            "heartbeat_lost",
+            "broker_error",
+        }
 
     def _apply_report(self, report: BrokerOrderReport) -> None:
+        """Apply a broker order report to its order, logging reports for unknown orders.
+
+        Args:
+            report: Order status report from the broker.
+        """
         order = self.state.orders.get(report.client_order_id)
         if order is None:
             self.log.append("orphan_report", {"client_order_id": report.client_order_id})
             return
         target = _REPORT_STATES.get(report.status)
         if target is None:
-            self.log.append("orphan_report", {"client_order_id": report.client_order_id, "status": report.status})
+            self.log.append(
+                "orphan_report",
+                {"client_order_id": report.client_order_id, "status": report.status},
+            )
             return
         try:
             applied = order.apply_status(target, report.sequence, report.reason)
         except OrderError as exc:
-            self.log.append("order_violation", {"client_order_id": report.client_order_id, "reason": str(exc)})
+            self.log.append(
+                "order_violation", {"client_order_id": report.client_order_id, "reason": str(exc)}
+            )
             self.gate.halt()
             return
         if applied:
@@ -354,6 +412,14 @@ class LiveExecutionRuntime:
 
 
 def _intent_payload(intent: OrderIntent) -> dict[str, Any]:
+    """Return the loggable payload of an order intent.
+
+    Args:
+        intent: Order intent to serialize.
+
+    Returns:
+        Payload mapping with enum values stored as their values.
+    """
     payload = asdict(intent)
     payload["side"] = intent.side.value
     payload["kind"] = intent.kind.value
@@ -361,6 +427,14 @@ def _intent_payload(intent: OrderIntent) -> dict[str, Any]:
 
 
 def _execution_payload(execution: Execution) -> dict[str, Any]:
+    """Return the loggable payload of an execution.
+
+    Args:
+        execution: Execution to serialize.
+
+    Returns:
+        Payload mapping with the side stored as its value.
+    """
     payload = asdict(execution)
     payload["side"] = execution.side.value
     return payload

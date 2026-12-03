@@ -14,6 +14,9 @@ from pathlib import Path
 
 import pytest
 
+# The adapter needs nautilus_trader, a pre-release dependency that is not in uv.lock; skip when absent.
+pytest.importorskip("nautilus_trader", reason="nautilus_trader is not in uv.lock")
+
 pytest.importorskip("nautilus_trader")
 
 from planning.native_modernization.engine_reuse.fixture import load_bar_tape  # noqa: E402
@@ -198,5 +201,7 @@ def test_two_venues_in_one_engine_keep_accounts_separate() -> None:
     eng.run(streaming=True)
     assert a.fills == [pytest.approx(20000.6)]
     assert b.fills == []
-    assert str(eng.portfolio.account(Venue("V1")).balance_total(usd)) == "100000.00 USD"
+    account = eng.portfolio.account(Venue("V1"))
+    assert account is not None
+    assert str(account.balance_total(usd)) == "100000.00 USD"
     eng.dispose()

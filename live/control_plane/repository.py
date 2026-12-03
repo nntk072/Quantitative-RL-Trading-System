@@ -90,7 +90,9 @@ class LeaseStore:
             updated = cursor.rowcount
         self._conn.commit()
         if updated != 1:
-            raise LeaseError(f"lease {lease.lease_name} cannot be renewed with token {lease.fencing_token}")
+            raise LeaseError(
+                f"lease {lease.lease_name} cannot be renewed with token {lease.fencing_token}"
+            )
 
     def check(self, lease: Lease, now: datetime) -> None:
         """Refuse a write from a holder whose token is no longer the current one.
@@ -157,7 +159,7 @@ class IntentStore:
             )
             inserted = cursor.rowcount
         self._conn.commit()
-        return inserted == 1
+        return bool(inserted == 1)
 
     def set_state(self, client_order_id: str, state: str) -> None:
         """Update the recorded state of an intent.
@@ -167,7 +169,9 @@ class IntentStore:
             state: The new state name.
         """
         with self._conn.cursor() as cursor:
-            cursor.execute("UPDATE intents SET state = %s WHERE client_order_id = %s", (state, client_order_id))
+            cursor.execute(
+                "UPDATE intents SET state = %s WHERE client_order_id = %s", (state, client_order_id)
+            )
         self._conn.commit()
 
 
@@ -192,6 +196,13 @@ class FillStore:
     ) -> bool:
         """Store a fill once.
 
+        Args:
+            execution_id: Broker execution id; a repeat is stored once.
+            client_order_id: Client id of the order that filled.
+            lots: Filled lots.
+            price_ticks: Fill price in ticks.
+            broker_sequence: Broker sequence number of the fill.
+
         Returns:
             True when the fill was new, False for a replay.
         """
@@ -203,12 +214,15 @@ class FillStore:
             )
             inserted = cursor.rowcount
         self._conn.commit()
-        return inserted == 1
+        return bool(inserted == 1)
 
 
 class Outbox:
-    """Idempotent outbox for external events: write in the same transaction as the state change,
-    publish later, and mark sent only after the publisher confirms."""
+    """Idempotent outbox for external events.
+
+    Write in the same transaction as the state change, publish later, and mark sent only after
+    the publisher confirms.
+    """
 
     def __init__(self, connection: Any) -> None:
         """Bind to a connection.
@@ -221,6 +235,11 @@ class Outbox:
     def enqueue(self, dedupe_key: str, topic: str, payload: dict[str, Any]) -> bool:
         """Queue one event; a repeated dedupe key queues nothing.
 
+        Args:
+            dedupe_key: Key that makes the event unique.
+            topic: Event topic.
+            payload: JSON-serializable event body.
+
         Returns:
             True when queued, False when the key was already present.
         """
@@ -232,10 +251,17 @@ class Outbox:
             )
             inserted = cursor.rowcount
         self._conn.commit()
-        return inserted == 1
+        return bool(inserted == 1)
 
     def pending(self, limit: int) -> list[tuple[int, str, str, dict[str, Any]]]:
-        """Return up to ``limit`` pending events in queue order: ``(id, topic, dedupe_key, payload)``."""
+        """Return up to ``limit`` pending events in queue order: ``(id, topic, dedupe_key, payload)``.
+
+        Args:
+            limit: Maximum number of events to return.
+
+        Returns:
+            Pending events as (id, topic, dedupe_key, payload) tuples, in queue order.
+        """
         with self._conn.cursor() as cursor:
             cursor.execute(
                 "SELECT id, topic, dedupe_key, payload FROM outbox WHERE status = 'pending'"

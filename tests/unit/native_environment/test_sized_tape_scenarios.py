@@ -37,7 +37,14 @@ SCENARIOS: dict[str, dict[str, Any]] = {
         "trades": 1,
         "breach": True,
     },
-    "short_hold": {"side": "sell", "stop": 80_603, "target": 79_603, "steps": 20, "trades": 1, "breach": True},
+    "short_hold": {
+        "side": "sell",
+        "stop": 80_603,
+        "target": 79_603,
+        "steps": 20,
+        "trades": 1,
+        "breach": True,
+    },
     "two_trades": {"side": "buy", "stop": 79_990, "target": 80_020, "steps": 34, "trades": 2},
 }
 

@@ -3901,7 +3901,7 @@
       "links": [
         "../../../../trading/risk/execution_reserve.py#L6",
         "../../../../tests/unit/native_environment/intent_cases.py#L272",
-        "../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L60"
+        "../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L62"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/trading/trading__risk__execution_reserve.md",
@@ -3999,7 +3999,7 @@
         "../../../../tests/unit/native_environment/intent_cases.py#L107",
         "../../../../trading/risk/sizing.py#L151",
         "../../../../tests/unit/native_environment/intent_cases.py#L249",
-        "../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L38",
+        "../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L40",
         "../../../../trading/risk/sizing.py#L33",
         "../../../../tests/unit/trading/test_risk.py#L83",
         "../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L156",
@@ -6309,9 +6309,11 @@
     },
     {
       "links": [],
-      "orphan_status": "orphan",
+      "orphan_status": "in toctree",
       "path": "docs/operations/runbooks/broker_disconnect.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Develop"
+      ],
       "section": "operations",
       "status": "operational",
       "title": "Runbook: broker disconnect",
@@ -6319,9 +6321,11 @@
     },
     {
       "links": [],
-      "orphan_status": "orphan",
+      "orphan_status": "in toctree",
       "path": "docs/operations/runbooks/broker_outage.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Develop"
+      ],
       "section": "operations",
       "status": "operational",
       "title": "Runbook: broker outage (prolonged)",
@@ -6329,9 +6333,11 @@
     },
     {
       "links": [],
-      "orphan_status": "orphan",
+      "orphan_status": "in toctree",
       "path": "docs/operations/runbooks/corrupt_checkpoint.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Develop"
+      ],
       "section": "operations",
       "status": "operational",
       "title": "Runbook: corrupt checkpoint or event log",
@@ -6339,9 +6345,11 @@
     },
     {
       "links": [],
-      "orphan_status": "orphan",
+      "orphan_status": "in toctree",
       "path": "docs/operations/runbooks/data_gap.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Develop"
+      ],
       "section": "operations",
       "status": "operational",
       "title": "Runbook: market data gap",
@@ -6349,9 +6357,11 @@
     },
     {
       "links": [],
-      "orphan_status": "orphan",
+      "orphan_status": "in toctree",
       "path": "docs/operations/runbooks/database_restore.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Develop"
+      ],
       "section": "operations",
       "status": "operational",
       "title": "Runbook: control database restore",
@@ -6359,9 +6369,11 @@
     },
     {
       "links": [],
-      "orphan_status": "orphan",
+      "orphan_status": "in toctree",
       "path": "docs/operations/runbooks/emergency_halt.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Develop"
+      ],
       "section": "operations",
       "status": "operational",
       "title": "Runbook: emergency halt",

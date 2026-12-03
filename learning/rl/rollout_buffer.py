@@ -202,7 +202,7 @@ def _single_copy_replay_add(
         done: Termination flags, one per environment.
         infos: Per-environment info dictionaries, read for the time-limit flag.
     """
-    for key in self.observations.keys():
+    for key in self.observations:
         src = obs[key]
         if isinstance(self.observation_space.spaces[key], spaces.Discrete):
             src = np.reshape(src, (self.n_envs,) + self.obs_shape[key])
@@ -211,7 +211,7 @@ def _single_copy_replay_add(
             src = np.array(src, copy=True, dtype=dst.dtype).reshape(dst.shape)
         np.copyto(dst, src)
 
-    for key in self.next_observations.keys():
+    for key in self.next_observations:
         src = next_obs[key]
         if isinstance(self.observation_space.spaces[key], spaces.Discrete):
             src = np.reshape(src, (self.n_envs,) + self.obs_shape[key])

@@ -14,3 +14,9 @@ with the experiment catalog. Focused checks are in `tests/unit/training/` and
 facts, compatibility predicates, composition of settings, identity digests and
 manifest expansion. It is pure Python and loads no configuration; the resolver
 performs the configuration checks.
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `variant_registry.py` | The typed registry, identity digests and manifest expansion read the same resolved facts; splitting them changes digest inputs and needs a separate review. |

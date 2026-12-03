@@ -1,12 +1,13 @@
 """Command-line application for the live runtime (FINAL-PRODUCT-APPLICATION).
 
 Commands:
-    paper          Run the live contract against the mock broker from a quote file and an intent
-                   file, write the event log and metrics, and print the SLO verdicts.
-    status         Verify an event log and summarise it by record kind.
-    halt           Raise the operator emergency halt with a reason.
-    resume         Clear the operator emergency halt file.
-    product-gate   Check that every required artifact of the product gate is present.
+
+- ``paper``: Run the live contract against the mock broker from a quote file and an intent file,
+  write the event log and metrics, and print the SLO verdicts.
+- ``status``: Verify an event log and summarise it by record kind.
+- ``halt``: Raise the operator emergency halt with a reason.
+- ``resume``: Clear the operator emergency halt file.
+- ``product-gate``: Check that every required artifact of the product gate is present.
 
 Paper mode is the only mode in this application: it uses the mock broker and never connects to a
 broker. Live activation is a separate operator decision outside this program.
@@ -25,7 +26,7 @@ from live.contract.event_log import EventLog, EventLogError
 from live.contract.mock_broker import MockBroker
 from live.contract.risk_gate import RiskGate, RiskLimits
 from live.contract.runtime import LiveExecutionRuntime
-from live.contract.types import MarketQuote, OrderIntent, OrderKind, Side
+from live.contract.value_objects import MarketQuote, OrderIntent, OrderKind, Side
 from live.operability.halt import EmergencyHalt
 from live.operability.logging import StructuredLogger
 from live.operability.metrics import Registry
@@ -43,6 +44,14 @@ REQUIRED_RUNBOOKS = (
 
 
 def _read_quotes(path: Path) -> list[MarketQuote]:
+    """Read market quotes from a CSV file, one quote per row.
+
+    Args:
+        path: CSV file of quotes.
+
+    Returns:
+        Quotes in file order.
+    """
     quotes: list[MarketQuote] = []
     with path.open(newline="", encoding="utf-8") as handle:
         for index, row in enumerate(csv.DictReader(handle)):
@@ -60,6 +69,14 @@ def _read_quotes(path: Path) -> list[MarketQuote]:
 
 
 def _read_intents(path: Path) -> list[tuple[int, OrderIntent]]:
+    """Read timestamped order intents from a JSON file.
+
+    Args:
+        path: JSON file holding a list of intent rows.
+
+    Returns:
+        Pairs of (timestamp in nanoseconds, order intent) in file order.
+    """
     rows = json.loads(path.read_text(encoding="utf-8"))
     intents: list[tuple[int, OrderIntent]] = []
     for row in rows:
@@ -82,7 +99,14 @@ def _read_intents(path: Path) -> list[tuple[int, OrderIntent]]:
 
 
 def run_paper(args: argparse.Namespace) -> int:
-    """Run the paper session and print the SLO verdicts. Returns the exit status."""
+    """Run the paper session and print the SLO verdicts. Returns the exit status.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Process exit status.
+    """
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     logger = StructuredLogger(stream=(out / "runtime.log").open("a", encoding="utf-8"))
@@ -90,7 +114,8 @@ def run_paper(args: argparse.Namespace) -> int:
     sent = registry.counter("qrl_orders_sent_total", "Orders admitted and sent to the broker.")
     refused = registry.counter("qrl_orders_refused_total", "Orders refused by the risk gate.")
     lag = registry.histogram(
-        "qrl_quote_lag_ns", "Receive minus source time of market quotes, in nanoseconds.",
+        "qrl_quote_lag_ns",
+        "Receive minus source time of market quotes, in nanoseconds.",
         (1e6, 1e7, 1e8, 1e9),
     )
     lag_gauge = registry.gauge("qrl_breach_latched", "1 when the daily-loss breach latch is set.")
@@ -132,7 +157,12 @@ def run_paper(args: argparse.Namespace) -> int:
                         sent.inc()
                     else:
                         refused.inc()
-                    logger.event("submit", client_order_id=intent.client_order_id, outcome=result.outcome, reason=result.reason)
+                    logger.event(
+                        "submit",
+                        client_order_id=intent.client_order_id,
+                        outcome=result.outcome,
+                        reason=result.reason,
+                    )
             lag_gauge.set(1.0 if gate.breached else 0.0)
         runtime.process(quotes[-1].receive_ns if quotes else 0)
     finally:
@@ -150,7 +180,14 @@ def run_paper(args: argparse.Namespace) -> int:
 
 
 def run_status(args: argparse.Namespace) -> int:
-    """Verify the log and print its record counts. Returns 0 when the log verifies."""
+    """Verify the log and print its record counts. Returns 0 when the log verifies.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Process exit status; 0 when the log verifies.
+    """
     try:
         log = EventLog(Path(args.log))
     except EventLogError as exc:
@@ -159,26 +196,49 @@ def run_status(args: argparse.Namespace) -> int:
     counts: dict[str, int] = {}
     for record in log.records:
         counts[record.kind] = counts.get(record.kind, 0) + 1
-    print(json.dumps({"verified": True, "records": len(log.records), "kinds": counts}, sort_keys=True))
+    print(
+        json.dumps({"verified": True, "records": len(log.records), "kinds": counts}, sort_keys=True)
+    )
     return 0
 
 
 def run_halt(args: argparse.Namespace) -> int:
-    """Raise the operator halt file."""
+    """Raise the operator halt file.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Process exit status.
+    """
     EmergencyHalt(Path(args.halt_file)).raise_halt(args.reason)
     print(json.dumps({"halted": True, "reason": args.reason}))
     return 0
 
 
 def run_resume(args: argparse.Namespace) -> int:
-    """Clear the operator halt file."""
+    """Clear the operator halt file.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Process exit status.
+    """
     EmergencyHalt(Path(args.halt_file)).clear()
     print(json.dumps({"halted": False}))
     return 0
 
 
 def run_product_gate(args: argparse.Namespace) -> int:
-    """Check that the required product artifacts exist. Returns 0 only when all are present."""
+    """Check that the required product artifacts exist. Returns 0 only when all are present.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Process exit status; 0 only when every required artifact is present.
+    """
     missing: list[str] = []
     for name in REQUIRED_RUNBOOKS:
         if not (REPO / "docs" / "operations" / "runbooks" / name).is_file():
@@ -198,7 +258,11 @@ def run_product_gate(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Return the argument parser for every command."""
+    """Return the argument parser for every command.
+
+    Returns:
+        Parser with every command registered.
+    """
     parser = argparse.ArgumentParser(prog="qrl-live", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
 

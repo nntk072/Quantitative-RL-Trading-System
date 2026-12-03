@@ -156,7 +156,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return cases
 ```
 
-2. [test fixture: `test_native_sizing_matches_the_python_reference`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L38)
+2. [test fixture: `test_native_sizing_matches_the_python_reference`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L40)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

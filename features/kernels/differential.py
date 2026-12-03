@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from features.kernels.polars_rolling import rolling_frame
@@ -24,13 +25,22 @@ class KernelComparison:
     nulls_match: dict[str, bool]
 
     def within(self, tolerance: float) -> bool:
-        """Return True when every statistic agrees within ``tolerance`` and every null lines up."""
+        """Return True when every statistic agrees within ``tolerance`` and every null lines up.
+
+        Args:
+            tolerance: Largest allowed absolute difference between the two results.
+
+        Returns:
+            True when every statistic agrees within tolerance and every null lines up.
+        """
         return all(v <= tolerance for v in self.max_abs_difference.values()) and all(
             self.nulls_match.values()
         )
 
 
-def compare(values: Sequence[float] | np.ndarray, window: int, min_periods: int) -> KernelComparison:
+def compare(
+    values: Sequence[float] | npt.NDArray[np.float64], window: int, min_periods: int
+) -> KernelComparison:
     """Compare Polars kernels with pandas rolling statistics on the same values.
 
     Args:

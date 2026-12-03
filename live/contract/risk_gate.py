@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from live.contract.types import MarketQuote, OrderIntent, OrderKind
+from live.contract.value_objects import MarketQuote, OrderIntent, OrderKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +58,13 @@ class RiskGate:
         Raises:
             ValueError: If a limit is not positive.
         """
-        for name in ("max_lots", "min_lots", "max_quote_age_ns", "tick_size_ticks", "max_orders_per_minute"):
+        for name in (
+            "max_lots",
+            "min_lots",
+            "max_quote_age_ns",
+            "tick_size_ticks",
+            "max_orders_per_minute",
+        ):
             if getattr(limits, name) <= 0:
                 raise ValueError(f"risk limit {name} must be positive")
         if limits.max_clock_skew_ns < 0:
@@ -70,12 +76,20 @@ class RiskGate:
 
     @property
     def halted(self) -> bool:
-        """Whether new orders are blocked by an emergency halt."""
+        """Whether new orders are blocked by an emergency halt.
+
+        Returns:
+            True when an emergency halt blocks new orders.
+        """
         return self._halted
 
     @property
     def breached(self) -> bool:
-        """Whether the daily-loss breach latch is set for the session."""
+        """Whether the daily-loss breach latch is set for the session.
+
+        Returns:
+            True when the daily-loss breach latch is set for the session.
+        """
         return self._breached
 
     def halt(self) -> None:

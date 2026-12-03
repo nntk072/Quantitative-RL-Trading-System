@@ -129,7 +129,11 @@ class DagBridge:
         self.controller.step()
 
     def finished(self) -> bool:
-        """Return True when every job node is succeeded, failed or blocked."""
+        """Return True when every job node is succeeded, failed or blocked.
+
+        Returns:
+            True when every job node is succeeded, failed or blocked.
+        """
         terminal = {"succeeded", "failed", "blocked"}
         return all(
             getattr(node.status, "value", node.status) in terminal
@@ -166,16 +170,39 @@ class _Launcher:
     """The controller's launcher seam, implemented on the bridge."""
 
     def __init__(self, bridge: DagBridge) -> None:
+        """Bind the launcher to the bridge that owns the job table.
+
+        Args:
+            bridge: Bridge whose job table the launcher uses.
+        """
         self._bridge = bridge
 
     def launch(self, attempt: AttemptSpec, node: Any) -> None:
+        """Record the attempt under its task key and start that job.
+
+        Args:
+            attempt: Attempt to run; its task key selects the job.
+            node: Scheduler node whose ``key`` parameter names the job.
+        """
         key = str(node.spec.params["key"])
         self._bridge._attempt_of_key[key] = attempt
         self._bridge._start(self._bridge._jobs[key])
 
     def probe(self, attempt: AttemptSpec) -> ProbeState:
+        """Return the state of the job that carries this attempt's task.
+
+        Args:
+            attempt: Attempt whose job state is wanted.
+
+        Returns:
+            Probe state of the job that carries this attempt.
+        """
         key = next(
-            (k for k, spec in self._bridge._attempt_of_key.items() if spec.task_key == attempt.task_key),
+            (
+                k
+                for k, spec in self._bridge._attempt_of_key.items()
+                if spec.task_key == attempt.task_key
+            ),
             None,
         )
         if key is None:

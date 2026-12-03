@@ -1,6 +1,6 @@
 """Broker-neutral adapter protocol. The runtime talks to brokers only through this interface.
 
-An adapter maps its platform's messages onto the types in ``live.contract.types``, keeps the broker
+An adapter maps its platform's messages onto the types in ``live.contract.value_objects``, keeps the broker
 order id, and reports every failure as an exception so the runtime can fail closed. Vendor objects do
 not cross this boundary.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from live.contract.types import (
+from live.contract.value_objects import (
     AccountSnapshot,
     BrokerOrderReport,
     Execution,
@@ -50,19 +50,43 @@ class BrokerAdapter(Protocol):
         """
 
     def poll_quotes(self) -> list[MarketQuote]:
-        """Return the market quotes received since the last call, in order."""
+        """Return the market quotes received since the last call, in order.
+
+        Returns:
+            Quotes received since the previous call, in arrival order.
+        """
 
     def poll_reports(self) -> list[BrokerOrderReport]:
-        """Return the order status reports received since the last call, in order."""
+        """Return the order status reports received since the last call, in order.
+
+        Returns:
+            Order status reports received since the previous call, in arrival order.
+        """
 
     def poll_executions(self) -> list[Execution]:
-        """Return the fill reports received since the last call, in order."""
+        """Return the fill reports received since the last call, in order.
+
+        Returns:
+            Fill reports received since the previous call, in arrival order.
+        """
 
     def positions(self) -> list[PositionSnapshot]:
-        """Return the broker's current positions."""
+        """Return the broker's current positions.
+
+        Returns:
+            Current positions reported by the broker.
+        """
 
     def account(self) -> AccountSnapshot:
-        """Return the broker's current account view."""
+        """Return the broker's current account view.
+
+        Returns:
+            Current account snapshot reported by the broker.
+        """
 
     def heartbeat_ns(self) -> int:
-        """Return the local time of the last message from the broker, in UTC nanoseconds."""
+        """Return the local time of the last message from the broker, in UTC nanoseconds.
+
+        Returns:
+            Local UTC time, in nanoseconds, of the last message from the broker.
+        """

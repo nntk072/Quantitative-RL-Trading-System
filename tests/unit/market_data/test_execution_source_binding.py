@@ -16,7 +16,8 @@ FIXTURE = Path(__file__).resolve().parents[3] / "native" / "execution" / "fixtur
 
 def _case() -> dict[str, Any]:
     doc = json.loads((FIXTURE / "execution_differential_v1.json").read_text(encoding="utf-8"))
-    return doc["cases"][0]
+    case: dict[str, Any] = doc["cases"][0]
+    return case
 
 
 def _bars() -> list[NativeBar]:
@@ -38,7 +39,9 @@ def test_source_fed_engine_produces_the_ledger_of_a_direct_feed() -> None:
     case = _case()
     direct = qrl_native.ExecutionEngine(case["config"])
     for bar in _bars():
-        direct.process_bar(bar.time_ns, bar.seq, bar.close_time_ns, bar.open, bar.high, bar.low, bar.close, None)
+        direct.process_bar(
+            bar.time_ns, bar.seq, bar.close_time_ns, bar.open, bar.high, bar.low, bar.close, None
+        )
     direct.finish()
 
     fed = qrl_native.ExecutionEngine(case["config"])

@@ -21,11 +21,31 @@ class EventLogError(RuntimeError):
 
 
 def _canonical(value: dict[str, Any]) -> str:
+    """Serialize a payload to canonical JSON so its checksum is stable.
+
+    Args:
+        value: JSON-serializable mapping to encode.
+
+    Returns:
+        Compact, key-sorted JSON text.
+    """
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def _crc(seq: int, kind: str, payload: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical({"seq": seq, "kind": kind, "payload": payload}).encode()).hexdigest()
+    """Return the SHA-256 checksum of a record's sequence number, kind and payload.
+
+    Args:
+        seq: Sequence number of the record.
+        kind: Record kind, such as ``intent`` or ``sent``.
+        payload: Record payload.
+
+    Returns:
+        Hex SHA-256 checksum.
+    """
+    return hashlib.sha256(
+        _canonical({"seq": seq, "kind": kind, "payload": payload}).encode()
+    ).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +74,11 @@ class EventLog:
         self._next = self.records[-1].seq + 1 if self.records else 0
 
     def _load(self) -> list[EventRecord]:
+        """Read and validate every record in the log file, refusing a truncated tail.
+
+        Returns:
+            Every record in the log, in sequence order.
+        """
         if not self.path.exists():
             return []
         text = self.path.read_text(encoding="utf-8")

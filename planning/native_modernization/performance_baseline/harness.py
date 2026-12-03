@@ -176,7 +176,12 @@ def measure(name: str, rows: int, reps: int) -> dict[str, Any]:
         start = time.perf_counter()
         run()
         samples.append(time.perf_counter() - start)
-    return {"workload": name, "rows": rows, "samples_seconds": samples, "summary": summarize(samples)}
+    return {
+        "workload": name,
+        "rows": rows,
+        "samples_seconds": samples,
+        "summary": summarize(samples),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

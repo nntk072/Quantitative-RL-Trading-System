@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -25,7 +27,7 @@ LOTS = [(0.01, 100.0), (0.1, 5.0)]
 STEPS = [0.01, 0.1]
 
 
-def _grid():
+def _grid() -> Iterator[tuple[Any, ...]]:
     for budget, (entry, sl), contract, reserve, (lo, hi), step in itertools.product(
         BUDGETS, STOPS, CONTRACTS, RESERVES, LOTS, STEPS
     ):

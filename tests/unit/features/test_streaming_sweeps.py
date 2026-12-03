@@ -13,6 +13,7 @@ from datetime import time
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import pytest
 
@@ -150,7 +151,7 @@ def test_retained_sweep_default_levels_match_the_batch_default() -> None:
     pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
 
 
-def _session_gates(bars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+def _session_gates(bars: pd.DataFrame) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]]:
     """Causal per-row gates: a window is enabled once it has 10 matching bars up to that row."""
     clock = pd.DatetimeIndex(bars.index).time
     asian = np.cumsum((clock >= time(1, 5)) & (clock < time(9, 0)))
@@ -158,7 +159,7 @@ def _session_gates(bars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     return asian >= 10, london >= 10
 
 
-def _stream_levels(bars: pd.DataFrame, gates: tuple[np.ndarray, np.ndarray]) -> pd.DataFrame:
+def _stream_levels(bars: pd.DataFrame, gates: tuple[npt.ArrayLike, npt.ArrayLike]) -> pd.DataFrame:
     state = StreamingSessionLevels.start(swing_period=50, asian_enabled=True, london_enabled=True)
     rows = []
     for moment, high, low, close in zip(

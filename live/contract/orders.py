@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from live.contract.types import Execution, OrderIntent
+from live.contract.value_objects import Execution, OrderIntent
 
 
 class OrderState(StrEnum):
@@ -119,7 +119,9 @@ class OrderRecord:
         if self.state in TERMINAL and self.state not in (OrderState.FILLED,):
             raise OrderError(f"{self.intent.client_order_id}: fill after {self.state}")
         if execution.side != self.intent.side:
-            raise OrderError(f"{self.intent.client_order_id}: fill side differs from the order side")
+            raise OrderError(
+                f"{self.intent.client_order_id}: fill side differs from the order side"
+            )
         if self.filled_lots + execution.lots > self.intent.lots:
             raise OrderError(f"{self.intent.client_order_id}: fill would overfill the order")
         self.executions.add(execution.execution_id)
