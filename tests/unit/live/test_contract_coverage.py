@@ -238,9 +238,10 @@ def test_status_records_reason_text() -> None:
 
 def test_terminal_set_matches_state_machine() -> None:
     """The terminal set holds exactly the four end states."""
-    assert frozenset(
-        {OrderState.FILLED, OrderState.REJECTED, OrderState.CANCELED, OrderState.EXPIRED}
-    ) == TERMINAL
+    assert (
+        frozenset({OrderState.FILLED, OrderState.REJECTED, OrderState.CANCELED, OrderState.EXPIRED})
+        == TERMINAL
+    )
 
 
 # --- event log -------------------------------------------------------------------------------

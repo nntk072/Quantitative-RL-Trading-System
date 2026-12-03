@@ -1,8 +1,6 @@
 module_id: artifacts
 source_roots: [artifacts, research_tools/artifacts]
 api_paths:
-- artifacts/promotion.py
-- artifacts/retention.py
 - artifacts/__init__.py
 - artifacts/atomic.py
 - artifacts/backend.py
@@ -17,13 +15,13 @@ api_paths:
 - artifacts/inventory.py
 - artifacts/layout.py
 - artifacts/manifest.py
+- artifacts/promotion.py
+- artifacts/retention.py
 - artifacts/retention.py
 - artifacts/safetensors_format.py
+- artifacts/stage_verify.py
 - artifacts/typed_manifests.py
 caller_paths:
-- tests/unit/evaluation/test_reanalysis_validation.py
-- tests/unit/evaluation/test_reanalysis_provenance_contracts.py
-- tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
 - compute/slurm/continuation.py
 - compute/slurm/worker_dispatch.py
 - evaluation/ledger/blobs.py
@@ -91,13 +89,17 @@ caller_paths:
 - tests/unit/artifacts/test_run_manifest_typed.py
 - tests/unit/artifacts/test_safetensors_format.py
 - tests/unit/artifacts/test_safetensors_library_interop.py
+- tests/unit/artifacts/test_stage_verify_coverage.py
 - tests/unit/artifacts/test_storage_backend_retention_durability.py
 - tests/unit/artifacts/test_typed_manifests.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
+- tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_ledger_engine_blobs.py
 - tests/unit/evaluation/test_ledger_engine_reader.py
 - tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
+- tests/unit/evaluation/test_reanalysis_provenance_contracts.py
+- tests/unit/evaluation/test_reanalysis_validation.py
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_experiment_run_resume_identity.py
 - tests/unit/experiments/test_result_registry_checkpoint.py
