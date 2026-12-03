@@ -74,6 +74,26 @@ def _single_copy_add(
         self.full = True
 
 
+def stage_array(array: np.ndarray[Any, Any], device: Any) -> torch.Tensor:
+    """Return a tensor for a flattened rollout array with no host copy on the CPU (ROLLOUT-BUFFERS item 5).
+
+    On a CPU device the tensor shares the array's memory (``torch.from_numpy`` of a contiguous
+    array, no copy). On an accelerator the array is copied once to the device, as before.
+
+    Args:
+        array: Contiguous NumPy array of the flattened rollout.
+        device: Target torch device.
+
+    Returns:
+        The tensor on ``device``.
+    """
+    contiguous = np.ascontiguousarray(array)
+    tensor = torch.from_numpy(contiguous)
+    if torch.device(device).type == "cpu":
+        return tensor
+    return tensor.to(device)
+
+
 class DeviceDictRolloutBuffer(DictRolloutBuffer):
     """Keep a flattened PPO rollout on the learner device during updates.
 
@@ -105,16 +125,14 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         if not self.generator_ready:
             for key, observations in self.observations.items():
                 flattened = self.swap_and_flatten(observations)
-                self._device_rollout[f"observation:{key}"] = torch.as_tensor(
-                    flattened, device=self.device
-                )
+                self._device_rollout[f"observation:{key}"] = stage_array(flattened, self.device)
                 self.observations[key] = flattened
 
             for name in ("actions", "values", "log_probs", "advantages", "returns"):
                 flattened = self.swap_and_flatten(getattr(self, name))
                 if name == "actions":
                     flattened = flattened.astype(np.float32, copy=False)
-                self._device_rollout[name] = torch.as_tensor(flattened, device=self.device)
+                self._device_rollout[name] = stage_array(flattened, self.device)
                 setattr(self, name, flattened)
             self.generator_ready = True
 
@@ -144,3 +162,73 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
                 .flatten(),
                 returns=self._device_rollout["returns"].index_select(0, batch_indices).flatten(),
             )
+
+
+def install_single_copy_replay_add(buffer: Any) -> None:
+    """Replace a dict replay buffer's ``add`` so each observation is copied once (SAC path).
+
+    SB3's ``DictReplayBuffer.add`` copies each observation twice: once into a temporary with
+    ``np.array`` and once into the slot. This version writes straight into the slot with
+    ``np.copyto``. Everything else matches SB3, including the timeout flags and the wrap-around.
+
+    Args:
+        buffer: A ``DictReplayBuffer``; other buffers are left unchanged.
+    """
+    if getattr(buffer, "_single_copy_replay_add", False):
+        return
+    if not isinstance(getattr(buffer, "observations", None), dict):
+        return
+    buffer.add = _single_copy_replay_add.__get__(buffer, type(buffer))
+    buffer._single_copy_replay_add = True
+
+
+def _single_copy_replay_add(
+    self: Any,
+    obs: dict[str, np.ndarray[Any, Any]],
+    next_obs: dict[str, np.ndarray[Any, Any]],
+    action: np.ndarray[Any, Any],
+    reward: np.ndarray[Any, Any],
+    done: np.ndarray[Any, Any],
+    infos: list[dict[str, Any]],
+) -> None:
+    """Store one transition of every environment in the replay buffer, copying each array once.
+
+    Args:
+        self: Replay buffer whose storage is updated.
+        obs: Observations of the current step, keyed by observation name.
+        next_obs: Observations after the step, keyed by observation name.
+        action: Actions taken, one row per environment.
+        reward: Rewards, one per environment.
+        done: Termination flags, one per environment.
+        infos: Per-environment info dictionaries, read for the time-limit flag.
+    """
+    for key in self.observations.keys():
+        src = obs[key]
+        if isinstance(self.observation_space.spaces[key], spaces.Discrete):
+            src = np.reshape(src, (self.n_envs,) + self.obs_shape[key])
+        dst = self.observations[key][self.pos]
+        if src.shape != dst.shape or src.dtype != dst.dtype:
+            src = np.array(src, copy=True, dtype=dst.dtype).reshape(dst.shape)
+        np.copyto(dst, src)
+
+    for key in self.next_observations.keys():
+        src = next_obs[key]
+        if isinstance(self.observation_space.spaces[key], spaces.Discrete):
+            src = np.reshape(src, (self.n_envs,) + self.obs_shape[key])
+        dst = self.next_observations[key][self.pos]
+        if src.shape != dst.shape or src.dtype != dst.dtype:
+            src = np.array(src, copy=True, dtype=dst.dtype).reshape(dst.shape)
+        np.copyto(dst, src)
+
+    action = np.reshape(action, (self.n_envs, self.action_dim))
+    self.actions[self.pos] = np.array(action)
+    self.rewards[self.pos] = np.array(reward)
+    self.dones[self.pos] = np.array(done)
+    if self.handle_timeout_termination:
+        self.timeouts[self.pos] = np.array(
+            [info.get("TimeLimit.truncated", False) for info in infos]
+        )
+    self.pos += 1
+    if self.pos == self.buffer_size:
+        self.full = True
+        self.pos = 0

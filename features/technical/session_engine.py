@@ -13,6 +13,7 @@ or session windows the kernel does not accept. The output is therefore the batch
 from __future__ import annotations
 
 from datetime import time
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -93,8 +94,11 @@ def _streamable(
 
 def _gates(
     index: pd.DatetimeIndex, windows: tuple[time, time, time], min_bars_per_session: int
-) -> tuple[bool, bool]:
-    """Return the batch's whole-history Asian and London decisions, with the batch's clock masks.
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
+    """Return the causal per-row Asian and London gates, with the batch's clock masks.
+
+    A row is enabled once its window has at least ``min_bars_per_session`` matching bars up to and
+    including that row. The gate uses past bars only, as the batch function does.
 
     Args:
         index: Bar index.
@@ -102,13 +106,13 @@ def _gates(
         min_bars_per_session: Minimum matching observations for each window.
 
     Returns:
-        ``(asian_enabled, london_enabled)``.
+        ``(asian_enabled, london_enabled)`` as boolean arrays on ``index``.
     """
     start, end, london_end = windows
     clock = index.time
-    asian_count = int(((clock >= start) & (clock < end)).sum())
-    london_count = int(((clock >= end) & (clock < london_end)).sum())
-    return asian_count >= min_bars_per_session, london_count >= min_bars_per_session
+    asian_seen = np.cumsum((clock >= start) & (clock < end))
+    london_seen = np.cumsum((clock >= end) & (clock < london_end))
+    return asian_seen >= min_bars_per_session, london_seen >= min_bars_per_session
 
 
 def _streamed(
@@ -135,8 +139,8 @@ def _streamed(
         asian_start=windows[0],
         asian_end=windows[1],
         london_end=windows[2],
-        asian_enabled=asian_enabled,
-        london_enabled=london_enabled,
+        asian_enabled=True,
+        london_enabled=True,
     )
     out = np.empty((len(df), len(SESSION_LEVEL_COLUMNS)), dtype=float)
     for t, (moment, high, low, close) in enumerate(
@@ -156,6 +160,9 @@ def _streamed(
             value.prev_day_high,
             value.prev_day_low,
         )
+    # Causal gates: a window's level columns are NaN until its gate row (see _gates).
+    out[~asian_enabled, 0:2] = np.nan
+    out[~london_enabled, 2:4] = np.nan
     return pd.DataFrame(out, columns=list(SESSION_LEVEL_COLUMNS), index=df.index)
 
 

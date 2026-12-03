@@ -6,7 +6,7 @@
     "PERFORMANCE-BASELINE",
     "SHARED-DATA-ABI"
   ],
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "27d75ea5bd35cb54e52c3b95c2dda55b43d29587",
   "implementation_sha_or_diff_hash": null,
   "worktree": "/scratch/work/nguyenl37/worktrees/resource-wave3 (detached, removed after this entry was committed)",

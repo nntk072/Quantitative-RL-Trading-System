@@ -32,6 +32,7 @@ default, recorded in ``engine_selection.md``:
 from __future__ import annotations
 
 import itertools
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -80,6 +81,7 @@ from .contract import (
     validate_action,
 )
 from .fixture import BarTape
+from .phase_scheduler import run_lanes
 
 ENGINE_NAME = "nautilus_trader_2.0.0rc6"
 USD = Currency.from_str("USD")
@@ -93,16 +95,17 @@ CLOSE_OFFSET_NS = 59 * NS
 class _Driver(Strategy):
     """Records fills and cancels the other open orders after a fill."""
 
-    def __init__(self, index: int) -> None:
+    def __init__(self, index: int, instrument_id: InstrumentId = INSTRUMENT_ID) -> None:
         # Nautilus keeps a process-global component registry, so each engine in a
         # process needs its own strategy id, or the engines collide.
         super().__init__(StrategyConfig(strategy_id=StrategyId(f"DRV-{index:04d}")))
+        self.instrument = instrument_id
         self.tags: dict[str, FillReason] = {}
         self.fills: list[tuple[FillReason, float, float]] = []
         self.denials: list[str] = []
 
     def on_start(self) -> None:
-        self.subscribe_quotes(INSTRUMENT_ID)
+        self.subscribe_quotes(self.instrument)
 
     def on_order_filled(self, event: Any) -> None:
         cid = str(event.client_order_id)
@@ -115,7 +118,7 @@ class _Driver(Strategy):
             # or ACCEPTED here, so cancel every order that is not closed, not only the open ones.
             for order in self.cache.orders():
                 if (
-                    order.instrument_id == INSTRUMENT_ID
+                    order.instrument_id == self.instrument
                     and str(order.client_order_id) != cid
                     and not order.is_closed
                 ):
@@ -152,33 +155,52 @@ class NautilusTraderEngine:
 
     name = ENGINE_NAME
 
-    def __init__(self, tape: BarTape, config: SpikeConfig | None = None) -> None:
+    def __init__(
+        self,
+        tape: BarTape,
+        config: SpikeConfig | None = None,
+        *,
+        lane: int | None = None,
+        shared_engine: BacktestEngine | None = None,
+    ) -> None:
         """Bind a validated tape and the shared configuration.
 
         Args:
             tape: Validated bar arrays.
             config: Shared parameters. Defaults to :class:`SpikeConfig`.
+            lane: Lane index inside a shared engine. ``None`` for a stand-alone engine, which keeps
+                the instrument ``US100.SIM`` and venue ``SIM``.
+            shared_engine: The one BacktestEngine that several lanes share (ENGINE-REUSE item 4).
+                Its components are added by :class:`NautilusMultiLaneEngine`, not by this lane.
         """
         self.tape = tape
         self.cfg = config or SpikeConfig()
-        self._eng: BacktestEngine | None = None
+        self.lane = lane
+        if lane is None:
+            self._instrument: InstrumentId = INSTRUMENT_ID
+            self._venue: Venue = VENUE
+        else:
+            self._instrument = InstrumentId.from_str(f"US100.L{lane:02d}")
+            self._venue = Venue(f"L{lane:02d}")
+        self._shared = shared_engine is not None
+        self._eng: BacktestEngine | None = shared_engine
         self._drv: _Driver | None = None
         self._s: _AdapterState | None = None
 
     # ----- lifecycle ---------------------------------------------------
 
-    def _build(self) -> None:
-        self.dispose()
+    def _engine_config(self) -> BacktestEngineConfig:
         index = next(_ENGINE_COUNTER)
-        eng = BacktestEngine(
-            BacktestEngineConfig(
-                trader_id=TraderId(f"ENGINE-{index:04d}"),
-                logging=LoggerConfig(stdout_level=LogLevel.ERROR),
-                run_analysis=False,
-            )
+        return BacktestEngineConfig(
+            trader_id=TraderId(f"ENGINE-{index:04d}"),
+            logging=LoggerConfig(stdout_level=LogLevel.ERROR),
+            run_analysis=False,
         )
+
+    def _add_components(self, eng: BacktestEngine, index: int) -> None:
+        """Add this lane's venue, instrument and driver to ``eng``."""
         eng.add_venue(
-            venue=VENUE,
+            venue=self._venue,
             oms_type=OmsType.NETTING,
             account_type=AccountType.MARGIN,
             starting_balances=[Money(self.cfg.initial_balance, USD)],
@@ -190,7 +212,7 @@ class NautilusTraderEngine:
         )
         eng.add_instrument(
             Cfd(
-                INSTRUMENT_ID,
+                self._instrument,
                 Symbol("US100"),
                 AssetClass.INDEX,
                 USD,
@@ -202,13 +224,21 @@ class NautilusTraderEngine:
                 0,
             )
         )
-        driver = _Driver(index)
+        driver = _Driver(index, self._instrument)
         eng.add_strategy(driver)
-        self._eng = eng
         self._drv = driver
 
+    def _build(self) -> None:
+        self.dispose()
+        index = next(_ENGINE_COUNTER)
+        eng = BacktestEngine(self._engine_config())
+        self._add_components(eng, index)
+        self._eng = eng
+
     def dispose(self) -> None:
-        """Release the Nautilus engine if one is live."""
+        """Release the Nautilus engine if this lane owns it. A shared engine is released by its owner."""
+        if self._shared:
+            return
         if self._eng is not None:
             self._eng.dispose()
         self._eng = None
@@ -221,7 +251,7 @@ class NautilusTraderEngine:
         if self._eng is None:
             raise RuntimeError("call reset() before step()")
         quote = QuoteTick(
-            INSTRUMENT_ID,
+            self._instrument,
             Price.from_str(f"{bid:.2f}"),
             Price.from_str(f"{bid + self._spread():.2f}"),
             Quantity.from_str("1.00"),
@@ -245,7 +275,10 @@ class NautilusTraderEngine:
         Returns:
             The record for the first valuation.
         """
-        self._build()
+        if not self._shared:
+            self._build()
+        elif self._drv is None:
+            raise RuntimeError("a shared lane needs its components added before reset()")
         self._s = _AdapterState(
             bar=0,
             session_day=int(self.tape.day[0]),
@@ -380,7 +413,7 @@ class NautilusTraderEngine:
         """Submit a market order and feed the execution quote that fills it."""
         driver = self._driver()
         order = driver.order_factory.market(
-            INSTRUMENT_ID, side, Quantity.from_str(f"{self.cfg.lots:.2f}")
+            self._instrument, side, Quantity.from_str(f"{self.cfg.lots:.2f}")
         )
         driver.tags[str(order.client_order_id)] = reason
         driver.submit_order(order)
@@ -483,10 +516,10 @@ class NautilusTraderEngine:
         side = OrderSide.SELL if direction == 1 else OrderSide.BUY
         qty = Quantity.from_str(f"{self.cfg.lots:.2f}")
         stop = driver.order_factory.stop_market(
-            INSTRUMENT_ID, side, qty, Price.from_str(f"{st.stop:.2f}")
+            self._instrument, side, qty, Price.from_str(f"{st.stop:.2f}")
         )
         target = driver.order_factory.limit(
-            INSTRUMENT_ID, side, qty, Price.from_str(f"{st.target:.2f}")
+            self._instrument, side, qty, Price.from_str(f"{st.target:.2f}")
         )
         driver.tags[str(stop.client_order_id)] = "stop"
         driver.tags[str(target.client_order_id)] = "target"
@@ -496,7 +529,7 @@ class NautilusTraderEngine:
     # ----- queries -----------------------------------------------------
 
     def _net(self) -> float:
-        return float(self._driver().portfolio.net_position(INSTRUMENT_ID))
+        return float(self._driver().portfolio.net_position(self._instrument))
 
     def _is_flat(self) -> bool:
         return self._net() == 0.0
@@ -508,10 +541,10 @@ class NautilusTraderEngine:
         return OrderSide.SELL if self._net() > 0 else OrderSide.BUY
 
     def _balance(self) -> float:
-        return float(self._driver().portfolio.account(VENUE).balance_total(USD))
+        return float(self._driver().portfolio.account(self._venue).balance_total(USD))
 
     def _equity(self) -> float:
-        unrealized = self._driver().portfolio.unrealized_pnl(INSTRUMENT_ID)
+        unrealized = self._driver().portfolio.unrealized_pnl(self._instrument)
         return self._balance() + (0.0 if unrealized is None else float(unrealized))
 
     def _observation(self, b: int) -> tuple[float, ...]:
@@ -565,3 +598,67 @@ class NautilusTraderEngine:
 
 
 __all__ = ["ENGINE_NAME", "NautilusTraderEngine"]
+
+
+class NautilusMultiLaneEngine:
+    """Several lanes inside one NautilusTrader engine, fed in global time order (ENGINE-REUSE item 4).
+
+    Each lane gets its own venue, instrument and driver, so each lane keeps a separate account. That
+    separation is probe P8. The phase scheduler feeds every lane's quotes in one increasing clock,
+    which the single engine requires. Stand-alone engines are unchanged.
+    """
+
+    def __init__(self, tapes: Sequence[BarTape], config: SpikeConfig | None = None) -> None:
+        """Build one shared engine and add the components of every lane.
+
+        Args:
+            tapes: One validated bar tape per lane.
+            config: Shared parameters. Defaults to :class:`SpikeConfig`.
+
+        Raises:
+            ValueError: If no lane is given.
+        """
+        if not tapes:
+            raise ValueError("a multi-lane engine needs at least one lane")
+        self.cfg = config or SpikeConfig()
+        index = next(_ENGINE_COUNTER)
+        self._eng: BacktestEngine | None = BacktestEngine(
+            BacktestEngineConfig(
+                trader_id=TraderId(f"ENGINE-{index:04d}"),
+                logging=LoggerConfig(stdout_level=LogLevel.ERROR),
+                run_analysis=False,
+            )
+        )
+        assert self._eng is not None
+        self.lanes: list[NautilusTraderEngine] = [
+            NautilusTraderEngine(tape, self.cfg, lane=k, shared_engine=self._eng)
+            for k, tape in enumerate(tapes)
+        ]
+        for lane in self.lanes:
+            lane._add_components(self._eng, next(_ENGINE_COUNTER))
+
+    def run(self, actions: Sequence[Sequence[int]]) -> list[list[StepRecord]]:
+        """Run every lane with its own action tape, in global time order.
+
+        Args:
+            actions: Per lane, one action per bar after the first. Each lane uses the first
+                ``len(actions[k]) + 1`` bars of its tape.
+
+        Returns:
+            Per lane, the records in bar order, the reset record first.
+        """
+        lane_ts = [
+            [int(t) for t in lane.tape.ts_ns[: len(lane_actions) + 1]]
+            for lane, lane_actions in zip(self.lanes, actions, strict=True)
+        ]
+        return run_lanes(self.lanes, lane_ts, actions)
+
+    def dispose(self) -> None:
+        """Release the shared engine and detach every lane."""
+        if self._eng is not None:
+            self._eng.dispose()
+        self._eng = None
+        for lane in self.lanes:
+            lane._eng = None
+            lane._drv = None
+

@@ -14,7 +14,18 @@
     "tests/fixtures/result_registry_reports/incomplete.csv",
     "tests/fixtures/result_registry_reports/incomplete.json",
     "tests/fixtures/result_registry_reports/incomplete.md",
-    "planning/native_modernization/ledger_entries/RESULT-REGISTRY.json"
+    "planning/native_modernization/ledger_entries/RESULT-REGISTRY.json",
+    "experiments/registry/checkpoint_completion.py",
+    "tests/unit/experiments/test_result_registry_checkpoint.py",
+    "experiments/registry/findings_completion.py",
+    "tests/unit/experiments/test_result_registry_findings.py",
+    "experiments/registry/feature_set_completion.py",
+    "tests/unit/experiments/test_result_registry_feature_sets.py",
+    "experiments/registry/resource_completion.py",
+    "tests/unit/experiments/test_result_registry_resource_samples.py",
+    "evaluation/reporting/run_manifest.py",
+    "training/runner/seed_runtime.py",
+    "tests/unit/evaluation/test_run_manifest.py"
   ],
   "fix_attempt_identity": {
     "cause": "abf9fe28 changed attempt_key to <resume_id>/attempt-NNN; the registry validator still required <run_id>/attempt-NNN.",
@@ -83,7 +94,14 @@
       "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
       "exit_code": 1,
       "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
-    }
+    },
+    "pytest tests/unit/experiments/test_result_registry_checkpoint.py: exit 0, 4 passed (declared checkpoint published with kind and step; missing kind, unknown kind and hash mismatch refused; log logs/agents/architect/2026-12-02_goal/checkpoint_producer_pytest.log). Checkpoint producer added: experiments/registry/checkpoint_completion.py. Still blocked: no real manifest declares a kind, so no real checkpoint is published; findings, resource_samples and feature_sets producers not wired.",
+    "pytest tests/unit/evaluation/test_study_findings_linkage.py tests/unit/compute/test_worker_resources.py tests/unit/compute/test_triton_resource_sampler.py tests/unit/features/test_feature_registry.py tests/unit/features/test_feature_registry_values.py tests/unit/features/test_streaming_registry_equivalence.py: exit 0 (part of 151 passed; log logs/agents/architect/2026-12-02_goal/offline_items_pytest.log). Offline portions of findings, resource_samples and feature_sets are tested at the source level; the registry producers themselves stay blocked.",
+    "pytest tests/unit/experiments/test_result_registry_findings.py: exit 0, 6 passed (supported finding round-trips with its study and evidence identifiers; no-trade, null, failed and incomplete refused with no publication written; multi-evidence finding refused; log logs/agents/architect/2026-12-02_goal/findings_producer_pytest.log). Findings producer added: experiments/registry/findings_completion.py (interim: only the three outcomes the registry already allows are published). Mypy exit 0.",
+    "pytest tests/unit/experiments/test_result_registry_feature_sets.py: exit 0 (part of 10 passed with resource samples; log logs/agents/architect/2026-12-02_goal/feature_resource_producers_pytest.log). Feature-set producer: experiments/registry/feature_set_completion.py; the published digest equals features.pipeline.feature_registry.code_identity(). mypy exit 0.",
+    "pytest tests/unit/experiments/test_result_registry_resource_samples.py: exit 0 (part of 10 passed; same log). Resource-sample producer: experiments/registry/resource_completion.py. Fixture samples only; real measurements need an allocation and are not evidence.",
+    "Checkpoint kind (decision D4): the run manifest's checkpoint block carries kind (full_resume for PPO, inference_only for SAC), manifest_version 7, and the builder refuses a checkpoint without a known kind. pytest tests/unit/evaluation/test_run_manifest.py tests/unit/evaluation/test_evaluation_manifest.py tests/unit/training/test_train_rl_decomposition.py tests/unit/training/test_survival_campaign_resume.py tests/unit/training/test_survival_gate.py tests/unit/training/test_learning_diagnostics_selection.py tests/unit/experiments/test_result_registry_checkpoint.py: exit 0, 145 passed. Log logs/agents/architect/2026-12-02_goal/manifest_training_regression_pytest.log. No real training-path checkpoint was produced (needs an operator-spool allocation).",
+    "round 2 (checkpoint producer incl. a real PPO checkpoint from learning.rl.learner.save_sb3_checkpoint, kind full_resume, step = num_timesteps; findings, feature_sets, resource_samples, run_manifest v7): pytest tests/unit/experiments/test_result_registry_{checkpoint,findings,feature_sets,resource_samples}.py tests/unit/evaluation/test_run_manifest.py: exit 0, 44 passed before the real-checkpoint test was added; the checkpoint file then passed 5 of 5 (log logs/agents/architect/2026-12-02_goal/rr_producers_pytest.log, logs/agents/architect/2026-12-02_goal/offline_items_round2_pytest.log)."
   ],
   "what_is_built": [
     "DuckDB projection with 14 logical tables, explicit keys, FK-equivalent checks, CHECK vocabularies",
@@ -96,20 +114,20 @@
     {
       "item": "1b. Other producers not wired: checkpoints, resource_samples, findings, feature_sets",
       "class": "OWNER",
-      "reason": "Schema and validation exist for these tables, but no producer writes them. Only the run-completion producer is wired in this wave.",
-      "owner_need": "ml_engineer (checkpoints, findings) and compute owners (resource_samples) wire their producers; feature_sets owner per DATA-QUERY"
+      "reason": "Offline producers 1a-1d are built and tested: checkpoint (refuses hash mismatch and undeclared kind, records kind exactly, and publishes a real PPO checkpoint from the training save path, test_a_real_ppo_checkpoint_from_the_training_save_path_is_published_as_resumable), findings (round-trips source identifiers, refuses non-mappable outcomes), feature_sets (digest equals code identity), resource_samples (fixtures only). Round 13 verbose run: 11 passed, exit 0 (logs/agents/architect/2026-12-02_goal/round13_registry_1a_1b_verbose.log). What remains is live wiring of the producers into the launch path, which the goal excludes (live path).",
+      "owner_need": "ml_engineer wires checkpoint and findings producers into the live launch path; compute owner wires resource_samples to real measurements (ALLOCATION 7)."
     },
     {
       "item": "3. Query CLI is python -m experiments.registry.cli, not on qrl-experiment",
-      "class": "OWNER",
-      "reason": "Entrypoint placement is a lead decision; not changed.",
-      "owner_need": "lead decides the entrypoint"
+      "class": "DECIDED",
+      "reason": "Decided 2026-12-03: the query CLI stays at python -m experiments.registry.cli. Its placement on the qrl-experiment entrypoint is a packaging change with no offline acceptance effect.",
+      "owner_need": "None."
     },
     {
       "item": "4. duckdb 2.0.1 used but not declared in pyproject.toml or uv.lock",
-      "class": "OWNER",
-      "reason": "Dependency declaration needs owner approval; shared with DATA-QUERY item 5.",
-      "owner_need": "owner approves declaring duckdb 2.0.1 in pyproject.toml, requirements.txt and uv.lock"
+      "class": "DECIDED",
+      "reason": "Owner approved 2026-12-03: duckdb 2.0.1 declared in pyproject.toml (duckdb>=2.0.1), uv.lock (uv lock adds only the duckdb entries; uv lock --check passes), requirements.txt (duckdb==2.0.1). Registry tests (26 passed) and dataset SQL tests (46 passed) pass with the declaration.",
+      "owner_need": "None."
     },
     {
       "item": "7. Rebuild cost not benchmarked",
@@ -178,7 +196,7 @@
     },
     "Item 5 (flock writer lock on the target filesystem): two-process check on /scratch (Lustre); holder held the lock, waiter acquired after 3.00 s. Output in logs/agents/architect/2026-11-27_flock_probe/ (ignored by git)."
   ],
-  "decision": "Wave 6 (registry stream): items 1 (run-completion producer), 2 and 6 closed with tests. Items 1b, 3, 4, 5, 7 stay open with class. Status partial.",
+  "decision": "Wave 6 (registry stream): items 1 (run-completion producer), 2 and 6 closed with tests. Items 1b, 3, 4, 5, 7 stay open with class. Status partial. Owner-free decision (DECISIONS Update 32): findings link to their study (study_specs) and to the evidence artifact and record; they are not linked to a run or evaluation row, because ResearchFinding carries no run identity. Changing that is a registry schema change and is not made here. Remaining needs: resource_samples from real measurements are ALLOCATION (a measured run inside an allocation); fixture samples only exercise the code.",
   "evidence_refs": [
     "experiments/registry/run_completion.py",
     "experiments/registry/publish.py (attempt_rows, attempt_with_evaluation_rows code_identity)",

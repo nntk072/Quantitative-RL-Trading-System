@@ -150,17 +150,16 @@ def test_retained_sweep_default_levels_match_the_batch_default() -> None:
     pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
 
 
-def _session_gates(bars: pd.DataFrame) -> tuple[bool, bool]:
+def _session_gates(bars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Causal per-row gates: a window is enabled once it has 10 matching bars up to that row."""
     clock = pd.DatetimeIndex(bars.index).time
-    asian = int(((clock >= time(1, 5)) & (clock < time(9, 0))).sum())
-    london = int(((clock >= time(9, 0)) & (clock < time(16, 30))).sum())
+    asian = np.cumsum((clock >= time(1, 5)) & (clock < time(9, 0)))
+    london = np.cumsum((clock >= time(9, 0)) & (clock < time(16, 30)))
     return asian >= 10, london >= 10
 
 
-def _stream_levels(bars: pd.DataFrame, gates: tuple[bool, bool]) -> pd.DataFrame:
-    state = StreamingSessionLevels.start(
-        swing_period=50, asian_enabled=gates[0], london_enabled=gates[1]
-    )
+def _stream_levels(bars: pd.DataFrame, gates: tuple[np.ndarray, np.ndarray]) -> pd.DataFrame:
+    state = StreamingSessionLevels.start(swing_period=50, asian_enabled=True, london_enabled=True)
     rows = []
     for moment, high, low, close in zip(
         bars.index, bars["high"], bars["low"], bars["close"], strict=True
@@ -181,7 +180,11 @@ def _stream_levels(bars: pd.DataFrame, gates: tuple[bool, bool]) -> pd.DataFrame
                 value.prev_day_low,
             ]
         )
-    return pd.DataFrame(rows, columns=list(LEVEL_COLUMNS), index=bars.index)
+    frame = pd.DataFrame(rows, columns=list(LEVEL_COLUMNS), index=bars.index)
+    # Causal gates: a window's levels are NaN before its gate row.
+    frame.loc[~np.asarray(gates[0], dtype=bool), ["asian_high", "asian_low"]] = np.nan
+    frame.loc[~np.asarray(gates[1], dtype=bool), ["london_high", "london_low"]] = np.nan
+    return frame
 
 
 def _assert_levels_exact(stream: pd.DataFrame, batch: pd.DataFrame) -> None:
@@ -205,5 +208,5 @@ def test_streamed_session_levels_equal_batch_exactly_on_the_example() -> None:
 def test_streamed_session_levels_equal_batch_exactly_on_synthetic_days(seed: int) -> None:
     bars = _synthetic(3 * 1440, 20 + seed)
     gates = _session_gates(bars)
-    assert gates == (True, True)
+    assert gates[0][-1] and gates[1][-1]
     _assert_levels_exact(_stream_levels(bars, gates), detect_session_levels(bars))

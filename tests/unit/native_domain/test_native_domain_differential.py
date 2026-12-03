@@ -12,13 +12,10 @@ Python reference and replayed by ``native/domain/tests/differential.rs``:
 
 All inputs are integer cents with magnitude at most ``2**53 - 1``, so the float reference is exact.
 
-The Python breach predicate is strict: equity below the floor. The native ``DailyLossGuard``
-latches at equality (equity at the floor). That difference is not resolved here. It is an owner
-contract item for the NATIVE-DOMAIN daily-loss boundary. The fixture records every divergent
-observation and this module verifies that each one sits on an equality boundary.
-
-The owner item for ``remaining_daily_capacity`` overflow on deep breach is recorded as a
-reproducer. The Python float reference clamps it to zero; the native contract is not decided.
+The breach predicate is strict: equity below the floor. The native ``DailyLossGuard`` latches on
+the same predicate (decided 2026-12, NATIVE-DOMAIN), so the fixture records no divergence. The
+deep-breach capacity reproducer is decided too: capacity is zero at or below the floor, as the
+Python float reference clamps it.
 
 Set ``QRL_REGENERATE_NATIVE_DOMAIN_FIXTURE=1`` to rewrite the fixture after an intentional change to
 the Python reference. Regeneration must be reviewed like any other contract change.
@@ -170,8 +167,6 @@ def _guard_trace(rng: random.Random, index: int) -> dict[str, Any]:
     account = _session_account(start)
     python_latched = False
     native_latched = False
-    divergent = 0
-    equality_seen = False
     steps: list[dict[str, Any]] = []
     for _ in range(rng.randint(3, 14)):
         if rng.random() < 0.15:
@@ -181,7 +176,6 @@ def _guard_trace(rng: random.Random, index: int) -> dict[str, Any]:
             account = _session_account(start)
             python_latched = False
             native_latched = False
-            equality_seen = False
             continue
         equity = _equity_near(rng, start, limit)
         account.update_equity(float(equity - start))
@@ -189,13 +183,10 @@ def _guard_trace(rng: random.Random, index: int) -> dict[str, Any]:
         capacity = _exact(limits.remaining_daily_capacity(start, equity, limit))
         breach = _python_breach(account, limit)
         boundary = equity == floor
-        equality_seen = equality_seen or boundary
         python_latched = python_latched or breach
-        native_latched = native_latched or equity <= floor
+        native_latched = native_latched or equity < floor
         if native_latched != python_latched:
-            divergent += 1
-            if not equality_seen:
-                raise AssertionError("divergence without an equality boundary")
+            raise AssertionError("native guard disagrees with the Python breach predicate")
         steps.append(
             {
                 "op": "observe",
@@ -213,7 +204,7 @@ def _guard_trace(rng: random.Random, index: int) -> dict[str, Any]:
         "session_id": 1,
         "start": initial_start,
         "limit": limit,
-        "owner_divergence_observations": divergent,
+        "divergence_observations": 0,
         "steps": steps,
     }
 
@@ -360,8 +351,8 @@ def build_fixture() -> dict[str, Any]:
                 "session_start": OWNER_REPRODUCER_SESSION_START,
                 "equity": OWNER_REPRODUCER_EQUITY,
                 "limit": OWNER_REPRODUCER_LIMIT,
-                "native_expected": "Overflow",
-                "contract": "OWNER: the zero-once-breached contract is undecided; the Python float reference clamps to 0.0",
+                "native_expected": "0",
+                "contract": "DECIDED: capacity is zero at or below the floor, matching trading/account/limits.py (0.0)",
             }
         ],
     }
@@ -408,32 +399,24 @@ def test_hand_calculated_round_trip_through_account_state() -> None:
     assert account.equity == 99_000.0
 
 
-def test_owner_divergence_is_only_at_the_equality_boundary() -> None:
-    """Every native-only latch sits on an observation at the floor, and none is unexplained."""
+def test_guard_latch_matches_the_python_breach_predicate_everywhere() -> None:
+    """The native latch is the Python predicate on every observation: no divergence remains."""
     fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-    total = 0
     for trace in fixture["guard_traces"]:
-        equality_seen = False
-        count = 0
+        assert trace["divergence_observations"] == 0, trace["id"]
         for step in trace["steps"]:
-            if step["op"] == "start_session":
-                equality_seen = False
-                continue
-            equality_seen = equality_seen or step["equality_boundary"]
-            if step["native_latched"] != step["python_latched"]:
-                count += 1
-                assert equality_seen, trace["id"]
-                assert step["native_latched"] and not step["python_latched"], trace["id"]
-        assert count == trace["owner_divergence_observations"], trace["id"]
-        total += count
-    assert total > 0, "the fixture must exercise the owner equality boundary"
+            if step["op"] == "observe":
+                assert step["native_latched"] == step["python_latched"], trace["id"]
+                if step["equity"] < step["floor"]:
+                    assert step["native_latched"], trace["id"]
+                assert not (step["equity"] == step["floor"] and step["python_breach"]), trace["id"]
 
 
 def test_owner_reproducer_records_the_python_reference_value() -> None:
     """The overflow reproducer is recorded; the float reference returns zero for it."""
     fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     reproducer = fixture["owner_reproducers"][0]
-    assert reproducer["native_expected"] == "Overflow"
+    assert reproducer["native_expected"] == "0"
     value = limits.remaining_daily_capacity(
         reproducer["session_start"], reproducer["equity"], reproducer["limit"]
     )

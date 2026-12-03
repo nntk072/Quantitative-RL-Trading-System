@@ -3,7 +3,9 @@
 //! The floor and remaining capacity are computed by [`crate::limits`], which this module
 //! reuses unchanged. The guard adds the session lifecycle:
 //! - the anchor is the equity at the start of the session identified by `session_id`;
-//! - a breach means equity is at or below the floor, i.e. remaining capacity is zero;
+//! - a breach means equity is strictly below the floor, the Python predicate
+//!   (`FTMOGuardrails.check_daily`: `daily_pnl < -limit`); at the floor, capacity is zero but
+//!   there is no breach;
 //! - the breach latch, once set, stays set for the rest of the session, even if equity
 //!   recovers above the floor;
 //! - only [`DailyLossGuard::start_session`] clears the latch. It requires a strictly greater
@@ -65,10 +67,10 @@ impl DailyLossGuard {
 
     /// Records an equity observation and returns the remaining capacity above the floor.
     ///
-    /// Equity at or below the floor sets the latch before any arithmetic can fail, so an
+    /// Equity strictly below the floor sets the latch before any arithmetic can fail, so an
     /// observation that cannot be represented as capacity still cannot clear a breach.
     pub fn observe_equity(&mut self, equity_cents: i64) -> Result<i64, DomainError> {
-        if equity_cents <= self.floor_cents {
+        if equity_cents < self.floor_cents {
             self.breached = true;
         }
         limits::remaining_daily_capacity(
@@ -143,18 +145,19 @@ mod tests {
     }
 
     #[test]
-    fn equity_exactly_on_the_floor_is_a_breach() {
+    fn equity_exactly_on_the_floor_is_not_a_breach() {
+        // Python check_daily breaches only strictly below the floor.
         let mut guard = DailyLossGuard::new(1, 1_000_000, 50_000).unwrap();
         assert_eq!(guard.observe_equity(950_000), Ok(0));
-        assert!(guard.is_breached());
+        assert!(!guard.is_breached());
+        assert_eq!(guard.admit_entry(), Ok(()));
     }
 
     #[test]
-    fn unrepresentable_equity_below_the_floor_still_latches() {
-        // Floor i64::MAX - 1; equity - floor = i64::MIN - (i64::MAX - 1) overflows. The
-        // observation is refused, but equity is below the floor, so the latch is set first.
+    fn unrepresentable_equity_below_the_floor_latches_with_zero_capacity() {
+        // Floor i64::MAX - 1; equity is far below it. Capacity is zero, so nothing overflows.
         let mut guard = DailyLossGuard::new(1, i64::MAX, 1).unwrap();
-        assert_eq!(guard.observe_equity(i64::MIN), Err(DomainError::Overflow));
+        assert_eq!(guard.observe_equity(i64::MIN), Ok(0));
         assert!(guard.is_breached());
     }
 

@@ -57,10 +57,12 @@ caller_paths:
 - tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
 - tests/integration/backtest/test_entry_levels.py
+- tests/integration/backtest/test_full_env_sized_parity.py
 - tests/integration/backtest/test_market_entry_fill_event_parity.py
 - tests/integration/backtest/test_market_order_rejection_parity.py
 - tests/integration/backtest/test_pending_limit_rejection_parity.py
 - tests/integration/backtest/test_setup_mask_backtest_boundary.py
+- tests/integration/backtest/test_v1_tables_from_simulator.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/evaluation/test_random_eligible_setup_rollout.py
 - tests/integration/test_action_schema_contract.py

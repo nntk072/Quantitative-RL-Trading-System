@@ -551,4 +551,4 @@ class TestBuildFeaturesPipeline:
 
 
 # Structural targets and the PO3 event columns changed the feature matrix.
-_GOLDEN_HASH = "3fac0286fd384f151b2d033233afb5f0b00137098b75177053269f8c21f7edc4"
+_GOLDEN_HASH = "e14dce91d20bfb78efaa68b8bc2712a914e9cee8aa5cde56336ea1050770703c"  # round 14: causal session gate and raw epoch_ns columns (DECISIONS Update 44)

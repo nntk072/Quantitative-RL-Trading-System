@@ -188,3 +188,71 @@ def test_mapping_builds_graph_and_rejects_unknown_fields() -> None:
         task_graph_from_mapping({"schema_version": 1, "tasks": [{"id": "x", "kind": "magic"}]})
     with pytest.raises(DagError, match="schema_version"):
         task_graph_from_mapping({"schema_version": 2, "tasks": [{"id": "x", "kind": "ingest"}]})
+
+
+def test_declared_input_digests_are_part_of_the_node_identity() -> None:
+    plain = TaskSpec(
+        task_id="train",
+        kind=TaskKind.TRAIN,
+        resources=_cpu("train").resources,
+        expected_wall_seconds=60,
+    )
+    digest = "a" * 64
+    with_inputs = TaskSpec(
+        task_id="train",
+        kind=TaskKind.TRAIN,
+        resources=_cpu("train").resources,
+        expected_wall_seconds=60,
+        input_digests={"artifact_manifest": digest},
+    )
+    changed = TaskSpec(
+        task_id="train",
+        kind=TaskKind.TRAIN,
+        resources=_cpu("train").resources,
+        expected_wall_seconds=60,
+        input_digests={"artifact_manifest": "b" * 64},
+    )
+
+    keys = {
+        name: TaskGraph([spec]).key_for("train")
+        for name, spec in (("plain", plain), ("inputs", with_inputs), ("changed", changed))
+    }
+    assert len(set(keys.values())) == 3
+    assert TaskGraph([plain]).key_for("train") == TaskGraph([plain]).key_for("train")
+    assert TaskGraph([with_inputs]).fingerprint != TaskGraph([changed]).fingerprint
+
+
+def test_input_digests_must_be_sha256_hex_with_safe_names() -> None:
+    with pytest.raises(DagError, match="64 lowercase hex"):
+        TaskSpec(
+            task_id="train",
+            kind=TaskKind.TRAIN,
+            resources=_cpu("train").resources,
+            expected_wall_seconds=60,
+            input_digests={"data_schema": "NOT-A-DIGEST"},
+        )
+    with pytest.raises(DagError, match="unsafe input digest name"):
+        TaskSpec(
+            task_id="train",
+            kind=TaskKind.TRAIN,
+            resources=_cpu("train").resources,
+            expected_wall_seconds=60,
+            input_digests={"../escape": "c" * 64},
+        )
+
+
+def test_input_digests_parse_from_the_yaml_mapping() -> None:
+    graph = task_graph_from_mapping(
+        {
+            "schema_version": 1,
+            "tasks": [
+                {
+                    "id": "train",
+                    "kind": "train",
+                    "expected_wall_seconds": 60,
+                    "input_digests": {"data_schema": "d" * 64},
+                }
+            ],
+        }
+    )
+    assert dict(graph.nodes[graph.key_for("train")].spec.input_digests) == {"data_schema": "d" * 64}

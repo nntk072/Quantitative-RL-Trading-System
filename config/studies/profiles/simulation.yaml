@@ -51,6 +51,7 @@ caller_paths:
 - tests/integration/backtest/test_engine_cross_validation.py
 - tests/integration/backtest/test_engine_execution_contract.py
 - tests/integration/backtest/test_entry_levels.py
+- tests/integration/backtest/test_full_env_sized_parity.py
 - tests/integration/backtest/test_market_entry_fill_event_parity.py
 - tests/integration/backtest/test_market_order_quote_wait_contract.py
 - tests/integration/backtest/test_market_order_rejection_parity.py
@@ -61,6 +62,7 @@ caller_paths:
 - tests/integration/backtest/test_repeated_payout_backtest.py
 - tests/integration/backtest/test_risk_lifecycle_characterization.py
 - tests/integration/backtest/test_setup_mask_backtest_boundary.py
+- tests/integration/backtest/test_v1_tables_from_simulator.py
 - tests/integration/evaluation/test_random_eligible_setup_rollout.py
 - tests/integration/test_action_schema_contract.py
 - tests/integration/test_evaluation_pipeline.py
@@ -89,6 +91,7 @@ caller_paths:
 - tests/unit/native_environment/reference_env_oracle.py
 - tests/unit/native_environment/test_intent_parity.py
 - tests/unit/native_environment/test_native_env_adapters.py
+- tests/unit/native_environment/test_policy_sizing_parity.py
 - tests/unit/native_environment/test_real_trading_env_anchor.py
 - tests/unit/native_environment/test_real_trading_env_position_tapes.py
 - tests/unit/native_execution/test_backtest_equivalence.py

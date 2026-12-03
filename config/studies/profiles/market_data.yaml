@@ -6,6 +6,7 @@ source_roots:
 api_paths:
 - market_data/__init__.py
 - market_data/arrow_schemas.py
+- market_data/broker_execution_reports.py
 - market_data/cache/__init__.py
 - market_data/cache/bars.py
 - market_data/cache/storage.py
@@ -120,6 +121,7 @@ caller_paths:
 - tests/integration/backtest/test_no_action_account_parity.py
 - tests/integration/backtest/test_pending_limit_rejection_parity.py
 - tests/integration/backtest/test_risk_lifecycle_characterization.py
+- tests/integration/backtest/test_v1_tables_from_simulator.py
 - tests/integration/test_activity.py
 - tests/integration/test_bar_cache_manifest.py
 - tests/integration/test_loader.py
@@ -165,6 +167,7 @@ caller_paths:
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/market_data/test_arrow_schemas.py
+- tests/unit/market_data/test_broker_execution_reports.py
 - tests/unit/market_data/test_data_split.py
 - tests/unit/market_data/test_dataset_quality_views.py
 - tests/unit/market_data/test_dataset_source_contract.py
@@ -314,6 +317,9 @@ source_scopes:
   study_ids:
   - market_data.source_parsing_and_quality
   - market_data.bar_ingestion_and_row_validity
+- path: market_data/broker_execution_reports.py
+  study_ids:
+  - market_data.source_parsing_and_quality
 config_paths:
 - config/base/default.yaml
 - config/data_modes/normal.yaml

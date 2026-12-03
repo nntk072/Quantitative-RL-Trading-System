@@ -49,6 +49,7 @@ pub mod intent;
 pub mod observation;
 pub mod reward;
 pub mod rng;
+pub mod sizing;
 pub mod spec;
 
 pub use action::Action;

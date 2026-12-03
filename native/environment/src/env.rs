@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use qrl_domain::Side;
+
 use qrl_execution::{
     EntryKind, EntryRequest, EventKey, ExecutionEngine, LedgerEntry, MarketEvent, Protection,
     Target,
@@ -132,6 +134,8 @@ enum Phase {
 #[derive(Debug)]
 pub struct TradingEnvironment {
     spec: EnvSpec,
+    /// Risk policy for sized entries. Not part of the snapshot: restore needs it again.
+    risk_policy: Option<crate::sizing::RiskPolicy>,
     dataset: Arc<Dataset>,
     spec_digest: u64,
     dataset_digest: u64,
@@ -179,6 +183,7 @@ impl TradingEnvironment {
         let initial = spec.execution.starting_cash_cents;
         Ok(Self {
             spec,
+            risk_policy: None,
             spec_digest: spec.digest(),
             dataset_digest: dataset.digest(),
             dataset,
@@ -254,9 +259,17 @@ impl TradingEnvironment {
             Phase::Ready => {}
         }
         action.validate()?;
-        if matches!(action, Action::Enter { .. }) && self.engine.account().position().lots() != 0 {
+        if matches!(action, Action::Enter { .. } | Action::EnterSized { .. })
+            && self.engine.account().position().lots() != 0
+        {
             return Err(EnvError::InvalidAction("a position is already open"));
         }
+        // A sized entry is resolved to ordinary lots before anything is applied, so a refused
+        // sizing changes nothing.
+        let action = match action {
+            Action::EnterSized { .. } => self.resolve_sized(action)?,
+            other => other,
+        };
         match self.apply(action) {
             Ok(transition) => Ok(transition),
             Err(error) => {
@@ -264,6 +277,100 @@ impl TradingEnvironment {
                 Err(error)
             }
         }
+    }
+
+    /// Sets the risk policy that sized entries use. Validated once; not part of the snapshot.
+    pub fn set_risk_policy(&mut self, policy: crate::sizing::RiskPolicy) -> Result<(), EnvError> {
+        let finite = [
+            policy.fixed_risk_usd,
+            policy.risk_band_max_usd,
+            policy.risk_frac_low,
+            policy.risk_frac_high,
+            policy.max_loss_per_trade_usd,
+            policy.guardrail_per_trade_limit_usd,
+        ];
+        if finite.iter().any(|value| !value.is_finite()) {
+            return Err(EnvError::InvalidSpec("risk policy values must be finite"));
+        }
+        self.risk_policy = Some(policy);
+        Ok(())
+    }
+
+    /// Resolves a sized entry to lots at the decision: the risk budget, then the lots that fit it
+    /// at the next bar's executable quote (ask for a long, bid for a short), as the Python
+    /// environment sizes entries. Zero lots is refused as an invalid action.
+    fn resolve_sized(&self, action: Action) -> Result<Action, EnvError> {
+        let Action::EnterSized {
+            side,
+            risk_input,
+            stop_ticks,
+            target_ticks,
+        } = action
+        else {
+            return Ok(action);
+        };
+        let policy = self
+            .risk_policy
+            .ok_or(EnvError::InvalidAction("a sized entry needs a risk policy"))?;
+        let next = self.current + 1;
+        if next >= self.dataset.len() {
+            return Err(EnvError::InvalidAction("no next bar to fill a sized entry"));
+        }
+        let bar = *self.dataset.bar(next);
+        let execution = self.spec.execution;
+        let tick = self.spec.tick_size_price;
+        let spread = bar.spread_ticks.unwrap_or(execution.default_spread_ticks);
+        let entry_ticks = match side {
+            Side::Buy => bar.open + spread,
+            Side::Sell => bar.open,
+        };
+        let entry_price = entry_ticks as f64 * tick;
+        let sl_price = stop_ticks as f64 * tick;
+        let point_value = (execution.cents_per_tick_per_lot as f64 / 100.0) / tick;
+        let budget = crate::sizing::risk_budget_usd(crate::sizing::RiskBudgetInput {
+            mode: policy.mode,
+            risk_frac: risk_input,
+            equity: self.equity_cents as f64 / 100.0,
+            fixed_risk_usd: policy.fixed_risk_usd,
+            risk_band_max_usd: policy.risk_band_max_usd,
+            risk_frac_low: policy.risk_frac_low,
+            risk_frac_high: policy.risk_frac_high,
+            max_loss_per_trade_usd: policy.max_loss_per_trade_usd,
+            guardrail_per_trade_limit_usd: policy.guardrail_per_trade_limit_usd,
+        })
+        .map_err(EnvError::InvalidAction)?;
+        let reserve_per_lot = crate::sizing::modeled_execution_reserve_usd(
+            1.0,
+            execution.protective_slippage_ticks as f64 * tick,
+            execution.commission_cents_per_lot as f64 / 100.0,
+            1.0,
+            point_value,
+        );
+        let lot_rule = execution.lot_rule;
+        let lots = crate::sizing::compute_lots_with_execution_reserve(crate::sizing::EntrySizing {
+            total_risk_budget_usd: budget,
+            entry_price,
+            sl_price,
+            contract_size: 1.0,
+            execution_reserve_per_lot: reserve_per_lot,
+            min_lot: lot_rule.min_lots as f64,
+            max_lot: lot_rule.max_lots as f64,
+            point_value,
+            lot_step: lot_rule.step_lots as f64,
+        })
+        .map_err(EnvError::InvalidAction)?;
+        let whole = lots.round();
+        if (lots - whole).abs() > 1e-9 || whole < 1.0 {
+            return Err(EnvError::InvalidAction(
+                "sized lots are below the minimum lot",
+            ));
+        }
+        Ok(Action::Enter {
+            side,
+            lots: whole as i64,
+            stop_ticks,
+            target_ticks,
+        })
     }
 
     fn apply(&mut self, action: Action) -> Result<Transition, EnvError> {

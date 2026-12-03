@@ -75,7 +75,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Arguments for ``python -m training.runner.training`` for one seed.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:542](../../../../training/configuration/variant_resolution.py#L542)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:549](../../../../training/configuration/variant_resolution.py#L549)
 
 **Inputs and outputs:**
 

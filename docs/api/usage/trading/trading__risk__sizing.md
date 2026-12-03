@@ -156,23 +156,28 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return cases
 ```
 
-2. [test fixture: `test_zero_contract_size_in_reserve_sizing_returns_zero_in_python`](../../../../tests/unit/native_environment/test_intent_parity.py#L123)
+2. [test fixture: `test_native_sizing_matches_the_python_reference`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L38)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_zero_contract_size_in_reserve_sizing_returns_zero_in_python() -> None:
-    lots = compute_lots_with_execution_reserve(
-        total_risk_budget_usd=100.0,
-        equity=100_000.0,
+def test_native_sizing_matches_the_python_reference(case) -> None:
+    budget, entry, sl, contract, reserve, lo, hi, step = case
+    want = compute_lots_with_execution_reserve(
+        total_risk_budget_usd=budget,
+        equity=10_000.0,
         risk_frac=0.01,
-        entry_price=20_000.0,
-        sl_price=19_990.0,
-        contract_size=0.0,
-        execution_reserve_per_lot=0.0,
+        entry_price=entry,
+        sl_price=sl,
+        contract_size=contract,
+        execution_reserve_per_lot=reserve,
+        min_lot=lo,
+        max_lot=hi,
         point_value=1.0,
+        lot_step=step,
     )
-    assert lots == 0.0
+    got = qrl_native.size_entry_lots(budget, entry, sl, contract, reserve, lo, hi, 1.0, step)
+    assert math.isclose(got, want, rel_tol=1e-12, abs_tol=0.0), (case, got, want)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

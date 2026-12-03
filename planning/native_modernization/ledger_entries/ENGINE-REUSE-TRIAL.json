@@ -41,9 +41,9 @@
   "reviewer": null,
   "blocker": [
     {
-      "item": "(4) Nautilus stepped multi-lane batching parity (N lanes in one engine, fed in global time order)",
-      "class": "OWNER",
-      "reason": "The comparator is required: the plan requires one independent comparator and engine_selection.md section 1 selects NautilusTrader 2.0.0rc6. nautilus_trader is not importable from /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86 (find_spec absent, comparator_presence.log). It exists only in the out-of-tree trial venv /scratch/work/nguyenl37/engine_stream_venvs/nautilus. Separately, the phase scheduler that feeds lane quotes in global time order is not built (engine_selection.md section 7 item 4); this is offline work and needs no allocation.",
+      "item": "(4) Nautilus stepped multi-lane batching: BUILT (Update 46, untested)",
+      "class": "DECIDED",
+      "reason": "Built: NautilusMultiLaneEngine in nautilus_engine.py (one BacktestEngine, one venue and instrument per lane, phase-scheduler order). Tests written in tests/unit/native_modernization/test_engine_reuse_nautilus_multilane.py, not run.",
       "owner_need": "approval to install nautilus_trader into .venv-x86 for a parity comparison"
     },
     {
@@ -72,19 +72,19 @@
     },
     {
       "item": "7. SimulationBackend interface adoption (the name does not exist in simulation/; the trial defines it in contract.py)",
-      "class": "OWNER",
-      "reason": "adopting the interface is a production contract decision in simulation/",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): do not adopt the trial's interface as the production contract. The trial interface stays in engine_reuse/contract.py. Naming and placement in simulation/ are not changed.",
       "owner_need": "quantitative_trading_engineer decision on whether to adopt planning/native_modernization/engine_reuse/contract.py as the simulation contract, and where it lives"
     },
     {
       "item": "8. Explicit action tape for TradingEnv (only the frozen oracle trace is compared)",
-      "class": "OWNER",
-      "reason": "supporting the explicit tape needs a new action path in simulation/environment",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): not in v1. TradingEnv stays compared only with its frozen oracle trace.",
       "owner_need": "owner decision to add an explicit-tape action path to simulation/environment"
     },
     {
       "item": "10. Captured broker quotes for CFD parity (fixtures are synthetic; the tape has 120 bars)",
-      "class": "OWNER",
+      "class": "DATA",
       "reason": "agreement with the synthetic fixtures is not broker parity; no captured quotes exist in the repository",
       "owner_need": "the owner supplies captured broker quotes for CFD parity"
     }

@@ -139,8 +139,9 @@ class DispatchLauncher:
     def launch(self, attempt: AttemptSpec, node: TaskNode) -> None:
         """Build the request for an attempt and submit it to the sink.
 
-        A refused submission raises, and the controller then applies the
-        retry policy for the node. The adapter never retries on its own.
+        A submission that fails with an OSError is transient: the controller
+        applies the node's retry policy. Any other refusal fails the node at
+        once. The adapter never retries on its own.
 
         Args:
             attempt: Attempt to dispatch.

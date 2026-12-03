@@ -506,9 +506,9 @@ components:
     encoder:
       kind: component
       identity: design
-      version: v1
+      version: v2
       source: {section: architectures, fact: arch}
-      modules: [models/architecture_ids.py]
+      modules: [models/architecture_ids.py, models/encoders/__init__.py, models/encoders/core.py, models/encoders/gru.py, models/encoders/lite_tcn.py, models/encoders/mtf.py, models/encoders/mtf_efficiency_components.py, models/encoders/mtf_empty_stream_masked.py, models/encoders/mtf_m1_htf_lite_reasoning.py, models/encoders/mtf_m1_htf_snapshot_reasoning.py, models/encoders/mtf_reasoning.py, models/encoders/mtf_shared_tcn_reasoning.py, models/encoders/sequence_encoder_components.py, models/encoders/tcn.py, models/encoders/tcn_regime.py, models/encoders/transformer.py]
     algorithm:
       kind: component
       identity: design

@@ -41,6 +41,30 @@ class ScientificOutcome(StrEnum):
     INCOMPLETE = "incomplete"
 
 
+# Evaluation ledger outcome labels (evaluation.ledger.record.OutcomeStatus) for each scientific
+# outcome. Not applicable has no evaluation record. Kept as literals so this module does not
+# import the evaluation package; a test pins the labels to the ledger vocabulary.
+_LEDGER_OUTCOME: dict[ScientificOutcome, str | None] = {
+    ScientificOutcome.NOT_APPLICABLE: None,
+    ScientificOutcome.COMPLETED: "complete",
+    ScientificOutcome.BREACHED: "breached",
+    ScientificOutcome.NO_TRADE: "no_trade",
+    ScientificOutcome.INCOMPLETE: "incomplete",
+}
+
+
+def ledger_outcome(outcome: ScientificOutcome) -> str | None:
+    """Return the evaluation ledger outcome label for a scientific outcome.
+
+    Args:
+        outcome: Scientific outcome recorded for a task.
+
+    Returns:
+        The ledger label, or None when the outcome has no evaluation record.
+    """
+    return _LEDGER_OUTCOME[outcome]
+
+
 class AttemptStatus(StrEnum):
     """Status of one attempt of a task."""
 

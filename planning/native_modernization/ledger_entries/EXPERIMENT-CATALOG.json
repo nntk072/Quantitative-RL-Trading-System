@@ -220,20 +220,20 @@
     {
       "item": "B1: base configuration not in design identity for 38 of 45 selectable variants",
       "class": "OWNER",
-      "reason": "design_id does not hash the base configuration (config/features/full_po3_mtf.yaml) for the 38 full_po3 variants. Hashing it changes design_id, run_id and resume_id of those existing variants. Not changed in this wave.",
+      "reason": "design_id does not hash the base configuration (config/features/full_po3_mtf.yaml) for the 38 full_po3 variants. Hashing it changes design_id, run_id and resume_id of those existing variants. Not changed in this wave. Round 14: NOT changed. Both change every run_id and resume_id of existing variants (identity migration), which invalidates existing registry identities. This needs an explicit identity-migration decision, not a silent change (DECISIONS Update 44).",
       "owner_need": "owner approves changing design identity for the 38 full_po3 variants (hash the base file into design_id); decision recorded before any change"
     },
     {
       "item": "B2: implementation identity covers only hand-declared modules",
       "class": "OWNER",
-      "reason": "Component implementation digests hash the module lists in config/variant_catalog.yaml; edits to TCN, GRU, transformer or MTF encoder code do not change design_id. Widening the lists changes design_id of existing variants. Not changed in this wave.",
+      "reason": "Component implementation digests hash the module lists in config/variant_catalog.yaml; edits to TCN, GRU, transformer or MTF encoder code do not change design_id. Widening the lists changes design_id of existing variants. Not changed in this wave. Round 14: NOT changed. Both change every run_id and resume_id of existing variants (identity migration), which invalidates existing registry identities. This needs an explicit identity-migration decision, not a silent change (DECISIONS Update 44).",
       "owner_need": "owner approves the widened module lists and the resulting design_id changes"
     },
     {
-      "item": "B3: incomplete identities are planned without refusal",
-      "class": "OWNER",
-      "reason": "A VAE variant with a missing checkpoint gets identity_complete=False but plan_comparison_runs and run_task_graph still accept it. Refusing it would break test_task_graph_has_one_training_node_per_unique_run. Policy decision; not changed.",
-      "owner_need": "owner decides whether incomplete identities are refused at planning time"
+      "item": "B3: incomplete identities refused at planning: BUILT (round 14, Update 44)",
+      "class": "DECIDED",
+      "reason": "Decided: plan_comparison_runs refuses an arm whose identity is incomplete (an input not content-hashed). Tests in test_variant_registry_catalog.py (103 passed with test_variant_registry.py).",
+      "owner_need": "None."
     },
     {
       "item": "B4: Optuna adapter not implemented",

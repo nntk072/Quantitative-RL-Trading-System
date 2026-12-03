@@ -25,6 +25,10 @@ from typing import Any, TextIO
 
 from artifacts.layout import ArtifactLayout
 from compute.slurm.worker_resources import (
+    WORKER_MEMORY_SAFETY_FACTOR,
+    worker_memory_request_bytes,
+)
+from compute.slurm.worker_resources import (
     available_resources as available_resources,
 )
 from compute.slurm.worker_resources import (
@@ -61,6 +65,7 @@ from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
 from experiments.registry.run_completion import record_run_completion
+from experiments.runs.dag_bridge import DagBridge
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
 )
@@ -394,6 +399,19 @@ def main() -> int:
     parser.add_argument("--worker-gpus-per-node", type=int, default=1)
     parser.add_argument("--max-workers-per-gpu", type=int, default=9)
     parser.add_argument("--gpu-memory-per-worker-gib", type=float, default=8.0)
+    parser.add_argument(
+        "--launch-engine",
+        choices=("dag", "legacy"),
+        default="dag",
+        help="dag (default): the task controller schedules, retries and commits every job; "
+        "legacy: the original flat launch loop",
+    )
+    parser.add_argument(
+        "--dag-max-attempts",
+        type=int,
+        default=2,
+        help="attempts per job under the dag engine, after an interruption",
+    )
     parser.add_argument("--data-source", choices=("frames", "bundle"))
     parser.add_argument("--experiment-run-id")
     parser.add_argument(
@@ -1251,6 +1269,13 @@ def main() -> int:
             # Slurm assigns this step's GPU; it is logical device zero in the worker.
             env.pop("CUDA_VISIBLE_DEVICES", None)
             env["EXPERIMENT_RUN_WORKER_PID_FILE"] = str(run_out / "worker_process.json")
+            # R2b: export the planner's RAM estimate so the worker shim can admit it (see
+            # compute.slurm.worker_resources.worker_memory_request_bytes).
+            env["EXPERIMENT_RUN_WORKER_MEMORY_BYTES"] = str(
+                worker_memory_request_bytes(
+                    args.n_envs, args.data_source, WORKER_MEMORY_SAFETY_FACTOR
+                )
+            )
         env.pop("RESUME_CHECKPOINT", None)
         if resume_checkpoint is not None:
             env["RESUME_CHECKPOINT"] = str(resume_checkpoint)
@@ -1284,10 +1309,27 @@ def main() -> int:
         record(scheduler, {"action": "start", "key": key, "attempt": attempt})
         snapshot()
 
+    dag_bridge: DagBridge | None = None
+    if args.launch_engine == "dag":
+        dag_bridge = DagBridge(
+            out / "dag_controller",
+            {job["key"]: job for job in jobs},
+            start,
+            running,
+            workers=args.workers,
+            max_attempts=args.dag_max_attempts,
+            expected_wall_seconds=int(args.timesteps) if args.timesteps else 3600,
+        )
+        dag_bridge.open()
     last_sample = 0.0
     stop_sent = False
     stop_deadline: float | None = None
-    while running or (not STOP and any(j["status"] == "pending" for j in jobs)):
+    def work_remaining() -> bool:
+        if dag_bridge is not None:
+            return not dag_bridge.finished()
+        return any(j["status"] == "pending" for j in jobs)
+
+    while running or (not STOP and work_remaining()):
         if STOP and not stop_sent:
             manifest["stopping"] = True
             snapshot()
@@ -1303,7 +1345,7 @@ def main() -> int:
                     with contextlib.suppress(ProcessLookupError):
                         os.killpg(proc.pid, signal.SIGKILL)
             stop_deadline = None
-        while not STOP and len(running) < args.workers:
+        while dag_bridge is None and not STOP and len(running) < args.workers:
             next_job = next((j for j in jobs if j["status"] == "pending"), None)
             if next_job is None:
                 break
@@ -1377,6 +1419,15 @@ def main() -> int:
                     )
             if success:
                 experiment_run_artifacts.completion_marker(key).touch()
+                if dag_bridge is not None:
+                    try:
+                        dag_bridge.complete(key, attempt_out)
+                    except (OSError, ValueError, KeyError) as exc:
+                        job["commit_error"] = str(exc)
+                        record(
+                            events,
+                            {"event": "commit_failed", "key": key, "attempt": job["attempts"], "reason": str(exc)},
+                        )
             else:
                 job["failure_reason"] = failure_reason
                 record(
@@ -1406,8 +1457,12 @@ def main() -> int:
         if not worker_nodes and time.monotonic() - last_sample >= 30:
             sample_resources(experiment_run_artifacts.log("resources.csv"))
             last_sample = time.monotonic()
+        if dag_bridge is not None and not STOP:
+            dag_bridge.step()
         if running:
             time.sleep(1)
+    if dag_bridge is not None:
+        dag_bridge.close()
     snapshot()
     for sampler_proc, sampler_log_handle in resource_samplers:
         try:

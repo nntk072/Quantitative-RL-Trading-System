@@ -13,8 +13,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | stable | 777 |
 | experimental | 0 |
 | compatibility-only | 12 |
-| cross-package internal | 776 |
-| private implementation | 1508 |
+| cross-package internal | 820 |
+| private implementation | 1548 |
 
 ## Public package exports
 
@@ -875,7 +875,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `write_evaluation_artifacts` | function | [training.artifacts.evaluation_result_writer](../../training/artifacts/evaluation_result_writer.py#L16) | stable |
 | `write_run_config_snapshot` | function | [training.artifacts.snapshots](../../training/artifacts/snapshots.py#L9) | stable |
 | `resolve_variant` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L156) | stable |
-| `train_args` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L542) | stable |
+| `train_args` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L549) | stable |
 | `legacy_facts` | function | [training.configuration.variant_registry](../../training/configuration/variant_registry.py#L1203) | compatibility-only |
 | `save_dashboard_plots` | function | [training.reporting.training_curves](../../training/reporting/training_curves.py#L738) | stable |
 | `save_training_plots` | function | [training.reporting.training_curves](../../training/reporting/training_curves.py#L515) | stable |

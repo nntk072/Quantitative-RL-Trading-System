@@ -45,7 +45,9 @@ api_paths:
 - training/setup/policy_diagnostics.py
 - training/setup/tick_execution_preflight.py
 caller_paths:
+- experiments/registry/checkpoint_completion.py
 - experiments/registry/publish.py
+- experiments/registry/resource_completion.py
 - experiments/registry/run_completion.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/execution.py
@@ -62,7 +64,9 @@ caller_paths:
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_model_variant_catalog.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/unit/experiments/test_result_registry_checkpoint.py
 - tests/unit/experiments/test_result_registry_identity.py
+- tests/unit/experiments/test_result_registry_resource_samples.py
 - tests/unit/experiments/test_result_registry_run_completion.py
 - tests/unit/models/test_mtf_encoder_registration.py
 - tests/unit/models/test_ppo_log_std.py

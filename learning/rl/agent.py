@@ -735,6 +735,10 @@ def build_agent(
         if isinstance(setup_schema, dict):
             cast(Any, model)._trade_setup_observation_schema = setup_schema
         persist_action_schema(model, env)
+        # ROLLOUT-BUFFERS item 1: the SAC replay path copies each observation once, as PPO does.
+        from learning.rl.rollout_buffer import install_single_copy_replay_add
+
+        install_single_copy_replay_add(model.replay_buffer)
         return _finalize_cuda_policy(model, device, _autocast_override(cfg))
         # Default to PPO
     ppo_n_steps = cfg.ppo.n_steps

@@ -18,6 +18,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from artifacts.atomic import write_json_atomic
 from artifacts.identity import file_sha256 as file_sha256
+from artifacts.typed_manifests import RunManifest, validate_run_document
 from features.pipeline.normalization import apply_rolling_zscore_state
 
 STOP_CANDIDATE_SCHEMA_VERSION = "rq1-stop-menu-v1"
@@ -397,6 +398,7 @@ def build_training_run_manifest(
     feature_cache_path: Path | None,
     feature_cache_hash: str | None,
     checkpoint_path: Path | None,
+    checkpoint_kind: str | None = None,
     execution_protocol: dict[str, Any],
     metrics_protocol: dict[str, Any],
     artifact_paths: dict[str, str],
@@ -421,6 +423,7 @@ def build_training_run_manifest(
         feature_cache_path: Path or filename identifying the feature cache.
         feature_cache_hash: Feature cache hash used by the operation described above.
         checkpoint_path: Path or filename identifying the checkpoint.
+        checkpoint_kind: ``full_resume`` or ``inference_only``; required with a checkpoint path.
         execution_protocol: Key-value data used for the execution protocol.
         metrics_protocol: Key-value data used for the metrics protocol.
         artifact_paths: Key-value data used for the artifact paths.
@@ -583,6 +586,12 @@ def build_training_run_manifest(
         )
     if not stop_candidate_schema:
         raise ValueError("run manifest requires an explicit stop-candidate schema")
+    if checkpoint_path is not None and checkpoint_kind not in {"full_resume", "inference_only"}:
+        raise ValueError(
+            "run manifest with a checkpoint must declare checkpoint_kind full_resume or inference_only"
+        )
+    if checkpoint_path is None and checkpoint_kind is not None:
+        raise ValueError("checkpoint_kind is given without a checkpoint_path")
     if not isinstance(sequence_feature_schema, dict):
         raise ValueError("run manifest requires an explicit sequence feature schema")
     sequence_schema_version = sequence_feature_schema.get("version")
@@ -601,7 +610,7 @@ def build_training_run_manifest(
         raise ValueError("run manifest sequence feature schema is internally inconsistent")
     sequence_feature_schema = rebuilt_sequence_schema
     return {
-        "manifest_version": 6,
+        "manifest_version": 7,
         "repository": str(repository.resolve()),
         "source": _source_state(repository),
         "config": {
@@ -636,6 +645,7 @@ def build_training_run_manifest(
         "checkpoint": {
             "path": None if checkpoint_path is None else str(checkpoint_path.resolve()),
             "sha256": (file_sha256(checkpoint_path) if checkpoint_path is not None else None),
+            "kind": checkpoint_kind,
         },
         "execution_protocol": dict(execution_protocol),
         "metrics_protocol": dict(metrics_protocol),
@@ -694,8 +704,17 @@ def _validate_named_schema(
 def write_run_manifest(path: Path, manifest: dict[str, Any]) -> None:
     """Atomically write a JSON manifest so interrupted writes are not valid artifacts.
 
+    The whole v7 document is validated first (exact fields and types); then the identity fields
+    (manifest version, seed, step count and checkpoint kind, hash and path) are checked by the typed
+    run record. A document the registry cannot read is never written.
+
     Args:
         path: Path to the input file or directory.
         manifest: Key-value data used for the manifest.
+
+    Raises:
+        ManifestError: If an identity field is missing, inconsistent or out of range.
     """
+    validate_run_document(manifest)
+    RunManifest.from_document(manifest)
     write_json_atomic(path, manifest, default=None)

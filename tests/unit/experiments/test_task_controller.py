@@ -65,22 +65,22 @@ class FakeLauncher:
         """Start with no launches and every probe unknown."""
         self.launched: list[AttemptSpec] = []
         self.probes: dict[tuple[str, str], ProbeState] = {}
-        self.fail_next = False
+        self.fail_next: Exception | None = None
 
     def launch(self, attempt: AttemptSpec, node: TaskNode) -> None:
-        """Record a launch, or raise once when ``fail_next`` is set.
+        """Record a launch, or raise the scripted ``fail_next`` error once.
 
         Args:
             attempt: Attempt being launched.
             node: Node being launched.
 
         Raises:
-            RuntimeError: When a launch failure was scripted.
+            Exception: The scripted launch failure, when one was set.
         """
         del node
-        if self.fail_next:
-            self.fail_next = False
-            raise RuntimeError("scheduler refused the request")
+        if self.fail_next is not None:
+            failure, self.fail_next = self.fail_next, None
+            raise failure
         self.launched.append(attempt)
 
     def probe(self, attempt: AttemptSpec) -> ProbeState:
@@ -105,6 +105,7 @@ def _task(
     gpus: int = 0,
     max_attempts: int = 1,
     params: dict[str, Any] | None = None,
+    input_digests: dict[str, str] | None = None,
 ) -> TaskSpec:
     """Build a task spec with a small, explicit resource request.
 
@@ -117,6 +118,7 @@ def _task(
         gpus: GPUs requested.
         max_attempts: Attempt budget.
         params: Parameters; defaults to the task identifier.
+        input_digests: Declared input digests; empty by default.
 
     Returns:
         Task spec.
@@ -135,6 +137,7 @@ def _task(
             max_attempts=max_attempts, allow_accelerator_retry=bool(gpus) and max_attempts > 1
         ),
         params=params if params is not None else {"name": task_id},
+        input_digests=input_digests or {},
     )
 
 
@@ -603,10 +606,10 @@ def test_missing_required_input_blocks_the_consumer(tmp_path: Path) -> None:
     )
 
 
-def test_refused_launch_is_an_interruption_under_policy(tmp_path: Path) -> None:
+def test_transient_io_launch_failure_is_an_interruption_under_policy(tmp_path: Path) -> None:
     graph = TaskGraph([_task("ingest", max_attempts=2)])
     launcher = FakeLauncher()
-    launcher.fail_next = True
+    launcher.fail_next = OSError("scheduler unreachable")
     with _controller(graph, tmp_path, launcher, Clock()) as controller:
         first = controller.step()
         second = controller.step()
@@ -614,6 +617,19 @@ def test_refused_launch_is_an_interruption_under_policy(tmp_path: Path) -> None:
     assert first.interrupted == ("ingest",)
     assert first.launched == ()
     assert second.launched == ("ingest",)
+
+
+def test_refused_launch_that_is_not_transient_fails_without_retry(tmp_path: Path) -> None:
+    graph = TaskGraph([_task("ingest", max_attempts=3)])
+    launcher = FakeLauncher()
+    launcher.fail_next = RuntimeError("invalid resource request")
+    with _controller(graph, tmp_path, launcher, Clock()) as controller:
+        report = controller.step()
+        later = controller.step()
+
+    assert report.failed == ("ingest",)
+    assert later.launched == ()
+    assert _status(controller, graph, "ingest") is TaskStatus.FAILED
 
 
 def test_shared_arm_is_launched_once_and_reported_for_each_membership(tmp_path: Path) -> None:
@@ -783,3 +799,15 @@ def test_resolve_plan_refuses_a_task_without_a_device(tmp_path: Path) -> None:
 
     with pytest.raises(DagError, match="requests more resources"):
         resolve_plan(graph, ResourceRequest(cpus=4, memory_bytes=GIB))
+
+
+def test_a_changed_input_digest_refuses_the_resume_of_the_old_graph(tmp_path: Path) -> None:
+    graph = TaskGraph([_task("ingest", input_digests={"data_schema": "a" * 64})])
+    with _controller(graph, tmp_path, FakeLauncher(), Clock()) as controller:
+        controller.step()
+        _worker_commit(tmp_path, graph, "ingest", "a001")
+        controller.step()
+
+    changed = TaskGraph([_task("ingest", input_digests={"data_schema": "b" * 64})])
+    with pytest.raises(FrozenDesignMismatchError):
+        _controller(changed, tmp_path, FakeLauncher(), Clock(2000.0)).load()

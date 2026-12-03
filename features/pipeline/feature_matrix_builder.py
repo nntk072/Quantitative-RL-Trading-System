@@ -910,6 +910,12 @@ def build_features(
             feat, _fvg_raw = split_raw_fvg_features(feat)
 
     window = feat_cfg.zscore_window if feat_cfg is not None else 252
+    # Epoch-nanosecond columns are times (declared units epoch_ns), not features. They stay raw and
+    # are never z-scored (CAUSAL-FEATURE-GRAPH item 9d). They are re-attached after normalization.
+    pre_epoch_columns = list(feat.columns)
+    epoch_raw_columns = [column for column in feat.columns if str(column).endswith("_ns")]
+    epoch_raw = feat.loc[:, epoch_raw_columns].copy()
+    feat = feat.drop(columns=epoch_raw_columns)
     if feat_cfg is not None and d1_source_normalized_columns:
         source_normalized_columns = [
             column for column in d1_source_normalized_columns if column in feat
@@ -971,6 +977,13 @@ def build_features(
             )
     if len(_fvg_raw.columns) > 0:
         feat = pd.concat([feat, _fvg_raw], axis=1)
+    if len(epoch_raw.columns) > 0:
+        feat = pd.concat([feat, epoch_raw], axis=1)
+        # Restore the declared column order: re-attached raw columns return to their positions.
+        feat = feat.reindex(
+            columns=[c for c in pre_epoch_columns if c in feat.columns]
+            + [c for c in feat.columns if c not in pre_epoch_columns]
+        )
 
     structure_frames: dict[str, pd.DataFrame] = {}
     if feat_cfg is not None:

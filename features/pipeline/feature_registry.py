@@ -277,13 +277,13 @@ def _session_vwap_node(tf: str) -> FeatureNode:
 # fmt: off
 M1_FAMILIES: dict[str, tuple[Names, Names, int, dict[str, Any], str]] = {
     "structure": ((), STRUCTURE, 33, {}, "finite_after_warmup"),
-    "session_levels": ((), SESSION, 595, {}, "finite_after_warmup"),
+    "session_levels": ((), SESSION, 604, {}, "finite_after_warmup"),
     "prev_day_range": ((), ("prev_day_high", "prev_day_low"), 0, {}, "finite_after_prior_day"),
     "volume_spike": ((), ("volume_spike",), 0, {"window": 20}, "finite_after_warmup"),
     "atr_5": ((), ("atr_5",), 0, {"period": 5}, "finite_after_warmup"),
-    "sweep_velocity": (("session_levels", "atr_5"), ("sweep_velocity_bullish", "sweep_velocity_bearish"), 595, {"atr_period": 5}, "finite_after_warmup"),
+    "sweep_velocity": (("session_levels", "atr_5"), ("sweep_velocity_bullish", "sweep_velocity_bearish"), 604, {"atr_period": 5}, "finite_after_warmup"),
     "wick_ratio": ((), ("wick_ratio",), 0, {}, "finite_after_warmup"),
-    "london_distance": (("session_levels", "atr_5"), ("price_to_london_high_atr", "price_to_london_low_atr"), 595, {}, "finite_after_warmup"),
+    "london_distance": (("session_levels", "atr_5"), ("price_to_london_high_atr", "price_to_london_low_atr"), 604, {}, "finite_after_warmup"),
     "ny_session": ((), ("ny_session_sin", "ny_session_cos", "ny_minutes_to_close"), 0, {}, "finite_after_warmup"),
 }
 # fmt: on

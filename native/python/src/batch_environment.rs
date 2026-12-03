@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
+use numpy::{PyArray1, PyArrayMethods};
 use pyo3::types::{PyDict, PyList};
 use qrl_domain::Side;
 use qrl_environment::batch::{
@@ -48,6 +49,14 @@ pub(crate) fn encode_action(action: &Action) -> [f64; ACTION_WIDTH] {
             };
             [code, *lots as f64, *stop_ticks as f64, *target_ticks as f64]
         }
+        // Sized entries are not batch rows yet: intent code 3 is outside the decoder's codes, so a
+        // batch refuses it. The encoding keeps the risk input in the lots slot for diagnostics only.
+        Action::EnterSized {
+            risk_input,
+            stop_ticks,
+            target_ticks,
+            ..
+        } => [3.0, *risk_input, *stop_ticks as f64, *target_ticks as f64],
     }
 }
 
@@ -111,16 +120,36 @@ impl ObservationColumns {
         self.account.push(observation.account.to_vec());
     }
 
-    fn into_dict<'py>(self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    /// Builds the result dict. Observation matrices are NumPy arrays of shape `(rows, width)`
+    /// created from the row buffers without a Python object per element (ROLLOUT-BUFFERS item 5).
+    fn into_dict<'py>(
+        self,
+        py: Python<'py>,
+        seq_width: usize,
+        mask_width: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let rows = self.status.len();
         let dict = PyDict::new(py);
         dict.set_item("status", self.status)?;
         dict.set_item("reason", self.reason)?;
         dict.set_item("decision_index", self.decision_index)?;
-        dict.set_item("seq", self.seq)?;
-        dict.set_item("seq_mask", self.seq_mask)?;
-        dict.set_item("account", self.account)?;
+        dict.set_item("seq", matrix(py, self.seq, rows, seq_width)?)?;
+        dict.set_item("seq_mask", matrix(py, self.seq_mask, rows, mask_width)?)?;
+        dict.set_item("account", matrix(py, self.account, rows, 6)?)?;
         Ok(dict)
     }
+}
+
+/// Moves row vectors into one C-contiguous `(rows, width)` NumPy matrix.
+fn matrix<'py>(
+    py: Python<'py>,
+    rows_data: Vec<Vec<f64>>,
+    rows: usize,
+    width: usize,
+) -> PyResult<Bound<'py, PyAny>> {
+    let flat: Vec<f64> = rows_data.into_iter().flatten().collect();
+    let array = PyArray1::from_vec(py, flat).reshape((rows, width))?;
+    Ok(array.into_any())
 }
 
 pub(crate) fn parse_snapshot(dict: &Bound<'_, PyDict>) -> PyResult<Snapshot> {
@@ -188,7 +217,8 @@ pub struct PyBatchTradingEnvironment {
 #[pymethods]
 impl PyBatchTradingEnvironment {
     #[new]
-    #[pyo3(signature = (spec, bars, features, count, threads, session_ids=None, diagnostics="full"))]
+    #[pyo3(signature = (spec, bars, features, count, threads, session_ids=None, diagnostics="full", day_ids=None))]
+    #[allow(clippy::too_many_arguments)] // Python constructor keywords are the API; grouping them would change it.
     fn new(
         spec: &Bound<'_, PyDict>,
         bars: &Bound<'_, PyList>,
@@ -197,6 +227,7 @@ impl PyBatchTradingEnvironment {
         threads: usize,
         session_ids: Option<Vec<i64>>,
         diagnostics: &str,
+        day_ids: Option<Vec<i64>>,
     ) -> PyResult<Self> {
         let spec = parse_spec(spec)?;
         let level = parse_diagnostics(diagnostics)?;
@@ -205,8 +236,11 @@ impl PyBatchTradingEnvironment {
             .map(|item| parse_bar(item.cast::<PyDict>()?))
             .collect::<PyResult<Vec<_>>>()?;
         let flat = flatten_features(features);
-        let dataset =
+        let mut dataset =
             Dataset::new(bars, flat, spec.feature_width, session_ids).map_err(to_py_err)?;
+        if let Some(ids) = day_ids {
+            dataset = dataset.with_day_ids(ids).map_err(to_py_err)?;
+        }
         let mut inner =
             BatchEnvironment::new(spec, Arc::new(dataset), count, threads).map_err(to_py_err)?;
         inner.set_diagnostics(level);
@@ -245,7 +279,7 @@ impl PyBatchTradingEnvironment {
                 }
             }
         }
-        columns.into_dict(py)
+        columns.into_dict(py, spec.obs_window * spec.observed_width(), spec.obs_window)
     }
 
     /// Applies one action per row to the rows selected by `active`. Malformed batches raise and
@@ -301,7 +335,7 @@ impl PyBatchTradingEnvironment {
                 }
             }
         }
-        let dict = columns.into_dict(py)?;
+        let dict = columns.into_dict(py, spec.obs_window * spec.observed_width(), spec.obs_window)?;
         dict.set_item("reward", reward)?;
         dict.set_item("terminated", terminated)?;
         dict.set_item("truncated", truncated)?;

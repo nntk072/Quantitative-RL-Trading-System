@@ -5,13 +5,10 @@
 //! breach predicate of `trading/risk/guardrails.py`. This file replays it against the native
 //! `limits`, `DailyLossGuard` and `Account`, and checks every expected value exactly.
 //!
-//! Recorded owner items, not changed here:
-//! - the guard latches at equality with its floor, while the Python breach predicate is strict.
-//!   The only divergent observations are equality boundaries, and their count is pinned;
-//! - `remaining_daily_capacity` returns `Overflow` on a deep breach, where the Python float
-//!   reference returns zero. The zero-once-breached contract is undecided.
+//! Decided (NATIVE-DOMAIN, Update 44): the guard latches on the strict Python predicate, and
+//! `remaining_daily_capacity` is zero at or below the floor, so there are no divergent observations.
 
-use qrl_domain::{limits, Account, DailyLossGuard, DomainError, Fill, Price, Quantity, Side};
+use qrl_domain::{limits, Account, DailyLossGuard, Fill, Price, Quantity, Side};
 use serde_json::Value;
 
 const FIXTURE: &str = include_str!("../fixtures/daily_loss_differential_v1.json");
@@ -100,7 +97,6 @@ fn guard_traces_match_the_python_reference_except_at_the_recorded_boundary() {
         )
         .unwrap_or_else(|err| panic!("{id}: guard construction refused: {err:?}"));
         let mut divergent = 0;
-        let mut equality_seen = false;
         for step in items(trace, "steps") {
             match text(step, "op") {
                 "start_session" => {
@@ -108,16 +104,12 @@ fn guard_traces_match_the_python_reference_except_at_the_recorded_boundary() {
                     guard
                         .start_session(session, int(step, "start_equity"))
                         .unwrap_or_else(|err| panic!("{id}: session restart refused: {err:?}"));
-                    equality_seen = false;
                     assert!(!guard.is_breached(), "{id}: a new session clears the latch");
                 }
                 "observe" => {
                     let equity = int(step, "equity");
                     let floor = int(step, "floor");
-                    let boundary = boolean(step, "equality_boundary");
                     assert_eq!(boolean(step, "python_breach"), equity < floor, "{id}");
-                    assert_eq!(boundary, equity == floor, "{id}");
-                    equality_seen = equality_seen || boundary;
 
                     assert_eq!(guard.floor_cents(), floor, "{id}: floor");
                     assert_eq!(
@@ -136,10 +128,6 @@ fn guard_traces_match_the_python_reference_except_at_the_recorded_boundary() {
                     let python = boolean(step, "python_latched");
                     if native != python {
                         divergent += 1;
-                        assert!(
-                            equality_seen,
-                            "{id}: divergence without an equality boundary"
-                        );
                     }
                 }
                 other => panic!("{id}: unknown guard operation {other}"),
@@ -147,14 +135,14 @@ fn guard_traces_match_the_python_reference_except_at_the_recorded_boundary() {
         }
         assert_eq!(
             divergent,
-            int(trace, "owner_divergence_observations"),
-            "{id}: pinned owner divergence count"
+            int(trace, "divergence_observations"),
+            "{id}: divergence count (must be zero)"
         );
         divergent_total += divergent;
     }
-    assert!(
-        divergent_total > 0,
-        "the owner equality boundary must be exercised"
+    assert_eq!(
+        divergent_total, 0,
+        "the guard matches the Python predicate everywhere"
     );
 }
 
@@ -222,17 +210,16 @@ fn account_traces_match_the_python_account_state() {
 }
 
 #[test]
-fn owner_reproducer_overflows_on_deep_breach_and_is_not_changed() {
+fn deep_breach_reproducer_is_zero_capacity() {
     let doc = fixture();
     let reproducer = &items(&doc, "owner_reproducers")[0];
-    assert_eq!(text(reproducer, "native_expected"), "Overflow");
-    // The owner decides the zero-once-breached contract. Until then this value stays refused.
+    assert_eq!(text(reproducer, "native_expected"), "0");
     assert_eq!(
         limits::remaining_daily_capacity(
             int(reproducer, "session_start"),
             int(reproducer, "equity"),
             int(reproducer, "limit"),
         ),
-        Err(DomainError::Overflow)
+        Ok(0)
     );
 }

@@ -6,6 +6,7 @@ api_paths:
 - learning/rl/__init__.py
 - learning/rl/agent.py
 - learning/rl/auxiliary.py
+- learning/rl/batched_writer.py
 - learning/rl/callbacks.py
 - learning/rl/candidate_geometry.py
 - learning/rl/candidate_geometry_policy.py
@@ -16,8 +17,11 @@ api_paths:
 - learning/rl/hybrid.py
 - learning/rl/learner.py
 - learning/rl/ppo.py
+- learning/rl/replay_store.py
 - learning/rl/resume.py
 - learning/rl/rollout_buffer.py
+- learning/rl/rollout_double_buffer.py
+- learning/rl/rollout_store.py
 - learning/rl/semantic.py
 - learning/rl/stopping.py
 - learning/rl/transition_contract.py
@@ -25,10 +29,6 @@ api_paths:
 - learning/rl/vae_extractor.py
 - learning/self_supervised/vae_pre_ny.py
 - learning/supervised/reference.py
-- learning/rl/rollout_store.py
-- learning/rl/batched_writer.py
-- learning/rl/replay_store.py
-- learning/rl/rollout_double_buffer.py
 caller_paths:
 - evaluation/reanalysis/sb3_checkpoint_backend.py
 - experiments/runs/checkpoint_lineage.py
@@ -38,12 +38,15 @@ caller_paths:
 - tests/integration/test_sac_agent_integration.py
 - tests/unit/decisioning/test_native_decisioning_fixture.py
 - tests/unit/experiments/test_experiment_run_checkpoint_migration.py
+- tests/unit/experiments/test_result_registry_checkpoint.py
+- tests/unit/learning/rollout_store_support.py
+- tests/unit/learning/test_batched_writer.py
 - tests/unit/learning/test_candidate_geometry_actor.py
 - tests/unit/learning/test_candidate_geometry_agent.py
-- tests/unit/learning/test_batched_writer.py
 - tests/unit/learning/test_candidate_geometry_policy.py
 - tests/unit/learning/test_checkpoint_resume.py
 - tests/unit/learning/test_feature_graph.py
+- tests/unit/learning/test_graph_replay_cache.py
 - tests/unit/learning/test_host_mask_check.py
 - tests/unit/learning/test_hybrid_masked_categories.py
 - tests/unit/learning/test_learner_contract_compat.py
@@ -53,10 +56,15 @@ caller_paths:
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/learning/test_overlap_collect.py
 - tests/unit/learning/test_replay_store.py
+- tests/unit/learning/test_resume_replay_arrays.py
 - tests/unit/learning/test_rollout_double_buffer.py
+- tests/unit/learning/test_rollout_store.py
+- tests/unit/learning/test_rollout_store_advantages.py
 - tests/unit/learning/test_survival_objective_config.py
 - tests/unit/learning/test_transition_contract.py
 - tests/unit/learning/test_update_graph.py
+- tests/unit/learning/test_update_graph_dispatch.py
+- tests/unit/learning/test_update_graph_replay_loop.py
 - tests/unit/models/test_action_schema_checkpoint.py
 - tests/unit/models/test_action_schema_sb3_roundtrip.py
 - tests/unit/models/test_agent_vector_env.py
@@ -87,12 +95,6 @@ caller_paths:
 - training/runner/walk_forward_validation.py
 - training/setup/callbacks.py
 - training/setup/learner.py
-- tests/unit/learning/test_graph_replay_cache.py
-- tests/unit/learning/test_update_graph_dispatch.py
-- tests/unit/learning/test_update_graph_replay_loop.py
-- tests/unit/learning/rollout_store_support.py
-- tests/unit/learning/test_rollout_store.py
-- tests/unit/learning/test_rollout_store_advantages.py
 source_scopes:
   - {path: learning/rl, study_ids: [learning.ppo_action_probability_contract, learning.sac_action_replay_and_budget, learning.seed_resume_and_fit_identity]}
   - {path: learning/supervised, study_ids: [learning.auxiliary_target_isolation]}

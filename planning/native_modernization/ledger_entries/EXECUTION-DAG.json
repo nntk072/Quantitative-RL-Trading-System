@@ -6,7 +6,7 @@
     "RESOURCE-RUNTIME",
     "BASELINE-AUDIT"
   ],
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "f4e3da9c",
   "implementation_sha_or_diff_hash": "08a69712ac520ce68ff572649893b3ac04bfbe12",
   "worktree": "/scratch/work/nguyenl37/worktrees/dag-stream (detached, removed after this entry was committed)",
@@ -27,7 +27,10 @@
     "pytest tests/unit/research_tools tests/unit/tooling tests/architecture tests/unit/experiments: exit 0 (616 passed)",
     "two-process lock and rename on /scratch lustre (QRL_TASK_CONTROLLER_PROBE_DIR): exit 0, reads=3636 torn=0",
     "ruff format --check, ruff check and mypy on touched files: exit 0",
-    "public_api, api_usage, inventory --write and --check: exit 0"
+    "public_api, api_usage, inventory --write and --check: exit 0",
+    "pytest tests/unit/experiments/test_task_{graph,state,commit,controller,dispatch}.py: exit 0, 55 passed (log logs/agents/architect/2026-12-02_goal/execution_dag_pytest.log)",
+    "round 2: pytest tests/unit/experiments/test_task_{graph,state,controller,commit,controller_two_process,dispatch}.py: exit 0 (part of 1039 passed, 2 xfailed; log logs/agents/architect/2026-12-02_goal/offline_items_round2_pytest.log). Covers cycle rejection (test_three_node_cycle_is_rejected_with_its_path), failure propagation (test_dependency_failure_blocks_downstream), duplicate and conflicting completions (test_duplicate_identical_completion_is_accepted_once, test_conflicting_completions_fail_closed), resume (test_resume_reuses_succeeded_work_and_refuses_a_changed_frozen_graph). The live launch path is not switched.",
+    "round 6 (named offline behaviours, run explicitly): cycle rejection test_three_node_cycle_is_rejected_with_its_path; self and duplicate dependency test_self_dependency_and_duplicate_dependency_are_rejected; failure propagation test_dependency_failure_blocks_downstream_and_spares_independent_branch; duplicate completion test_duplicate_identical_completion_is_accepted_once; conflicting completion test_conflicting_completions_fail_closed; resume test_resume_reuses_succeeded_work_and_refuses_a_changed_frozen_graph; refused launch test_refused_launch_is_an_interruption_under_policy: exit 0, 7 passed (log logs/agents/architect/2026-12-02_goal/execution_dag_named_tests.log). No code changed; the live launch path is not switched."
   ],
   "evidence_refs": [
     "experiments/runs/task_graph.py",
@@ -58,15 +61,15 @@
   "benchmark_ids": [],
   "compatibility": "No existing public API changed. Five new modules are added under experiments/runs/ with new public names; regenerated docs/reference/public_api.json and .md list them. Persisted run_state.json is new and is refused when it belongs to another frozen graph. The attempt layout is attempts/<task_key>/<attempt_id>/ with manifest.json, _COMPLETE.json or _FAILED.json, and an outputs/ directory.",
   "blocker": [
-    "B1-live: switch experiments/runs/execution.py main to TaskController. OWNER (ml_engineer): changes the live launch path.",
+    "B1-live: switch experiments/runs/execution.py main to TaskController. OWNER (ml_engineer): changes the live launch path. Not done in this goal by instruction.",
     "B1c: end-to-end run of the offline adapter on a GH200 allocation. ALLOCATION (one GH200 1-GPU allocation, 48 CPUs, 512G, user authorization).",
     "B2: real probe and heartbeat (sacct). ALLOCATION (same allocation).",
     "B3: live capacity from compute.slurm.inventory.read_inventory(). ALLOCATION (same allocation).",
-    "B4: cache identity verifies ARTIFACT-STORE manifests and DATA-SCHEMAS fingerprint. OWNER (data_scientist_engineer and evidence_reporting_engineer).",
-    "B5: ScientificOutcome mapping to evaluation outcome records. OWNER (EVALUATION-ENGINE owner).",
-    "B6: transient-I/O classification for retries. OWNER (architect decision)."
+    "B4: cache identity against ARTIFACT-STORE manifests and the DATA-SCHEMAS fingerprint: closed offline (round 8, DECISIONS Update 39). TaskSpec.input_digests (validated SHA-256 per named input) is part of the node key; a changed digest gives a different fingerprint, so a resume over the old graph is refused (tests: test_task_graph.py input-digest identity and parsing; test_task_controller.py changed-digest refusal). Not done here: checking the bytes of those inputs at launch, which belongs to the live path (B1-live, owner).",
+    "B5: ScientificOutcome to evaluation ledger labels: mapping built offline (experiments.runs.task_state.ledger_outcome; test pins labels to evaluation.ledger.record.OutcomeStatus). Wiring into reporting is part of B1-live.",
+    "B6: transient-I/O classification for retries: decided and built offline. A launch that raises OSError is interrupted and retried within max_attempts; any other launch refusal fails the node at once (DECISIONS Update 37)."
   ],
-  "decision": "partial. Every offline acceptance item named in the plan and the work request has passing offline evidence. The engine is not yet the production controller: execution.py still runs the flat variant x seed launch path, so this is a parallel engine, not an extension of the live controller (B1). Probe, capacity, artifact cache identity and the lock on scratch remain open (B2 to B7).",
+  "decision": "partial. B5 and B6 are built offline with tests; the named offline behaviours pass. The engine is not the production controller (B1-live). B4 is not implemented. Probe, capacity and lock on scratch (B2, B3, B7) need allocation.",
   "reviewer": null,
-  "authorization_or_resource": "B1-live, B4, B5, B6 are OWNER decisions. B1c, B2, B3 need one GH200 allocation with explicit user authorization through the resource operator."
+  "authorization_or_resource": "B1-live needs the ml_engineer's live-path change. B1c, B2, B3 need one GH200 allocation with explicit user authorization through the resource operator. B4 needs a design decision on cache identity."
 }

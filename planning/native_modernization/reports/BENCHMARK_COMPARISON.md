@@ -1,5 +1,10 @@
 # Benchmark comparison
 
+## Current head 2f3daa12 (2026-12-02)
+
+No benchmark was run on this head. The timing statements below come from earlier ledger rows on earlier heads. A new benchmark needs an allocation through the resource operator (see BLOCKER_INVENTORY.md).
+
+
 Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
 Status: NOT RUN for any benchmark gate. Nothing in this file is a speedup, throughput or memory claim unless it cites a ledger row.

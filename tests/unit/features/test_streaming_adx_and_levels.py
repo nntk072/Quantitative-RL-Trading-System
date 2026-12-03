@@ -188,23 +188,24 @@ def _session_bars(days: int, seed: int) -> pd.DataFrame:
     return pd.DataFrame({"high": high, "low": low, "close": close}, index=index)
 
 
-def _gates(bars: pd.DataFrame) -> tuple[bool, bool]:
-    """Return the batch's whole-history decisions for the Asian and London windows.
+def _gates(bars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Return the causal per-row Asian and London gates with the default ``min_bars_per_session``.
 
     Args:
         bars: Bars with a DatetimeIndex.
 
     Returns:
-        ``(asian_enabled, london_enabled)`` with the batch's default ``min_bars_per_session`` of 10.
+        ``(asian_enabled, london_enabled)`` boolean arrays: a row is enabled once its window has
+        at least 10 matching bars up to and including that row.
     """
     clock = pd.DatetimeIndex(bars.index).time
-    asian = int(((clock >= time(1, 5)) & (clock < time(9, 0))).sum())
-    london = int(((clock >= time(9, 0)) & (clock < time(16, 30))).sum())
+    asian = np.cumsum((clock >= time(1, 5)) & (clock < time(9, 0)))
+    london = np.cumsum((clock >= time(9, 0)) & (clock < time(16, 30)))
     return asian >= 10, london >= 10
 
 
 def _stream_levels(
-    bars: pd.DataFrame, gates: tuple[bool, bool], swing_period: int = 50
+    bars: pd.DataFrame, gates: tuple[np.ndarray, np.ndarray], swing_period: int = 50
 ) -> pd.DataFrame:
     """Run the session-level kernel over the bars and collect the seven levels per bar.
 
@@ -217,7 +218,7 @@ def _stream_levels(
         A frame with the seven level columns on the bars' index.
     """
     state = StreamingSessionLevels.start(
-        swing_period=swing_period, asian_enabled=gates[0], london_enabled=gates[1]
+        swing_period=swing_period, asian_enabled=True, london_enabled=True
     )
     rows = []
     for moment, high, low, close in zip(
@@ -239,7 +240,13 @@ def _stream_levels(
                 value.prev_day_low,
             ]
         )
-    return pd.DataFrame(rows, columns=list(LEVEL_COLUMNS), index=bars.index)
+    frame = pd.DataFrame(rows, columns=list(LEVEL_COLUMNS), index=bars.index)
+    # Causal gates: a window's levels are NaN on rows before its gate row.
+    asian_on = np.broadcast_to(np.asarray(gates[0], dtype=bool), len(frame))
+    london_on = np.broadcast_to(np.asarray(gates[1], dtype=bool), len(frame))
+    frame.loc[~asian_on, ["asian_high", "asian_low"]] = np.nan
+    frame.loc[~london_on, ["london_high", "london_low"]] = np.nan
+    return frame
 
 
 def _assert_levels_equal(stream: pd.DataFrame, batch: pd.DataFrame) -> None:
@@ -263,7 +270,7 @@ def _assert_levels_equal(stream: pd.DataFrame, batch: pd.DataFrame) -> None:
 def test_streaming_session_levels_equal_batch_on_every_row(days: int, seed: int) -> None:
     bars = _session_bars(days, seed)
     gates = _gates(bars)
-    assert gates == (True, True)
+    assert gates[0][-1] and gates[1][-1]
     batch = detect_session_levels(bars)
     _assert_levels_equal(_stream_levels(bars, gates), batch)
 
@@ -275,7 +282,7 @@ def test_session_levels_with_a_short_window_follow_the_batch_gate() -> None:
     asian_rows = np.flatnonzero((clock >= time(1, 5)) & (clock < time(9, 0)))
     thinned = bars.drop(bars.index[asian_rows[5:]])
     gates = _gates(thinned)
-    assert gates[0] is False
+    assert not gates[0].any()
     batch = detect_session_levels(thinned)
     stream = _stream_levels(thinned, gates)
     assert stream["asian_high"].isna().all()
@@ -333,3 +340,12 @@ def test_session_levels_refuse_bad_inputs() -> None:
         StreamingSessionLevels.start(swing_period=0)
     with pytest.raises(ValueError, match="asian_start < asian_end"):
         StreamingSessionLevels.start(asian_start=time(9, 0), asian_end=time(1, 0))
+
+
+def test_session_gate_is_causal_an_early_row_never_depends_on_later_bars() -> None:
+    # Causality (AGENTS.md invariant): the batch row t is the same whether or not later bars exist.
+    bars = _session_bars(3, seed=21)
+    whole = detect_session_levels(bars)
+    for cut in (5, 40, 700, 1600):
+        prefix_only = detect_session_levels(bars.iloc[:cut])
+        _assert_levels_equal(whole.iloc[:cut], prefix_only)

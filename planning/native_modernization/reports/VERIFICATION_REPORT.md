@@ -1,5 +1,25 @@
 # Verification report (main-native, 2026-11-27)
 
+## Current head 2f3daa12 (2026-12-02)
+
+Checks run on this head. Logs are in `logs/agents/architect/2026-12-02_goal/`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| cargo fmt --all -- --check | exit 0 | `logs/agents/architect/2026-12-02_goal/cargo_fmt.log` |
+| pytest tests/unit/experiments/test_task_{graph,state,commit,controller,dispatch}.py | exit 0, 55 passed | `logs/agents/architect/2026-12-02_goal/execution_dag_pytest.log` |
+| pytest tests/unit/artifacts, test_result_manifest_verifier.py, test_eval_run_provenance.py | exit 0, 197 passed | `logs/agents/architect/2026-12-02_goal/artifact_store_pytest.log` |
+| documentation public_api, api_usage, inventory (--check) | exit 0 each | `logs/agents/architect/2026-12-02_goal/docs_public_api.log`, `docs_api_usage.log`, `docs_inventory.log` |
+| cargo clippy --workspace --all-targets --offline -- -D warnings | exit 0 | `logs/agents/architect/2026-12-02_goal/cargo_clippy.log` |
+| cargo test --workspace --offline | exit 0, 419 passed, 0 failed | `logs/agents/architect/2026-12-02_goal/cargo_test.log` |
+
+Committed-tree check (2026-12-02): the committed tree at HEAD 2f3daa12 was exported with `git archive` to a scratch directory, and the same gates were run there. cargo fmt --check exit 0; cargo clippy --workspace --all-targets -D warnings exit 0; cargo test --workspace --offline exit 0, 419 passed, 0 failed. Logs: `logs/agents/architect/2026-12-02_goal/cargo_clippy_committed_head.log`, `cargo_test_committed_head.log`. These results are the evidence for the committed tree; the working-tree caveat below applies only to the working-tree runs.
+
+Caveat: the two Rust gate rows above ran on the working tree, which has 83 uncommitted changes under native/ (53 deleted, 30 modified, including native/decisioning/Cargo.toml dependency lines and fixtures). They are not evidence for the committed 2f3daa12 tree until those changes are reviewed and committed or reverted.
+
+Run on the login host under the owner's earlier approval for Rust gates (see History below). Not run on 2f3daa12: the full Python suite. The 54ff4183 rows below are kept as history and are not evidence for 2f3daa12.
+
+
 Generated from work_package_ledger.json on 2026-11-27 (head 27e470a2 or later; regenerate after any ledger change). Do not edit by hand; regenerate from the ledger.
 
 Checks below ran on the integrated tree c5dd552c (code). Later commits e0efce9b and 27e470a2 changed only the ledger and its entries. Gates ran on the spool allocation 21932351 (batch-skl, pht53).

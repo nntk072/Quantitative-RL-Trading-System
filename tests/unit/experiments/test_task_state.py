@@ -118,3 +118,18 @@ def test_missing_or_corrupt_run_state_is_explicit(tmp_path: Path) -> None:
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(FrozenDesignMismatchError, match="node set"):
         load_run_state(path, graph)
+
+
+def test_every_scientific_outcome_maps_to_the_ledger_vocabulary_or_to_none() -> None:
+    from typing import get_args
+
+    from evaluation.ledger.record import OutcomeStatus
+    from experiments.runs.task_state import ledger_outcome
+
+    labels = set(get_args(OutcomeStatus))
+    mapped = {outcome: ledger_outcome(outcome) for outcome in ScientificOutcome}
+
+    assert mapped[ScientificOutcome.NOT_APPLICABLE] is None
+    assert mapped[ScientificOutcome.COMPLETED] == "complete"
+    assert mapped[ScientificOutcome.BREACHED] == "breached"
+    assert all(label is None or label in labels for label in mapped.values())

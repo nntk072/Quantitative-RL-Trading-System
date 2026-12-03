@@ -293,6 +293,43 @@ def worker_node_resources(queue_root: pathlib.Path, job_id: str, node: str) -> d
     }
 
 
+# Safety factor the planner applies to the per-worker RAM estimate (the same value the runner exports).
+WORKER_MEMORY_SAFETY_FACTOR: float = 1.35
+
+
+def estimated_worker_gib(n_envs: int, data_source: str) -> int:
+    """Return the planning RAM estimate, in GiB, for one experiment worker.
+
+    Args:
+        n_envs: Environments per worker; one of 4, 8, 16, 32 or 64.
+        data_source: Data source name; the ``bundle`` source is smaller at 64 environments.
+
+    Returns:
+        The estimated working set of one worker, in GiB.
+    """
+    estimate = {4: 12, 8: 19, 16: 35, 32: 67, 64: 132}[n_envs]
+    if data_source == "bundle" and n_envs == 64:
+        estimate = 30
+    return estimate
+
+
+def worker_memory_request_bytes(n_envs: int, data_source: str, memory_safety_factor: float) -> int:
+    """Return the per-worker RAM budget the runner exports to its worker shim (R2b).
+
+    The budget is the planning estimate times the safety factor, in bytes. The shim admits a
+    request only when this budget fits, so the runner and the planner use one estimate.
+
+    Args:
+        n_envs: Environments per worker.
+        data_source: Data source name.
+        memory_safety_factor: Safety factor applied by the planner, at least 1.
+
+    Returns:
+        The budget in bytes, a positive integer.
+    """
+    return int(estimated_worker_gib(n_envs, data_source) * memory_safety_factor * 1024**3)
+
+
 def plan_worker_capacity(
     node_resources: dict[str, dict[str, Any]],
     *,
@@ -304,7 +341,7 @@ def plan_worker_capacity(
     gpu_memory_reserve_fraction: float = 0.2,
     cpu_reserve_per_node: int = DEFAULT_CPU_RESERVE_PER_NODE,
     memory_reserve_gib: float = DEFAULT_MEMORY_RESERVE_GIB,
-    memory_safety_factor: float = 1.35,
+    memory_safety_factor: float = WORKER_MEMORY_SAFETY_FACTOR,
 ) -> dict[str, Any]:
     """Plan concurrent variant slots from per-node CPU, RAM, and GPU limits.
 
@@ -341,9 +378,7 @@ def plan_worker_capacity(
     ):
         raise ValueError("worker resource planning limits are invalid")
 
-    estimated_per_worker_gib = {4: 12, 8: 19, 16: 35, 32: 67, 64: 132}[n_envs]
-    if data_source == "bundle" and n_envs == 64:
-        estimated_per_worker_gib = 30
+    estimated_per_worker_gib = estimated_worker_gib(n_envs, data_source)
     minimum_cpus_per_worker = max(2, math.ceil(n_envs / 2))
     planned_nodes: dict[str, dict[str, Any]] = {}
     for node, resources in sorted(node_resources.items()):

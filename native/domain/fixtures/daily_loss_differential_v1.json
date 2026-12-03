@@ -5339,9 +5339,9 @@
   "domain_schema_version": 2,
   "guard_traces": [
     {
+      "divergence_observations": 0,
       "id": "guard_000",
       "limit": 340473480,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 324874060242,
       "steps": [
@@ -5350,7 +5350,7 @@
           "equality_boundary": true,
           "equity": 324533586762,
           "floor": 324533586762,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5403,9 +5403,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_001",
       "limit": 633881030,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 877488965687,
       "steps": [
@@ -5462,9 +5462,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_002",
       "limit": 626193779,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 390047349975,
       "steps": [
@@ -5506,9 +5506,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_003",
       "limit": 14005090,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 813159266221,
       "steps": [
@@ -5517,7 +5517,7 @@
           "equality_boundary": true,
           "equity": 813145261131,
           "floor": 813145261131,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5527,7 +5527,7 @@
           "equality_boundary": true,
           "equity": 813145261131,
           "floor": 813145261131,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5615,9 +5615,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_004",
       "limit": 419824629,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 232354076688,
       "steps": [
@@ -5626,7 +5626,7 @@
           "equality_boundary": true,
           "equity": 231934252059,
           "floor": 231934252059,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5714,9 +5714,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_005",
       "limit": 281407485,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 157693821094,
       "steps": [
@@ -5725,7 +5725,7 @@
           "equality_boundary": true,
           "equity": 157412413609,
           "floor": 157412413609,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5770,7 +5770,7 @@
           "equality_boundary": true,
           "equity": 187131781810,
           "floor": 187131781810,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5818,9 +5818,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_006",
       "limit": 846627349,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 539617560754,
       "steps": [
@@ -5829,7 +5829,7 @@
           "equality_boundary": true,
           "equity": 538770933405,
           "floor": 538770933405,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5839,7 +5839,7 @@
           "equality_boundary": true,
           "equity": 538770933405,
           "floor": 538770933405,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -5872,9 +5872,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_007",
       "limit": 413680174,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1021044345611,
       "steps": [
@@ -5941,9 +5941,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_008",
       "limit": 329046803,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 440224405998,
       "steps": [
@@ -5990,9 +5990,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_009",
       "limit": 234732611,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 290333819836,
       "steps": [
@@ -6039,9 +6039,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_010",
       "limit": 834827379,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 764263746308,
       "steps": [
@@ -6050,7 +6050,7 @@
           "equality_boundary": true,
           "equity": 763428918929,
           "floor": 763428918929,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6108,9 +6108,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_011",
       "limit": 958573182,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 946011909147,
       "steps": [
@@ -6207,9 +6207,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_012",
       "limit": 897912014,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 325101095031,
       "steps": [
@@ -6316,9 +6316,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_013",
       "limit": 990711555,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 796494984954,
       "steps": [
@@ -6460,9 +6460,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_014",
       "limit": 377565405,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 718316852728,
       "steps": [
@@ -6526,7 +6526,7 @@
           "equality_boundary": true,
           "equity": 156140343247,
           "floor": 156140343247,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6536,7 +6536,7 @@
           "equality_boundary": true,
           "equity": 156140343247,
           "floor": 156140343247,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6604,9 +6604,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_015",
       "limit": 670493452,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 492715597773,
       "steps": [
@@ -6703,9 +6703,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_016",
       "limit": 683624194,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 233601136732,
       "steps": [
@@ -6714,7 +6714,7 @@
           "equality_boundary": true,
           "equity": 232917512538,
           "floor": 232917512538,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6757,9 +6757,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_017",
       "limit": 816158536,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 532917440825,
       "steps": [
@@ -6783,7 +6783,7 @@
           "equality_boundary": true,
           "equity": 591596784571,
           "floor": 591596784571,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6841,9 +6841,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_018",
       "limit": 727656652,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 74766400954,
       "steps": [
@@ -6887,7 +6887,7 @@
           "equality_boundary": true,
           "equity": 552020874504,
           "floor": 552020874504,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6897,7 +6897,7 @@
           "equality_boundary": true,
           "equity": 552020874504,
           "floor": 552020874504,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -6905,9 +6905,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_019",
       "limit": 822539546,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1007345563089,
       "steps": [
@@ -7009,9 +7009,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_020",
       "limit": 977905128,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 178649253727,
       "steps": [
@@ -7098,9 +7098,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_021",
       "limit": 457027469,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 20322820535,
       "steps": [
@@ -7119,7 +7119,7 @@
           "equality_boundary": true,
           "equity": 465222060899,
           "floor": 465222060899,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7137,9 +7137,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_022",
       "limit": 952473043,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 432320762660,
       "steps": [
@@ -7271,9 +7271,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_023",
       "limit": 938135764,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 949548263194,
       "steps": [
@@ -7305,9 +7305,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_024",
       "limit": 884168546,
-      "owner_divergence_observations": 4,
       "session_id": 1,
       "start": 615409258089,
       "steps": [
@@ -7316,7 +7316,7 @@
           "equality_boundary": true,
           "equity": 614525089543,
           "floor": 614525089543,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7326,7 +7326,7 @@
           "equality_boundary": true,
           "equity": 614525089543,
           "floor": 614525089543,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7371,7 +7371,7 @@
           "equality_boundary": true,
           "equity": 616840152595,
           "floor": 616840152595,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7401,7 +7401,7 @@
           "equality_boundary": true,
           "equity": 443083939653,
           "floor": 443083939653,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7429,9 +7429,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_025",
       "limit": 448800271,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 728034827604,
       "steps": [
@@ -7463,9 +7463,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_026",
       "limit": 220852906,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 916665900513,
       "steps": [
@@ -7607,9 +7607,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_027",
       "limit": 539047021,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1034117440862,
       "steps": [
@@ -7686,9 +7686,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_028",
       "limit": 62809894,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 833566803379,
       "steps": [
@@ -7755,9 +7755,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_029",
       "limit": 99977751,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 560974119099,
       "steps": [
@@ -7801,7 +7801,7 @@
           "equality_boundary": true,
           "equity": 891750994709,
           "floor": 891750994709,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7816,7 +7816,7 @@
           "equality_boundary": true,
           "equity": 656102569744,
           "floor": 656102569744,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -7864,9 +7864,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_030",
       "limit": 325023088,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 205632990644,
       "steps": [
@@ -8003,9 +8003,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_031",
       "limit": 311170665,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 690360642735,
       "steps": [
@@ -8042,9 +8042,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_032",
       "limit": 1013840455,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 711915375551,
       "steps": [
@@ -8186,9 +8186,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_033",
       "limit": 658670922,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 809149951064,
       "steps": [
@@ -8275,9 +8275,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_034",
       "limit": 1011088144,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 542221236808,
       "steps": [
@@ -8419,9 +8419,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_035",
       "limit": 740849741,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 718529199521,
       "steps": [
@@ -8465,7 +8465,7 @@
           "equality_boundary": true,
           "equity": 576294230806,
           "floor": 576294230806,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -8563,9 +8563,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_036",
       "limit": 47208288,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 311116106309,
       "steps": [
@@ -8657,9 +8657,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_037",
       "limit": 482427144,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 153173861108,
       "steps": [
@@ -8706,9 +8706,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_038",
       "limit": 1023238960,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 276271208767,
       "steps": [
@@ -8800,9 +8800,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_039",
       "limit": 714142372,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 544516815029,
       "steps": [
@@ -8859,9 +8859,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_040",
       "limit": 981080220,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 92808083053,
       "steps": [
@@ -8915,7 +8915,7 @@
           "equality_boundary": true,
           "equity": 917942767014,
           "floor": 917942767014,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -8925,7 +8925,7 @@
           "equality_boundary": true,
           "equity": 917942767014,
           "floor": 917942767014,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -8933,9 +8933,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_041",
       "limit": 815306069,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 252650089862,
       "steps": [
@@ -8997,9 +8997,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_042",
       "limit": 261966624,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 663692566366,
       "steps": [
@@ -9056,9 +9056,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_043",
       "limit": 492767113,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 249660151159,
       "steps": [
@@ -9200,9 +9200,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_044",
       "limit": 567299362,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 660739626299,
       "steps": [
@@ -9344,9 +9344,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_045",
       "limit": 4652181,
-      "owner_divergence_observations": 3,
       "session_id": 1,
       "start": 369514046330,
       "steps": [
@@ -9355,7 +9355,7 @@
           "equality_boundary": true,
           "equity": 369509394149,
           "floor": 369509394149,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9380,7 +9380,7 @@
           "equality_boundary": true,
           "equity": 302769557984,
           "floor": 302769557984,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9390,7 +9390,7 @@
           "equality_boundary": true,
           "equity": 302769557984,
           "floor": 302769557984,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9448,9 +9448,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_046",
       "limit": 699853045,
-      "owner_divergence_observations": 4,
       "session_id": 1,
       "start": 912906593344,
       "steps": [
@@ -9469,7 +9469,7 @@
           "equality_boundary": true,
           "equity": 912206740299,
           "floor": 912206740299,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9479,7 +9479,7 @@
           "equality_boundary": true,
           "equity": 912206740299,
           "floor": 912206740299,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9489,7 +9489,7 @@
           "equality_boundary": false,
           "equity": 912206740300,
           "floor": 912206740299,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9519,7 +9519,7 @@
           "equality_boundary": true,
           "equity": 413094131723,
           "floor": 413094131723,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -9557,9 +9557,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_047",
       "limit": 1072738860,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 752047435050,
       "steps": [
@@ -9691,9 +9691,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_048",
       "limit": 444906266,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1097519318923,
       "steps": [
@@ -9830,9 +9830,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_049",
       "limit": 124994478,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 452766169620,
       "steps": [
@@ -9964,9 +9964,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_050",
       "limit": 484256878,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 891615642925,
       "steps": [
@@ -10020,7 +10020,7 @@
           "equality_boundary": true,
           "equity": 506567679521,
           "floor": 506567679521,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -10070,7 +10070,7 @@
           "equality_boundary": true,
           "equity": 1028438078076,
           "floor": 1028438078076,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -10083,9 +10083,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_051",
       "limit": 796950726,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 323336660682,
       "steps": [
@@ -10104,7 +10104,7 @@
           "equality_boundary": true,
           "equity": 322539709956,
           "floor": 322539709956,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -10122,9 +10122,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_052",
       "limit": 348806527,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 537261547331,
       "steps": [
@@ -10191,9 +10191,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_053",
       "limit": 968373690,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 555463047285,
       "steps": [
@@ -10285,9 +10285,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_054",
       "limit": 161751117,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 662344552578,
       "steps": [
@@ -10311,7 +10311,7 @@
           "equality_boundary": true,
           "equity": 555808493409,
           "floor": 555808493409,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -10389,9 +10389,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_055",
       "limit": 752592899,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1054725079092,
       "steps": [
@@ -10473,9 +10473,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_056",
       "limit": 906504552,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 422236993584,
       "steps": [
@@ -10597,9 +10597,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_057",
       "limit": 937984817,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 302277139265,
       "steps": [
@@ -10636,9 +10636,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_058",
       "limit": 883514163,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 185143442553,
       "steps": [
@@ -10725,9 +10725,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_059",
       "limit": 390492260,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 566764750864,
       "steps": [
@@ -10814,9 +10814,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_060",
       "limit": 241513252,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 993390282033,
       "steps": [
@@ -10883,9 +10883,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_061",
       "limit": 140144746,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1010388077408,
       "steps": [
@@ -10982,9 +10982,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_062",
       "limit": 83615224,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 463820447685,
       "steps": [
@@ -11056,9 +11056,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_063",
       "limit": 826130356,
-      "owner_divergence_observations": 3,
       "session_id": 1,
       "start": 313144526378,
       "steps": [
@@ -11067,7 +11067,7 @@
           "equality_boundary": true,
           "equity": 312318396022,
           "floor": 312318396022,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11117,7 +11117,7 @@
           "equality_boundary": true,
           "equity": 518599806305,
           "floor": 518599806305,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11127,7 +11127,7 @@
           "equality_boundary": false,
           "equity": 518599806306,
           "floor": 518599806305,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11135,9 +11135,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_064",
       "limit": 689773029,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 781866490387,
       "steps": [
@@ -11211,7 +11211,7 @@
           "equality_boundary": true,
           "equity": 76329950055,
           "floor": 76329950055,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11229,9 +11229,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_065",
       "limit": 158355470,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 928083267037,
       "steps": [
@@ -11343,9 +11343,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_066",
       "limit": 293436809,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 315295928331,
       "steps": [
@@ -11422,9 +11422,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_067",
       "limit": 4649675,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 262743765969,
       "steps": [
@@ -11478,7 +11478,7 @@
           "equality_boundary": true,
           "equity": 147852698693,
           "floor": 147852698693,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11493,7 +11493,7 @@
           "equality_boundary": true,
           "equity": 614797825443,
           "floor": 614797825443,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11521,9 +11521,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_068",
       "limit": 908967787,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 15238388073,
       "steps": [
@@ -11605,9 +11605,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_069",
       "limit": 184847926,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 430882985231,
       "steps": [
@@ -11689,9 +11689,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_070",
       "limit": 630957410,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 927638178758,
       "steps": [
@@ -11798,9 +11798,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_071",
       "limit": 343115441,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 398694251874,
       "steps": [
@@ -11842,9 +11842,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_072",
       "limit": 67212865,
-      "owner_divergence_observations": 4,
       "session_id": 1,
       "start": 101803047317,
       "steps": [
@@ -11868,7 +11868,7 @@
           "equality_boundary": true,
           "equity": 209480155002,
           "floor": 209480155002,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11878,7 +11878,7 @@
           "equality_boundary": true,
           "equity": 209480155002,
           "floor": 209480155002,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11888,7 +11888,7 @@
           "equality_boundary": false,
           "equity": 209480155003,
           "floor": 209480155002,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11903,7 +11903,7 @@
           "equality_boundary": true,
           "equity": 20592968972,
           "floor": 20592968972,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11911,9 +11911,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_073",
       "limit": 202136594,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 184964458400,
       "steps": [
@@ -11922,7 +11922,7 @@
           "equality_boundary": true,
           "equity": 184762321806,
           "floor": 184762321806,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -11965,9 +11965,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_074",
       "limit": 1065534887,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 740629236913,
       "steps": [
@@ -12019,9 +12019,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_075",
       "limit": 974304370,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1060894673563,
       "steps": [
@@ -12103,9 +12103,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_076",
       "limit": 256688267,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 481575587586,
       "steps": [
@@ -12154,7 +12154,7 @@
           "equality_boundary": true,
           "equity": 589816506917,
           "floor": 589816506917,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12227,9 +12227,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_077",
       "limit": 180012626,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 116153774079,
       "steps": [
@@ -12263,7 +12263,7 @@
           "equality_boundary": true,
           "equity": 775450962621,
           "floor": 775450962621,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12336,9 +12336,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_078",
       "limit": 879889990,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 448541368843,
       "steps": [
@@ -12405,9 +12405,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_079",
       "limit": 113009692,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 19805832656,
       "steps": [
@@ -12464,9 +12464,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_080",
       "limit": 997324698,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 715251538640,
       "steps": [
@@ -12505,7 +12505,7 @@
           "equality_boundary": true,
           "equity": 307100781856,
           "floor": 307100781856,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12515,7 +12515,7 @@
           "equality_boundary": true,
           "equity": 307100781856,
           "floor": 307100781856,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12538,9 +12538,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_081",
       "limit": 119318618,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 199730878058,
       "steps": [
@@ -12617,9 +12617,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_082",
       "limit": 961769434,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 447378945361,
       "steps": [
@@ -12721,9 +12721,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_083",
       "limit": 212890230,
-      "owner_divergence_observations": 3,
       "session_id": 1,
       "start": 580398435127,
       "steps": [
@@ -12732,7 +12732,7 @@
           "equality_boundary": true,
           "equity": 580185544897,
           "floor": 580185544897,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12742,7 +12742,7 @@
           "equality_boundary": false,
           "equity": 580185544898,
           "floor": 580185544897,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12752,7 +12752,7 @@
           "equality_boundary": false,
           "equity": 580185544898,
           "floor": 580185544897,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12785,9 +12785,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_084",
       "limit": 319626733,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 671055776649,
       "steps": [
@@ -12829,9 +12829,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_085",
       "limit": 607861211,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 1071913819966,
       "steps": [
@@ -12905,7 +12905,7 @@
           "equality_boundary": true,
           "equity": 1040865701208,
           "floor": 1040865701208,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -12963,9 +12963,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_086",
       "limit": 675573647,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 655821216515,
       "steps": [
@@ -13047,9 +13047,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_087",
       "limit": 420648337,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 88218922947,
       "steps": [
@@ -13116,9 +13116,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_088",
       "limit": 629296628,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 953196486106,
       "steps": [
@@ -13175,9 +13175,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_089",
       "limit": 909611120,
-      "owner_divergence_observations": 3,
       "session_id": 1,
       "start": 371950334870,
       "steps": [
@@ -13186,7 +13186,7 @@
           "equality_boundary": true,
           "equity": 371040723750,
           "floor": 371040723750,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -13196,7 +13196,7 @@
           "equality_boundary": true,
           "equity": 371040723750,
           "floor": 371040723750,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -13206,7 +13206,7 @@
           "equality_boundary": true,
           "equity": 371040723750,
           "floor": 371040723750,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -13304,9 +13304,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_090",
       "limit": 547039231,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1055274826341,
       "steps": [
@@ -13418,9 +13418,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_091",
       "limit": 738723169,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 702152933884,
       "steps": [
@@ -13502,9 +13502,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_092",
       "limit": 919792809,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 752904592341,
       "steps": [
@@ -13636,9 +13636,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_093",
       "limit": 203429709,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 5880443516,
       "steps": [
@@ -13765,9 +13765,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_094",
       "limit": 1053868909,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 628135449898,
       "steps": [
@@ -13879,9 +13879,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_095",
       "limit": 258293238,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 959442737364,
       "steps": [
@@ -13948,9 +13948,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_096",
       "limit": 325264320,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 219972573408,
       "steps": [
@@ -14087,9 +14087,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_097",
       "limit": 178722700,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 838588132291,
       "steps": [
@@ -14178,7 +14178,7 @@
           "equality_boundary": true,
           "equity": 1031396205861,
           "floor": 1031396205861,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14221,9 +14221,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_098",
       "limit": 367444726,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 128620157174,
       "steps": [
@@ -14350,9 +14350,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_099",
       "limit": 136212946,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 106699635744,
       "steps": [
@@ -14394,9 +14394,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_100",
       "limit": 148981361,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 897745760360,
       "steps": [
@@ -14420,7 +14420,7 @@
           "equality_boundary": true,
           "equity": 457561867452,
           "floor": 457561867452,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14430,7 +14430,7 @@
           "equality_boundary": false,
           "equity": 457561867453,
           "floor": 457561867452,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14483,9 +14483,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_101",
       "limit": 904287232,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 794803715244,
       "steps": [
@@ -14532,9 +14532,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_102",
       "limit": 365962744,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 662640549195,
       "steps": [
@@ -14576,9 +14576,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_103",
       "limit": 201913455,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 655400320737,
       "steps": [
@@ -14587,7 +14587,7 @@
           "equality_boundary": true,
           "equity": 655198407282,
           "floor": 655198407282,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14622,7 +14622,7 @@
           "equality_boundary": true,
           "equity": 859866264164,
           "floor": 859866264164,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14695,9 +14695,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_104",
       "limit": 118660823,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 738422862021,
       "steps": [
@@ -14826,7 +14826,7 @@
           "equality_boundary": true,
           "equity": 564885836087,
           "floor": 564885836087,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14834,9 +14834,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_105",
       "limit": 615380085,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 483930379828,
       "steps": [
@@ -14903,9 +14903,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_106",
       "limit": 659883115,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 399546324323,
       "steps": [
@@ -14914,7 +14914,7 @@
           "equality_boundary": true,
           "equity": 398886441208,
           "floor": 398886441208,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14924,7 +14924,7 @@
           "equality_boundary": false,
           "equity": 398886441209,
           "floor": 398886441208,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -14962,9 +14962,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_107",
       "limit": 828850038,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 1004167875851,
       "steps": [
@@ -14978,7 +14978,7 @@
           "equality_boundary": true,
           "equity": 712793293967,
           "floor": 712793293967,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15046,9 +15046,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_108",
       "limit": 257763946,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1065895436861,
       "steps": [
@@ -15095,9 +15095,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_109",
       "limit": 413245234,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 998868566408,
       "steps": [
@@ -15131,7 +15131,7 @@
           "equality_boundary": true,
           "equity": 690978495580,
           "floor": 690978495580,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15194,9 +15194,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_110",
       "limit": 919288023,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 624479732091,
       "steps": [
@@ -15238,9 +15238,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_111",
       "limit": 537969266,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 943950676653,
       "steps": [
@@ -15249,7 +15249,7 @@
           "equality_boundary": true,
           "equity": 943412707387,
           "floor": 943412707387,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15284,7 +15284,7 @@
           "equality_boundary": true,
           "equity": 283635886048,
           "floor": 283635886048,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15347,9 +15347,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_112",
       "limit": 834056173,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 81267777273,
       "steps": [
@@ -15426,9 +15426,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_113",
       "limit": 248697707,
-      "owner_divergence_observations": 1,
       "session_id": 1,
       "start": 669242561803,
       "steps": [
@@ -15482,7 +15482,7 @@
           "equality_boundary": true,
           "equity": 75486974003,
           "floor": 75486974003,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15510,9 +15510,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_114",
       "limit": 321147840,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1070574775707,
       "steps": [
@@ -15619,9 +15619,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_115",
       "limit": 822988014,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 258358919975,
       "steps": [
@@ -15698,9 +15698,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_116",
       "limit": 158597938,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 871266884800,
       "steps": [
@@ -15709,7 +15709,7 @@
           "equality_boundary": true,
           "equity": 871108286862,
           "floor": 871108286862,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15719,7 +15719,7 @@
           "equality_boundary": true,
           "equity": 871108286862,
           "floor": 871108286862,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -15777,9 +15777,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_117",
       "limit": 929029555,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 674051428517,
       "steps": [
@@ -15876,9 +15876,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_118",
       "limit": 942959874,
-      "owner_divergence_observations": 0,
       "session_id": 1,
       "start": 1043254308081,
       "steps": [
@@ -15990,9 +15990,9 @@
       ]
     },
     {
+      "divergence_observations": 0,
       "id": "guard_119",
       "limit": 665514945,
-      "owner_divergence_observations": 2,
       "session_id": 1,
       "start": 654769803090,
       "steps": [
@@ -16016,7 +16016,7 @@
           "equality_boundary": true,
           "equity": 177589594077,
           "floor": 177589594077,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -16026,7 +16026,7 @@
           "equality_boundary": false,
           "equity": 177589594078,
           "floor": 177589594077,
-          "native_latched": true,
+          "native_latched": false,
           "op": "observe",
           "python_breach": false,
           "python_latched": false
@@ -16036,11 +16036,11 @@
   ],
   "owner_reproducers": [
     {
-      "contract": "OWNER: the zero-once-breached contract is undecided; the Python float reference clamps to 0.0",
+      "contract": "DECIDED: capacity is zero at or below the floor, matching trading/account/limits.py (0.0)",
       "equity": -9223372036854775801,
       "id": "remaining_daily_capacity_overflow_on_deep_breach",
       "limit": 1,
-      "native_expected": "Overflow",
+      "native_expected": "0",
       "session_start": 9223372036854775799
     }
   ],

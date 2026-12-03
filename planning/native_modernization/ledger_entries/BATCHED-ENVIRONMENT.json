@@ -146,9 +146,9 @@
       "owner_need": "the allocation in item 1, plus owner approval for a registry fetch of an affinity crate or a decision to keep per-batch pools"
     },
     {
-      "item": "4. Zero-copy NumPy and Torch array returns (implemented: Python lists in columnar dicts)",
-      "class": "OWNER",
-      "reason": "the rust-numpy crate is absent from the offline cargo registry cache, so the binding cannot return arrays without a registry fetch",
+      "item": "4. Zero-copy NumPy returns: BUILT (Update 46, untested): numpy 0.30 crate, observation matrices returned as arrays",
+      "class": "DECIDED",
+      "reason": "Built in native/python/src/batch_environment.rs. Cargo.lock needs regenerating on the next build (network).",
       "owner_need": "approval to fetch rust-numpy into the cargo registry (network) and to add it to native/python"
     },
     {

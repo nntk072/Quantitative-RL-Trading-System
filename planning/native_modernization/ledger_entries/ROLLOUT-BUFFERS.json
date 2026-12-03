@@ -1,6 +1,6 @@
 {
   "id": "ROLLOUT-BUFFERS",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "27d75ea5",
   "changed_paths": [
     "learning/rl/rollout_store.py",
@@ -54,7 +54,7 @@
   "blocker": [
     "1. Not wired into the PPO or SAC collectors, and no learner-update integration test with terminal observations and masked hybrid actions. Class: OWNER. Reason: changes the learning path; needs a separately approved change.",
     "2. Measured collection and update throughput, bounded memory at full workload, and pinned vs pageable transfer on GH200. Class: ALLOCATION. Reason: needs one GH200 GPU allocation and one CPU allocation through the resource operator with explicit user authorization.",
-    "5. Zero-copy CPU-array-to-tensor path: not implemented. Class: OWNER. Reason: needs a learner-side decision and a measurement."
+    "5. Zero-copy CPU-array-to-tensor path: BUILT (Update 46, untested): learning/rl/rollout_buffer.py::stage_array. Throughput measurement stays an allocation item."
   ],
   "authorization_or_resource": "Item 1 needs a separately approved learning-path change. Item 2 needs one GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization. Item 5 needs a learner-side decision.",
   "offline_items_closed": {

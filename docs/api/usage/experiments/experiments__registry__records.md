@@ -42,7 +42,28 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `_check_arm_reconciliation`](../../../../experiments/registry/projection.py#L132)
+1. [production caller: `record_checkpoint`](../../../../experiments/registry/checkpoint_completion.py#L107)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    kind, declared_sha, steps = declared_checkpoint(manifest)
+    if not checkpoint_path.is_file():
+        raise ValueError(f"checkpoint file is missing: {checkpoint_path}")
+    actual_sha = _sha256_file(checkpoint_path)
+    if actual_sha != declared_sha:
+        raise RegistryIntegrityError(
+            f"checkpoint SHA-256 {actual_sha} does not match the manifest's {declared_sha}"
+        )
+    layout = RegistryLayout(root)
+    blobs = BlobStore(layout.blobs)
+    ref = blobs.put_file(checkpoint_path, media_type=CHECKPOINT_MEDIA_TYPE)
+    attempt = attempt_key(identity, attempt_number)
+    rows = {
+# … caller assertions omitted …
+```
+
+2. [production caller: `_check_arm_reconciliation`](../../../../experiments/registry/projection.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -63,23 +84,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
                 f"study {study_id}: {len(distinct)} unique runs, "
                 f"expected {study['expected_unique_runs']}"
 # … caller assertions omitted …
-```
-
-2. [production caller: `_check_attempt_identity`](../../../../experiments/registry/projection.py#L168)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def _check_attempt_identity(tables: Tables) -> None:
-    runs = tables.get("run_specs", {})
-    for (attempt_id,), attempt in tables.get("run_attempts", {}).items():
-        run = runs.get((attempt["run_id"],))
-        if run is None:
-            raise RegistryIntegrityError(f"attempt {attempt_id} names an unregistered run")
-        if run["resume_id"] != attempt["resume_id"]:
-            raise RegistryIntegrityError(
-                f"attempt {attempt_id} carries a resume identity that is not its run's"
-            )
 ```
 
 **Workflow context:**
@@ -119,18 +123,21 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L92)
+2. [test fixture: `test_declared_checkpoint_is_published_with_its_kind_and_step`](../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L42)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_an_outcome_without_any_evaluation_is_refused(tmp_path: Path) -> None:
-    layout = RegistryLayout(tmp_path / "reg")
-    _planner(layout)
-    work = tmp_path / "work"
-    work.mkdir()
-    _attempt(
-        layout,
+def test_declared_checkpoint_is_published_with_its_kind_and_step(
+    tmp_path: Path, run: tuple[EffectiveVariant, RunIdentity]
+) -> None:
+    variant, identity = run
+    layout = RegistryLayout(tmp_path / "registry")
+    blobs = BlobStore(layout.blobs)
+    record_run_completion(
+        layout.root,
+        effective=variant,
+        identity=identity,
 # … caller assertions omitted …
 ```
 

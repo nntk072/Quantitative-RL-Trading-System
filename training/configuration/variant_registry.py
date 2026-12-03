@@ -1236,7 +1236,8 @@ def plan_comparison_runs(
         The deduplicated run plan.
 
     Raises:
-        RegistryError: If an arm names a variant without an effective configuration.
+        RegistryError: If an arm names a variant without an effective configuration, or its
+            identity is incomplete.
     """
     grouped: dict[str, tuple[RunIdentity, list[str], list[Membership]]] = {}
     arm_memberships = 0
@@ -1248,6 +1249,12 @@ def plan_comparison_runs(
             variant_effective = effective.get(variant)
             if variant_effective is None:
                 raise RegistryError(f"arm {variant} has no effective configuration")
+            if not variant_effective.identity_complete:
+                # An input was not content-hashed (for example a missing checkpoint). Such a run
+                # has no reproducible identity, so it is refused at planning time (B3, Update 44).
+                raise RegistryError(
+                    f"arm {variant} has an incomplete identity: an input is not content-hashed"
+                )
             for seed in variant_effective.seeds:
                 identity = variant_effective.run_identity(seed)
                 arm_memberships += 1

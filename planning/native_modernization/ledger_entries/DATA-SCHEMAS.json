@@ -1,6 +1,6 @@
 {
   "id": "DATA-SCHEMAS",
-  "status": "partial",
+  "status": "blocked",
   "base_sha": "27d75ea5bd35cb54e52c3b95c2dda55b43d29587",
   "base_note": "main-native at worktree creation (schemas-wave3). The triage file header names main-native 301e60ea; that SHA is not the current main-native tip and was not used.",
   "implementation_sha": null,

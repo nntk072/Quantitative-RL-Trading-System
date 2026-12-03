@@ -286,6 +286,7 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
         feature_cache_path=cache,
         feature_cache_hash="cache-identity",
         checkpoint_path=checkpoint,
+        checkpoint_kind="full_resume",
         execution_protocol={"fill_delay_ms": 0},
         metrics_protocol={"frequency": "bar_close_equity"},
         training_architecture={
@@ -309,6 +310,12 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
         feature_normalization_state_path=normalization_state,
     )
     manifest = build_training_run_manifest(**manifest_kwargs)
+    assert manifest["checkpoint"]["kind"] == "full_resume"
+    assert manifest["manifest_version"] == 7
+    with pytest.raises(ValueError, match="must declare checkpoint_kind"):
+        build_training_run_manifest(**(manifest_kwargs | {"checkpoint_kind": None}))
+    with pytest.raises(ValueError, match="must declare checkpoint_kind"):
+        build_training_run_manifest(**(manifest_kwargs | {"checkpoint_kind": "maybe"}))
 
     assert manifest["config"]["sha256"] == file_sha256(config)
     assert manifest["checkpoint"]["sha256"] == file_sha256(checkpoint)
@@ -324,7 +331,7 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
     assert manifest["training_protocol"]["requested_steps"] == 100
     assert manifest["feature_cache"]["sha256"] == "cache-identity"
     assert manifest["feature_cache"]["file_sha256"] == file_sha256(cache)
-    assert manifest["manifest_version"] == 6
+    assert manifest["manifest_version"] == 7
     assert manifest["sequence_feature_schema"]["columns"] == [
         "ema_9",
         "po3_ifvg_active",

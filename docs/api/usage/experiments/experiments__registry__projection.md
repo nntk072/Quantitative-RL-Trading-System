@@ -156,23 +156,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_an_invalid_episode_keeps_one_not_evaluated_row_per_metric`](../../../../tests/unit/experiments/test_result_registry_guards.py#L280)
+2. [test fixture: `test_declared_checkpoint_is_published_with_its_kind_and_step`](../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L62)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        code_identity=CODE,
+        attempt_number=1,
+        manifest=_manifest(sha, kind="inference_only"),
+        checkpoint_path=path,
     )
-    publish_rows(layout, "invalid-attempt", rows)
-    report = rebuild_registry(layout, BlobStore(layout.blobs))
-    assert report.row_counts["metrics"] >= len(METRIC_CATALOG)
-    con = open_registry(layout, BlobStore(layout.blobs))
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
     try:
-        states = con.execute(
-            "SELECT validity, count(*) FROM metrics WHERE evaluation_id IN "
-            "(SELECT evaluation_id FROM evaluations WHERE status = 'invalid') GROUP BY validity"
-        ).fetchall()
+        row = con.execute("SELECT kind, step, artifact_sha256 FROM checkpoints").fetchall()
+    finally:
+        con.close()
+
 # … caller assertions omitted …
 ```
 
@@ -236,18 +236,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_an_outcome_without_any_evaluation_is_refused`](../../../../tests/unit/experiments/test_result_registry_guards.py#L105)
+2. [test fixture: `test_declared_checkpoint_is_published_with_its_kind_and_step`](../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L61)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        evaluations=lambda _rows: [],
-        ledger_artifacts=lambda _rows: [],
-        metrics=lambda _rows: [],
+        identity=identity,
+        attempt_number=1,
+        manifest=_manifest(sha, kind="inference_only"),
+        checkpoint_path=path,
     )
-    with pytest.raises(RegistryIntegrityError, match="has an outcome but no evaluation"):
-        rebuild_registry(layout, BlobStore(layout.blobs))
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        row = con.execute("SELECT kind, step, artifact_sha256 FROM checkpoints").fetchall()
+    finally:
+        con.close()
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

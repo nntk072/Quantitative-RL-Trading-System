@@ -110,7 +110,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L118)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L115)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -171,7 +171,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_account_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L268)
+1. [test fixture: `_account_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L259)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -191,7 +191,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_hand_calculated_round_trip_through_account_state`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L406)
+2. [test fixture: `test_hand_calculated_round_trip_through_account_state`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L397)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -234,7 +234,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L114)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L111)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -597,7 +597,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L116)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L113)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -653,7 +653,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_session_account`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L80)
+1. [test fixture: `_session_account`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L77)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -816,7 +816,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `_python_breach`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L94)
+1. [test fixture: `_python_breach`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L91)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -913,7 +913,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L110)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -928,15 +928,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_guard_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L187)
+2. [test fixture: `_guard_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L181)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+            account = _session_account(start)
             python_latched = False
             native_latched = False
-            equality_seen = False
             continue
         equity = _equity_near(rng, start, limit)
         account.update_equity(float(equity - start))
@@ -944,7 +944,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         capacity = _exact(limits.remaining_daily_capacity(start, equity, limit))
         breach = _python_breach(account, limit)
         boundary = equity == floor
-        equality_seen = equality_seen or boundary
+        python_latched = python_latched or breach
 # … caller assertions omitted …
 ```
 

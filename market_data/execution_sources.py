@@ -371,3 +371,35 @@ __all__ = [
     "quotes_to_native",
     "read_mt5_export",
 ]
+
+
+def feed_source_into_engine(engine: Any, source: _TapeSource) -> int:
+    """Feed every event of a pull source into a native execution engine (NATIVE-EXECUTION binding feed).
+
+    Bars go to ``process_bar`` and quotes to ``process_quote`` of the PyO3 ``ExecutionEngine``.
+    The engine is not finished here; the caller calls ``finish`` after the last event.
+
+    Args:
+        engine: A ``qrl_native`` ``ExecutionEngine`` (or any object with the same methods).
+        source: A pull source (``ArrowParquetEventSource``, ``Mt5CsvBarSource`` or a tape).
+
+    Returns:
+        The number of events fed.
+    """
+    fed = 0
+    while (event := source.next_event()) is not None:
+        if isinstance(event, NativeBar):
+            engine.process_bar(
+                event.time_ns,
+                event.seq,
+                event.close_time_ns,
+                event.open,
+                event.high,
+                event.low,
+                event.close,
+                None,
+            )
+        else:
+            engine.process_quote(event.time_ns, event.seq, event.bid, event.ask)
+        fed += 1
+    return fed

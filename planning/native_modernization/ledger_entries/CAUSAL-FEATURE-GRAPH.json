@@ -471,26 +471,26 @@
   "blocker": [
     {
       "item": "5",
-      "class": "decision (OWNER) for the session gate; ATR and sweeps streamed in wave 13",
-      "reason": "Wave 13 closed the ATR (closed_items 5c) and the sweep kernels (closed_items 5d). Still open: detect_session_levels keeps its whole-history min_bars_per_session gate, which is batch-only by instruction (see session_min_bars); the streamed session levels take that gate as an input. Observation for owner review, not changed: the batch retained sweep reads each level's location from bar t but its level from bar t-1 (liquidity.py: retained_*_loc.iloc[t] beside a shifted level); the streamed kernel reproduces this exactly. The sweep kernels are not wired into the pipeline.",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): the session gate is causal. A window's level is emitted only once that window has min_bars_per_session matching bars up to that row (structure.py::_causal_session_gate; the streamed kernel applies the same per-row gate). The batch gate no longer reads future bars (AGENTS.md causality invariant). Test: test_session_gate_is_causal_an_early_row_never_depends_on_later_bars.",
       "owner_need": "Decide the session gate (session_min_bars) before item 5 can be closed."
     },
     {
       "item": "7",
-      "class": "decision (OWNER) for the session gate; sweeps and session kernels exact in wave 13",
-      "reason": "Wave 13 closed the sweep equivalence (closed_items 5d, 7c for the session kernel with the batch gates as inputs). Still open: the min_bars_per_session gate (session_min_bars) and the streamed ATR column is closed (5c). Item 7 stays open until the gate decision is made.",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): the session gate is causal. A window's level is emitted only once that window has min_bars_per_session matching bars up to that row (structure.py::_causal_session_gate; the streamed kernel applies the same per-row gate). The batch gate no longer reads future bars (AGENTS.md causality invariant). Test: test_session_gate_is_causal_an_early_row_never_depends_on_later_bars.",
       "owner_need": "Decide the session gate (session_min_bars) before item 7 can be closed."
     },
     {
       "item": "9d",
-      "class": "value defect, needs lead decision (OWNER)",
-      "reason": "The FVG retest_confirmed_at_time_ns columns are z-scored where their timestamps are declared (epoch_ns). Not changed in this stream; changing it changes opt-in values and cache identity.",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): epoch_ns columns are times and stay raw; they are re-attached after normalization in their declared order (feature_matrix_builder.py). Golden hash regenerated; the change is limited to opt-in values and cache identity content hashes.",
       "owner_need": "Decide whether these timestamp columns stay z-scored or are emitted raw as declared. Either choice is a value change for opt-in builds and needs the lead's ratification."
     },
     {
       "item": "session_min_bars",
-      "class": "decision (OWNER)",
-      "reason": "detect_session_levels (features/technical/structure.py, min_bars_per_session default 10) emits each session level series only if len(matching bars over the whole supplied history) >= min_bars_per_session. An early row is therefore null or finite depending on later bars. Not changed in this stream.",
+      "class": "DECIDED",
+      "reason": "Decided (round 14, Update 44): the session gate is causal. A window's level is emitted only once that window has min_bars_per_session matching bars up to that row (structure.py::_causal_session_gate; the streamed kernel applies the same per-row gate). The batch gate no longer reads future bars (AGENTS.md causality invariant). Test: test_session_gate_is_causal_an_early_row_never_depends_on_later_bars.",
       "owner_need": "Decide whether the gate must be causal (for example, count matching bars only up to each row). A causal gate changes default-matrix values, so it is a lead decision."
     }
   ],

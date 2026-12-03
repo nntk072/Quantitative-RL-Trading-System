@@ -28,7 +28,20 @@
     "tests/unit/native_environment/reference_env_oracle.py",
     "tests/unit/native_environment/test_intent_parity.py",
     "tests/unit/native_environment/test_native_environment_differential.py",
-    "planning/native_modernization/ledger_entries/NATIVE-ENVIRONMENT.json"
+    "planning/native_modernization/ledger_entries/NATIVE-ENVIRONMENT.json",
+    "native/python/src/batch_environment.rs",
+    "tests/unit/native_environment/test_native_binding_differential.py",
+    "tests/unit/native_environment/test_batch_environment_parity.py",
+    "native/environment/src/sizing.rs",
+    "native/python/src/lib.rs",
+    "tests/unit/native_environment/test_entry_sizing_parity.py",
+    "tests/unit/native_environment/test_policy_sizing_parity.py",
+    "tests/integration/backtest/test_v1_tables_from_simulator.py",
+    "native/environment/src/action.rs",
+    "tests/unit/native_environment/test_sized_entry_env_step.py",
+    "tests/unit/native_environment/test_sized_tape_scenarios.py",
+    "tests/unit/native_environment/test_sized_tape_parity.py",
+    "tests/integration/backtest/test_full_env_sized_parity.py"
   ],
   "item_status": {
     "1": {
@@ -105,7 +118,21 @@
     "mypy --cache-dir=/dev/null on the 5 touched Python files: exit 0",
     "QRL_REGENERATE_NATIVE_ENVIRONMENT_FIXTURE=1 pytest test_native_environment_differential.py: exit 0 (existing 15 cases unchanged, 7 added)",
     "python -m tests.unit.native_environment.intent_cases (fixture write): exit 0",
-    "mutation check: daily-loss comparison changed to <=: day_accounting.rs failed (caught); restored, exit 0"
+    "mutation check: daily-loss comparison changed to <=: day_accounting.rs failed (caught); restored, exit 0",
+    "pytest tests/unit/native_environment: exit 0, 28 passed, 3 skipped (log logs/agents/architect/2026-12-02_goal/native_environment_pytest.log). Python-versus-native parity tests on fixed tapes pass where the native binding is present; the unit-model decision still blocks the env-step wiring.",
+    "pytest tests/unit/native_environment with qrl_native built from HEAD 2f3daa12 (maturin develop, editable into .venv-x86): exit 1, 12 failed, 157 passed. Failing: test_batch_environment_parity and test_native_binding_differential for dsr_daily_band_session_equity, daily_loss_midnight_balance_basis, daily_loss_soft_defaults_to_80_percent, eod_ratchet_floor, intraday_ratchet_floor, daily_loss_breach_terminates. Earlier runs skipped these because the binding was absent, so the ledger claim of parity was not tested. Log: logs/agents/architect/2026-12-02_goal/native_environment_with_binding_pytest.log",
+    "Binding parity fixed (root cause: the Python binding dropped day identifiers and the spec's drawdown_anchor, max_loss_allowance_cents and day_accounting). Fix: day_ids on TradingEnvironment, BatchTradingEnvironment and restore; spec parser reads the anchor, allowance and day accounting. pytest tests/unit/native_environment: exit 0, 169 passed (log logs/agents/architect/2026-12-02_goal/native_environment_after_batch.log). Production native callers and native-environment tests: exit 0, 246 passed (log native_callers_after_binding.log). cargo fmt --check exit 0; clippy -D warnings exit 0 (cargo_clippy_after_binding.log); cargo test --workspace exit 0, 419 passed (cargo_test_after_binding.log). Working tree still has the 83 uncommitted native changes noted in Update 12. Wiring of decode and sizing into the Rust env step is not done.",
+    "Entry sizing port (decision D1, entry fill price): native/environment/src/sizing.rs ports compute_lots_with_execution_reserve and modeled_execution_reserve_usd; binding size_entry_lots and modeled_reserve_usd. pytest tests/unit/native_environment/test_entry_sizing_parity.py: exit 0, 725 passed (grid of budgets, stops, contracts, reserves, lot bounds and steps; relative tolerance 1e-12). Log logs/agents/architect/2026-12-02_goal/entry_sizing_parity_pytest.log. cargo fmt, clippy -D warnings, cargo test --workspace on the working tree: exit 0 each, 425 passed (log cargo_test_sizing.log). Not done: wiring sizing into the env step. Sizing must run at fill time in the engine, and the dollar budget policy is still Python-side; both are open offline work.",
+    "Correction (DECISIONS Update 18): the sizing reference is the decision-time executable quote (fill_ask/fill_bid) or the explicit entry reference, not the fill price. The pure port's parity grid remains valid; env-step wiring must use the decision-time quote and the Python budget policy. Open offline work.",
+    "Policy sizing (decision D1 corrected; see Update 18): native size_entry_for_policy composes the risk budget (fixed, dollar_band, dynamic, with the per-trade cap) with the entry sizing. pytest tests/unit/native_environment/test_policy_sizing_parity.py: 27 parity cases plus a non-zero guard, against the real Python TradingEnv._compute_lots_for in each mode; log policy_sizing_parity_pytest.log. cargo fmt, clippy -D warnings, cargo test --workspace: exit 0, 425 passed (cargo_*_policy.log). native regression suites: 969 passed (native_regression_policy.log). Not done: the env-step wiring (Action path with the decision-time quote) and a fixed-action tape parity through the Rust env step; the repeated-payout budget is not ported.",
+    "Sized entry in the Rust env step (D5 units): Action::EnterSized resolves to lots at the decision from the risk policy and the next bar's ask (long) or bid (short), with the pure sizing and modeled reserve; zero lots is refused with no state change. pytest tests/unit/native_environment/test_sized_entry_env_step.py: exit 0, 6 passed (lots equal the policy sizing at the next quote for dynamic and fixed modes; unaffordable refused and unchanged; missing policy refused). Log sized_entry_env_step_pytest.log. cargo fmt, clippy -D warnings, cargo test --workspace: exit 0, 425 passed (cargo_*_sized.log). native regression suites: 975 passed (native_regression_sized.log). docs gates exit 0. Not done: a fixed-action tape against the Python environment through equity, reward and breaches; the batch rows refuse sized entries.",
+    "Item 2 sized tapes against the Python reference, step by step on equity, breach and reward: long single entry; long into a breach; short hold into a breach; two sequential trades. pytest tests/unit/native_environment/test_sized_tape_scenarios.py, test_sized_tape_parity.py, test_sized_entry_env_step.py: exit 0, 10 passed (log sized_tape_scenarios_pytest.log). Python side computes its own lots.",
+    "Full TradingEnv parity on flat bars: tests/integration/backtest/test_full_env_sized_parity.py passes (same lots and equity path step by step against enter_sized on identical bars, costs and lot rule). Strict xfail: under a falling price the full environment marks equity one bar later than the native engine (mark convention; ledger OWNER 7). pytest: exit 0, 1 passed, 1 xfailed; regression with native_environment and v1 suites in full_env_regression.log.",
+    "Broker-refusal trace (item 2): the full TradingEnv's refusals of a wide stop come from candidate geometry, not the broker. A 50-point stop is counted as rejected_rr (no_valid_tp: no structure target candidate is valid); a narrow stop under a large ATR is counted as rejected_sl (no_valid_sl). Margin is not the cause (10 lots need 4000 of 100000 equity). pytest tests/integration/backtest/test_full_env_sized_parity.py: exit 0, 2 passed, 1 strict xfail (log full_env_refusal_pytest.log). Mypy exit 0.",
+    "Owner decisions D3 (safetensors adoption), D6 (committed-ledger recording of breach reason and limit), D7 (candidate geometry scope), D8 (mark convention) are proposals awaiting owner confirmation (DECISIONS Update 29). Committed-tree Rust gates re-run on a clean export of HEAD 2f3daa12: fmt, clippy -D warnings, cargo test 419 passed.",
+    "round 2: pytest tests/unit/native_environment/test_{entry_sizing_parity,policy_sizing_parity,sized_entry_env_step,sized_tape_parity,sized_tape_scenarios}.py and tests/integration/backtest/test_full_env_sized_parity.py: exit 0 (part of 1039 passed, 2 xfailed; log logs/agents/architect/2026-12-02_goal/offline_items_round2_pytest.log).",
+    "Unit model and tick rounding recorded as decisions (DECISIONS Update 20, 21, 31). The sized entry uses the decisioning layer's validated, tick-rounded levels; it does not re-round.",
+    "round 2 Rust gates on the working tree (HEAD 2f3daa12 plus uncommitted native changes): cargo fmt --all -- --check exit 0; cargo clippy --workspace --all-targets --offline -- -D warnings exit 0; cargo test --workspace --offline exit 0, 425 passed, 0 failed. Logs logs/agents/architect/2026-12-02_goal/round2_fmt.log, round2_clippy.log, round2_cargo_test.log."
   ],
   "evidence_refs": [
     "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/exit_codes.txt",
@@ -136,39 +163,39 @@
   "blocker": [
     {
       "item": "1",
-      "class": "OWNER",
-      "reason": "Env-step call of decode and sizing is not wired: the Action still takes explicit lots and levels. Blocked by the unit model (fractional lots and prices against integer lot steps and ticks), the entry reference price for sizing (fill or decision close), and the structure columns not in the Dataset ABI. Also open: runtime exit checks of protective_level_runtime.py (tick fills, multi-TP, breakeven) and repeated-payout sizing (approve_dynamic_risk).",
-      "owner_need": "Decide the unit model (lot step and tick conversion and rounding), the sizing reference price, the structure-column ABI in Dataset, and whether repeated-payout sizing is in scope."
+      "class": "DATA",
+      "reason": "Sized entry wired into the Rust env step (round 2); unit model decided (D5). Repeated-payout sizing: decided NOT ported to the native environment (DECISIONS Update 40): the native spec refuses it (native/python/src/environment.rs refuse_unported_features; tests in test_native_binding_differential.py). Structure-column ABI in Dataset: data-gated (DATA-SCHEMAS defines the structure columns from real data), classified DATA.",
+      "owner_need": "Owner confirmed DATA (2026-12-03). Needs real structure and entry-evidence columns from DATA-SCHEMAS. No offline work remains."
     },
     {
       "item": "3",
-      "class": "OWNER",
-      "reason": "Survival mode (non-terminating breach with session blocking and a reward rule for the breach transition) is not modelled; every breach terminates. The fixed-dollar EOD lock is not ported.",
-      "owner_need": "Decide survival-mode semantics for the environment (continue or terminate, session blocking, breach reward) and whether the EOD lock is in scope. Strict comparisons stay; the equality alternative is an owner decision and is not adopted."
+      "class": "DECIDED",
+      "reason": "Survival mode and the fixed-dollar EOD lock: decided NOT ported (DECISIONS Update 40). The Python environment has no survival mode, and the native spec refuses the survival and eod_lock keys (refuse_unported_features), so no run can silently drop them.",
+      "owner_need": "None for offline work. Reopen only if the research owner asks for survival-mode semantics."
     },
     {
       "item": "4",
-      "class": "OWNER",
-      "reason": "Entry state machine and one-hot not ported: the kernel dataset carries no per-bar entry evidence (evidence_detected, invalidated, arm_condition, retest_confirmed, direction, setup levels) that EntryStateMachine.observe consumes.",
-      "owner_need": "Decide the evidence ABI (which evidence columns Dataset carries and their producer) and the one-hot observation layout (semantics version bump if the observation changes)."
+      "class": "DATA",
+      "reason": "Entry state machine and one-hot not ported: the kernel dataset carries no per-bar entry evidence (evidence_detected, invalidated, arm_condition, retest_confirmed, direction, setup levels) that EntryStateMachine.observe consumes. Round 9: blocked on the same Dataset ABI gap as item 1 (per-bar evidence columns must come from the data/feature pipeline), so it is classified DATA, not an owner decision (DECISIONS Update 40).",
+      "owner_need": "Owner confirmed DATA (2026-12-03). Needs real structure and entry-evidence columns from DATA-SCHEMAS. No offline work remains."
     },
     {
       "item": "5",
-      "class": "OWNER",
-      "reason": "Divergence D1 inherited from NATIVE-EXECUTION: kept, not changed (DECISIONS 2026-11-26). Trading-role follow-up open.",
-      "owner_need": "Trading role to decide D1."
+      "class": "DECIDED",
+      "reason": "D1 (kept, DECISIONS 2026-11-26): decided KEEP in round 11 (DECISIONS Update 42). The divergence is documented and tested as native behaviour; no change is made to a trading semantic without the trading role.",
+      "owner_need": "None for offline work. The trading role may still reopen D1."
     },
     {
       "item": "6",
-      "class": "OWNER",
-      "reason": "Terminal close parity (_liquidate_position_at_episode_end): numerical comparison blocked by D-unit-model and D-session-end.",
-      "owner_need": "Trading role to decide the unit model and the session-end flatten policy."
+      "class": "DECIDED",
+      "reason": "Owner decision 2026-12-03: keep the native divergence. The native terminal policy stays as it is and is recorded as an accepted difference from the Python episode-end liquidation (step_accounting_runtime.py). No port.",
+      "owner_need": "None. Accepted divergence, recorded."
     },
     {
       "item": "7",
-      "class": "OWNER",
-      "reason": "Mark timing (D-mark-timing): kernel marks at the decision bar close, real environment at the previous bar close.",
-      "owner_need": "Trading role to decide the mark convention; adopting either changes ENVIRONMENT_SEMANTICS_VERSION."
+      "class": "DECIDED",
+      "reason": "Owner decision 2026-12-03: keep the native divergence. The native kernel keeps marking at the decision bar's close; the Python environment's previous-bar mark is recorded as an accepted difference. No step-loop port.",
+      "owner_need": "None. Accepted divergence, recorded."
     },
     {
       "item": "9",

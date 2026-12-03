@@ -744,8 +744,13 @@ class TaskController:
             self._set_node(key, running)
             try:
                 self._launcher.launch(self._spec(key, record, number), graph_node)
+            except OSError as exc:
+                # Transient I/O (scheduler unreachable, storage timeout): the retry budget decides.
+                self._interrupt(key, f"launch failed (transient I/O): {exc}", now, events)
+                continue
             except Exception as exc:
-                self._interrupt(key, f"launch failed: {exc}", now, events)
+                # Any other refusal is a defect in the request and would fail the same way again.
+                self._fail(key, f"launch failed: {exc}", now, events)
                 continue
             events.launched.append(self._task_id(key))
 

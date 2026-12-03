@@ -51,6 +51,7 @@ def _make(case: dict[str, Any], diagnostics: str = "full") -> Any:
         case["features"],
         case["session_ids"],
         diagnostics,
+        case.get("day_ids"),
     )
 
 
@@ -90,7 +91,13 @@ def test_snapshot_restore_resumes_the_same_trajectory(case: dict[str, Any]) -> N
     snapshot = uninterrupted.snapshot()
     assert set(snapshot) >= {"semantics_version", "actions", "trajectory_digest", "seed"}
     resumed = qrl_native.TradingEnvironment.restore(
-        case["spec"], case["bars"], case["features"], snapshot, case["session_ids"]
+        case["spec"],
+        case["bars"],
+        case["features"],
+        snapshot,
+        case["session_ids"],
+        "full",
+        case.get("day_ids"),
     )
     assert resumed.position_lots == uninterrupted.position_lots
     for action in case["actions"][split:]:
@@ -116,7 +123,13 @@ def test_restore_rejects_a_tampered_trajectory_digest() -> None:
     snapshot["trajectory_digest"] = (snapshot["trajectory_digest"] + 1) % (2**64)
     with pytest.raises(ValueError, match="trajectory differs"):
         qrl_native.TradingEnvironment.restore(
-            case["spec"], case["bars"], case["features"], snapshot, case["session_ids"]
+            case["spec"],
+            case["bars"],
+            case["features"],
+            snapshot,
+            case["session_ids"],
+            "full",
+            case.get("day_ids"),
         )
 
 
@@ -173,3 +186,26 @@ def test_unknown_diagnostics_level_is_refused() -> None:
     case = CASES[0]
     with pytest.raises(ValueError, match="diagnostics"):
         _make(case, "verbose")
+
+
+@pytest.mark.parametrize("feature", ["repeated_payout", "survival", "eod_lock"])
+def test_a_spec_enabling_an_unported_feature_is_refused(feature: str) -> None:
+    case = CASES[0]
+    spec = dict(case["spec"]) | {feature: True}
+    with pytest.raises(ValueError, match="not ported to the native environment"):
+        qrl_native.TradingEnvironment(
+            spec,
+            case["bars"],
+            case["features"],
+            case["session_ids"],
+            "full",
+            case.get("day_ids"),
+        )
+
+
+def test_a_spec_with_the_unported_feature_disabled_is_accepted() -> None:
+    case = CASES[0]
+    spec = dict(case["spec"]) | {"repeated_payout": False, "survival": None}
+    qrl_native.TradingEnvironment(
+        spec, case["bars"], case["features"], case["session_ids"], "full", case.get("day_ids")
+    )

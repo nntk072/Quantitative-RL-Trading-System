@@ -29,6 +29,8 @@ from evaluation.ledger import (
 )
 from evaluation.ledger.reader import DEFAULT_BATCH_ROWS
 from evaluation.ledger.schema import DEFAULT_CHUNK_ROWS
+from evaluation.ledger.v1_derive import derive_v1_tables
+from evaluation.ledger.v1_store import write_v1_tables as write_v1_store
 from evaluation.metrics.performance import DEFAULT_PERIODS_PER_YEAR
 
 from .episode_rollout import EpisodeSteps, collect_episode_steps
@@ -41,10 +43,13 @@ class RecordedEpisode:
     Attributes:
         ledger_directory: Directory of the committed ledger.
         record: Evaluation record of the committed ledger.
+        v1_sidecar_written: Whether the schema v1 sidecar was written. False for a lifecycle-only
+            trade log, which has no order events to derive order rows from.
     """
 
     ledger_directory: Path
     record: EvaluationRecord
+    v1_sidecar_written: bool = False
 
 
 def run_episode_to_ledger(
@@ -56,6 +61,8 @@ def run_episode_to_ledger(
     periods_per_year: int = DEFAULT_PERIODS_PER_YEAR,
     chunk_rows: int = DEFAULT_CHUNK_ROWS,
     batch_rows: int = DEFAULT_BATCH_ROWS,
+    write_v1_tables: bool = True,
+    v1_daily_loss_limit: float | None = None,
 ) -> RecordedEpisode:
     """Run one episode, write its ledger, and evaluate the committed ledger.
 
@@ -68,6 +75,12 @@ def run_episode_to_ledger(
         periods_per_year: Bars per year used to annualise ratios.
         chunk_rows: Maximum rows per Parquet chunk.
         batch_rows: Maximum rows decoded per batch during evaluation.
+        write_v1_tables: When true (the default), derive the schema v1 tables from the trade log and
+            store them as a sidecar beside the ledger (see ``evaluation.ledger.v1_store``). v1 needs
+            order events, so a trade log with none (lifecycle-only open and close rows) gets no
+            sidecar, and ``RecordedEpisode.v1_sidecar_written`` is false. Order rows are never
+            invented from lifecycle rows. A log that has order events but is inconsistent is refused.
+        v1_daily_loss_limit: Daily-loss limit for the v1 risk rows. ``None`` derives no risk rows.
 
     Returns:
         The committed ledger directory and its evaluation record.
@@ -89,8 +102,18 @@ def run_episode_to_ledger(
         breach_events=breach_events,
         chunk_rows=chunk_rows,
     )
+    v1_written = False
+    if write_v1_tables and any(event.get("type") == "order_submit" for event in trades):
+        episode_tables = derive_v1_tables(
+            trades,
+            episode_id=root.name,
+            account_rows=steps.account_state_rows,
+            daily_loss_limit=v1_daily_loss_limit,
+        )
+        write_v1_store(root, episode_tables)
+        v1_written = True
     record = evaluate_episode_ledger(root, batch_rows=batch_rows)
-    return RecordedEpisode(ledger_directory=root, record=record)
+    return RecordedEpisode(ledger_directory=root, record=record, v1_sidecar_written=v1_written)
 
 
 def _episode_spec(

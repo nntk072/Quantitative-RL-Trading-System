@@ -3,7 +3,10 @@ source_roots: [artifacts, research_tools/artifacts]
 api_paths:
 - artifacts/__init__.py
 - artifacts/atomic.py
+- artifacts/backend.py
 - artifacts/blobs.py
+- artifacts/checkpoint_durability.py
+- artifacts/checkpoint_export.py
 - artifacts/config_snapshot.py
 - artifacts/contracts.py
 - artifacts/dataset_fingerprint.py
@@ -12,6 +15,9 @@ api_paths:
 - artifacts/inventory.py
 - artifacts/layout.py
 - artifacts/manifest.py
+- artifacts/retention.py
+- artifacts/safetensors_format.py
+- artifacts/typed_manifests.py
 caller_paths:
 - compute/slurm/continuation.py
 - compute/slurm/worker_dispatch.py
@@ -32,7 +38,9 @@ caller_paths:
 - evaluation/reporting/run_manifest.py
 - evaluation/reporting/run_summary.py
 - experiments/orchestration/weekly.py
+- experiments/registry/checkpoint_completion.py
 - experiments/registry/cli.py
+- experiments/registry/findings_completion.py
 - experiments/registry/projection.py
 - experiments/registry/publish.py
 - experiments/registry/queries.py
@@ -78,6 +86,12 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/artifacts/test_artifact_promotion.py
 - tests/unit/artifacts/test_artifact_store_offline.py
+- tests/unit/artifacts/test_checkpoint_export.py
+- tests/unit/artifacts/test_run_manifest_typed.py
+- tests/unit/artifacts/test_safetensors_format.py
+- tests/unit/artifacts/test_safetensors_library_interop.py
+- tests/unit/artifacts/test_storage_backend_retention_durability.py
+- tests/unit/artifacts/test_typed_manifests.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_ledger_engine_blobs.py
@@ -85,11 +99,15 @@ caller_paths:
 - tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
 - tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_experiment_run_resume_identity.py
+- tests/unit/experiments/test_result_registry_checkpoint.py
+- tests/unit/experiments/test_result_registry_feature_sets.py
+- tests/unit/experiments/test_result_registry_findings.py
 - tests/unit/experiments/test_result_registry_guards.py
 - tests/unit/experiments/test_result_registry_identity.py
 - tests/unit/experiments/test_result_registry_projection.py
 - tests/unit/experiments/test_result_registry_queries.py
 - tests/unit/experiments/test_result_registry_reports.py
+- tests/unit/experiments/test_result_registry_resource_samples.py
 - tests/unit/experiments/test_result_registry_run_completion.py
 - tests/unit/experiments/test_result_registry_run_metrics.py
 - tests/unit/learning/test_learning_contracts.py
@@ -126,6 +144,11 @@ source_scopes:
   - {path: artifacts/mirror.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/inventory.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: research_tools/artifacts, study_ids: [artifacts.identity_and_atomic_storage, artifacts.manifest_and_promotion]}
+  - {path: artifacts/backend.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/checkpoint_durability.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/checkpoint_export.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/safetensors_format.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/typed_manifests.py, study_ids: [artifacts.identity_and_atomic_storage]}
 config_paths: []
 test_paths: [tests/unit/artifacts]
 studies:

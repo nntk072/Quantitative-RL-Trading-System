@@ -25,6 +25,8 @@ from compute.slurm.admission import ResourceRequest
 GIB = 1024**3
 MAX_ATTEMPTS_CEILING = 3
 _TASK_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
+_INPUT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 _TASK_KEYS = frozenset(
     {
         "id",
@@ -35,6 +37,7 @@ _TASK_KEYS = frozenset(
         "expected_wall_seconds",
         "retry",
         "params",
+        "input_digests",
     }
 )
 _RESOURCE_KEYS = frozenset({"cpus", "memory_gib", "gpus", "gpu_memory_gib", "scratch_gib"})
@@ -133,6 +136,9 @@ class TaskSpec:
         required_inputs: Logical output names that a dependency must publish.
         retry: Attempt budget after interruption.
         params: JSON parameters that define the scientific identity of the task.
+        input_digests: SHA-256 of each input the task reads, such as an artifact manifest or the
+            data-schema fingerprint. They are part of the node identity, so a changed input gives
+            a different node key and a resume over the old graph is refused.
     """
 
     task_id: str
@@ -143,6 +149,7 @@ class TaskSpec:
     required_inputs: tuple[str, ...] = ()
     retry: RetryPolicy = field(default_factory=RetryPolicy)
     params: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+    input_digests: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
 
     def __post_init__(self) -> None:
         """Validate identifiers, dependencies, retry policy and parameters."""
@@ -170,6 +177,14 @@ class TaskSpec:
                 f"{self.task_id}: accelerator work may not be retried without an explicit policy"
             )
         object.__setattr__(self, "params", _freeze_params(self.params))
+        for name, digest in self.input_digests.items():
+            if not _INPUT_NAME.fullmatch(name):
+                raise DagError(f"{self.task_id}: unsafe input digest name {name!r}")
+            if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+                raise DagError(f"{self.task_id}: input {name} digest must be 64 lowercase hex")
+        object.__setattr__(
+            self, "input_digests", MappingProxyType(dict(sorted(self.input_digests.items())))
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,12 +216,15 @@ def _semantic_payload(spec: TaskSpec, dependency_keys: tuple[str, ...]) -> dict[
     Returns:
         JSON-compatible mapping hashed into the node key.
     """
-    return {
+    payload: dict[str, Any] = {
         "kind": spec.kind.value,
         "params": dict(spec.params),
         "required_inputs": sorted(spec.required_inputs),
         "dependencies": list(dependency_keys),
     }
+    if spec.input_digests:  # Added only when present, so existing node keys do not change.
+        payload["input_digests"] = dict(spec.input_digests)
+    return payload
 
 
 def _topological_task_order(specs: Mapping[str, TaskSpec]) -> tuple[str, ...]:
@@ -395,6 +413,24 @@ def _gib_to_bytes(value: Any, name: str) -> int:
     return int(value * GIB)
 
 
+def _input_digests(raw: Any, name: str) -> Mapping[str, str]:
+    """Read a task's declared input digests from its YAML mapping.
+
+    Args:
+        raw: Parsed ``input_digests`` value.
+        name: Task identifier, for error messages.
+
+    Returns:
+        Mapping from input name to digest.
+
+    Raises:
+        DagError: If the value is not a mapping of names to strings.
+    """
+    if not isinstance(raw, Mapping):
+        raise DagError(f"{name}.input_digests must be a mapping")
+    return dict(raw)
+
+
 def _task_from_mapping(raw: Any, index: int) -> TaskSpec:
     """Build one task spec from a parsed mapping.
 
@@ -434,6 +470,7 @@ def _task_from_mapping(raw: Any, index: int) -> TaskSpec:
         required_inputs=tuple(str(item) for item in data.get("required_inputs", ())),
         retry=policy,
         params=data.get("params", {}),
+        input_digests=_input_digests(data.get("input_digests", {}), name),
     )
 
 

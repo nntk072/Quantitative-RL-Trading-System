@@ -33,7 +33,27 @@ This page contains 1 public callable records owned by `evaluation.ledger.engine`
 
 **Observed usage:**
 
-1. [production caller: `evaluate`](../../../../evaluation/ledger/batch.py#L66)
+1. [test fixture: `test_polars_drawdown_and_statistics_match_a_committed_episode`](../../../../tests/unit/evaluation/test_ledger_polars_equivalence.py#L70)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    result = run_episode_to_ledger(
+        FakeEnv(equity, trade_log=trade_log, initial_balance=100.0),
+        lambda observation: 0,
+        tmp_path / f"ledger_{seed}",
+    )
+    record = evaluate_episode_ledger(result.ledger_directory)
+    metrics = record.metrics
+    assert metrics is not None
+
+    assert _close_match(max_drawdown(equity, 100.0), metrics.max_drawdown)
+    profit_factor, win_rate, expectancy = trade_statistics(pnls)
+# … caller assertions omitted …
+```
+
+2. [production caller: `evaluate`](../../../../evaluation/ledger/batch.py#L66)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

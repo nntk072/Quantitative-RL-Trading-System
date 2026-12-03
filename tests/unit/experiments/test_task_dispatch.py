@@ -49,11 +49,11 @@ class RecordingSink:
             request: Dispatch request.
 
         Raises:
-            RuntimeError: While scripted refusals remain.
+            OSError: While scripted refusals remain; a refused queue is transient I/O.
         """
         if self._refusals:
             self._refusals -= 1
-            raise RuntimeError("queue refused the request")
+            raise OSError("queue refused the request")
         self.requests.append(request)
 
     def probe(self, attempt: AttemptSpec) -> ProbeState:

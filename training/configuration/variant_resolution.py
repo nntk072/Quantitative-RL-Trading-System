@@ -518,6 +518,13 @@ def resolve_effective_variant(
     parameters: dict[str, dict[str, Any]] = {
         "fold": {"train_end": config_train_end, "test_start": config_test_start}
     }
+    if str(legacy["base_config"]) == FULL_PO3_BASE:
+        # B1 (DECISIONS Update 45): the full-PO3 base configuration is content-hashed into design
+        # identity, so an edit to it changes the design of every variant built on it.
+        parameters["base_config"] = {
+            "path": FULL_PO3_BASE,
+            "sha256": file_sha256(PROJECT_ROOT / FULL_PO3_BASE),
+        }
     identity_complete = True
     if legacy["use_vae"]:
         checkpoint = Path(str(legacy["vae_path"]))

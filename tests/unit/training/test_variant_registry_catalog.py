@@ -193,9 +193,11 @@ def test_vae_identity_depends_on_the_checkpoint_content(tmp_path: Path) -> None:
     assert first.design_id != second.design_id
 
 
-def test_shared_arms_are_planned_once_and_reported_in_each_family() -> None:
+def test_shared_arms_are_planned_once_and_reported_in_each_family(tmp_path: Path) -> None:
+    probe = tmp_path / "probe.pth"
+    probe.write_bytes(b"probe-checkpoint")
     effective = {
-        name: resolve_effective_variant(name, vae_path="probe.pth") for name in VARIANT_NAMES
+        name: resolve_effective_variant(name, vae_path=str(probe)) for name in VARIANT_NAMES
     }
     raw_families = yaml.safe_load(catalog.CATALOG_PATH.read_text(encoding="utf-8"))["families"]
     plan = plan_comparison_runs(raw_families, effective)
@@ -208,10 +210,12 @@ def test_shared_arms_are_planned_once_and_reported_in_each_family() -> None:
         assert {"mtf_encoder", "mtf_reasoning_models"} <= family_ids
 
 
-def test_task_graph_has_one_training_node_per_unique_run() -> None:
+def test_task_graph_has_one_training_node_per_unique_run(tmp_path: Path) -> None:
     raw_families = yaml.safe_load(catalog.CATALOG_PATH.read_text(encoding="utf-8"))["families"]
+    probe = tmp_path / "probe.pth"
+    probe.write_bytes(b"probe-checkpoint")
     effective = {
-        name: resolve_effective_variant(name, vae_path="probe.pth") for name in VARIANT_NAMES
+        name: resolve_effective_variant(name, vae_path=str(probe)) for name in VARIANT_NAMES
     }
     plan = plan_comparison_runs(raw_families, effective)
     graph = run_task_graph(
@@ -223,10 +227,12 @@ def test_task_graph_has_one_training_node_per_unique_run() -> None:
     assert all(node.spec.kind.value == "train" for node in graph.nodes.values())
 
 
-def test_backend_only_difference_is_a_separate_run_in_the_real_plan() -> None:
-    auto = resolve_effective_variant("ladder_a4b_entry_fsm", vae_path="probe.pth")
+def test_backend_only_difference_is_a_separate_run_in_the_real_plan(tmp_path: Path) -> None:
+    probe = tmp_path / "probe.pth"
+    probe.write_bytes(b"probe-checkpoint")
+    auto = resolve_effective_variant("ladder_a4b_entry_fsm", vae_path=str(probe))
     cpu = resolve_effective_variant(
-        "ladder_a4b_entry_fsm", vae_path="probe.pth", config_overrides=["device=cpu"]
+        "ladder_a4b_entry_fsm", vae_path=str(probe), config_overrides=["device=cpu"]
     )
     assert auto.design_id == cpu.design_id
     assert auto.run_identity(auto.seeds[0]).run_id == cpu.run_identity(cpu.seeds[0]).run_id
@@ -274,3 +280,15 @@ def test_rendered_page_contains_the_compatibility_matrices() -> None:
 
     assert "## Compatibility: `action_schema` by `execution`" in rendered
     assert "## Compatibility: `feature_set` by `action_schema`" in rendered
+
+
+def test_an_incomplete_identity_is_refused_at_planning_time(tmp_path: Path) -> None:
+    missing = resolve_effective_variant(
+        "ablation_conditional_narrative", vae_path=str(tmp_path / "absent.pth")
+    )
+    assert missing.identity_complete is False
+    with pytest.raises(RegistryError, match="incomplete identity"):
+        plan_comparison_runs(
+            [{"id": "vae", "entries": [{"variant": "missing", "label": "A"}]}],
+            {"missing": missing},
+        )

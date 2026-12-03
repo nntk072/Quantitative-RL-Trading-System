@@ -89,16 +89,16 @@
   ],
   "blocker": [
     {
-      "item": "remaining_daily_capacity overflow on deep breach (DECISIONS item 2)",
-      "class": "OWNER",
-      "reason": "Native returns Err(Overflow) where the Python float reference returns 0.0. The reproducer is pinned, not changed. Changing it touches a breach path.",
-      "owner_need": "Risk owner decides the deep-breach value and the latch behaviour."
+      "item": "remaining_daily_capacity overflow on deep breach: BUILT (round 14, Update 44)",
+      "class": "DECIDED",
+      "reason": "Decided: capacity is zero at or below the floor, as trading/account/limits.py returns 0.0. Built in limits::remaining_daily_capacity; the pinned reproducer now expects 0 (native/domain/tests/differential.rs).",
+      "owner_need": "None."
     },
     {
-      "item": "DailyLossGuard equality boundary (new finding)",
-      "class": "OWNER",
-      "reason": "Native latches at equity equal to the floor; Python check_daily breaches only strictly below it. 75 native-only latch observations, all at the equality boundary.",
-      "owner_need": "Risk owner decides the boundary convention for both sides."
+      "item": "DailyLossGuard equality boundary: BUILT (round 14, Update 44)",
+      "class": "DECIDED",
+      "reason": "Decided: the latch uses the strict Python predicate (equity below the floor). Built in DailyLossGuard::observe_equity; the fixture now records zero divergence (fixture regenerated from the Python reference).",
+      "owner_need": "None."
     }
   ],
   "closed_items": [

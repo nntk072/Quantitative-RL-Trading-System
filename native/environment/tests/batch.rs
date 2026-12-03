@@ -145,6 +145,8 @@ fn encode(action: &Action) -> [f64; ACTION_WIDTH] {
                 *target_ticks as f64,
             ]
         }
+        // Sized entries are not batch rows; the batch decoder refuses intent code 3.
+        Action::EnterSized { .. } => unreachable!("sized entries are not batch rows"),
     }
 }
 

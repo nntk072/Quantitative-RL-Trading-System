@@ -9,9 +9,15 @@ api_paths:
 - evaluation/candidate_quote_coverage.py
 - evaluation/contracts.py
 - evaluation/ledger/__init__.py
+- evaluation/ledger/cost_stress.py
+- evaluation/ledger/engine.py
+- evaluation/ledger/polars_aggregates.py
 - evaluation/ledger/reader.py
 - evaluation/ledger/record.py
 - evaluation/ledger/schema.py
+- evaluation/ledger/v1_derive.py
+- evaluation/ledger/v1_store.py
+- evaluation/ledger/v1_tables.py
 - evaluation/ledger/writer.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
@@ -84,6 +90,7 @@ api_paths:
 - evaluation/rollout/trained_policy_rollout.py
 caller_paths:
 - experiments/registry/catalog.py
+- experiments/registry/findings_completion.py
 - experiments/registry/publish.py
 - experiments/variants/variant_ablation_runner.py
 - tests/integration/backtest/test_account_transition_parity.py
@@ -91,6 +98,7 @@ caller_paths:
 - tests/integration/backtest/test_entry_levels.py
 - tests/integration/backtest/test_risk_lifecycle_characterization.py
 - tests/integration/backtest/test_setup_mask_backtest_boundary.py
+- tests/integration/backtest/test_v1_tables_from_simulator.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/evaluation/test_random_eligible_setup_rollout.py
 - tests/integration/test_bootstrap_drawdown_interval.py
@@ -102,6 +110,7 @@ caller_paths:
 - tests/integration/test_position_fill_accounting.py
 - tests/integration/test_runner.py
 - tests/unit/artifacts/test_artifact_ledger_storage.py
+- tests/unit/artifacts/test_run_manifest_typed.py
 - tests/unit/evaluation/ledger_engine_support.py
 - tests/unit/evaluation/research_statistics_support.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation.py
@@ -139,7 +148,10 @@ caller_paths:
 - tests/unit/evaluation/test_ledger_engine_rollout.py
 - tests/unit/evaluation/test_ledger_engine_rollout_batch.py
 - tests/unit/evaluation/test_ledger_fingerprint_identity.py
+- tests/unit/evaluation/test_ledger_polars_equivalence.py
 - tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
+- tests/unit/evaluation/test_ledger_v1_store.py
+- tests/unit/evaluation/test_ledger_v1_tables.py
 - tests/unit/evaluation/test_limit_execution_sensitivity.py
 - tests/unit/evaluation/test_matched_comparison.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
@@ -167,12 +179,15 @@ caller_paths:
 - tests/unit/evaluation/test_trade_setup_plots.py
 - tests/unit/evaluation/test_trade_setup_policy_diagnostics.py
 - tests/unit/experiments/result_registry_support.py
+- tests/unit/experiments/test_result_registry_findings.py
 - tests/unit/experiments/test_result_registry_guards.py
 - tests/unit/experiments/test_result_registry_queries.py
+- tests/unit/experiments/test_task_state.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/market_data/test_dataset_quality_views.py
 - tests/unit/models/test_legacy_checkpoint_migration.py
+- tests/unit/native_environment/test_cost_stress.py
 - tests/unit/research/test_numerical_report_verifier.py
 - tests/unit/research/test_paired_seed_statistics.py
 - tests/unit/research_tools/test_query_episode_ledger.py

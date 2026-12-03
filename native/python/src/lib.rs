@@ -140,6 +140,12 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
         module
     )?)?;
     module.add_class::<batch_environment::PyBatchTradingEnvironment>()?;
+    module.add_function(wrap_pyfunction!(environment::size_entry_lots, module)?)?;
+    module.add_function(wrap_pyfunction!(environment::modeled_reserve_usd, module)?)?;
+    module.add_function(wrap_pyfunction!(
+        environment::size_entry_for_policy,
+        module
+    )?)?;
     execution::register(module)?;
     module.add_function(wrap_pyfunction!(abi::shared_data_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::require_abi_version, module)?)?;

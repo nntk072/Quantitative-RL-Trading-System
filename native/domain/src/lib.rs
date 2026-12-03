@@ -158,17 +158,20 @@ pub mod limits {
             .ok_or(DomainError::Overflow)
     }
 
-    /// Equity above the daily floor, floored at zero (zero once breached).
+    /// Equity above the daily floor, floored at zero (zero at or below the floor).
+    ///
+    /// At or below the floor the capacity is zero without any subtraction, so a deep breach
+    /// cannot overflow. This matches `trading/account/limits.py`, which returns 0.0 there.
     pub fn remaining_daily_capacity(
         session_start: i64,
         equity: i64,
         daily_loss_limit: i64,
     ) -> Result<i64, DomainError> {
         let floor = daily_floor(session_start, daily_loss_limit)?;
-        Ok(equity
-            .checked_sub(floor)
-            .ok_or(DomainError::Overflow)?
-            .max(0))
+        if equity <= floor {
+            return Ok(0);
+        }
+        equity.checked_sub(floor).ok_or(DomainError::Overflow)
     }
 
     #[cfg(test)]
@@ -207,6 +210,12 @@ pub mod limits {
         fn capacity_zero_once_breached() {
             // floor 950_000; 940_000 - 950_000 = -10_000, floored at 0
             assert_eq!(remaining_daily_capacity(1_000_000, 940_000, 50_000), Ok(0));
+        }
+
+        #[test]
+        fn deep_breach_is_zero_not_overflow() {
+            // Equity near i64::MIN: the difference would overflow, but the capacity is zero.
+            assert_eq!(remaining_daily_capacity(1_000_000, i64::MIN, 50_000), Ok(0));
         }
 
         #[test]
