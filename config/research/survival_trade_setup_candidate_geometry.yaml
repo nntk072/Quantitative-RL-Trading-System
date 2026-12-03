@@ -20,6 +20,7 @@ features:
 
 env:
   n_envs: 16
+  vector_backend: serial
   strategy_actions: true
   trade_setup_actions: true
   candidate_geometry_actions: true
@@ -80,7 +81,7 @@ ppo:
   clip_range: 0.2
   ent_coef: 0.01
   ent_coef_continuous: 0.001
-  total_timesteps: 2000000
+  total_timesteps: 3211264
   checkpoint_freq: 250000
 
 quality_execution:
