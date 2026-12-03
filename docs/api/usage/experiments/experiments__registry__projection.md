@@ -136,7 +136,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L267)
+1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L269)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -216,7 +216,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L266)
+1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L268)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

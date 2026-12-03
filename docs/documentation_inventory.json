@@ -1,5 +1,5 @@
 {
-  "page_count": 512,
+  "page_count": 511,
   "pages": [
     {
       "links": [
@@ -1522,10 +1522,10 @@
         "../../../../tests/unit/experiments/test_result_registry_projection.py#L87",
         "../../../../tests/unit/experiments/test_result_registry_projection.py#L253",
         "../../../../experiments/registry/projection.py#L425",
-        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L267",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L269",
         "../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L62",
         "../../../../experiments/registry/projection.py#L306",
-        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L266",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L268",
         "../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L61"
       ],
       "orphan_status": "in toctree",
@@ -1546,11 +1546,11 @@
         "../../../../experiments/registry/checkpoint_completion.py#L107",
         "../../../../experiments/registry/projection.py#L132",
         "../../../../experiments/registry/records.py#L47",
-        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L264",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L266",
         "../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L42",
         "../../../../experiments/registry/records.py#L66",
         "../../../../tests/unit/experiments/result_registry_support.py#L302",
-        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L265",
+        "../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L267",
         "../../../../experiments/registry/records.py#L75",
         "../../../../tests/unit/experiments/test_result_registry_guards.py#L160",
         "../../../../tests/unit/experiments/test_result_registry_guards.py#L423",
@@ -6115,16 +6115,6 @@
       "type": "developer"
     },
     {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/orchestra.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Orchestra module",
-      "type": "developer"
-    },
-    {
       "links": [
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/config/README.md",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/scripts/README.md",
@@ -7434,7 +7424,6 @@
         "../../training/reporting/training_curves.py#L515",
         "../../training/runner/__init__.py#L1",
         "../../simulation/environment/trading_environment_factory.py#L553",
-        "../../orchestra/cli.py",
         "../../compute/cli.py",
         "../../market_data/cli.py",
         "../../evaluation/cli.py",

@@ -24,7 +24,6 @@ be able to understand the module before opening its implementation.
 | `compute/` | Detect compute capabilities and manage scheduled resources | [Compute](compute.md) |
 | `live/` | Apply broker-neutral strategy decisions in a live or paper runtime | [Live runtime](live.md) |
 | `integrations/` | Connect broker-specific APIs to the broker-neutral system | [Integrations](integrations.md) |
-| `orchestra/` | Coordinate repository engineering workflows and verification | [Orchestra](orchestra.md) |
 | `tests/` | Check contracts and behavior across all modules | [Testing](testing.md) |
 
 Non-package folders such as `config/`, `data/`, `cache/`, `outputs/`,

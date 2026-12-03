@@ -109,8 +109,8 @@ jobs:
             paths: tests/unit/trading tests/unit/experiments tests/unit/live
           - shard: compute-and-models
             paths: tests/unit/models tests/unit/compute tests/unit/integrations tests/unit/learning
-          - shard: native-and-orchestra
-            paths: tests/unit/native_domain tests/unit/native_environment tests/unit/native_execution tests/unit/native_modernization tests/unit/orchestra
+          - shard: native
+            paths: tests/unit/native_domain tests/unit/native_environment tests/unit/native_execution tests/unit/native_modernization
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
