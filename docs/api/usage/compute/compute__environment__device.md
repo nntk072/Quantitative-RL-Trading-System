@@ -77,7 +77,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_scale_training_cfg_cpu_keeps_n_envs`](../../../../tests/integration/test_device.py#L405)
+1. [test fixture: `test_scale_training_cfg_cpu_keeps_n_envs`](../../../../tests/integration/test_device.py#L406)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -94,7 +94,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert int(cfg.ppo.n_epochs) == 10
 ```
 
-2. [test fixture: `test_scale_training_cfg_preserves_configured_sac_batch_size`](../../../../tests/integration/test_device.py#L437)
+2. [test fixture: `test_scale_training_cfg_preserves_configured_sac_batch_size`](../../../../tests/integration/test_device.py#L438)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
