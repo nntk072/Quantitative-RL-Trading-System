@@ -11,23 +11,23 @@ from decisioning.observations import OBSERVATION_SCHEMA_V1
 from market_data.loading.ticks import TickBook
 from market_data.news.guard import NewsGuardConfig
 from simulation.contracts import SimulationTransition
-from simulation.environment.diagnostics import DebugStepError
+from simulation.environment.diagnostics.errors import DebugStepError
 from trading.execution import COST_US100, CostModel
 from trading.strategies import TradingStrategy
 
-from .action_runtime import ActionDecodingMixin
-from .diagnostics_runtime import DiagnosticsRuntimeMixin
-from .entry_execution_runtime import EntryExecutionRuntimeMixin
-from .entry_runtime import EntryRuntimeMixin
-from .episode_runtime import EpisodeRuntimeMixin
-from .execution_runtime import ExecutionRuntimeMixin
-from .initialization_runtime import InitializationRuntimeMixin
+from .actions.decoding import ActionDecodingMixin
+from .diagnostics.runtime import DiagnosticsRuntimeMixin
+from .entries.execution import EntryExecutionRuntimeMixin
+from .entries.lifecycle import EntryRuntimeMixin
+from .episode.initialization import InitializationRuntimeMixin
+from .episode.lifecycle import EpisodeRuntimeMixin
+from .episode.step import StepRuntimeMixin
+from .exits.execution import ExecutionRuntimeMixin
 from .market_access import MarketAccessMixin
 from .native_feature_block import build_native_feature_block
-from .observation_runtime import ObservationRuntimeMixin
-from .position_runtime import PositionRuntimeMixin
-from .risk_runtime import RiskRuntimeMixin
-from .step_runtime import StepRuntimeMixin
+from .observations.runtime import ObservationRuntimeMixin
+from .positions.lifecycle import PositionRuntimeMixin
+from .risk.runtime import RiskRuntimeMixin
 
 __all__ = ["TradingEnv"]
 
@@ -224,8 +224,8 @@ class TradingEnv(
             trade_setup_candidate_timeframes: Timeframes allowed to contribute candidate IDs.
             completed_htf_history_enabled: Whether completed HTF windows are exposed to the policy.
             candidate_geometry_actions: Whether to expose causal candidate-geometry observations.
-            native_candidate_observation: Whether the candidate observation and trade-setup mask are computed by the
-                native binding (NATIVE-DECISIONING; requires qrl_native). Default off.
+            native_candidate_observation: Whether the candidate observation and trade-setup mask are
+                computed by the native binding (NATIVE-DECISIONING; requires qrl_native). Default off.
             trader_actions: Trader actions used by the operation described above.
             sl_buffer_pts: Numeric value used for the sl buffer pts.
             strategy_reward: Strategy reward used by the operation described above.
@@ -298,6 +298,7 @@ class TradingEnv(
         self._session_timezone = str(session_timezone)
         self._source_clock_model = str(source_clock_model)
         self._initialize_market_source(bars, features, bundle_data, strict_research_eligibility)
+        self.native_candidate_observation = bool(native_candidate_observation)
         self.native_feature_block: Any | None = None
         if native_data_abi:
             if bundle_data is None:
@@ -369,6 +370,7 @@ class TradingEnv(
         )
         self._news_guard = news_guard
         self._news_block_mask: Any = None
+        self._news_mask_bundle_identity: str | None = None
         if not isinstance(server_side_protective_orders, bool):
             raise ValueError("server_side_protective_orders must be boolean")
         if server_side_protective_orders and not tick_execution_required:
@@ -403,7 +405,6 @@ class TradingEnv(
             str(tf).upper() for tf in trade_setup_candidate_timeframes
         )
         self.candidate_geometry_actions = bool(candidate_geometry_actions)
-        self.native_candidate_observation = bool(native_candidate_observation)
         self._initialize_strategy_runtime(
             strategy, resolved_strategy_actions, sl_buffer_pts, bundle_data, bars, features
         )
@@ -478,6 +479,7 @@ class TradingEnv(
             tickbook=TickBook(arrays["tick_ts"], arrays["tick_bid"], arrays["tick_ask"]),
             **kwargs,
         )
+        env._news_mask_bundle_identity = str(bundle.manifest["key"])
         return env
 
     def step(

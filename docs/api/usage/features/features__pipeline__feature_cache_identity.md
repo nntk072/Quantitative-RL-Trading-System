@@ -111,7 +111,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L87)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L101)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -130,6 +130,8 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         train_mask=fold_mask,
         secondary=context_secondary,
         normalization_mode="frozen_fold",
+        timeframe_bars=context_timeframe_bars,
+        secondary_timeframe_bars=context_secondary_timeframe_bars,
     )
     from features import build_features
 
@@ -253,7 +255,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L87)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L101)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -272,6 +274,8 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         train_mask=fold_mask,
         secondary=context_secondary,
         normalization_mode="frozen_fold",
+        timeframe_bars=context_timeframe_bars,
+        secondary_timeframe_bars=context_secondary_timeframe_bars,
     )
     from features import build_features
 

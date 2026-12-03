@@ -151,7 +151,7 @@ is read by every listed package.
 | `data.symbols` | `array` | `["US100.cash","US500.cash"]` | `market_data/configuration` |
 | `data.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `market_data/configuration` |
 | `data.timestamp_clock` | `string` | `"europe_helsinki"` | `market_data/configuration` |
-| `data.tz` | `string` | `"Etc/GMT-3"` | `market_data/configuration` |
+| `data.tz` | `string` | `"Europe/Helsinki"` | `market_data/configuration` |
 | `device` | `string` | `"auto"` | `compute/environment` |
 | `encoder.windows.d1` | `integer` | `5` | `models/encoders` |
 | `encoder.windows.h1` | `integer` | `12` | `models/encoders` |

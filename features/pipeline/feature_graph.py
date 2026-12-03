@@ -251,6 +251,7 @@ def assert_output_layout(
     columns: Sequence[str],
     *,
     unavailable_outputs: Collection[str] = (),
+    unavailable_prefixes: Collection[str] = (),
 ) -> None:
     """Refuse a built matrix whose declared outputs are missing or out of declaration order.
 
@@ -263,16 +264,24 @@ def assert_output_layout(
         columns: Column names of the built matrix, in matrix order.
         unavailable_outputs: Declared outputs the build legitimately did not produce because an
             input was absent (for example ``volume_spike`` without volume or tick activity).
+        unavailable_prefixes: Column prefixes of timeframe blocks the build skipped because their
+            bars were empty; absent outputs under these prefixes are not missing.
 
     Raises:
         OutputLayoutError: If a declared output is absent or the declared outputs are reordered.
     """
     position = {name: index for index, name in enumerate(columns)}
     skipped = set(unavailable_outputs)
+    prefixes = tuple(unavailable_prefixes)
     declared = [
         column.name for node in nodes for column in node.outputs if column.name not in skipped
     ]
-    missing = sorted(name for name in declared if name not in position)
+    missing = sorted(
+        name
+        for name in declared
+        if name not in position and not (prefixes and name.startswith(prefixes))
+    )
+    declared = [name for name in declared if name in position]
     if missing:
         raise OutputLayoutError(f"declared outputs missing from the matrix: {missing[:10]}")
     previous_name, previous_at = "", -1

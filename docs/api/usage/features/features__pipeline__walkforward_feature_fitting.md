@@ -22,6 +22,8 @@ This page contains 2 public callable records owned by `features.pipeline.walkfor
   fold_validation_bars: Market bar or price data used for refit normalization on one fold with causal warm-up bars.
   cache_dir: Directory used to store or read cached data.
   symbol: Text or path value identifying the symbol.
+  timeframe_bars: Cached primary timeframe bars used to preserve source fields.
+  secondary_timeframe_bars: Cached secondary timeframe bars used for aligned features.
   ```
 
 - **Returns:**
@@ -37,7 +39,7 @@ This page contains 2 public callable records owned by `features.pipeline.walkfor
 Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
 
 ```python
-result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=...)
+result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=..., timeframe_bars=..., secondary_timeframe_bars=...)
 ```
 
 **Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
@@ -69,6 +71,8 @@ The input, output, and error contract above is the safe boundary for a caller. F
   fold_validation_bars: Market bar or price data used for refit normalization on one fold with causal warm-up bars.
   cache_dir: Directory used to store or read cached data.
   symbol: Text or path value identifying the symbol.
+  timeframe_bars: Cached primary timeframe bars used to preserve source fields.
+  secondary_timeframe_bars: Cached secondary timeframe bars used for aligned features.
   ```
 
 - **Returns:**
@@ -84,7 +88,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
 
 ```python
-result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=...)
+result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=..., timeframe_bars=..., secondary_timeframe_bars=...)
 ```
 
 **Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.

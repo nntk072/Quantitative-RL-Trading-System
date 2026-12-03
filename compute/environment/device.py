@@ -181,7 +181,7 @@ def scale_training_cfg(
     """Mutate ``cfg`` in place with RAM/VRAM-aware PPO/SAC throughput settings.
 
     Research comparisons can preserve their declared PPO geometry. In that
-    mode, reject an environment count that exceeds the estimated memory
+    mode, reject an environment count that exceeds the estimated host-memory
     capacity rather than silently changing the comparison arm.
 
     Args:
@@ -190,8 +190,17 @@ def scale_training_cfg(
         arch: Text or path value identifying the arch.
         preserve_ppo_geometry: Whether to enable or require the preserve ppo geometry.
     """
-    total_ram, avail_ram = _granted_memory()
-    cpu_count = _read_cgroup_cpu_count() or _read_slurm_cpu_limit() or _affinity_cpu_count()
+    total_ram, avail_ram = _read_meminfo()
+    cgroup_memory = _read_cgroup_memory_limit()
+    if cgroup_memory is not None:
+        limit, current = cgroup_memory
+        total_ram = min(total_ram, limit)
+        avail_ram = min(avail_ram, max(0, limit - current))
+    slurm_memory = _read_slurm_memory_limit()
+    if slurm_memory is not None:
+        total_ram = min(total_ram, slurm_memory)
+        avail_ram = min(avail_ram, slurm_memory)
+    cpu_count = _read_cgroup_cpu_count() or _read_slurm_cpu_limit() or os.cpu_count() or 1
     vram: int | None = None
     if device.type == "cuda" and torch.cuda.is_available():
         idx = device.index if device.index is not None else 0
@@ -218,7 +227,7 @@ def scale_training_cfg(
         if n_envs < requested or configured_cap < requested:
             estimated_cap = min(n_envs, configured_cap)
             raise ValueError(
-                f"requested n_envs={requested} exceeds the estimated memory "
+                f"requested n_envs={requested} exceeds the estimated host-memory "
                 f"capacity of {estimated_cap}; choose an allocation that fits the exact "
                 "quality-experiment PPO geometry"
             )
@@ -304,40 +313,24 @@ def _largest_divisor_pow2(rollout: int, cap: int) -> int:
     return best
 
 
-def _granted_memory() -> tuple[int, int]:
-    """Return ``(total, available)`` RAM bytes from the cgroup or Slurm limit only.
-
-    Host ``MemTotal``/``MemAvailable`` is never used as capacity: it describes the
-    whole node, not this job. With no visible limit both values are ``0``, which
-    makes ``suggest_n_envs`` admit a single environment worker (fail closed).
+def _read_meminfo() -> tuple[int, int]:
+    """Read meminfo.
 
     Returns:
-        ``(total_bytes, available_bytes)`` for this process's granted memory.
+        Values returned by ``_read_meminfo``, in the declared order.
     """
-    limits: list[int] = []
-    available: int | None = None
-    cgroup_memory = _read_cgroup_memory_limit()
-    if cgroup_memory is not None:
-        limit, current = cgroup_memory
-        limits.append(limit)
-        available = max(0, limit - current)
-    slurm_memory = _read_slurm_memory_limit()
-    if slurm_memory is not None:
-        limits.append(slurm_memory)
-        available = slurm_memory if available is None else min(available, slurm_memory)
-    if not limits or available is None:
-        return 0, 0
-    total = min(limits)
-    return total, min(total, available)
-
-
-def _affinity_cpu_count() -> int:
-    """Return the CPUs this process may run on; never the host's total CPU count.
-
-    Returns:
-        Size of the scheduler affinity mask, at least one.
-    """
-    return max(1, len(os.sched_getaffinity(0)))
+    total = 0
+    available = 0
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("MemTotal:"):
+                    total = int(line.split()[1]) * 1024
+                elif line.startswith("MemAvailable:"):
+                    available = int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return total, available
 
 
 def _read_cgroup_memory_limit() -> tuple[int, int] | None:
@@ -417,7 +410,7 @@ def _current_cgroup_dir() -> Path | None:
     try:
         for line in Path("/proc/self/cgroup").read_text(encoding="utf-8").splitlines():
             hierarchy, _, relative = line.partition("::")
-            if not hierarchy and relative:
+            if hierarchy == "0" and relative:
                 return Path("/sys/fs/cgroup") / relative.lstrip("/")
     except OSError:
         pass

@@ -151,7 +151,7 @@ jobs:
       - run: ./tools/check build
 
   integration:
-    needs: [architecture, contracts, unit]
+    needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -189,7 +189,7 @@ jobs:
           if-no-files-found: ignore
 
   parity:
-    needs: [architecture, contracts, unit]
+    needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

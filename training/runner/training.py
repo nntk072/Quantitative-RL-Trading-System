@@ -157,6 +157,8 @@ def main() -> None:
                 vae_model=data.vae_model,
                 seed=campaign_seed,
                 only_fold=int(campaign_args.survival_campaign_fold),
+                primary_timeframe_bars=data.primary_timeframe_bars,
+                secondary_timeframe_bars=data.secondary_timeframe_bars,
             )
             return
         raise SystemExit(f"unsupported survival campaign phase: {campaign_phase}")
@@ -199,6 +201,8 @@ def main() -> None:
                 device=config.device,
                 vae_model=data.vae_model,
                 seed=int(result["seed"]),
+                primary_timeframe_bars=data.primary_timeframe_bars,
+                secondary_timeframe_bars=data.secondary_timeframe_bars,
             )
     except (Exception, SystemExit) as training_failure:
         if survival_qualification:

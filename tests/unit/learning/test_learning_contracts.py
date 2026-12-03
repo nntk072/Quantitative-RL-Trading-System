@@ -85,7 +85,7 @@ def test_sb3_learner_persists_a_zero_remaining_step_checkpoint(tmp_path: Path) -
             raise AssertionError("a zero-step fit must not start another learning loop")
 
         def save(self, path: str | Path, *, exclude: list[str]) -> None:
-            assert exclude == ["train", "learn"]
+            assert exclude == ["train", "learn", "collect_rollouts"]
             Path(f"{path}.zip").write_bytes(b"saved checkpoint")
 
     checkpoint_path = tmp_path / "ppo_final"

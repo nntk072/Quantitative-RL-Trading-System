@@ -197,3 +197,5 @@ zscaler.crt
 .cursor/
 .kilocode/
 
+# Local-only developer notes and contributor runbooks.
+/dev-docs/

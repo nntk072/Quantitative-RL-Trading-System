@@ -93,8 +93,8 @@ shows how to connect a reported number to the recorded inputs.
 ## Worked example
 
 The Tier A notebook reads the installed console-script metadata and verifies
-the routes for data, training, evaluation, experiments, compute, and
-orchestration. It only inspects package registration.
+the routes for data, training, evaluation, experiments, compute, and study
+catalog tools. It only inspects package registration.
 
 ```{toctree}
 :hidden:

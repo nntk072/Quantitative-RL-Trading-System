@@ -27,10 +27,13 @@ from tests.unit.evaluation.ledger_engine_support import (
     write,
 )
 
+# time_to_ruin_availability is a reason label, not a metric: the engine names the missing breach
+# history and the existing path names the missing account trace. Both refuse the same value.
 SHARED_FIELDS = tuple(
     field.name
     for field in fields(EpisodeMetrics)
     if field.name in {f.name for f in fields(PerformanceMetrics)}
+    and field.name != "time_to_ruin_availability"
 )
 
 

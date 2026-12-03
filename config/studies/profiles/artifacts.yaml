@@ -1,6 +1,8 @@
 module_id: artifacts
 source_roots: [artifacts, research_tools/artifacts]
 api_paths:
+- artifacts/promotion.py
+- artifacts/retention.py
 - artifacts/__init__.py
 - artifacts/atomic.py
 - artifacts/backend.py
@@ -19,6 +21,9 @@ api_paths:
 - artifacts/safetensors_format.py
 - artifacts/typed_manifests.py
 caller_paths:
+- tests/unit/evaluation/test_reanalysis_validation.py
+- tests/unit/evaluation/test_reanalysis_provenance_contracts.py
+- tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
 - compute/slurm/continuation.py
 - compute/slurm/worker_dispatch.py
 - evaluation/ledger/blobs.py

@@ -10,6 +10,16 @@ api_paths:
 - decisioning/regime_observations.py
 - decisioning/trade_setup.py
 caller_paths:
+- tests/unit/learning/test_action_schema_validation_contracts.py
+- tests/unit/evaluation/test_matched_baseline_validation_contracts.py
+- tests/unit/evaluation/test_matched_setup_baseline_control_rollout.py
+- tests/unit/simulation/test_policy_action_coverage.py
+- tests/unit/simulation/test_backtest_execution_contracts.py
+- tests/unit/simulation/test_event_driven_backtest_coverage.py
+- tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
+- tests/integration/backtest/test_market_entry_fill_event_parity.py
+- tests/integration/backtest/test_market_order_rejection_parity.py
+- tests/integration/backtest/test_pending_limit_rejection_parity.py
 - evaluation/candidate_proposals.py
 - evaluation/contracts.py
 - evaluation/metrics/trade_setup_policy.py
@@ -22,13 +32,19 @@ caller_paths:
 - evaluation/rollout/provider.py
 - evaluation/rollout/random_eligible_setup.py
 - evaluation/rollout/structure_priority_setup.py
+- evaluation/rollout/trained_policy_decisions.py
 - evaluation/rollout/trained_policy_rollout.py
 - features/context/entry_ideas.py
 - features/context/trade_setup_candidates.py
 - learning/rl/agent.py
-- learning/rl/callbacks.py
+- tests/unit/simulation/test_observation_buffer_aliasing.py
+- learning/rl/agent_contracts.py
+- learning/rl/callback_diagnostics.py
 - learning/rl/candidate_geometry.py
 - learning/rl/candidate_geometry_policy.py
+- tests/unit/learning/test_hybrid_agent_boundary_contracts.py
+- tests/unit/learning/test_learning_callbacks_coverage.py
+- tests/unit/learning/test_rl_edge_contracts.py
 - learning/rl/hybrid.py
 - learning/rl/ppo.py
 - learning/supervised/reference.py
@@ -40,17 +56,17 @@ caller_paths:
 - simulation/entry_state.py
 - simulation/environment/action_diagnostics.py
 - simulation/environment/action_episode_initialization.py
-- simulation/environment/action_runtime.py
+- simulation/environment/actions/decoding.py
 - simulation/environment/candidate_geometry_observation.py
 - simulation/environment/env.py
-- simulation/environment/episode_runtime.py
+- simulation/environment/episode/lifecycle.py
 - simulation/environment/episode_spaces_initialization.py
 - simulation/environment/native_candidate_bridge.py
 - simulation/environment/observation_arrays_initialization.py
-- simulation/environment/observation_runtime.py
-- simulation/environment/observations.py
+- simulation/environment/observations/runtime.py
+- simulation/environment/observations/schema.py
 - simulation/environment/risk_entry_initialization.py
-- simulation/environment/step_end_runtime.py
+- simulation/environment/episode/end.py
 - simulation/environment/strategy_initialization.py
 - simulation/environment/trading_environment_factory.py
 - simulation/environment/worker.py
@@ -108,7 +124,9 @@ caller_paths:
 - tests/unit/learning/test_candidate_geometry_agent.py
 - tests/unit/learning/test_candidate_geometry_policy.py
 - tests/unit/learning/test_hybrid_masked_categories.py
+- tests/unit/learning/test_learning_callbacks_coverage.py
 - tests/unit/learning/test_learning_supervised_reference.py
+- tests/unit/learning/test_rl_edge_contracts.py
 - tests/unit/live/test_rl_bridge.py
 - tests/unit/live/test_rl_robot.py
 - tests/unit/models/test_action_schema_checkpoint.py
@@ -127,6 +145,7 @@ caller_paths:
 - tests/unit/research/test_survival_correctness_smoke.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
+- tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_entry_state_machine.py
 - tests/unit/simulation/test_environment/test_observation_schema.py
@@ -134,13 +153,18 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
+- tests/unit/simulation/test_policy_action_coverage.py
 - tests/unit/trading/test_repeated_payout_policy.py
 - tests/unit/training/test_dashboard.py
 - tests/unit/training/test_sac_smoke.py
 - tests/unit/training/test_survival_gate.py
+- tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - training/configuration/survival_gate.py
 - training/runner/seed_runtime.py
 - training/setup/environments.py
+- tests/unit/learning/test_rl_agent_additional_runtime_contracts.py
+- tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
+- tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 source_scopes:
   - {path: decisioning/observations.py, study_ids: [decisioning.observation_contract]}
   - {path: decisioning/observation_state.py, study_ids: [decisioning.observation_contract]}

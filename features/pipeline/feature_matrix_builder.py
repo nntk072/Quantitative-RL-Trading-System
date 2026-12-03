@@ -22,6 +22,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from artifacts.atomic import write_json_atomic, write_text_atomic
 from configuration.paths import repository_root
+from features.context.entry_ideas import build_entry_idea_features  # noqa: F401 (patch target)
 from features.context.swing_retracement import SWING_LEVELS
 from features.pipeline.block_node_store import BlockJob, run_block_jobs
 from features.pipeline.context_stage_nodes import (
@@ -1208,10 +1209,17 @@ def build_features(
         )
 
     if declared_nodes is not None:
+        empty_frames = {**(timeframe_bars or {}), **(secondary_timeframe_bars or {})}
+        skipped_timeframe_prefixes = tuple(
+            f"{str(tf).upper()}_"
+            for tf, frame in empty_frames.items()
+            if frame is None or frame.empty
+        )
         assert_output_layout(
             declared_nodes,
             list(feat.columns),
             unavailable_outputs=unavailable_outputs,
+            unavailable_prefixes=skipped_timeframe_prefixes,
         )
     if cache_path:
         path = Path(cache_path)

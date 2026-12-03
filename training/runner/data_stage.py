@@ -351,4 +351,6 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         env_vae=env_vae,
         pre_ny_by_date=pre_ny_by_date,
         dataset_records=dataset_records,
+        primary_timeframe_bars=primary_timeframe_bars,
+        secondary_timeframe_bars=secondary_timeframe_bars,
     )
