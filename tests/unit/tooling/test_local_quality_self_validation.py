@@ -37,12 +37,12 @@ def test_n01_ruff_clean_and_defective_controls(tmp_path: Path) -> None:
     bad = tmp_path / "bad.py"
     bad.write_text("import os\nx=1\n")
 
-    ruff_exe = str(Path(sys.executable).parent / "ruff")
+    ruff_cmd = [sys.executable, "-m", "ruff"]
     res_clean = run_quality_process(
-        [ruff_exe, "check", str(clean)], tmp_path / "clean.log", 15, findings_codes=(1,)
+        [*ruff_cmd, "check", str(clean)], tmp_path / "clean.log", 15, findings_codes=(1,)
     )
     res_bad = run_quality_process(
-        [ruff_exe, "check", str(bad)], tmp_path / "bad.log", 15, findings_codes=(1,)
+        [*ruff_cmd, "check", str(bad)], tmp_path / "bad.log", 15, findings_codes=(1,)
     )
     assert res_clean["status"] == "ok"
     assert res_bad["status"] == "findings"
@@ -55,15 +55,15 @@ def test_n02_mypy_clean_and_defective_controls(tmp_path: Path) -> None:
     bad = tmp_path / "typed_bad.py"
     bad.write_text('def f(x: int) -> int:\n    return "not an int"\n')
 
-    mypy_exe = str(Path(sys.executable).parent / "mypy")
+    mypy_cmd = [sys.executable, "-m", "mypy"]
     res_clean = run_quality_process(
-        [mypy_exe, "--no-error-summary", str(clean)],
+        [*mypy_cmd, "--no-error-summary", str(clean)],
         tmp_path / "mclean.log",
         30,
         findings_codes=(1,),
     )
     res_bad = run_quality_process(
-        [mypy_exe, "--no-error-summary", str(bad)],
+        [*mypy_cmd, "--no-error-summary", str(bad)],
         tmp_path / "mbad.log",
         30,
         findings_codes=(1,),
