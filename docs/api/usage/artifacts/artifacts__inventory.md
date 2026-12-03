@@ -112,19 +112,27 @@ def inventory_tree(root: str | Path, *, verify: bool = True) -> RetentionInvento
   NotADirectoryError: ``root`` is not a directory.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_named_pipe_is_inventoried_as_other_without_file_fields`](../../../../tests/unit/artifacts/test_inventory_coverage.py#L15)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = inventory_tree(root=..., verify=...)
+def test_named_pipe_is_inventoried_as_other_without_file_fields(tmp_path: Path) -> None:
+    (tmp_path / "data.bin").write_bytes(b"payload")
+    os.mkfifo(tmp_path / "pipe")
+
+    inventory = inventory_tree(tmp_path, verify=True)
+    entries = {entry.path: entry for entry in inventory.entries}
+
+    pipe = entries["pipe"]
+    assert pipe.kind == "other"
+    assert pipe.size is None
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
