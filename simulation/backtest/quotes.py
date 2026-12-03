@@ -115,7 +115,7 @@ def _fill_quote_event(
     *,
     rng: np.random.Generator | None = None,
     randomized_fill_latency_ms: float = 0.0,
-    max_tick_quote_wait_ms: int = 60_000,
+    max_tick_quote_wait_ms: int | None = 60_000,
     tick_execution_required: bool = False,
 ) -> tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]:
     """Return a delayed execution quote and timing/source metadata.
@@ -135,7 +135,7 @@ def _fill_quote_event(
     """
     if randomized_fill_latency_ms > 30.0 or randomized_fill_latency_ms < 0.0:
         raise ValueError("randomized_fill_latency_ms must be in [0, 30]")
-    if max_tick_quote_wait_ms <= 0:
+    if max_tick_quote_wait_ms is not None and max_tick_quote_wait_ms <= 0:
         raise ValueError("max_tick_quote_wait_ms must be positive")
     if tick_execution_required or randomized_fill_latency_ms > 0:
         if tickbook is None or rng is None:
@@ -145,20 +145,32 @@ def _fill_quote_event(
             fill_instant,
             rng,
             max_latency_ns_exclusive=int(randomized_fill_latency_ms * 1_000_000),
-            max_quote_wait_ns=max_tick_quote_wait_ms * 1_000_000,
+            max_quote_wait_ns=(
+                None if max_tick_quote_wait_ms is None else max_tick_quote_wait_ms * 1_000_000
+            ),
         )
-        if execution is None:
-            # No tick follows the arrival within the cap: the nearest tick in time, within the same cap.
+        if execution is None and max_tick_quote_wait_ms is not None:
+            # Forced hard-risk liquidation may wait without a seconds cutoff.
             nearest = nearest_tick_execution(
                 tickbook,
                 pd.Timestamp(fill_instant),
                 max_gap_ns=int(max_tick_quote_wait_ms * 1_000_000),
             )
             if nearest is None:
-                raise TickExecutionUnavailable(
-                    f"no executable tick within {max_tick_quote_wait_ms}ms of {fill_instant}"
+                wait = (
+                    "at or after"
+                    if max_tick_quote_wait_ms is None
+                    else f"within {max_tick_quote_wait_ms}ms of"
                 )
+                raise TickExecutionUnavailable(f"no executable tick {wait} {fill_instant}")
             execution = nearest
+        if execution is None:
+            wait = (
+                "at or after"
+                if max_tick_quote_wait_ms is None
+                else f"within {max_tick_quote_wait_ms}ms of"
+            )
+            raise TickExecutionUnavailable(f"no executable tick {wait} {fill_instant}")
         return (
             (execution.bid, execution.ask),
             execution.tick_time,

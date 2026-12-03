@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from learning.rl.callback_action_stats import (
 from learning.rl.learner import save_sb3_checkpoint
 from learning.rl.ppo import clip_policy_log_std
 from learning.rl.stopping import decide_early_abort
+from training.artifacts.checkpoint_resume import write_checkpoint_receipt
 
 log = logging.getLogger(__name__)
 
@@ -545,6 +547,7 @@ if _SB3_AVAILABLE:
             save_path: str | Path,
             name_prefix: str = "ppo_ckpt",
             latest_name: str = "ppo_latest",
+            checkpoint_identity: Mapping[str, Any] | None = None,
             verbose: int = 1,
         ) -> None:
             """Initialize PeriodicCheckpointCallback and its owned state.
@@ -554,6 +557,7 @@ if _SB3_AVAILABLE:
                 save_path: Path or filename identifying the save.
                 name_prefix: Text or path value identifying the name prefix.
                 latest_name: Text or path value identifying the latest name.
+                checkpoint_identity: Frozen identity required to authorize resumption.
                 verbose: Numeric value used for the verbose.
             """
             super().__init__(verbose=verbose)
@@ -561,6 +565,9 @@ if _SB3_AVAILABLE:
             self.save_path = Path(save_path)
             self.name_prefix = name_prefix
             self.latest_name = latest_name
+            self.checkpoint_identity = (
+                dict(checkpoint_identity) if checkpoint_identity is not None else None
+            )
             self._next_save = self.save_freq if self.save_freq > 0 else None
 
         def _init_callback(self) -> None:
@@ -575,6 +582,17 @@ if _SB3_AVAILABLE:
             ckpt = self.save_path / f"{self.name_prefix}_{self.num_timesteps}_steps"
             save_ppo_checkpoint(self.model, ckpt)
             save_ppo_checkpoint(self.model, self.save_path / self.latest_name)
+            if self.checkpoint_identity is not None:
+                write_checkpoint_receipt(
+                    Path(f"{ckpt}.zip"),
+                    identity=self.checkpoint_identity,
+                    num_timesteps=self.num_timesteps,
+                )
+                write_checkpoint_receipt(
+                    self.save_path / f"{self.latest_name}.zip",
+                    identity=self.checkpoint_identity,
+                    num_timesteps=self.num_timesteps,
+                )
             if self.verbose:
                 print(f"[PeriodicCheckpoint] timestep={self.num_timesteps} → {ckpt}.zip")
 

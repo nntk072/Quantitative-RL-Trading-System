@@ -1,7 +1,7 @@
 {
   "campaign_input_audit_path": null,
   "campaign_input_audit_sha256": null,
-  "created_at_utc": "2026-11-30T01:56:10.511506+00:00",
+  "created_at_utc": "2026-12-03T21:15:50.819611+00:00",
   "dataset_windows": {
     "testing": {
       "end_inclusive": "2026-10-16",
@@ -18,7 +18,7 @@
   "files": [
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:29.570108+00:00",
+      "mtime_utc": "2026-10-17T15:57:17+00:00",
       "path": "data/US100.cash_202412300105_202610162349.csv",
       "resolved_path": "data/US100.cash_202412300105_202610162349.csv",
       "selected_campaign_hash_match": null,
@@ -27,7 +27,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:29.602106+00:00",
+      "mtime_utc": "2026-10-18T19:23:02+00:00",
       "path": "data/US100.cash_D1_202412300000_202610160000.csv",
       "resolved_path": "data/US100.cash_D1_202412300000_202610160000.csv",
       "selected_campaign_hash_match": null,
@@ -36,7 +36,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:29.618105+00:00",
+      "mtime_utc": "2026-10-17T16:03:19+00:00",
       "path": "data/US100.cash_H1_202412300100_202610162300.csv",
       "resolved_path": "data/US100.cash_H1_202412300100_202610162300.csv",
       "selected_campaign_hash_match": null,
@@ -45,7 +45,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:29.654104+00:00",
+      "mtime_utc": "2026-10-17T16:03:10+00:00",
       "path": "data/US100.cash_H4_202412300000_202610162000.csv",
       "resolved_path": "data/US100.cash_H4_202412300000_202610162000.csv",
       "selected_campaign_hash_match": null,
@@ -54,7 +54,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:29.726100+00:00",
+      "mtime_utc": "2026-10-17T16:03:18+00:00",
       "path": "data/US100.cash_M10_202412300100_202610162340.csv",
       "resolved_path": "data/US100.cash_M10_202412300100_202610162340.csv",
       "selected_campaign_hash_match": null,
@@ -63,7 +63,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:29.778097+00:00",
+      "mtime_utc": "2026-10-17T16:03:19+00:00",
       "path": "data/US100.cash_M15_202412300100_202610162345.csv",
       "resolved_path": "data/US100.cash_M15_202412300100_202610162345.csv",
       "selected_campaign_hash_match": null,
@@ -72,7 +72,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:30.198076+00:00",
+      "mtime_utc": "2026-10-17T16:03:14+00:00",
       "path": "data/US100.cash_M1_202412300105_202610162349.csv",
       "resolved_path": "data/US100.cash_M1_202412300105_202610162349.csv",
       "selected_campaign_hash_match": null,
@@ -81,7 +81,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:30.230074+00:00",
+      "mtime_utc": "2026-10-17T16:03:19+00:00",
       "path": "data/US100.cash_M30_202412300100_202610162330.csv",
       "resolved_path": "data/US100.cash_M30_202412300100_202610162330.csv",
       "selected_campaign_hash_match": null,
@@ -90,7 +90,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:30.362068+00:00",
+      "mtime_utc": "2026-10-17T16:03:17+00:00",
       "path": "data/US100.cash_M3_202412300103_202610162348.csv",
       "resolved_path": "data/US100.cash_M3_202412300103_202610162348.csv",
       "selected_campaign_hash_match": null,
@@ -99,7 +99,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:30.470062+00:00",
+      "mtime_utc": "2026-10-17T16:03:18+00:00",
       "path": "data/US100.cash_M5_202412300105_202610162345.csv",
       "resolved_path": "data/US100.cash_M5_202412300105_202610162345.csv",
       "selected_campaign_hash_match": null,
@@ -108,7 +108,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.177264+00:00",
+      "mtime_utc": "2026-10-17T16:02:08+00:00",
       "path": "data/US500.cash_202412300105_202610162349.csv",
       "resolved_path": "data/US500.cash_202412300105_202610162349.csv",
       "selected_campaign_hash_match": null,
@@ -117,7 +117,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.193263+00:00",
+      "mtime_utc": "2026-10-17T18:55:21+00:00",
       "path": "data/US500.cash_D1_202412300000_202610160000.csv",
       "resolved_path": "data/US500.cash_D1_202412300000_202610160000.csv",
       "selected_campaign_hash_match": null,
@@ -126,7 +126,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.225262+00:00",
+      "mtime_utc": "2026-10-17T16:06:05+00:00",
       "path": "data/US500.cash_H1_202412300100_202610162300.csv",
       "resolved_path": "data/US500.cash_H1_202412300100_202610162300.csv",
       "selected_campaign_hash_match": null,
@@ -135,7 +135,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.257260+00:00",
+      "mtime_utc": "2026-10-17T16:06:05+00:00",
       "path": "data/US500.cash_H4_202412300000_202610162000.csv",
       "resolved_path": "data/US500.cash_H4_202412300000_202610162000.csv",
       "selected_campaign_hash_match": null,
@@ -144,7 +144,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.329256+00:00",
+      "mtime_utc": "2026-10-17T16:06:04+00:00",
       "path": "data/US500.cash_M10_202412300100_202610162340.csv",
       "resolved_path": "data/US500.cash_M10_202412300100_202610162340.csv",
       "selected_campaign_hash_match": null,
@@ -153,7 +153,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.385253+00:00",
+      "mtime_utc": "2026-10-17T16:06:04+00:00",
       "path": "data/US500.cash_M15_202412300100_202610162345.csv",
       "resolved_path": "data/US500.cash_M15_202412300100_202610162345.csv",
       "selected_campaign_hash_match": null,
@@ -162,7 +162,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.805232+00:00",
+      "mtime_utc": "2026-10-17T16:06:01+00:00",
       "path": "data/US500.cash_M1_202412300105_202610162349.csv",
       "resolved_path": "data/US500.cash_M1_202412300105_202610162349.csv",
       "selected_campaign_hash_match": null,
@@ -171,7 +171,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:46.849230+00:00",
+      "mtime_utc": "2026-10-17T16:06:05+00:00",
       "path": "data/US500.cash_M30_202412300100_202610162330.csv",
       "resolved_path": "data/US500.cash_M30_202412300100_202610162330.csv",
       "selected_campaign_hash_match": null,
@@ -180,7 +180,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:47.061219+00:00",
+      "mtime_utc": "2026-10-17T16:06:03+00:00",
       "path": "data/US500.cash_M3_202412300103_202610162348.csv",
       "resolved_path": "data/US500.cash_M3_202412300103_202610162348.csv",
       "selected_campaign_hash_match": null,
@@ -189,7 +189,7 @@
     },
     {
       "is_symlink": false,
-      "mtime_utc": "2026-11-01T02:20:47.157214+00:00",
+      "mtime_utc": "2026-10-17T16:06:03+00:00",
       "path": "data/US500.cash_M5_202412300105_202610162345.csv",
       "resolved_path": "data/US500.cash_M5_202412300105_202610162345.csv",
       "selected_campaign_hash_match": null,

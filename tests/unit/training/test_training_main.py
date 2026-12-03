@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import runpy
 import sys
@@ -8,11 +9,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
+from zipfile import ZipFile
 
 import pytest
 from omegaconf import OmegaConf
 
 import training.runner.training as training
+from training.artifacts.checkpoint_resume import build_checkpoint_identity, write_checkpoint_receipt
 
 
 def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:
@@ -27,12 +30,12 @@ def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:
         cache_dir=tmp_path,
         primary_sym="ES",
         primary_ticks=None,
+        primary_timeframe_bars=None,
+        secondary_timeframe_bars=None,
         schedule_path=tmp_path / "schedule.csv",
         env_vae=None,
         pre_ny_by_date=None,
         vae_model=None,
-        primary_timeframe_bars=None,
-        secondary_timeframe_bars=None,
     )
     assets = SimpleNamespace(
         is_multi_seed=True,
@@ -45,11 +48,20 @@ def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:
 
 
 def _campaign_args(tmp_path: Path, phase: str) -> Namespace:
+    config_path = tmp_path / "survival.yaml"
+    config_path.write_text("ppo:\n  total_timesteps: 100\n", encoding="utf-8")
     return Namespace(
-        survival_campaign_dir=str(tmp_path / "campaign"),
+        survival_campaign_dir=str(tmp_path / "plan2_test" / "arms" / "q0_control"),
+        survival_campaign_id="plan2_test",
+        confirmatory_arm="q0_control",
+        config=str(config_path),
+        expected_config_sha256=hashlib.sha256(config_path.read_bytes()).hexdigest(),
+        expected_source_commit="b" * 40,
+        expected_data_manifest_sha256="a" * 64,
         survival_campaign_phase=phase,
         survival_campaign_seed=42,
         survival_campaign_fold=2,
+        wf_steps=None,
         resume_checkpoint=None,
         seeds=[42, 43, 44, 45, 46, 47],
         seed=42,
@@ -81,12 +93,12 @@ def test_failed_survival_qualification_writes_gate_and_stops_pipeline(
         cache_dir=tmp_path,
         primary_sym="US100.cash",
         primary_ticks=None,
+        primary_timeframe_bars=None,
+        secondary_timeframe_bars=None,
         schedule_path=None,
         env_vae=None,
         pre_ny_by_date=None,
         vae_model=None,
-        primary_timeframe_bars=None,
-        secondary_timeframe_bars=None,
     )
     config.device = "cpu"
     assets = SimpleNamespace(
@@ -178,7 +190,23 @@ def test_train_seed_campaign_resumes_existing_checkpoint_in_selected_seed(
     prep = _campaign_setup(tmp_path, args)
     checkpoint = prep.run_assets.run_dir / "seeds" / "seed42" / "model" / "ppo_latest.zip"
     checkpoint.parent.mkdir(parents=True)
-    checkpoint.write_bytes(b"partial checkpoint")
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "valid checkpoint")
+    write_checkpoint_receipt(
+        checkpoint,
+        identity=build_checkpoint_identity(
+            campaign_id=args.survival_campaign_id,
+            arm=args.confirmatory_arm,
+            source_commit=args.expected_source_commit,
+            config_sha256=args.expected_config_sha256,
+            data_manifest_sha256=args.expected_data_manifest_sha256,
+            phase="train_seed",
+            seed=42,
+            fold=None,
+            requested_transitions=100,
+        ),
+        num_timesteps=50,
+    )
     calls: list[list[int]] = []
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)

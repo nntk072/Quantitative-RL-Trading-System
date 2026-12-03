@@ -1,0 +1,755 @@
+from __future__ import annotations
+
+import json
+import subprocess as system_subprocess
+from pathlib import Path
+from typing import Any
+from zipfile import ZipFile
+
+import pytest
+
+from experiments.runs import plan2_survival_dispatcher as dispatcher
+from training.artifacts.checkpoint_resume import write_checkpoint_receipt
+from training.artifacts.walk_forward import fold_identity_sha256
+
+
+def _clean_source(monkeypatch: pytest.MonkeyPatch, commit: str) -> None:
+    monkeypatch.setattr(
+        dispatcher,
+        "_source_identity",
+        lambda _root: {"commit": commit, "dirty": False, "dirty_files": []},
+    )
+
+
+def _admitted_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        dispatcher,
+        "_capacity_lock",
+        lambda _root, _configs: {
+            "lock_path": "test-capacity-lock.json",
+            "lock_sha256": "0" * 64,
+            "full_wall_fps": 8_000.0,
+            "rate_reserve_factor": 0.8,
+            "single_fit_hours_at_reserve": 4.5,
+            "minimum_cpus": 96,
+            "minimum_memory_bytes": 512 * 1024**3,
+        },
+    )
+
+
+def test_campaign_plan_is_exact_approved_q0_bc_matrix(monkeypatch: pytest.MonkeyPatch) -> None:
+    commit = "a" * 40
+    _clean_source(monkeypatch, commit)
+    _admitted_capacity(monkeypatch)
+
+    plan = dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit=commit)
+
+    fits = [unit for unit in plan["work_units"] if unit["kind"] != "finalize"]
+    finalizers = [unit for unit in plan["work_units"] if unit["kind"] == "finalize"]
+    assert plan["arms"] == [
+        "q0_control",
+        "q0_canonical",
+        "representation_b",
+        "representation_c",
+    ]
+    assert plan["seeds"] == [42, 43, 44, 45, 46, 47]
+    assert len(fits) == 144
+    assert len(finalizers) == 4
+    assert all(unit["requested_transitions"] == 3_211_264 for unit in fits)
+    assert all(
+        unit["checkpoint_identity"]["source_commit"] == commit
+        and unit["checkpoint_identity"]["config_sha256"] == unit["config_sha256"]
+        for unit in fits
+    )
+    assert {unit["phase"] for unit in fits} == {"train_seed", "walk_forward_fold"}
+    assert not any("representation_a" in json.dumps(unit) for unit in plan["work_units"])
+    assert len({unit["output_relpath"] for unit in plan["work_units"]}) == 148
+    assert plan["worker_limits"]["workers_per_gpu"] == 24
+    assert plan["worker_limits"]["minimum_cpus"] == 96
+    assert plan["worker_limits"]["minimum_memory_bytes"] == 512 * 1024**3
+    assert plan["capacity_lock"]["full_wall_fps"] > 4_460
+    assert plan["worker_limits"]["supported_layouts"] == [
+        {"nodes": 1, "gpus_per_node": 2, "manager_tasks": 1, "workers_per_node": 48}
+    ]
+
+
+def test_plan_refuses_dirty_or_mismatched_source_before_planning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    commit = "b" * 40
+    monkeypatch.setattr(
+        dispatcher,
+        "_source_identity",
+        lambda _root: {"commit": commit, "dirty": True, "dirty_files": ["x.py"]},
+    )
+    with pytest.raises(ValueError, match="clean source"):
+        dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit=commit)
+
+    _clean_source(monkeypatch, commit)
+    _admitted_capacity(monkeypatch)
+    with pytest.raises(ValueError, match="source commit"):
+        dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit="c" * 40)
+
+
+@pytest.mark.parametrize("campaign_id", ["../escape", "/tmp/run", "", "bad/name"])
+def test_campaign_id_must_be_a_safe_single_component(
+    monkeypatch: pytest.MonkeyPatch, campaign_id: str
+) -> None:
+    commit = "d" * 40
+    _clean_source(monkeypatch, commit)
+    with pytest.raises(ValueError, match="campaign id"):
+        dispatcher.build_campaign_plan(dispatcher.ROOT, campaign_id, source_commit=commit)
+
+
+def test_confirmatory_command_has_exact_identity_and_no_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    commit = "e" * 40
+    _clean_source(monkeypatch, commit)
+    _admitted_capacity(monkeypatch)
+    plan = dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit=commit)
+    unit = next(
+        item
+        for item in plan["work_units"]
+        if item["arm"] == "representation_b"
+        and item["kind"] == "fit"
+        and item["phase"] == "walk_forward_fold"
+        and item["seed"] == 42
+        and item["fold"] == 0
+    )
+    unit["resume_checkpoint"] = "/campaign/checkpoints/ppo_ckpt_250000_steps.zip"
+
+    command = dispatcher.build_training_command(unit, plan, python="/venv/bin/python")
+
+    assert command[:3] == ["/venv/bin/python", "-m", "training.cli"]
+    assert "--confirmatory" in command
+    assert "--confirmatory-arm" in command
+    assert command[command.index("--confirmatory-arm") + 1] == "representation_b"
+    assert command[command.index("--survival-campaign-phase") + 1] == "walk_forward_fold"
+    assert command[command.index("--survival-campaign-seed") + 1] == "42"
+    assert command[command.index("--survival-campaign-fold") + 1] == "0"
+    assert command[command.index("--resume-checkpoint") + 1] == unit["resume_checkpoint"]
+    assert command[command.index("--expected-source-commit") + 1] == commit
+    assert command[command.index("--survival-campaign-id") + 1] == plan["campaign_id"]
+    assert command[command.index("--expected-data-manifest-sha256") + 1] == unit["manifest_sha256"]
+    assert "srun" not in command
+    assert not any("=" in token and token.split("=", 1)[0].count(".") for token in command)
+    with pytest.raises(ValueError, match="data manifest hash"):
+        dispatcher.build_training_command(
+            {**unit, "manifest_sha256": "f" * 64}, plan, python="/venv/bin/python"
+        )
+
+
+def test_capacity_lock_admits_resumable_fit_when_checkpoint_window_fits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
+    lock["h04"]["requested_steps_per_worker"] = 262_144
+    lock["capacity_calculation"]["passes_matrix_capacity_gate"] = True
+    lock["scope"]["h07_atomic_fit_limit_hours"] = 6.0
+    lock["scope"]["h07_drain_margin_minutes"] = 15.0
+    path = tmp_path / "capacity-lock.json"
+    path.write_text(json.dumps(lock))
+    monkeypatch.setattr(dispatcher, "CAPACITY_LOCK_PATH", path)
+    resource_envelope = json.loads(
+        dispatcher.ROOT.joinpath(dispatcher.RESOURCE_ENVELOPE_PATH).read_text()
+    )
+    resource_envelope["capacity_lock_sha256"] = dispatcher._sha256(path)
+    resource_path = tmp_path / "resource-envelope.json"
+    resource_path.write_text(json.dumps(resource_envelope))
+    monkeypatch.setattr(dispatcher, "RESOURCE_ENVELOPE_PATH", resource_path)
+
+    admitted = dispatcher._capacity_lock(
+        dispatcher.ROOT, dispatcher._arm_config_paths(dispatcher.ROOT)
+    )
+
+    assert admitted["single_fit_hours_at_reserve"] > 6.0
+    assert admitted["checkpoint_boundary_hours_at_reserve"] < 5.5
+    assert admitted["minimum_cpus"] == 96
+    assert admitted["minimum_memory_bytes"] == 512 * 1024**3
+
+
+def test_manager_requires_the_h05_measured_cpu_and_memory_envelope() -> None:
+    capacity = {"minimum_cpus": 96, "minimum_memory_bytes": 512 * 1024**3}
+    resources = {
+        "cpu_ids": list(range(96)),
+        "memory_limit_bytes": 512 * 1024**3,
+    }
+
+    assert dispatcher._validate_h07_resource_envelope(resources, capacity) == list(range(96))
+    with pytest.raises(RuntimeError, match="requires at least 96 allocated CPUs"):
+        dispatcher._validate_h07_resource_envelope(
+            {**resources, "cpu_ids": list(range(48))}, capacity
+        )
+    with pytest.raises(RuntimeError, match="requires at least 549755813888 bytes"):
+        dispatcher._validate_h07_resource_envelope(
+            {**resources, "memory_limit_bytes": 128 * 1024**3}, capacity
+        )
+    with pytest.raises(RuntimeError, match="exposes unavailable"):
+        dispatcher._validate_h07_resource_envelope(
+            {**resources, "memory_limit_bytes": None}, capacity
+        )
+
+
+def test_manager_preflight_checks_topology_without_starting_mps_or_trainers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    commit = "1" * 40
+    run_dir = tmp_path / "campaign"
+    run_dir.mkdir()
+    (run_dir / "campaign.json").write_text(
+        json.dumps(
+            {
+                "campaign_id": "preflight-test",
+                "source_commit": commit,
+                "capacity_lock": {
+                    "minimum_cpus": 96,
+                    "minimum_memory_bytes": 512 * 1024**3,
+                },
+            }
+        )
+    )
+    monkeypatch.setattr(
+        dispatcher,
+        "_source_identity",
+        lambda _root: {"commit": commit, "dirty": False, "dirty_files": []},
+    )
+    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda rank: (48, 12, 24))
+    monkeypatch.setattr(
+        dispatcher,
+        "available_resources",
+        lambda: {
+            "cpu_ids": list(range(96)),
+            "memory_limit_bytes": 512 * 1024**3,
+        },
+    )
+    monkeypatch.setattr(
+        dispatcher,
+        "gpu_memory_inventory",
+        lambda: [
+            {
+                "uuid": "GPU-a",
+                "name": "NVIDIA GH200 480GB",
+                "free_bytes": 80 * 1024**3,
+            },
+            {
+                "uuid": "GPU-b",
+                "name": "NVIDIA GH200 480GB",
+                "free_bytes": 80 * 1024**3,
+            },
+        ],
+    )
+    monkeypatch.setenv("SLURM_JOB_ID", "12345")
+    monkeypatch.setattr(
+        system_subprocess,
+        "run",
+        lambda *_args, **_kwargs: pytest.fail("preflight must not start MPS"),
+    )
+    monkeypatch.setattr(
+        system_subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: pytest.fail("preflight must not start trainers"),
+    )
+
+    assert dispatcher.run_node_manager(run_dir, 0, preflight_only=True) == 0
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "H07_MANAGER_PREFLIGHT_PASS"
+    assert result["training_workers"] == 48
+    assert result["allocated_cpus"] == 96
+    assert result["memory_limit_bytes"] == 512 * 1024**3
+    assert result["trainer_processes_started"] == 0
+    assert result["mps_started"] is False
+    assert list(run_dir.iterdir()) == [run_dir / "campaign.json"]
+
+
+def _plan2_fit_identity(*, phase: str, fold: int | None, budget: int = 500) -> dict[str, object]:
+    return {
+        "campaign_id": "plan2-h07-20261203",
+        "arm": "q0_control",
+        "source_commit": "a" * 40,
+        "config_sha256": "b" * 64,
+        "data_manifest_sha256": "c" * 64,
+        "phase": phase,
+        "seed": 42,
+        "fold": fold,
+        "requested_transitions": budget,
+    }
+
+
+def _resolved_config_sha256(steps: int = 500) -> str:
+    return dispatcher._canonical_sha256(
+        {
+            "ppo": {"total_timesteps": steps},
+            "quality_execution": {"requested_n_envs": 16, "exact_n_envs": True},
+        }
+    )
+
+
+def _plan2_seed_manifest(identity: dict[str, Any], checkpoint: Path) -> dict[str, object]:
+    config_path = checkpoint.parent.parent / "config.yaml"
+    config_path.write_text(
+        json.dumps(
+            {
+                "ppo": {"total_timesteps": identity["requested_transitions"]},
+                "quality_execution": {
+                    "requested_n_envs": 16,
+                    "exact_n_envs": True,
+                    "effective_n_envs": 16,
+                },
+            }
+        )
+    )
+    return {
+        "artifact_paths": {"checkpoint": str(checkpoint.relative_to(checkpoint.parent.parent))},
+        "checkpoint": {"sha256": dispatcher._sha256(checkpoint)},
+        "seed": 42,
+        "completed_steps": int(identity["requested_transitions"]),
+        "source": {"available": True, "head": identity["source_commit"], "dirty_files": []},
+        "config": {"path": str(config_path.resolve()), "sha256": dispatcher._sha256(config_path)},
+        "training_protocol": {"plan2_campaign_identity": identity},
+    }
+
+
+def test_seed_output_must_match_registered_campaign_arm_config_and_data_identity(
+    tmp_path: Path,
+) -> None:
+    identity = _plan2_fit_identity(phase="train_seed", fold=None)
+    output = tmp_path / "arms/q0_control/seeds/seed42"
+    checkpoint = output / "model/policy.zip"
+    checkpoint.parent.mkdir(parents=True)
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "valid")
+    output.mkdir(parents=True, exist_ok=True)
+    manifest = _plan2_seed_manifest(identity, checkpoint)
+    manifest["artifact_paths"] = {"checkpoint": "model/policy.zip"}
+    (output / "run_manifest.json").write_text(json.dumps(manifest))
+    (output / "train_equity_gate.json").write_text("{}")
+    (output / "train_path_outcome.json").write_text("{}")
+    campaign = {
+        "campaign_id": identity["campaign_id"],
+        "source_commit": identity["source_commit"],
+        "arm_identities": {
+            "q0_control": {
+                "config_sha256": identity["config_sha256"],
+                "resolved_config_sha256": _resolved_config_sha256(),
+                "manifest_sha256": identity["data_manifest_sha256"],
+            }
+        },
+    }
+    unit = {
+        "output_relpath": "arms/q0_control/seeds/seed42",
+        "phase": "train_seed",
+        "arm": "q0_control",
+        "seed": 42,
+        "requested_transitions": 500,
+        "config_sha256": identity["config_sha256"],
+        "resolved_config_sha256": _resolved_config_sha256(),
+        "manifest_sha256": identity["data_manifest_sha256"],
+        "checkpoint_identity": identity,
+    }
+
+    assert dispatcher._validate_work_output(tmp_path, campaign, unit)[0] is True
+
+    snapshot_path = output / "config.yaml"
+    snapshot_path.write_text(
+        '{"ppo":{"total_timesteps":501},"quality_execution":'
+        '{"requested_n_envs":16,"exact_n_envs":true,"effective_n_envs":16}}'
+    )
+    valid, reason = dispatcher._validate_work_output(tmp_path, campaign, unit)
+    assert valid is False
+    assert "resolved config" in reason or "config snapshot" in reason
+    snapshot_path.write_text(
+        '{"ppo":{"total_timesteps":500},"quality_execution":'
+        '{"requested_n_envs":16,"exact_n_envs":true,"effective_n_envs":16}}'
+    )
+    manifest_config = manifest["config"]
+    assert isinstance(manifest_config, dict)
+    manifest_config["sha256"] = dispatcher._sha256(snapshot_path)
+
+    for field in ("campaign_id", "arm", "config_sha256", "data_manifest_sha256"):
+        mutated = json.loads(json.dumps(manifest))
+        mutated["training_protocol"]["plan2_campaign_identity"][field] = "wrong"
+        (output / "run_manifest.json").write_text(json.dumps(mutated))
+        valid, reason = dispatcher._validate_work_output(tmp_path, campaign, unit)
+        assert valid is False, field
+        assert "registered" in reason or "identity" in reason
+
+    mismatched_campaign = json.loads(json.dumps(campaign))
+    mismatched_campaign["arm_identities"]["q0_control"]["manifest_sha256"] = "f" * 64
+    (output / "run_manifest.json").write_text(json.dumps(manifest))
+    valid, reason = dispatcher._validate_work_output(tmp_path, mismatched_campaign, unit)
+    assert valid is False
+    assert "campaign" in reason or "registered" in reason
+
+
+def test_fold_output_must_bind_the_registered_seed_manifest_and_fit_identity(
+    tmp_path: Path,
+) -> None:
+    seed_identity = _plan2_fit_identity(phase="train_seed", fold=None)
+    seed_root = tmp_path / "arms/q0_control/seeds/seed42"
+    checkpoint = seed_root / "model/policy.zip"
+    checkpoint.parent.mkdir(parents=True)
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "valid")
+    seed_manifest = _plan2_seed_manifest(seed_identity, checkpoint)
+    seed_manifest["artifact_paths"] = {"checkpoint": "model/policy.zip"}
+    seed_manifest_path = seed_root / "run_manifest.json"
+    seed_manifest_path.write_text(json.dumps(seed_manifest))
+    run_manifest_sha = dispatcher._sha256(seed_manifest_path)
+    wf_identity = {
+        "schema_version": "walk-forward-progress-v1",
+        "seed": 42,
+        "run_manifest_sha256": run_manifest_sha,
+        "wf_splits": 5,
+        "purge_bars": 60,
+        "embargo_bars": 20,
+        "wf_steps": 500,
+    }
+    receipt = {
+        "schema_version": "walk-forward-fold-receipt-v1",
+        "identity": wf_identity,
+        "record": {
+            "fold": 2,
+            "split_sha256": "d" * 64,
+            "fold_identity_sha256": fold_identity_sha256(wf_identity, 2, "d" * 64),
+        },
+    }
+    receipt_path = tmp_path / "fold_2.json"
+    receipt_path.write_text(json.dumps(receipt))
+    campaign = {
+        "campaign_id": seed_identity["campaign_id"],
+        "source_commit": seed_identity["source_commit"],
+        "created_root": str(tmp_path),
+        "arm_identities": {
+            "q0_control": {
+                "config_sha256": seed_identity["config_sha256"],
+                "resolved_config_sha256": _resolved_config_sha256(),
+                "manifest_sha256": seed_identity["data_manifest_sha256"],
+            }
+        },
+        "walk_forward": {"splits": 5, "purge_bars": 60, "embargo_bars": 20},
+    }
+    unit = {
+        "output_relpath": "fold_2.json",
+        "campaign_dir_relpath": "arms/q0_control",
+        "phase": "walk_forward_fold",
+        "arm": "q0_control",
+        "seed": 42,
+        "fold": 2,
+        "requested_transitions": 500,
+        "config_sha256": seed_identity["config_sha256"],
+        "resolved_config_sha256": _resolved_config_sha256(),
+        "manifest_sha256": seed_identity["data_manifest_sha256"],
+        "checkpoint_identity": _plan2_fit_identity(phase="walk_forward_fold", fold=2),
+    }
+
+    assert dispatcher._validate_work_output(tmp_path, campaign, unit)[0] is True
+
+    for field in ("run_manifest_sha256", "seed", "wf_splits", "wf_steps"):
+        mutated = json.loads(json.dumps(receipt))
+        mutated["identity"][field] = "wrong"
+        receipt_path.write_text(json.dumps(mutated))
+        valid, _reason = dispatcher._validate_work_output(tmp_path, campaign, unit)
+        assert valid is False, field
+
+
+def test_finalizer_preserves_a_valid_negative_survival_gate(tmp_path: Path) -> None:
+    arm_identity = {
+        "config_sha256": "b" * 64,
+        "resolved_config_sha256": "e" * 64,
+        "manifest_sha256": "c" * 64,
+    }
+    campaign = {
+        "campaign_id": "plan2-h07-20261203",
+        "source_commit": "a" * 40,
+        "seeds": [42, 43, 44, 45, 46, 47],
+        "walk_forward": {"splits": 5},
+        "arm_identities": {"q0_control": arm_identity},
+    }
+    unit = {
+        "arm": "q0_control",
+        "config_sha256": arm_identity["config_sha256"],
+        "resolved_config_sha256": arm_identity["resolved_config_sha256"],
+        "manifest_sha256": arm_identity["manifest_sha256"],
+        "phase": "finalize",
+        "output_relpath": "arms/q0_control/survival_phase_gate.json",
+    }
+    gate_path = tmp_path / unit["output_relpath"]
+    gate_path.parent.mkdir(parents=True)
+    gate = {
+        "schema_version": 1,
+        "status": "fail",
+        "seeds": campaign["seeds"],
+        "walk_forward_splits": 5,
+        "failures": ["seed 42: train equity evidence reports a hard-risk failure"],
+        "evidence": [],
+    }
+    gate_path.write_text(json.dumps(gate))
+
+    valid, reason = dispatcher._validate_work_output(tmp_path, campaign, unit)
+
+    assert valid is True
+    assert "negative" in reason
+
+    gate["status"] = "unexpected"
+    gate_path.write_text(json.dumps(gate))
+    assert dispatcher._validate_work_output(tmp_path, campaign, unit)[0] is False
+
+
+@pytest.mark.parametrize(
+    "gpus",
+    [
+        [
+            {"uuid": "GPU-a", "name": "NVIDIA GH200 480GB", "free_bytes": 80 * 1024**3},
+            {"uuid": "GPU-a", "name": "NVIDIA GH200 480GB", "free_bytes": 80 * 1024**3},
+        ],
+        [
+            {"uuid": "GPU-a", "name": "NVIDIA GH200 480GB", "free_bytes": 80 * 1024**3},
+            {"uuid": "GPU-b", "name": "NVIDIA H100 80GB", "free_bytes": 80 * 1024**3},
+        ],
+    ],
+    ids=["duplicate-device", "wrong-gpu-model"],
+)
+def test_h07_gpu_validation_rejects_duplicate_or_non_gh200_devices(
+    gpus: list[dict[str, object]],
+) -> None:
+    with pytest.raises(RuntimeError):
+        dispatcher._validate_h07_gpu_inventory(gpus)
+
+
+@pytest.mark.parametrize(
+    ("time_left", "expected_seconds"),
+    [("47:48", 2_868), ("03:47:48", 13_668), ("1-03:47:48", 100_068)],
+)
+def test_remaining_allocation_time_uses_scheduler_time_left(
+    monkeypatch: pytest.MonkeyPatch, time_left: str, expected_seconds: int
+) -> None:
+    monkeypatch.setattr(
+        system_subprocess,
+        "check_output",
+        lambda *_args, **_kwargs: time_left,
+    )
+
+    assert dispatcher._remaining_allocation_seconds("12345") == expected_seconds
+
+
+def test_claims_seed_before_folds_and_respects_arm_slots(tmp_path: Path) -> None:
+    plan = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "unit-test",
+        "source_commit": "f" * 40,
+        "work_units": [
+            {
+                "unit_id": "seed-a-42",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "train_seed",
+                "seed": 42,
+                "fold": None,
+                "requested_transitions": 3_211_264,
+                "depends_on": [],
+            },
+            {
+                "unit_id": "fold-a-42-0",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "walk_forward_fold",
+                "seed": 42,
+                "fold": 0,
+                "depends_on": ["seed-a-42"],
+            },
+        ],
+    }
+    run_dir = tmp_path / "campaign"
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    dispatcher.initialize_campaign(run_dir, plan)
+
+    assert dispatcher.claim_next_work(run_dir, "local", {"q0_control": 0}) is None
+    seed = dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1})
+    assert seed is not None and seed["unit_id"] == "seed-a-42"
+    assert dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1}) is None
+
+    dispatcher.record_attempt(
+        run_dir,
+        seed["unit_id"],
+        {"attempt_id": seed["attempt_id"], "status": "completed", "validated": True},
+    )
+    fold = dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1})
+    assert fold is not None and fold["unit_id"] == "fold-a-42-0"
+
+
+def test_interrupted_attempt_resumes_only_from_verified_checkpoint(tmp_path: Path) -> None:
+    checkpoint_identity = {
+        "source_commit": "1" * 40,
+        "config_sha256": "2" * 64,
+        "phase": "train_seed",
+        "seed": 42,
+        "fold": None,
+        "requested_transitions": 3_211_264,
+    }
+    plan = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "unit-test",
+        "source_commit": "1" * 40,
+        "created_root": str(tmp_path),
+        "work_units": [
+            {
+                "unit_id": "seed-a-42",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "train_seed",
+                "seed": 42,
+                "fold": None,
+                "depends_on": [],
+                "requested_transitions": 3_211_264,
+                "checkpoint_dir_relpath": "checkpoint-store/seed42",
+                "checkpoint_identity": checkpoint_identity,
+            }
+        ],
+    }
+    run_dir = tmp_path / "campaign"
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    dispatcher.initialize_campaign(run_dir, plan)
+    unit = dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1}, job_id="old-job")
+    assert unit is not None
+    dispatcher.record_attempt(
+        run_dir,
+        unit["unit_id"],
+        {"attempt_id": unit["attempt_id"], "status": "interrupted", "checkpoint": None},
+    )
+
+    checkpoint_dir = tmp_path / "checkpoint-store/seed42"
+    checkpoint_dir.mkdir(parents=True)
+    checkpoint = checkpoint_dir / "ppo_ckpt_250000_steps.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("checkpoint_payload", "weights")
+    write_checkpoint_receipt(checkpoint, identity=checkpoint_identity, num_timesteps=250_000)
+
+    disposition = dispatcher.record_retry_disposition(run_dir, unit, "allocation ended")
+
+    assert disposition["status"] == "pending"
+    assert disposition["resume_checkpoint"] == str(checkpoint.resolve())
+    assert disposition["resume_checkpoint_sha256"]
+    assert (run_dir / "attempts/seed-a-42/attempt-0001.json").is_file()
+    state = json.loads((run_dir / "work_units/seed-a-42.json").read_text())
+    assert state["status"] == "pending"
+    assert state["attempt_count"] == 1
+    resumed = dispatcher.claim_next_work(run_dir, "next-allocation", {"q0_control": 1})
+    assert resumed is not None
+    assert resumed["resume_checkpoint"] == str(checkpoint.resolve())
+
+
+def test_stale_claim_recovers_only_after_old_slurm_job_is_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkpoint_identity = {
+        "source_commit": "1" * 40,
+        "config_sha256": "2" * 64,
+        "phase": "train_seed",
+        "seed": 42,
+        "fold": None,
+        "requested_transitions": 3_211_264,
+    }
+    plan = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "unit-test",
+        "source_commit": "1" * 40,
+        "created_root": str(tmp_path),
+        "work_units": [
+            {
+                "unit_id": "seed-a-42",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "train_seed",
+                "seed": 42,
+                "fold": None,
+                "requested_transitions": 3_211_264,
+                "depends_on": [],
+                "checkpoint_dir_relpath": "checkpoint-store/seed42",
+                "checkpoint_identity": checkpoint_identity,
+            }
+        ],
+    }
+    run_dir = tmp_path / "campaign"
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    dispatcher.initialize_campaign(run_dir, plan)
+    claimed = dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1}, job_id="old-job")
+    assert claimed is not None
+
+    checkpoint_dir = tmp_path / "checkpoint-store/seed42"
+    checkpoint_dir.mkdir(parents=True)
+    checkpoint = checkpoint_dir / "ppo_ckpt_250000_steps.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("checkpoint_payload", "weights")
+    write_checkpoint_receipt(checkpoint, identity=checkpoint_identity, num_timesteps=250_000)
+    monkeypatch.setattr(dispatcher, "_slurm_job_is_allocation_timeout", lambda _job_id: True)
+
+    recovered = dispatcher.recover_interrupted_claims(run_dir, current_job_id="new-job")
+
+    assert recovered == ["seed-a-42"]
+    state = json.loads((run_dir / "work_units/seed-a-42.json").read_text())
+    assert state["status"] == "pending"
+    assert state["attempts"][0]["attempt_id"] == "attempt-0001"
+    retry = dispatcher.claim_next_work(run_dir, "new-node", {"q0_control": 1}, job_id="new-job")
+    assert retry is not None
+    assert retry["resume_checkpoint"] == str(checkpoint.resolve())
+
+
+def test_stale_claim_is_preserved_when_prior_job_did_not_time_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "unit-test",
+        "source_commit": "1" * 40,
+        "created_root": str(tmp_path),
+        "work_units": [
+            {
+                "unit_id": "seed-a-42",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "train_seed",
+                "seed": 42,
+                "fold": None,
+                "requested_transitions": 3_211_264,
+                "depends_on": [],
+                "checkpoint_dir_relpath": "checkpoint-store/seed42",
+                "checkpoint_identity": {
+                    "source_commit": "1" * 40,
+                    "config_sha256": "2" * 64,
+                    "phase": "train_seed",
+                    "seed": 42,
+                    "fold": None,
+                    "requested_transitions": 3_211_264,
+                },
+            }
+        ],
+    }
+    run_dir = tmp_path / "campaign"
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    dispatcher.initialize_campaign(run_dir, plan)
+    dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1}, job_id="old-job")
+    monkeypatch.setattr(dispatcher, "_slurm_job_is_allocation_timeout", lambda _job_id: False)
+
+    with pytest.raises(RuntimeError, match="did not end at its time limit"):
+        dispatcher.recover_interrupted_claims(run_dir, current_job_id="new-job")
+
+    state = json.loads((run_dir / "work_units/seed-a-42.json").read_text())
+    assert state["status"] == "claimed"
+    assert state["attempts"] == []
+
+
+def test_manager_topology_matches_h05_validated_one_node_layout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SLURM_JOB_NUM_NODES", "1")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1")
+    assert dispatcher._slurm_layout(0) == (48, 12, 24)
+
+    with pytest.raises(RuntimeError, match="H05-validated one-node"):
+        dispatcher._slurm_layout(1)
+    monkeypatch.setenv("SLURM_JOB_NUM_NODES", "2")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    with pytest.raises(RuntimeError, match="H05-validated one-node"):
+        dispatcher._slurm_layout(0)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from copy import copy
 from typing import Any, cast
 
 import numpy as np
@@ -53,7 +54,7 @@ __all__ = [
 ]
 
 ExecutionEvent = tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]
-ResolveExecution = Callable[[], ExecutionEvent]
+ResolveExecution = Callable[..., ExecutionEvent]
 
 
 def process_protective_and_account_events(
@@ -760,7 +761,18 @@ def process_protective_and_account_events(
                 session,
             )
 
-    reason = None if state.year_failed else guardrails.breach_reason(state.account)
+    risk_account = state.account
+    if state.position is not None and full_bar_available_after_entry:
+        risk_account = copy(state.account)
+        risk_position = copy(state.position)
+        spread = bar_spread_price_units(row, broker.cost_model)
+        favorable_price = float(row["high"] if risk_position.direction == 1 else row["low"])
+        adverse_price = float(row["low"] if risk_position.direction == 1 else row["high"])
+        for price in (favorable_price, adverse_price):
+            bar_risk_quote = broker.cost_model.bar_quote(price, bar_spread=spread)
+            broker.mark_to_market(risk_account, risk_position, bar_risk_quote)
+
+    reason = None if state.year_failed else guardrails.breach_reason(risk_account)
     if reason and session not in state.breached_sessions:
         state.breached_sessions.add(session)
         if guardrail_breach_scope(reason) == "rollout":
@@ -774,13 +786,13 @@ def process_protective_and_account_events(
                 "trade_event_count": len(state.trade_log),
                 "session_id": session,
                 "reason": reason,
-                "equity": state.account.equity,
-                "daily_loss": state.account.canonical_daily_loss(),
-                "daily_pnl_basis": state.account.daily_pnl_basis,
+                "equity": risk_account.equity,
+                "daily_loss": risk_account.canonical_daily_loss(),
+                "daily_pnl_basis": risk_account.daily_pnl_basis,
             }
         )
         if state.position is not None:
-            fq, execution_time, fill_source, _ = resolve_bar_execution()
+            fq, execution_time, fill_source, _ = resolve_bar_execution(uncapped_wait=True)
             _record_close(
                 state,
                 settings,

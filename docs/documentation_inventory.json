@@ -2869,8 +2869,8 @@
     {
       "links": [
         "../../../../simulation/backtest/event_driven_backtest.py#L406",
-        "../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L258",
-        "../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L282"
+        "../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L289",
+        "../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L313"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/simulation/simulation__backtest__event_driven_backtest.md",

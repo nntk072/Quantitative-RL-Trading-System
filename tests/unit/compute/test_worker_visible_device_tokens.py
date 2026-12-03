@@ -18,7 +18,7 @@ def test_gpu_inventory_returns_no_devices_for_empty_visible_device_tokens(
         lambda *_args, **_kwargs: subprocess.CompletedProcess(
             args=[],
             returncode=0,
-            stdout="0, GPU-a, 40960, 20480\n",
+            stdout="0, GPU-a, NVIDIA GH200 480GB, 40960, 20480\n",
             stderr="",
         ),
     )

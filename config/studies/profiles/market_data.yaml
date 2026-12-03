@@ -32,8 +32,10 @@ api_paths:
 - market_data/transforms/session_schedule.py
 - market_data/transforms/sessions.py
 caller_paths:
+- tests/unit/features/test_feature_cache_and_fit_scope.py
 - tests/unit/market_data/test_bars_coverage_contracts.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
+- tests/unit/simulation/test_environment/test_risk_alignment.py
 - tests/unit/simulation/test_take_profit_level_ordering.py
 - tests/unit/simulation/test_backtest_execution_contracts.py
 - tests/unit/simulation/test_event_driven_backtest_coverage.py

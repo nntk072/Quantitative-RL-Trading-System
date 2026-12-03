@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -14,6 +17,7 @@ from research_tools.trading.evaluation.run_matched_setup_baselines import (
     select_period,
 )
 
+import evaluation.rollout as rollout_package
 from configuration.configuration_loader import load_config
 from decisioning.trade_setup import (
     NO_TRADE_ID,
@@ -21,6 +25,7 @@ from decisioning.trade_setup import (
     TRADE_SETUP_IDEAS,
     TRADE_SETUP_TIMEFRAMES,
     TradeSetupActionSchema,
+    trade_setup_candidate_id,
     trade_setup_center,
 )
 from evaluation.rollout import matched_setup_baselines as baseline_rollout
@@ -202,6 +207,163 @@ def test_cli_opts_into_fixed_structure_priority_rule() -> None:
     assert metadata["normalized_risk"] == 0.25
     assert metadata["training_performed"] is False
     assert metadata["selection_or_tuning_performed"] is False
+
+
+def test_cli_accepts_the_registered_technical_rule_baseline() -> None:
+    args = parse_args(
+        [
+            "--config",
+            "config/base/default.yaml",
+            "--period-role",
+            "development",
+            "--execution-seed",
+            "1",
+            "--random-policy-seed",
+            "2",
+            "--absolute-risk-budget-usd",
+            "250",
+            "--baselines",
+            "technical_rule",
+        ]
+    )
+
+    assert args.baselines == ["technical_rule"]
+
+
+def test_cli_accepts_registered_data_bundle_identity() -> None:
+    args = parse_args(
+        [
+            "--config",
+            "config/base/default.yaml",
+            "--period-role",
+            "development",
+            "--execution-seed",
+            "1",
+            "--random-policy-seed",
+            "2",
+            "--absolute-risk-budget-usd",
+            "250",
+            "--data-bundle-manifest",
+            "/scratch/bundle/manifest.json",
+            "--expected-data-bundle-manifest-sha256",
+            "a" * 64,
+        ]
+    )
+
+    assert args.data_bundle_manifest == Path("/scratch/bundle/manifest.json")
+    assert args.expected_data_bundle_manifest_sha256 == "a" * 64
+
+
+def test_registered_data_bundle_manifest_fails_closed_on_hash_or_config_mismatch(
+    tmp_path,
+) -> None:
+    manifest_path = tmp_path / "bundle" / "manifest.json"
+    manifest_path.parent.mkdir()
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "key": "bundle",
+                "bundle_version": 7,
+                "arrays": {},
+                "source_fingerprints": {},
+                "config": {"env": {"completed_htf_history_enabled": False}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    expected_hash = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    compatible = {"env": {"completed_htf_history_enabled": False}}
+
+    resolved = matched_baselines._load_registered_data_bundle_manifest(
+        manifest_path,
+        expected_sha256=expected_hash,
+        resolved_config=compatible,
+    )
+
+    resolved_path, registered_manifest = resolved
+    assert resolved_path == manifest_path.resolve()
+    assert registered_manifest is not None
+    assert registered_manifest["key"] == "bundle"
+    with pytest.raises(ValueError, match="manifest SHA-256"):
+        matched_baselines._load_registered_data_bundle_manifest(
+            manifest_path,
+            expected_sha256="0" * 64,
+            resolved_config=compatible,
+        )
+    with pytest.raises(ValueError, match="config mismatch.*completed_htf_history_enabled"):
+        matched_baselines._load_registered_data_bundle_manifest(
+            manifest_path,
+            expected_sha256=expected_hash,
+            resolved_config={"env": {"completed_htf_history_enabled": True}},
+        )
+
+
+def test_additional_policy_builder_binds_technical_rule_to_development_bars() -> None:
+    cfg = load_config(
+        [
+            "env.strategy_actions=true",
+            "env.trade_setup_actions=true",
+            "env.obs_window=2",
+            "ppo.policy_distribution=trade_setup_hybrid_v1",
+        ]
+    )
+    bars, _ = _inputs()
+    try:
+        policies = _additional_policies(
+            cfg,
+            include_structure_priority=False,
+            normalized_risk=0.5,
+            baseline_names=("technical_rule",),
+            bars=bars,
+        )
+    except TypeError as exc:
+        pytest.fail(f"technical-rule builder does not accept its development inputs: {exc}")
+
+    assert set(policies) == {"technical_rule"}
+    metadata = policies["technical_rule"].model.policy_metadata
+    assert metadata["policy_id"] == "ema_macd_rsi_setup_v1"
+    assert metadata.get("first_action_bar_index") == 2
+    assert metadata["indicator_parameters"] == {
+        "ema_fast": 12,
+        "ema_slow": 26,
+        "macd_fast": 12,
+        "macd_slow": 26,
+        "macd_signal": 9,
+        "rsi_period": 14,
+        "rsi_overbought": 70.0,
+        "rsi_oversold": 30.0,
+    }
+    assert metadata["training_performed"] is False
+    assert metadata["selection_or_tuning_performed"] is False
+
+
+def test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction() -> None:
+    policy_type = getattr(rollout_package, "TechnicalRuleSetupPolicy", None)
+    assert policy_type is not None, "matched technical-rule policy is missing"
+    schema = TradeSetupActionSchema(
+        names=("trade_setup", "risk"),
+        has_sl_mode=False,
+        has_tp_mode=False,
+        has_multi_tp=False,
+        has_simplex=False,
+    )
+    long_id = trade_setup_candidate_id(TRADE_SETUP_IDEAS[0], TRADE_SETUP_TIMEFRAMES[0], 1)
+    short_id = trade_setup_candidate_id(TRADE_SETUP_IDEAS[0], TRADE_SETUP_TIMEFRAMES[0], -1)
+    policy = policy_type(schema, signals=[0.0, 1.0, -1.0, 1.0], first_bar_index=1)
+    mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
+    mask[NO_TRADE_ID] = 1.0
+    mask[long_id] = 1.0
+    mask[short_id] = 1.0
+
+    long_action = policy({"trade_setup_mask": mask})
+    short_action = policy({"trade_setup_mask": mask})
+    no_eligible_direction = policy(
+        {"trade_setup_mask": np.eye(1, TRADE_SETUP_CATEGORY_COUNT, NO_TRADE_ID)[0]}
+    )
+
+    assert long_action[0] == pytest.approx(trade_setup_center(long_id))
+    assert short_action[0] == pytest.approx(trade_setup_center(short_id))
+    assert no_eligible_direction[0] == pytest.approx(trade_setup_center(NO_TRADE_ID))
 
 
 def test_structure_priority_baseline_uses_configured_entry_execution_schema() -> None:

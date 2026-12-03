@@ -22966,7 +22966,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 44,
+      "source_line": 45,
       "source_module": "simulation.backtest.protective_events",
       "source_path": "simulation/backtest/protective_events.py"
     },
@@ -23062,7 +23062,7 @@
       "name": "process_protective_and_account_events",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 59,
+      "source_line": 60,
       "source_module": "simulation.backtest.protective_events",
       "source_path": "simulation/backtest/protective_events.py"
     },
@@ -25294,7 +25294,7 @@
       "name": "RiskRuntimeMixin",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 24,
+      "source_line": 25,
       "source_module": "simulation.environment.risk.runtime",
       "source_path": "simulation/environment/risk/runtime.py"
     },

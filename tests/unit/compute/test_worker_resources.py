@@ -293,7 +293,11 @@ def test_plan_worker_capacity_rejects_unbenchmarked_or_invalid_limits(
 def test_gpu_memory_inventory_filters_slurm_visible_devices(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    output = "0, GPU-a, 40960, 20480\n1, GPU-b, 81920, 40960\ninvalid\n2, GPU-c, bad, 1\n"
+    output = (
+        "0, GPU-a, NVIDIA GH200 480GB, 40960, 20480\n"
+        "1, GPU-b, NVIDIA GH200 480GB, 81920, 40960\n"
+        "invalid\n2, GPU-c, NVIDIA GH200 480GB, bad, 1\n"
+    )
     monkeypatch.setattr(
         cast(Any, resources).subprocess,
         "run",
@@ -308,6 +312,7 @@ def test_gpu_memory_inventory_filters_slurm_visible_devices(
     assert [item["uuid"] for item in inventory] == ["GPU-b", "GPU-a"]
     assert inventory[1]["total_bytes"] == 40960 * 1024**2
     assert inventory[0]["free_bytes"] == 40960 * 1024**2
+    assert inventory[0]["name"] == "NVIDIA GH200 480GB"
 
 
 @pytest.mark.parametrize("failure", ["returncode", "missing", "timeout"])
@@ -345,7 +350,10 @@ def test_gpu_memory_inventory_returns_all_devices_without_visibility_filter(
         cast(Any, resources).subprocess,
         "run",
         lambda *_args, **_kwargs: subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="0, GPU-a, 40960, 20480\n", stderr=""
+            args=[],
+            returncode=0,
+            stdout="0, GPU-a, NVIDIA GH200 480GB, 40960, 20480\n",
+            stderr="",
         ),
     )
 
@@ -360,7 +368,10 @@ def test_gpu_memory_inventory_returns_no_devices_when_visibility_is_explicitly_e
         cast(Any, resources).subprocess,
         "run",
         lambda *_args, **_kwargs: subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="0, GPU-a, 40960, 20480\n", stderr=""
+            args=[],
+            returncode=0,
+            stdout="0, GPU-a, NVIDIA GH200 480GB, 40960, 20480\n",
+            stderr="",
         ),
     )
 

@@ -1,0 +1,1379 @@
+"""Plan 2 confirmatory fit planning and durable work-unit state.
+
+This module coordinates registered work only. It never changes training
+semantics, chooses a model, resumes a checkpoint, or authorizes H07.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
+from pathlib import Path
+from typing import Any
+
+from omegaconf import OmegaConf
+
+from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
+from configuration import load_config
+from training.artifacts.checkpoint_resume import (
+    build_checkpoint_identity,
+    select_latest_verified_checkpoint,
+    validate_checkpoint_receipt,
+)
+from training.artifacts.walk_forward import fold_identity_sha256
+from training.configuration.research_protocol import EXPECTED_SEEDS, load_research_protocol
+
+ROOT = Path(__file__).resolve().parents[2]
+PLAN_SCHEMA_VERSION = "plan2-survival-dispatch-v2"
+CAMPAIGN_SCHEMA_VERSION = "plan2-survival-campaign-v1"
+ARMS = ("q0_control", "q0_canonical", "representation_b", "representation_c")
+TRANSITIONS_PER_FIT = 3_211_264
+DATA_GATE_PATH = Path(
+    "logs/agents/architect/20261203_plan2_config_audit/plan2_pre_h07_data_gate_audit.json"
+)
+CAPACITY_LOCK_PATH = Path(
+    "logs/agents/architect/20261203_plan2_config_audit/"
+    "h05_current_source_w48_262k_capacity_lock_20261203.json"
+)
+RESOURCE_ENVELOPE_PATH = Path(
+    "logs/agents/architect/20261203_plan2_config_audit/h05_w48_resource_envelope_20261203.json"
+)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _canonical_sha256(value: Any) -> str:
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _source_identity(root: Path) -> dict[str, Any]:
+    """Return the checked-out commit and every dirty path for a plan gate."""
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.STDOUT
+    ).strip()
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain"], cwd=root, text=True, stderr=subprocess.STDOUT
+    )
+    dirty_files = [line[3:] for line in status.splitlines() if len(line) > 3]
+    return {"commit": commit, "dirty": bool(dirty_files), "dirty_files": dirty_files}
+
+
+def _arm_config_paths(root: Path) -> dict[str, Path]:
+    protocol = load_research_protocol(root / "config/research/prospective_research_protocol.yaml")
+    policy = protocol["policy"]
+    return {
+        "q0_control": root / policy["control_config"],
+        "q0_canonical": root / policy["canonical_survival_config"],
+        "representation_b": root / policy["gate_ii_ablation_configs"]["B"],
+        "representation_c": root / policy["gate_ii_ablation_configs"]["C"],
+    }
+
+
+def _data_identities(root: Path) -> dict[str, dict[str, str]]:
+    path = root / DATA_GATE_PATH
+    try:
+        audit = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Plan 2 quote/bundle gate is unavailable: {path}") from exc
+    if not str(audit.get("status", "")).startswith(
+        "QUOTE_BUNDLE_AND_PAIRED_CONFIG_CONTRACTS_VERIFIED"
+    ):
+        raise ValueError("Plan 2 quote and B/C bundle gates are not verified")
+    bundles = audit.get("representation_gate", {}).get("bundles", {})
+    if (
+        bundles.get("B", {}).get("completed_htf_history_enabled") is not False
+        or bundles.get("C", {}).get("completed_htf_history_enabled") is not True
+        or audit.get("representation_gate", {}).get("B_C_differ_only_in_history_toggle") is not True
+    ):
+        raise ValueError("Plan 2 representation B/C history contract is invalid")
+    c_bundle = bundles["C"]
+    bundle_for_arm = {
+        "q0_control": c_bundle,
+        "q0_canonical": c_bundle,
+        "representation_b": bundles["B"],
+        "representation_c": c_bundle,
+    }
+    identities: dict[str, dict[str, str]] = {}
+    for arm, record in bundle_for_arm.items():
+        bundle = Path(record["path"]).expanduser()
+        if not bundle.is_absolute():
+            bundle = root / bundle
+        manifest = bundle / "manifest.json"
+        if not manifest.is_file():
+            raise ValueError(f"Plan 2 {arm} bundle manifest is missing: {manifest}")
+        digest = _sha256(manifest)
+        if digest != record.get("manifest_sha256"):
+            raise ValueError(f"Plan 2 {arm} bundle manifest hash differs from admission audit")
+        identities[arm] = {
+            "bundle_path": str(bundle.resolve()),
+            "manifest_sha256": digest,
+        }
+    return identities
+
+
+def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
+    path = root / CAPACITY_LOCK_PATH
+    try:
+        lock = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"current-source H05 capacity lock is unavailable: {path}") from exc
+    if not str(lock.get("status", "")).startswith("CAPACITY_PASS_AT_48_WORKERS"):
+        raise ValueError("H05 does not pass the approved 48-worker capacity gate")
+    measured = lock.get("h04", {})
+    if (
+        measured.get("workers_total") != 48
+        or measured.get("workers_per_gpu") != 24
+        or measured.get("gh200_count") != 2
+        or measured.get("all_workers_completed") is not True
+        or measured.get("validated_workers") != 48
+    ):
+        raise ValueError("H05 does not validate the approved 48-worker/two-GH200 topology")
+    for arm, config in configs.items():
+        if _sha256(config) != measured.get("config_hashes", {}).get(arm):
+            raise ValueError(f"H05 config identity no longer matches {arm}")
+    for relpath, expected in measured.get("hard_risk_source_sha256", {}).items():
+        if _sha256(root / relpath) != expected:
+            raise ValueError(f"H05 source identity no longer matches {relpath}")
+    calculation = lock.get("capacity_calculation", {})
+    if calculation.get("passes_matrix_capacity_gate") is not True:
+        raise ValueError("H05 does not pass the full matrix budget")
+    resource_path = root / RESOURCE_ENVELOPE_PATH
+    try:
+        resource_envelope = json.loads(resource_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"H05 resource envelope is unavailable: {resource_path}") from exc
+    if (
+        resource_envelope.get("capacity_lock_sha256") != _sha256(path)
+        or resource_envelope.get("job_id") != measured.get("job_id")
+        or resource_envelope.get("registration_sha256") != measured.get("registration_sha256")
+    ):
+        raise ValueError("H05 allocation resource envelope does not match the capacity lock")
+    required = resource_envelope.get("minimum_h07_allocation", {})
+    if (
+        int(required.get("nodes", 0)) != 1
+        or int(required.get("cpus", 0)) != 96
+        or int(required.get("gh200_devices", 0)) != 2
+        or int(required.get("training_workers", 0)) != 48
+        or int(required.get("workers_per_gpu", 0)) != 24
+        or int(required.get("memory_bytes", 0)) != 512 * 1024**3
+    ):
+        raise ValueError("H05 resource envelope is incomplete for the registered H07 layout")
+    minimum_fit_benchmark_steps = 262_144
+    if int(measured.get("requested_steps_per_worker", 0)) < minimum_fit_benchmark_steps:
+        raise ValueError("H05 H04 cell is too short to establish the checkpoint-boundary rate")
+    reserve_factor = float(lock["scope"]["reserve_rate_factor"])
+    full_wall_fps = float(measured["full_wall_aggregate_fps"])
+    single_fit_hours = TRANSITIONS_PER_FIT / (
+        (full_wall_fps / measured["workers_total"]) * reserve_factor * 3600
+    )
+    checkpoint_frequencies = {
+        int(load_config(config_path=config).ppo.get("checkpoint_freq", 0))
+        for config in configs.values()
+    }
+    if len(checkpoint_frequencies) != 1 or 0 in checkpoint_frequencies:
+        raise ValueError("H05 confirmatory configs require one shared positive checkpoint interval")
+    checkpoint_interval_steps = checkpoint_frequencies.pop()
+    checkpoint_interval_hours = checkpoint_interval_steps / (
+        (full_wall_fps / measured["workers_total"]) * reserve_factor * 3600
+    )
+    atomic_limit_hours = float(lock["scope"].get("h07_atomic_fit_limit_hours", 6.0))
+    drain_margin_minutes = float(lock["scope"].get("h07_drain_margin_minutes", 15.0))
+    startup_margin_minutes = float(lock["scope"].get("h07_manager_startup_margin_minutes", 15.0))
+    fit_admission_limit_hours = (
+        atomic_limit_hours - (drain_margin_minutes + startup_margin_minutes) / 60
+    )
+    checkpoint_boundary_hours = (
+        checkpoint_interval_hours + (drain_margin_minutes + startup_margin_minutes) / 60
+    )
+    if checkpoint_boundary_hours > fit_admission_limit_hours:
+        raise ValueError(
+            "H05 cannot reach a durable checkpoint inside the allocation "
+            "with startup and drain margins "
+            f"(estimated {checkpoint_boundary_hours:.2f}h; limit {fit_admission_limit_hours:.2f}h)"
+        )
+    return {
+        "lock_path": str(path),
+        "lock_sha256": _sha256(path),
+        "full_wall_fps": full_wall_fps,
+        "rate_reserve_factor": reserve_factor,
+        "single_fit_hours_at_reserve": single_fit_hours,
+        "checkpoint_interval_steps": checkpoint_interval_steps,
+        "checkpoint_interval_hours_at_reserve": checkpoint_interval_hours,
+        "checkpoint_boundary_hours_at_reserve": checkpoint_boundary_hours,
+        "resource_envelope_path": str(resource_path),
+        "resource_envelope_sha256": _sha256(resource_path),
+        "minimum_cpus": int(required["cpus"]),
+        "minimum_memory_bytes": int(required["memory_bytes"]),
+    }
+
+
+def _safe_campaign_id(campaign_id: str) -> None:
+    if (
+        not isinstance(campaign_id, str)
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", campaign_id)
+        or campaign_id in {".", ".."}
+        or ".." in campaign_id
+    ):
+        raise ValueError("campaign id must be a safe single path component")
+
+
+def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dict[str, Any]:
+    """Build the exact registered Q0/B/C fit DAG without creating outputs."""
+    root = Path(root).resolve()
+    _safe_campaign_id(campaign_id)
+    source = _source_identity(root)
+    if source["dirty"]:
+        raise ValueError("Plan 2 campaign planning requires a clean source tree")
+    if source["commit"] != source_commit:
+        raise ValueError("requested source commit does not match the checked-out source commit")
+
+    protocol = load_research_protocol(root / "config/research/prospective_research_protocol.yaml")
+    seeds = [int(seed) for seed in protocol["replication"]["seeds"]]
+    if tuple(seeds) != EXPECTED_SEEDS:
+        raise ValueError("Plan 2 requires the protocol seed list 42..47 in order")
+    wf = protocol["replication"]["walk_forward"]
+    if int(wf["splits"]) != 5:
+        raise ValueError("Plan 2 requires the registered five-fold walk-forward design")
+
+    configs = _arm_config_paths(root)
+    capacity = _capacity_lock(root, configs)
+    data = _data_identities(root)
+    campaign_root = Path("outputs/experiments/plan2") / campaign_id
+    arm_identities: dict[str, dict[str, Any]] = {}
+    for arm in ARMS:
+        config_path = configs[arm].resolve()
+        if not config_path.is_file():
+            raise ValueError(f"registered config is missing for {arm}: {config_path}")
+        cfg = load_config(config_path=config_path)
+        resolved = OmegaConf.to_container(cfg, resolve=True)
+        resolved_sha = _canonical_sha256(resolved)
+        steps = int(cfg.ppo.total_timesteps)
+        if steps != TRANSITIONS_PER_FIT:
+            raise ValueError(f"registered transition budget differs for {arm}: {steps}")
+        arm_identities[arm] = {
+            "config_path": str(config_path),
+            "config_sha256": _sha256(config_path),
+            "resolved_config_sha256": resolved_sha,
+            "architecture": str(cfg.agent.arch),
+            **data[arm],
+        }
+
+    units: list[dict[str, Any]] = []
+    for arm in ARMS:
+        arm_root = campaign_root / "arms" / arm
+        for seed in seeds:
+            seed_id = f"{arm}__seed_{seed}__train"
+            units.append(
+                _make_fit_unit(
+                    unit_id=seed_id,
+                    campaign_id=campaign_id,
+                    arm=arm,
+                    seed=seed,
+                    fold=None,
+                    phase="train_seed",
+                    arm_root=arm_root,
+                    source_commit=source_commit,
+                    identity=arm_identities[arm],
+                    depends_on=[],
+                )
+            )
+            for fold in range(int(wf["splits"])):
+                units.append(
+                    _make_fit_unit(
+                        unit_id=f"{arm}__seed_{seed}__fold_{fold}",
+                        campaign_id=campaign_id,
+                        arm=arm,
+                        seed=seed,
+                        fold=fold,
+                        phase="walk_forward_fold",
+                        arm_root=arm_root,
+                        source_commit=source_commit,
+                        identity=arm_identities[arm],
+                        depends_on=[seed_id],
+                    )
+                )
+        units.append(
+            {
+                "unit_id": f"{arm}__finalize",
+                "kind": "finalize",
+                "phase": "finalize",
+                "arm": arm,
+                "seed": None,
+                "fold": None,
+                "requested_transitions": 0,
+                "campaign_dir_relpath": str(arm_root),
+                "output_relpath": str(arm_root / "survival_phase_gate.json"),
+                "depends_on": [unit["unit_id"] for unit in units if unit["arm"] == arm],
+                **arm_identities[arm],
+            }
+        )
+
+    paths = [unit["output_relpath"] for unit in units]
+    ids = [unit["unit_id"] for unit in units]
+    if len(set(paths)) != len(paths) or len(set(ids)) != len(ids):
+        raise ValueError("Plan 2 generated duplicate work-unit identities or output paths")
+    plan: dict[str, Any] = {
+        "schema_version": PLAN_SCHEMA_VERSION,
+        "campaign_id": campaign_id,
+        "source_commit": source_commit,
+        "source_identity": source,
+        "created_root": str(root),
+        "campaign_root_relpath": str(campaign_root),
+        "arms": list(ARMS),
+        "seeds": seeds,
+        "walk_forward": {
+            "splits": int(wf["splits"]),
+            "purge_bars": int(wf["purge_bars"]),
+            "embargo_bars": int(wf["embargo_bars"]),
+        },
+        "transitions_per_fit": TRANSITIONS_PER_FIT,
+        "fit_count": 144,
+        "finalizer_count": 4,
+        "transitions_total": 462_422_016,
+        "worker_limits": {
+            "workers_total": 48,
+            "workers_per_arm": 12,
+            "workers_per_gpu": 24,
+            "gpus_total": 2,
+            "minimum_cpus": capacity["minimum_cpus"],
+            "minimum_memory_bytes": capacity["minimum_memory_bytes"],
+            "supported_layouts": [
+                {"nodes": 1, "gpus_per_node": 2, "manager_tasks": 1, "workers_per_node": 48}
+            ],
+        },
+        "capacity_lock": capacity,
+        "arm_identities": arm_identities,
+        "work_units": units,
+    }
+    if sum(unit["kind"] == "fit" for unit in units) != plan["fit_count"]:
+        raise ValueError("Plan 2 fit count differs from the frozen matrix")
+    plan["plan_sha256"] = _canonical_sha256(plan)
+    return plan
+
+
+def _make_fit_unit(
+    *,
+    unit_id: str,
+    campaign_id: str,
+    arm: str,
+    seed: int,
+    fold: int | None,
+    phase: str,
+    arm_root: Path,
+    source_commit: str,
+    identity: dict[str, Any],
+    depends_on: list[str],
+) -> dict[str, Any]:
+    seed_root = arm_root / "seeds" / f"seed{seed}"
+    output = (
+        seed_root
+        if phase == "train_seed"
+        else seed_root / "walk_forward_folds" / f"fold_{fold}.json"
+    )
+    checkpoint_dir = (
+        seed_root / "model"
+        if phase == "train_seed"
+        else seed_root / "walk_forward_checkpoints" / f"fold_{fold}"
+    )
+    checkpoint_identity = build_checkpoint_identity(
+        campaign_id=campaign_id,
+        arm=arm,
+        source_commit=source_commit,
+        config_sha256=str(identity["config_sha256"]),
+        data_manifest_sha256=str(identity["manifest_sha256"]),
+        phase=phase,
+        seed=seed,
+        fold=fold,
+        requested_transitions=TRANSITIONS_PER_FIT,
+    )
+    return {
+        "unit_id": unit_id,
+        "kind": "fit",
+        "phase": phase,
+        "arm": arm,
+        "seed": seed,
+        "fold": fold,
+        "requested_transitions": TRANSITIONS_PER_FIT,
+        "campaign_dir_relpath": str(arm_root),
+        "output_relpath": str(output),
+        "checkpoint_dir_relpath": str(checkpoint_dir),
+        "checkpoint_identity": checkpoint_identity,
+        "depends_on": depends_on,
+        **identity,
+    }
+
+
+def build_training_command(
+    unit: dict[str, Any], campaign: dict[str, Any], python: str
+) -> list[str]:
+    """Build an exact confirmatory argv without CLI overrides."""
+    if unit.get("kind") not in {"fit", "finalize"}:
+        raise ValueError("unsupported Plan 2 work-unit kind")
+    arm = str(unit["arm"])
+    identity = campaign["arm_identities"][arm]
+    if unit.get("config_sha256") != identity["config_sha256"]:
+        raise ValueError("work-unit config hash differs from campaign identity")
+    if unit.get("resolved_config_sha256") != identity["resolved_config_sha256"]:
+        raise ValueError("work-unit resolved-config hash differs from campaign identity")
+    if unit.get("manifest_sha256") != identity["manifest_sha256"]:
+        raise ValueError("work-unit data manifest hash differs from campaign identity")
+    if unit.get("source_commit", campaign.get("source_commit")) != campaign["source_commit"]:
+        raise ValueError("work-unit source commit differs from campaign identity")
+    root = Path(campaign["created_root"])
+    args = [
+        python,
+        "-m",
+        "training.cli",
+        "--config",
+        identity["config_path"],
+        "--seeds",
+        *[str(seed) for seed in campaign["seeds"]],
+        "--algo",
+        "ppo",
+        "--arch",
+        identity["architecture"],
+        "--reward",
+        "dsr",
+        "--strategy",
+        "baseline",
+        "--walk-forward",
+        "--wf-splits",
+        str(campaign["walk_forward"]["splits"]),
+        "--purge-bars",
+        str(campaign["walk_forward"]["purge_bars"]),
+        "--embargo-bars",
+        str(campaign["walk_forward"]["embargo_bars"]),
+        "--survival-campaign-dir",
+        str(root / unit["campaign_dir_relpath"]),
+        "--survival-campaign-phase",
+        str(unit["phase"]),
+        "--survival-campaign-id",
+        str(campaign["campaign_id"]),
+        "--confirmatory",
+        "--confirmatory-arm",
+        arm,
+        "--expected-config-sha256",
+        identity["config_sha256"],
+        "--expected-resolved-config-sha256",
+        identity["resolved_config_sha256"],
+        "--expected-source-commit",
+        campaign["source_commit"],
+        "--expected-data-manifest-sha256",
+        identity["manifest_sha256"],
+    ]
+    if unit["phase"] in {"train_seed", "walk_forward_fold"}:
+        args.extend(["--survival-campaign-seed", str(unit["seed"])])
+    if unit["phase"] == "walk_forward_fold":
+        args.extend(["--survival-campaign-fold", str(unit["fold"])])
+    resume_checkpoint = unit.get("resume_checkpoint")
+    if resume_checkpoint:
+        args.extend(["--resume-checkpoint", str(resume_checkpoint)])
+    return args
+
+
+@contextmanager
+def _state_lock(run_dir: Path) -> Iterator[None]:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with (run_dir / ".dispatcher.lock").open("a+") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def _atomic_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def initialize_campaign(run_dir: Path, plan: dict[str, Any]) -> None:
+    """Persist a new plan and its pending work units without overwriting state."""
+    run_dir = Path(run_dir)
+    if plan.get("schema_version") != PLAN_SCHEMA_VERSION:
+        raise ValueError("unsupported Plan 2 dispatcher plan schema")
+    with _state_lock(run_dir):
+        campaign_path = run_dir / "campaign.json"
+        if campaign_path.exists():
+            existing = json.loads(campaign_path.read_text(encoding="utf-8"))
+            if existing.get("plan_sha256") != plan.get("plan_sha256"):
+                raise ValueError("campaign root already contains a different plan")
+            return
+        if any(path.name != ".dispatcher.lock" for path in run_dir.iterdir()):
+            raise ValueError("campaign root is non-empty and has no matching identity")
+        if plan.get("plan_sha256") != _canonical_sha256(
+            {key: value for key, value in plan.items() if key != "plan_sha256"}
+        ):
+            raise ValueError("Plan 2 plan hash is invalid")
+        _atomic_json(campaign_path, plan)
+        for unit in plan["work_units"]:
+            _atomic_json(
+                run_dir / "work_units" / f"{unit['unit_id']}.json",
+                {
+                    "unit": unit,
+                    "status": "pending",
+                    "attempt_count": 0,
+                    "attempts": [],
+                },
+            )
+
+
+def claim_next_work(
+    run_dir: Path,
+    node_id: str,
+    arm_slots: dict[str, int],
+    *,
+    job_id: str | None = None,
+    allowed_kinds: set[str] | None = None,
+) -> dict[str, Any] | None:
+    """Atomically claim one eligible pending unit within per-arm free slots."""
+    run_dir = Path(run_dir)
+    with _state_lock(run_dir):
+        campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
+        states_dir = run_dir / "work_units"
+        states = {
+            path.stem: json.loads(path.read_text(encoding="utf-8"))
+            for path in states_dir.glob("*.json")
+        }
+        for unit in campaign["work_units"]:
+            state = states[unit["unit_id"]]
+            if allowed_kinds is not None and unit["kind"] not in allowed_kinds:
+                continue
+            if state["status"] != "pending" or int(arm_slots.get(unit["arm"], 0)) <= 0:
+                continue
+            if any(states[dep]["status"] != "completed" for dep in unit["depends_on"]):
+                continue
+            attempt_number = int(state["attempt_count"]) + 1
+            attempt_id = f"attempt-{attempt_number:04d}"
+            state.update(
+                {
+                    "status": "claimed",
+                    "attempt_count": attempt_number,
+                    "active_attempt_id": attempt_id,
+                    "claimed_by": node_id,
+                    "claimed_job_id": job_id,
+                }
+            )
+            _atomic_json(states_dir / f"{unit['unit_id']}.json", state)
+            claimed = dict(unit)
+            claimed["attempt_id"] = attempt_id
+            claimed["attempt_dir"] = str(run_dir / "attempts" / unit["unit_id"] / attempt_id)
+            retry = state.get("retry_disposition", {})
+            if retry.get("resume_checkpoint"):
+                checkpoint = Path(str(retry["resume_checkpoint"])).resolve()
+                receipt = validate_checkpoint_receipt(
+                    checkpoint,
+                    expected_identity=unit["checkpoint_identity"],
+                    maximum_timesteps=int(unit["requested_transitions"]),
+                )
+                if receipt["checkpoint_sha256"] != retry.get("resume_checkpoint_sha256"):
+                    raise ValueError("retry checkpoint changed after its disposition was recorded")
+                claimed["resume_checkpoint"] = str(checkpoint)
+            return claimed
+    return None
+
+
+def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None:
+    """Record an immutable attempt receipt and advance its durable unit state."""
+    run_dir = Path(run_dir)
+    with _state_lock(run_dir):
+        state_path = run_dir / "work_units" / f"{unit_id}.json"
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        attempt_id = str(attempt.get("attempt_id", ""))
+        if state.get("status") != "claimed" or attempt_id != state.get("active_attempt_id"):
+            raise ValueError("attempt does not match the active work-unit claim")
+        attempt_dir = run_dir / "attempts" / unit_id
+        receipt_path = attempt_dir / f"{attempt_id}.json"
+        if receipt_path.exists():
+            raise ValueError("attempt receipts are immutable and may not be overwritten")
+        receipt = dict(attempt)
+        receipt.update({"unit_id": unit_id, "node_id": state.get("claimed_by")})
+        _atomic_json(receipt_path, receipt)
+        state["attempts"].append({"attempt_id": attempt_id, "receipt": str(receipt_path)})
+        if receipt.get("status") == "completed" and receipt.get("validated") is True:
+            state["status"] = "completed"
+        else:
+            state["status"] = "failed"
+            state["failure_reason"] = str(receipt.get("reason", receipt.get("status", "invalid")))
+        state.pop("active_attempt_id", None)
+        state.pop("claimed_by", None)
+        state.pop("claimed_job_id", None)
+        _atomic_json(state_path, state)
+
+
+def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -> dict[str, Any]:
+    """Requeue an interrupted unit only when its latest checkpoint verifies exactly."""
+    run_dir = Path(run_dir)
+    unit_id = str(unit["unit_id"])
+    with _state_lock(run_dir):
+        state_path = run_dir / "work_units" / f"{unit_id}.json"
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        if state.get("status") != "failed":
+            raise ValueError("retry disposition requires a recorded failed attempt")
+        campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
+        registered_unit = state["unit"]
+        if registered_unit.get("kind") == "finalize":
+            state["status"] = "pending"
+            state["retry_disposition"] = {
+                "reason": reason,
+                "resume_checkpoint": None,
+                "finalizer_restart": True,
+                "prior_campaign_root": str(run_dir.resolve()),
+            }
+            _atomic_json(state_path, state)
+            return dict(state["retry_disposition"], status=state["status"])
+        relative_dir = Path(registered_unit["checkpoint_dir_relpath"])
+        if relative_dir.is_absolute() or ".." in relative_dir.parts:
+            raise ValueError("registered checkpoint directory escapes the campaign root")
+        checkpoint_dir = (Path(campaign["created_root"]) / relative_dir).resolve()
+        expected_root = Path(campaign["created_root"]).resolve()
+        if not checkpoint_dir.is_relative_to(expected_root):
+            raise ValueError("registered checkpoint directory escapes the campaign root")
+        checkpoint = select_latest_verified_checkpoint(
+            checkpoint_dir,
+            expected_identity=registered_unit["checkpoint_identity"],
+            maximum_timesteps=int(registered_unit["requested_transitions"]),
+        )
+        if checkpoint is None:
+            raise ValueError(
+                "interrupted fit has no intact identity-matched checkpoint; refusing to restart"
+            )
+        receipt = validate_checkpoint_receipt(
+            checkpoint,
+            expected_identity=registered_unit["checkpoint_identity"],
+            maximum_timesteps=int(registered_unit["requested_transitions"]),
+        )
+        state["status"] = "pending"
+        state["retry_disposition"] = {
+            "reason": reason,
+            "resume_checkpoint": str(checkpoint.resolve()),
+            "resume_checkpoint_sha256": receipt["checkpoint_sha256"],
+            "resume_checkpoint_steps": int(receipt["num_timesteps"]),
+            "prior_campaign_root": str(run_dir.resolve()),
+        }
+        _atomic_json(state_path, state)
+        return dict(state["retry_disposition"], status=state["status"])
+
+
+def _slurm_job_is_allocation_timeout(job_id: str) -> bool:
+    """Return true only for a terminal allocation-time-limit state."""
+    if not re.fullmatch(r"\d+", str(job_id)):
+        raise ValueError(f"cannot verify non-numeric Slurm allocation id: {job_id!r}")
+    active = subprocess.check_output(
+        ["squeue", "--noheader", "--jobs", str(job_id), "--format=%T"],
+        text=True,
+        timeout=10,
+    ).strip()
+    if active:
+        return False
+    output = subprocess.check_output(
+        ["sacct", "--jobs", str(job_id), "--noheader", "--format=State", "-X"],
+        text=True,
+        timeout=10,
+    )
+    states = {line.strip().split()[0].rstrip("+") for line in output.splitlines() if line.strip()}
+    if not states:
+        raise RuntimeError(f"Slurm has no accounting state for prior allocation {job_id}")
+    return all(state in {"DEADLINE", "TIMEOUT"} for state in states)
+
+
+def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[str]:
+    """Record stale claims and requeue them only from verified checkpoints.
+
+    A prior Slurm allocation must be terminal before its claimed work can be
+    changed. Unexpected worker failures stay failed and are never retried here.
+    """
+    run_dir = Path(run_dir)
+    states_dir = run_dir / "work_units"
+    states = []
+    for path in states_dir.glob("*.json"):
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("status") == "claimed":
+            states.append(state)
+    recovered: list[str] = []
+    campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
+    for snapshot in states:
+        unit = dict(snapshot["unit"])
+        unit_id = str(unit["unit_id"])
+        prior_job = snapshot.get("claimed_job_id")
+        if not prior_job or str(prior_job) == str(current_job_id):
+            raise RuntimeError(f"stale claim {unit_id} has no distinct prior allocation identity")
+        if not _slurm_job_is_allocation_timeout(str(prior_job)):
+            raise RuntimeError(
+                f"prior allocation {prior_job} for {unit_id} did not end at its time limit; "
+                "inspect the failure before retrying"
+            )
+        unit["attempt_id"] = snapshot.get("active_attempt_id")
+        if unit.get("kind") == "finalize":
+            valid, reason = _validate_work_output(ROOT, campaign, unit)
+            output_path = Path(campaign["created_root"]) / unit["output_relpath"]
+            if output_path.exists() and not valid:
+                raise RuntimeError(
+                    f"interrupted finalizer left an invalid artifact for {unit_id}; preserve and inspect"
+                )
+            if valid:
+                record_attempt(
+                    run_dir,
+                    unit_id,
+                    {
+                        "attempt_id": unit["attempt_id"],
+                        "status": "completed",
+                        "validated": True,
+                        "reason": reason,
+                        "job_id": str(prior_job),
+                        "finished_utc": dt.datetime.now(dt.UTC).isoformat(),
+                    },
+                )
+                recovered.append(unit_id)
+                continue
+        record_attempt(
+            run_dir,
+            unit_id,
+            {
+                "attempt_id": unit["attempt_id"],
+                "status": "interrupted",
+                "validated": False,
+                "reason": "prior Slurm allocation ended while the fit was claimed",
+                "job_id": str(prior_job),
+                "finished_utc": dt.datetime.now(dt.UTC).isoformat(),
+            },
+        )
+        try:
+            record_retry_disposition(run_dir, unit, "allocation ended; resume verified checkpoint")
+        except ValueError as exc:
+            raise RuntimeError(
+                f"interrupted fit {unit_id} has no usable checkpoint; refusing to restart"
+            ) from exc
+        recovered.append(unit_id)
+    return recovered
+
+
+def verify_campaign(run_dir: Path) -> dict[str, Any]:
+    """Summarize durable plan and work-unit state without changing it."""
+    run_dir = Path(run_dir)
+    campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
+    states = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in (run_dir / "work_units").glob("*.json")
+    ]
+    counts: dict[str, int] = {}
+    for state in states:
+        counts[state["status"]] = counts.get(state["status"], 0) + 1
+    return {
+        "campaign_id": campaign["campaign_id"],
+        "plan_sha256": campaign["plan_sha256"],
+        "work_unit_count": len(states),
+        "status_counts": counts,
+        "complete": len(states) == len(campaign["work_units"])
+        and all(state["status"] == "completed" for state in states),
+    }
+
+
+def _slurm_layout(node_rank: int) -> tuple[int, int, int]:
+    """Return worker limits for the H05-validated one-node/two-GH200 layout."""
+    node_count = int(os.environ.get("SLURM_JOB_NUM_NODES", os.environ.get("SLURM_NNODES", "1")))
+    visible = [
+        item.strip()
+        for item in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
+        if item.strip()
+    ]
+    if node_count == 1 and len(visible) == 2 and node_rank == 0:
+        return 48, 12, 24
+    raise RuntimeError(
+        "H07 requires the H05-validated one-node/two-GH200 layout; revalidate any other layout"
+    )
+
+
+def _validate_h07_resource_envelope(
+    resources: dict[str, Any], capacity: dict[str, Any]
+) -> list[int]:
+    """Require at least the CPU and RAM allocation used for H05 throughput."""
+    cpu_ids = list(resources.get("cpu_ids", []))
+    minimum_cpus = int(capacity["minimum_cpus"])
+    if len(cpu_ids) < minimum_cpus:
+        raise RuntimeError(
+            f"H05 measured rate requires at least {minimum_cpus} allocated CPUs; "
+            f"the current allocation exposes {len(cpu_ids)}"
+        )
+    memory_limit = resources.get("memory_limit_bytes")
+    minimum_memory = int(capacity["minimum_memory_bytes"])
+    if memory_limit is None or int(memory_limit) < minimum_memory:
+        observed = "unavailable" if memory_limit is None else f"{int(memory_limit)} bytes"
+        raise RuntimeError(
+            f"H05 measured rate requires at least {minimum_memory} bytes of host memory; "
+            f"the current allocation exposes {observed}"
+        )
+    return cpu_ids
+
+
+def _validate_h07_gpu_inventory(gpus: list[dict[str, Any]]) -> None:
+    """Require the registered H07 allocation to expose two distinct GH200 GPUs."""
+    if len(gpus) != 2:
+        raise RuntimeError("H07 requires exactly two visible GH200 devices")
+    uuids = [str(gpu.get("uuid", "")) for gpu in gpus]
+    if not all(uuids) or len(set(uuids)) != 2:
+        raise RuntimeError("H07 GPU inventory contains a missing or duplicate device UUID")
+    if any("gh200" not in str(gpu.get("name", "")).lower() for gpu in gpus):
+        raise RuntimeError("H07 requires two NVIDIA GH200 devices")
+    if any(int(gpu.get("free_bytes", 0)) < 20 * 1024**3 for gpu in gpus):
+        raise RuntimeError("a visible H07 GPU has less than 20 GiB free memory")
+
+
+def _remaining_allocation_seconds(job_id: str) -> float:
+    """Read Slurm's time-left field without timezone assumptions or new steps."""
+    output = subprocess.check_output(
+        ["squeue", "--noheader", "--jobs", job_id, "--format=%L"],
+        text=True,
+        timeout=10,
+    ).strip()
+    if not output:
+        return 0.0
+    if output in {"UNLIMITED", "NOT_SET", "INVALID"}:
+        raise RuntimeError(f"Slurm returned an unusable allocation time-left value: {output}")
+    days = 0
+    day_match = re.fullmatch(r"(\d+)-(\d{1,2}:\d{2}:\d{2})", output)
+    if day_match:
+        days = int(day_match.group(1))
+        output = day_match.group(2)
+    parts = [int(part) for part in output.split(":")]
+    if len(parts) == 2:
+        minutes, seconds = parts
+        hours = 0
+    elif len(parts) == 3:
+        hours, minutes, seconds = parts
+    else:
+        raise RuntimeError(f"could not parse Slurm allocation time-left value: {output}")
+    if minutes >= 60 or seconds >= 60:
+        raise RuntimeError(f"invalid Slurm allocation time-left value: {output}")
+    return max(0.0, days * 86_400 + hours * 3_600 + minutes * 60 + seconds)
+
+
+def _validate_resolved_config_snapshot(
+    output: Path, manifest_config: Any, unit: dict[str, Any]
+) -> tuple[bool, str]:
+    """Verify the run's resolved config snapshot against its registered hash."""
+    if not isinstance(manifest_config, dict):
+        return False, "run manifest config snapshot identity is malformed"
+    snapshot_path = (output / "config.yaml").resolve()
+    try:
+        recorded_path = Path(str(manifest_config["path"])).resolve(strict=True)
+        recorded_sha256 = str(manifest_config["sha256"])
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        return False, f"run manifest config snapshot identity is incomplete: {exc}"
+    if recorded_path != snapshot_path or _sha256(snapshot_path) != recorded_sha256:
+        return False, "resolved config snapshot path or file hash differs from its manifest"
+    try:
+        resolved_config = OmegaConf.to_container(OmegaConf.load(snapshot_path), resolve=True)
+    except (OSError, ValueError, TypeError) as exc:
+        return False, f"resolved config snapshot is unreadable: {exc}"
+    if not isinstance(resolved_config, dict):
+        return False, "resolved config snapshot is not a mapping"
+    execution = resolved_config.get("quality_execution")
+    if not isinstance(execution, dict):
+        return False, "resolved config snapshot lacks exact-geometry execution metadata"
+    if execution.get("effective_n_envs") != execution.get("requested_n_envs"):
+        return False, "resolved config snapshot changed the registered environment count"
+    execution.pop("effective_n_envs", None)
+    if _canonical_sha256(resolved_config) != unit.get("resolved_config_sha256"):
+        return False, "resolved config snapshot differs from the registered arm config"
+    return True, "resolved config snapshot verified"
+
+
+def _validate_work_output(
+    root: Path, campaign: dict[str, Any], unit: dict[str, Any]
+) -> tuple[bool, str]:
+    """Check immutable training receipts before allowing dependent work."""
+    arm_identities = campaign.get("arm_identities")
+    arm_identity = arm_identities.get(unit.get("arm")) if isinstance(arm_identities, dict) else None
+    if not isinstance(arm_identity, dict) or any(
+        unit.get(key) != arm_identity.get(key)
+        for key in ("config_sha256", "resolved_config_sha256", "manifest_sha256")
+    ):
+        return False, "work unit differs from its registered campaign arm identity"
+    output = root / unit["output_relpath"]
+    phase = unit["phase"]
+    if phase == "train_seed":
+        manifest_path = output / "run_manifest.json"
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            checkpoint = output / manifest["artifact_paths"]["checkpoint"]
+            expected_hash = manifest["checkpoint"]["sha256"]
+        except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            return False, f"seed manifest or checkpoint identity is incomplete: {exc}"
+        if not checkpoint.is_file() or _sha256(checkpoint) != expected_hash:
+            return False, "seed checkpoint is missing or its hash differs from the manifest"
+        if not all(
+            (output / name).is_file()
+            for name in ("train_equity_gate.json", "train_path_outcome.json")
+        ):
+            return False, "seed survival gate/path receipts are incomplete"
+        if int(manifest.get("seed", -1)) != int(unit["seed"]):
+            return False, "seed manifest has the wrong seed identity"
+        if int(manifest.get("completed_steps", -1)) != int(unit["requested_transitions"]):
+            return False, "seed manifest has the wrong completed transition count"
+        manifest_config = manifest.get("config")
+        training_protocol = manifest.get("training_protocol")
+        if not isinstance(manifest_config, dict) or not isinstance(training_protocol, dict):
+            return False, "seed manifest is missing config or training protocol identity"
+        config_valid, config_reason = _validate_resolved_config_snapshot(
+            output, manifest_config, unit
+        )
+        if not config_valid:
+            return False, config_reason
+        if training_protocol.get("plan2_campaign_identity") != unit.get("checkpoint_identity"):
+            return False, "seed manifest campaign identity differs from the registered work unit"
+        identity = unit["checkpoint_identity"]
+        if identity.get("campaign_id") != campaign.get("campaign_id") or identity.get(
+            "arm"
+        ) != unit.get("arm"):
+            return False, "seed manifest campaign or arm identity differs from registration"
+        source = manifest.get("source", {})
+        if not isinstance(source, dict):
+            return False, "seed manifest source identity is malformed"
+        if (
+            source.get("available") is not True
+            or source.get("head") != campaign["source_commit"]
+            or source.get("dirty_files")
+        ):
+            return False, "seed manifest source identity differs from the frozen clean source"
+        return True, "seed manifest, checkpoint hash, and survival receipts verified"
+    if phase == "walk_forward_fold":
+        receipt = output
+        try:
+            value = json.loads(receipt.read_text(encoding="utf-8"))
+            identity = value["identity"]
+            record = value["record"]
+        except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            return False, f"fold receipt is missing or malformed: {exc}"
+        seed_identity = dict(unit["checkpoint_identity"])
+        seed_identity.update(phase="train_seed", fold=None)
+        arm_root = root / unit["campaign_dir_relpath"]
+        seed_manifest_path = arm_root / "seeds" / f"seed{unit['seed']}" / "run_manifest.json"
+        try:
+            seed_manifest = json.loads(seed_manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return False, f"fold seed manifest is missing or malformed: {exc}"
+        seed_protocol = seed_manifest.get("training_protocol")
+        config_valid, config_reason = _validate_resolved_config_snapshot(
+            seed_manifest_path.parent, seed_manifest.get("config"), unit
+        )
+        fit_identity = unit["checkpoint_identity"]
+        if (
+            not config_valid
+            or not isinstance(seed_protocol, dict)
+            or seed_protocol.get("plan2_campaign_identity") != seed_identity
+            or fit_identity.get("campaign_id") != campaign.get("campaign_id")
+            or fit_identity.get("arm") != unit.get("arm")
+            or fit_identity.get("source_commit") != campaign.get("source_commit")
+            or fit_identity.get("config_sha256") != unit.get("config_sha256")
+            or fit_identity.get("data_manifest_sha256") != unit.get("manifest_sha256")
+        ):
+            if not config_valid:
+                return False, config_reason
+            return False, "fold seed manifest identity differs from the registered campaign"
+        expected_identity = {
+            "schema_version": "walk-forward-progress-v1",
+            "seed": int(unit["seed"]),
+            "run_manifest_sha256": _sha256(seed_manifest_path),
+            "wf_splits": int(campaign["walk_forward"]["splits"]),
+            "purge_bars": int(campaign["walk_forward"]["purge_bars"]),
+            "embargo_bars": int(campaign["walk_forward"]["embargo_bars"]),
+            "wf_steps": int(unit["requested_transitions"]),
+        }
+        split_sha256 = str(record.get("split_sha256", ""))
+        expected_fold_hash = (
+            fold_identity_sha256(expected_identity, int(unit["fold"]), split_sha256)
+            if re.fullmatch(r"[0-9a-f]{64}", split_sha256)
+            else ""
+        )
+        if (
+            value.get("schema_version") != "walk-forward-fold-receipt-v1"
+            or identity != expected_identity
+            or int(record.get("fold", -1)) != int(unit["fold"])
+            or record.get("fold_identity_sha256") != expected_fold_hash
+        ):
+            return False, "fold receipt identity differs from the registered seed/fold/budget"
+        return True, "immutable fold receipt identity verified"
+    if phase == "finalize":
+        try:
+            gate = json.loads(output.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return False, f"survival phase gate is missing or malformed: {exc}"
+        if (
+            not isinstance(gate, dict)
+            or gate.get("schema_version") != 1
+            or gate.get("status") not in {"pass", "fail"}
+            or gate.get("seeds") != campaign.get("seeds")
+            or gate.get("walk_forward_splits") != campaign.get("walk_forward", {}).get("splits")
+            or not isinstance(gate.get("evidence"), list)
+            or not isinstance(gate.get("failures"), list)
+        ):
+            return False, "survival phase gate identity or schema is invalid"
+        if gate["status"] == "pass":
+            if gate["failures"] or len(gate["evidence"]) != len(campaign["seeds"]):
+                return False, "passing survival phase gate lacks complete seed evidence"
+            return True, "survival gate passed with complete seed evidence"
+        valid_negative_prefixes = (
+            "train equity evidence reports a hard-risk failure",
+            "full train-split survival gate failed",
+            "one or more purged walk-forward folds breached or ended early",
+        )
+        if not gate["failures"] or any(
+            not isinstance(failure, str)
+            or not any(
+                failure.startswith(f"seed {seed}: {prefix}")
+                for seed in campaign["seeds"]
+                for prefix in valid_negative_prefixes
+            )
+            for failure in gate["failures"]
+        ):
+            return False, "survival gate failure is not a classified scientific outcome"
+        return True, f"valid negative survival gate preserved: {gate['failures']}"
+    return False, f"unsupported phase {phase!r}"
+
+
+def _record_resource_sample(
+    path: Path, *, node: str, active: int, resources: dict[str, Any], gpus: list[dict[str, Any]]
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new_file = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        if new_file:
+            writer.writerow(
+                [
+                    "timestamp_utc",
+                    "node",
+                    "active_workers",
+                    "allocated_cpu_count",
+                    "memory_limit_bytes",
+                    "gpu_uuids",
+                ]
+            )
+        writer.writerow(
+            [
+                dt.datetime.now(dt.UTC).isoformat(),
+                node,
+                active,
+                resources.get("cpu_affinity"),
+                resources.get("memory_limit_bytes"),
+                ";".join(str(gpu.get("uuid", "")) for gpu in gpus),
+            ]
+        )
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def run_node_manager(
+    run_dir: Path,
+    node_rank: int,
+    *,
+    max_workers: int | None = None,
+    preflight_only: bool = False,
+) -> int:
+    """Dispatch eligible fits as direct children under one persistent Slurm step."""
+    run_dir = Path(run_dir).resolve()
+    campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
+    current_source = _source_identity(ROOT)
+    if current_source["dirty"] or current_source["commit"] != campaign["source_commit"]:
+        raise RuntimeError("H07 manager refuses a dirty or mismatched frozen source")
+    job_id = os.environ.get("SLURM_JOB_ID")
+    if not job_id:
+        raise RuntimeError("H07 manager requires an active Slurm allocation")
+    layout_limit, per_arm_limit, per_gpu_limit = _slurm_layout(node_rank)
+    if max_workers is not None and (max_workers <= 0 or max_workers > layout_limit):
+        raise RuntimeError(f"max_workers must be within 1..{layout_limit}")
+    worker_limit = min(layout_limit, max_workers or layout_limit)
+    resources = available_resources()
+    cpu_ids = _validate_h07_resource_envelope(resources, campaign["capacity_lock"])
+    gpus = gpu_memory_inventory()
+    _validate_h07_gpu_inventory(gpus)
+    if preflight_only:
+        print(
+            json.dumps(
+                {
+                    "status": "H07_MANAGER_PREFLIGHT_PASS",
+                    "campaign_id": campaign["campaign_id"],
+                    "source_commit": campaign["source_commit"],
+                    "slurm_job_id": job_id,
+                    "node_rank": node_rank,
+                    "training_workers": worker_limit,
+                    "workers_per_arm": per_arm_limit,
+                    "workers_per_gpu": per_gpu_limit,
+                    "allocated_cpus": len(cpu_ids),
+                    "memory_limit_bytes": resources["memory_limit_bytes"],
+                    "gpus": [
+                        {
+                            "uuid": gpu["uuid"],
+                            "name": gpu["name"],
+                            "free_bytes": int(gpu["free_bytes"]),
+                        }
+                        for gpu in gpus
+                    ],
+                    "trainer_processes_started": 0,
+                    "mps_started": False,
+                },
+                sort_keys=True,
+            )
+        )
+        return 0
+    recover_interrupted_claims(run_dir, current_job_id=job_id)
+    existing_states = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in (run_dir / "work_units").glob("*.json")
+    ]
+    if any(state["status"] == "claimed" for state in existing_states):
+        raise RuntimeError("campaign still has an active claim after recovery")
+
+    arm_active: dict[str, int] = {arm: 0 for arm in ARMS}
+    gpu_active = [0 for _ in gpus]
+    active: dict[str, dict[str, Any]] = {}
+    assigned_cpus: set[int] = set()
+    resource_path = run_dir / "resources" / f"{os.environ.get('SLURMD_NODENAME', 'node')}.csv"
+    mps_root = Path(os.environ.get("SLURM_TMPDIR", "/tmp"))
+    pipe = mps_root / f"plan2-mps-{job_id}-{node_rank}"
+    logs = mps_root / f"plan2-mps-logs-{job_id}-{node_rank}"
+    pipe.mkdir(parents=True, exist_ok=False)
+    logs.mkdir(parents=True, exist_ok=False)
+    manager_env = dict(os.environ)
+    manager_env.update(
+        {
+            "CUDA_MPS_PIPE_DIRECTORY": str(pipe),
+            "CUDA_MPS_LOG_DIRECTORY": str(logs),
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+        }
+    )
+    subprocess.run(["nvidia-cuda-mps-control", "-d"], check=True, env=manager_env)
+    stop_admitting = False
+
+    def request_stop(_signum: int, _frame: Any) -> None:
+        nonlocal stop_admitting
+        stop_admitting = True
+
+    old_term = signal.signal(signal.SIGTERM, request_stop)
+    old_int = signal.signal(signal.SIGINT, request_stop)
+    try:
+        remaining = _remaining_allocation_seconds(job_id)
+        last_time_query = time.monotonic()
+        last_clock_tick = last_time_query
+        while True:
+            now = time.monotonic()
+            remaining = max(0.0, remaining - (now - last_clock_tick))
+            last_clock_tick = now
+            if now - last_time_query >= 30:
+                remaining = _remaining_allocation_seconds(job_id)
+                last_time_query = time.monotonic()
+                last_clock_tick = last_time_query
+            for unit_id, worker in list(active.items()):
+                process: subprocess.Popen[bytes] = worker["process"]
+                return_code = process.poll()
+                if return_code is None:
+                    continue
+                worker["stream"].close()
+                arm = worker["unit"]["arm"]
+                gpu_slot = worker["gpu_slot"]
+                cpu = worker["cpu"]
+                arm_active[arm] -= 1
+                gpu_active[gpu_slot] -= 1
+                assigned_cpus.remove(cpu)
+                unit = worker["unit"]
+                validated, reason = (
+                    _validate_work_output(ROOT, campaign, unit)
+                    if return_code == 0 or unit["phase"] == "finalize"
+                    else (False, f"training process exited with status {return_code}")
+                )
+                record_attempt(
+                    run_dir,
+                    unit_id,
+                    {
+                        "attempt_id": worker["unit"]["attempt_id"],
+                        "status": "completed" if validated else "failed",
+                        "validated": validated,
+                        "reason": reason,
+                        "exit_code": return_code,
+                        "job_id": job_id,
+                        "node": worker["node"],
+                        "gpu_uuid": gpus[gpu_slot]["uuid"],
+                        "cpu_id": cpu,
+                        "started_utc": worker["started_utc"],
+                        "finished_utc": dt.datetime.now(dt.UTC).isoformat(),
+                        "command_sha256": worker["command_sha256"],
+                        "stdout_path": worker["log_path"],
+                    },
+                )
+                del active[unit_id]
+
+            fit_reserve = (
+                float(campaign["capacity_lock"]["checkpoint_boundary_hours_at_reserve"]) * 3600
+            )
+            while not stop_admitting and len(active) < worker_limit:
+                arm_slots = {arm: max(0, per_arm_limit - arm_active[arm]) for arm in ARMS}
+                # Finalizers are not training fits and receive a short drain allowance.
+                allow_finalizer_only = remaining < fit_reserve
+                minimum_remaining = 900 if allow_finalizer_only else fit_reserve
+                if remaining < minimum_remaining:
+                    break
+                unit = claim_next_work(
+                    run_dir,
+                    os.environ.get("SLURMD_NODENAME", f"rank-{node_rank}"),
+                    arm_slots,
+                    job_id=job_id,
+                    allowed_kinds={"finalize"} if allow_finalizer_only else None,
+                )
+                if unit is None:
+                    break
+                available_gpu_slots = [
+                    index for index, count in enumerate(gpu_active) if count < per_gpu_limit
+                ]
+                free_cpus = [cpu for cpu in cpu_ids if cpu not in assigned_cpus]
+                if not available_gpu_slots or not free_cpus:
+                    # Preserve the claim as an incomplete attempt; never silently enqueue it.
+                    record_attempt(
+                        run_dir,
+                        unit["unit_id"],
+                        {
+                            "attempt_id": unit["attempt_id"],
+                            "status": "interrupted",
+                            "validated": False,
+                            "reason": "manager capacity changed after atomic claim",
+                        },
+                    )
+                    break
+                gpu_slot = min(available_gpu_slots, key=lambda index: gpu_active[index])
+                cpu = free_cpus[0]
+                attempt_dir = Path(unit["attempt_dir"])
+                attempt_dir.mkdir(parents=True, exist_ok=False)
+                command = build_training_command(unit, campaign, sys.executable)
+                command_hash = _canonical_sha256(command)
+                log_path = attempt_dir / "stdout.log"
+                stream = log_path.open("wb")
+                child_env = dict(manager_env)
+                child_env["CUDA_VISIBLE_DEVICES"] = str(gpus[gpu_slot]["uuid"])
+                child_env["PYTHONUNBUFFERED"] = "1"
+                child = subprocess.Popen(
+                    ["taskset", "-c", str(cpu), *command],
+                    cwd=ROOT,
+                    env=child_env,
+                    stdout=stream,
+                    stderr=subprocess.STDOUT,
+                )
+                arm_active[unit["arm"]] += 1
+                gpu_active[gpu_slot] += 1
+                assigned_cpus.add(cpu)
+                active[unit["unit_id"]] = {
+                    "unit": unit,
+                    "process": child,
+                    "stream": stream,
+                    "gpu_slot": gpu_slot,
+                    "cpu": cpu,
+                    "node": os.environ.get("SLURMD_NODENAME", "unknown"),
+                    "started_utc": dt.datetime.now(dt.UTC).isoformat(),
+                    "command_sha256": command_hash,
+                    "log_path": str(log_path),
+                }
+            if not active:
+                break
+            _record_resource_sample(
+                resource_path,
+                node=os.environ.get("SLURMD_NODENAME", "unknown"),
+                active=len(active),
+                resources=resources,
+                gpus=gpus,
+            )
+            time.sleep(2)
+    finally:
+        for worker in active.values():
+            worker["stream"].close()
+        signal.signal(signal.SIGTERM, old_term)
+        signal.signal(signal.SIGINT, old_int)
+        try:
+            subprocess.run(
+                ["nvidia-cuda-mps-control"],
+                input="quit\n",
+                text=True,
+                check=False,
+                env=manager_env,
+                timeout=10,
+            )
+        finally:
+            for path in (pipe, logs):
+                with suppress(OSError):
+                    path.rmdir()
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    plan_parser = subparsers.add_parser("plan", aliases=["dry-run"])
+    plan_parser.add_argument("--campaign-id", required=True)
+    plan_parser.add_argument("--source-commit", required=True)
+    plan_parser.add_argument("--output", type=Path, required=True)
+    initialize_parser = subparsers.add_parser("initialize")
+    initialize_parser.add_argument("--plan", type=Path, required=True)
+    initialize_parser.add_argument("--run-dir", type=Path, required=True)
+    manager_parser = subparsers.add_parser("manager")
+    manager_parser.add_argument("--run-dir", type=Path, required=True)
+    manager_parser.add_argument("--node-rank", type=int, required=True)
+    manager_parser.add_argument("--max-workers", type=int, default=None)
+    manager_parser.add_argument("--preflight-only", action="store_true")
+    verify_parser = subparsers.add_parser("verify")
+    verify_parser.add_argument("--run-dir", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command in {"plan", "dry-run"}:
+        plan = build_campaign_plan(ROOT, args.campaign_id, args.source_commit)
+        _atomic_json(args.output, plan)
+        print(
+            json.dumps({"plan_sha256": plan["plan_sha256"], "work_units": len(plan["work_units"])})
+        )
+        return 0
+    if args.command == "initialize":
+        initialize_campaign(args.run_dir, json.loads(args.plan.read_text(encoding="utf-8")))
+        print(json.dumps(verify_campaign(args.run_dir), indent=2))
+        return 0
+    if args.command == "manager":
+        return run_node_manager(
+            args.run_dir,
+            args.node_rank,
+            max_workers=args.max_workers,
+            preflight_only=args.preflight_only,
+        )
+    print(json.dumps(verify_campaign(args.run_dir), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import Any
+from copy import copy
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
 
-from trading.execution import Position
+from trading.execution import Position, raw_spread_to_price
 from trading.policy import uses_fixed_risk_budget
 from trading.risk import (
     RISK_BREACH_EVENT_SCHEMA_V2,
@@ -36,6 +37,7 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         fill_bid: float,
         fill_ask: float,
         fill_time: Any | None = None,
+        bar: Any | None = None,
     ) -> tuple[str | None, bool, bool, bool]:
         """Check guardrail breaches and apply forced closes.
 
@@ -58,19 +60,39 @@ class RiskRuntimeMixin(RuntimeMixinBase):
             fill_bid: Numeric value used for the fill bid.
             fill_ask: Numeric value used for the fill ask.
             fill_time: Fill time used by the operation described above.
+            bar: Completed candle used to evaluate intrabar hard-risk breaches.
 
         Returns:
             Whether check guardrails meets the requested condition.
         """
+        risk_account = self.account
+        position_entry = (
+            None
+            if self.position is None or self.position.entry_timestamp is None
+            else pd.Timestamp(cast(Any, self.position.entry_timestamp))
+        )
+        full_bar_open_position = position_entry is None or position_entry <= pd.Timestamp(bar_time)
+        if self.position is not None and bar is not None and full_bar_open_position:
+            # Use both OHLC extremes: a favorable wick can raise trailing equity
+            # before the adverse wick breaches a hard account floor.
+            risk_account = copy(self.account)
+            risk_position = copy(self.position)
+            spread = raw_spread_to_price(float(bar.spread), self.cost_model.point_size)
+            favorable_price = float(bar.high if risk_position.direction == 1 else bar.low)
+            adverse_price = float(bar.low if risk_position.direction == 1 else bar.high)
+            for price in (favorable_price, adverse_price):
+                quote = self.cost_model.bar_quote(price, bar_spread=spread)
+                self.broker.mark_to_market(risk_account, risk_position, quote)
+
         if self.repeated_payout_policy or self.episodic:
-            reason = self.guardrails.breach_reason(self.account)
+            reason = self.guardrails.breach_reason(risk_account)
             session_blocked = False
         elif self._year_failed:
             session_blocked = True
             reason = None
         else:
             session_blocked = session_id in self.breached_sessions
-            reason = None if session_blocked else self.guardrails.breach_reason(self.account)
+            reason = None if session_blocked else self.guardrails.breach_reason(risk_account)
             if reason:
                 self.breached_sessions.add(session_id)
                 session_blocked = True
@@ -78,10 +100,10 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         if reason:
             if guardrail_breach_scope(reason) == "rollout":
                 self._year_failed = True
-            breach_equity = float(self.account.equity)
+            breach_equity = float(risk_account.equity)
             # Capture the same selected basis used by the decision, before any
             # forced-close cashflow changes the account state.
-            breach_daily_loss = float(self.account.canonical_daily_loss())
+            breach_daily_loss = float(risk_account.canonical_daily_loss())
             breach_daily_pnl_basis = self.account.daily_pnl_basis
             # Preserve the precise valuation boundary separately from the
             # decision-bar label. The prefix lets replay distinguish a fill
@@ -102,7 +124,8 @@ class RiskRuntimeMixin(RuntimeMixinBase):
                         execution_meta = dict(active_execution["metadata"])
                     else:
                         quote, execution_meta = self._resolve_randomized_tick_quote(
-                            pd.Timestamp(fill_time if fill_time is not None else bar_time)
+                            pd.Timestamp(fill_time if fill_time is not None else bar_time),
+                            uncapped_wait=True,
                         )
                     fill_bid, fill_ask = quote.bid, quote.ask
                     fill_time = quote.tick_time

@@ -60,6 +60,7 @@ from training.artifacts import (
 from training.artifacts import (
     action_space_width as get_action_space_width,
 )
+from training.artifacts.checkpoint_resume import build_checkpoint_identity
 from training.artifacts.flags import strict_nonnegative_int
 from training.callbacks.activity import assess_train_activity
 from training.callbacks.dashboard import TrainingDashboardCallback, ppo_log_interval
@@ -304,9 +305,26 @@ class SeedRunner:
                 arch=args.arch,
             )
 
-        checkpoint_callback = _periodic_checkpoint_callback(cfg, seed_model_dir)
-
         timesteps = cfg.ppo.total_timesteps if not args.mvp else cfg.training.total_timesteps_mvp
+        checkpoint_identity = None
+        if getattr(args, "survival_campaign_phase", None) == "train_seed":
+            checkpoint_identity = build_checkpoint_identity(
+                campaign_id=str(args.survival_campaign_id),
+                arm=str(args.confirmatory_arm),
+                source_commit=str(args.expected_source_commit),
+                config_sha256=str(args.expected_config_sha256),
+                data_manifest_sha256=str(args.expected_data_manifest_sha256),
+                phase="train_seed",
+                seed=int(seed),
+                fold=None,
+                requested_transitions=int(timesteps),
+            )
+        checkpoint_callback = _periodic_checkpoint_callback(
+            cfg,
+            seed_model_dir,
+            checkpoint_identity=checkpoint_identity,
+        )
+
         log.info("Training %s for %d timesteps...", args.algo.upper(), timesteps)
 
         if args.resume_checkpoint:
@@ -1149,6 +1167,18 @@ class SeedRunner:
             requested_steps=int(timesteps),
             algo=args.algo,
         )
+        if getattr(args, "survival_campaign_phase", None) == "train_seed":
+            training_protocol["plan2_campaign_identity"] = build_checkpoint_identity(
+                campaign_id=str(args.survival_campaign_id),
+                arm=str(args.confirmatory_arm),
+                source_commit=str(args.expected_source_commit),
+                config_sha256=str(args.expected_config_sha256),
+                data_manifest_sha256=str(args.expected_data_manifest_sha256),
+                phase="train_seed",
+                seed=int(seed),
+                fold=None,
+                requested_transitions=int(timesteps),
+            )
         if str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival":
             training_protocol["training_phase"] = "survival_qualification"
         elif args.resume_checkpoint:
