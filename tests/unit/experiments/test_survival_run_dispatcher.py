@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from experiments.runs import plan2_survival_dispatcher as dispatcher
+from experiments.runs import survival_run_dispatcher as dispatcher
 from training.artifacts.checkpoint_resume import write_checkpoint_receipt
 from training.artifacts.walk_forward import fold_identity_sha256
 
@@ -271,6 +271,87 @@ def test_manager_preflight_checks_topology_without_starting_mps_or_trainers(
     assert list(run_dir.iterdir()) == [run_dir / "campaign.json"]
 
 
+def test_manager_refuses_dispatch_without_final_admission_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commit = "2" * 40
+    run_dir = tmp_path / "campaign"
+    run_dir.mkdir()
+    (run_dir / "campaign.json").write_text(
+        json.dumps(
+            {
+                "campaign_id": "admission-required-test",
+                "source_commit": commit,
+                "capacity_lock": {
+                    "minimum_cpus": 96,
+                    "minimum_memory_bytes": 512 * 1024**3,
+                },
+            }
+        )
+    )
+    _clean_source(monkeypatch, commit)
+    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda rank: (48, 12, 24))
+    monkeypatch.setattr(
+        dispatcher,
+        "available_resources",
+        lambda: {
+            "cpu_ids": list(range(96)),
+            "memory_limit_bytes": 512 * 1024**3,
+        },
+    )
+    monkeypatch.setattr(
+        dispatcher,
+        "gpu_memory_inventory",
+        lambda: [
+            {"uuid": "GPU-a", "name": "NVIDIA GH200", "free_bytes": 80 * 1024**3},
+            {"uuid": "GPU-b", "name": "NVIDIA GH200", "free_bytes": 80 * 1024**3},
+        ],
+    )
+    monkeypatch.setenv("SLURM_JOB_ID", "12345")
+    monkeypatch.setattr(
+        system_subprocess,
+        "run",
+        lambda *_args, **_kwargs: pytest.fail("manager must reject admission before starting MPS"),
+    )
+    monkeypatch.setattr(
+        system_subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: pytest.fail(
+            "manager must reject admission before starting trainers"
+        ),
+    )
+
+    with pytest.raises(RuntimeError, match="final admission receipt"):
+        dispatcher.run_node_manager(run_dir, 0)
+
+    assert list(run_dir.iterdir()) == [run_dir / "campaign.json"]
+
+
+def test_resolved_config_snapshot_normalizes_runtime_effective_env_count(tmp_path: Path) -> None:
+    output = tmp_path / "seed42"
+    output.mkdir()
+    snapshot_path = output / "config.yaml"
+    snapshot_path.write_text(
+        "quality_execution:\n"
+        "  requested_n_envs: 16\n"
+        "  effective_n_envs: 16\n"
+        "  exact_n_envs: true\n",
+        encoding="utf-8",
+    )
+    manifest_config = {
+        "path": str(snapshot_path),
+        "sha256": dispatcher._sha256(snapshot_path),
+    }
+    unit = {
+        "resolved_config_sha256": "0d8476b1318dd1749c552986c805f1e4bb5e832ac7187d9f02aa077d37c40c16"
+    }
+
+    assert dispatcher._validate_resolved_config_snapshot(output, manifest_config, unit) == (
+        True,
+        "resolved config snapshot verified",
+    )
+
+
 def _plan2_fit_identity(*, phase: str, fold: int | None, budget: int = 500) -> dict[str, object]:
     return {
         "campaign_id": "plan2-h07-20261203",
@@ -289,7 +370,11 @@ def _resolved_config_sha256(steps: int = 500) -> str:
     return dispatcher._canonical_sha256(
         {
             "ppo": {"total_timesteps": steps},
-            "quality_execution": {"requested_n_envs": 16, "exact_n_envs": True},
+            "quality_execution": {
+                "requested_n_envs": 16,
+                "effective_n_envs": None,
+                "exact_n_envs": True,
+            },
         }
     )
 

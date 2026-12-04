@@ -29,6 +29,7 @@ from omegaconf import OmegaConf
 
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
 from configuration import load_config
+from experiments.runs.run_admission import validate_admission_receipt
 from training.artifacts.checkpoint_resume import build_checkpoint_identity
 from training.artifacts.walk_forward import fold_identity_sha256
 from training.configuration.research_protocol import EXPECTED_SEEDS, load_research_protocol
@@ -48,6 +49,16 @@ CAPACITY_LOCK_PATH = Path(
 RESOURCE_ENVELOPE_PATH = Path(
     "logs/agents/architect/20261203_plan2_config_audit/h05_w48_resource_envelope_20261203.json"
 )
+FINAL_ADMISSION_GATES = {
+    "quote_bundle_preflight": "PASS",
+    "h04_exact_config_capacity": "PASS",
+    "h05_full_matrix_budget": "PASS",
+    "h06_diagnostics": "PASS_DIAGNOSTIC_ONLY_FIXED_CONTROL",
+    "matched_cpu_baselines": "PASS",
+    "cuda_checkpoint_parity": "PASS",
+    "post_freeze_readiness": "PASS",
+    "clean_plan_dry_run": "PASS",
+}
 
 
 def _sha256(path: Path) -> str:
@@ -942,7 +953,7 @@ def _validate_resolved_config_snapshot(
         return False, "resolved config snapshot lacks exact-geometry execution metadata"
     if execution.get("effective_n_envs") != execution.get("requested_n_envs"):
         return False, "resolved config snapshot changed the registered environment count"
-    execution.pop("effective_n_envs", None)
+    execution["effective_n_envs"] = None
     if _canonical_sha256(resolved_config) != unit.get("resolved_config_sha256"):
         return False, "resolved config snapshot differs from the registered arm config"
     return True, "resolved config snapshot verified"
@@ -1186,6 +1197,22 @@ def run_node_manager(
             )
         )
         return 0
+    capacity_lock = campaign.get("capacity_lock", {})
+    try:
+        validate_admission_receipt(
+            run_dir / "final_admission.json",
+            expected_identity={
+                "campaign_id": campaign.get("campaign_id"),
+                "source_commit": campaign.get("source_commit"),
+                "plan_sha256": campaign.get("plan_sha256"),
+                "capacity_lock_sha256": capacity_lock.get("lock_sha256"),
+                "arms": campaign.get("arms"),
+            },
+            required_gates=FINAL_ADMISSION_GATES,
+            evidence_root=ROOT,
+        )
+    except ValueError as exc:
+        raise RuntimeError(f"H07 manager requires a valid final admission receipt: {exc}") from exc
     recover_interrupted_claims(run_dir, current_job_id=job_id)
     existing_states = [
         json.loads(path.read_text(encoding="utf-8"))
