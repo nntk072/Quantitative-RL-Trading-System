@@ -121,7 +121,7 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
     )
     command = dispatcher.build_training_command(unit, plan, python="/venv/bin/python")
 
-    assert command[:3] == ["/venv/bin/python", "-m", "training.cli"]
+    assert command[:3] == ["/venv/bin/python", "-m", "training.runner.training"]
     assert "--confirmatory" in command
     assert "--confirmatory-arm" in command
     assert command[command.index("--confirmatory-arm") + 1] == "representation_b"

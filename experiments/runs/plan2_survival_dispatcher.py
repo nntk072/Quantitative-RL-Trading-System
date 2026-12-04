@@ -431,7 +431,7 @@ def build_training_command(
     args = [
         python,
         "-m",
-        "training.cli",
+        "training.runner.training",
         "--config",
         identity["config_path"],
         "--seeds",
