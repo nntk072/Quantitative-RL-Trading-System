@@ -234,7 +234,11 @@ def test_capacity_lock_admits_atomic_fit_at_measured_rate_within_allocation_wind
 
     assert admitted["single_fit_hours_at_reserve"] > 3.5
     assert admitted["single_fit_hours_at_measured_rate"] < 3.5
-    assert admitted["fit_admission_limit_hours"] == pytest.approx(5.5)
+    assert admitted["fit_admission_limit_hours"] == pytest.approx(
+        admitted["single_fit_hours_at_reserve"]
+        + lock["capacity_calculation"].get("startup_and_drain_margin_hours", 0.5)
+    )
+    assert admitted["fit_admission_limit_hours"] < 5.5
     assert admitted["retry_mode"] == "fresh_from_seed_after_verified_timeout"
     assert admitted["minimum_cpus"] == 40
     assert admitted["minimum_memory_bytes"] == 512 * 1024**3

@@ -339,9 +339,9 @@ def _tick_touch_quote(
 ) -> tuple[float, float]:
     """Fill quote for a stop or target that OHLC reached with no crossing tick.
 
-    Mirrors the environment's rule: the nearest tick in the bar window, within the
-    wait cap; the level quote when no such tick exists or when the tick is better
-    than the level for the position.
+    Mirrors the environment's rule: the nearest tick in the bar window; the level
+    quote when no such tick exists or when the tick is better than the level for
+    the position. Protective exits have no quote-wait deadline.
 
     Args:
         settings: Backtest settings holding the tick book and wait cap.
@@ -364,7 +364,7 @@ def _tick_touch_quote(
         level,
         bar_minutes=max(1, int(round(bar_duration.total_seconds() / 60.0))),
         earliest_time=entry_time,
-        max_gap_ns=settings.max_tick_quote_wait_ms * 1_000_000,
+        max_gap_ns=None,
     )
     if quote is None:
         return protective_level_fill_quote(direction, level, settings.cost_model)

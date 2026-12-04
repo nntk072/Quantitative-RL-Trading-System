@@ -174,19 +174,21 @@ def nearest_tick_execution(
     book: TickBook,
     order_time: pd.Timestamp,
     *,
-    max_gap_ns: int,
+    max_gap_ns: int | None,
 ) -> TickExecutionQuote | None:
-    """First executable tick at or after an order, within a gap cap.
+    """First executable tick at or after an order, within an optional gap cap.
 
     Used when no tick follows the sampled arrival within the wait. Orders never fill
     on a tick that predates submission, so only ticks at or after the order are
-    eligible; the nearest such tick within ``max_gap_ns`` is the fill.
+    eligible; the nearest such tick within ``max_gap_ns`` is the fill. ``None``
+    means there is no gap limit.
     shortcut: no latency is sampled on this fallback; upgrade if the wait must apply.
 
     Args:
         book: TickBook with sorted timestamps and bid/ask arrays.
         order_time: Order submission time.
-        max_gap_ns: Largest allowed distance from the order to the tick.
+        max_gap_ns: Largest allowed distance from the order to the tick, or
+            ``None`` for no distance limit.
 
     Returns:
         The eligible tick's quote, or ``None`` when no tick is within the cap.
@@ -195,7 +197,7 @@ def nearest_tick_execution(
     t_ns = submitted.value
     ts = book._ts
     i = int(np.searchsorted(ts, t_ns, side="left"))
-    if i >= len(ts) or int(ts[i]) - t_ns > max_gap_ns:
+    if i >= len(ts) or (max_gap_ns is not None and int(ts[i]) - t_ns > max_gap_ns):
         return None
     tick_time = pd.Timestamp(int(ts[i]), unit="ns", tz="UTC")
     return TickExecutionQuote(
@@ -339,14 +341,14 @@ def resolve_tick_execution(
     selected quote is the first tick at or after arrival; a pre-arrival quote
     is never eligible.
     The caller must treat ``None`` as unavailable tick execution, not substitute
-    a candle quote.
+    a candle quote. ``max_quote_wait_ns=None`` waits for any later executable tick.
 
     Args:
         book: Book used by the operation described above.
         order_time: Order time used by the operation described above.
         rng: Rng used by the operation described above.
         max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
-        max_quote_wait_ns: Max quote wait ns used by the operation described above.
+        max_quote_wait_ns: Maximum wait for a later quote, or ``None`` for no time cap.
 
     Returns:
         Result of apply optional sub-30 ms latency and select the first eligible tick.
@@ -709,8 +711,8 @@ class TickBook:
         """Return the first quote at or after an execution arrival time.
 
         Unlike ``quote_event_at``, this permits an arrival timestamp earlier
-        than the first stored tick. Callers still need a finite quote-wait
-        limit so that a distant first observation cannot masquerade as a fill.
+        than the first stored tick. Callers choose a finite quote-wait limit for
+        entries or ``None`` when a triggered exit waits for the next executable tick.
 
         Args:
             ts: Ts used by the operation described above.
@@ -785,6 +787,14 @@ class TickBook:
             float(self._bid[index]),
             float(self._ask[index]),
         )
+
+    def arrays(self) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any]]:
+        """Return the timestamps (ns), bids and asks in source order, for the native kernel.
+
+        Returns:
+            Tuple of the timestamp, bid and ask arrays. They are the book's own arrays, not copies.
+        """
+        return self._ts, self._bid, self._ask
 
     def __len__(self) -> int:
         """Process TickBook.

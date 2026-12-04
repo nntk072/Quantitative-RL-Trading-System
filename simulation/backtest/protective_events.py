@@ -146,7 +146,7 @@ def process_protective_and_account_events(
                     execution_rng,
                     bar_minutes=max(1, int(round(bar_duration.total_seconds() / 60.0))),
                     max_latency_ns_exclusive=int(settings.randomized_fill_latency_ms * 1_000_000),
-                    max_quote_wait_ns=settings.max_tick_quote_wait_ms * 1_000_000,
+                    max_quote_wait_ns=None,
                     earliest_time=cursor_time,
                     event_seed=settings.execution_seed,
                     server_side_protective=settings.server_side_protective_orders,
@@ -246,7 +246,7 @@ def process_protective_and_account_events(
                 execution_rng,
                 bar_minutes=max(1, int(round(bar_duration.total_seconds() / 60.0))),
                 max_latency_ns_exclusive=int(settings.randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=settings.max_tick_quote_wait_ms * 1_000_000,
+                max_quote_wait_ns=None,
                 earliest_time=entry_time,
                 event_seed=settings.execution_seed,
                 server_side_protective=settings.server_side_protective_orders,
@@ -467,7 +467,7 @@ def process_protective_and_account_events(
         and state.position is not None
         and state.account.open_pnl >= abs(settings.take_profit_per_trade_usd)
     ):
-        fq, execution_time, fill_source, _ = resolve_bar_execution()
+        fq, execution_time, fill_source, _ = resolve_bar_execution(uncapped_wait=True)
         _record_close(
             state,
             settings,
@@ -519,7 +519,9 @@ def process_protective_and_account_events(
             )
             if position.best_favorable + 1e-12 >= position.stop_distance and crossed:
                 if tick_only_execution:
-                    close_quote, fill_time, fill_source, metadata = resolve_bar_execution()
+                    close_quote, fill_time, fill_source, metadata = resolve_bar_execution(
+                        uncapped_wait=True
+                    )
                 else:
                     close_quote = bar_quote
                     fill_time = bar_time + bar_duration
@@ -554,7 +556,7 @@ def process_protective_and_account_events(
         age_hours = (bar_time - entry_time).total_seconds() / 3600.0
         max_age_hours = float(settings.eod_risk.get("max_age_hours", 8.0))
         if age_hours > max_age_hours:
-            fq, execution_time, fill_source, _ = resolve_bar_execution()
+            fq, execution_time, fill_source, _ = resolve_bar_execution(uncapped_wait=True)
             _record_close(
                 state,
                 settings,
@@ -721,7 +723,7 @@ def process_protective_and_account_events(
                 planned_risk_multiplier=float(guard.get("planned_risk_mult", 1.1)),
             )
             if adverse_usd >= cutoff:
-                fq, execution_time, fill_source, _ = resolve_bar_execution()
+                fq, execution_time, fill_source, _ = resolve_bar_execution(uncapped_wait=True)
                 _record_close(
                     state,
                     settings,
@@ -742,7 +744,7 @@ def process_protective_and_account_events(
         elif settings.max_loss_per_trade_usd is not None and state.account.open_pnl <= -abs(
             settings.max_loss_per_trade_usd
         ):
-            fq, execution_time, fill_source, _ = resolve_bar_execution()
+            fq, execution_time, fill_source, _ = resolve_bar_execution(uncapped_wait=True)
             _record_close(
                 state,
                 settings,
@@ -837,7 +839,7 @@ def process_protective_and_account_events(
         else:
             position.stale_counter += 1
         if position.stale_counter >= int(settings.eod_risk.get("stale_bars", 60)):
-            fq, execution_time, fill_source, _ = resolve_bar_execution()
+            fq, execution_time, fill_source, _ = resolve_bar_execution(uncapped_wait=True)
             _record_close(
                 state,
                 settings,

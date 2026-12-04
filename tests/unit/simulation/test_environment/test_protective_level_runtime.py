@@ -149,7 +149,7 @@ def test_one_ulp_adverse_tick_remains_a_valid_stop_quote() -> None:
     assert quote == (bid, ask)
 
 
-def test_stop_falls_back_to_gap_open_when_tick_quote_is_too_far_away() -> None:
+def test_stop_uses_executable_tick_beyond_entry_quote_wait_cap() -> None:
     bars = _make_bars(120)
     env = TradingEnv(
         bars=bars,
@@ -161,8 +161,9 @@ def test_stop_falls_back_to_gap_open_when_tick_quote_is_too_far_away() -> None:
     )
     env.reset(seed=10)
     bar_time = env._bar_time(env.step_idx)
+    late_tick = bar_time + pd.Timedelta(hours=1)
     env._tickbook = TickBook(
-        np.asarray([(bar_time + pd.Timedelta(minutes=2)).value], dtype=np.int64),
+        np.asarray([late_tick.value], dtype=np.int64),
         np.asarray([98.0]),
         np.asarray([98.1]),
     )
@@ -184,6 +185,7 @@ def test_stop_falls_back_to_gap_open_when_tick_quote_is_too_far_away() -> None:
     assert env.position is None
     assert len(closes) == 1
     assert closes[0]["price"] <= 98.0
+    assert closes[0]["price"] == pytest.approx(98.0)
 
 
 def test_tick_replay_closes_partial_target_then_stop_without_bar_reprocessing() -> None:

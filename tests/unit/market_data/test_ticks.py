@@ -1904,6 +1904,22 @@ def test_tickbook_interval_helpers_use_half_open_bar_windows() -> None:
     assert list(empty.bar_quote_ns(start)) == []
 
 
+def test_tickbook_arrays_exposes_owned_source_order_buffers() -> None:
+    timestamps = np.array([10, 20], dtype=np.int64)
+    bid = np.array([100.0, 101.0])
+    ask = np.array([100.5, 101.5])
+    book = TickBook(timestamps, bid, ask)
+
+    actual_timestamps, actual_bid, actual_ask = book.arrays()
+
+    np.testing.assert_array_equal(actual_timestamps, timestamps)
+    np.testing.assert_array_equal(actual_bid, bid)
+    np.testing.assert_array_equal(actual_ask, ask)
+    assert np.shares_memory(actual_timestamps, timestamps)
+    assert np.shares_memory(actual_bid, bid)
+    assert np.shares_memory(actual_ask, ask)
+
+
 def test_delayed_exit_uses_trigger_then_delayed_observed_quote() -> None:
     start = pd.Timestamp("2025-01-06 16:30:00", tz="UTC")
     trigger = start + pd.Timedelta(seconds=1)

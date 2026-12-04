@@ -245,14 +245,29 @@ def _capacity_lock(
     single_fit_hours_at_measured_rate = TRANSITIONS_PER_FIT / (
         (full_wall_fps / measured["workers_total"]) * 3600
     )
-    fit_admission_limit_hours = float(calculation["available_fit_window_after_margins_hours"])
-    if single_fit_hours_at_measured_rate > fit_admission_limit_hours:
+    available_fit_window_hours = float(calculation["available_fit_window_after_margins_hours"])
+    startup_and_drain_margin_hours = float(calculation.get("startup_and_drain_margin_hours", 0.5))
+    allocation_limit_hours = float(
+        planned.get(
+            "allocation_limit_hours",
+            available_fit_window_hours + startup_and_drain_margin_hours,
+        )
+    )
+    startup_and_drain_margin_hours = allocation_limit_hours - available_fit_window_hours
+    fit_admission_limit_hours = single_fit_hours + startup_and_drain_margin_hours
+    if single_fit_hours_at_measured_rate > available_fit_window_hours:
         raise ValueError(
             "H05 full-fit runtime at the measured W"
             f"{workers_total} rate exceeds the allocation fit window "
             "after startup and drain margins "
             f"(estimated {single_fit_hours_at_measured_rate:.2f}h; "
-            f"limit {fit_admission_limit_hours:.2f}h)"
+            f"limit {available_fit_window_hours:.2f}h)"
+        )
+    if fit_admission_limit_hours > allocation_limit_hours:
+        raise ValueError(
+            "H05 reserved full-fit runtime plus startup and drain margin "
+            f"exceeds the allocation limit ({fit_admission_limit_hours:.2f}h > "
+            f"{allocation_limit_hours:.2f}h)"
         )
     evaluation_gate = lock.get("evaluation_window_gate", {})
     if fold_fit_count > 0:

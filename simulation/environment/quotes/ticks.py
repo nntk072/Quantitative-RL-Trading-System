@@ -47,7 +47,7 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
                 self.np_random,
                 bar_minutes=max(1, int(round(self._minutes_per_step))),
                 max_latency_ns_exclusive=int(self.randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=self.max_tick_quote_wait_ms * 1_000_000,
+                max_quote_wait_ns=None,
                 earliest_time=(
                     None
                     if pos.entry_timestamp is None
@@ -114,8 +114,8 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
             order_time: Order time used by the operation described above.
             event_key: Optional stable key used to make the latency draw independent
                 of unrelated random-number draws.
-            uncapped_wait: Whether to omit the configured quote-wait deadline for a
-                forced hard-risk liquidation.
+            uncapped_wait: Whether to omit the configured quote-wait deadline for an
+                exit. Entry execution keeps the configured wait cap.
 
         Returns:
             Mapping from ``str`` keys to ``Any]`` values.
@@ -139,7 +139,7 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
             quote = nearest_tick_execution(
                 self._tickbook,
                 pd.Timestamp(order_time),
-                max_gap_ns=self.max_tick_quote_wait_ms * 1_000_000,
+                max_gap_ns=(None if uncapped_wait else self.max_tick_quote_wait_ms * 1_000_000),
             )
         if quote is None:
             limit = "at or after" if uncapped_wait else f"within {self.max_tick_quote_wait_ms}ms of"

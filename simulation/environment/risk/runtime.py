@@ -234,7 +234,9 @@ class RiskRuntimeMixin(RuntimeMixinBase):
                     if fill_time is not None
                     else pd.Timestamp(bar_time) + pd.Timedelta(minutes=self._minutes_per_step)
                 )
-                quote, execution_meta = self._resolve_randomized_tick_quote(order_time)
+                quote, execution_meta = self._resolve_randomized_tick_quote(
+                    order_time, uncapped_wait=True
+                )
                 fill_bid, fill_ask = quote.bid, quote.ask
                 fill_time = quote.tick_time
             pnl, fill_price = self._close_at_quote(
@@ -302,7 +304,9 @@ class RiskRuntimeMixin(RuntimeMixinBase):
                         if fill_time is not None
                         else pd.Timestamp(bar_time) + pd.Timedelta(minutes=self._minutes_per_step)
                     )
-                    quote, execution_meta = self._resolve_randomized_tick_quote(order_time)
+                    quote, execution_meta = self._resolve_randomized_tick_quote(
+                        order_time, uncapped_wait=True
+                    )
                     fill_bid, fill_ask = quote.bid, quote.ask
                     fill_time = quote.tick_time
                 pnl, fill_price = self._close_at_quote(
