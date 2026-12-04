@@ -151,6 +151,10 @@ def test_capacity_lock_admits_atomic_fit_at_measured_rate_within_allocation_wind
 ) -> None:
     lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
     lock["h04"]["requested_steps_per_worker"] = 262_144
+    lock["h04"]["config_hashes"] = {
+        arm: dispatcher._sha256(config)
+        for arm, config in dispatcher._arm_config_paths(dispatcher.ROOT).items()
+    }
     lock["capacity_calculation"]["passes_matrix_capacity_gate"] = True
     lock["scope"]["h07_atomic_fit_limit_hours"] = 6.0
     lock["scope"]["h07_drain_margin_minutes"] = 15.0

@@ -73,6 +73,7 @@ features:
 env:
   n_envs: 16
   vector_backend: serial
+  data_source: bundle
   strategy_actions: true
   trade_setup_actions: true
   agent_direction_control: false
