@@ -61,6 +61,7 @@ from market_data.splits.definitions import (
     split_train_test,
 )
 from trading.baselines.classical import EMAMACDRSIStrategy
+from training.setup.environments import strategy_from_cfg
 
 _DEFAULT_PROTOCOL = "config/research/prospective_research_protocol.yaml"
 _DEFAULT_ARTIFACT_ROOT = "evidence/research/matched_setup_baselines"
@@ -95,6 +96,7 @@ def _load_registered_data_bundle_manifest(
     *,
     expected_sha256: str | None,
     resolved_config: Mapping[str, Any],
+    derived_raw_columns: Sequence[str] | None = None,
     repository: Path | None = None,
 ) -> tuple[Path | None, dict[str, Any] | None]:
     """Verify a registered cache manifest before loading market data."""
@@ -127,7 +129,18 @@ def _load_registered_data_bundle_manifest(
         or not isinstance(manifest.get("config"), Mapping)
     ):
         raise ValueError("registered data-bundle manifest has an invalid cache schema")
-    mismatches = _bundle_config_mismatches(manifest["config"], resolved_config)
+    bundle_config = manifest["config"]
+    expected_config = dict(resolved_config)
+    feature_config_hash = bundle_config.get("feature_config_hash")
+    if feature_config_hash is not None:
+        if not isinstance(feature_config_hash, str) or not feature_config_hash:
+            raise ValueError("registered data-bundle feature config hash is invalid")
+        expected_config["feature_config_hash"] = feature_config_hash
+    if derived_raw_columns is not None:
+        strategy_config = dict(expected_config.get("strategy", {}) or {})
+        strategy_config["raw_columns"] = list(derived_raw_columns)
+        expected_config["strategy"] = strategy_config
+    mismatches = _bundle_config_mismatches(bundle_config, expected_config)
     if mismatches:
         raise ValueError(
             "registered data-bundle config mismatch with current config: "
@@ -470,6 +483,7 @@ def main(argv: Sequence[str] | None = None) -> Path:
         args.data_bundle_manifest,
         expected_sha256=args.expected_data_bundle_manifest_sha256,
         resolved_config=resolved_config,
+        derived_raw_columns=list(strategy_from_cfg(cfg)[0].raw_columns),
         repository=repo,
     )
     feature_config_hash = (
