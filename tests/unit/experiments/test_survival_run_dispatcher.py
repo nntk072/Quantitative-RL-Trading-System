@@ -25,7 +25,7 @@ def _admitted_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         dispatcher,
         "_capacity_lock",
-        lambda _root, _configs: {
+        lambda _root, _configs, _capacity_lock_path=None: {
             "lock_path": "test-capacity-lock.json",
             "lock_sha256": "0" * 64,
             "full_wall_fps": 8_000.0,
@@ -88,6 +88,37 @@ def test_campaign_plan_is_exact_approved_q0_bc_matrix(monkeypatch: pytest.Monkey
     assert plan["worker_limits"]["supported_layouts"] == [
         {"nodes": 1, "gpus_per_node": 2, "manager_tasks": 1, "workers_per_node": 24}
     ]
+
+
+def test_campaign_plan_uses_registered_fold_capacity_lock_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commit = "f" * 40
+    _clean_source(monkeypatch, commit)
+    lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
+    scope = lock["scope"]
+    scope["fits_per_arm"] = 36
+    scope["fits_total"] = 144
+    scope["walk_forward_retraining_fits"] = 120
+    scope["transitions_total"] = 144 * dispatcher.TRANSITIONS_PER_FIT
+    capacity_path = tmp_path / "registered-capacity.json"
+    capacity_path.write_text(json.dumps(lock), encoding="utf-8")
+
+    plan = dispatcher.build_campaign_plan(
+        dispatcher.ROOT,
+        "fold-capacity-test",
+        source_commit=commit,
+        capacity_lock_path=capacity_path,
+    )
+
+    fits = [unit for unit in plan["work_units"] if unit["kind"] == "fit"]
+    finalizers = [unit for unit in plan["work_units"] if unit["kind"] == "finalize"]
+    assert len(fits) == 144
+    assert len(finalizers) == 4
+    assert plan["walk_forward"]["retraining_fits"] == 120
+    assert plan["qualification_disposition"] == "pending_registered_walk_forward_validation"
+    assert plan["capacity_lock"]["lock_path"] == str(capacity_path)
+    assert plan["capacity_lock"]["lock_sha256"] == dispatcher._sha256(capacity_path)
 
 
 def test_plan_refuses_dirty_or_mismatched_source_before_planning(

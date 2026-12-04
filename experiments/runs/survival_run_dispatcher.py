@@ -138,8 +138,12 @@ def _data_identities(root: Path) -> dict[str, dict[str, str]]:
     return identities
 
 
-def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
-    path = root / CAPACITY_LOCK_PATH
+def _capacity_lock(
+    root: Path,
+    configs: dict[str, Path],
+    capacity_lock_path: Path | None = None,
+) -> dict[str, Any]:
+    path = root / (capacity_lock_path or CAPACITY_LOCK_PATH)
     try:
         lock = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -251,12 +255,15 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
             f"limit {fit_admission_limit_hours:.2f}h)"
         )
     evaluation_gate = lock.get("evaluation_window_gate", {})
-    qualification_disposition = (
-        "deferred_no_eligible_non_exposed_window"
-        if evaluation_gate.get("separate_non_exposed_development_validation_window_registered")
+    if fold_fit_count > 0:
+        qualification_disposition = "pending_registered_walk_forward_validation"
+    elif (
+        evaluation_gate.get("separate_non_exposed_development_validation_window_registered")
         is False
-        else "pending_registered_evaluation_window"
-    )
+    ):
+        qualification_disposition = "deferred_no_eligible_non_exposed_window"
+    else:
+        qualification_disposition = "pending_registered_evaluation_window"
     return {
         "lock_path": str(path),
         "lock_sha256": _sha256(path),
@@ -290,7 +297,12 @@ def _safe_campaign_id(campaign_id: str) -> None:
         raise ValueError("campaign id must be a safe single path component")
 
 
-def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dict[str, Any]:
+def build_campaign_plan(
+    root: Path,
+    campaign_id: str,
+    source_commit: str,
+    capacity_lock_path: Path | None = None,
+) -> dict[str, Any]:
     """Build the exact registered Q0/B/C fit DAG without creating outputs."""
     root = Path(root).resolve()
     _safe_campaign_id(campaign_id)
@@ -309,7 +321,7 @@ def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dic
         raise ValueError("Plan 2 requires the registered five-fold walk-forward design")
 
     configs = _arm_config_paths(root)
-    capacity = _capacity_lock(root, configs)
+    capacity = _capacity_lock(root, configs, capacity_lock_path)
     expected_fold_fits = len(ARMS) * len(seeds) * int(wf["splits"])
     if capacity["walk_forward_retraining_fits"] not in {0, expected_fold_fits}:
         raise ValueError("registered walk-forward fit count does not match the fold design")
@@ -1489,6 +1501,7 @@ def main(argv: list[str] | None = None) -> int:
     plan_parser = subparsers.add_parser("plan", aliases=["dry-run"])
     plan_parser.add_argument("--campaign-id", required=True)
     plan_parser.add_argument("--source-commit", required=True)
+    plan_parser.add_argument("--capacity-lock", type=Path, default=None)
     plan_parser.add_argument("--output", type=Path, required=True)
     initialize_parser = subparsers.add_parser("initialize")
     initialize_parser.add_argument("--plan", type=Path, required=True)
@@ -1502,7 +1515,12 @@ def main(argv: list[str] | None = None) -> int:
     verify_parser.add_argument("--run-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command in {"plan", "dry-run"}:
-        plan = build_campaign_plan(ROOT, args.campaign_id, args.source_commit)
+        plan = build_campaign_plan(
+            ROOT,
+            args.campaign_id,
+            args.source_commit,
+            capacity_lock_path=args.capacity_lock,
+        )
         _atomic_json(args.output, plan)
         print(
             json.dumps({"plan_sha256": plan["plan_sha256"], "work_units": len(plan["work_units"])})
