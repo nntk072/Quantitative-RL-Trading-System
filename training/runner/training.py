@@ -98,8 +98,10 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
             expected_identity=identity,
             maximum_timesteps=requested_steps,
         )
-        has_checkpoint_artifacts = any(checkpoint_dir.glob("*.zip")) or any(
-            checkpoint_dir.glob("*.zip.json")
+        has_checkpoint_artifacts = (
+            any(checkpoint_dir.glob("*.zip"))
+            or any(checkpoint_dir.glob("*.zip.json"))
+            or any(checkpoint_dir.glob("*.zip.runtime"))
         )
         if selected is None and has_checkpoint_artifacts:
             raise SystemExit(

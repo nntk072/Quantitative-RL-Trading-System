@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +13,7 @@ def validate_admission_receipt(
     receipt_path: Path,
     *,
     expected_identity: Mapping[str, Any],
-    required_gates: Mapping[str, str],
+    required_gates: Mapping[str, str | Sequence[str]],
     evidence_root: Path | None = None,
 ) -> dict[str, Any]:
     """Return a receipt only when identity, gate results, and evidence match."""
@@ -46,7 +46,10 @@ def validate_admission_receipt(
     if not required_gates:
         raise ValueError("admission requires at least one registered gate")
     for gate, expected_status in required_gates.items():
-        if gates.get(gate) != expected_status:
+        allowed_statuses = (
+            (expected_status,) if isinstance(expected_status, str) else tuple(expected_status)
+        )
+        if not allowed_statuses or gates.get(gate) not in allowed_statuses:
             raise ValueError(f"admission gate not admitted: {gate}")
 
     evidence = receipt.get("evidence")

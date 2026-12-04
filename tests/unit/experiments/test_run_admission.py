@@ -83,6 +83,26 @@ def test_admission_receipt_rejects_unpassed_required_gate(tmp_path: Path) -> Non
         )
 
 
+def test_admission_receipt_accepts_a_registered_gate_disposition(tmp_path: Path) -> None:
+    path = tmp_path / "admission.json"
+    receipt = _receipt(tmp_path)
+    receipt["gates"]["checkpoint"] = "PASS_FRESH_START_ONLY"
+    _write_receipt(path, receipt)
+
+    validated = validate_admission_receipt(
+        path,
+        expected_identity=receipt["identity"],
+        required_gates={
+            "data": "PASS",
+            "capacity": "PASS",
+            "checkpoint": ("PASS_CHECKPOINT_PARITY", "PASS_FRESH_START_ONLY"),
+        },
+        evidence_root=tmp_path,
+    )
+
+    assert validated == receipt
+
+
 def test_admission_receipt_rejects_missing_or_malformed_file(tmp_path: Path) -> None:
     path = tmp_path / "missing.json"
 

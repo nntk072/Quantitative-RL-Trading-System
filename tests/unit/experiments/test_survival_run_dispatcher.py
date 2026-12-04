@@ -33,8 +33,17 @@ def _admitted_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
             "single_fit_hours_at_reserve": 4.5,
             "single_fit_hours_at_measured_rate": 3.25,
             "fit_admission_limit_hours": 5.5,
-            "minimum_cpus": 96,
+            "minimum_cpus": 40,
             "minimum_memory_bytes": 512 * 1024**3,
+            "workers_total": 24,
+            "workers_per_arm": 6,
+            "workers_per_gpu": 12,
+            "gh200_count": 2,
+            "fit_count": 24,
+            "walk_forward_retraining_fits": 0,
+            "finalizer_count": 0,
+            "transitions_total": 77_070_336,
+            "qualification_disposition": "deferred_no_eligible_non_exposed_window",
         },
     )
 
@@ -46,7 +55,7 @@ def test_campaign_plan_is_exact_approved_q0_bc_matrix(monkeypatch: pytest.Monkey
 
     plan = dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit=commit)
 
-    fits = [unit for unit in plan["work_units"] if unit["kind"] != "finalize"]
+    fits = [unit for unit in plan["work_units"] if unit["kind"] == "fit"]
     finalizers = [unit for unit in plan["work_units"] if unit["kind"] == "finalize"]
     assert plan["arms"] == [
         "q0_control",
@@ -55,23 +64,29 @@ def test_campaign_plan_is_exact_approved_q0_bc_matrix(monkeypatch: pytest.Monkey
         "representation_c",
     ]
     assert plan["seeds"] == [42, 43, 44, 45, 46, 47]
-    assert len(fits) == 144
-    assert len(finalizers) == 4
+    assert len(fits) == 24
+    assert len(finalizers) == 0
     assert all(unit["requested_transitions"] == 3_211_264 for unit in fits)
     assert all(
         unit["checkpoint_identity"]["source_commit"] == commit
         and unit["checkpoint_identity"]["config_sha256"] == unit["config_sha256"]
         for unit in fits
     )
-    assert {unit["phase"] for unit in fits} == {"train_seed", "walk_forward_fold"}
+    assert {unit["phase"] for unit in fits} == {"train_seed"}
     assert not any("representation_a" in json.dumps(unit) for unit in plan["work_units"])
-    assert len({unit["output_relpath"] for unit in plan["work_units"]}) == 148
-    assert plan["worker_limits"]["workers_per_gpu"] == 24
-    assert plan["worker_limits"]["minimum_cpus"] == 96
+    assert len({unit["output_relpath"] for unit in plan["work_units"]}) == 24
+    assert plan["fit_count"] == 24
+    assert plan["finalizer_count"] == 0
+    assert plan["transitions_total"] == 77_070_336
+    assert plan["qualification_disposition"] == "deferred_no_eligible_non_exposed_window"
+    assert plan["worker_limits"]["workers_total"] == 24
+    assert plan["worker_limits"]["workers_per_arm"] == 6
+    assert plan["worker_limits"]["workers_per_gpu"] == 12
+    assert plan["worker_limits"]["minimum_cpus"] == 40
     assert plan["worker_limits"]["minimum_memory_bytes"] == 512 * 1024**3
     assert plan["capacity_lock"]["full_wall_fps"] > 4_460
     assert plan["worker_limits"]["supported_layouts"] == [
-        {"nodes": 1, "gpus_per_node": 2, "manager_tasks": 1, "workers_per_node": 48}
+        {"nodes": 1, "gpus_per_node": 2, "manager_tasks": 1, "workers_per_node": 24}
     ]
 
 
@@ -103,6 +118,30 @@ def test_campaign_id_must_be_a_safe_single_component(
         dispatcher.build_campaign_plan(dispatcher.ROOT, campaign_id, source_commit=commit)
 
 
+def test_campaign_status_keeps_completed_training_distinct_from_deferred_qualification(
+    tmp_path: Path,
+) -> None:
+    run_dir = tmp_path / "campaign"
+    (run_dir / "work_units").mkdir(parents=True)
+    (run_dir / "campaign.json").write_text(
+        json.dumps(
+            {
+                "campaign_id": "qualification-deferred",
+                "plan_sha256": "a" * 64,
+                "qualification_disposition": "deferred_no_eligible_non_exposed_window",
+                "work_units": [{"unit_id": "seed-42"}],
+            }
+        )
+    )
+    (run_dir / "work_units/seed-42.json").write_text(json.dumps({"status": "completed"}))
+
+    status = dispatcher.verify_campaign(run_dir)
+
+    assert status["complete"] is True
+    assert status["training_work_complete"] is True
+    assert status["qualification_disposition"] == "deferred_no_eligible_non_exposed_window"
+
+
 def test_confirmatory_command_has_exact_identity_and_no_overrides(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -115,9 +154,8 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
         for item in plan["work_units"]
         if item["arm"] == "representation_b"
         and item["kind"] == "fit"
-        and item["phase"] == "walk_forward_fold"
+        and item["phase"] == "train_seed"
         and item["seed"] == 42
-        and item["fold"] == 0
     )
     command = dispatcher.build_training_command(unit, plan, python="/venv/bin/python")
 
@@ -125,9 +163,9 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
     assert "--confirmatory" in command
     assert "--confirmatory-arm" in command
     assert command[command.index("--confirmatory-arm") + 1] == "representation_b"
-    assert command[command.index("--survival-campaign-phase") + 1] == "walk_forward_fold"
+    assert command[command.index("--survival-campaign-phase") + 1] == "train_seed"
     assert command[command.index("--survival-campaign-seed") + 1] == "42"
-    assert command[command.index("--survival-campaign-fold") + 1] == "0"
+    assert "--survival-campaign-fold" not in command
     assert "--resume-checkpoint" not in command
     assert command[command.index("--expected-source-commit") + 1] == commit
     assert command[command.index("--survival-campaign-id") + 1] == plan["campaign_id"]
@@ -150,48 +188,113 @@ def test_capacity_lock_admits_atomic_fit_at_measured_rate_within_allocation_wind
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
-    lock["h04"]["requested_steps_per_worker"] = 262_144
     lock["h04"]["config_hashes"] = {
         arm: dispatcher._sha256(config)
         for arm, config in dispatcher._arm_config_paths(dispatcher.ROOT).items()
     }
     lock["capacity_calculation"]["passes_matrix_capacity_gate"] = True
-    lock["scope"]["h07_atomic_fit_limit_hours"] = 6.0
-    lock["scope"]["h07_drain_margin_minutes"] = 15.0
     path = tmp_path / "capacity-lock.json"
     path.write_text(json.dumps(lock))
     monkeypatch.setattr(dispatcher, "CAPACITY_LOCK_PATH", path)
-    resource_envelope = json.loads(
-        dispatcher.ROOT.joinpath(dispatcher.RESOURCE_ENVELOPE_PATH).read_text()
-    )
-    resource_envelope["capacity_lock_sha256"] = dispatcher._sha256(path)
-    resource_path = tmp_path / "resource-envelope.json"
-    resource_path.write_text(json.dumps(resource_envelope))
-    monkeypatch.setattr(dispatcher, "RESOURCE_ENVELOPE_PATH", resource_path)
 
     admitted = dispatcher._capacity_lock(
         dispatcher.ROOT, dispatcher._arm_config_paths(dispatcher.ROOT)
     )
 
-    assert admitted["single_fit_hours_at_reserve"] > 6.0
-    assert admitted["single_fit_hours_at_measured_rate"] < 5.5
+    assert admitted["single_fit_hours_at_reserve"] > 3.5
+    assert admitted["single_fit_hours_at_measured_rate"] < 3.5
     assert admitted["fit_admission_limit_hours"] == pytest.approx(5.5)
     assert admitted["retry_mode"] == "fresh_from_seed_after_verified_timeout"
-    assert admitted["minimum_cpus"] == 96
+    assert admitted["minimum_cpus"] == 40
     assert admitted["minimum_memory_bytes"] == 512 * 1024**3
 
 
+def test_capacity_lock_uses_reconciled_current_bundle_identities() -> None:
+    assert dispatcher.CAPACITY_LOCK_PATH.name == "h05_scope_capacity_20261204.json"
+
+    admitted = dispatcher._capacity_lock(
+        dispatcher.ROOT, dispatcher._arm_config_paths(dispatcher.ROOT)
+    )
+
+    assert admitted["full_wall_fps"] == pytest.approx(7_345.333007390011)
+    assert admitted["workers_total"] == 24
+    assert admitted["workers_per_arm"] == 6
+    assert admitted["workers_per_gpu"] == 12
+    assert admitted["minimum_cpus"] == 40
+    assert admitted["minimum_memory_bytes"] == 512 * 1024**3
+
+
+def test_capacity_lock_follows_registered_scope_and_measured_worker_layout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configs = {arm: tmp_path / f"{arm}.yaml" for arm in dispatcher.ARMS}
+    for config in configs.values():
+        config.write_text("config: registered\n", encoding="utf-8")
+    lock = {
+        "status": "CAPACITY_PASS_FOR_REGISTERED_SCOPE",
+        "h04": {
+            "workers_total": 16,
+            "workers_per_gpu": 8,
+            "allocated_resources": {"gh200": 2},
+            "all_workers_completed": True,
+            "validated_worker_count": 16,
+            "config_hashes": {arm: dispatcher._sha256(config) for arm, config in configs.items()},
+            "steps_per_worker": 262_144,
+            "full_wall_aggregate_fps": 6_000.0,
+        },
+        "capacity_calculation": {
+            "passes_matrix_capacity_gate": True,
+            "rate_reserve_factor": 0.8,
+            "available_fit_window_after_margins_hours": 5.5,
+        },
+        "scope": {
+            "arms": list(dispatcher.ARMS),
+            "seeds_per_arm": 6,
+            "fits_per_arm": 6,
+            "fits_total": 24,
+            "transitions_per_fit": 3_211_264,
+            "transitions_total": 77_070_336,
+            "walk_forward_retraining_fits": 0,
+        },
+        "planned_h07_resources": {
+            "nodes": 1,
+            "cpus": 32,
+            "gh200": 2,
+            "workers_total": 16,
+            "workers_per_arm": 4,
+            "workers_per_gpu": 8,
+            "memory": "384G",
+        },
+        "evaluation_window_gate": {
+            "separate_non_exposed_development_validation_window_registered": False
+        },
+    }
+    path = tmp_path / "capacity.json"
+    path.write_text(json.dumps(lock), encoding="utf-8")
+    monkeypatch.setattr(dispatcher, "CAPACITY_LOCK_PATH", path)
+
+    capacity = dispatcher._capacity_lock(tmp_path, configs)
+
+    assert capacity["fit_count"] == 24
+    assert capacity["transitions_total"] == 77_070_336
+    assert capacity["workers_total"] == 16
+    assert capacity["workers_per_arm"] == 4
+    assert capacity["workers_per_gpu"] == 8
+    assert capacity["minimum_cpus"] == 32
+    assert capacity["minimum_memory_bytes"] == 384 * 1024**3
+
+
 def test_manager_requires_the_h05_measured_cpu_and_memory_envelope() -> None:
-    capacity = {"minimum_cpus": 96, "minimum_memory_bytes": 512 * 1024**3}
+    capacity = {"minimum_cpus": 40, "minimum_memory_bytes": 512 * 1024**3}
     resources = {
         "cpu_ids": list(range(96)),
         "memory_limit_bytes": 512 * 1024**3,
     }
 
     assert dispatcher._validate_h07_resource_envelope(resources, capacity) == list(range(96))
-    with pytest.raises(RuntimeError, match="requires at least 96 allocated CPUs"):
+    with pytest.raises(RuntimeError, match="requires at least 40 allocated CPUs"):
         dispatcher._validate_h07_resource_envelope(
-            {**resources, "cpu_ids": list(range(48))}, capacity
+            {**resources, "cpu_ids": list(range(32))}, capacity
         )
     with pytest.raises(RuntimeError, match="requires at least 549755813888 bytes"):
         dispatcher._validate_h07_resource_envelope(
@@ -201,6 +304,14 @@ def test_manager_requires_the_h05_measured_cpu_and_memory_envelope() -> None:
         dispatcher._validate_h07_resource_envelope(
             {**resources, "memory_limit_bytes": None}, capacity
         )
+
+
+def test_final_admission_allows_approved_h06_skip_but_requires_checkpoint_parity() -> None:
+    assert dispatcher.FINAL_ADMISSION_GATES["h06_diagnostics"] == (
+        "PASS_DIAGNOSTIC_ONLY_FIXED_CONTROL",
+        "SKIPPED_FIXED_CONTROL_PREAPPROVED",
+    )
+    assert dispatcher.FINAL_ADMISSION_GATES["cuda_checkpoint_parity"] == "PASS"
 
 
 def test_manager_preflight_checks_topology_without_starting_mps_or_trainers(
@@ -218,6 +329,12 @@ def test_manager_preflight_checks_topology_without_starting_mps_or_trainers(
                     "minimum_cpus": 96,
                     "minimum_memory_bytes": 512 * 1024**3,
                 },
+                "worker_limits": {
+                    "workers_total": 24,
+                    "workers_per_arm": 6,
+                    "workers_per_gpu": 12,
+                    "gpus_total": 2,
+                },
             }
         )
     )
@@ -226,7 +343,7 @@ def test_manager_preflight_checks_topology_without_starting_mps_or_trainers(
         "_source_identity",
         lambda _root: {"commit": commit, "dirty": False, "dirty_files": []},
     )
-    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda rank: (48, 12, 24))
+    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda rank, _limits: (24, 6, 12))
     monkeypatch.setattr(
         dispatcher,
         "available_resources",
@@ -267,7 +384,7 @@ def test_manager_preflight_checks_topology_without_starting_mps_or_trainers(
 
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "H07_MANAGER_PREFLIGHT_PASS"
-    assert result["training_workers"] == 48
+    assert result["training_workers"] == 24
     assert result["allocated_cpus"] == 96
     assert result["memory_limit_bytes"] == 512 * 1024**3
     assert result["trainer_processes_started"] == 0
@@ -290,11 +407,17 @@ def test_manager_refuses_dispatch_without_final_admission_receipt(
                     "minimum_cpus": 96,
                     "minimum_memory_bytes": 512 * 1024**3,
                 },
+                "worker_limits": {
+                    "workers_total": 24,
+                    "workers_per_arm": 6,
+                    "workers_per_gpu": 12,
+                    "gpus_total": 2,
+                },
             }
         )
     )
     _clean_source(monkeypatch, commit)
-    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda rank: (48, 12, 24))
+    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda rank, _limits: (24, 6, 12))
     monkeypatch.setattr(
         dispatcher,
         "available_resources",
@@ -955,11 +1078,26 @@ def test_manager_topology_matches_h05_validated_one_node_layout(
 ) -> None:
     monkeypatch.setenv("SLURM_JOB_NUM_NODES", "1")
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1")
-    assert dispatcher._slurm_layout(0) == (48, 12, 24)
+    worker_limits = {
+        "workers_total": 24,
+        "workers_per_arm": 6,
+        "workers_per_gpu": 12,
+        "gpus_total": 2,
+    }
+    assert dispatcher._slurm_layout(0, worker_limits) == (24, 6, 12)
+    assert dispatcher._slurm_layout(
+        0,
+        {
+            "workers_total": 16,
+            "workers_per_arm": 4,
+            "workers_per_gpu": 8,
+            "gpus_total": 2,
+        },
+    ) == (16, 4, 8)
 
-    with pytest.raises(RuntimeError, match="H05-validated one-node"):
-        dispatcher._slurm_layout(1)
+    with pytest.raises(RuntimeError, match="registered campaign worker layout"):
+        dispatcher._slurm_layout(1, worker_limits)
     monkeypatch.setenv("SLURM_JOB_NUM_NODES", "2")
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
-    with pytest.raises(RuntimeError, match="H05-validated one-node"):
-        dispatcher._slurm_layout(0)
+    with pytest.raises(RuntimeError, match="registered campaign worker layout"):
+        dispatcher._slurm_layout(0, worker_limits)

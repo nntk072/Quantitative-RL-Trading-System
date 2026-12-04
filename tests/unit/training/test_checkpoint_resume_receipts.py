@@ -16,6 +16,15 @@ from training.runner import training
 
 class _CheckpointModel:
     num_timesteps = 250_000
+    device = "cpu"
+
+    def __init__(self) -> None:
+        self._last_obs = {"x": [1.0]}
+        self._last_episode_starts = [False]
+        self.env = _CheckpointVecEnv()
+
+    def get_env(self) -> _CheckpointVecEnv:
+        return self.env
 
     def save(self, path: str | Path, *, exclude: list[str] | None = None) -> None:
         del exclude
@@ -23,6 +32,33 @@ class _CheckpointModel:
         destination.parent.mkdir(parents=True, exist_ok=True)
         with ZipFile(destination, "w") as archive:
             archive.writestr("checkpoint_payload", "weights")
+
+
+class _CheckpointEnv:
+    def checkpoint_state(self) -> dict[str, int]:
+        return {"value": 0}
+
+
+class _CheckpointVecEnv:
+    num_envs = 1
+
+    def __init__(self) -> None:
+        self.envs = [_CheckpointEnv()]
+
+    def env_method(self, method_name: str, *, indices: int) -> list[dict[str, int]]:
+        return [getattr(self.envs[indices], method_name)()]
+
+
+def _write_resumable_receipt(checkpoint: Path, identity: dict[str, object]) -> dict[str, object]:
+    runtime = Path(f"{checkpoint}.runtime")
+    runtime.write_bytes(b"runtime-state")
+    runtime_digest = hashlib.sha256(runtime.read_bytes()).hexdigest()
+    return checkpoint_resume.write_checkpoint_receipt(
+        checkpoint,
+        identity=identity,
+        num_timesteps=250_000,
+        training_runtime_sha256=runtime_digest,
+    )
 
 
 def test_periodic_checkpoint_records_identity_and_content_hash(tmp_path: Path) -> None:
@@ -42,11 +78,15 @@ def test_periodic_checkpoint_records_identity_and_content_hash(tmp_path: Path) -
     receipt = json.loads(Path(f"{checkpoint}.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
     assert receipt == {
-        "schema_version": "training-checkpoint-receipt-v1",
+        "schema_version": "training-checkpoint-receipt-v2",
         "checkpoint": checkpoint.name,
         "checkpoint_sha256": digest,
         "num_timesteps": 250_000,
         "identity": identity,
+        "training_runtime": f"{checkpoint.name}.runtime",
+        "training_runtime_sha256": hashlib.sha256(
+            Path(f"{checkpoint}.runtime").read_bytes()
+        ).hexdigest(),
     }
 
 
@@ -55,16 +95,12 @@ def test_resume_picker_uses_latest_valid_matching_checkpoint(tmp_path: Path) -> 
     valid = tmp_path / "ppo_ckpt_250000_steps.zip"
     with ZipFile(valid, "w") as archive:
         archive.writestr("checkpoint_payload", "valid")
-    checkpoint_resume.write_checkpoint_receipt(valid, identity=identity, num_timesteps=250_000)
+    _write_resumable_receipt(valid, identity)
 
     wrong_identity = tmp_path / "ppo_ckpt_500000_steps.zip"
     with ZipFile(wrong_identity, "w") as archive:
         archive.writestr("checkpoint_payload", "wrong run")
-    checkpoint_resume.write_checkpoint_receipt(
-        wrong_identity,
-        identity={"campaign_sha256": "c" * 64},
-        num_timesteps=500_000,
-    )
+    _write_resumable_receipt(wrong_identity, {"campaign_sha256": "c" * 64})
     corrupt = tmp_path / "ppo_ckpt_750000_steps.zip"
     corrupt.write_bytes(b"not a zip")
 
@@ -152,7 +188,7 @@ def test_campaign_preflight_selects_verified_seed_checkpoint_before_data_prep(
     }
     with ZipFile(checkpoint, "w") as archive:
         archive.writestr("checkpoint_payload", "weights")
-    checkpoint_resume.write_checkpoint_receipt(checkpoint, identity=identity, num_timesteps=250_000)
+    _write_resumable_receipt(checkpoint, identity)
 
     training._preflight_campaign_checkpoint(args)
 

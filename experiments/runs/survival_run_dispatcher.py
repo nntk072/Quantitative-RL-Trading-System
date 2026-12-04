@@ -43,17 +43,16 @@ DATA_GATE_PATH = Path(
     "logs/agents/architect/20261203_plan2_config_audit/plan2_pre_h07_data_gate_audit.json"
 )
 CAPACITY_LOCK_PATH = Path(
-    "logs/agents/architect/20261203_plan2_config_audit/"
-    "h05_current_source_w48_262k_capacity_lock_20261203.json"
-)
-RESOURCE_ENVELOPE_PATH = Path(
-    "logs/agents/architect/20261203_plan2_config_audit/h05_w48_resource_envelope_20261203.json"
+    "logs/agents/architect/20261203_plan2_config_audit/h05_scope_capacity_20261204.json"
 )
 FINAL_ADMISSION_GATES = {
     "quote_bundle_preflight": "PASS",
     "h04_exact_config_capacity": "PASS",
     "h05_full_matrix_budget": "PASS",
-    "h06_diagnostics": "PASS_DIAGNOSTIC_ONLY_FIXED_CONTROL",
+    "h06_diagnostics": (
+        "PASS_DIAGNOSTIC_ONLY_FIXED_CONTROL",
+        "SKIPPED_FIXED_CONTROL_PREAPPROVED",
+    ),
     "matched_cpu_baselines": "PASS",
     "cuda_checkpoint_parity": "PASS",
     "post_freeze_readiness": "PASS",
@@ -145,17 +144,46 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
         lock = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"current-source H05 capacity lock is unavailable: {path}") from exc
-    if not str(lock.get("status", "")).startswith("CAPACITY_PASS_AT_48_WORKERS"):
-        raise ValueError("H05 does not pass the approved 48-worker capacity gate")
+    if not str(lock.get("status", "")).startswith("CAPACITY_PASS"):
+        raise ValueError("H05 does not pass the registered matrix capacity gate")
     measured = lock.get("h04", {})
+    scope = lock.get("scope", {})
+    planned = lock.get("planned_h07_resources", {})
+    scope_arms = scope.get("arms", [])
     if (
-        measured.get("workers_total") != 48
-        or measured.get("workers_per_gpu") != 24
-        or measured.get("gh200_count") != 2
-        or measured.get("all_workers_completed") is not True
-        or measured.get("validated_workers") != 48
+        not isinstance(scope_arms, list)
+        or len(scope_arms) != len(set(scope_arms))
+        or set(scope_arms) != set(configs)
     ):
-        raise ValueError("H05 does not validate the approved 48-worker/two-GH200 topology")
+        raise ValueError("H05 arms do not match the supplied registered config mapping")
+    seeds_per_arm = int(scope.get("seeds_per_arm", 0))
+    fits_per_arm = int(scope.get("fits_per_arm", 0))
+    main_fit_count = len(scope_arms) * seeds_per_arm
+    fold_fit_count = int(scope.get("walk_forward_retraining_fits", -1))
+    total_fit_count = int(scope.get("fits_total", 0))
+    transitions_per_fit = int(scope.get("transitions_per_fit", 0))
+    if (
+        seeds_per_arm <= 0
+        or fits_per_arm < seeds_per_arm
+        or fold_fit_count < 0
+        or total_fit_count != main_fit_count + fold_fit_count
+        or fits_per_arm * len(scope_arms) != total_fit_count
+        or transitions_per_fit != TRANSITIONS_PER_FIT
+        or int(scope.get("transitions_total", 0)) != total_fit_count * transitions_per_fit
+    ):
+        raise ValueError("H05 fit counts or transition budget are internally inconsistent")
+    workers_total = int(planned.get("workers_total", 0))
+    workers_per_arm = int(planned.get("workers_per_arm", 0))
+    workers_per_gpu = int(planned.get("workers_per_gpu", 0))
+    gh200_count = int(planned.get("gh200", 0))
+    if (
+        measured.get("workers_total") != workers_total
+        or measured.get("workers_per_gpu") != workers_per_gpu
+        or measured.get("allocated_resources", {}).get("gh200") != gh200_count
+        or measured.get("all_workers_completed") is not True
+        or measured.get("validated_worker_count") != workers_total
+    ):
+        raise ValueError("H04 measurements do not match the registered worker/GPU layout")
     for arm, config in configs.items():
         if _sha256(config) != measured.get("config_hashes", {}).get(arm):
             raise ValueError(f"H05 config identity no longer matches {arm}")
@@ -165,31 +193,47 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
     calculation = lock.get("capacity_calculation", {})
     if calculation.get("passes_matrix_capacity_gate") is not True:
         raise ValueError("H05 does not pass the full matrix budget")
-    resource_path = root / RESOURCE_ENVELOPE_PATH
-    try:
-        resource_envelope = json.loads(resource_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ValueError(f"H05 resource envelope is unavailable: {resource_path}") from exc
     if (
-        resource_envelope.get("capacity_lock_sha256") != _sha256(path)
-        or resource_envelope.get("job_id") != measured.get("job_id")
-        or resource_envelope.get("registration_sha256") != measured.get("registration_sha256")
+        int(planned.get("nodes", 0)) != 1
+        or int(planned.get("cpus", 0)) <= 0
+        or gh200_count <= 0
+        or workers_total <= 0
+        or workers_per_arm <= 0
+        or workers_per_gpu <= 0
+        or workers_total != workers_per_arm * len(scope_arms)
+        or workers_total != workers_per_gpu * gh200_count
     ):
-        raise ValueError("H05 allocation resource envelope does not match the capacity lock")
-    required = resource_envelope.get("minimum_h07_allocation", {})
-    if (
-        int(required.get("nodes", 0)) != 1
-        or int(required.get("cpus", 0)) != 96
-        or int(required.get("gh200_devices", 0)) != 2
-        or int(required.get("training_workers", 0)) != 48
-        or int(required.get("workers_per_gpu", 0)) != 24
-        or int(required.get("memory_bytes", 0)) != 512 * 1024**3
-    ):
-        raise ValueError("H05 resource envelope is incomplete for the registered H07 layout")
+        raise ValueError("H05 planned worker and GPU counts are inconsistent")
+    memory_value = str(planned.get("memory", "")).strip().upper()
+    memory_match = re.fullmatch(
+        r"(\d+(?:\.\d+)?)\s*(B|K|KB|KIB|M|MB|MIB|G|GB|GIB|T|TB|TIB)",
+        memory_value,
+    )
+    if memory_match is None:
+        raise ValueError("H05 planned allocation memory value is missing or invalid")
+    memory_units = {
+        "B": 1,
+        "K": 1024,
+        "KB": 1024,
+        "KIB": 1024,
+        "M": 1024**2,
+        "MB": 1024**2,
+        "MIB": 1024**2,
+        "G": 1024**3,
+        "GB": 1024**3,
+        "GIB": 1024**3,
+        "T": 1024**4,
+        "TB": 1024**4,
+        "TIB": 1024**4,
+    }
+    minimum_memory_bytes = int(float(memory_match.group(1)) * memory_units[memory_match.group(2)])
     minimum_fit_benchmark_steps = 262_144
-    if int(measured.get("requested_steps_per_worker", 0)) < minimum_fit_benchmark_steps:
+    benchmark_steps = measured.get(
+        "steps_per_worker", measured.get("requested_steps_per_worker", 0)
+    )
+    if int(benchmark_steps) < minimum_fit_benchmark_steps:
         raise ValueError("H05 H04 cell is too short to establish the full-fit runtime estimate")
-    reserve_factor = float(lock["scope"]["reserve_rate_factor"])
+    reserve_factor = float(calculation["rate_reserve_factor"])
     full_wall_fps = float(measured["full_wall_aggregate_fps"])
     single_fit_hours = TRANSITIONS_PER_FIT / (
         (full_wall_fps / measured["workers_total"]) * reserve_factor * 3600
@@ -197,19 +241,22 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
     single_fit_hours_at_measured_rate = TRANSITIONS_PER_FIT / (
         (full_wall_fps / measured["workers_total"]) * 3600
     )
-    atomic_limit_hours = float(lock["scope"].get("h07_atomic_fit_limit_hours", 6.0))
-    drain_margin_minutes = float(lock["scope"].get("h07_drain_margin_minutes", 15.0))
-    startup_margin_minutes = float(lock["scope"].get("h07_manager_startup_margin_minutes", 15.0))
-    fit_admission_limit_hours = (
-        atomic_limit_hours - (drain_margin_minutes + startup_margin_minutes) / 60
-    )
+    fit_admission_limit_hours = float(calculation["available_fit_window_after_margins_hours"])
     if single_fit_hours_at_measured_rate > fit_admission_limit_hours:
         raise ValueError(
-            "H05 full-fit runtime at the measured W48 rate exceeds the allocation fit window "
+            "H05 full-fit runtime at the measured W"
+            f"{workers_total} rate exceeds the allocation fit window "
             "after startup and drain margins "
             f"(estimated {single_fit_hours_at_measured_rate:.2f}h; "
             f"limit {fit_admission_limit_hours:.2f}h)"
         )
+    evaluation_gate = lock.get("evaluation_window_gate", {})
+    qualification_disposition = (
+        "deferred_no_eligible_non_exposed_window"
+        if evaluation_gate.get("separate_non_exposed_development_validation_window_registered")
+        is False
+        else "pending_registered_evaluation_window"
+    )
     return {
         "lock_path": str(path),
         "lock_sha256": _sha256(path),
@@ -219,10 +266,17 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
         "single_fit_hours_at_measured_rate": single_fit_hours_at_measured_rate,
         "fit_admission_limit_hours": fit_admission_limit_hours,
         "retry_mode": "fresh_from_seed_after_verified_timeout",
-        "resource_envelope_path": str(resource_path),
-        "resource_envelope_sha256": _sha256(resource_path),
-        "minimum_cpus": int(required["cpus"]),
-        "minimum_memory_bytes": int(required["memory_bytes"]),
+        "minimum_cpus": int(planned["cpus"]),
+        "minimum_memory_bytes": minimum_memory_bytes,
+        "workers_total": workers_total,
+        "workers_per_arm": workers_per_arm,
+        "workers_per_gpu": workers_per_gpu,
+        "gh200_count": gh200_count,
+        "fit_count": total_fit_count,
+        "walk_forward_retraining_fits": fold_fit_count,
+        "finalizer_count": len(scope_arms) if fold_fit_count > 0 else 0,
+        "transitions_total": int(scope["transitions_total"]),
+        "qualification_disposition": qualification_disposition,
     }
 
 
@@ -256,6 +310,9 @@ def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dic
 
     configs = _arm_config_paths(root)
     capacity = _capacity_lock(root, configs)
+    expected_fold_fits = len(ARMS) * len(seeds) * int(wf["splits"])
+    if capacity["walk_forward_retraining_fits"] not in {0, expected_fold_fits}:
+        raise ValueError("registered walk-forward fit count does not match the fold design")
     data = _data_identities(root)
     campaign_root = Path("outputs/experiments/plan2") / campaign_id
     arm_identities: dict[str, dict[str, Any]] = {}
@@ -296,36 +353,38 @@ def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dic
                     depends_on=[],
                 )
             )
-            for fold in range(int(wf["splits"])):
-                units.append(
-                    _make_fit_unit(
-                        unit_id=f"{arm}__seed_{seed}__fold_{fold}",
-                        campaign_id=campaign_id,
-                        arm=arm,
-                        seed=seed,
-                        fold=fold,
-                        phase="walk_forward_fold",
-                        arm_root=arm_root,
-                        source_commit=source_commit,
-                        identity=arm_identities[arm],
-                        depends_on=[seed_id],
+            if capacity["walk_forward_retraining_fits"]:
+                for fold in range(int(wf["splits"])):
+                    units.append(
+                        _make_fit_unit(
+                            unit_id=f"{arm}__seed_{seed}__fold_{fold}",
+                            campaign_id=campaign_id,
+                            arm=arm,
+                            seed=seed,
+                            fold=fold,
+                            phase="walk_forward_fold",
+                            arm_root=arm_root,
+                            source_commit=source_commit,
+                            identity=arm_identities[arm],
+                            depends_on=[seed_id],
+                        )
                     )
-                )
-        units.append(
-            {
-                "unit_id": f"{arm}__finalize",
-                "kind": "finalize",
-                "phase": "finalize",
-                "arm": arm,
-                "seed": None,
-                "fold": None,
-                "requested_transitions": 0,
-                "campaign_dir_relpath": str(arm_root),
-                "output_relpath": str(arm_root / "survival_phase_gate.json"),
-                "depends_on": [unit["unit_id"] for unit in units if unit["arm"] == arm],
-                **arm_identities[arm],
-            }
-        )
+        if capacity["walk_forward_retraining_fits"]:
+            units.append(
+                {
+                    "unit_id": f"{arm}__finalize",
+                    "kind": "finalize",
+                    "phase": "finalize",
+                    "arm": arm,
+                    "seed": None,
+                    "fold": None,
+                    "requested_transitions": 0,
+                    "campaign_dir_relpath": str(arm_root),
+                    "output_relpath": str(arm_root / "survival_phase_gate.json"),
+                    "depends_on": [unit["unit_id"] for unit in units if unit["arm"] == arm],
+                    **arm_identities[arm],
+                }
+            )
 
     paths = [unit["output_relpath"] for unit in units]
     ids = [unit["unit_id"] for unit in units]
@@ -344,20 +403,32 @@ def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dic
             "splits": int(wf["splits"]),
             "purge_bars": int(wf["purge_bars"]),
             "embargo_bars": int(wf["embargo_bars"]),
+            "retraining_fits": capacity["walk_forward_retraining_fits"],
+            "disposition": (
+                "deferred_under_priority_rule_4"
+                if capacity["walk_forward_retraining_fits"] == 0
+                else "registered_retraining"
+            ),
         },
+        "qualification_disposition": capacity["qualification_disposition"],
         "transitions_per_fit": TRANSITIONS_PER_FIT,
-        "fit_count": 144,
-        "finalizer_count": 4,
-        "transitions_total": 462_422_016,
+        "fit_count": capacity["fit_count"],
+        "finalizer_count": capacity["finalizer_count"],
+        "transitions_total": capacity["transitions_total"],
         "worker_limits": {
-            "workers_total": 48,
-            "workers_per_arm": 12,
-            "workers_per_gpu": 24,
-            "gpus_total": 2,
+            "workers_total": capacity["workers_total"],
+            "workers_per_arm": capacity["workers_per_arm"],
+            "workers_per_gpu": capacity["workers_per_gpu"],
+            "gpus_total": capacity["gh200_count"],
             "minimum_cpus": capacity["minimum_cpus"],
             "minimum_memory_bytes": capacity["minimum_memory_bytes"],
             "supported_layouts": [
-                {"nodes": 1, "gpus_per_node": 2, "manager_tasks": 1, "workers_per_node": 48}
+                {
+                    "nodes": 1,
+                    "gpus_per_node": capacity["gh200_count"],
+                    "manager_tasks": 1,
+                    "workers_per_node": capacity["workers_total"],
+                }
             ],
         },
         "capacity_lock": capacity,
@@ -365,7 +436,7 @@ def build_campaign_plan(root: Path, campaign_id: str, source_commit: str) -> dic
         "work_units": units,
     }
     if sum(unit["kind"] == "fit" for unit in units) != plan["fit_count"]:
-        raise ValueError("Plan 2 fit count differs from the frozen matrix")
+        raise ValueError("campaign fit count differs from the reconciled capacity scope")
     plan["plan_sha256"] = _canonical_sha256(plan)
     return plan
 
@@ -839,29 +910,41 @@ def verify_campaign(run_dir: Path) -> dict[str, Any]:
     counts: dict[str, int] = {}
     for state in states:
         counts[state["status"]] = counts.get(state["status"], 0) + 1
+    training_work_complete = len(states) == len(campaign["work_units"]) and all(
+        state["status"] == "completed" for state in states
+    )
     return {
         "campaign_id": campaign["campaign_id"],
         "plan_sha256": campaign["plan_sha256"],
         "work_unit_count": len(states),
         "status_counts": counts,
-        "complete": len(states) == len(campaign["work_units"])
-        and all(state["status"] == "completed" for state in states),
+        "training_work_complete": training_work_complete,
+        "complete": training_work_complete,
+        "qualification_disposition": campaign.get("qualification_disposition", "not_recorded"),
     }
 
 
-def _slurm_layout(node_rank: int) -> tuple[int, int, int]:
-    """Return worker limits for the H05-validated one-node/two-GH200 layout."""
+def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, int, int]:
+    """Return the worker limits registered for this one-node allocation."""
     node_count = int(os.environ.get("SLURM_JOB_NUM_NODES", os.environ.get("SLURM_NNODES", "1")))
     visible = [
         item.strip()
         for item in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
         if item.strip()
     ]
-    if node_count == 1 and len(visible) == 2 and node_rank == 0:
-        return 48, 12, 24
-    raise RuntimeError(
-        "H07 requires the H05-validated one-node/two-GH200 layout; revalidate any other layout"
-    )
+    workers_total = int(worker_limits["workers_total"])
+    workers_per_arm = int(worker_limits["workers_per_arm"])
+    workers_per_gpu = int(worker_limits["workers_per_gpu"])
+    gpu_count = int(worker_limits["gpus_total"])
+    if (
+        node_count == 1
+        and len(visible) == gpu_count
+        and node_rank == 0
+        and workers_total == workers_per_arm * len(ARMS)
+        and workers_total == workers_per_gpu * gpu_count
+    ):
+        return workers_total, workers_per_arm, workers_per_gpu
+    raise RuntimeError("H07 allocation topology differs from the registered campaign worker layout")
 
 
 def _validate_h07_resource_envelope(
@@ -1160,7 +1243,8 @@ def run_node_manager(
     job_id = os.environ.get("SLURM_JOB_ID")
     if not job_id:
         raise RuntimeError("H07 manager requires an active Slurm allocation")
-    layout_limit, per_arm_limit, per_gpu_limit = _slurm_layout(node_rank)
+    worker_limits = campaign["worker_limits"]
+    layout_limit, per_arm_limit, per_gpu_limit = _slurm_layout(node_rank, worker_limits)
     if max_workers is not None and (max_workers <= 0 or max_workers > layout_limit):
         raise RuntimeError(f"max_workers must be within 1..{layout_limit}")
     worker_limit = min(layout_limit, max_workers or layout_limit)

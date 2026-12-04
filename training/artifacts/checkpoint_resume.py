@@ -12,6 +12,7 @@ from zipfile import BadZipFile, ZipFile
 from artifacts.atomic import write_text_atomic
 
 RECEIPT_SCHEMA_VERSION = "training-checkpoint-receipt-v1"
+RESUMABLE_RECEIPT_SCHEMA_VERSION = "training-checkpoint-receipt-v2"
 
 
 def build_checkpoint_identity(
@@ -71,6 +72,7 @@ def validate_checkpoint_receipt(
     *,
     expected_identity: Mapping[str, Any],
     maximum_timesteps: int,
+    require_training_runtime: bool = True,
 ) -> dict[str, Any]:
     """Fail closed unless a checkpoint is intact, identity-matched, and in budget."""
     checkpoint_path = Path(checkpoint_path)
@@ -80,11 +82,25 @@ def validate_checkpoint_receipt(
         raise ValueError(f"checkpoint receipt is missing or unreadable: {checkpoint_path}") from exc
     if (
         not isinstance(receipt, dict)
-        or receipt.get("schema_version") != RECEIPT_SCHEMA_VERSION
+        or receipt.get("schema_version")
+        not in {RECEIPT_SCHEMA_VERSION, RESUMABLE_RECEIPT_SCHEMA_VERSION}
         or receipt.get("checkpoint") != checkpoint_path.name
         or receipt.get("identity") != dict(expected_identity)
     ):
         raise ValueError("checkpoint receipt identity does not match the requested fit")
+    if receipt.get("schema_version") != RESUMABLE_RECEIPT_SCHEMA_VERSION:
+        if require_training_runtime:
+            raise ValueError("checkpoint receipt has no resumable training runtime state")
+    else:
+        runtime_name = receipt.get("training_runtime")
+        runtime_digest = receipt.get("training_runtime_sha256")
+        if not isinstance(runtime_name, str) or Path(runtime_name).name != runtime_name:
+            raise ValueError("checkpoint receipt has an invalid runtime state path")
+        if not isinstance(runtime_digest, str) or len(runtime_digest) != 64:
+            raise ValueError("checkpoint receipt has an invalid runtime state digest")
+        runtime_path = checkpoint_path.parent / runtime_name
+        if not runtime_path.is_file() or _file_sha256(runtime_path) != runtime_digest:
+            raise ValueError("checkpoint runtime content differs from its receipt")
     try:
         steps = int(receipt["num_timesteps"])
         expected_digest = str(receipt["checkpoint_sha256"])
@@ -118,6 +134,7 @@ def select_latest_verified_checkpoint(
                 path,
                 expected_identity=expected_identity,
                 maximum_timesteps=maximum_timesteps,
+                require_training_runtime=True,
             )
         except ValueError:
             continue
@@ -133,6 +150,7 @@ def write_checkpoint_receipt(
     *,
     identity: Mapping[str, Any],
     num_timesteps: int,
+    training_runtime_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Record identity and content hash only after a complete readable ZIP exists."""
     checkpoint_path = Path(checkpoint_path)
@@ -148,13 +166,24 @@ def write_checkpoint_receipt(
     if steps <= 0:
         raise ValueError("checkpoint timestep count must be positive")
     digest = _file_sha256(checkpoint_path)
+    resumable = training_runtime_sha256 is not None
+    runtime_path = Path(f"{checkpoint_path}.runtime")
+    if resumable and (
+        not runtime_path.is_file() or _file_sha256(runtime_path) != training_runtime_sha256
+    ):
+        raise ValueError("training runtime sidecar is missing or differs from its digest")
     receipt = {
-        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "schema_version": (
+            RESUMABLE_RECEIPT_SCHEMA_VERSION if resumable else RECEIPT_SCHEMA_VERSION
+        ),
         "checkpoint": checkpoint_path.name,
         "checkpoint_sha256": digest,
         "num_timesteps": steps,
         "identity": dict(identity),
     }
+    if resumable:
+        receipt["training_runtime"] = runtime_path.name
+        receipt["training_runtime_sha256"] = training_runtime_sha256
     write_text_atomic(
         checkpoint_receipt_path(checkpoint_path),
         json.dumps(receipt, sort_keys=True, indent=2),
