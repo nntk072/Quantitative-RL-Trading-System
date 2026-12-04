@@ -31,6 +31,8 @@ def _admitted_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
             "full_wall_fps": 8_000.0,
             "rate_reserve_factor": 0.8,
             "single_fit_hours_at_reserve": 4.5,
+            "single_fit_hours_at_measured_rate": 3.25,
+            "fit_admission_limit_hours": 5.5,
             "minimum_cpus": 96,
             "minimum_memory_bytes": 512 * 1024**3,
         },
@@ -117,8 +119,6 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
         and item["seed"] == 42
         and item["fold"] == 0
     )
-    unit["resume_checkpoint"] = "/campaign/checkpoints/ppo_ckpt_250000_steps.zip"
-
     command = dispatcher.build_training_command(unit, plan, python="/venv/bin/python")
 
     assert command[:3] == ["/venv/bin/python", "-m", "training.cli"]
@@ -128,19 +128,25 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
     assert command[command.index("--survival-campaign-phase") + 1] == "walk_forward_fold"
     assert command[command.index("--survival-campaign-seed") + 1] == "42"
     assert command[command.index("--survival-campaign-fold") + 1] == "0"
-    assert command[command.index("--resume-checkpoint") + 1] == unit["resume_checkpoint"]
+    assert "--resume-checkpoint" not in command
     assert command[command.index("--expected-source-commit") + 1] == commit
     assert command[command.index("--survival-campaign-id") + 1] == plan["campaign_id"]
     assert command[command.index("--expected-data-manifest-sha256") + 1] == unit["manifest_sha256"]
     assert "srun" not in command
     assert not any("=" in token and token.split("=", 1)[0].count(".") for token in command)
+    with pytest.raises(ValueError, match="partial resumes are disabled"):
+        dispatcher.build_training_command(
+            {**unit, "resume_checkpoint": "/campaign/checkpoints/partial.zip"},
+            plan,
+            python="/venv/bin/python",
+        )
     with pytest.raises(ValueError, match="data manifest hash"):
         dispatcher.build_training_command(
             {**unit, "manifest_sha256": "f" * 64}, plan, python="/venv/bin/python"
         )
 
 
-def test_capacity_lock_admits_resumable_fit_when_checkpoint_window_fits(
+def test_capacity_lock_admits_atomic_fit_at_measured_rate_within_allocation_window(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
@@ -164,7 +170,9 @@ def test_capacity_lock_admits_resumable_fit_when_checkpoint_window_fits(
     )
 
     assert admitted["single_fit_hours_at_reserve"] > 6.0
-    assert admitted["checkpoint_boundary_hours_at_reserve"] < 5.5
+    assert admitted["single_fit_hours_at_measured_rate"] < 5.5
+    assert admitted["fit_admission_limit_hours"] == pytest.approx(5.5)
+    assert admitted["retry_mode"] == "fresh_from_seed_after_verified_timeout"
     assert admitted["minimum_cpus"] == 96
     assert admitted["minimum_memory_bytes"] == 512 * 1024**3
 
@@ -579,7 +587,9 @@ def test_claims_seed_before_folds_and_respects_arm_slots(tmp_path: Path) -> None
     assert fold is not None and fold["unit_id"] == "fold-a-42-0"
 
 
-def test_interrupted_attempt_resumes_only_from_verified_checkpoint(tmp_path: Path) -> None:
+def test_interrupted_attempt_archives_partial_artifacts_and_restarts_from_seed(
+    tmp_path: Path,
+) -> None:
     checkpoint_identity = {
         "source_commit": "1" * 40,
         "config_sha256": "2" * 64,
@@ -603,7 +613,8 @@ def test_interrupted_attempt_resumes_only_from_verified_checkpoint(tmp_path: Pat
                 "fold": None,
                 "depends_on": [],
                 "requested_transitions": 3_211_264,
-                "checkpoint_dir_relpath": "checkpoint-store/seed42",
+                "checkpoint_dir_relpath": "arms/q0_control/seeds/seed42/model",
+                "output_relpath": "arms/q0_control/seeds/seed42",
                 "checkpoint_identity": checkpoint_identity,
             }
         ],
@@ -619,25 +630,91 @@ def test_interrupted_attempt_resumes_only_from_verified_checkpoint(tmp_path: Pat
         {"attempt_id": unit["attempt_id"], "status": "interrupted", "checkpoint": None},
     )
 
-    checkpoint_dir = tmp_path / "checkpoint-store/seed42"
+    seed_output = tmp_path / "arms/q0_control/seeds/seed42"
+    checkpoint_dir = seed_output / "model"
     checkpoint_dir.mkdir(parents=True)
     checkpoint = checkpoint_dir / "ppo_ckpt_250000_steps.zip"
     with ZipFile(checkpoint, "w") as archive:
         archive.writestr("checkpoint_payload", "weights")
     write_checkpoint_receipt(checkpoint, identity=checkpoint_identity, num_timesteps=250_000)
+    (seed_output / "partial.log").write_text("interrupted attempt")
 
     disposition = dispatcher.record_retry_disposition(run_dir, unit, "allocation ended")
 
     assert disposition["status"] == "pending"
-    assert disposition["resume_checkpoint"] == str(checkpoint.resolve())
-    assert disposition["resume_checkpoint_sha256"]
+    assert disposition["retry_mode"] == "fresh_from_seed_after_verified_timeout"
+    assert disposition["resume_checkpoint"] is None
+    assert len(disposition["archived_artifacts"]) == 1
+    archived_output = Path(disposition["archived_artifacts"][0]["archive_path"])
+    assert (archived_output / "partial.log").read_text() == "interrupted attempt"
+    assert not seed_output.exists()
     assert (run_dir / "attempts/seed-a-42/attempt-0001.json").is_file()
     state = json.loads((run_dir / "work_units/seed-a-42.json").read_text())
     assert state["status"] == "pending"
     assert state["attempt_count"] == 1
-    resumed = dispatcher.claim_next_work(run_dir, "next-allocation", {"q0_control": 1})
-    assert resumed is not None
-    assert resumed["resume_checkpoint"] == str(checkpoint.resolve())
+    retried = dispatcher.claim_next_work(run_dir, "next-allocation", {"q0_control": 1})
+    assert retried is not None
+    assert "resume_checkpoint" not in retried
+    assert retried["retry_disposition"]["retry_mode"] == "fresh_from_seed_after_verified_timeout"
+
+
+def test_interrupted_fold_archive_preserves_completed_seed_artifacts(tmp_path: Path) -> None:
+    seed_root = tmp_path / "arms/q0_control/seeds/seed42"
+    seed_manifest = seed_root / "run_manifest.json"
+    seed_manifest.parent.mkdir(parents=True)
+    seed_manifest.write_text("completed seed")
+    fold_output = seed_root / "walk_forward_folds/fold_0.json"
+    fold_output.parent.mkdir(parents=True)
+    fold_output.write_text("partial fold")
+    checkpoint_dir = seed_root / "walk_forward_checkpoints/fold_0"
+    checkpoint_dir.mkdir(parents=True)
+    (checkpoint_dir / "partial.ckpt").write_text("partial checkpoint")
+    plan = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "unit-test",
+        "source_commit": "1" * 40,
+        "created_root": str(tmp_path),
+        "work_units": [
+            {
+                "unit_id": "fold-a-42-0",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "walk_forward_fold",
+                "seed": 42,
+                "fold": 0,
+                "depends_on": [],
+                "requested_transitions": 3_211_264,
+                "output_relpath": "arms/q0_control/seeds/seed42/walk_forward_folds/fold_0.json",
+                "checkpoint_dir_relpath": (
+                    "arms/q0_control/seeds/seed42/walk_forward_checkpoints/fold_0"
+                ),
+                "checkpoint_identity": {"fit": "registered"},
+            }
+        ],
+    }
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    run_dir = tmp_path / "dispatcher"
+    dispatcher.initialize_campaign(run_dir, plan)
+    claimed = dispatcher.claim_next_work(
+        run_dir,
+        "local",
+        {"q0_control": 1},
+    )
+    assert claimed is not None
+    dispatcher.record_attempt(
+        run_dir,
+        claimed["unit_id"],
+        {"attempt_id": claimed["attempt_id"], "status": "interrupted", "validated": False},
+    )
+
+    disposition = dispatcher.record_retry_disposition(run_dir, claimed, "allocation ended")
+
+    assert len(disposition["archived_artifacts"]) == 2
+    assert seed_manifest.read_text() == "completed seed"
+    assert not fold_output.exists()
+    assert not checkpoint_dir.exists()
+    for artifact in disposition["archived_artifacts"]:
+        assert Path(artifact["archive_path"]).exists()
 
 
 def test_stale_claim_recovers_only_after_old_slurm_job_is_terminal(
@@ -693,7 +770,51 @@ def test_stale_claim_recovers_only_after_old_slurm_job_is_terminal(
     assert state["attempts"][0]["attempt_id"] == "attempt-0001"
     retry = dispatcher.claim_next_work(run_dir, "new-node", {"q0_control": 1}, job_id="new-job")
     assert retry is not None
-    assert retry["resume_checkpoint"] == str(checkpoint.resolve())
+    assert "resume_checkpoint" not in retry
+    assert retry["retry_disposition"]["retry_mode"] == "fresh_from_seed_after_verified_timeout"
+
+
+def test_timeout_recovery_keeps_a_fit_that_completed_before_allocation_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "unit-test",
+        "source_commit": "1" * 40,
+        "created_root": str(tmp_path),
+        "work_units": [
+            {
+                "unit_id": "seed-a-42",
+                "kind": "fit",
+                "arm": "q0_control",
+                "phase": "train_seed",
+                "seed": 42,
+                "fold": None,
+                "depends_on": [],
+                "requested_transitions": 3_211_264,
+                "output_relpath": "arms/q0_control/seeds/seed42",
+                "checkpoint_dir_relpath": "arms/q0_control/seeds/seed42/model",
+            }
+        ],
+    }
+    run_dir = tmp_path / "dispatcher"
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    dispatcher.initialize_campaign(run_dir, plan)
+    dispatcher.claim_next_work(run_dir, "local", {"q0_control": 1}, job_id="old-job")
+    monkeypatch.setattr(dispatcher, "_slurm_job_is_allocation_timeout", lambda _job_id: True)
+    monkeypatch.setattr(
+        dispatcher,
+        "_validate_work_output",
+        lambda *_args: (True, "complete fit artifacts validated"),
+    )
+
+    recovered = dispatcher.recover_interrupted_claims(run_dir, current_job_id="new-job")
+
+    state = json.loads((run_dir / "work_units/seed-a-42.json").read_text())
+    assert recovered == ["seed-a-42"]
+    assert state["status"] == "completed"
+    assert state["attempts"][0]["status"] == "completed"
+    assert not (tmp_path / "attempt_archive").exists()
 
 
 def test_stale_claim_is_preserved_when_prior_job_did_not_time_out(

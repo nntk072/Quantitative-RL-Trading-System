@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -28,11 +29,7 @@ from omegaconf import OmegaConf
 
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
 from configuration import load_config
-from training.artifacts.checkpoint_resume import (
-    build_checkpoint_identity,
-    select_latest_verified_checkpoint,
-    validate_checkpoint_receipt,
-)
+from training.artifacts.checkpoint_resume import build_checkpoint_identity
 from training.artifacts.walk_forward import fold_identity_sha256
 from training.configuration.research_protocol import EXPECTED_SEEDS, load_research_protocol
 
@@ -180,21 +177,14 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
         raise ValueError("H05 resource envelope is incomplete for the registered H07 layout")
     minimum_fit_benchmark_steps = 262_144
     if int(measured.get("requested_steps_per_worker", 0)) < minimum_fit_benchmark_steps:
-        raise ValueError("H05 H04 cell is too short to establish the checkpoint-boundary rate")
+        raise ValueError("H05 H04 cell is too short to establish the full-fit runtime estimate")
     reserve_factor = float(lock["scope"]["reserve_rate_factor"])
     full_wall_fps = float(measured["full_wall_aggregate_fps"])
     single_fit_hours = TRANSITIONS_PER_FIT / (
         (full_wall_fps / measured["workers_total"]) * reserve_factor * 3600
     )
-    checkpoint_frequencies = {
-        int(load_config(config_path=config).ppo.get("checkpoint_freq", 0))
-        for config in configs.values()
-    }
-    if len(checkpoint_frequencies) != 1 or 0 in checkpoint_frequencies:
-        raise ValueError("H05 confirmatory configs require one shared positive checkpoint interval")
-    checkpoint_interval_steps = checkpoint_frequencies.pop()
-    checkpoint_interval_hours = checkpoint_interval_steps / (
-        (full_wall_fps / measured["workers_total"]) * reserve_factor * 3600
+    single_fit_hours_at_measured_rate = TRANSITIONS_PER_FIT / (
+        (full_wall_fps / measured["workers_total"]) * 3600
     )
     atomic_limit_hours = float(lock["scope"].get("h07_atomic_fit_limit_hours", 6.0))
     drain_margin_minutes = float(lock["scope"].get("h07_drain_margin_minutes", 15.0))
@@ -202,14 +192,12 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
     fit_admission_limit_hours = (
         atomic_limit_hours - (drain_margin_minutes + startup_margin_minutes) / 60
     )
-    checkpoint_boundary_hours = (
-        checkpoint_interval_hours + (drain_margin_minutes + startup_margin_minutes) / 60
-    )
-    if checkpoint_boundary_hours > fit_admission_limit_hours:
+    if single_fit_hours_at_measured_rate > fit_admission_limit_hours:
         raise ValueError(
-            "H05 cannot reach a durable checkpoint inside the allocation "
-            "with startup and drain margins "
-            f"(estimated {checkpoint_boundary_hours:.2f}h; limit {fit_admission_limit_hours:.2f}h)"
+            "H05 full-fit runtime at the measured W48 rate exceeds the allocation fit window "
+            "after startup and drain margins "
+            f"(estimated {single_fit_hours_at_measured_rate:.2f}h; "
+            f"limit {fit_admission_limit_hours:.2f}h)"
         )
     return {
         "lock_path": str(path),
@@ -217,9 +205,9 @@ def _capacity_lock(root: Path, configs: dict[str, Path]) -> dict[str, Any]:
         "full_wall_fps": full_wall_fps,
         "rate_reserve_factor": reserve_factor,
         "single_fit_hours_at_reserve": single_fit_hours,
-        "checkpoint_interval_steps": checkpoint_interval_steps,
-        "checkpoint_interval_hours_at_reserve": checkpoint_interval_hours,
-        "checkpoint_boundary_hours_at_reserve": checkpoint_boundary_hours,
+        "single_fit_hours_at_measured_rate": single_fit_hours_at_measured_rate,
+        "fit_admission_limit_hours": fit_admission_limit_hours,
+        "retry_mode": "fresh_from_seed_after_verified_timeout",
         "resource_envelope_path": str(resource_path),
         "resource_envelope_sha256": _sha256(resource_path),
         "minimum_cpus": int(required["cpus"]),
@@ -485,9 +473,10 @@ def build_training_command(
         args.extend(["--survival-campaign-seed", str(unit["seed"])])
     if unit["phase"] == "walk_forward_fold":
         args.extend(["--survival-campaign-fold", str(unit["fold"])])
-    resume_checkpoint = unit.get("resume_checkpoint")
-    if resume_checkpoint:
-        args.extend(["--resume-checkpoint", str(resume_checkpoint)])
+    if unit.get("resume_checkpoint"):
+        raise ValueError(
+            "H07 retries must restart from the registered seed; partial resumes are disabled"
+        )
     return args
 
 
@@ -590,15 +579,8 @@ def claim_next_work(
             claimed["attempt_dir"] = str(run_dir / "attempts" / unit["unit_id"] / attempt_id)
             retry = state.get("retry_disposition", {})
             if retry.get("resume_checkpoint"):
-                checkpoint = Path(str(retry["resume_checkpoint"])).resolve()
-                receipt = validate_checkpoint_receipt(
-                    checkpoint,
-                    expected_identity=unit["checkpoint_identity"],
-                    maximum_timesteps=int(unit["requested_transitions"]),
-                )
-                if receipt["checkpoint_sha256"] != retry.get("resume_checkpoint_sha256"):
-                    raise ValueError("retry checkpoint changed after its disposition was recorded")
-                claimed["resume_checkpoint"] = str(checkpoint)
+                raise ValueError("H07 campaign state contains a disabled partial-checkpoint retry")
+            claimed["retry_disposition"] = dict(retry)
             return claimed
     return None
 
@@ -619,7 +601,14 @@ def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None
         receipt = dict(attempt)
         receipt.update({"unit_id": unit_id, "node_id": state.get("claimed_by")})
         _atomic_json(receipt_path, receipt)
-        state["attempts"].append({"attempt_id": attempt_id, "receipt": str(receipt_path)})
+        state["attempts"].append(
+            {
+                "attempt_id": attempt_id,
+                "receipt": str(receipt_path),
+                "status": receipt.get("status"),
+                "validated": receipt.get("validated"),
+            }
+        )
         if receipt.get("status") == "completed" and receipt.get("validated") is True:
             state["status"] = "completed"
         else:
@@ -632,14 +621,16 @@ def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None
 
 
 def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -> dict[str, Any]:
-    """Requeue an interrupted unit only when its latest checkpoint verifies exactly."""
+    """Archive an interrupted fit and requeue it from its registered seed."""
     run_dir = Path(run_dir)
     unit_id = str(unit["unit_id"])
     with _state_lock(run_dir):
         state_path = run_dir / "work_units" / f"{unit_id}.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        if state.get("status") != "failed":
-            raise ValueError("retry disposition requires a recorded failed attempt")
+        if state.get("status") != "failed" or not state.get("attempts"):
+            raise ValueError("retry disposition requires a recorded interrupted attempt")
+        if state["attempts"][-1].get("status") != "interrupted":
+            raise ValueError("fresh retry is allowed only after a recorded timeout interruption")
         campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
         registered_unit = state["unit"]
         if registered_unit.get("kind") == "finalize":
@@ -652,33 +643,79 @@ def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -
             }
             _atomic_json(state_path, state)
             return dict(state["retry_disposition"], status=state["status"])
-        relative_dir = Path(registered_unit["checkpoint_dir_relpath"])
-        if relative_dir.is_absolute() or ".." in relative_dir.parts:
-            raise ValueError("registered checkpoint directory escapes the campaign root")
-        checkpoint_dir = (Path(campaign["created_root"]) / relative_dir).resolve()
         expected_root = Path(campaign["created_root"]).resolve()
-        if not checkpoint_dir.is_relative_to(expected_root):
-            raise ValueError("registered checkpoint directory escapes the campaign root")
-        checkpoint = select_latest_verified_checkpoint(
-            checkpoint_dir,
-            expected_identity=registered_unit["checkpoint_identity"],
-            maximum_timesteps=int(registered_unit["requested_transitions"]),
-        )
-        if checkpoint is None:
-            raise ValueError(
-                "interrupted fit has no intact identity-matched checkpoint; refusing to restart"
+        archive_root = (
+            expected_root / "attempt_archive" / unit_id / str(unit.get("attempt_id", "unknown"))
+        ).resolve()
+        if not archive_root.is_relative_to(expected_root) or archive_root.exists():
+            raise ValueError("interrupted attempt archive path is invalid or already exists")
+        artifacts: list[tuple[str, Path]] = []
+        for key, label in (
+            ("output_relpath", "fit_output"),
+            ("checkpoint_dir_relpath", "checkpoint_dir"),
+        ):
+            raw_path = registered_unit.get(key)
+            if raw_path is None or raw_path == "":
+                if key == "output_relpath":
+                    continue
+                raise ValueError(f"registered {label} escapes the campaign root")
+            relative_path = Path(str(raw_path))
+            if (
+                relative_path == Path(".")
+                or relative_path.is_absolute()
+                or ".." in relative_path.parts
+            ):
+                raise ValueError(f"registered {label} escapes the campaign root")
+            source = expected_root / relative_path
+            resolved_source = source.resolve()
+            if not resolved_source.is_relative_to(expected_root) or source.is_symlink():
+                raise ValueError(f"registered {label} escapes the campaign root")
+            if source.exists() and not any(source == existing for _label, existing in artifacts):
+                artifacts.append((label, source))
+        # A seed output contains its checkpoint tree; move the parent once so no
+        # partial model or receipt remains visible to the next training attempt.
+        artifacts = [
+            (label, source)
+            for label, source in artifacts
+            if not any(
+                source != other and source.is_relative_to(other)
+                for _other_label, other in artifacts
             )
-        receipt = validate_checkpoint_receipt(
-            checkpoint,
-            expected_identity=registered_unit["checkpoint_identity"],
-            maximum_timesteps=int(registered_unit["requested_transitions"]),
-        )
+        ]
+        archive_root.mkdir(parents=True, exist_ok=False)
+        archived: list[dict[str, str]] = []
+        try:
+            for label, source in artifacts:
+                target = archive_root / label
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(source), str(target))
+                archived.append(
+                    {
+                        "kind": label,
+                        "source_path": str(source),
+                        "archive_path": str(target),
+                    }
+                )
+            _atomic_json(
+                archive_root / "archive_manifest.json",
+                {
+                    "unit_id": unit_id,
+                    "attempt_id": str(unit.get("attempt_id", "unknown")),
+                    "retry_mode": "fresh_from_seed_after_verified_timeout",
+                    "reason": str(reason),
+                    "artifacts": archived,
+                },
+            )
+        except Exception:
+            # Keep moved evidence intact and leave the work unit failed for inspection.
+            raise
         state["status"] = "pending"
         state["retry_disposition"] = {
             "reason": reason,
-            "resume_checkpoint": str(checkpoint.resolve()),
-            "resume_checkpoint_sha256": receipt["checkpoint_sha256"],
-            "resume_checkpoint_steps": int(receipt["num_timesteps"]),
+            "retry_mode": "fresh_from_seed_after_verified_timeout",
+            "resume_checkpoint": None,
+            "archived_artifacts": archived,
+            "archive_manifest": str(archive_root / "archive_manifest.json"),
             "prior_campaign_root": str(run_dir.resolve()),
         }
         _atomic_json(state_path, state)
@@ -708,7 +745,7 @@ def _slurm_job_is_allocation_timeout(job_id: str) -> bool:
 
 
 def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[str]:
-    """Record stale claims and requeue them only from verified checkpoints.
+    """Requeue timeout-interrupted fits from their original seed after archiving.
 
     A prior Slurm allocation must be terminal before its claimed work can be
     changed. Unexpected worker failures stay failed and are never retried here.
@@ -734,28 +771,28 @@ def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[st
                 "inspect the failure before retrying"
             )
         unit["attempt_id"] = snapshot.get("active_attempt_id")
+        valid, reason = _validate_work_output(ROOT, campaign, unit)
+        if valid:
+            record_attempt(
+                run_dir,
+                unit_id,
+                {
+                    "attempt_id": unit["attempt_id"],
+                    "status": "completed",
+                    "validated": True,
+                    "reason": reason,
+                    "job_id": str(prior_job),
+                    "finished_utc": dt.datetime.now(dt.UTC).isoformat(),
+                },
+            )
+            recovered.append(unit_id)
+            continue
         if unit.get("kind") == "finalize":
-            valid, reason = _validate_work_output(ROOT, campaign, unit)
             output_path = Path(campaign["created_root"]) / unit["output_relpath"]
-            if output_path.exists() and not valid:
+            if output_path.exists():
                 raise RuntimeError(
                     f"interrupted finalizer left an invalid artifact for {unit_id}; preserve and inspect"
                 )
-            if valid:
-                record_attempt(
-                    run_dir,
-                    unit_id,
-                    {
-                        "attempt_id": unit["attempt_id"],
-                        "status": "completed",
-                        "validated": True,
-                        "reason": reason,
-                        "job_id": str(prior_job),
-                        "finished_utc": dt.datetime.now(dt.UTC).isoformat(),
-                    },
-                )
-                recovered.append(unit_id)
-                continue
         record_attempt(
             run_dir,
             unit_id,
@@ -769,10 +806,12 @@ def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[st
             },
         )
         try:
-            record_retry_disposition(run_dir, unit, "allocation ended; resume verified checkpoint")
+            record_retry_disposition(
+                run_dir, unit, "allocation ended; restart fit from registered seed"
+            )
         except ValueError as exc:
             raise RuntimeError(
-                f"interrupted fit {unit_id} has no usable checkpoint; refusing to restart"
+                f"interrupted fit {unit_id} could not be archived for a fresh restart"
             ) from exc
         recovered.append(unit_id)
     return recovered
@@ -1236,9 +1275,7 @@ def run_node_manager(
                 )
                 del active[unit_id]
 
-            fit_reserve = (
-                float(campaign["capacity_lock"]["checkpoint_boundary_hours_at_reserve"]) * 3600
-            )
+            fit_reserve = float(campaign["capacity_lock"]["fit_admission_limit_hours"]) * 3600
             while not stop_admitting and len(active) < worker_limit:
                 arm_slots = {arm: max(0, per_arm_limit - arm_active[arm]) for arm in ARMS}
                 # Finalizers are not training fits and receive a short drain allowance.
