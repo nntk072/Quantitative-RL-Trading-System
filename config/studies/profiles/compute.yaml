@@ -32,6 +32,7 @@ caller_paths:
 - tests/unit/compute/test_device_sizing.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/compute/test_coverage_gap_paths.py
+- experiments/runs/survival_run_dispatcher.py
 source_scopes:
   - {path: compute/environment, study_ids: [compute.device_and_precision_selection]}
   - {path: compute/slurm, study_ids: [compute.resource_and_worker_contract]}

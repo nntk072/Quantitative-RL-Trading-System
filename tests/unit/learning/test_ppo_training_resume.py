@@ -13,15 +13,15 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.vec_env import DummyVecEnv
 
+from artifacts.checkpoint_resume import write_checkpoint_receipt
 from learning.rl.checkpoint import load_sb3_training_checkpoint
-from learning.rl.learner import save_sb3_checkpoint
-from training.artifacts.checkpoint_resume import write_checkpoint_receipt
-from training.artifacts.checkpoint_runtime import (
+from learning.rl.checkpoint_runtime import (
     callbacks_with_restored_runtime,
     serialize_training_runtime,
     training_runtime_path,
     write_training_runtime_payload,
 )
+from learning.rl.learner import save_sb3_checkpoint
 
 
 class _DeterministicEnv(gym.Env[np.ndarray[Any, Any], np.int64]):

@@ -542,7 +542,9 @@ def test_seed_preparation_rejects_missing_resume_checkpoint_before_model_build(
         "make_env",
         lambda *_args, **_kwargs: calls.setdefault("train_env", train_env),
     )
-    monkeypatch.setattr(seed_runtime, "_periodic_checkpoint_callback", lambda *_args: object())
+    monkeypatch.setattr(
+        seed_runtime, "_periodic_checkpoint_callback", lambda *_args, **_kwargs: object()
+    )
     monkeypatch.setattr(
         seed_runtime, "build_agent", lambda *_args, **_kwargs: pytest.fail("must not build a model")
     )
@@ -616,7 +618,7 @@ def test_seed_preparation_builds_multi_seed_frame_environment_and_callbacks(
     monkeypatch.setattr(seed_runtime, "ticks_covering", lambda *_args, **_kwargs: "ticks")
     monkeypatch.setattr(seed_runtime, "make_env", lambda *_args, **_kwargs: train_env)
 
-    def make_checkpoint(_cfg: Any, path: Path) -> object:
+    def make_checkpoint(_cfg: Any, path: Path, **_kwargs: Any) -> object:
         calls["checkpoint_dir"] = path
         return checkpoint
 

@@ -53,7 +53,6 @@ flowchart LR
     learning -->|imports| decisioning
     learning -->|imports| market_data
     learning -->|imports| models
-    learning -->|imports| training
     training -->|imports| artifacts
     training -->|imports| compute
     training -->|imports| configuration
@@ -101,7 +100,7 @@ flowchart LR
 | `decisioning` | None |
 | `simulation` | `decisioning`, `features`, `market_data`, `trading` |
 | `models` | `decisioning` |
-| `learning` | `artifacts`, `compute`, `decisioning`, `market_data`, `models`, `training` |
+| `learning` | `artifacts`, `compute`, `decisioning`, `market_data`, `models` |
 | `training` | `artifacts`, `compute`, `configuration`, `decisioning`, `evaluation`, `features`, `learning`, `market_data`, `models`, `simulation`, `trading` |
 | `evaluation` | `artifacts`, `configuration`, `decisioning`, `features`, `learning`, `market_data`, `simulation`, `trading` |
 | `experiments` | `artifacts`, `compute`, `configuration`, `evaluation`, `features`, `learning`, `market_data`, `models`, `training` |

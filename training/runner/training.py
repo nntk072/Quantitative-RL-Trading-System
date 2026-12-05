@@ -20,13 +20,13 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from configuration import load_config
-from evaluation.reporting.run_manifest import file_sha256
-from training.artifacts.checkpoint_resume import (
+from artifacts.checkpoint_resume import (
     build_checkpoint_identity,
     select_latest_verified_checkpoint,
     validate_checkpoint_receipt,
 )
+from configuration import load_config
+from evaluation.reporting.run_manifest import file_sha256
 from training.configuration.survival_gate import build_survival_gate
 from training.runner.configuration_stage import _prepare_training_configuration
 from training.runner.reporting_runtime import finalize_training_run

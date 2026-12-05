@@ -9,6 +9,11 @@ from typing import Any
 import pandas as pd
 
 from artifacts.atomic import write_text_atomic
+from artifacts.checkpoint_resume import (
+    build_checkpoint_identity,
+    select_latest_verified_checkpoint,
+    validate_checkpoint_receipt,
+)
 from configuration.paths import repository_root
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
 from evaluation.reporting.run_manifest import build_stop_candidate_schema, source_state
@@ -18,11 +23,6 @@ from learning.rl.agent import build_agent
 from learning.rl.checkpoint import load_sb3_training_checkpoint
 from market_data.loading.ticks import ticks_covering
 from market_data.splits.walkforward import purged_walk_forward
-from training.artifacts.checkpoint_resume import (
-    build_checkpoint_identity,
-    select_latest_verified_checkpoint,
-    validate_checkpoint_receipt,
-)
 from training.artifacts.flags import strict_nonnegative_int
 from training.artifacts.walk_forward import (
     _write_walk_forward_fold_receipt,

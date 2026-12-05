@@ -27,10 +27,10 @@ from typing import Any
 
 from omegaconf import OmegaConf
 
+from artifacts.checkpoint_resume import build_checkpoint_identity
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
 from configuration import load_config
 from experiments.runs.run_admission import validate_admission_receipt
-from training.artifacts.checkpoint_resume import build_checkpoint_identity
 from training.artifacts.walk_forward import fold_identity_sha256
 from training.configuration.research_protocol import EXPECTED_SEEDS, load_research_protocol
 

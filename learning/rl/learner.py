@@ -8,7 +8,7 @@ from typing import Any
 
 from artifacts.contracts import ArtifactRef
 from learning.contracts import FitRequest, FitResult, Learner
-from training.artifacts.checkpoint_runtime import callbacks_with_restored_runtime
+from learning.rl.checkpoint_runtime import callbacks_with_restored_runtime
 
 
 def save_sb3_checkpoint(model: Any, path: str | Path) -> None:

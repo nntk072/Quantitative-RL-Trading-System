@@ -9,8 +9,8 @@ from zipfile import ZipFile
 import pytest
 from stable_baselines3.common.base_class import BaseAlgorithm
 
+from artifacts import checkpoint_resume
 from learning.rl.callbacks import PeriodicCheckpointCallback
-from training.artifacts import checkpoint_resume
 from training.runner import training
 
 

@@ -25,7 +25,13 @@ def test_survival_smoke_checkpoint_excludes_runtime_training_hooks(
     assert callable(save_checkpoint)
     save_checkpoint(model, tmp_path / "smoke.zip")
 
-    assert model.excluded == ["train", "learn", "collect_rollouts"]
+    assert model.excluded == [
+        "train",
+        "learn",
+        "collect_rollouts",
+        "_checkpoint_callback_root",
+        "_pending_training_callback_states",
+    ]
 
 
 def test_survival_smoke_disables_optional_torch_compile() -> None:

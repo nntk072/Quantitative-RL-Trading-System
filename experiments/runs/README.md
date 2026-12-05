@@ -28,6 +28,10 @@ names and identity fields in the study's registered plan; each required gate
 must also reference an existing evidence file with its matching SHA-256. Cover
 the shared receipt contract in `tests/unit/experiments/test_run_admission.py`.
 
+## Module size exceptions
+
+| `survival_run_dispatcher.py` | Coordinates the registered survival campaign's H05/H07 gates and bounded fit matrix; reusable identity, admission, checkpoint, and run-state contracts remain in shared modules. |
+
 ## UML module view
 
 ```mermaid

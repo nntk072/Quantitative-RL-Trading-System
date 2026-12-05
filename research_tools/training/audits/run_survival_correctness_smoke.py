@@ -19,6 +19,11 @@ import pandas as pd
 import torch
 from omegaconf import OmegaConf
 
+from artifacts.checkpoint_resume import (
+    build_checkpoint_identity,
+    validate_checkpoint_receipt,
+    write_checkpoint_receipt,
+)
 from configuration import load_config
 from configuration.paths import repository_root
 from decisioning.observations import OBSERVATION_SCHEMA_V2
@@ -30,11 +35,6 @@ from learning.rl.checkpoint import load_sb3_training_checkpoint
 from market_data.loading.ticks import TickBook
 from market_data.transforms.sessions import add_session_id, add_session_labels
 from simulation.environment import make_env
-from training.artifacts.checkpoint_resume import (
-    build_checkpoint_identity,
-    validate_checkpoint_receipt,
-    write_checkpoint_receipt,
-)
 
 ROOT = repository_root(__file__)
 DEFAULT_CONFIG = ROOT / "config/research/survival_trade_setup_mtf_conditioned.yaml"

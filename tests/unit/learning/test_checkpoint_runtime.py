@@ -8,7 +8,7 @@ import pytest
 import torch
 from stable_baselines3.common.callbacks import BaseCallback, CallbackList
 
-from training.artifacts.checkpoint_runtime import (
+from learning.rl.checkpoint_runtime import (
     TrainingRuntimeRestoreCallback,
     capture_callback_states,
     capture_training_runtime,

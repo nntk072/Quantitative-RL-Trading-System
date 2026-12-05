@@ -59,7 +59,10 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
         bar_time = pd.Timestamp("2026-01-05T10:00:00Z")
 
         def resolve_randomized_quote(
-            tick_time: pd.Timestamp, *, event_key: str | None = None
+            tick_time: pd.Timestamp,
+            *,
+            event_key: str | None = None,
+            uncapped_wait: bool = False,
         ) -> tuple[object, dict[str, object]]:
             assert tickbook is not None
             if randomized_fill_latency_ms == 0.0:
@@ -89,7 +92,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
                 pd.Timestamp(tick_time),
                 event_keyed_execution_rng(7, stable_key),
                 max_latency_ns_exclusive=int(randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=1_000_000_000,
+                max_quote_wait_ns=None if uncapped_wait else 1_000_000_000,
             )
             assert quote is not None
             return quote, {

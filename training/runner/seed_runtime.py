@@ -14,6 +14,7 @@ import pandas as pd
 from omegaconf import OmegaConf
 
 from artifacts.atomic import write_bytes_atomic, write_text_atomic
+from artifacts.checkpoint_resume import build_checkpoint_identity
 from configuration.paths import repository_root
 from decisioning.contracts import DecisionProvider
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
@@ -60,7 +61,6 @@ from training.artifacts import (
 from training.artifacts import (
     action_space_width as get_action_space_width,
 )
-from training.artifacts.checkpoint_resume import build_checkpoint_identity
 from training.artifacts.flags import strict_nonnegative_int
 from training.callbacks.activity import assess_train_activity
 from training.callbacks.dashboard import TrainingDashboardCallback, ppo_log_interval

@@ -273,6 +273,9 @@ def test_campaign_identity_requires_clean_source(
 
 
 def test_campaign_cli_selects_one_walk_forward_fold(monkeypatch: pytest.MonkeyPatch) -> None:
+    import training.configuration.cli as cli
+
+    monkeypatch.setattr(cli, "_validate_confirmatory_args", lambda *_args: None)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -285,11 +288,16 @@ def test_campaign_cli_selects_one_walk_forward_fold(monkeypatch: pytest.MonkeyPa
             "45",
             "46",
             "47",
+            "--confirmatory",
             "--walk-forward",
             "--survival-campaign-dir",
             "/tmp/survival-campaign",
             "--survival-campaign-phase",
             "walk_forward_fold",
+            "--survival-campaign-id",
+            "test-campaign",
+            "--expected-data-manifest-sha256",
+            "a" * 64,
             "--survival-campaign-seed",
             "42",
             "--survival-campaign-fold",
@@ -305,6 +313,9 @@ def test_campaign_cli_selects_one_walk_forward_fold(monkeypatch: pytest.MonkeyPa
 
 
 def test_campaign_cli_rejects_non_protocol_seed_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    import training.configuration.cli as cli
+
+    monkeypatch.setattr(cli, "_validate_confirmatory_args", lambda *_args: None)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -322,6 +333,10 @@ def test_campaign_cli_rejects_non_protocol_seed_set(monkeypatch: pytest.MonkeyPa
             "/tmp/survival-campaign",
             "--survival-campaign-phase",
             "walk_forward_fold",
+            "--survival-campaign-id",
+            "test-campaign",
+            "--expected-data-manifest-sha256",
+            "a" * 64,
             "--survival-campaign-seed",
             "42",
             "--survival-campaign-fold",

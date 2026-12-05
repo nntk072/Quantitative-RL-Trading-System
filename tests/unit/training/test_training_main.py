@@ -15,7 +15,7 @@ import pytest
 from omegaconf import OmegaConf
 
 import training.runner.training as training
-from training.artifacts.checkpoint_resume import build_checkpoint_identity, write_checkpoint_receipt
+from artifacts.checkpoint_resume import build_checkpoint_identity, write_checkpoint_receipt
 
 
 def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:

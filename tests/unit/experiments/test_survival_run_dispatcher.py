@@ -8,8 +8,8 @@ from zipfile import ZipFile
 
 import pytest
 
+from artifacts.checkpoint_resume import write_checkpoint_receipt
 from experiments.runs import survival_run_dispatcher as dispatcher
-from training.artifacts.checkpoint_resume import write_checkpoint_receipt
 from training.artifacts.walk_forward import fold_identity_sha256
 
 
