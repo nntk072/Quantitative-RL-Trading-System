@@ -72,7 +72,7 @@ caller_paths:
 - learning/rl/callbacks.py
 - learning/rl/checkpoint.py
 - learning/rl/checkpoint_runtime.py
-- tests/unit/experiments/test_survival_run_dispatcher.py
+- tests/unit/experiments/test_campaign_dispatcher.py
 - tests/unit/learning/test_ppo_training_resume.py
 - tests/unit/training/test_training_main.py
 - training/runner/training.py

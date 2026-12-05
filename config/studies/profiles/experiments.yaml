@@ -58,7 +58,7 @@ caller_paths:
 - tests/unit/experiments/test_weekly_orchestration_cli.py
 - tests/unit/training/test_variant_resolver.py
 - tests/unit/experiments/test_run_admission.py
-- tests/unit/experiments/test_survival_run_dispatcher.py
+- tests/unit/experiments/test_campaign_dispatcher.py
 source_scopes:
   - {path: experiments/runs, study_ids: [experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion]}
   - {path: experiments/variants, study_ids: [experiments.registered_families_and_variants]}

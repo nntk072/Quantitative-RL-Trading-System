@@ -122,7 +122,7 @@ caller_paths:
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - experiments/runs/survival_run_dispatcher.py
 - tests/unit/experiments/test_run_validation_coverage.py
-- tests/unit/experiments/test_survival_run_dispatcher.py
+- tests/unit/experiments/test_campaign_dispatcher.py
 - tests/unit/artifacts/test_checkpoint_resume_receipts.py
 source_scopes:
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}
