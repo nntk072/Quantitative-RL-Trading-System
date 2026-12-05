@@ -25,6 +25,7 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
+import yaml
 from omegaconf import OmegaConf
 
 from artifacts.checkpoint_resume import build_checkpoint_identity
@@ -1208,7 +1209,10 @@ def _remaining_allocation_seconds(job_id: str) -> float:
     if day_match:
         days = int(day_match.group(1))
         output = day_match.group(2)
-    parts = [int(part) for part in output.split(":")]
+    try:
+        parts = [int(part) for part in output.split(":")]
+    except ValueError as exc:
+        raise RuntimeError(f"could not parse Slurm allocation time-left value: {output}") from exc
     if len(parts) == 2:
         minutes, seconds = parts
         hours = 0
@@ -1246,7 +1250,7 @@ def _validate_resolved_config_snapshot(
         return False, "resolved config snapshot path or file hash differs from its manifest"
     try:
         resolved_config = OmegaConf.to_container(OmegaConf.load(snapshot_path), resolve=True)
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
         return False, f"resolved config snapshot is unreadable: {exc}"
     if not isinstance(resolved_config, dict):
         return False, "resolved config snapshot is not a mapping"

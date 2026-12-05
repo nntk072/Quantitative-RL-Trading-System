@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import subprocess as system_subprocess
+import time
 from pathlib import Path
 from typing import Any
 from zipfile import ZipFile
@@ -1148,3 +1149,725 @@ def test_manager_topology_matches_h05_validated_one_node_layout(
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
     with pytest.raises(RuntimeError, match="registered campaign worker layout"):
         dispatcher._slurm_layout(0, worker_limits)
+
+
+def test_data_identity_admission_binds_both_bundle_manifests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundles = {name: tmp_path / name for name in ("B", "C")}
+    records: dict[str, dict[str, object]] = {}
+    for name, path in bundles.items():
+        path.mkdir()
+        (path / "manifest.json").write_text(json.dumps({"bundle": name}), encoding="utf-8")
+        records[name] = {
+            "path": str(path),
+            "manifest_sha256": dispatcher._sha256(path / "manifest.json"),
+            "completed_htf_history_enabled": name == "C",
+        }
+    gate_path = tmp_path / "gate.json"
+    gate_path.write_text(
+        json.dumps(
+            {
+                "status": "QUOTE_BUNDLE_AND_PAIRED_CONFIG_CONTRACTS_VERIFIED",
+                "representation_gate": {
+                    "bundles": records,
+                    "B_C_differ_only_in_history_toggle": True,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(dispatcher, "DATA_GATE_PATH", gate_path.relative_to(tmp_path))
+
+    identities = dispatcher._data_identities(tmp_path)
+
+    assert identities["representation_b"]["manifest_sha256"] == records["B"]["manifest_sha256"]
+    assert identities["representation_c"]["manifest_sha256"] == records["C"]["manifest_sha256"]
+    assert identities["q0_control"] == identities["representation_c"]
+
+
+def test_data_identity_admission_rejects_bundle_hash_drift(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle_b = tmp_path / "B"
+    bundle_c = tmp_path / "C"
+    bundle_b.mkdir()
+    bundle_c.mkdir()
+    (bundle_b / "manifest.json").write_text("{}", encoding="utf-8")
+    (bundle_c / "manifest.json").write_text("{}", encoding="utf-8")
+    gate_path = tmp_path / "gate.json"
+    gate_path.write_text(
+        json.dumps(
+            {
+                "status": "QUOTE_BUNDLE_AND_PAIRED_CONFIG_CONTRACTS_VERIFIED",
+                "representation_gate": {
+                    "bundles": {
+                        "B": {
+                            "path": str(bundle_b),
+                            "manifest_sha256": "0" * 64,
+                            "completed_htf_history_enabled": False,
+                        },
+                        "C": {
+                            "path": str(bundle_c),
+                            "manifest_sha256": dispatcher._sha256(bundle_c / "manifest.json"),
+                            "completed_htf_history_enabled": True,
+                        },
+                    },
+                    "B_C_differ_only_in_history_toggle": True,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(dispatcher, "DATA_GATE_PATH", gate_path.relative_to(tmp_path))
+
+    with pytest.raises(ValueError, match="manifest hash differs"):
+        dispatcher._data_identities(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("active", "accounting", "expected"),
+    [
+        ("RUNNING", "", False),
+        ("", "TIMEOUT\n", True),
+        ("", "DEADLINE+\n", True),
+        ("", "COMPLETED\n", False),
+    ],
+)
+def test_slurm_timeout_classification_requires_terminal_time_limit(
+    monkeypatch: pytest.MonkeyPatch, active: str, accounting: str, expected: bool
+) -> None:
+    outputs = iter((active, accounting))
+    monkeypatch.setattr(system_subprocess, "check_output", lambda *_a, **_kw: next(outputs))
+
+    assert dispatcher._slurm_job_is_allocation_timeout("12345") is expected
+
+
+def test_slurm_timeout_classification_rejects_unverifiable_job_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(ValueError, match="non-numeric"):
+        dispatcher._slurm_job_is_allocation_timeout("job-123")
+    monkeypatch.setattr(system_subprocess, "check_output", lambda *_a, **_kw: "")
+    with pytest.raises(RuntimeError, match="no accounting state"):
+        dispatcher._slurm_job_is_allocation_timeout("12345")
+
+
+def test_cli_verify_reports_campaign_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_dir = tmp_path / "run"
+    monkeypatch.setattr(dispatcher, "verify_campaign", lambda path: {"complete": path == run_dir})
+
+    result = dispatcher.main(["verify", "--run-dir", str(run_dir)])
+
+    assert result == 0
+    assert json.loads(capsys.readouterr().out) == {"complete": True}
+
+
+def test_manager_dispatches_and_records_a_validated_work_unit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = tmp_path / "campaign"
+    (run_dir / "work_units").mkdir(parents=True)
+    (run_dir / "campaign.json").write_text(
+        json.dumps(
+            {
+                "campaign_id": "manager-lifecycle",
+                "source_commit": "a" * 40,
+                "plan_sha256": "b" * 64,
+                "arms": ["q0_control"],
+                "capacity_lock": {
+                    "lock_sha256": "c" * 64,
+                    "fit_admission_limit_hours": 1,
+                    "minimum_cpus": 1,
+                    "minimum_memory_bytes": 1,
+                },
+                "worker_limits": {
+                    "workers_total": 1,
+                    "workers_per_arm": 1,
+                    "workers_per_gpu": 1,
+                    "gpus_total": 2,
+                },
+                "work_units": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    unit = {
+        "unit_id": "finalize-control",
+        "arm": "q0_control",
+        "phase": "finalize",
+        "attempt_id": "attempt-0001",
+        "attempt_dir": str(run_dir / "attempts/finalize-control/attempt-0001"),
+    }
+    claims = iter((unit, None))
+    attempts: list[dict[str, Any]] = []
+
+    class Worker:
+        def __init__(self) -> None:
+            self.poll_count = 0
+
+        def poll(self) -> int | None:
+            self.poll_count += 1
+            return None if self.poll_count == 1 else 0
+
+    monkeypatch.setattr(
+        dispatcher, "_source_identity", lambda _root: {"commit": "a" * 40, "dirty": False}
+    )
+    monkeypatch.setattr(dispatcher, "_slurm_layout", lambda *_args: (1, 1, 1))
+    monkeypatch.setattr(
+        dispatcher,
+        "available_resources",
+        lambda: {"cpu_ids": [7], "memory_limit_bytes": 10},
+    )
+    monkeypatch.setattr(
+        dispatcher,
+        "gpu_memory_inventory",
+        lambda: [
+            {"uuid": "GPU-a", "name": "GH200", "free_bytes": 30 * 1024**3},
+            {"uuid": "GPU-b", "name": "GH200", "free_bytes": 30 * 1024**3},
+        ],
+    )
+    monkeypatch.setattr(dispatcher, "validate_admission_receipt", lambda *_a, **_kw: {})
+    monkeypatch.setattr(dispatcher, "recover_interrupted_claims", lambda *_a, **_kw: [])
+    monkeypatch.setattr(dispatcher, "_remaining_allocation_seconds", lambda _job: 1000.0)
+    monkeypatch.setattr(dispatcher, "claim_next_work", lambda *_a, **_kw: next(claims))
+    monkeypatch.setattr(
+        dispatcher, "record_attempt", lambda _dir, _id, attempt: attempts.append(attempt)
+    )
+    monkeypatch.setattr(dispatcher, "_validate_work_output", lambda *_a: (True, "receipt verified"))
+    monkeypatch.setattr(
+        dispatcher, "build_training_command", lambda *_a: ["python", "-m", "worker"]
+    )
+    monkeypatch.setattr(system_subprocess, "run", lambda *_a, **_kw: None)
+    monkeypatch.setattr(system_subprocess, "Popen", lambda *_a, **_kw: Worker())
+    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+    ticks = iter(range(100))
+    monkeypatch.setattr(time, "monotonic", lambda: float(next(ticks)))
+    monkeypatch.setenv("SLURM_JOB_ID", "12345")
+    monkeypatch.setenv("SLURMD_NODENAME", "node-a")
+    monkeypatch.setenv("SLURM_TMPDIR", str(tmp_path))
+
+    assert dispatcher.run_node_manager(run_dir, 0) == 0
+
+    assert len(attempts) == 1
+    assert attempts[0]["status"] == "completed"
+    assert attempts[0]["validated"] is True
+    assert attempts[0]["exit_code"] == 0
+    samples = list((run_dir / "resources").glob("*.csv"))
+    assert len(samples) == 1
+    assert "GPU-a;GPU-b" in samples[0].read_text(encoding="utf-8")
+
+
+def test_source_identity_records_commit_and_dirty_paths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    outputs = iter(("a" * 40, " M config.yaml\n?? new.py\n"))
+    monkeypatch.setattr(system_subprocess, "check_output", lambda *_a, **_kw: next(outputs))
+
+    assert dispatcher._source_identity(Path("/repo")) == {
+        "commit": "a" * 40,
+        "dirty": True,
+        "dirty_files": ["config.yaml", "new.py"],
+    }
+
+
+def test_data_identity_admission_rejects_unverified_and_invalid_history_contracts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate_path = tmp_path / "gate.json"
+    monkeypatch.setattr(dispatcher, "DATA_GATE_PATH", gate_path.relative_to(tmp_path))
+    gate_path.write_text('{"status":"PENDING"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="not verified"):
+        dispatcher._data_identities(tmp_path)
+
+    gate_path.write_text(
+        json.dumps(
+            {
+                "status": "QUOTE_BUNDLE_AND_PAIRED_CONFIG_CONTRACTS_VERIFIED",
+                "representation_gate": {
+                    "bundles": {
+                        "B": {"completed_htf_history_enabled": True},
+                        "C": {"completed_htf_history_enabled": True},
+                    },
+                    "B_C_differ_only_in_history_toggle": True,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="history contract"):
+        dispatcher._data_identities(tmp_path)
+
+
+def test_initialize_campaign_persists_idempotently_and_rejects_bad_identity(
+    tmp_path: Path,
+) -> None:
+    run_dir = tmp_path / "run"
+    plan: dict[str, Any] = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "work_units": [],
+    }
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+
+    dispatcher.initialize_campaign(run_dir, plan)
+    dispatcher.initialize_campaign(run_dir, plan)
+
+    assert json.loads((run_dir / "campaign.json").read_text(encoding="utf-8")) == plan
+    with pytest.raises(ValueError, match="different plan"):
+        dispatcher.initialize_campaign(run_dir, {**plan, "plan_sha256": "0" * 64})
+    with pytest.raises(ValueError, match="invalid"):
+        dispatcher.initialize_campaign(tmp_path / "bad-run", {**plan, "plan_sha256": "1" * 64})
+    nonempty = tmp_path / "nonempty"
+    nonempty.mkdir()
+    (nonempty / "unregistered.txt").write_text("preserve", encoding="utf-8")
+    with pytest.raises(ValueError, match="non-empty"):
+        dispatcher.initialize_campaign(nonempty, plan)
+
+
+def test_config_snapshot_validation_rejects_changed_geometry_and_registry_hash(
+    tmp_path: Path,
+) -> None:
+    output = tmp_path / "run"
+    output.mkdir()
+    config_path = output / "config.yaml"
+    unit = {"resolved_config_sha256": "0" * 64}
+
+    config_path.write_text(
+        "quality_execution:\n  requested_n_envs: 16\n  effective_n_envs: 8\n",
+        encoding="utf-8",
+    )
+    identity = {"path": str(config_path), "sha256": dispatcher._sha256(config_path)}
+    assert dispatcher._validate_resolved_config_snapshot(output, identity, unit) == (
+        False,
+        "resolved config snapshot changed the registered environment count",
+    )
+
+    config_path.write_text("quality_execution:\n  requested_n_envs: 16\n  effective_n_envs: 16\n")
+    identity["sha256"] = dispatcher._sha256(config_path)
+    assert dispatcher._validate_resolved_config_snapshot(output, identity, unit) == (
+        False,
+        "resolved config snapshot differs from the registered arm config",
+    )
+
+
+def test_config_snapshot_validation_rejects_bad_paths_and_unreadable_yaml(
+    tmp_path: Path,
+) -> None:
+    output = tmp_path / "run"
+    output.mkdir()
+    assert dispatcher._validate_resolved_config_snapshot(output, None, {})[0] is False
+    assert dispatcher._validate_resolved_config_snapshot(output, {}, {})[0] is False
+    config_path = output / "config.yaml"
+    config_path.write_text("[not: valid", encoding="utf-8")
+    identity = {"path": str(config_path), "sha256": dispatcher._sha256(config_path)}
+    assert dispatcher._validate_resolved_config_snapshot(output, identity, {})[0] is False
+
+
+def test_campaign_cli_routes_plan_initialization_and_manager_commands(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = {"plan_sha256": "a" * 64, "work_units": []}
+    monkeypatch.setattr(dispatcher, "build_campaign_plan", lambda *_a, **_kw: plan)
+    target = tmp_path / "plan.json"
+    assert (
+        dispatcher.main(
+            [
+                "plan",
+                "--campaign-id",
+                "cli-test",
+                "--source-commit",
+                "b" * 40,
+                "--output",
+                str(target),
+            ]
+        )
+        == 0
+    )
+    assert json.loads(target.read_text(encoding="utf-8")) == plan
+    assert json.loads(capsys.readouterr().out) == {"plan_sha256": "a" * 64, "work_units": 0}
+
+    plan_path = tmp_path / "input-plan.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    initialized: list[tuple[Path, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        dispatcher, "initialize_campaign", lambda path, value: initialized.append((path, value))
+    )
+    monkeypatch.setattr(dispatcher, "verify_campaign", lambda path: {"campaign_id": path.name})
+    run_dir = tmp_path / "initialized"
+    assert dispatcher.main(["initialize", "--plan", str(plan_path), "--run-dir", str(run_dir)]) == 0
+    assert initialized == [(run_dir, plan)]
+    assert json.loads(capsys.readouterr().out) == {"campaign_id": "initialized"}
+
+    monkeypatch.setattr(dispatcher, "run_node_manager", lambda *a, **kw: 7)
+    assert (
+        dispatcher.main(
+            ["manager", "--run-dir", str(run_dir), "--node-rank", "1", "--max-workers", "2"]
+        )
+        == 7
+    )
+
+
+def test_interrupted_finalizer_retry_is_requeued_without_checkpoint_resume(
+    tmp_path: Path,
+) -> None:
+    run_dir = tmp_path / "run"
+    (run_dir / "work_units").mkdir(parents=True)
+    (run_dir / "campaign.json").write_text(json.dumps({"created_root": str(run_dir)}))
+    unit = {"unit_id": "finalize-arm", "kind": "finalize", "attempt_id": "attempt-0001"}
+    state = {
+        "unit": unit,
+        "status": "failed",
+        "attempts": [{"status": "interrupted"}],
+    }
+    (run_dir / "work_units/finalize-arm.json").write_text(json.dumps(state))
+
+    disposition = dispatcher.record_retry_disposition(
+        run_dir, unit, "allocation ended during finalization"
+    )
+
+    assert disposition["status"] == "pending"
+    assert disposition["finalizer_restart"] is True
+    assert disposition["resume_checkpoint"] is None
+    stored = json.loads((run_dir / "work_units/finalize-arm.json").read_text())
+    assert stored["status"] == "pending"
+
+
+def test_retry_disposition_requires_a_recorded_timeout_interruption(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run"
+    (run_dir / "work_units").mkdir(parents=True)
+    unit = {"unit_id": "fit", "kind": "fit"}
+    (run_dir / "work_units/fit.json").write_text(
+        json.dumps({"unit": unit, "status": "failed", "attempts": [{"status": "failed"}]})
+    )
+
+    with pytest.raises(ValueError, match="timeout interruption"):
+        dispatcher.record_retry_disposition(run_dir, unit, "retry requested")
+
+
+def test_finalizer_output_validation_preserves_positive_and_classified_negative_results(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path
+    output = root / "gate.json"
+    unit = {
+        "arm": "q0_control",
+        "phase": "finalize",
+        "output_relpath": "gate.json",
+        "config_sha256": "a" * 64,
+        "resolved_config_sha256": "b" * 64,
+        "manifest_sha256": "c" * 64,
+    }
+    campaign = {
+        "arm_identities": {
+            "q0_control": {
+                key: unit[key]
+                for key in ("config_sha256", "resolved_config_sha256", "manifest_sha256")
+            }
+        },
+        "seeds": [42],
+        "walk_forward": {"splits": 0},
+    }
+    passing_gate = {
+        "schema_version": 1,
+        "status": "pass",
+        "seeds": [42],
+        "walk_forward_splits": 0,
+        "evidence": [{"seed": 42}],
+        "failures": [],
+    }
+    output.write_text(json.dumps(passing_gate), encoding="utf-8")
+    assert dispatcher._validate_work_output(root, campaign, unit)[0] is True
+
+    negative_gate = {
+        **passing_gate,
+        "status": "fail",
+        "evidence": [],
+        "failures": ["seed 42: full train-split survival gate failed: drawdown"],
+    }
+    output.write_text(json.dumps(negative_gate), encoding="utf-8")
+    assert dispatcher._validate_work_output(root, campaign, unit)[0] is True
+
+    negative_gate["failures"] = ["unclassified failure"]
+    output.write_text(json.dumps(negative_gate), encoding="utf-8")
+    assert dispatcher._validate_work_output(root, campaign, unit) == (
+        False,
+        "survival gate failure is not a classified scientific outcome",
+    )
+
+
+def test_finalizer_output_validation_rejects_mismatched_registered_arm(tmp_path: Path) -> None:
+    unit = {
+        "arm": "q0_control",
+        "phase": "finalize",
+        "output_relpath": "gate.json",
+        "config_sha256": "a" * 64,
+        "resolved_config_sha256": "b" * 64,
+        "manifest_sha256": "c" * 64,
+    }
+
+    assert dispatcher._validate_work_output(tmp_path, {"arm_identities": {}}, unit) == (
+        False,
+        "work unit differs from its registered campaign arm identity",
+    )
+
+
+def test_allocation_time_left_parses_empty_and_rejects_unbounded_or_malformed_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(system_subprocess, "check_output", lambda *_a, **_kw: "\n")
+    assert dispatcher._remaining_allocation_seconds("12345") == 0
+    for value in ("UNLIMITED", "not-a-time"):
+        monkeypatch.setattr(system_subprocess, "check_output", lambda *_a, v=value, **_kw: v)
+        with pytest.raises(RuntimeError):
+            dispatcher._remaining_allocation_seconds("12345")
+
+
+def test_gpu_admission_rejects_devices_below_registered_memory_floor() -> None:
+    gpus = [
+        {"uuid": "GPU-a", "name": "GH200", "free_bytes": 1},
+        {"uuid": "GPU-b", "name": "GH200", "free_bytes": 30 * 1024**3},
+    ]
+
+    with pytest.raises(RuntimeError, match="less than 20 GiB"):
+        dispatcher._validate_h07_gpu_inventory(gpus)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda lock: lock.update(status="CAPACITY_FAIL"), "does not pass"),
+        (
+            lambda lock: lock["scope"].update(arms=[*lock["scope"]["arms"], "q0_control"]),
+            "arms do not match",
+        ),
+        (lambda lock: lock["scope"].update(fits_total=23), "internally inconsistent"),
+        (lambda lock: lock["h04"].update(all_workers_completed=False), "worker/GPU layout"),
+        (
+            lambda lock: lock["capacity_calculation"].update(passes_matrix_capacity_gate=False),
+            "full matrix budget",
+        ),
+        (lambda lock: lock["planned_h07_resources"].update(memory="invalid"), "memory value"),
+    ],
+)
+def test_capacity_lock_rejects_stale_or_inconsistent_measurements(
+    tmp_path: Path, mutate: object, message: str
+) -> None:
+    configs = dispatcher._arm_config_paths(dispatcher.ROOT)
+    lock = _capacity_lock_record(
+        configs, workers_total=24, aggregate_fps=6_500.0, cpus=40, memory="512G"
+    )
+    mutate(lock)  # type: ignore[operator]
+    path = tmp_path / "capacity.json"
+    path.write_text(json.dumps(lock), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        dispatcher._capacity_lock(dispatcher.ROOT, configs, path)
+
+
+def test_seed_output_validation_rejects_missing_receipts_and_wrong_fit_metadata(
+    tmp_path: Path,
+) -> None:
+    output = tmp_path / "seed"
+    output.mkdir()
+    unit = {
+        "arm": "q0_control",
+        "phase": "train_seed",
+        "output_relpath": "seed",
+        "config_sha256": "a" * 64,
+        "resolved_config_sha256": "b" * 64,
+        "manifest_sha256": "c" * 64,
+        "seed": 42,
+        "requested_transitions": 500,
+        "checkpoint_identity": {"campaign_id": "campaign", "arm": "q0_control"},
+    }
+    campaign = {
+        "campaign_id": "campaign",
+        "source_commit": "d" * 40,
+        "arm_identities": {
+            "q0_control": {
+                key: unit[key]
+                for key in ("config_sha256", "resolved_config_sha256", "manifest_sha256")
+            }
+        },
+    }
+    assert dispatcher._validate_work_output(tmp_path, campaign, unit)[1].startswith("seed manifest")
+
+    checkpoint = output / "checkpoint.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "valid")
+    base_manifest: dict[str, Any] = {
+        "artifact_paths": {"checkpoint": "checkpoint.zip"},
+        "checkpoint": {"sha256": dispatcher._sha256(checkpoint)},
+        "seed": 42,
+        "completed_steps": 500,
+    }
+    manifest_path = output / "run_manifest.json"
+    manifest_path.write_text("{broken", encoding="utf-8")
+    assert "incomplete" in dispatcher._validate_work_output(tmp_path, campaign, unit)[1]
+
+    manifest_path.write_text(json.dumps(base_manifest), encoding="utf-8")
+    assert (
+        "receipts are incomplete" in dispatcher._validate_work_output(tmp_path, campaign, unit)[1]
+    )
+    (output / "train_equity_gate.json").write_text("{}", encoding="utf-8")
+    (output / "train_path_outcome.json").write_text("{}", encoding="utf-8")
+
+    for key, value, reason in (
+        ("seed", 7, "wrong seed identity"),
+        ("completed_steps", 499, "wrong completed transition count"),
+        ("config", {}, "missing config or training protocol identity"),
+    ):
+        manifest = {**base_manifest, key: value}
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        assert reason in dispatcher._validate_work_output(tmp_path, campaign, unit)[1]
+
+
+def test_work_output_validation_rejects_malformed_fold_and_finalizer_receipts(
+    tmp_path: Path,
+) -> None:
+    identity = {
+        "config_sha256": "a" * 64,
+        "resolved_config_sha256": "b" * 64,
+        "manifest_sha256": "c" * 64,
+    }
+    campaign = {
+        "arm_identities": {"q0_control": identity},
+        "seeds": [42],
+        "walk_forward": {"splits": 0},
+    }
+    base = {"arm": "q0_control", **identity, "output_relpath": "receipt.json"}
+
+    fold = {**base, "phase": "walk_forward_fold"}
+    (tmp_path / "receipt.json").write_text("{invalid", encoding="utf-8")
+    assert (
+        "fold receipt is missing or malformed"
+        in dispatcher._validate_work_output(tmp_path, campaign, fold)[1]
+    )
+
+    finalize = {**base, "phase": "finalize"}
+    (tmp_path / "receipt.json").write_text("{invalid", encoding="utf-8")
+    assert (
+        "survival phase gate is missing or malformed"
+        in dispatcher._validate_work_output(tmp_path, campaign, finalize)[1]
+    )
+    (tmp_path / "receipt.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "status": "pass",
+                "seeds": [42],
+                "walk_forward_splits": 0,
+                "evidence": [],
+                "failures": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert (
+        "lacks complete seed evidence"
+        in dispatcher._validate_work_output(tmp_path, campaign, finalize)[1]
+    )
+    unsupported = {**base, "phase": "other"}
+    assert (
+        "unsupported phase" in dispatcher._validate_work_output(tmp_path, campaign, unsupported)[1]
+    )
+
+
+def test_data_identity_admission_reports_missing_gate_and_relative_bundle_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gate_path = tmp_path / "gate.json"
+    monkeypatch.setattr(dispatcher, "DATA_GATE_PATH", gate_path.relative_to(tmp_path))
+    with pytest.raises(ValueError, match="gate is unavailable"):
+        dispatcher._data_identities(tmp_path)
+
+    gate_path.write_text(
+        json.dumps(
+            {
+                "status": "QUOTE_BUNDLE_AND_PAIRED_CONFIG_CONTRACTS_VERIFIED",
+                "representation_gate": {
+                    "bundles": {
+                        "B": {"path": "relative/B", "completed_htf_history_enabled": False},
+                        "C": {"path": "relative/C", "completed_htf_history_enabled": True},
+                    },
+                    "B_C_differ_only_in_history_toggle": True,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="bundle manifest is missing"):
+        dispatcher._data_identities(tmp_path)
+
+
+def test_training_command_binds_every_registered_fit_identity() -> None:
+    identity = {
+        "config_path": "/configs/control.yaml",
+        "config_sha256": "a" * 64,
+        "resolved_config_sha256": "b" * 64,
+        "manifest_sha256": "c" * 64,
+        "architecture": "mtf_reasoning",
+    }
+    campaign = {
+        "created_root": "/campaigns/run",
+        "campaign_id": "campaign-a",
+        "source_commit": "d" * 40,
+        "seeds": [42],
+        "walk_forward": {"splits": 5, "purge_bars": 60, "embargo_bars": 20},
+        "arm_identities": {"q0_control": identity},
+    }
+    unit = {
+        "kind": "fit",
+        "arm": "q0_control",
+        "phase": "walk_forward_fold",
+        "seed": 42,
+        "fold": 3,
+        "campaign_dir_relpath": "arms/q0_control",
+        "config_sha256": identity["config_sha256"],
+        "resolved_config_sha256": identity["resolved_config_sha256"],
+        "manifest_sha256": identity["manifest_sha256"],
+    }
+
+    command = dispatcher.build_training_command(unit, campaign, "/venv/bin/python")
+
+    assert command[0] == "/venv/bin/python"
+    assert "--survival-campaign-fold" in command
+    assert command[command.index("--survival-campaign-fold") + 1] == "3"
+    assert "--expected-source-commit" in command
+
+    for changes, message in (
+        ({"kind": "other"}, "unsupported.*work-unit kind"),
+        ({"config_sha256": "f" * 64}, "config hash differs"),
+        ({"resolved_config_sha256": "f" * 64}, "resolved-config hash differs"),
+        ({"manifest_sha256": "f" * 64}, "data manifest hash differs"),
+        ({"source_commit": "e" * 40}, "source commit differs"),
+        ({"resume_checkpoint": "/tmp/checkpoint.zip"}, "partial resumes are disabled"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            dispatcher.build_training_command({**unit, **changes}, campaign, "/venv/bin/python")
+
+
+def test_work_claim_filters_kind_and_rejects_partial_checkpoint_retry(tmp_path: Path) -> None:
+    unit = {"unit_id": "fit-a", "kind": "fit", "arm": "control", "depends_on": []}
+    plan: dict[str, Any] = {
+        "schema_version": dispatcher.PLAN_SCHEMA_VERSION,
+        "campaign_id": "claim-contract",
+        "work_units": [unit],
+    }
+    plan["plan_sha256"] = dispatcher._canonical_sha256(plan)
+    run_dir = tmp_path / "run"
+    dispatcher.initialize_campaign(run_dir, plan)
+
+    assert (
+        dispatcher.claim_next_work(run_dir, "worker-a", {"control": 1}, allowed_kinds={"finalize"})
+        is None
+    )
+    state_path = run_dir / "work_units/fit-a.json"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    state["retry_disposition"] = {"resume_checkpoint": "/tmp/partial.zip"}
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="partial-checkpoint retry"):
+        dispatcher.claim_next_work(run_dir, "worker-a", {"control": 1})

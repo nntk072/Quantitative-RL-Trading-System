@@ -30,7 +30,7 @@ the shared receipt contract in `tests/unit/experiments/test_run_admission.py`.
 
 ## Module size exceptions
 
-| `survival_run_dispatcher.py` | Coordinates the registered survival campaign's H05/H07 gates and bounded fit matrix; reusable identity, admission, checkpoint, and run-state contracts remain in shared modules. |
+| `survival_run_dispatcher.py` | Owns multi-phase fit scheduling under a frozen per-arm/per-GPU capacity lock and Slurm drain budget. Existing variant execution does not model dependent fit work units or these allocation rules. Keep only the campaign coordinator here; identities, admission receipts, checkpoints, and durable run-state contracts stay in shared modules for reuse. |
 
 ## UML module view
 

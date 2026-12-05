@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import hashlib
+import pickle
 import random
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -10,8 +13,10 @@ from stable_baselines3.common.callbacks import BaseCallback, CallbackList
 
 from learning.rl.checkpoint_runtime import (
     TrainingRuntimeRestoreCallback,
+    callbacks_with_restored_runtime,
     capture_callback_states,
     capture_training_runtime,
+    restore_callback_states,
     restore_training_runtime,
 )
 
@@ -120,3 +125,106 @@ def test_training_callback_runtime_restores_after_callback_start_hooks() -> None
     callback_list.on_training_start({}, {})
 
     assert callback.rollouts == 7
+
+
+def test_runtime_capture_requires_attached_serial_environment() -> None:
+    model = _Model(_VectorEnv([_CheckpointEnv()]))
+    dynamic_model: Any = model
+    dynamic_model.env = None
+    with pytest.raises(ValueError, match="attached vector environment"):
+        capture_training_runtime(dynamic_model)
+
+    dynamic_model.env = type("SubprocessEnv", (), {"num_envs": 1})()
+    with pytest.raises(ValueError, match="serial vector environment"):
+        capture_training_runtime(dynamic_model)
+
+
+def test_runtime_restore_rejects_schema_environment_and_missing_state() -> None:
+    model = _Model(_VectorEnv([_CheckpointEnv()]))
+    valid = capture_training_runtime(model)
+    dynamic_model: Any = model
+    with pytest.raises(ValueError, match="unsupported.*schema"):
+        restore_training_runtime(model, {**valid, "schema": "unknown"})
+
+    dynamic_model.env = None
+    with pytest.raises(ValueError, match="without an attached"):
+        restore_training_runtime(dynamic_model, valid)
+    dynamic_model.env = type("SubprocessEnv", (), {"num_envs": 1})()
+    with pytest.raises(ValueError, match="serial vector environment"):
+        restore_training_runtime(dynamic_model, valid)
+
+
+def test_runtime_restore_rejects_incomplete_observation_and_callback_state() -> None:
+    model = _Model(_VectorEnv([_CheckpointEnv()]))
+    valid = capture_training_runtime(model)
+    invalid_states = [
+        {**valid, "last_obs": None},
+        {**valid, "num_timesteps": valid["num_timesteps"] + 1},
+        {**valid, "callback_states": None},
+    ]
+    expected = ("rollout or RNG", "timestep differs", "callback states")
+    for state, message in zip(invalid_states, expected, strict=True):
+        with pytest.raises(ValueError, match=message):
+            restore_training_runtime(model, state)
+
+
+def test_callback_restore_requires_the_registered_order_and_state_mapping() -> None:
+    class OtherCallback(_StatefulCallback):
+        pass
+
+    first = _StatefulCallback()
+    second = OtherCallback()
+    good = capture_callback_states([first, second])
+
+    with pytest.raises(ValueError, match="callback count"):
+        restore_callback_states([first], good)
+    with pytest.raises(ValueError, match="order or type"):
+        restore_callback_states([second, first], good)
+    with pytest.raises(ValueError, match="no values mapping"):
+        restore_callback_states([first, second], [{**good[0], "values": None}, good[1]])
+
+
+def test_callback_capture_skips_runtime_wrapper_and_preserves_no_pending_wrapper() -> None:
+    callback = _StatefulCallback()
+    state = capture_callback_states(TrainingRuntimeRestoreCallback([], [callback]))
+    assert state == []
+
+    model = _Model(_VectorEnv([_CheckpointEnv()]))
+    callbacks = [callback]
+    assert callbacks_with_restored_runtime(callbacks, model) is callbacks
+    dynamic_model: Any = model
+    assert dynamic_model._checkpoint_callback_root is callbacks
+
+
+def test_pending_callback_state_is_attached_after_rebuilding_callbacks() -> None:
+    callback = _StatefulCallback()
+    model = _Model(_VectorEnv([_CheckpointEnv()]))
+    dynamic_model: Any = model
+    dynamic_model._pending_training_callback_states = capture_callback_states([callback])
+
+    restored = callbacks_with_restored_runtime(CallbackList([callback]), model)
+
+    assert isinstance(restored, list)
+    assert restored[0] is callback
+    assert isinstance(restored[-1], TrainingRuntimeRestoreCallback)
+    assert not hasattr(model, "_pending_training_callback_states")
+
+
+def test_runtime_sidecar_load_requires_exact_digest_and_schema(tmp_path: Path) -> None:
+    from learning.rl.checkpoint_runtime import (
+        RUNTIME_STATE_SCHEMA,
+        load_training_runtime,
+        write_training_runtime_payload,
+    )
+
+    path = tmp_path / "checkpoint.runtime"
+    payload = pickle.dumps({"schema": RUNTIME_STATE_SCHEMA})
+    write_training_runtime_payload(path, payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    assert load_training_runtime(path, expected_sha256=digest) == {"schema": RUNTIME_STATE_SCHEMA}
+    with pytest.raises(ValueError, match="content differs"):
+        load_training_runtime(path, expected_sha256="0" * 64)
+    path.write_bytes(pickle.dumps({"schema": "invalid"}))
+    invalid_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="unsupported schema"):
+        load_training_runtime(path, expected_sha256=invalid_digest)

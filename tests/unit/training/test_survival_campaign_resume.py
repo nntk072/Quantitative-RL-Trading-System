@@ -406,3 +406,31 @@ def test_confirmatory_cli_rejects_protocol_budget_override(
 
     with pytest.raises(SystemExit):
         parse_train_args()
+
+
+def test_fold_receipt_is_immutable_and_requires_integer_identity(tmp_path: Path) -> None:
+    identity = {
+        "schema_version": "walk-forward-progress-v1",
+        "seed": 42,
+        "run_manifest_sha256": "a" * 64,
+        "wf_splits": 2,
+        "purge_bars": 60,
+        "embargo_bars": 20,
+        "wf_steps": 2000,
+    }
+    receipts = tmp_path / "receipts"
+    record = {"fold": 0, "split_sha256": "b" * 64, "sharpe": 0.1}
+
+    receipt_path = _write_walk_forward_fold_receipt(receipts, identity=identity, record=record)
+    assert receipt_path.is_file()
+    assert (
+        _write_walk_forward_fold_receipt(receipts, identity=identity, record=record) == receipt_path
+    )
+    with pytest.raises(ValueError, match="integer fold ID"):
+        _write_walk_forward_fold_receipt(
+            receipts, identity=identity, record={**record, "fold": True}
+        )
+    with pytest.raises(ValueError, match="receipt differs"):
+        _write_walk_forward_fold_receipt(
+            receipts, identity=identity, record={**record, "sharpe": -1.0}
+        )

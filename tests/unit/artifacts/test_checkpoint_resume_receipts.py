@@ -220,3 +220,208 @@ def test_campaign_preflight_refuses_invalid_checkpoint_before_data_prep(tmp_path
 
     with pytest.raises(SystemExit, match="refusing to restart"):
         training._preflight_campaign_checkpoint(args)
+
+
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {"campaign_id": ""},
+        {"arm": ""},
+        {"data_manifest_sha256": "A" * 64},
+        {"data_manifest_sha256": "abc"},
+        {"phase": "finalize"},
+        {"phase": "train_seed", "fold": 1},
+        {"phase": "walk_forward_fold", "fold": None},
+        {"requested_transitions": 0},
+    ],
+)
+def test_checkpoint_identity_rejects_incomplete_or_inconsistent_fit_contracts(
+    updates: dict[str, object],
+) -> None:
+    values: dict[str, object] = {
+        "campaign_id": "campaign",
+        "arm": "control",
+        "source_commit": "a" * 40,
+        "config_sha256": "b" * 64,
+        "data_manifest_sha256": "c" * 64,
+        "phase": "train_seed",
+        "seed": 42,
+        "fold": None,
+        "requested_transitions": 500,
+    }
+    values.update(updates)
+
+    with pytest.raises(ValueError):
+        checkpoint_resume.build_checkpoint_identity(**values)  # type: ignore[arg-type]
+
+
+def test_receipt_writer_rejects_missing_empty_corrupt_and_nonpositive_checkpoints(
+    tmp_path: Path,
+) -> None:
+    identity = {"campaign_id": "campaign"}
+    with pytest.raises(FileNotFoundError):
+        checkpoint_resume.write_checkpoint_receipt(
+            tmp_path / "missing.zip", identity=identity, num_timesteps=1
+        )
+
+    empty = tmp_path / "empty.zip"
+    with ZipFile(empty, "w"):
+        pass
+    with pytest.raises(ValueError, match="empty"):
+        checkpoint_resume.write_checkpoint_receipt(empty, identity=identity, num_timesteps=1)
+
+    corrupt = tmp_path / "corrupt.zip"
+    corrupt.write_bytes(b"not a zip")
+    with pytest.raises(ValueError, match="unreadable"):
+        checkpoint_resume.write_checkpoint_receipt(corrupt, identity=identity, num_timesteps=1)
+
+    checkpoint = tmp_path / "valid.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "ok")
+    with pytest.raises(ValueError, match="must be positive"):
+        checkpoint_resume.write_checkpoint_receipt(checkpoint, identity=identity, num_timesteps=0)
+    with pytest.raises(ValueError, match="sidecar"):
+        checkpoint_resume.write_checkpoint_receipt(
+            checkpoint, identity=identity, num_timesteps=1, training_runtime_sha256="0" * 64
+        )
+
+
+def test_receipt_validation_accepts_legacy_only_when_runtime_is_optional(tmp_path: Path) -> None:
+    checkpoint = tmp_path / "legacy.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "ok")
+    identity = {"campaign_id": "legacy"}
+    checkpoint_resume.write_checkpoint_receipt(checkpoint, identity=identity, num_timesteps=4)
+
+    with pytest.raises(ValueError, match="no resumable"):
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint, expected_identity=identity, maximum_timesteps=8
+        )
+    receipt = checkpoint_resume.validate_checkpoint_receipt(
+        checkpoint,
+        expected_identity=identity,
+        maximum_timesteps=8,
+        require_training_runtime=False,
+    )
+    assert receipt["num_timesteps"] == 4
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda value: value.update(checkpoint="foreign.zip"), "identity"),
+        (lambda value: value.update(identity={"campaign_id": "other"}), "identity"),
+        (lambda value: value.update(num_timesteps="bad"), "step or hash"),
+        (lambda value: value.update(num_timesteps=9), "outside the registered"),
+        (lambda value: value.update(checkpoint_sha256="0" * 64), "content hash"),
+    ],
+)
+def test_receipt_validation_rejects_altered_identity_budget_and_hash(
+    tmp_path: Path, mutate: object, message: str
+) -> None:
+    checkpoint = tmp_path / "model.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "ok")
+    identity: dict[str, object] = {"campaign_id": "bound"}
+    checkpoint_resume.write_checkpoint_receipt(checkpoint, identity=identity, num_timesteps=4)
+    receipt_path = Path(f"{checkpoint}.json")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    mutate(receipt)  # type: ignore[operator]
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint,
+            expected_identity=identity,
+            maximum_timesteps=8,
+            require_training_runtime=False,
+        )
+
+
+def test_receipt_validation_rejects_unreadable_checkpoint_archive(tmp_path: Path) -> None:
+    checkpoint = tmp_path / "model.zip"
+    checkpoint.write_bytes(b"not a zip archive")
+    identity: dict[str, object] = {"campaign_id": "bound"}
+    receipt = {
+        "schema_version": checkpoint_resume.RECEIPT_SCHEMA_VERSION,
+        "checkpoint": checkpoint.name,
+        "checkpoint_sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+        "num_timesteps": 4,
+        "identity": identity,
+    }
+    Path(f"{checkpoint}.json").write_text(json.dumps(receipt), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="archive is unreadable"):
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint,
+            expected_identity=identity,
+            maximum_timesteps=8,
+            require_training_runtime=False,
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("training_runtime", "../runtime", "runtime state path"),
+        ("training_runtime_sha256", "bad", "runtime state digest"),
+    ],
+)
+def test_resumable_receipt_rejects_unsafe_runtime_metadata(
+    tmp_path: Path, field: str, value: str, message: str
+) -> None:
+    checkpoint = tmp_path / "model.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "ok")
+    identity: dict[str, object] = {"campaign_id": "bound"}
+    _write_resumable_receipt(checkpoint, identity)
+    receipt_path = Path(f"{checkpoint}.json")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt[field] = value
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint, expected_identity=identity, maximum_timesteps=8
+        )
+
+
+def test_resumable_receipt_rejects_changed_runtime_sidecar(tmp_path: Path) -> None:
+    checkpoint = tmp_path / "model.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "ok")
+    identity: dict[str, object] = {"campaign_id": "bound"}
+    _write_resumable_receipt(checkpoint, identity)
+    Path(f"{checkpoint}.runtime").write_bytes(b"changed runtime")
+
+    with pytest.raises(ValueError, match="runtime content differs"):
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint, expected_identity=identity, maximum_timesteps=8
+        )
+
+
+def test_receipt_validation_detects_corrupt_zip_member_crc(tmp_path: Path) -> None:
+    checkpoint = tmp_path / "corrupt-member.zip"
+    with ZipFile(checkpoint, "w", compression=0) as archive:
+        archive.writestr("weights", b"checkpoint-payload")
+    raw = bytearray(checkpoint.read_bytes())
+    data_offset = raw.index(b"checkpoint-payload")
+    raw[data_offset] ^= 0x01
+    checkpoint.write_bytes(raw)
+    identity = {"campaign_id": "corrupt-member"}
+    receipt = {
+        "schema_version": checkpoint_resume.RECEIPT_SCHEMA_VERSION,
+        "checkpoint": checkpoint.name,
+        "checkpoint_sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+        "num_timesteps": 4,
+        "identity": identity,
+    }
+    Path(f"{checkpoint}.json").write_text(json.dumps(receipt), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="corrupt member"):
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint,
+            expected_identity=identity,
+            maximum_timesteps=8,
+            require_training_runtime=False,
+        )

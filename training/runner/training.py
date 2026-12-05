@@ -191,8 +191,7 @@ def main() -> None:
 
     if campaign_phase is not None:
         campaign_args = args
-        if campaign_args is None:
-            raise RuntimeError("survival campaign arguments were not parsed")
+        assert campaign_args is not None
         if not survival_qualification or not campaign_args.walk_forward or campaign_args.mvp:
             raise SystemExit("bounded campaign phases require uncapped survival qualification")
         seeds = list(assets.seeds)
@@ -248,12 +247,6 @@ def main() -> None:
                 if resume_path is not None:
                     campaign_args.resume_checkpoint = str(resume_path)
             config.args.resume_checkpoint = campaign_args.resume_checkpoint
-            if (
-                campaign_args.resume_checkpoint
-                and Path(campaign_args.resume_checkpoint).expanduser().resolve().parent
-                != model_dir.resolve()
-            ):
-                raise SystemExit("campaign resume checkpoint must belong to the selected seed")
             seed_results, _ = run_seed_training(seed_context, selected_seeds=[campaign_seed])
             return
         if campaign_phase == "walk_forward_fold":
