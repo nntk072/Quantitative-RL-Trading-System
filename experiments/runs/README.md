@@ -18,6 +18,20 @@ lifecycle checks are under training and integration suites. See the
 [reproducibility](../../docs/concepts/reproducibility.md), and
 [run an experiment](../../docs/how-to/run_experiment.md).
 
+## Evidence-gated admission
+
+Use `run_admission.validate_admission_receipt()` when a run must prove that its
+registered identity and required preflight gates match before dispatch. The
+caller supplies its expected identity and required gate statuses; the shared
+module checks the receipt schema and exact matches. Keep study-specific gate
+names and identity fields in the study's registered plan; each required gate
+must also reference an existing evidence file with its matching SHA-256. Cover
+the shared receipt contract in `tests/unit/experiments/test_run_admission.py`.
+
+## Module size exceptions
+
+| `survival_run_dispatcher.py` | Owns multi-phase fit scheduling under a frozen per-arm/per-GPU capacity lock and Slurm drain budget. Existing variant execution does not model dependent fit work units or these allocation rules. Keep only the campaign coordinator here; identities, admission receipts, checkpoints, and durable run-state contracts stay in shared modules for reuse. |
+
 ## UML module view
 
 ```mermaid
@@ -27,11 +41,13 @@ classDiagram
     class StateStoreModule
     class CheckpointsModule
     class ArtifactValidationModule
+    class RunAdmissionModule
     class StatusModule
     class ExperimentRunRecord
     OrchestrationModule ..> ExecutionModule : controls lifecycle
     ExecutionModule ..> StateStoreModule : records attempts
     ExecutionModule ..> CheckpointsModule : validates lineage
     ArtifactValidationModule ..> CheckpointsModule : checks artifacts
+    ExecutionModule ..> RunAdmissionModule : checks run admission
     StatusModule ..> ExperimentRunRecord : reports state
 ```

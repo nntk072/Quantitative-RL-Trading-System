@@ -14,7 +14,7 @@ This page contains 2 public callable records owned by `market_data.splits.walkfo
 
 **Observed usage:**
 
-1. [production caller: `purged_walk_forward`](../../../../market_data/splits/walkforward.py#L82)
+1. [production caller: `purged_walk_forward`](../../../../market_data/splits/walkforward.py#L83)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -28,7 +28,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         yield WFSplit(train_idx=train_idx, test_idx=test_idx, fold=fold)
 ```
 
-2. [production caller: `purged_walk_forward_legacy`](../../../../market_data/splits/walkforward.py#L130)
+2. [production caller: `purged_walk_forward_legacy`](../../../../market_data/splits/walkforward.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -72,6 +72,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   Each purged walk forward value, yielded in processing order.
+  The value managed within the operation's context.
   ```
 
 **Observed usage:**

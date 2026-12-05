@@ -16,6 +16,7 @@ from trading.execution import COST_US100, CostModel
 from trading.strategies import TradingStrategy
 
 from .actions.decoding import ActionDecodingMixin
+from .checkpoint_state import EnvironmentCheckpointStateMixin
 from .diagnostics.runtime import DiagnosticsRuntimeMixin
 from .entries.execution import EntryExecutionRuntimeMixin
 from .entries.lifecycle import EntryRuntimeMixin
@@ -44,6 +45,7 @@ class TradingEnv(
     EpisodeRuntimeMixin,
     PositionRuntimeMixin,
     ObservationRuntimeMixin,
+    EnvironmentCheckpointStateMixin,
     gym.Env[Any, np.ndarray[Any, Any]],
 ):
     """RL trading environment with structure-aware SL/TP and hybrid action space."""

@@ -19,6 +19,7 @@ caller_paths:
 - experiments/runs/constants.py
 - experiments/runs/named_cache_rebuild.py
 - experiments/runs/status.py
+- experiments/runs/survival_run_dispatcher.py
 - experiments/variants/catalog.py
 - features/pipeline/feature_cache_identity.py
 - features/pipeline/feature_matrix_builder.py
@@ -76,6 +77,7 @@ caller_paths:
 - training/runner/baselines.py
 - training/runner/data_stage.py
 - training/runner/seed_runtime.py
+- training/runner/training.py
 - training/runner/walk_forward_validation.py
 - tools/quality/local_checks/product_oracles.py
 source_scopes:

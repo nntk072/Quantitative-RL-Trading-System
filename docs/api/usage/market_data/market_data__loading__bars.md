@@ -98,6 +98,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Raw ``DataFrame`` chunks with ``date``, ``time``, ``bid``, and ``ask``
   columns. Date and time remain strings so callers can carry forward-fill
   state across chunk boundaries while parsing timestamps.
+  The value managed within the operation's context.
   ```
 
 **Observed usage:**

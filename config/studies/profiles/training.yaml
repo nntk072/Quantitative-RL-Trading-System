@@ -44,6 +44,7 @@ api_paths:
 - training/setup/learner.py
 - training/setup/model_state.py
 - training/setup/policy_diagnostics.py
+- training/cli_arguments.py
 caller_paths:
 - tests/unit/training/test_seed_runtime_development_lifecycle.py
 - tests/unit/training/test_seed_runtime_bundle_export_contract.py
@@ -119,6 +120,10 @@ caller_paths:
 - tests/unit/training/test_variant_resolver.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
+- experiments/runs/survival_run_dispatcher.py
+- tests/unit/experiments/test_run_validation_coverage.py
+- tests/unit/experiments/test_campaign_dispatcher.py
+- tests/unit/artifacts/test_checkpoint_resume_receipts.py
 source_scopes:
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}
   - {path: training/runner, study_ids: [training.configuration_and_data_preparation, training.seed_fold_checkpoint_and_resume, training.run_artifacts_and_cli]}

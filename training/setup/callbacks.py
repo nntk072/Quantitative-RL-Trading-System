@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -19,13 +20,17 @@ log = logging.getLogger(__name__)
 
 
 def _periodic_checkpoint_callback(
-    cfg: DictConfig, model_dir: Path
+    cfg: DictConfig,
+    model_dir: Path,
+    *,
+    checkpoint_identity: Mapping[str, Any] | None = None,
 ) -> PeriodicCheckpointCallback | None:
     """Save numbered + latest zips every ``ppo.checkpoint_freq`` env steps.
 
     Args:
         cfg: Run configuration used by this operation.
         model_dir: Text or path value identifying the model dir.
+        checkpoint_identity: Frozen source/config/fit identity for resumable runs.
 
     Returns:
         Result of save numbered + latest zips every ``ppo.checkpoint_freq`` env steps.
@@ -35,7 +40,11 @@ def _periodic_checkpoint_callback(
         log.info("Periodic checkpoints disabled (checkpoint_freq=%s)", freq)
         return None
     log.info("Periodic checkpoints every %d env steps → %s", freq, model_dir)
-    return PeriodicCheckpointCallback(save_freq=freq, save_path=model_dir)
+    return PeriodicCheckpointCallback(
+        save_freq=freq,
+        save_path=model_dir,
+        checkpoint_identity=checkpoint_identity,
+    )
 
 
 def _build_lagrangian_callback(cfg: Any, *, algo: str, mvp: bool) -> Any | None:

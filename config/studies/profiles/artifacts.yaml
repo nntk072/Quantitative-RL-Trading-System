@@ -10,6 +10,7 @@ api_paths:
 - artifacts/identity.py
 - artifacts/layout.py
 - artifacts/manifest.py
+- artifacts/checkpoint_resume.py
 caller_paths:
 - tests/unit/evaluation/test_reanalysis_validation.py
 - tests/unit/evaluation/test_reanalysis_provenance_contracts.py
@@ -51,6 +52,7 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_lifecycle.py
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/artifacts/test_artifact_promotion.py
+- tests/unit/artifacts/test_checkpoint_resume_receipts.py
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/research/test_representation_paired_seed_payload.py
@@ -66,10 +68,19 @@ caller_paths:
 - training/runner/survival_campaign.py
 - training/runner/walk_forward_validation.py
 - tools/quality/local_checks/product_oracles.py
+- experiments/runs/survival_run_dispatcher.py
+- learning/rl/callbacks.py
+- learning/rl/checkpoint.py
+- learning/rl/checkpoint_runtime.py
+- tests/unit/experiments/test_campaign_dispatcher.py
+- tests/unit/learning/test_ppo_training_resume.py
+- tests/unit/training/test_training_main.py
+- training/runner/training.py
 source_scopes:
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/layout.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/checkpoint_resume.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/retention.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/contracts.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/manifest.py, study_ids: [artifacts.manifest_and_promotion]}
@@ -83,8 +94,8 @@ studies:
   - id: artifacts.identity_and_atomic_storage
     type: code_check
     question: Do logical identities, content hashes, and atomic writes preserve the artifact contract?
-    source_paths: [artifacts/identity.py, artifacts/atomic.py, artifacts/layout.py]
-    checks: [tests/unit/artifacts/test_artifact_lifecycle.py]
+    source_paths: [artifacts/identity.py, artifacts/atomic.py, artifacts/layout.py, artifacts/checkpoint_resume.py]
+    checks: [tests/unit/artifacts/test_artifact_lifecycle.py, tests/unit/artifacts/test_checkpoint_resume_receipts.py]
     outputs: [identity_and_atomic_storage_check]
   - id: artifacts.manifest_and_promotion
     type: code_check

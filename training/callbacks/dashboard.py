@@ -570,6 +570,7 @@ def preserve_global_rng_state(torch_module: Any) -> Iterator[None]:
 
     Yields:
         Each preserve global rng state value, yielded in processing order.
+        The value managed within the operation's context.
     """
     python_state = random.getstate()
     numpy_state = np.random.get_state()

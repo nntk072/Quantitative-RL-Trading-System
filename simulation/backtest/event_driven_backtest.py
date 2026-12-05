@@ -1647,6 +1647,7 @@ def run_backtest(
             *,
             fill_instant: Any = fill_instant,
             fill_row: Any = fill_row,
+            uncapped_wait: bool = False,
         ) -> tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]:
             """Resolve and cache the quote using its fill or active order time.
 
@@ -1655,6 +1656,8 @@ def run_backtest(
                     execution or randomized latency controls the fill schedule.
                 fill_instant: Fill instant of the bar, bound when the closure is defined.
                 fill_row: Bar row used for the fill, bound when the closure is defined.
+                uncapped_wait: Whether to omit the quote-wait deadline for forced
+                    hard-risk liquidation.
 
             Returns:
                 The execution quote, its timestamp, the resolution reason, and
@@ -1680,7 +1683,7 @@ def run_backtest(
                         else execution_rng
                     ),
                     randomized_fill_latency_ms=randomized_fill_latency_ms,
-                    max_tick_quote_wait_ms=max_tick_quote_wait_ms,
+                    max_tick_quote_wait_ms=(None if uncapped_wait else max_tick_quote_wait_ms),
                     tick_execution_required=tick_execution_required,
                 )
                 state.current_execution_meta = execution_event[3]

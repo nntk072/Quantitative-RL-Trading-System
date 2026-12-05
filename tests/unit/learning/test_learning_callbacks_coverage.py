@@ -254,8 +254,10 @@ def test_periodic_checkpoint_resumes_on_next_boundary_and_coalesces_crossed_step
     callback.num_timesteps = 21
     assert callback._on_step()
     assert callback._next_save == 30
+    callback._on_rollout_start()
     callback.num_timesteps = 46
     assert callback._on_step()
+    callback._on_rollout_start()
 
     assert callback._next_save == 50
     assert saves == [

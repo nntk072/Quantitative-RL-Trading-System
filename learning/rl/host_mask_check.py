@@ -133,6 +133,7 @@ def _no_device_mask_check() -> Iterator[None]:
 
     Yields:
         Control returns to the caller inside the context.
+        The value managed within the operation's context.
     """
     with masks_prevalidated():
         yield

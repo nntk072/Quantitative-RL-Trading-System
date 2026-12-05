@@ -144,10 +144,10 @@ def _cost_model() -> CostModel:
             (100.1, 100.1, 100.1, 101.0, 100.1, 100.1),
             (99.9, 99.9, 99.9, 99.8, 99.8, 99.8),
             0.05,
-            "tp_close",
-            "structure_tp3",
-            "structure_tp",
-            0.5,
+            "forced_close",
+            "max_drawdown",
+            "max_drawdown",
+            0.0,
             id="same-bar-target-and-marked-loss",
         ),
     ],
@@ -163,11 +163,11 @@ def test_environment_and_backtest_apply_same_bar_protection_before_account_guard
     expected_reason: str,
     expected_pnl: float,
 ) -> None:
-    """Reconcile protective-exit precedence without claiming OHLC chronology.
+    """Reconcile protective exits and intrabar account-risk breaches in both engines.
 
-    Both engines process a touched SL/TP before account-level guardrails. A
-    bar can show that both levels were reached, but does not reveal their
-    within-bar order; this deterministic policy is not tick chronology.
+    A touched stop that keeps loss inside the account floor closes normally.
+    An adverse full-bar excursion that breaches the account floor remains a
+    breach even when the close recovers and a target was also touched.
     """
     bars = _bars(close, high, low)
     features = _features(bars.index, stop=99.5, target=100.5)
@@ -223,7 +223,11 @@ def test_environment_and_backtest_apply_same_bar_protection_before_account_guard
     assert env_exits[0]["type"] == expected_exit_type
     assert env_exits[0]["reason"] == expected_env_reason
     assert env_exits[0]["pnl"] == pytest.approx(expected_pnl)
-    assert env.breach_events == []
+    if expected_exit_type == "forced_close":
+        assert len(env.breach_events) == 1
+        assert env.breach_events[0]["reason"] == expected_env_reason
+    else:
+        assert env.breach_events == []
 
     backtest_exits = result["trades"].loc[
         result["trades"]["type"].isin(["forced_close", "stop_close", "tp_close"])
@@ -232,7 +236,11 @@ def test_environment_and_backtest_apply_same_bar_protection_before_account_guard
     assert backtest_exits.iloc[0]["type"] == expected_exit_type
     assert backtest_exits.iloc[0]["reason"] == expected_reason
     assert backtest_exits.iloc[0]["pnl"] == pytest.approx(expected_pnl)
-    assert result["breach_events"] == []
+    if expected_exit_type == "forced_close":
+        assert len(result["breach_events"]) == 1
+        assert result["breach_events"][0]["reason"] == expected_reason
+    else:
+        assert result["breach_events"] == []
 
 
 def test_environment_and_backtest_share_planned_risk_aware_adverse_close() -> None:
@@ -906,7 +914,7 @@ def test_recovered_annual_loss_breach_blocks_environment_and_backtest_for_rollou
     assert backtest_breach["time"] == bars.index[4] + pd.Timedelta(minutes=1)
     assert backtest_breach["session_id"] == 0
     assert backtest_breach["reason"] == expected_reason
-    assert backtest_breach["equity"] == pytest.approx(99_998.0)
+    assert backtest_breach["equity"] == pytest.approx(99_997.9)
 
 
 def test_daily_loss_breach_fails_full_evaluation() -> None:
@@ -1079,8 +1087,8 @@ def test_open_position_daily_breach_forced_close_reconciles_both_engines() -> No
         ]
         assert len(forced_closes) == 1
         assert float(forced_closes.iloc[0]["pnl"]) == pytest.approx(-2.0)
-        assert float(breach["equity"]) == pytest.approx(99_998.0)
-        assert float(breach["daily_loss"]) == pytest.approx(2.0)
+        assert float(breach["equity"]) == pytest.approx(99_997.9)
+        assert float(breach["daily_loss"]) == pytest.approx(2.1)
         assert float(breach_snapshot["daily_floor_equity"]) == pytest.approx(99_999.5)
         assert float(breach["equity"]) < float(breach_snapshot["daily_floor_equity"])
         assert int(breach["trade_event_count"]) < int(trace.iloc[-1]["trade_event_count"])

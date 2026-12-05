@@ -13,16 +13,20 @@ can require substantial CPU and memory.
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import shlex
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 import pandas as pd
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from decisioning.actions import build_action_schema_from_config
@@ -42,6 +46,10 @@ from evaluation.rollout.structure_priority_setup import (
     StructurePrioritySetupPolicy,
     StructurePrioritySetupRolloutModel,
 )
+from evaluation.rollout.technical_rule_setup import (
+    TechnicalRuleSetupPolicy,
+    TechnicalRuleSetupRolloutModel,
+)
 from features import build_features, feature_cache_path
 from features.context.policy_market import attach_policy_market_context
 from market_data.loading import build_tick_books, run_pipeline
@@ -52,9 +60,93 @@ from market_data.splits.definitions import (
     split_bars,
     split_train_test,
 )
+from trading.baselines.classical import EMAMACDRSIStrategy
+from training.setup.environments import strategy_from_cfg
 
 _DEFAULT_PROTOCOL = "config/research/prospective_research_protocol.yaml"
 _DEFAULT_ARTIFACT_ROOT = "evidence/research/matched_setup_baselines"
+
+
+def _bundle_config_mismatches(
+    bundle_config: Mapping[str, Any],
+    resolved_config: Mapping[str, Any],
+    *,
+    prefix: str = "",
+) -> list[str]:
+    """Return bundle config keys that differ from the selected resolved config."""
+    mismatches: list[str] = []
+    for key, expected in bundle_config.items():
+        path = f"{prefix}.{key}" if prefix else str(key)
+        if key not in resolved_config:
+            mismatches.append(path)
+            continue
+        actual = resolved_config[key]
+        if isinstance(expected, Mapping):
+            if not isinstance(actual, Mapping):
+                mismatches.append(path)
+            else:
+                mismatches.extend(_bundle_config_mismatches(expected, actual, prefix=path))
+        elif expected != actual:
+            mismatches.append(path)
+    return mismatches
+
+
+def _load_registered_data_bundle_manifest(
+    manifest_path: Path | None,
+    *,
+    expected_sha256: str | None,
+    resolved_config: Mapping[str, Any],
+    derived_raw_columns: Sequence[str] | None = None,
+    repository: Path | None = None,
+) -> tuple[Path | None, dict[str, Any] | None]:
+    """Verify a registered cache manifest before loading market data."""
+    if manifest_path is None and expected_sha256 is None:
+        return None, None
+    if manifest_path is None or expected_sha256 is None:
+        raise ValueError("data-bundle manifest path and expected SHA-256 must be supplied together")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("expected data-bundle manifest SHA-256 must be lowercase hex")
+    root = repository.resolve() if repository is not None else repository_root()
+    resolved_path = manifest_path.expanduser()
+    if not resolved_path.is_absolute():
+        resolved_path = root / resolved_path
+    resolved_path = resolved_path.resolve()
+    if not resolved_path.is_file():
+        raise FileNotFoundError(f"registered data-bundle manifest is missing: {resolved_path}")
+    actual_sha256 = file_sha256(resolved_path)
+    if actual_sha256 != expected_sha256:
+        raise ValueError("registered data-bundle manifest SHA-256 does not match the registration")
+    try:
+        manifest = json.loads(resolved_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("registered data-bundle manifest is unreadable") from exc
+    if (
+        not isinstance(manifest, dict)
+        or manifest.get("key") != resolved_path.parent.name
+        or not isinstance(manifest.get("bundle_version"), int)
+        or not isinstance(manifest.get("arrays"), Mapping)
+        or not isinstance(manifest.get("source_fingerprints"), Mapping)
+        or not isinstance(manifest.get("config"), Mapping)
+    ):
+        raise ValueError("registered data-bundle manifest has an invalid cache schema")
+    bundle_config = manifest["config"]
+    expected_config = dict(resolved_config)
+    feature_config_hash = bundle_config.get("feature_config_hash")
+    if feature_config_hash is not None:
+        if not isinstance(feature_config_hash, str) or not feature_config_hash:
+            raise ValueError("registered data-bundle feature config hash is invalid")
+        expected_config["feature_config_hash"] = feature_config_hash
+    if derived_raw_columns is not None:
+        strategy_config = dict(expected_config.get("strategy", {}) or {})
+        strategy_config["raw_columns"] = list(derived_raw_columns)
+        expected_config["strategy"] = strategy_config
+    mismatches = _bundle_config_mismatches(bundle_config, expected_config)
+    if mismatches:
+        raise ValueError(
+            "registered data-bundle config mismatch with current config: "
+            + ", ".join(mismatches[:8])
+        )
+    return resolved_path, manifest
 
 
 def _clip_frames_to_development_end(
@@ -96,7 +188,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--baselines",
         nargs="+",
-        choices=("always_no_trade", "random_eligible_setup", "structure_priority"),
+        choices=(
+            "always_no_trade",
+            "random_eligible_setup",
+            "structure_priority",
+            "technical_rule",
+        ),
         help="Select independent policy arms to run and persist in this evidence bundle",
     )
     parser.add_argument(
@@ -114,6 +211,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Immutable bundle root, including a scratch path outside the repository",
     )
     parser.add_argument(
+        "--data-bundle-manifest",
+        type=Path,
+        help="Exact registered feature/data bundle manifest used to match this evaluation",
+    )
+    parser.add_argument(
+        "--expected-data-bundle-manifest-sha256",
+        help="Registered SHA-256 for --data-bundle-manifest; both options are required together",
+    )
+    parser.add_argument(
         "--overrides",
         nargs="*",
         default=(),
@@ -127,26 +233,54 @@ def _additional_policies(
     *,
     include_structure_priority: bool,
     normalized_risk: float,
+    baseline_names: Sequence[str] | None = None,
+    bars: pd.DataFrame | None = None,
 ) -> dict[str, RuleSetupBaselineArm]:
-    """Build explicitly requested fixed rules against the configured action schema."""
-    if not include_structure_priority:
+    """Build requested fixed rules against the configured action schema and bars."""
+    requested = set(baseline_names or ())
+    include_technical_rule = "technical_rule" in requested
+    if not include_structure_priority and not include_technical_rule:
         return {}
     action_schema = build_action_schema_from_config(cfg.env)
     if not isinstance(action_schema, TradeSetupActionSchema):
         raise ValueError("structure-priority setup baseline requires a trade setup schema")
     if "trade_setup" not in action_schema.names:
         raise ValueError("structure-priority setup baseline requires trade_setup_actions=true")
-    structure_rule = StructurePrioritySetupPolicy(
-        action_schema,
-        idea_priority=TRADE_SETUP_IDEAS,
-        timeframe_priority=TRADE_SETUP_TIMEFRAMES,
-        normalized_risk=normalized_risk,
-    )
-    return {
-        "structure_priority": RuleSetupBaselineArm(
+    policies: dict[str, RuleSetupBaselineArm] = {}
+    if include_structure_priority:
+        structure_rule = StructurePrioritySetupPolicy(
+            action_schema,
+            idea_priority=TRADE_SETUP_IDEAS,
+            timeframe_priority=TRADE_SETUP_TIMEFRAMES,
+            normalized_risk=normalized_risk,
+        )
+        policies["structure_priority"] = RuleSetupBaselineArm(
             StructurePrioritySetupRolloutModel(structure_rule)
         )
-    }
+    if include_technical_rule:
+        if bars is None:
+            raise ValueError("technical_rule requires the selected development bars")
+        first_bar_index = int(cfg.env.obs_window)
+        if len(bars) <= first_bar_index:
+            raise ValueError(
+                "technical_rule requires bars beyond the configured observation window"
+            )
+        strategy = EMAMACDRSIStrategy(bars)
+        signals = np.fromiter(
+            (strategy.act_at(index) for index in range(len(bars))),
+            dtype=np.float64,
+            count=len(bars),
+        )
+        technical_rule = TechnicalRuleSetupPolicy(
+            action_schema,
+            signals=signals,
+            first_bar_index=first_bar_index,
+            normalized_risk=normalized_risk,
+        )
+        policies["technical_rule"] = RuleSetupBaselineArm(
+            TechnicalRuleSetupRolloutModel(technical_rule)
+        )
+    return policies
 
 
 def select_period(
@@ -184,7 +318,13 @@ def select_period(
     return selected_bars, selected_features
 
 
-def _source_files(cfg: DictConfig, dataset_name: str, config_path: Path) -> dict[str, Path]:
+def _source_files(
+    cfg: DictConfig,
+    dataset_name: str,
+    config_path: Path,
+    *,
+    registered_data_bundle_manifest: Path | None = None,
+) -> dict[str, Path]:
     """Resolve and name local source inputs included in bundle provenance."""
     data_cfg = cfg.data
     datasets = data_cfg.get("datasets")
@@ -195,6 +335,8 @@ def _source_files(cfg: DictConfig, dataset_name: str, config_path: Path) -> dict
     if not raw_root.is_absolute():
         raw_root = repository_root() / raw_root
     sources: dict[str, Path] = {"selected_config": config_path.resolve()}
+    if registered_data_bundle_manifest is not None:
+        sources["registered_data_bundle_manifest"] = registered_data_bundle_manifest.resolve()
 
     for symbol_value in data_cfg.symbols:
         symbol = str(symbol_value)
@@ -227,6 +369,8 @@ def _prepare_inputs(
     dataset_name: str,
     period_role: str,
     config_path: Path,
+    registered_data_bundle_manifest: Path | None = None,
+    expected_feature_config_hash: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, Any, dict[str, Path]]:
     """Run the configured local data/features path with train-only fitting."""
     repository = repository_root()
@@ -270,6 +414,11 @@ def _prepare_inputs(
         timeframe_bars=primary_timeframes,
         secondary_timeframe_bars=secondary_timeframes,
     )
+    if expected_feature_config_hash is not None and cache_path.stem != expected_feature_config_hash:
+        raise ValueError(
+            "rebuilt feature-cache identity differs from the registered data bundle: "
+            f"{cache_path.stem} != {expected_feature_config_hash}"
+        )
     features = build_features(
         primary,
         secondary=secondary,
@@ -305,7 +454,12 @@ def _prepare_inputs(
         selected_bars,
         selected_features,
         tickbook,
-        _source_files(cfg, dataset_name, config_path),
+        _source_files(
+            cfg,
+            dataset_name,
+            config_path,
+            registered_data_bundle_manifest=registered_data_bundle_manifest,
+        ),
     )
 
 
@@ -321,11 +475,29 @@ def main(argv: Sequence[str] | None = None) -> Path:
     if not config_path.is_file():
         raise FileNotFoundError(f"selected config is missing: {config_path}")
     cfg = load_config(list(args.overrides), config_path=config_path)
+    resolved_config = OmegaConf.to_container(cfg, resolve=True)
+    if not isinstance(resolved_config, Mapping):
+        raise TypeError("resolved baseline config must be a mapping")
+    resolved_config = cast(Mapping[str, Any], resolved_config)
+    bundle_path, registered_bundle = _load_registered_data_bundle_manifest(
+        args.data_bundle_manifest,
+        expected_sha256=args.expected_data_bundle_manifest_sha256,
+        resolved_config=resolved_config,
+        derived_raw_columns=list(strategy_from_cfg(cfg)[0].raw_columns),
+        repository=repo,
+    )
+    feature_config_hash = (
+        str(registered_bundle["config"]["feature_config_hash"])
+        if registered_bundle is not None
+        else None
+    )
     bars, features, tickbook, source_files = _prepare_inputs(
         cfg,
         dataset_name=args.dataset,
         period_role=args.period_role,
         config_path=config_path,
+        registered_data_bundle_manifest=bundle_path,
+        expected_feature_config_hash=feature_config_hash,
     )
     outputs = evaluate_tier0_setup_baselines(
         cfg,
@@ -349,6 +521,8 @@ def main(argv: Sequence[str] | None = None) -> Path:
                 or (args.baselines is not None and "structure_priority" in args.baselines)
             ),
             normalized_risk=args.normalized_risk,
+            baseline_names=args.baselines,
+            bars=bars,
         ),
     )
     artifact_root = args.artifact_root.expanduser()

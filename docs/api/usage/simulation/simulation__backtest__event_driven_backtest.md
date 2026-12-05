@@ -131,7 +131,7 @@ This page contains 1 public callable records owned by `simulation.backtest.event
 
 **Observed usage:**
 
-1. [test fixture: `test_backtest_rejects_invalid_execution_and_observation_configuration`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L258)
+1. [test fixture: `test_backtest_rejects_invalid_execution_and_observation_configuration`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L289)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -143,7 +143,7 @@ def test_backtest_rejects_invalid_execution_and_observation_configuration(
         run_backtest(pd.DataFrame(), pd.DataFrame(), lambda _obs: 0, **cast(Any, kwargs))
 ```
 
-2. [test fixture: `test_backtest_rejects_wrong_action_and_observation_schema_types`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L282)
+2. [test fixture: `test_backtest_rejects_wrong_action_and_observation_schema_types`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L313)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

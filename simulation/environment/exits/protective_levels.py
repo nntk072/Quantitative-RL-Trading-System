@@ -60,8 +60,8 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
 
         The fill is the bar window's tick closest to the level, so the distance
         from the level is the slippage. A bar with no ticks fills at the tick
-        nearest in time, if it is within max_tick_quote_wait_ms; otherwise at the
-        level. Tick tolerance is not applied to fills.
+        nearest in time, without a quote-wait deadline. Tick tolerance is not
+        applied to fills.
         Returns ``None`` outside tick mode, where the level-based quote applies.
 
         shortcut: fills at that tick's own quote without sampling execution
@@ -96,10 +96,10 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
             level,
             bar_minutes=max(1, int(round(self._minutes_per_step))),
             earliest_time=entry,
-            max_gap_ns=int(self.max_tick_quote_wait_ms) * 1_000_000,
+            max_gap_ns=None,
         )
         if quote is None:
-            # No eligible tick within the wait cap, so the level-based quote applies.
+            # There is no eligible tick in the book, so the level quote applies.
             return None
         bid, ask = quote
         exit_price = bid if direction == 1 else ask
@@ -449,6 +449,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         quote, execution_meta = self._resolve_randomized_tick_quote(
                             tick_time,
                             event_key=(f"protective_exit:{pos.direction}:sl:{tick_time.value}"),
+                            uncapped_wait=True,
                         )
                         execution_meta["order_submission_time"] = tick_time
                         cached = (quote, execution_meta)
@@ -528,6 +529,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         quote, execution_meta = self._resolve_randomized_tick_quote(
                             tick_time,
                             event_key=(f"protective_exit:{pos.direction}:tp:{tick_time.value}"),
+                            uncapped_wait=True,
                         )
                         execution_meta["order_submission_time"] = tick_time
                         cached = (quote, execution_meta)
@@ -640,6 +642,7 @@ def _pending_tp_sl_quotes(
 
     Yields:
         Quote nanoseconds (UTC), bid and ask, in timestamp order.
+        The value managed within the operation's context.
     """
     ts, bid_arr, ask_arr = book.bar_arrays(bar_time, bar_minutes=bar_minutes)
     count = int(ts.shape[0])

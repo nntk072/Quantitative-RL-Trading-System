@@ -25,6 +25,7 @@ def masks_prevalidated() -> Iterator[None]:
 
     Yields:
         Control returns to the caller with the checks skipped.
+        The value managed within the operation's context.
     """
     previous = _PREVALIDATED_MASKS["active"]
     _PREVALIDATED_MASKS["active"] = True
@@ -40,6 +41,7 @@ def distribution_validation_off() -> Iterator[None]:
 
     Yields:
         Control returns to the caller with distribution validation disabled.
+        The value managed within the operation's context.
     """
     previous = torch.distributions.Distribution._validate_args
     torch.distributions.Distribution.set_default_validate_args(False)
@@ -696,6 +698,7 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
 
         Yields:
             Control returns to the caller while the forward is captured.
+            The value managed within the operation's context.
         """
         saved_feature_graph = self._feature_graph
         self._feature_graph = None

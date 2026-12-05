@@ -174,6 +174,37 @@ def test_fill_quote_event_uses_bar_fallback_and_valid_tick_quote() -> None:
     assert _fill_quote(time, row, cost, book) == (100.1, 100.3)
 
 
+def test_uncapped_fill_quote_wait_uses_the_first_tick_after_order_time() -> None:
+    time = pd.Timestamp("2026-01-05 16:30", tz="UTC")
+    late_tick = time + pd.Timedelta(seconds=6)
+    cost = CostModel(spread_points=0.6, point_size=0.01)
+    row = pd.Series({"open": 100.0, "low": 99.0, "high": 101.0, "close": 100.2})
+    book = TickBook(np.asarray([late_tick.value]), np.asarray([100.0]), np.asarray([100.2]))
+
+    quote = _fill_quote_event(
+        time,
+        row,
+        cost,
+        book,
+        rng=np.random.default_rng(0),
+        max_tick_quote_wait_ms=None,
+        tick_execution_required=True,
+    )
+
+    assert quote[1] == late_tick
+    assert quote[0] == pytest.approx((100.0, 100.2))
+    with pytest.raises(TickExecutionUnavailable, match="within 5000ms"):
+        _fill_quote_event(
+            time,
+            row,
+            cost,
+            book,
+            rng=np.random.default_rng(0),
+            max_tick_quote_wait_ms=5_000,
+            tick_execution_required=True,
+        )
+
+
 def test_fill_quote_event_rejects_stale_outlier_or_missing_required_ticks() -> None:
     time = pd.Timestamp("2026-01-05 16:30", tz="UTC")
     cost = CostModel(spread_points=0.6, point_size=0.01)

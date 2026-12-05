@@ -55,7 +55,6 @@ def _worker_command(seed: int, output: Path, resolved: dict[str, Any]) -> list[s
     if resume:
         command.extend(["--resume-checkpoint", resume])
     command.extend(args)
-    command.extend(["--out", str(output)])
 
     if os.getenv("QUANT_RL_FULL_REPORTS") == "1":
         command.extend(
@@ -81,6 +80,7 @@ def _worker_command(seed: int, output: Path, resolved: dict[str, Any]) -> list[s
         command.append("--allow-locked-oos-for-selection")
     elif selection != "0":
         raise ValueError("QUANT_RL_ALLOW_OOS_SELECTION must be 0 or 1")
+    command.extend(["--out", str(output)])
     return command
 
 

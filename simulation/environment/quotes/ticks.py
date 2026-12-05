@@ -47,7 +47,7 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
                 self.np_random,
                 bar_minutes=max(1, int(round(self._minutes_per_step))),
                 max_latency_ns_exclusive=int(self.randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=self.max_tick_quote_wait_ms * 1_000_000,
+                max_quote_wait_ns=None,
                 earliest_time=(
                     None
                     if pos.entry_timestamp is None
@@ -98,7 +98,11 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
         )
 
     def _resolve_randomized_tick_quote(
-        self, order_time: pd.Timestamp, *, event_key: str | None = None
+        self,
+        order_time: pd.Timestamp,
+        *,
+        event_key: str | None = None,
+        uncapped_wait: bool = False,
     ) -> tuple[Any, dict[str, Any]]:
         """Resolve the first eligible tick and return auditable execution fields.
 
@@ -110,6 +114,8 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
             order_time: Order time used by the operation described above.
             event_key: Optional stable key used to make the latency draw independent
                 of unrelated random-number draws.
+            uncapped_wait: Whether to omit the configured quote-wait deadline for an
+                exit. Entry execution keeps the configured wait cap.
 
         Returns:
             Mapping from ``str`` keys to ``Any]`` values.
@@ -126,19 +132,18 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
             pd.Timestamp(order_time),
             rng,
             max_latency_ns_exclusive=int(self.randomized_fill_latency_ms * 1_000_000),
-            max_quote_wait_ns=self.max_tick_quote_wait_ms * 1_000_000,
+            max_quote_wait_ns=(None if uncapped_wait else self.max_tick_quote_wait_ms * 1_000_000),
         )
-        if quote is None:
-            # No tick follows the arrival within the wait: fill at the nearest tick in time, within the same cap.
+        if quote is None and not uncapped_wait:
+            # An uncapped wait is reserved for forced hard-risk liquidation.
             quote = nearest_tick_execution(
                 self._tickbook,
                 pd.Timestamp(order_time),
-                max_gap_ns=self.max_tick_quote_wait_ms * 1_000_000,
+                max_gap_ns=(None if uncapped_wait else self.max_tick_quote_wait_ms * 1_000_000),
             )
         if quote is None:
-            raise TickExecutionUnavailable(
-                f"no executable quote within {self.max_tick_quote_wait_ms}ms of {order_time}"
-            )
+            limit = "at or after" if uncapped_wait else f"within {self.max_tick_quote_wait_ms}ms of"
+            raise TickExecutionUnavailable(f"no executable quote {limit} {order_time}")
         return quote, {
             "order_submission_time": quote.order_time,
             "execution_order_time": quote.order_time,

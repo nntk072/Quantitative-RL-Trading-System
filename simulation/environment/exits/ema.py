@@ -86,7 +86,9 @@ class EmaExitRuntimeMixin(RuntimeMixinBase):
                 if next_market_idx < self._n_bars
                 else pd.Timestamp(log_time) + pd.Timedelta(minutes=self._minutes_per_step)
             )
-            quote, execution_meta = self._resolve_randomized_tick_quote(order_time)
+            quote, execution_meta = self._resolve_randomized_tick_quote(
+                order_time, uncapped_wait=True
+            )
             fill_quote = (quote.bid, quote.ask)
             fill_time = quote.tick_time
         else:

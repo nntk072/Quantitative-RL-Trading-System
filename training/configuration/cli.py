@@ -42,6 +42,8 @@ def _validate_confirmatory_args(parser: argparse.ArgumentParser, args: argparse.
             or args.expected_config_sha256 is not None
             or args.expected_resolved_config_sha256 is not None
             or args.expected_source_commit is not None
+            or args.survival_campaign_id is not None
+            or args.expected_data_manifest_sha256 is not None
         ):
             parser.error("confirmatory arm and config hash require --confirmatory")
         return
@@ -140,6 +142,19 @@ def parse_train_args() -> argparse.Namespace:
             parser.error("walk_forward_fold requires --survival-campaign-fold")
     elif args.survival_campaign_fold is not None:
         parser.error("--survival-campaign-fold is only valid for walk_forward_fold")
+    if campaign_phase is not None:
+        digest = str(args.expected_data_manifest_sha256 or "")
+        if (
+            not args.confirmatory
+            or not args.survival_campaign_id
+            or len(digest) != 64
+            or any(character not in "0123456789abcdef" for character in digest)
+        ):
+            parser.error(
+                "bounded confirmatory work requires a campaign ID and data manifest SHA-256"
+            )
+    elif args.survival_campaign_id is not None or args.expected_data_manifest_sha256 is not None:
+        parser.error("campaign identity arguments require a bounded survival campaign phase")
     if args.variant:
         resolved = resolve_variant(args.variant, vae_path=args.vae_path)
         args.resolved_variant = resolved

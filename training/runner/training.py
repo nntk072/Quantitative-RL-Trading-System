@@ -20,6 +20,12 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from artifacts.checkpoint_resume import (
+    build_checkpoint_identity,
+    select_latest_verified_checkpoint,
+    validate_checkpoint_receipt,
+)
+from configuration import load_config
 from evaluation.reporting.run_manifest import file_sha256
 from training.configuration.survival_gate import build_survival_gate
 from training.runner.configuration_stage import _prepare_training_configuration
@@ -31,6 +37,82 @@ from training.runner.walk_forward_validation import run_walk_forward_validation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
+
+
+def _preflight_campaign_checkpoint(args: Any) -> None:
+    """Validate resumable campaign state before loading market data or building envs.
+
+    Args:
+        args: args value used by  preflight campaign checkpoint.
+    """
+    phase = str(getattr(args, "survival_campaign_phase", ""))
+    if phase not in {"train_seed", "walk_forward_fold"}:
+        return
+    config_path = Path(args.config).expanduser().resolve(strict=True)
+    config_hash = file_sha256(config_path)
+    if config_hash != str(args.expected_config_sha256):
+        raise SystemExit("campaign config changed before checkpoint preflight")
+    cfg = load_config(config_path=config_path)
+    campaign_dir = Path(args.survival_campaign_dir).expanduser().resolve()
+    campaign_id = str(args.survival_campaign_id)
+    arm = str(args.confirmatory_arm)
+    if campaign_dir.parents[1].name != campaign_id or campaign_dir.name != arm:
+        raise SystemExit("campaign ID or arm does not match the campaign artifact path")
+    seed = int(args.survival_campaign_seed)
+    fold = int(args.survival_campaign_fold) if phase == "walk_forward_fold" else None
+    requested_steps = (
+        int(args.wf_steps or cfg.ppo.total_timesteps)
+        if fold is not None
+        else int(cfg.ppo.total_timesteps)
+    )
+    identity = build_checkpoint_identity(
+        campaign_id=campaign_id,
+        arm=arm,
+        source_commit=str(args.expected_source_commit),
+        config_sha256=config_hash,
+        data_manifest_sha256=str(args.expected_data_manifest_sha256),
+        phase=phase,
+        seed=seed,
+        fold=fold,
+        requested_transitions=requested_steps,
+    )
+    campaign_dir = Path(args.survival_campaign_dir).expanduser().resolve()
+    seed_dir = campaign_dir / "seeds" / f"seed{seed}"
+    checkpoint_dir = (
+        seed_dir / "model"
+        if phase == "train_seed"
+        else seed_dir / "walk_forward_checkpoints" / f"fold_{fold}"
+    )
+    selected: Path | None
+    if args.resume_checkpoint:
+        selected = Path(args.resume_checkpoint).expanduser().resolve()
+        if selected.parent != checkpoint_dir.resolve():
+            raise SystemExit("campaign resume checkpoint belongs to a different fit")
+        try:
+            validate_checkpoint_receipt(
+                selected,
+                expected_identity=identity,
+                maximum_timesteps=requested_steps,
+            )
+        except ValueError as exc:
+            raise SystemExit(f"campaign resume checkpoint is invalid: {exc}") from exc
+    else:
+        selected = select_latest_verified_checkpoint(
+            checkpoint_dir,
+            expected_identity=identity,
+            maximum_timesteps=requested_steps,
+        )
+        has_checkpoint_artifacts = (
+            any(checkpoint_dir.glob("*.zip"))
+            or any(checkpoint_dir.glob("*.zip.json"))
+            or any(checkpoint_dir.glob("*.zip.runtime"))
+        )
+        if selected is None and has_checkpoint_artifacts:
+            raise SystemExit(
+                "campaign fit has checkpoint artifacts but none are intact and "
+                "identity-matched; refusing to restart from zero"
+            )
+    args.resume_checkpoint = str(selected) if selected is not None else None
 
 
 def _verify_completed_campaign_seed(seed_dir: Path) -> None:
@@ -62,16 +144,6 @@ def main() -> None:
     campaign_phase = args.survival_campaign_phase if args is not None else None
     if campaign_phase is not None:
         assert args is not None
-    if args is not None and campaign_phase == "train_seed" and args.resume_checkpoint is None:
-        seed_checkpoint = (
-            Path(args.survival_campaign_dir).expanduser().resolve()
-            / "seeds"
-            / f"seed{args.survival_campaign_seed}"
-            / "model"
-            / "ppo_latest.zip"
-        )
-        if seed_checkpoint.is_file():
-            args.resume_checkpoint = str(seed_checkpoint)
     if campaign_phase == "finalize":
         configuration = _prepare_training_configuration(args)
         args = configuration.args
@@ -93,6 +165,22 @@ def main() -> None:
         log.info("Survival campaign gate written: %s", run_dir / "survival_phase_gate.json")
         return
 
+    if campaign_phase == "train_seed":
+        assert args is not None
+        completed_seed = (
+            Path(args.survival_campaign_dir).expanduser().resolve()
+            / "seeds"
+            / f"seed{args.survival_campaign_seed}"
+        )
+        if (completed_seed / "run_manifest.json").is_file():
+            _verify_completed_campaign_seed(completed_seed)
+            log.info(
+                "Seed %d artifacts are already complete; skipping duplicate training",
+                args.survival_campaign_seed,
+            )
+            return
+    _preflight_campaign_checkpoint(args)
+
     prep = prepare_training_run() if args is None else prepare_training_run(args)
     config = prep.configuration
     data = prep.data
@@ -103,8 +191,7 @@ def main() -> None:
 
     if campaign_phase is not None:
         campaign_args = args
-        if campaign_args is None:
-            raise RuntimeError("survival campaign arguments were not parsed")
+        assert campaign_args is not None
         if not survival_qualification or not campaign_args.walk_forward or campaign_args.mvp:
             raise SystemExit("bounded campaign phases require uncapped survival qualification")
         seeds = list(assets.seeds)
@@ -120,18 +207,46 @@ def main() -> None:
                     campaign_seed,
                 )
                 return
-            latest_checkpoint = seed_dir / "model" / "ppo_latest.zip"
-            if latest_checkpoint.is_file() and not campaign_args.resume_checkpoint:
-                raise SystemExit(
-                    "campaign seed has an incomplete checkpoint; resume explicitly with "
-                    f"--resume-checkpoint {latest_checkpoint}"
+            model_dir = seed_dir / "model"
+            checkpoint_identity = build_checkpoint_identity(
+                campaign_id=str(campaign_args.survival_campaign_id),
+                arm=str(campaign_args.confirmatory_arm),
+                source_commit=str(campaign_args.expected_source_commit),
+                config_sha256=str(campaign_args.expected_config_sha256),
+                data_manifest_sha256=str(campaign_args.expected_data_manifest_sha256),
+                phase="train_seed",
+                seed=campaign_seed,
+                fold=None,
+                requested_transitions=int(config.cfg.ppo.total_timesteps),
+            )
+            resume_path: Path | None = None
+            if campaign_args.resume_checkpoint:
+                resume_path = Path(campaign_args.resume_checkpoint).expanduser().resolve()
+                if resume_path.parent != model_dir.resolve():
+                    raise SystemExit("campaign resume checkpoint must belong to the selected seed")
+                try:
+                    validate_checkpoint_receipt(
+                        resume_path,
+                        expected_identity=checkpoint_identity,
+                        maximum_timesteps=int(config.cfg.ppo.total_timesteps),
+                    )
+                except ValueError as exc:
+                    raise SystemExit(f"campaign resume checkpoint is not valid: {exc}") from exc
+                campaign_args.resume_checkpoint = str(resume_path)
+            else:
+                resume_path = select_latest_verified_checkpoint(
+                    model_dir,
+                    expected_identity=checkpoint_identity,
+                    maximum_timesteps=int(config.cfg.ppo.total_timesteps),
                 )
-            if (
-                campaign_args.resume_checkpoint
-                and Path(campaign_args.resume_checkpoint).expanduser().resolve().parent
-                != (seed_dir / "model").resolve()
-            ):
-                raise SystemExit("campaign resume checkpoint must belong to the selected seed")
+                if resume_path is None and any(model_dir.glob("*.zip")):
+                    raise SystemExit(
+                        "campaign seed has checkpoint files but no intact, identity-matched "
+                        "checkpoint; refusing to restart the fit from zero"
+                    )
+                if resume_path is not None:
+                    campaign_args.resume_checkpoint = str(resume_path)
+            config.args.resume_checkpoint = campaign_args.resume_checkpoint
             seed_results, _ = run_seed_training(seed_context, selected_seeds=[campaign_seed])
             return
         if campaign_phase == "walk_forward_fold":
@@ -155,6 +270,7 @@ def main() -> None:
                 vae_model=data.vae_model,
                 seed=campaign_seed,
                 only_fold=int(campaign_args.survival_campaign_fold),
+                resume_checkpoint=campaign_args.resume_checkpoint,
                 primary_timeframe_bars=data.primary_timeframe_bars,
                 secondary_timeframe_bars=data.secondary_timeframe_bars,
             )

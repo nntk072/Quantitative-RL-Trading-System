@@ -208,6 +208,18 @@
     },
     {
       "classification": "private implementation",
+      "documented": true,
+      "exported_from": "artifacts.checkpoint_resume",
+      "kind": "function",
+      "name": "_file_sha256",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 84,
+      "source_module": "artifacts.checkpoint_resume",
+      "source_path": "artifacts/checkpoint_resume.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": false,
       "exported_from": "artifacts.config_snapshot",
       "kind": "value",
@@ -1366,7 +1378,7 @@
       "name": "cpu_mask_for_range",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 195,
+      "source_line": 196,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1378,7 +1390,7 @@
       "name": "cpu_mask_for_slot",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 179,
+      "source_line": 180,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1390,7 +1402,7 @@
       "name": "expand_slurm_hosts",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 422,
+      "source_line": 423,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1414,7 +1426,7 @@
       "name": "plan_worker_capacity",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 294,
+      "source_line": 295,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1426,7 +1438,7 @@
       "name": "resolve_worker_nodes",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 524,
+      "source_line": 525,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1438,7 +1450,7 @@
       "name": "sample_resources",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 557,
+      "source_line": 558,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1462,7 +1474,7 @@
       "name": "worker_command",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 446,
+      "source_line": 447,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1474,7 +1486,7 @@
       "name": "worker_node_cpu_ids",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 215,
+      "source_line": 216,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -1486,7 +1498,7 @@
       "name": "worker_node_resources",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 245,
+      "source_line": 246,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -11446,7 +11458,7 @@
       "name": "is_sb3_box_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 206,
+      "source_line": 235,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -11458,7 +11470,7 @@
       "name": "is_sb3_discrete_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 218,
+      "source_line": 247,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -11470,7 +11482,7 @@
       "name": "load_sb3_checkpoint",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 44,
+      "source_line": 52,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -11482,7 +11494,7 @@
       "name": "seed_sb3",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 119,
+      "source_line": 148,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -11518,7 +11530,7 @@
       "name": "validate_sb3_discrete_action_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 176,
+      "source_line": 205,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -11530,7 +11542,7 @@
       "name": "validate_sb3_observation_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 128,
+      "source_line": 157,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -11542,7 +11554,7 @@
       "name": "validate_sb3_overlay_action_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 143,
+      "source_line": 172,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -13263,6 +13275,30 @@
       "source_path": "evaluation/rollout/structure_priority_setup.py"
     },
     {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout",
+      "kind": "class",
+      "name": "TechnicalRuleSetupPolicy",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 19,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout",
+      "kind": "class",
+      "name": "TechnicalRuleSetupRolloutModel",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 147,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
+    },
+    {
       "classification": "private implementation",
       "documented": false,
       "exported_from": "evaluation.rollout",
@@ -13270,7 +13306,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 17,
+      "source_line": 18,
       "source_module": "evaluation.rollout",
       "source_path": "evaluation/rollout/__init__.py"
     },
@@ -13342,7 +13378,7 @@
       "name": "_config_flag",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 219,
+      "source_line": 220,
       "source_module": "evaluation.rollout.matched_setup_baselines",
       "source_path": "evaluation/rollout/matched_setup_baselines.py"
     },
@@ -13354,7 +13390,7 @@
       "name": "_periods_per_year",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 759,
+      "source_line": 760,
       "source_module": "evaluation.rollout.matched_setup_baselines",
       "source_path": "evaluation/rollout/matched_setup_baselines.py"
     },
@@ -13366,7 +13402,7 @@
       "name": "_resolved_config_payload",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 647,
+      "source_line": 648,
       "source_module": "evaluation.rollout.matched_setup_baselines",
       "source_path": "evaluation/rollout/matched_setup_baselines.py"
     },
@@ -13378,7 +13414,7 @@
       "name": "_resolved_config_sha256",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 627,
+      "source_line": 628,
       "source_module": "evaluation.rollout.matched_setup_baselines",
       "source_path": "evaluation/rollout/matched_setup_baselines.py"
     },
@@ -13390,7 +13426,7 @@
       "name": "_risk_sizing_metadata",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 669,
+      "source_line": 670,
       "source_module": "evaluation.rollout.matched_setup_baselines",
       "source_path": "evaluation/rollout/matched_setup_baselines.py"
     },
@@ -13462,7 +13498,7 @@
       "name": "_with_absolute_risk_budget",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 596,
+      "source_line": 597,
       "source_module": "evaluation.rollout.matched_setup_baselines",
       "source_path": "evaluation/rollout/matched_setup_baselines.py"
     },
@@ -13621,6 +13657,66 @@
       "source_line": 199,
       "source_module": "evaluation.rollout.structure_priority_setup",
       "source_path": "evaluation/rollout/structure_priority_setup.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout.technical_rule_setup",
+      "kind": "method",
+      "name": "TechnicalRuleSetupPolicy.metadata",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 109,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout.technical_rule_setup",
+      "kind": "method",
+      "name": "TechnicalRuleSetupRolloutModel.hybrid_action_coordinates",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 168,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout.technical_rule_setup",
+      "kind": "method",
+      "name": "TechnicalRuleSetupRolloutModel.policy",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 159,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout.technical_rule_setup",
+      "kind": "method",
+      "name": "TechnicalRuleSetupRolloutModel.policy_metadata",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 177,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.rollout.technical_rule_setup",
+      "kind": "method",
+      "name": "TechnicalRuleSetupRolloutModel.predict",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 185,
+      "source_module": "evaluation.rollout.technical_rule_setup",
+      "source_path": "evaluation/rollout/technical_rule_setup.py"
     },
     {
       "classification": "private implementation",
@@ -14098,7 +14194,7 @@
       "name": "cpu_mask_for_range",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 195,
+      "source_line": 196,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14110,7 +14206,7 @@
       "name": "cpu_mask_for_slot",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 179,
+      "source_line": 180,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14122,7 +14218,7 @@
       "name": "expand_slurm_hosts",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 422,
+      "source_line": 423,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14242,7 +14338,7 @@
       "name": "plan_worker_capacity",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 294,
+      "source_line": 295,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14278,7 +14374,7 @@
       "name": "resolve_worker_nodes",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 524,
+      "source_line": 525,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14302,7 +14398,7 @@
       "name": "sample_resources",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 557,
+      "source_line": 558,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14422,7 +14518,7 @@
       "name": "worker_command",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 446,
+      "source_line": 447,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14434,7 +14530,7 @@
       "name": "worker_node_cpu_ids",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 215,
+      "source_line": 216,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14446,7 +14542,7 @@
       "name": "worker_node_resources",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 245,
+      "source_line": 246,
       "source_module": "compute.slurm.worker_resources",
       "source_path": "compute/slurm/worker_resources.py"
     },
@@ -14761,6 +14857,222 @@
       "source_line": 228,
       "source_module": "experiments.runs.summary_rendering",
       "source_path": "experiments/runs/summary_rendering.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_arm_config_paths",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 112,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_atomic_json",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 702,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_canonical_sha256",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 80,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_capacity_lock",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 181,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_data_identities",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 131,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_make_fit_unit",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 536,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_record_resource_sample",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1430,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_remaining_allocation_seconds",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1189,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_safe_campaign_id",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 355,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_sha256",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 64,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_slurm_job_is_allocation_timeout",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 970,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_slurm_layout",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1111,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_source_identity",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 93,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_state_lock",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 684,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_validate_h07_gpu_inventory",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1172,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_validate_h07_resource_envelope",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1142,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_validate_resolved_config_snapshot",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1228,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.survival_run_dispatcher",
+      "kind": "function",
+      "name": "_validate_work_output",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 1268,
+      "source_module": "experiments.runs.survival_run_dispatcher",
+      "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
     {
       "classification": "private implementation",
@@ -18586,7 +18898,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 230,
+      "source_line": 259,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18598,7 +18910,7 @@
       "name": "_install_pre_reorganization_checkpoint_modules",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 15,
+      "source_line": 23,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18610,7 +18922,7 @@
       "name": "is_sb3_box_model",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 206,
+      "source_line": 235,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18622,7 +18934,7 @@
       "name": "is_sb3_discrete_model",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 218,
+      "source_line": 247,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18634,7 +18946,7 @@
       "name": "load_sb3_checkpoint",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 44,
+      "source_line": 52,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18646,7 +18958,7 @@
       "name": "load_sb3_training_checkpoint",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 100,
+      "source_line": 108,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18658,7 +18970,7 @@
       "name": "seed_sb3",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 119,
+      "source_line": 148,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18670,7 +18982,7 @@
       "name": "validate_sb3_discrete_action_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 176,
+      "source_line": 205,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18682,7 +18994,7 @@
       "name": "validate_sb3_observation_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 128,
+      "source_line": 157,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -18694,9 +19006,129 @@
       "name": "validate_sb3_overlay_action_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 143,
+      "source_line": 172,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 306,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "callbacks_with_restored_runtime",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 249,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "capture_training_runtime",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 22,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "load_training_runtime",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 286,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "restore_callback_states",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 192,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "restore_training_runtime",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 59,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "serialize_training_runtime",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 135,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "training_runtime_path",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 108,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "write_training_runtime",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 120,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.checkpoint_runtime",
+      "kind": "function",
+      "name": "write_training_runtime_payload",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 276,
+      "source_module": "learning.rl.checkpoint_runtime",
+      "source_path": "learning/rl/checkpoint_runtime.py"
     },
     {
       "classification": "private implementation",
@@ -18814,7 +19246,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 141,
+      "source_line": 142,
       "source_module": "learning.rl.host_mask_check",
       "source_path": "learning/rl/host_mask_check.py"
     },
@@ -18862,7 +19294,7 @@
       "name": "HybridActorHeads",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 157,
+      "source_line": 159,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18874,7 +19306,7 @@
       "name": "HybridBoxDistribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 253,
+      "source_line": 255,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18886,7 +19318,7 @@
       "name": "HybridClampedStdMultiInputPolicy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 500,
+      "source_line": 502,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18898,7 +19330,7 @@
       "name": "TradeSetupConditionedActorHeads",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 813,
+      "source_line": 816,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18910,7 +19342,7 @@
       "name": "TradeSetupConditionedClampedStdMultiInputPolicy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1268,
+      "source_line": 1271,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18922,7 +19354,7 @@
       "name": "TradeSetupConditionedHybridBoxDistribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 965,
+      "source_line": 968,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18934,7 +19366,7 @@
       "name": "_CATEGORICAL_COORDINATES",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 97,
+      "source_line": 99,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18970,7 +19402,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1387,
+      "source_line": 1390,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18982,7 +19414,7 @@
       "name": "_categorical_distribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 114,
+      "source_line": 116,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -18994,7 +19426,7 @@
       "name": "_eligibility_mask",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 52,
+      "source_line": 54,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19006,7 +19438,7 @@
       "name": "_encoded_centers",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 127,
+      "source_line": 129,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19018,7 +19450,7 @@
       "name": "_normal_distribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 100,
+      "source_line": 102,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19030,7 +19462,7 @@
       "name": "_trade_setup_logits_width",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 75,
+      "source_line": 77,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -19042,7 +19474,7 @@
       "name": "SB3Learner",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 23,
+      "source_line": 33,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -19054,7 +19486,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 118,
+      "source_line": 129,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -19066,7 +19498,7 @@
       "name": "build_sb3_learner",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 89,
+      "source_line": 100,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -19078,7 +19510,7 @@
       "name": "save_sb3_checkpoint",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 13,
+      "source_line": 14,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -19774,7 +20206,7 @@
       "name": "TickBook",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 632,
+      "source_line": 634,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20362,7 +20794,7 @@
       "name": "TickBook",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 632,
+      "source_line": 634,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20386,7 +20818,7 @@
       "name": "build_tick_book",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 1140,
+      "source_line": 1152,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20539,10 +20971,22 @@
       "documented": true,
       "exported_from": "market_data.loading.ticks",
       "kind": "method",
+      "name": "TickBook.arrays",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 791,
+      "source_module": "market_data.loading.ticks",
+      "source_path": "market_data/loading/ticks.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "market_data.loading.ticks",
+      "kind": "method",
       "name": "TickBook.bar_arrays",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 874,
+      "source_line": 885,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20554,7 +20998,7 @@
       "name": "TickBook.bar_quote_ns",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 855,
+      "source_line": 865,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20566,7 +21010,7 @@
       "name": "TickBook.bar_quotes",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 892,
+      "source_line": 903,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20578,7 +21022,7 @@
       "name": "TickBook.content_sha256",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 797,
+      "source_line": 807,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20590,7 +21034,7 @@
       "name": "TickBook.delayed_exit_event",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 951,
+      "source_line": 963,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20602,7 +21046,7 @@
       "name": "TickBook.delayed_exit_quote",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 915,
+      "source_line": 927,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20614,7 +21058,7 @@
       "name": "TickBook.execution_quote_event_at",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 706,
+      "source_line": 708,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20626,7 +21070,7 @@
       "name": "TickBook.first_limit_execution_event",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 733,
+      "source_line": 735,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20638,7 +21082,7 @@
       "name": "TickBook.has_ticks_between",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 817,
+      "source_line": 827,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20650,7 +21094,7 @@
       "name": "TickBook.last_bar_quote_ns",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 834,
+      "source_line": 844,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20662,7 +21106,7 @@
       "name": "TickBook.quote_at",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 660,
+      "source_line": 662,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20674,7 +21118,7 @@
       "name": "TickBook.quote_event_at",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 679,
+      "source_line": 681,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20686,7 +21130,7 @@
       "name": "TickBook.slice",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 1015,
+      "source_line": 1027,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -20698,7 +21142,7 @@
       "name": "_ffill_inplace",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 618,
+      "source_line": 620,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -22438,7 +22882,7 @@
       "name": "TradingEnv",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 34,
+      "source_line": 35,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -22966,7 +23410,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 44,
+      "source_line": 45,
       "source_module": "simulation.backtest.protective_events",
       "source_path": "simulation/backtest/protective_events.py"
     },
@@ -23062,7 +23506,7 @@
       "name": "process_protective_and_account_events",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 59,
+      "source_line": 60,
       "source_module": "simulation.backtest.protective_events",
       "source_path": "simulation/backtest/protective_events.py"
     },
@@ -23230,7 +23674,7 @@
       "name": "TradingEnv",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 34,
+      "source_line": 35,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -24310,7 +24754,7 @@
       "name": "TradingEnv",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 34,
+      "source_line": 35,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -24322,7 +24766,7 @@
       "name": "TradingEnv.from_bundle",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 440,
+      "source_line": 442,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -24334,7 +24778,7 @@
       "name": "TradingEnv.step",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 473,
+      "source_line": 475,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -24346,7 +24790,7 @@
       "name": "TradingEnv.transition",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 487,
+      "source_line": 489,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -24358,7 +24802,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 31,
+      "source_line": 32,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -25162,7 +25606,7 @@
       "name": "_level_reached",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 665,
+      "source_line": 668,
       "source_module": "simulation.environment.exits.protective_levels",
       "source_path": "simulation/environment/exits/protective_levels.py"
     },
@@ -25174,7 +25618,7 @@
       "name": "_pending_tp_sl_quotes",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 625,
+      "source_line": 627,
       "source_module": "simulation.environment.exits.protective_levels",
       "source_path": "simulation/environment/exits/protective_levels.py"
     },
@@ -25294,7 +25738,7 @@
       "name": "RiskRuntimeMixin",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 24,
+      "source_line": 25,
       "source_module": "simulation.environment.risk.runtime",
       "source_path": "simulation/environment/risk/runtime.py"
     },
@@ -31006,7 +31450,7 @@
       "name": "_learning_diagnostics_enabled",
       "numpy_style": false,
       "package": "training",
-      "source_line": 166,
+      "source_line": 167,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -31018,7 +31462,7 @@
       "name": "_log_train_survival_status",
       "numpy_style": false,
       "package": "training",
-      "source_line": 102,
+      "source_line": 103,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -31183,10 +31627,22 @@
       "documented": true,
       "exported_from": "training.runner.training",
       "kind": "function",
+      "name": "_preflight_campaign_checkpoint",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 42,
+      "source_module": "training.runner.training",
+      "source_path": "training/runner/training.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "training.runner.training",
+      "kind": "function",
       "name": "_verify_completed_campaign_seed",
       "numpy_style": false,
       "package": "training",
-      "source_line": 36,
+      "source_line": 118,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -31222,7 +31678,7 @@
       "name": "_build_lagrangian_callback",
       "numpy_style": false,
       "package": "training",
-      "source_line": 41,
+      "source_line": 50,
       "source_module": "training.setup.callbacks",
       "source_path": "training/setup/callbacks.py"
     },
@@ -31234,7 +31690,7 @@
       "name": "_dashboard_block",
       "numpy_style": false,
       "package": "training",
-      "source_line": 114,
+      "source_line": 123,
       "source_module": "training.setup.callbacks",
       "source_path": "training/setup/callbacks.py"
     },
@@ -31246,7 +31702,7 @@
       "name": "_early_abort_callback",
       "numpy_style": false,
       "package": "training",
-      "source_line": 82,
+      "source_line": 91,
       "source_module": "training.setup.callbacks",
       "source_path": "training/setup/callbacks.py"
     },
@@ -31258,7 +31714,7 @@
       "name": "_periodic_checkpoint_callback",
       "numpy_style": false,
       "package": "training",
-      "source_line": 21,
+      "source_line": 22,
       "source_module": "training.setup.callbacks",
       "source_path": "training/setup/callbacks.py"
     },

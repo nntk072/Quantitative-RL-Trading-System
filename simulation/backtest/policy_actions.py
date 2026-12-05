@@ -194,7 +194,9 @@ def apply_policy_action(
             **trade_setup_event_identity_record(trade_setup_event_identity),
         }
     if action == settings.exit_action and state.position is not None:
-        fq, execution_time, fill_source, _ = resolve_bar_execution(order_submission_time)
+        fq, execution_time, fill_source, _ = resolve_bar_execution(
+            order_submission_time, uncapped_wait=True
+        )
         _record_close(
             state,
             settings,

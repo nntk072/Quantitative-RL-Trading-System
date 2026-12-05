@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import logging
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from artifacts.checkpoint_resume import write_checkpoint_receipt
 from learning.rl.callback_action_stats import (
     _action_coordinate_names as _action_coordinate_names,
 )
@@ -19,6 +22,11 @@ from learning.rl.callback_action_stats import (
 )
 from learning.rl.callback_action_stats import (
     _summarize_action_coordinates as _summarize_action_coordinates,
+)
+from learning.rl.checkpoint_runtime import (
+    serialize_training_runtime,
+    training_runtime_path,
+    write_training_runtime_payload,
 )
 from learning.rl.learner import save_sb3_checkpoint
 from learning.rl.ppo import clip_policy_log_std
@@ -545,6 +553,7 @@ if _SB3_AVAILABLE:
             save_path: str | Path,
             name_prefix: str = "ppo_ckpt",
             latest_name: str = "ppo_latest",
+            checkpoint_identity: Mapping[str, Any] | None = None,
             verbose: int = 1,
         ) -> None:
             """Initialize PeriodicCheckpointCallback and its owned state.
@@ -554,6 +563,7 @@ if _SB3_AVAILABLE:
                 save_path: Path or filename identifying the save.
                 name_prefix: Text or path value identifying the name prefix.
                 latest_name: Text or path value identifying the latest name.
+                checkpoint_identity: Frozen identity required to authorize resumption.
                 verbose: Numeric value used for the verbose.
             """
             super().__init__(verbose=verbose)
@@ -561,7 +571,11 @@ if _SB3_AVAILABLE:
             self.save_path = Path(save_path)
             self.name_prefix = name_prefix
             self.latest_name = latest_name
+            self.checkpoint_identity = (
+                dict(checkpoint_identity) if checkpoint_identity is not None else None
+            )
             self._next_save = self.save_freq if self.save_freq > 0 else None
+            self._save_pending = False
 
         def _init_callback(self) -> None:
             """Process callback."""
@@ -569,12 +583,32 @@ if _SB3_AVAILABLE:
             current = int(getattr(self.model, "num_timesteps", 0))
             if self.save_freq > 0:
                 self._next_save = (current // self.save_freq + 1) * self.save_freq
+            self._save_pending = False
 
         def _save(self) -> None:
             """Save PeriodicCheckpointCallback."""
             ckpt = self.save_path / f"{self.name_prefix}_{self.num_timesteps}_steps"
             save_ppo_checkpoint(self.model, ckpt)
             save_ppo_checkpoint(self.model, self.save_path / self.latest_name)
+            if self.checkpoint_identity is not None:
+                runtime_payload = serialize_training_runtime(
+                    self.model,
+                    getattr(self.model, "_checkpoint_callback_root", self.parent),
+                )
+                runtime_digest = hashlib.sha256(runtime_payload).hexdigest()
+                for checkpoint in (
+                    Path(f"{ckpt}.zip"),
+                    self.save_path / f"{self.latest_name}.zip",
+                ):
+                    write_training_runtime_payload(
+                        training_runtime_path(checkpoint), runtime_payload
+                    )
+                    write_checkpoint_receipt(
+                        checkpoint,
+                        identity=self.checkpoint_identity,
+                        num_timesteps=self.num_timesteps,
+                        training_runtime_sha256=runtime_digest,
+                    )
             if self.verbose:
                 print(f"[PeriodicCheckpoint] timestep={self.num_timesteps} → {ckpt}.zip")
 
@@ -587,10 +621,16 @@ if _SB3_AVAILABLE:
             if self._next_save is None or self.save_freq <= 0:
                 return True
             if self.num_timesteps >= self._next_save:
-                self._save()
+                self._save_pending = True
                 crossed = 1 + (self.num_timesteps - self._next_save) // self.save_freq
                 self._next_save += self.save_freq * crossed
             return True
+
+        def _on_rollout_start(self) -> None:
+            """Save after the prior rollout has received its PPO update."""
+            if self._save_pending:
+                self._save_pending = False
+                self._save()
 
     class EarlyAbortCallback(_Base):
         """Stop ``learn()`` on invalid metrics or configured hard-risk conditions.

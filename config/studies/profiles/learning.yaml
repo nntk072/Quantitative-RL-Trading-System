@@ -24,6 +24,7 @@ api_paths:
 - learning/rl/vae_extractor.py
 - learning/self_supervised/vae_pre_ny.py
 - learning/supervised/reference.py
+- learning/rl/checkpoint_runtime.py
 caller_paths:
 - tests/unit/learning/test_vector_environment_factory_contracts.py
 - tests/unit/learning/test_action_schema_validation_contracts.py
@@ -90,6 +91,9 @@ caller_paths:
 - tests/unit/learning/test_update_graph_replay_loop.py
 - tests/unit/learning/test_update_graph_fake_capture.py
 - tests/unit/tooling/test_local_quality_product_oracles.py
+- tests/unit/learning/test_ppo_training_resume.py
+- tests/unit/artifacts/test_checkpoint_resume_receipts.py
+- tests/unit/learning/test_checkpoint_runtime.py
 source_scopes:
   - {path: learning/rl, study_ids: [learning.ppo_action_probability_contract, learning.sac_action_replay_and_budget, learning.seed_resume_and_fit_identity, learning.agent_factory_and_action_schema]}
   - {path: learning/supervised, study_ids: [learning.auxiliary_target_isolation]}
@@ -122,8 +126,8 @@ studies:
   - id: learning.seed_resume_and_fit_identity
     type: code_check
     question: Do seeds, devices, fit requests, checkpoints, and resumed optimizer state retain one learning identity?
-    source_paths: [learning/contracts.py, learning/learner_factory.py, learning/rl/checkpoint.py, learning/rl/learner.py]
-    checks: [tests/unit/training/test_seed_reproducibility.py, tests/unit/training/test_save_checkpoint.py]
+    source_paths: [learning/contracts.py, learning/learner_factory.py, learning/rl/checkpoint.py, learning/rl/checkpoint_runtime.py, learning/rl/learner.py]
+    checks: [tests/unit/training/test_seed_reproducibility.py, tests/unit/training/test_save_checkpoint.py, tests/unit/learning/test_checkpoint_runtime.py, tests/unit/artifacts/test_checkpoint_resume_receipts.py]
     outputs: [learning_reproducibility_check]
   - id: learning.auxiliary_target_isolation
     type: code_check

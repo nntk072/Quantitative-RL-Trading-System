@@ -91,7 +91,9 @@ def _resume_runner_with_model(
         candidate_geometry_observation_schema={"version": "geometry-v1"},
     )
     monkeypatch.setattr(seed_runtime, "_setup_rngs", lambda _seed: None)
-    monkeypatch.setattr(seed_runtime, "_periodic_checkpoint_callback", lambda *_args: object())
+    monkeypatch.setattr(
+        seed_runtime, "_periodic_checkpoint_callback", lambda *_args, **_kwargs: object()
+    )
     monkeypatch.setattr(seed_runtime, "_training_episodic", lambda _cfg: False)
     monkeypatch.setattr(worker, "make_bundle_env", lambda _spec: train_env)
     monkeypatch.setattr(agent, "build_vector_env", lambda *_args: "vec")
@@ -144,7 +146,9 @@ def test_bundle_seed_preparation_wires_optional_training_callbacks(
     calls: dict[str, Any] = {}
 
     monkeypatch.setattr(seed_runtime, "_setup_rngs", lambda seed: calls.setdefault("seed", seed))
-    monkeypatch.setattr(seed_runtime, "_periodic_checkpoint_callback", lambda *_args: checkpoint)
+    monkeypatch.setattr(
+        seed_runtime, "_periodic_checkpoint_callback", lambda *_args, **_kwargs: checkpoint
+    )
     monkeypatch.setattr(seed_runtime, "_training_episodic", lambda _cfg: False)
 
     def make_bundle_env(spec: object) -> object:
@@ -227,7 +231,9 @@ def test_resume_preparation_validates_model_contracts_and_only_learns_remaining_
 
     monkeypatch.setattr(seed_runtime, "_setup_rngs", lambda _seed: None)
     monkeypatch.setattr(
-        seed_runtime, "_periodic_checkpoint_callback", lambda *_args: checkpoint_callback
+        seed_runtime,
+        "_periodic_checkpoint_callback",
+        lambda *_args, **_kwargs: checkpoint_callback,
     )
     monkeypatch.setattr(seed_runtime, "_training_episodic", lambda _cfg: False)
     monkeypatch.setattr(worker, "make_bundle_env", lambda _spec: train_env)

@@ -83,7 +83,7 @@ class StepConstraintsRuntimeMixin(RuntimeMixinBase):
         # matching the event-driven backtest. Otherwise a marked loss can
         # force-close a position before an already-triggered stop or target.
         reason, session_blocked, done, truncated = self._check_guardrails(
-            bar_time, session_id, fill_bid, fill_ask, fill_time=fill_time
+            bar_time, session_id, fill_bid, fill_ask, fill_time=fill_time, bar=bar
         )
 
         self._peak_dd_fired = False
