@@ -58,6 +58,7 @@ def purged_walk_forward(
 
     Yields:
         Each purged walk forward value, yielded in processing order.
+        The value managed within the operation's context.
     """
     if n_splits < 1 or n <= 0 or test_size <= 0:
         return
@@ -100,6 +101,7 @@ def purged_walk_forward_legacy(
 
     Yields:
         Each purged walk forward legacy value, yielded in processing order.
+        The value managed within the operation's context.
     """
     warnings.warn(
         "purged_walk_forward_legacy has overlapping test folds (F5); "

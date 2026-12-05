@@ -642,6 +642,7 @@ def _pending_tp_sl_quotes(
 
     Yields:
         Quote nanoseconds (UTC), bid and ask, in timestamp order.
+        The value managed within the operation's context.
     """
     ts, bid_arr, ask_arr = book.bar_arrays(bar_time, bar_minutes=bar_minutes)
     count = int(ts.shape[0])

@@ -191,6 +191,7 @@ def _seeded_action_rng(seed: int) -> Iterator[None]:
     Yields:
         Control while the seeded RNG state is active; prior states are restored
         when the context exits.
+        The value managed within the operation's context.
     """
     numpy_state = np.random.get_state()
     python_state = random.getstate()

@@ -873,6 +873,7 @@ class TickBook:
 
         Yields:
             Quote nanoseconds (UTC), bid and ask, in the same order as ``bar_quotes``.
+            The value managed within the operation's context.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)
@@ -910,6 +911,7 @@ class TickBook:
 
         Yields:
             Each bar quotes value, yielded in processing order.
+            The value managed within the operation's context.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)

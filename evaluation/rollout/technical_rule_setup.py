@@ -27,6 +27,14 @@ class TechnicalRuleSetupPolicy:
         first_bar_index: int,
         normalized_risk: float = 0.5,
     ) -> None:
+        """Build a fixed rule policy over a validated setup-action schema.
+
+        Args:
+            action_schema: Validated action-coordinate schema for the environment.
+            signals: Causal direction signals aligned to the evaluation bars.
+            first_bar_index: Index of the first observation available to the policy.
+            normalized_risk: Risk coordinate in the inclusive range from zero to one.
+        """
         if "trade_setup" not in action_schema.names or "risk" not in action_schema.names:
             raise ValueError("action schema must contain trade_setup and risk coordinates")
         if isinstance(first_bar_index, bool) or not isinstance(first_bar_index, int):
@@ -60,7 +68,14 @@ class TechnicalRuleSetupPolicy:
             self._action[action_schema.indices["limit_ttl_bars"]] = np.float32(-1.0)
 
     def __call__(self, observation: dict[str, Any]) -> np.ndarray[Any, Any]:
-        """Emit the first eligible candidate matching the current technical signal."""
+        """Emit the first eligible candidate matching the current technical signal.
+
+        Args:
+            observation: Current observation supplied to the rollout policy.
+
+        Returns:
+            The result required by the caller.
+        """
         if self._bar_index >= len(self._signals):
             raise IndexError("technical-rule signal sequence is exhausted")
         if "trade_setup_mask" not in observation:
@@ -92,7 +107,11 @@ class TechnicalRuleSetupPolicy:
         return action
 
     def metadata(self) -> dict[str, Any]:
-        """Return fixed rule settings and permitted decision-time information."""
+        """Return fixed rule settings and permitted decision-time information.
+
+        Returns:
+            The validated metadata required by the caller.
+        """
         return {
             "policy_id": "ema_macd_rsi_setup_v1",
             "baseline_tier": "tier_1_deterministic_technical_rule",
@@ -129,22 +148,51 @@ class TechnicalRuleSetupRolloutModel:
     """Expose the fixed technical rule through the trained-policy rollout API."""
 
     def __init__(self, policy: TechnicalRuleSetupPolicy) -> None:
+        """Wrap the technical policy with the shared rollout model interface.
+
+        Args:
+            policy: Wrapped rollout policy implementation.
+        """
         self._policy = policy
 
     @property
     def policy(self) -> TechnicalRuleSetupRolloutModel:
+        """Return this adapter as the policy-compatible rollout object.
+
+        Returns:
+            The result required by the caller.
+        """
         return self
 
     @property
     def hybrid_action_coordinates(self) -> tuple[str, ...]:
+        """Return action-coordinate names expected by the policy.
+
+        Returns:
+            The result values defined by this operation.
+        """
         return self._policy.action_schema.names
 
     @property
     def policy_metadata(self) -> dict[str, Any]:
+        """Return metadata describing the wrapped deterministic policy.
+
+        Returns:
+            The validated metadata required by the caller.
+        """
         return self._policy.metadata()
 
     def predict(
         self, observation: dict[str, Any], *, deterministic: bool = True
     ) -> tuple[np.ndarray[Any, Any], None]:
+        """Predict one action and return the standard absent-state value.
+
+        Args:
+            observation: Current observation supplied to the rollout policy.
+            deterministic: Whether action selection is requested to be deterministic.
+
+        Returns:
+            The result values defined by this operation.
+        """
         del deterministic
         return self._policy(observation), None

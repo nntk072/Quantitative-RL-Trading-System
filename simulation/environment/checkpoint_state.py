@@ -20,6 +20,9 @@ class EnvironmentCheckpointStateMixin:
 
         Market frames, derived arrays, memory maps, bundle arrays, and derived caches are
         rebuilt from the registered run inputs and are deliberately excluded.
+
+        Returns:
+            The validated metadata required by the caller.
         """
         runtime: dict[str, Any] = {}
         for key, value in vars(self).items():
@@ -36,7 +39,11 @@ class EnvironmentCheckpointStateMixin:
         }
 
     def restore_checkpoint_state(self, state: Mapping[str, Any]) -> None:
-        """Restore a snapshot into an identically configured, freshly constructed environment."""
+        """Restore a snapshot into an identically configured, freshly constructed environment.
+
+        Args:
+            state: Previously captured state restored into the runtime object.
+        """
         if state.get("schema") != ENVIRONMENT_STATE_SCHEMA:
             raise ValueError("unsupported environment checkpoint state schema")
         environment = f"{type(self).__module__}.{type(self).__qualname__}"
@@ -53,7 +60,15 @@ class EnvironmentCheckpointStateMixin:
 
     @staticmethod
     def _is_checkpoint_static(key: str, value: Any) -> bool:
-        """Identify data-heavy immutable inputs and disposable derived caches."""
+        """Identify data-heavy immutable inputs and disposable derived caches.
+
+        Args:
+            key: Mapping key checked while validating the state record.
+            value: Mapping value checked while validating the state record.
+
+        Returns:
+            A validity flag and a concise explanation.
+        """
         if "cache" in key.lower():
             return True
         if key in {
