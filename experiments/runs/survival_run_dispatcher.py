@@ -61,6 +61,14 @@ FINAL_ADMISSION_GATES = {
 
 
 def _sha256(path: Path) -> str:
+    """Hash a file using bounded memory.
+
+    Args:
+        path: File path read or updated by this operation.
+
+    Returns:
+        The resulting text value.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -69,12 +77,27 @@ def _sha256(path: Path) -> str:
 
 
 def _canonical_sha256(value: Any) -> str:
+    """Hash a stable JSON representation of a value.
+
+    Args:
+        value: Mapping value checked while validating the state record.
+
+    Returns:
+        The resulting text value.
+    """
     raw = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def _source_identity(root: Path) -> dict[str, Any]:
-    """Return the checked-out commit and every dirty path for a plan gate."""
+    """Return the checked-out commit and every dirty path for a plan gate.
+
+    Args:
+        root: Repository root used to resolve registered files.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     commit = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.STDOUT
     ).strip()
@@ -86,6 +109,14 @@ def _source_identity(root: Path) -> dict[str, Any]:
 
 
 def _arm_config_paths(root: Path) -> dict[str, Path]:
+    """Resolve the four registered Plan 2 arm configurations.
+
+    Args:
+        root: Repository root used to resolve registered files.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     protocol = load_research_protocol(root / "config/research/prospective_research_protocol.yaml")
     policy = protocol["policy"]
     return {
@@ -97,6 +128,14 @@ def _arm_config_paths(root: Path) -> dict[str, Path]:
 
 
 def _data_identities(root: Path) -> dict[str, dict[str, str]]:
+    """Load and validate the registered quote and representation bundles.
+
+    Args:
+        root: Repository root used to resolve registered files.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     path = root / DATA_GATE_PATH
     try:
         audit = json.loads(path.read_text(encoding="utf-8"))
@@ -143,6 +182,16 @@ def _capacity_lock(
     configs: dict[str, Path],
     capacity_lock_path: Path | None = None,
 ) -> dict[str, Any]:
+    """Load the H05 lock and ensure it matches the selected arm scope.
+
+    Args:
+        root: Repository root used to resolve registered files.
+        configs: Arm configuration paths used for identity checks.
+        capacity_lock_path: Optional path to the registered capacity lock.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     path = root / (capacity_lock_path or CAPACITY_LOCK_PATH)
     try:
         lock = json.loads(path.read_text(encoding="utf-8"))
@@ -303,6 +352,11 @@ def _capacity_lock(
 
 
 def _safe_campaign_id(campaign_id: str) -> None:
+    """Reject campaign identifiers that could escape their output directory.
+
+    Args:
+        campaign_id: Stable identifier for the campaign run.
+    """
     if (
         not isinstance(campaign_id, str)
         or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", campaign_id)
@@ -318,7 +372,17 @@ def build_campaign_plan(
     source_commit: str,
     capacity_lock_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Build the exact registered Q0/B/C fit DAG without creating outputs."""
+    """Build the exact registered Q0/B/C fit DAG without creating outputs.
+
+    Args:
+        root: Repository root used to resolve registered files.
+        campaign_id: Stable identifier for the campaign run.
+        source_commit: Frozen source revision assigned to the campaign.
+        capacity_lock_path: Optional path to the registered capacity lock.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     root = Path(root).resolve()
     _safe_campaign_id(campaign_id)
     source = _source_identity(root)
@@ -481,6 +545,23 @@ def _make_fit_unit(
     identity: dict[str, Any],
     depends_on: list[str],
 ) -> dict[str, Any]:
+    """Create one fit work unit with frozen identity and output paths.
+
+    Args:
+        unit_id: Stable identifier of the work unit being updated.
+        campaign_id: Stable identifier for the campaign run.
+        arm: Registered research arm owning this fit.
+        seed: Random seed assigned to this fit.
+        fold: Walk-forward fold index, when the fit belongs to a fold.
+        phase: Registered training phase for this fit.
+        arm_root: arm_root value used by  make fit unit.
+        source_commit: Frozen source revision assigned to the campaign.
+        identity: Registered identity metadata written into the receipt.
+        depends_on: depends_on value used by  make fit unit.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     seed_root = arm_root / "seeds" / f"seed{seed}"
     output = (
         seed_root
@@ -523,7 +604,16 @@ def _make_fit_unit(
 def build_training_command(
     unit: dict[str, Any], campaign: dict[str, Any], python: str
 ) -> list[str]:
-    """Build an exact confirmatory argv without CLI overrides."""
+    """Build an exact confirmatory argv without CLI overrides.
+
+    Args:
+        unit: Registered work unit being validated or dispatched.
+        campaign: Frozen campaign manifest used for identity checks.
+        python: Python executable used to invoke the training entry point.
+
+    Returns:
+        The validated records produced by the operation.
+    """
     if unit.get("kind") not in {"fit", "finalize"}:
         raise ValueError("unsupported Plan 2 work-unit kind")
     arm = str(unit["arm"])
@@ -591,6 +681,14 @@ def build_training_command(
 
 @contextmanager
 def _state_lock(run_dir: Path) -> Iterator[None]:
+    """Hold an exclusive filesystem lock while campaign state is updated.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+
+    Yields:
+        The value managed within the operation's context.
+    """
     run_dir.mkdir(parents=True, exist_ok=True)
     with (run_dir / ".dispatcher.lock").open("a+") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
@@ -601,6 +699,12 @@ def _state_lock(run_dir: Path) -> Iterator[None]:
 
 
 def _atomic_json(path: Path, value: Any) -> None:
+    """Atomically replace a JSON state file with a durable serialized value.
+
+    Args:
+        path: File path read or updated by this operation.
+        value: Mapping value checked while validating the state record.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode("utf-8")
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -616,7 +720,12 @@ def _atomic_json(path: Path, value: Any) -> None:
 
 
 def initialize_campaign(run_dir: Path, plan: dict[str, Any]) -> None:
-    """Persist a new plan and its pending work units without overwriting state."""
+    """Persist a new plan and its pending work units without overwriting state.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+        plan: plan value used by initialize campaign.
+    """
     run_dir = Path(run_dir)
     if plan.get("schema_version") != PLAN_SCHEMA_VERSION:
         raise ValueError("unsupported Plan 2 dispatcher plan schema")
@@ -654,7 +763,18 @@ def claim_next_work(
     job_id: str | None = None,
     allowed_kinds: set[str] | None = None,
 ) -> dict[str, Any] | None:
-    """Atomically claim one eligible pending unit within per-arm free slots."""
+    """Atomically claim one eligible pending unit within per-arm free slots.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+        node_id: Stable identifier for the worker node.
+        arm_slots: Available concurrent worker slots by research arm.
+        job_id: Slurm job identifier for the active allocation.
+        allowed_kinds: Work-unit kinds eligible for the current dispatch pass.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     run_dir = Path(run_dir)
     with _state_lock(run_dir):
         campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
@@ -695,7 +815,13 @@ def claim_next_work(
 
 
 def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None:
-    """Record an immutable attempt receipt and advance its durable unit state."""
+    """Record an immutable attempt receipt and advance its durable unit state.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+        unit_id: Stable identifier of the work unit being updated.
+        attempt: Immutable record describing one worker attempt.
+    """
     run_dir = Path(run_dir)
     with _state_lock(run_dir):
         state_path = run_dir / "work_units" / f"{unit_id}.json"
@@ -730,7 +856,16 @@ def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None
 
 
 def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -> dict[str, Any]:
-    """Archive an interrupted fit and requeue it from its registered seed."""
+    """Archive an interrupted fit and requeue it from its registered seed.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+        unit: Registered work unit being validated or dispatched.
+        reason: Classified reason for the retry disposition.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     run_dir = Path(run_dir)
     unit_id = str(unit["unit_id"])
     with _state_lock(run_dir):
@@ -832,7 +967,14 @@ def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -
 
 
 def _slurm_job_is_allocation_timeout(job_id: str) -> bool:
-    """Return true only for a terminal allocation-time-limit state."""
+    """Return true only for a terminal allocation-time-limit state.
+
+    Args:
+        job_id: Slurm job identifier for the active allocation.
+
+    Returns:
+        A validity flag and a concise explanation.
+    """
     if not re.fullmatch(r"\d+", str(job_id)):
         raise ValueError(f"cannot verify non-numeric Slurm allocation id: {job_id!r}")
     active = subprocess.check_output(
@@ -858,6 +1000,13 @@ def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[st
 
     A prior Slurm allocation must be terminal before its claimed work can be
     changed. Unexpected worker failures stay failed and are never retried here.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+        current_job_id: Current allocation identifier used during recovery.
+
+    Returns:
+        The validated records produced by the operation.
     """
     run_dir = Path(run_dir)
     states_dir = run_dir / "work_units"
@@ -927,7 +1076,14 @@ def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[st
 
 
 def verify_campaign(run_dir: Path) -> dict[str, Any]:
-    """Summarize durable plan and work-unit state without changing it."""
+    """Summarize durable plan and work-unit state without changing it.
+
+    Args:
+        run_dir: Directory containing the initialized run state.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     run_dir = Path(run_dir)
     campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
     states = [
@@ -952,7 +1108,15 @@ def verify_campaign(run_dir: Path) -> dict[str, Any]:
 
 
 def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, int, int]:
-    """Return the worker limits registered for this one-node allocation."""
+    """Return the worker limits registered for this one-node allocation.
+
+    Args:
+        node_rank: Rank assigned to this Slurm node manager.
+        worker_limits: worker_limits value used by  slurm layout.
+
+    Returns:
+        The result values defined by this operation.
+    """
     node_count = int(os.environ.get("SLURM_JOB_NUM_NODES", os.environ.get("SLURM_NNODES", "1")))
     visible = [
         item.strip()
@@ -977,7 +1141,15 @@ def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, i
 def _validate_h07_resource_envelope(
     resources: dict[str, Any], capacity: dict[str, Any]
 ) -> list[int]:
-    """Require at least the CPU and RAM allocation used for H05 throughput."""
+    """Require at least the CPU and RAM allocation used for H05 throughput.
+
+    Args:
+        resources: CPU affinity and memory limits reported by the host.
+        capacity: Measured H05 capacity requirements for the campaign.
+
+    Returns:
+        The validated records produced by the operation.
+    """
     cpu_ids = list(resources.get("cpu_ids", []))
     minimum_cpus = int(capacity["minimum_cpus"])
     if len(cpu_ids) < minimum_cpus:
@@ -997,7 +1169,11 @@ def _validate_h07_resource_envelope(
 
 
 def _validate_h07_gpu_inventory(gpus: list[dict[str, Any]]) -> None:
-    """Require the registered H07 allocation to expose two distinct GH200 GPUs."""
+    """Require the registered H07 allocation to expose two distinct GH200 GPUs.
+
+    Args:
+        gpus: Visible GPU inventory records.
+    """
     if len(gpus) != 2:
         raise RuntimeError("H07 requires exactly two visible GH200 devices")
     uuids = [str(gpu.get("uuid", "")) for gpu in gpus]
@@ -1010,7 +1186,14 @@ def _validate_h07_gpu_inventory(gpus: list[dict[str, Any]]) -> None:
 
 
 def _remaining_allocation_seconds(job_id: str) -> float:
-    """Read Slurm's time-left field without timezone assumptions or new steps."""
+    """Read Slurm's time-left field without timezone assumptions or new steps.
+
+    Args:
+        job_id: Slurm job identifier for the active allocation.
+
+    Returns:
+        The result required by the caller.
+    """
     output = subprocess.check_output(
         ["squeue", "--noheader", "--jobs", job_id, "--format=%L"],
         text=True,
@@ -1041,7 +1224,16 @@ def _remaining_allocation_seconds(job_id: str) -> float:
 def _validate_resolved_config_snapshot(
     output: Path, manifest_config: Any, unit: dict[str, Any]
 ) -> tuple[bool, str]:
-    """Verify the run's resolved config snapshot against its registered hash."""
+    """Verify the run's resolved config snapshot against its registered hash.
+
+    Args:
+        output: Fit output directory containing ``config.yaml``.
+        manifest_config: Config path and digest recorded in the run manifest.
+        unit: Registered work unit with the expected resolved config digest.
+
+    Returns:
+        A validity flag and a concise explanation.
+    """
     if not isinstance(manifest_config, dict):
         return False, "run manifest config snapshot identity is malformed"
     snapshot_path = (output / "config.yaml").resolve()
@@ -1072,7 +1264,16 @@ def _validate_resolved_config_snapshot(
 def _validate_work_output(
     root: Path, campaign: dict[str, Any], unit: dict[str, Any]
 ) -> tuple[bool, str]:
-    """Check immutable training receipts before allowing dependent work."""
+    """Check immutable training receipts before allowing dependent work.
+
+    Args:
+        root: Repository root used to resolve registered campaign paths.
+        campaign: Frozen campaign manifest.
+        unit: Work unit whose output is being validated.
+
+    Returns:
+        A validity flag and a concise explanation.
+    """
     arm_identities = campaign.get("arm_identities")
     arm_identity = arm_identities.get(unit.get("arm")) if isinstance(arm_identities, dict) else None
     if not isinstance(arm_identity, dict) or any(
@@ -1225,6 +1426,15 @@ def _validate_work_output(
 def _record_resource_sample(
     path: Path, *, node: str, active: int, resources: dict[str, Any], gpus: list[dict[str, Any]]
 ) -> None:
+    """Append one timestamped CPU, memory, and GPU resource observation.
+
+    Args:
+        path: CSV file receiving the observation.
+        node: Hostname associated with the sample.
+        active: Number of active training workers.
+        resources: CPU affinity and memory limits reported by the host.
+        gpus: Visible GPU inventory records.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     new_file = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as stream:
@@ -1261,7 +1471,17 @@ def run_node_manager(
     max_workers: int | None = None,
     preflight_only: bool = False,
 ) -> int:
-    """Dispatch eligible fits as direct children under one persistent Slurm step."""
+    """Dispatch eligible fits as direct children under one persistent Slurm step.
+
+    Args:
+        run_dir: Directory containing the initialized campaign state.
+        node_rank: Rank assigned to this Slurm node manager.
+        max_workers: Optional cap no larger than the registered worker layout.
+        preflight_only: Validate allocation resources without starting workers.
+
+    Returns:
+        Zero after a clean drain, or a nonzero worker-failure result.
+    """
     run_dir = Path(run_dir).resolve()
     campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
     current_source = _source_identity(ROOT)
@@ -1357,6 +1577,12 @@ def run_node_manager(
     stop_admitting = False
 
     def request_stop(_signum: int, _frame: Any) -> None:
+        """Stop admitting work after the current workers drain.
+
+        Args:
+            _signum: Signal number supplied by Python's signal dispatcher.
+            _frame: Current stack frame supplied by Python's signal dispatcher.
+        """
         nonlocal stop_admitting
         stop_admitting = True
 
@@ -1511,6 +1737,14 @@ def run_node_manager(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse and execute one campaign planning or dispatch command.
+
+    Args:
+        argv: Optional command-line tokens, excluding the program name.
+
+    Returns:
+        The selected command's process exit code.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
     plan_parser = subparsers.add_parser("plan", aliases=["dry-run"])

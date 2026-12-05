@@ -16,7 +16,17 @@ def validate_admission_receipt(
     required_gates: Mapping[str, str | Sequence[str]],
     evidence_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Return a receipt only when identity, gate results, and evidence match."""
+    """Return a receipt only when identity, gate results, and evidence match.
+
+    Args:
+        receipt_path: receipt_path value used by validate admission receipt.
+        expected_identity: Registered checkpoint identity expected by the caller.
+        required_gates: required_gates value used by validate admission receipt.
+        evidence_root: evidence_root value used by validate admission receipt.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     try:
         receipt = json.loads(Path(receipt_path).read_text(encoding="utf-8"))
     except OSError as exc:

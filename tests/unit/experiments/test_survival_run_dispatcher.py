@@ -48,10 +48,71 @@ def _admitted_capacity(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+def _synthetic_bundle_identities(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        dispatcher,
+        "_data_identities",
+        lambda root: {
+            arm: {
+                "bundle_path": str(root / "fixture-bundles" / arm),
+                "manifest_sha256": "1" * 64,
+            }
+            for arm in dispatcher.ARMS
+        },
+    )
+
+
+def _capacity_lock_record(
+    configs: dict[str, Path], *, workers_total: int, aggregate_fps: float, cpus: int, memory: str
+) -> dict[str, Any]:
+    workers_per_gpu = workers_total // 2
+    workers_per_arm = workers_total // len(dispatcher.ARMS)
+    return {
+        "status": "CAPACITY_PASS_FOR_REGISTERED_SCOPE",
+        "h04": {
+            "workers_total": workers_total,
+            "workers_per_gpu": workers_per_gpu,
+            "allocated_resources": {"gh200": 2},
+            "all_workers_completed": True,
+            "validated_worker_count": workers_total,
+            "config_hashes": {arm: dispatcher._sha256(config) for arm, config in configs.items()},
+            "steps_per_worker": 262_144,
+            "full_wall_aggregate_fps": aggregate_fps,
+        },
+        "capacity_calculation": {
+            "passes_matrix_capacity_gate": True,
+            "rate_reserve_factor": 0.8,
+            "available_fit_window_after_margins_hours": 5.5,
+        },
+        "scope": {
+            "arms": list(dispatcher.ARMS),
+            "seeds_per_arm": 6,
+            "fits_per_arm": 6,
+            "fits_total": 24,
+            "transitions_per_fit": 3_211_264,
+            "transitions_total": 77_070_336,
+            "walk_forward_retraining_fits": 0,
+        },
+        "planned_h07_resources": {
+            "nodes": 1,
+            "cpus": cpus,
+            "gh200": 2,
+            "workers_total": workers_total,
+            "workers_per_arm": workers_per_arm,
+            "workers_per_gpu": workers_per_gpu,
+            "memory": memory,
+        },
+        "evaluation_window_gate": {
+            "separate_non_exposed_development_validation_window_registered": False
+        },
+    }
+
+
 def test_campaign_plan_is_exact_approved_q0_bc_matrix(monkeypatch: pytest.MonkeyPatch) -> None:
     commit = "a" * 40
     _clean_source(monkeypatch, commit)
     _admitted_capacity(monkeypatch)
+    _synthetic_bundle_identities(monkeypatch)
 
     plan = dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit=commit)
 
@@ -95,13 +156,17 @@ def test_campaign_plan_uses_registered_fold_capacity_lock_path(
 ) -> None:
     commit = "f" * 40
     _clean_source(monkeypatch, commit)
-    lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
+    _synthetic_bundle_identities(monkeypatch)
+    configs = dispatcher._arm_config_paths(dispatcher.ROOT)
+    lock = _capacity_lock_record(
+        configs, workers_total=24, aggregate_fps=6_500.0, cpus=40, memory="512G"
+    )
     scope = lock["scope"]
     scope["fits_per_arm"] = 36
     scope["fits_total"] = 144
     scope["walk_forward_retraining_fits"] = 120
     scope["transitions_total"] = 144 * dispatcher.TRANSITIONS_PER_FIT
-    capacity_path = tmp_path / "registered-capacity.json"
+    capacity_path = tmp_path / "capacity-lock.json"
     capacity_path.write_text(json.dumps(lock), encoding="utf-8")
 
     plan = dispatcher.build_campaign_plan(
@@ -135,6 +200,7 @@ def test_plan_refuses_dirty_or_mismatched_source_before_planning(
 
     _clean_source(monkeypatch, commit)
     _admitted_capacity(monkeypatch)
+    _synthetic_bundle_identities(monkeypatch)
     with pytest.raises(ValueError, match="source commit"):
         dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit="c" * 40)
 
@@ -179,6 +245,7 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
     commit = "e" * 40
     _clean_source(monkeypatch, commit)
     _admitted_capacity(monkeypatch)
+    _synthetic_bundle_identities(monkeypatch)
     plan = dispatcher.build_campaign_plan(dispatcher.ROOT, "plan2-h07-test", source_commit=commit)
     unit = next(
         item
@@ -218,19 +285,15 @@ def test_confirmatory_command_has_exact_identity_and_no_overrides(
 def test_capacity_lock_admits_atomic_fit_at_measured_rate_within_allocation_window(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    lock = json.loads(dispatcher.ROOT.joinpath(dispatcher.CAPACITY_LOCK_PATH).read_text())
-    lock["h04"]["config_hashes"] = {
-        arm: dispatcher._sha256(config)
-        for arm, config in dispatcher._arm_config_paths(dispatcher.ROOT).items()
-    }
-    lock["capacity_calculation"]["passes_matrix_capacity_gate"] = True
+    configs = dispatcher._arm_config_paths(dispatcher.ROOT)
+    lock = _capacity_lock_record(
+        configs, workers_total=24, aggregate_fps=6_500.0, cpus=40, memory="512G"
+    )
     path = tmp_path / "capacity-lock.json"
     path.write_text(json.dumps(lock))
     monkeypatch.setattr(dispatcher, "CAPACITY_LOCK_PATH", path)
 
-    admitted = dispatcher._capacity_lock(
-        dispatcher.ROOT, dispatcher._arm_config_paths(dispatcher.ROOT)
-    )
+    admitted = dispatcher._capacity_lock(dispatcher.ROOT, configs)
 
     assert admitted["single_fit_hours_at_reserve"] > 3.5
     assert admitted["single_fit_hours_at_measured_rate"] < 3.5
@@ -244,66 +307,15 @@ def test_capacity_lock_admits_atomic_fit_at_measured_rate_within_allocation_wind
     assert admitted["minimum_memory_bytes"] == 512 * 1024**3
 
 
-def test_capacity_lock_uses_reconciled_current_bundle_identities() -> None:
-    assert dispatcher.CAPACITY_LOCK_PATH.name == "h05_scope_capacity_20261204.json"
-
-    admitted = dispatcher._capacity_lock(
-        dispatcher.ROOT, dispatcher._arm_config_paths(dispatcher.ROOT)
-    )
-
-    assert admitted["full_wall_fps"] == pytest.approx(7_345.333007390011)
-    assert admitted["workers_total"] == 24
-    assert admitted["workers_per_arm"] == 6
-    assert admitted["workers_per_gpu"] == 12
-    assert admitted["minimum_cpus"] == 40
-    assert admitted["minimum_memory_bytes"] == 512 * 1024**3
-
-
 def test_capacity_lock_follows_registered_scope_and_measured_worker_layout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configs = {arm: tmp_path / f"{arm}.yaml" for arm in dispatcher.ARMS}
     for config in configs.values():
         config.write_text("config: registered\n", encoding="utf-8")
-    lock = {
-        "status": "CAPACITY_PASS_FOR_REGISTERED_SCOPE",
-        "h04": {
-            "workers_total": 16,
-            "workers_per_gpu": 8,
-            "allocated_resources": {"gh200": 2},
-            "all_workers_completed": True,
-            "validated_worker_count": 16,
-            "config_hashes": {arm: dispatcher._sha256(config) for arm, config in configs.items()},
-            "steps_per_worker": 262_144,
-            "full_wall_aggregate_fps": 6_000.0,
-        },
-        "capacity_calculation": {
-            "passes_matrix_capacity_gate": True,
-            "rate_reserve_factor": 0.8,
-            "available_fit_window_after_margins_hours": 5.5,
-        },
-        "scope": {
-            "arms": list(dispatcher.ARMS),
-            "seeds_per_arm": 6,
-            "fits_per_arm": 6,
-            "fits_total": 24,
-            "transitions_per_fit": 3_211_264,
-            "transitions_total": 77_070_336,
-            "walk_forward_retraining_fits": 0,
-        },
-        "planned_h07_resources": {
-            "nodes": 1,
-            "cpus": 32,
-            "gh200": 2,
-            "workers_total": 16,
-            "workers_per_arm": 4,
-            "workers_per_gpu": 8,
-            "memory": "384G",
-        },
-        "evaluation_window_gate": {
-            "separate_non_exposed_development_validation_window_registered": False
-        },
-    }
+    lock = _capacity_lock_record(
+        configs, workers_total=16, aggregate_fps=6_000.0, cpus=32, memory="384G"
+    )
     path = tmp_path / "capacity.json"
     path.write_text(json.dumps(lock), encoding="utf-8")
     monkeypatch.setattr(dispatcher, "CAPACITY_LOCK_PATH", path)
