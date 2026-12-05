@@ -36,7 +36,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `transition`](../../../../simulation/environment/env.py#L507)
+2. [production caller: `transition`](../../../../simulation/environment/env.py#L509)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

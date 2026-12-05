@@ -32,7 +32,7 @@ This page contains 16 public callable records owned by `simulation.environment.t
 
 **Observed usage:**
 
-1. [production caller: `evaluate_tier0_setup_baselines`](../../../../evaluation/rollout/matched_setup_baselines.py#L413)
+1. [production caller: `evaluate_tier0_setup_baselines`](../../../../evaluation/rollout/matched_setup_baselines.py#L414)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -101,7 +101,7 @@ def test_configured_backtest_runner_resolves_static_daily_loss_semantics() -> No
     assert not policy.repeated_payout
 ```
 
-2. [production caller: `evaluate_tier0_setup_baselines`](../../../../evaluation/rollout/matched_setup_baselines.py#L364)
+2. [production caller: `evaluate_tier0_setup_baselines`](../../../../evaluation/rollout/matched_setup_baselines.py#L365)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

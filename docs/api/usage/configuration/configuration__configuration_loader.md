@@ -92,7 +92,7 @@ def load_config(
 
 **Observed usage:**
 
-1. [test fixture: `test_tier0_baselines_share_resolved_inputs_but_separate_seeds`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L87)
+1. [test fixture: `test_tier0_baselines_share_resolved_inputs_but_separate_seeds`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L91)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -114,7 +114,7 @@ def test_tier0_baselines_share_resolved_inputs_but_separate_seeds(tmp_path: Path
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_baselines_can_persist_an_independent_subset`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L195)
+2. [test fixture: `test_tier0_baselines_can_persist_an_independent_subset`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L199)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
