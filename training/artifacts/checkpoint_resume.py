@@ -27,7 +27,22 @@ def build_checkpoint_identity(
     fold: int | None,
     requested_transitions: int,
 ) -> dict[str, Any]:
-    """Build the exact source/config/fit identity shared by training and dispatch."""
+    """Build the exact source/config/fit identity shared by training and dispatch.
+
+    Args:
+        campaign_id: Stable identifier for the campaign run.
+        arm: Registered research arm owning this fit.
+        source_commit: Frozen source revision assigned to the campaign.
+        config_sha256: SHA-256 digest of the arm configuration.
+        data_manifest_sha256: SHA-256 digest of the input data manifest.
+        phase: Registered training phase for this fit.
+        seed: Random seed assigned to this fit.
+        fold: Walk-forward fold index, when the fit belongs to a fold.
+        requested_transitions: Registered transition budget for the fit.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     if not campaign_id or not arm:
         raise ValueError("checkpoint identity requires a campaign and registered arm")
     if len(data_manifest_sha256) != 64 or any(
@@ -55,11 +70,26 @@ def build_checkpoint_identity(
 
 
 def checkpoint_receipt_path(checkpoint_path: Path) -> Path:
-    """Return the sidecar path associated with one SB3 checkpoint archive."""
+    """Return the sidecar path associated with one SB3 checkpoint archive.
+
+    Args:
+        checkpoint_path: Checkpoint archive associated with the receipt.
+
+    Returns:
+        The result required by the caller.
+    """
     return Path(f"{checkpoint_path}.json")
 
 
 def _file_sha256(path: Path) -> str:
+    """Return the SHA-256 digest of a file without loading it all at once.
+
+    Args:
+        path: File path read or updated by this operation.
+
+    Returns:
+        The resulting text value.
+    """
     hasher = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -74,7 +104,17 @@ def validate_checkpoint_receipt(
     maximum_timesteps: int,
     require_training_runtime: bool = True,
 ) -> dict[str, Any]:
-    """Fail closed unless a checkpoint is intact, identity-matched, and in budget."""
+    """Fail closed unless a checkpoint is intact, identity-matched, and in budget.
+
+    Args:
+        checkpoint_path: Checkpoint archive associated with the receipt.
+        expected_identity: Registered checkpoint identity expected by the caller.
+        maximum_timesteps: Largest timestep count allowed by the registered budget.
+        require_training_runtime: require_training_runtime value used by validate checkpoint receipt.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     checkpoint_path = Path(checkpoint_path)
     try:
         receipt = json.loads(checkpoint_receipt_path(checkpoint_path).read_text(encoding="utf-8"))
@@ -126,7 +166,16 @@ def select_latest_verified_checkpoint(
     expected_identity: Mapping[str, Any],
     maximum_timesteps: int,
 ) -> Path | None:
-    """Return the highest-step valid checkpoint, skipping corrupt or foreign files."""
+    """Return the highest-step valid checkpoint, skipping corrupt or foreign files.
+
+    Args:
+        directory: Directory searched for verified checkpoint archives.
+        expected_identity: Registered checkpoint identity expected by the caller.
+        maximum_timesteps: Largest timestep count allowed by the registered budget.
+
+    Returns:
+        The selected path, or None when no valid candidate exists.
+    """
     candidates: list[tuple[int, int, Path]] = []
     for path in Path(directory).glob("*.zip"):
         try:
@@ -152,7 +201,17 @@ def write_checkpoint_receipt(
     num_timesteps: int,
     training_runtime_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Record identity and content hash only after a complete readable ZIP exists."""
+    """Record identity and content hash only after a complete readable ZIP exists.
+
+    Args:
+        checkpoint_path: Checkpoint archive associated with the receipt.
+        identity: Registered identity metadata written into the receipt.
+        num_timesteps: Number of environment transitions represented by the checkpoint.
+        training_runtime_sha256: Expected digest of the training runtime sidecar.
+
+    Returns:
+        The validated metadata required by the caller.
+    """
     checkpoint_path = Path(checkpoint_path)
     if not checkpoint_path.is_file():
         raise FileNotFoundError(f"checkpoint archive is missing: {checkpoint_path}")

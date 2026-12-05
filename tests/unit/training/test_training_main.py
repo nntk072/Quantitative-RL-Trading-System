@@ -192,6 +192,8 @@ def test_train_seed_campaign_resumes_existing_checkpoint_in_selected_seed(
     checkpoint.parent.mkdir(parents=True)
     with ZipFile(checkpoint, "w") as archive:
         archive.writestr("weights", "valid checkpoint")
+    runtime = Path(f"{checkpoint}.runtime")
+    runtime.write_bytes(b"valid training runtime state")
     write_checkpoint_receipt(
         checkpoint,
         identity=build_checkpoint_identity(
@@ -206,6 +208,7 @@ def test_train_seed_campaign_resumes_existing_checkpoint_in_selected_seed(
             requested_transitions=100,
         ),
         num_timesteps=50,
+        training_runtime_sha256=hashlib.sha256(runtime.read_bytes()).hexdigest(),
     )
     calls: list[list[int]] = []
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])

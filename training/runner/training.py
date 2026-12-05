@@ -40,7 +40,11 @@ log = logging.getLogger(__name__)
 
 
 def _preflight_campaign_checkpoint(args: Any) -> None:
-    """Validate resumable campaign state before loading market data or building envs."""
+    """Validate resumable campaign state before loading market data or building envs.
+
+    Args:
+        args: args value used by  preflight campaign checkpoint.
+    """
     phase = str(getattr(args, "survival_campaign_phase", ""))
     if phase not in {"train_seed", "walk_forward_fold"}:
         return
