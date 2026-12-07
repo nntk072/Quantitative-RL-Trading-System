@@ -35,7 +35,7 @@ curl-cffi==0.16.3
 cycler==0.12.1
 execnet==2.1.2
 farama-notifications==0.0.6
-filelock==4.2.4
+filelock==4.3.0
 fonttools==4.67.0
 frozendict==2.4.6
 fsspec==2026.6.0
