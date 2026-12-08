@@ -166,3 +166,34 @@ def test_normalization_rejects_invalid_training_masks(
 
     with pytest.raises(ValueError, match=message):
         fit(frame, train_mask=mask)
+
+
+def test_normalization_rejects_invalid_modes_windows_and_missing_mask() -> None:
+    frame = pd.DataFrame({"feature": [1.0, 2.0, 3.0]})
+    mask = pd.Series([True, True, False])
+
+    with pytest.raises(ValueError, match="Unknown normalization mode"):
+        fit_rolling_zscore_state(frame, train_mask=mask, window=2, mode="bad")
+    with pytest.raises(ValueError, match="positive integer"):
+        fit_rolling_zscore_state(frame, train_mask=mask, window=0)
+    with pytest.raises(ValueError, match="Unknown normalization mode"):
+        rolling_zscore(frame, window=2, mode="bad")
+    with pytest.raises(ValueError, match="requires a training mask"):
+        rolling_zscore(frame, window=2, mode="frozen_fold", train_mask=None)
+
+
+def test_obs_columns_rejects_empty_or_duplicate_allowlist() -> None:
+    from features.pipeline.schema import select_obs_columns
+
+    frame = pd.DataFrame({"open": [1.0], "close": [1.0]})
+    with pytest.raises(ValueError, match="non-empty and unique"):
+        select_obs_columns(frame, [], observation_feature_allowlist=[])
+
+
+def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> None:
+    from features.pipeline.session_context_features import ensure_london_atr_distances
+
+    frame = pd.DataFrame({"other": [1.0, 2.0]})
+    close = pd.Series([100.0, 101.0])
+    out = ensure_london_atr_distances(frame, close)
+    assert out is frame

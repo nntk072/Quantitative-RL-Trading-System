@@ -674,3 +674,180 @@ def test_requested_node_workers_cannot_exceed_advertised_capacity(
         execution.main()
 
     assert not (root / "outputs").exists()
+
+
+def test_validate_admission_receipt_rejects_invalid_receipts(tmp_path: Path) -> None:
+    import hashlib
+    import json
+
+    from experiments.runs.run_admission import validate_admission_receipt
+
+    missing = tmp_path / "missing.json"
+    with pytest.raises(ValueError, match="unavailable"):
+        validate_admission_receipt(
+            missing, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid"):
+        validate_admission_receipt(
+            bad_json, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    non_obj = tmp_path / "list.json"
+    non_obj.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="JSON object"):
+        validate_admission_receipt(
+            non_obj, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    receipt_path = tmp_path / "receipt.json"
+    ev_file = tmp_path / "ev.txt"
+    ev_file.write_text("ok", encoding="utf-8")
+    ev_sha = hashlib.sha256(b"ok").hexdigest()
+
+    def _write(payload: dict[str, object]) -> None:
+        receipt_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    _write({"schema_version": "other"})
+    with pytest.raises(ValueError, match="unsupported admission receipt schema"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write({"schema_version": "run-admission-v1", "status": "PENDING"})
+    with pytest.raises(ValueError, match="not admitted"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write({"schema_version": "run-admission-v1", "status": "ADMITTED"})
+    with pytest.raises(ValueError, match="lacks an identity"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write({"schema_version": "run-admission-v1", "status": "ADMITTED", "identity": {"run": "r1"}})
+    with pytest.raises(ValueError, match="incomplete"):
+        validate_admission_receipt(receipt_path, expected_identity={}, required_gates={"g": "PASS"})
+
+    _write({"schema_version": "run-admission-v1", "status": "ADMITTED", "identity": {"run": "r2"}})
+    with pytest.raises(ValueError, match="identity mismatch"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write({"schema_version": "run-admission-v1", "status": "ADMITTED", "identity": {"run": "r1"}})
+    with pytest.raises(ValueError, match="gate status object"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write(
+        {
+            "schema_version": "run-admission-v1",
+            "status": "ADMITTED",
+            "identity": {"run": "r1"},
+            "gates": {"g": "PASS"},
+        }
+    )
+    with pytest.raises(ValueError, match="at least one registered gate"):
+        validate_admission_receipt(receipt_path, expected_identity={"run": "r1"}, required_gates={})
+
+    _write(
+        {
+            "schema_version": "run-admission-v1",
+            "status": "ADMITTED",
+            "identity": {"run": "r1"},
+            "gates": {"g": "FAIL"},
+        }
+    )
+    with pytest.raises(ValueError, match="gate not admitted"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write(
+        {
+            "schema_version": "run-admission-v1",
+            "status": "ADMITTED",
+            "identity": {"run": "r1"},
+            "gates": {"g": "PASS"},
+        }
+    )
+    with pytest.raises(ValueError, match="lacks gate evidence"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write(
+        {
+            "schema_version": "run-admission-v1",
+            "status": "ADMITTED",
+            "identity": {"run": "r1"},
+            "gates": {"g": "PASS"},
+            "evidence": {},
+        }
+    )
+    with pytest.raises(ValueError, match="evidence is missing"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write(
+        {
+            "schema_version": "run-admission-v1",
+            "status": "ADMITTED",
+            "identity": {"run": "r1"},
+            "gates": {"g": "PASS"},
+            "evidence": {"g": {"path": "missing_ev.txt", "sha256": ev_sha}},
+        }
+    )
+    with pytest.raises(ValueError, match="evidence is unavailable"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+    _write(
+        {
+            "schema_version": "run-admission-v1",
+            "status": "ADMITTED",
+            "identity": {"run": "r1"},
+            "gates": {"g": "PASS"},
+            "evidence": {"g": {"path": str(ev_file), "sha256": "deadbeef"}},
+        }
+    )
+    with pytest.raises(ValueError, match="hash mismatch"):
+        validate_admission_receipt(
+            receipt_path, expected_identity={"run": "r1"}, required_gates={"g": "PASS"}
+        )
+
+
+def test_reporting_main_writes_summary_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from experiments.runs import reporting
+
+    run_dir = tmp_path / "exp_run"
+    out_stem = tmp_path / "out_summary"
+    monkeypatch.setattr(
+        reporting,
+        "build_summary",
+        lambda path: {"experiment_run_dir": str(path), "jobs": []},
+    )
+    monkeypatch.setattr(
+        reporting,
+        "_write_summary_outputs",
+        lambda _summary, stem: (
+            stem.with_suffix(".md"),
+            stem.with_suffix(".json"),
+            stem.with_suffix(".csv"),
+        ),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["reporting.py", "--experiment-run-dir", str(run_dir), "--out-stem", str(out_stem)],
+    )
+    assert reporting.main() == 0

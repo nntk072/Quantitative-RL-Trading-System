@@ -80,6 +80,52 @@ def test_rollout_geometry_reports_batch_remainder_and_resumed_offset() -> None:
     assert geometry["ppo_epoch_updates"] == 4
 
 
+def test_rollout_geometry_handles_none_updates_and_rejects_invalid_inputs() -> None:
+    model_no_updates = SimpleNamespace(
+        n_envs=2,
+        n_steps=4,
+        batch_size=4,
+        n_epochs=1,
+        num_timesteps=8,
+        _n_updates=None,
+    )
+    geometry = ppo_rollout_geometry_manifest(
+        model_no_updates,
+        configured_n_steps=8,
+        requested_fit_steps=8,
+    )
+    assert geometry["ppo_epoch_updates"] is None
+
+    with pytest.raises(ValueError, match="n_envs must be an integer >= 1"):
+        ppo_rollout_geometry_manifest(
+            SimpleNamespace(n_envs=True, n_steps=4, batch_size=4, n_epochs=1, num_timesteps=8),
+            configured_n_steps=8,
+            requested_fit_steps=8,
+        )
+    with pytest.raises(ValueError, match="n_envs must be an integer >= 1"):
+        ppo_rollout_geometry_manifest(
+            SimpleNamespace(n_envs="bad", n_steps=4, batch_size=4, n_epochs=1, num_timesteps=8),
+            configured_n_steps=8,
+            requested_fit_steps=8,
+        )
+    with pytest.raises(ValueError, match="num_timesteps cannot be less than initial_timesteps"):
+        ppo_rollout_geometry_manifest(
+            SimpleNamespace(n_envs=2, n_steps=4, batch_size=4, n_epochs=1, num_timesteps=4),
+            configured_n_steps=8,
+            requested_fit_steps=8,
+            initial_timesteps=8,
+        )
+    with pytest.raises(ValueError, match="cannot be less than optimizer_updates_before"):
+        ppo_rollout_geometry_manifest(
+            SimpleNamespace(
+                n_envs=2, n_steps=4, batch_size=4, n_epochs=1, num_timesteps=8, _n_updates=1
+            ),
+            configured_n_steps=8,
+            requested_fit_steps=8,
+            optimizer_updates_before=3,
+        )
+
+
 def test_rollout_geometry_rejects_negative_fit_budget() -> None:
     model = SimpleNamespace(n_envs=1, n_steps=8, batch_size=8, n_epochs=1, num_timesteps=0)
 

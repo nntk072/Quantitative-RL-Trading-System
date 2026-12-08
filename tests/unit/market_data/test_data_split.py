@@ -280,6 +280,26 @@ def test_interval_split_manifest_fingerprints_stable_sample_id_assignments() -> 
     assert first["content_sha256"] != reordered_ids["content_sha256"]
 
 
+def test_interval_split_rejects_empty_roles_duplicate_names_and_invalid_timestamps() -> None:
+    with pytest.raises(ValueError, match="at least one chronological role is required"):
+        split_chronological_intervals(["2025-01-02T00:00:00Z"], [None], [])
+    with pytest.raises(ValueError, match="role names must be non-empty and unique"):
+        split_chronological_intervals(
+            ["2025-01-02T00:00:00Z"],
+            [None],
+            [
+                ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z"),
+                ChronologicalRole("fit", "2025-02-01T00:00:00Z", "2025-03-01T00:00:00Z"),
+            ],
+        )
+    with pytest.raises(ValueError, match="valid timezone-aware timestamp"):
+        split_chronological_intervals(
+            ["not-a-timestamp"],
+            [None],
+            [ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z")],
+        )
+
+
 def test_interval_split_manifest_rejects_missing_or_duplicate_sample_ids() -> None:
     result = split_chronological_intervals(
         ["2025-01-02T00:00:00Z"],

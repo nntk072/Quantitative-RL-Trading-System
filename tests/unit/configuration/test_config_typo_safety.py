@@ -31,6 +31,11 @@ def test_override_rejects_a_non_mapping_root_config() -> None:
         configuration_loader.apply_overrides(OmegaConf.create(["not", "a", "mapping"]), [])  # type: ignore[arg-type]
 
 
+def test_override_rejects_mapping_value_for_scalar_key() -> None:
+    with pytest.raises(ValueError, match="must match an existing mapping"):
+        load_config(["ppo.learning_rate={nested: 1}"])
+
+
 def test_missing_section_raises() -> None:
     """A key under a non-existent section must also be rejected."""
     with pytest.raises(ValueError, match="does not exist"):
