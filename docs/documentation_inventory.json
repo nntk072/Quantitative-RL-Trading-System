@@ -1479,12 +1479,12 @@
         "../../../../features/pipeline/schema.py#L169",
         "../../../../features/pipeline/schema.py#L154",
         "../../../../tests/unit/features/test_entry_ideas.py#L55",
-        "../../../../tests/unit/features/test_trade_setup_candidate_events.py#L446",
+        "../../../../tests/unit/features/test_fold_normalize.py#L190",
         "../../../../features/pipeline/schema.py#L127",
         "../../../../features/pipeline/schema.py#L169",
         "../../../../features/pipeline/schema.py#L154",
         "../../../../tests/unit/features/test_entry_ideas.py#L55",
-        "../../../../tests/unit/features/test_trade_setup_candidate_events.py#L446"
+        "../../../../tests/unit/features/test_fold_normalize.py#L190"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__schema.md",
@@ -1499,8 +1499,10 @@
     {
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
+        "../../../../tests/unit/features/test_fold_normalize.py#L198",
         "../../../../features/pipeline/feature_matrix_builder.py#L836",
         "../../../../features/pipeline/session_context_features.py#L8",
+        "../../../../tests/unit/features/test_fold_normalize.py#L198",
         "../../../../features/pipeline/feature_matrix_builder.py#L836"
       ],
       "orphan_status": "in toctree",
