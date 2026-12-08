@@ -34,7 +34,15 @@ PREBUILT_FEATURE_CACHES: dict[str, str] = {}
 STRATEGIES = ("baseline", "po3_ifvg", "distribution")
 ALGOS = ("ppo", "sac")
 ARCHS = ENCODER_ARCHITECTURE_IDS
-REWARD_MODES = ("dsr", "pnl", "rr", "equity_delta_r", "equity_log_growth", "survival")
+REWARD_MODES = (
+    "dsr",
+    "pnl",
+    "rr",
+    "equity_delta_r",
+    "equity_log_growth",
+    "equity_log_growth_drawdown",
+    "survival",
+)
 
 LADDER_FLAGS: tuple[str, ...] = (
     "entry_state_machine",
@@ -43,6 +51,8 @@ LADDER_FLAGS: tuple[str, ...] = (
     "allow_agent_tp_mode",
     "allow_multi_tp",
     "agent_direction_control",
+    "direction_only_actions",
+    "direction_only_stop_atr_mult",
     "strategy_actions",
     "trade_setup_actions",
     "candidate_geometry_actions",
@@ -55,6 +65,9 @@ LADDER_FLAGS: tuple[str, ...] = (
     "risk_band_max_usd",
     "risk_band_hold_below_usd",
     "equity_log_growth_scale",
+    "equity_log_growth_peak_dd_weight",
+    "equity_log_growth_daily_dd_weight",
+    "equity_log_growth_breach_penalty",
 )
 
 # Feature regime applied to every variant that uses strategy actions or a

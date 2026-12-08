@@ -75,7 +75,9 @@ caller_paths:
 - tests/unit/experiments/test_campaign_dispatcher.py
 - tests/unit/learning/test_ppo_training_resume.py
 - tests/unit/training/test_training_main.py
+- tests/unit/training/test_data_stage_remaining_contracts.py
 - training/runner/training.py
+- training/runner/data_stage.py
 source_scopes:
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -31,6 +31,7 @@ def observation_features(
     legacy_sequence_columns: bool = False,
     reachable_r_validity_mask: bool = False,
     exclude_trade_setup_candidates: bool = False,
+    observation_feature_allowlist: Sequence[str] | None = None,
     session_timezone: str | None = None,
     source_clock_model: str = "native",
 ) -> tuple[NDArray[np.float32], list[str]]:
@@ -43,17 +44,35 @@ def observation_features(
         legacy_sequence_columns: Whether to enable or require the legacy sequence columns.
         reachable_r_validity_mask: Whether to append the reachability-validity sequence feature.
         exclude_trade_setup_candidates: Whether candidate features are kept out of model history.
+        observation_feature_allowlist: Exact ordered sequence feature subset; when set, derived
+            reachability also uses only this selected feature view and the supplied bars.
         session_timezone: IANA timezone used for NY-session reachability.
         source_clock_model: Interpretation of raw chart-index wall labels.
 
     Returns:
         Array returned by ``observation_features``.
     """
+    if observation_feature_allowlist is not None and legacy_sequence_columns:
+        raise ValueError(
+            "observation_feature_allowlist cannot be combined with legacy sequence columns"
+        )
+    if observation_feature_allowlist is not None and exclude_trade_setup_candidates:
+        candidate_columns = {name for _, name in trade_setup_candidate_feature_columns()}
+        if candidate_columns.intersection(observation_feature_allowlist):
+            raise ValueError(
+                "observation feature allowlist conflicts with trade setup candidate exclusion"
+            )
     selector = select_legacy_obs_columns if legacy_sequence_columns else select_obs_columns
+    selected_features = (
+        selector(features, raw_columns)
+        if observation_feature_allowlist is None
+        else select_obs_columns(features, raw_columns, observation_feature_allowlist)
+    )
+    reachability_features = features if observation_feature_allowlist is None else selected_features
     frame = attach_reachable_r(
-        selector(features, raw_columns),
+        selected_features,
         bars,
-        features,
+        reachability_features,
         include_validity_mask=reachable_r_validity_mask,
         session_tz=session_timezone,
         source_clock_model=source_clock_model,
@@ -284,6 +303,7 @@ def build_env_bundle(
         legacy_sequence_columns=legacy_sequence_columns,
         reachable_r_validity_mask=bool(cfg.env.get("reachable_r_validity_mask", False)),
         exclude_trade_setup_candidates=bool(cfg.env.get("trade_setup_actions", False)),
+        observation_feature_allowlist=cfg.env.get("observation_feature_allowlist"),
         session_timezone=str(cfg.get("session", {}).get("tz", "Etc/GMT-3")),
         source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
     )

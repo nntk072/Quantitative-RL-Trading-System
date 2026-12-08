@@ -106,7 +106,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_zone_from_htf_fvg`](../../../../tests/unit/features/test_po3_config.py#L730)
+1. [test fixture: `test_zone_from_htf_fvg`](../../../../tests/unit/features/test_po3_config.py#L822)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -124,7 +124,7 @@ def test_zone_from_htf_fvg(self, fvg_bars: pd.DataFrame) -> None:
     assert z.start_ts < z.end_ts
 ```
 
-2. [test fixture: `test_zone_edge_dedup`](../../../../tests/unit/features/test_po3_config.py#L743)
+2. [test fixture: `test_zone_edge_dedup`](../../../../tests/unit/features/test_po3_config.py#L835)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -172,13 +172,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_ltf_plot_zone_starts_two_candles_before_confirmation`](../../../../tests/unit/features/test_po3_config.py#L1102)
+1. [test fixture: `test_ltf_plot_zone_starts_two_candles_before_confirmation`](../../../../tests/unit/features/test_po3_config.py#L1230)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        open_[15:20] = 112.0
+        open_[20:25] = 121.0
         bars = pd.DataFrame(
             {"open": open_, "high": high, "low": low, "close": close},
             index=idx,
@@ -186,10 +186,10 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         zones = build_fvg_zones_for_plot(bars, htf="M15", ltf="M5")
         bull = [z for z in zones if z.kind == "ltf_ifvg" and z.side == "bullish"]
         assert bull, "expected an LTF bullish IFVG"
-        assert bull[0].start_ts == pd.Timestamp("2025-01-02 10:05", tz="Etc/GMT-3")
+        assert bull[0].start_ts == pd.Timestamp("2025-01-02 10:10", tz="Etc/GMT-3")
 ```
 
-2. [test fixture: `test_plot_zone_starts_at_bar2_open`](../../../../tests/unit/features/test_po3_config.py#L1109)
+2. [test fixture: `test_plot_zone_starts_at_bar2_open`](../../../../tests/unit/features/test_po3_config.py#L1237)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

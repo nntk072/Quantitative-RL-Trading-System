@@ -130,6 +130,7 @@ caller_paths:
 - tests/unit/market_data/test_input_view_contract.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py
 - tests/unit/simulation/test_environment/test_bundle_worker.py
+- tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py

@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:919](../../../../evaluation/rollout/trained_policy_rollout.py#L919)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:934](../../../../evaluation/rollout/trained_policy_rollout.py#L934)
 
 **Inputs and outputs:**
 
@@ -29,7 +29,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L390)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -55,7 +55,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L824)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L861)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -142,6 +142,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   entry_cooldown_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
   reward_mode: Text or path value identifying the reward mode.
   equity_log_growth_scale: Numeric value used for the equity log growth scale.
+  equity_log_growth_peak_dd_weight: Penalty weight for peak drawdown under R1 reward.
+  equity_log_growth_daily_dd_weight: Penalty weight for daily drawdown under R1 reward.
+  equity_log_growth_breach_penalty: Penalty for breaching risk limits under R1 reward.
   fixed_risk_usd: Numeric value used for the fixed risk usd.
   risk_band_max_usd: Numeric value used for the risk band max usd.
   risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
@@ -162,6 +165,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   execution_seed: Execution seed used by the operation described above.
   agent_direction_control: Whether to enable or require the agent direction control.
   direction_override_threshold: Numeric value used for the direction override threshold.
+  direction_only_actions: Whether the policy uses flat/long/short actions.
+  direction_only_stop_atr_mult: ATR multiplier for the direction-only stop.
   sl_mode: Text or path value identifying the sl mode.
   tp_mode: Text or path value identifying the tp mode.
   tp_reference: Text or path value identifying the tp reference.
@@ -271,7 +276,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:919](../../../../evaluation/rollout/trained_policy_rollout.py#L919)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:934](../../../../evaluation/rollout/trained_policy_rollout.py#L934)
 
 **Inputs and outputs:**
 
@@ -292,7 +297,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L390)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -318,7 +323,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L824)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L861)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

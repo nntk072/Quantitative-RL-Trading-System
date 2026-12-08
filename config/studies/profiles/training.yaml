@@ -119,6 +119,7 @@ caller_paths:
 - tests/unit/training/test_variant_overrides_match_legacy.py
 - tests/unit/training/test_variant_resolver.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
+- tests/unit/training/test_seed_runtime_rollout_provenance.py
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - experiments/runs/survival_run_dispatcher.py
 - tests/unit/experiments/test_run_validation_coverage.py

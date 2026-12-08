@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 from typing import Any
 
@@ -96,6 +97,101 @@ def test_efficient_mtf_encoders_have_nine_tokens_finite_gradients_and_provenance
     assert provenance["latent_dim"] == 16
     assert provenance["attention_heads"] == 4
     assert provenance["attention_feedforward_dim"] == 32
+
+
+@pytest.mark.gpu
+@pytest.mark.parametrize("factory", _encoder_factories())
+def test_efficient_mtf_encoders_match_cpu_forward_and_gradients_on_each_cuda_device(
+    factory,
+) -> None:
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA device is unavailable")
+
+    observations = _observations()
+    all_htfs_masked = {key: value.clone() for key, value in observations.items()}
+    perturbed_padding = {key: value.clone() for key, value in observations.items()}
+    for sequence_key, mask_key, _, _ in _STREAMS[1:]:
+        all_htfs_masked[mask_key].zero_()
+        perturbed_padding[mask_key].zero_()
+        perturbed_padding[sequence_key] = torch.randn_like(perturbed_padding[sequence_key])
+
+    encoder_cpu = factory().eval()
+    output_cpu = encoder_cpu(observations)
+    output_cpu.square().mean().backward()
+    mixed_gradients_cpu = {
+        name: parameter.grad.detach().clone() if parameter.grad is not None else None
+        for name, parameter in encoder_cpu.named_parameters()
+    }
+    encoder_missing_cpu = copy.deepcopy(encoder_cpu)
+    encoder_missing_cpu.zero_grad(set_to_none=True)
+    output_missing_cpu = encoder_missing_cpu(all_htfs_masked)
+    output_missing_cpu.square().mean().backward()
+    missing_gradients_cpu = {
+        name: parameter.grad.detach().clone() if parameter.grad is not None else None
+        for name, parameter in encoder_missing_cpu.named_parameters()
+    }
+    assert torch.isfinite(output_missing_cpu).all()
+
+    for device_index in range(torch.cuda.device_count()):
+        device = torch.device(f"cuda:{device_index}")
+        encoder_cuda = copy.deepcopy(encoder_cpu).to(device)
+        encoder_cuda.zero_grad(set_to_none=True)
+        cuda_observations = {key: value.to(device) for key, value in observations.items()}
+        cuda_all_htfs_masked = {key: value.to(device) for key, value in all_htfs_masked.items()}
+        cuda_perturbed_padding = {key: value.to(device) for key, value in perturbed_padding.items()}
+        output_cuda = encoder_cuda(cuda_observations)
+        output_cuda.square().mean().backward()
+        torch.cuda.synchronize(device)
+
+        # Measured FP32 CPU/GH200 attention noise reaches 1.65e-5 near zero.
+        torch.testing.assert_close(output_cuda.cpu(), output_cpu.detach(), rtol=1e-3, atol=2e-5)
+        for name, parameter in encoder_cuda.named_parameters():
+            expected_gradient = mixed_gradients_cpu[name]
+            if expected_gradient is None:
+                assert parameter.grad is None, name
+                continue
+            assert parameter.grad is not None and torch.isfinite(parameter.grad).all(), name
+            torch.testing.assert_close(
+                parameter.grad.cpu(), expected_gradient, rtol=1e-3, atol=2e-5
+            )
+
+        encoder_cuda.zero_grad(set_to_none=True)
+        output_missing_cuda = encoder_cuda(cuda_all_htfs_masked)
+        output_missing_cuda.square().mean().backward()
+        torch.cuda.synchronize(device)
+        torch.testing.assert_close(
+            output_missing_cuda.cpu(), output_missing_cpu.detach(), rtol=1e-3, atol=2e-5
+        )
+        with torch.no_grad():
+            repeated_missing_cuda = encoder_cuda(cuda_all_htfs_masked)
+        torch.testing.assert_close(
+            repeated_missing_cuda, output_missing_cuda.detach(), rtol=0.0, atol=1e-6
+        )
+        for name, parameter in encoder_cuda.named_parameters():
+            expected_gradient = missing_gradients_cpu[name]
+            if expected_gradient is None:
+                assert parameter.grad is None, name
+                continue
+            assert parameter.grad is not None and torch.isfinite(parameter.grad).all(), name
+            torch.testing.assert_close(
+                parameter.grad.cpu(), expected_gradient, rtol=1e-3, atol=2e-5
+            )
+
+        with torch.no_grad():
+            output_perturbed_cuda = encoder_cuda(cuda_perturbed_padding)
+        torch.testing.assert_close(output_perturbed_cuda, repeated_missing_cuda, rtol=0.0, atol=0.0)
+
+        if torch.cuda.is_bf16_supported():
+            encoder_cuda.zero_grad(set_to_none=True)
+            with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+                output_bf16 = encoder_cuda(cuda_all_htfs_masked)
+            assert torch.isfinite(output_bf16).all()
+            output_bf16.square().mean().backward()
+            torch.cuda.synchronize(device)
+            assert all(
+                parameter.grad is None or torch.isfinite(parameter.grad).all()
+                for parameter in encoder_cuda.parameters()
+            )
 
 
 @pytest.mark.parametrize("factory", _encoder_factories())

@@ -85,6 +85,9 @@ def test_eval_block_prints_metrics_from_a_short_equity_curve() -> None:
     equity = pd.Series([100_000.0, 100_050.0, 100_020.0, 100_200.0])
     trades = pd.DataFrame({"pnl": [50.0, -30.0, 180.0]})
     metrics = calculate_metrics(equity, trades=trades, n_sessions=1, n_breach_sessions=0)
+    assert metrics.sharpe is not None
+    assert metrics.sortino is not None
+    assert metrics.profit_factor is not None
     text = format_dashboard(
         {
             "timesteps": 100_000,
@@ -138,6 +141,37 @@ def test_zero_trade_prefix_monitor_is_not_labeled_as_a_worker_failure() -> None:
         assert "not worker status" in text
         assert "FAILED" not in text
     assert "metrics unavailable" in rendered[0]
+
+
+def test_eval_ratio_unavailability_keeps_reason_and_denominator_in_dashboard() -> None:
+    snapshot = _sample_snapshot(with_eval=True)
+    evaluation = snapshot["eval"]
+    evaluation.update(
+        {
+            "sharpe": None,
+            "sharpe_availability": "zero_return_variance",
+            "sharpe_denominator": 0.0,
+            "sharpe_sample_count": 12,
+            "sortino": None,
+            "sortino_availability": "zero_downside_deviation",
+            "sortino_denominator": 0.0,
+            "sortino_sample_count": 12,
+            "profit_factor": None,
+            "profit_factor_availability": "undefined_no_gains_or_losses",
+            "profit_factor_denominator": 0.0,
+            "profit_factor_sample_count": 4,
+        }
+    )
+
+    rendered = format_dashboard(snapshot)
+    row = snapshot_row(snapshot, record_eval=True)
+
+    assert "zero_return_variance" in rendered
+    assert "denominator=0.0; n=12" in rendered
+    assert row["sharpe"] is None
+    assert row["sharpe_availability"] == "zero_return_variance"
+    assert row["sharpe_denominator"] == 0.0
+    assert row["sharpe_sample_count"] == 12
 
 
 def _sample_snapshot(*, with_eval: bool) -> dict[str, Any]:

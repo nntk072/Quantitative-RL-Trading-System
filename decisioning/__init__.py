@@ -5,6 +5,7 @@ from decisioning.actions import (
     DiscreteActionSchema,
     build_action_schema,
     build_action_schema_from_config,
+    build_direction_action_schema,
     build_discrete_trading_action_schema,
 )
 from decisioning.contracts import (
@@ -104,6 +105,7 @@ __all__ = [
     "TradeSetupGeometryChoice",
     "build_action_schema",
     "build_action_schema_from_config",
+    "build_direction_action_schema",
     "TradeSetupExecutionChoice",
     "build_trade_setup_action_schema",
     "candidate_geometry_observation_schema",

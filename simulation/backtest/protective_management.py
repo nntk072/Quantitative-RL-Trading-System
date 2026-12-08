@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from market_data.loading.ticks import nearest_exit_tick_quote
-from trading.execution import Broker, Position, protective_level_fill_quote
+from market_data.loading.ticks import TickExecutionUnavailable, nearest_exit_tick_quote_with_time
+from trading.execution import Broker, Position
 from trading.positions import reorder_remaining_targets, target_close_size
 
 from .accounting import _record_close
@@ -337,11 +338,35 @@ def _tick_touch_quote(
     entry_time: pd.Timestamp | None,
     bar_duration: pd.Timedelta,
 ) -> tuple[float, float]:
+    """Return the quote selected for an OHLC-confirmed protective touch.
+
+    Args:
+        settings: Backtest configuration and executable tick book.
+        bar_time: Start time of the bar that reached the protective level.
+        direction: Position direction, either long (1) or short (-1).
+        level: Stop or target price reached by the bar.
+        entry_time: Optional position entry time used to exclude earlier ticks.
+        bar_duration: Duration of the triggering bar.
+
+    Returns:
+        Executable bid/ask quote selected for the protective exit.
+    """
+    return _tick_touch_execution(settings, bar_time, direction, level, entry_time, bar_duration)[0]
+
+
+def _tick_touch_execution(
+    settings: BacktestSettings,
+    bar_time: pd.Timestamp,
+    direction: int,
+    level: float,
+    entry_time: pd.Timestamp | None,
+    bar_duration: pd.Timedelta,
+) -> tuple[tuple[float, float], pd.Timestamp]:
     """Fill quote for a stop or target that OHLC reached with no crossing tick.
 
-    Mirrors the environment's rule: the nearest tick in the bar window; the level
-    quote when no such tick exists or when the tick is better than the level for
-    the position. Protective exits have no quote-wait deadline.
+    Mirrors the environment's rule: use the first executable tick after the
+    trigger window, regardless of how far beyond the bar window it is.
+    Protective exits have no quote-wait deadline.
 
     Args:
         settings: Backtest settings holding the tick book and wait cap.
@@ -352,12 +377,16 @@ def _tick_touch_quote(
         bar_duration: Bar length.
 
     Returns:
-        ``(bid, ask)`` of the fill.
+        ``((bid, ask), tick_time)`` of the first executable quote after the
+        trigger window.
+
+    Raises:
+        TickExecutionUnavailable: The tick-only exit has no valid later quote.
     """
     book = settings.tickbook
     if book is None:
-        return protective_level_fill_quote(direction, level, settings.cost_model)
-    quote = nearest_exit_tick_quote(
+        raise TickExecutionUnavailable("tick-only protective exits require a TickBook")
+    execution = nearest_exit_tick_quote_with_time(
         book,
         pd.Timestamp(bar_time),
         direction,
@@ -366,11 +395,13 @@ def _tick_touch_quote(
         earliest_time=entry_time,
         max_gap_ns=None,
     )
-    if quote is None:
-        return protective_level_fill_quote(direction, level, settings.cost_model)
-    bid, ask = quote
-    exit_price = bid if direction == 1 else ask
-    tick_is_worse = exit_price <= level if direction == 1 else exit_price >= level
-    if not tick_is_worse:
-        return protective_level_fill_quote(direction, level, settings.cost_model)
-    return quote
+    if execution is None:
+        raise TickExecutionUnavailable(
+            f"no executable tick after protective trigger at {pd.Timestamp(bar_time)}"
+        )
+    bid, ask, tick_time = execution
+    if not (math.isfinite(bid) and math.isfinite(ask) and 0.0 < bid <= ask):
+        raise TickExecutionUnavailable(
+            f"invalid executable quote after protective trigger at {pd.Timestamp(bar_time)}"
+        )
+    return (bid, ask), tick_time

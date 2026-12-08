@@ -12,7 +12,7 @@ This page contains 1 public callable records owned by `training.runner`. Status 
 
 **Observed usage:**
 
-1. [test fixture: `test_lazy_training_package_entrypoint_delegates_to_cli`](../../../../tests/unit/training/test_seed_runtime_coverage.py#L427)
+1. [test fixture: `test_lazy_training_package_entrypoint_delegates_to_cli`](../../../../tests/unit/training/test_seed_runtime_coverage.py#L508)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

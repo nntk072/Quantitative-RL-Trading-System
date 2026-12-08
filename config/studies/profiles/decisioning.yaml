@@ -1,6 +1,7 @@
 module_id: decisioning
 source_roots: [decisioning, research_tools/decisioning]
 api_paths:
+- decisioning/__init__.py
 - decisioning/actions.py
 - decisioning/adapters/rule_based.py
 - decisioning/adapters/sb3.py
@@ -10,6 +11,7 @@ api_paths:
 - decisioning/regime_observations.py
 - decisioning/trade_setup.py
 caller_paths:
+- tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_action_schema_validation_contracts.py
 - tests/unit/evaluation/test_matched_baseline_validation_contracts.py
 - tests/unit/evaluation/test_matched_setup_baseline_control_rollout.py

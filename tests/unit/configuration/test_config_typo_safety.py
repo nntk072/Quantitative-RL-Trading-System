@@ -190,6 +190,12 @@ def test_default_strategy_is_po3_ifvg_with_actions_off() -> None:
     assert cfg.features.include_strategy_state is False
 
 
+def test_default_config_declares_the_feature_cache_mode() -> None:
+    cfg = load_config()
+
+    assert cfg.data.feature_cache_mode == "read_write"
+
+
 def test_unknown_nested_key_in_config_file_is_rejected(tmp_path) -> None:
     """Config-file overlays receive the same typo protection as CLI overrides."""
     overlay = tmp_path / "typo.yaml"

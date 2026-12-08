@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:125](../../../../features/pipeline/schema.py#L125)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:127](../../../../features/pipeline/schema.py#L127)
 
 **Inputs and outputs:**
 
@@ -27,22 +27,18 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L165)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L169)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def select_obs_columns(
-    features: pd.DataFrame,
-    raw_columns: tuple[str, ...] | list[str] = (),
-) -> pd.DataFrame:
     legacy = select_legacy_obs_columns(features, raw_columns)
     metadata_cols = [
         str(column)
         for column in legacy.columns
         if str(column).endswith(OBSERVATION_METADATA_SUFFIXES)
     ]
-    return legacy.drop(columns=metadata_cols)
+# … caller assertions omitted …
 ```
 
 **Workflow context:**
@@ -56,7 +52,7 @@ def select_obs_columns(
 
 **Purpose:** Select model columns, excluding raw prices and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:152](../../../../features/pipeline/schema.py#L152)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:154](../../../../features/pipeline/schema.py#L154)
 
 **Inputs and outputs:**
 
@@ -65,6 +61,7 @@ def select_obs_columns(
   ```text
   features: Feature values supplied to the operation.
   raw_columns: Items supplied for the raw columns, in input order.
+  observation_feature_allowlist: Optional exact ordered subset of sequence feature columns.
   ```
 
 - **Returns:**
@@ -127,7 +124,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:125](../../../../features/pipeline/schema.py#L125)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:127](../../../../features/pipeline/schema.py#L127)
 
 **Inputs and outputs:**
 
@@ -146,22 +143,18 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L165)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L169)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def select_obs_columns(
-    features: pd.DataFrame,
-    raw_columns: tuple[str, ...] | list[str] = (),
-) -> pd.DataFrame:
     legacy = select_legacy_obs_columns(features, raw_columns)
     metadata_cols = [
         str(column)
         for column in legacy.columns
         if str(column).endswith(OBSERVATION_METADATA_SUFFIXES)
     ]
-    return legacy.drop(columns=metadata_cols)
+# … caller assertions omitted …
 ```
 
 **Workflow context:**
@@ -175,7 +168,7 @@ def select_obs_columns(
 
 **Purpose:** Select model columns, excluding raw prices and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:152](../../../../features/pipeline/schema.py#L152)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:154](../../../../features/pipeline/schema.py#L154)
 
 **Inputs and outputs:**
 
@@ -184,6 +177,7 @@ def select_obs_columns(
   ```text
   features: Feature values supplied to the operation.
   raw_columns: Items supplied for the raw columns, in input order.
+  observation_feature_allowlist: Optional exact ordered subset of sequence feature columns.
   ```
 
 - **Returns:**

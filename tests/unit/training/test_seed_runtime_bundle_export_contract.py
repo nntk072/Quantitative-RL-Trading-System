@@ -58,6 +58,10 @@ def test_write_artifacts_exports_bars_from_train_and_test_bundles(
                 train_start="2025-01-01",
                 train_end="2025-06-30",
                 test_start="2025-07-01",
+                feature_cache_hash="cache-hash",
+                feature_cache_mode="read_only",
+                feature_cache_materialized=False,
+                feature_normalization_state=None,
                 feature_normalization_state_path=missing_normalization,
                 primary_ticks=None,
                 primary_sym="ES",
@@ -80,6 +84,7 @@ def test_write_artifacts_exports_bars_from_train_and_test_bundles(
     runner.train_result = {"status": "survived"}
     runner.train_m = object()
     runner.phase_timings_seconds = {}
+    runner.best_checkpoint_callback = SimpleNamespace()
 
     with pytest.raises(FileNotFoundError, match="train-fitted normalization state"):
         runner.write_artifacts()

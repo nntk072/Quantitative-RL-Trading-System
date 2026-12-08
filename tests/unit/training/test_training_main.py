@@ -24,6 +24,9 @@ def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:
     config = SimpleNamespace(cfg=cfg, args=args, device="cpu")
     data = SimpleNamespace(
         feat_cache=tmp_path / "features.parquet",
+        feature_cache_hash="fixture-hash",
+        feature_cache_mode="read_write",
+        feature_cache_materialized=True,
         feature_columns=["close"],
         train_bars=None,
         train_sec=None,
@@ -87,6 +90,9 @@ def test_failed_survival_qualification_writes_gate_and_stops_pipeline(
     )
     data = SimpleNamespace(
         feat_cache=tmp_path / "features.parquet",
+        feature_cache_hash="fixture-hash",
+        feature_cache_mode="read_write",
+        feature_cache_materialized=True,
         feature_columns=[],
         train_bars=None,
         train_sec=None,

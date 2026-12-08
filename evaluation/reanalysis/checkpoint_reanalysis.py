@@ -66,6 +66,7 @@ from evaluation.reporting.run_manifest import (
     build_stop_candidate_schema,
     validate_sequence_feature_schema,
 )
+from evaluation.reporting.run_summary import performance_metrics_payload, ratio_metric_display
 from evaluation.rollout.trained_policy_rollout import (
     BAR_CLOSE_EXPOSURE_MEASURE,
     evaluate_model,
@@ -759,7 +760,7 @@ def main() -> None:
         )
         log.info(
             "[train screen] Sharpe=%.3f  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
-            train_m.sharpe,
+            ratio_metric_display(train_m, "sharpe"),
             train_m.max_drawdown * 100,
             train_m.n_trades,
             train_m.total_return_pct,
@@ -904,8 +905,8 @@ def main() -> None:
         **account_path_metric_inputs(test_result),
     )
     log.info(
-        "[test] Sharpe=%.3f  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
-        test_m.sharpe,
+        "[test] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
+        ratio_metric_display(test_m, "sharpe"),
         test_m.max_drawdown * 100,
         test_m.n_trades,
         test_m.total_return_pct,
@@ -925,8 +926,8 @@ def main() -> None:
         sequence_columns_override=None,
     )
     log.info(
-        "[train] Sharpe=%.3f  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
-        train_m.sharpe,
+        "[train] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
+        ratio_metric_display(train_m, "sharpe"),
         train_m.max_drawdown * 100,
         train_m.n_trades,
         train_m.total_return_pct,
@@ -966,7 +967,10 @@ def main() -> None:
     training_log = json.loads(source_log_path.read_text()) if source_log_path.exists() else {}
     training_log.update(
         {
-            "test_sharpe": float(test_m.sharpe),
+            "test_sharpe": performance_metrics_payload(test_m)["sharpe"],
+            "test_ratio_availability": performance_metrics_payload(test_m)["metric_availability"],
+            "test_ratio_denominators": performance_metrics_payload(test_m)["metric_denominators"],
+            "test_ratio_sample_counts": performance_metrics_payload(test_m)["metric_sample_counts"],
             "test_max_dd": float(test_m.max_drawdown),
             "test_trades": test_m.n_trades,
             "test_return": float(test_m.total_return_pct),
@@ -1035,6 +1039,7 @@ def main() -> None:
         "backend_parity_disposition": backend_parity_disposition,
         "train_end": train_end,
         "test_start": test_start,
+        "evaluation_start": datasets.evaluation_start,
         "seed": action_rng_seed,
         "metrics_protocol": {
             "annualization": {

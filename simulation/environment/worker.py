@@ -160,10 +160,21 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
     policy = resolve_trading_policy_mapping(cfg)
     ftmo = _block(cfg, "ftmo")
     strategy, strategy_reward, strategy_weight = _strategy(cfg, strategy_actions)
-    if policy.repeated_payout:
+    if bool(env.get("direction_only_actions", False)):
+        default_risk = float(risk.get("default_risk_frac", 0.01))
+        default_rr = float(risk.get("rr_ratio_default", 2.0))
+        risk_frac_range = (default_risk, default_risk)
+        rr_ratio_range = (default_rr, default_rr)
+        hard_limit = float(ftmo.get("risk_per_trade_limit", 1000.0))
+        sizing_limit = float(ftmo.get("risk_sizing_limit_usd", hard_limit))
+        max_loss = min(hard_limit, sizing_limit)
+    elif policy.repeated_payout:
         strategy_risk = _block(cfg, "strategy").get("risk", {}) or {}
         risk_frac_range = (0.0, policy.max_agent_risk_frac)
-        rr_ratio_range = tuple(float(x) for x in strategy_risk.get("rr_range", [1.5, 5.0]))
+        rr_values = tuple(float(x) for x in strategy_risk.get("rr_range", [1.5, 5.0]))
+        if len(rr_values) != 2:
+            raise ValueError("strategy.risk.rr_range must contain two values")
+        rr_ratio_range = (rr_values[0], rr_values[1])
         max_loss = policy.operating_balance * policy.max_agent_risk_frac
     elif strategy_actions:
         strategy_risk = _block(cfg, "strategy").get("risk", {}) or {}
@@ -173,7 +184,10 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         if len(risk_frac_values) != 2:
             raise ValueError("strategy.risk.risk_frac_range must contain two values")
         risk_frac_range = (risk_frac_values[0], risk_frac_values[1])
-        rr_ratio_range = tuple(float(x) for x in strategy_risk.get("rr_range", [1.5, 5.0]))
+        rr_values = tuple(float(x) for x in strategy_risk.get("rr_range", [1.5, 5.0]))
+        if len(rr_values) != 2:
+            raise ValueError("strategy.risk.rr_range must contain two values")
+        rr_ratio_range = (rr_values[0], rr_values[1])
         hard_limit = float(ftmo.get("risk_per_trade_limit", 1000.0))
         sizing_limit = float(ftmo.get("risk_sizing_limit_usd", hard_limit))
         max_loss = min(hard_limit, sizing_limit)
@@ -269,6 +283,11 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         observation_age_scale_bars=float(env.get("observation_age_scale_bars", 60.0)),
         reachable_r_validity_mask=bool(env.get("reachable_r_validity_mask", False)),
         feature_validity_channels=bool(env.get("feature_validity_channels", False)),
+        observation_feature_allowlist=(
+            None
+            if env.get("observation_feature_allowlist") is None
+            else tuple(str(name) for name in env["observation_feature_allowlist"])
+        ),
         strict_research_eligibility=bool(env.get("strict_research_eligibility", False)),
         sl_buffer_pts=float(env.get("sl_buffer_pts", 0.0)),
         strategy_reward=strategy_reward,
@@ -282,6 +301,9 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         entry_cooldown_bars=int(env.get("entry_cooldown_bars", 0)),
         reward_mode=str(env.get("reward_mode", "dsr")),
         equity_log_growth_scale=float(env.get("equity_log_growth_scale", 100.0)),
+        equity_log_growth_peak_dd_weight=float(env.get("equity_log_growth_peak_dd_weight", 0.5)),
+        equity_log_growth_daily_dd_weight=float(env.get("equity_log_growth_daily_dd_weight", 1.0)),
+        equity_log_growth_breach_penalty=float(env.get("equity_log_growth_breach_penalty", -10.0)),
         fixed_risk_usd=float(env.get("fixed_risk_usd", 0.0)),
         risk_band_max_usd=float(env.get("risk_band_max_usd", 0.0)),
         risk_band_hold_below_usd=float(env.get("risk_band_hold_below_usd", 0.0)),
@@ -292,6 +314,8 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         peak_trailing_dd_limit=float(env.get("peak_trailing_dd_limit", 0.0)),
         agent_direction_control=bool(env.get("agent_direction_control", False)),
         direction_override_threshold=float(env.get("direction_override_threshold", 0.0)),
+        direction_only_actions=bool(env.get("direction_only_actions", False)),
+        direction_only_stop_atr_mult=float(env.get("direction_only_stop_atr_mult", 1.0)),
         allow_agent_sl_mode=bool(env.get("allow_agent_sl_mode", True)),
         sl_mode_defer_threshold=float(env.get("sl_mode_defer_threshold", 0.1)),
         allow_agent_tp_mode=bool(env.get("allow_agent_tp_mode", False)),

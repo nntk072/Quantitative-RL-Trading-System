@@ -11,6 +11,7 @@ import pytest
 
 from configuration import load_config
 from configuration.paths import repository_root
+from evaluation.metrics.performance import PerformanceMetrics
 from evaluation.reporting.run_manifest import source_state
 from training.runner.walk_forward_validation import run_walk_forward_validation
 
@@ -134,6 +135,10 @@ def test_walk_forward_validation_trains_evaluates_and_persists_one_fold(
             "splits": len(kwargs["expected_fold_ids"]),
             "mean_sharpe": 0.5,
             "std_sharpe": 0.0,
+            "mean_sharpe_availability": None,
+            "std_sharpe_availability": None,
+            "mean_sharpe_sample_count": len(kwargs["folds"]),
+            "mean_sharpe_fold_count": len(kwargs["folds"]),
         },
     )
     monkeypatch.setattr(
@@ -171,8 +176,14 @@ def test_walk_forward_validation_trains_evaluates_and_persists_one_fold(
     monkeypatch.setattr(
         module,
         "calculate_metrics",
-        lambda *_args, **_kwargs: SimpleNamespace(
-            sharpe=0.5, max_drawdown=0.0, total_return_pct=1.0, n_trades=0
+        lambda *_args, **_kwargs: PerformanceMetrics(
+            sharpe=0.5,
+            max_drawdown=0.0,
+            total_return_pct=1.0,
+            n_trades=0,
+            ratio_availability={"sharpe": "available"},
+            ratio_denominators={"sharpe": 1.0},
+            ratio_sample_counts={"sharpe": 2},
         ),
     )
     monkeypatch.setattr(module, "evaluation_periods_per_year", lambda _cfg: 252.0)

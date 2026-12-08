@@ -14,7 +14,7 @@ from omegaconf import DictConfig, OmegaConf
 from configuration.paths import repository_root
 
 # Increment when feature output or cache-key semantics change.
-FEATURE_CACHE_VERSION = "v48-session-clock-dst"
+FEATURE_CACHE_VERSION = "v50-smt-rsi-edge-semantics"
 
 
 def feature_cache_content_hash(

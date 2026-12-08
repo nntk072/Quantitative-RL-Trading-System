@@ -40,7 +40,7 @@ def test_tick_only_protection_keeps_position_open_for_pre_entry_excursion() -> N
     assert not any(row.get("type") == "stop_close" for row in env.trade_log)
 
 
-def test_untriggered_stop_uses_level_when_nearest_tick_would_make_exit_better() -> None:
+def test_ohlc_stop_uses_nearest_tick_even_when_it_improves_the_level_price() -> None:
     bars = _make_bars(120)
     env = TradingEnv(
         bars=bars,
@@ -52,8 +52,9 @@ def test_untriggered_stop_uses_level_when_nearest_tick_would_make_exit_better() 
     )
     env.reset(seed=5)
     bar_time = env._bar_time(env.step_idx)
+    tick_time = bar_time + pd.Timedelta(minutes=1, milliseconds=100)
     env._tickbook = TickBook(
-        np.asarray([(bar_time + pd.Timedelta(milliseconds=100)).value], dtype=np.int64),
+        np.asarray([tick_time.value], dtype=np.int64),
         np.asarray([99.5]),
         np.asarray([99.6]),
     )
@@ -64,9 +65,8 @@ def test_untriggered_stop_uses_level_when_nearest_tick_would_make_exit_better() 
     position.tp_price = 101.0
     env.position = position
 
-    # Both levels are inside the OHLC range, but the nearby tick has not crossed
-    # the long stop. Using it as a stop fill would improve the exit above the
-    # protective level, so the level price must remain authoritative.
+    # OHLC confirms the stop. The selected quote is the fill even though it is
+    # better than the stop level.
     env._check_sl_tp(
         BarView(open=100.0, high=102.0, low=98.0, close=101.0, spread=0.0),
         fill_bid=102.0,
@@ -77,7 +77,9 @@ def test_untriggered_stop_uses_level_when_nearest_tick_would_make_exit_better() 
     closes = [event for event in env.trade_log if event.get("type") == "stop_close"]
     assert env.position is None
     assert len(closes) == 1
-    assert closes[0]["price"] <= 99.0
+    assert closes[0]["price"] == pytest.approx(99.5)
+    assert closes[0]["actual_tick_time"] == tick_time
+    assert closes[0]["time_precision"] == "tick"
     assert closes[0]["pnl"] < 0.0
 
 
@@ -93,7 +95,7 @@ def test_untriggered_level_uses_a_valid_adverse_tick_quote() -> None:
     env.reset(seed=7)
     bar_time = env._bar_time(env.step_idx)
     env._tickbook = TickBook(
-        np.asarray([(bar_time + pd.Timedelta(milliseconds=100)).value], dtype=np.int64),
+        np.asarray([(bar_time + pd.Timedelta(minutes=1, milliseconds=100)).value], dtype=np.int64),
         np.asarray([98.5]),
         np.asarray([98.6]),
     )
@@ -103,7 +105,7 @@ def test_untriggered_level_uses_a_valid_adverse_tick_quote() -> None:
     assert quote == (98.5, 98.6)
 
 
-def test_untriggered_level_falls_back_when_tick_quote_is_malformed() -> None:
+def test_untriggered_level_uses_later_quote_after_malformed_in_bar_tick() -> None:
     bars = _make_bars(120)
     env = TradingEnv(
         bars=bars,
@@ -114,15 +116,22 @@ def test_untriggered_level_falls_back_when_tick_quote_is_malformed() -> None:
     )
     env.reset(seed=8)
     bar_time = env._bar_time(env.step_idx)
+    later_tick = bar_time + pd.Timedelta(hours=1)
     env._tickbook = TickBook(
-        np.asarray([(bar_time + pd.Timedelta(milliseconds=100)).value], dtype=np.int64),
-        np.asarray([np.nan]),
-        np.asarray([np.nan]),
+        np.asarray(
+            [
+                (bar_time + pd.Timedelta(milliseconds=100)).value,
+                later_tick.value,
+            ],
+            dtype=np.int64,
+        ),
+        np.asarray([np.nan, 98.5]),
+        np.asarray([np.nan, 98.6]),
     )
 
     quote = env._untriggered_level_quote(bar_time, direction=1, level=99.0)
 
-    assert quote == env._sl_tp_fill_quote(direction=1, hit_price=99.0)
+    assert quote == (98.5, 98.6)
 
 
 def test_one_ulp_adverse_tick_remains_a_valid_stop_quote() -> None:
@@ -139,7 +148,7 @@ def test_one_ulp_adverse_tick_remains_a_valid_stop_quote() -> None:
     bid = np.nextafter(99.0, -np.inf)
     ask = float(np.nextafter(bid, np.inf))
     env._tickbook = TickBook(
-        np.asarray([(bar_time + pd.Timedelta(milliseconds=100)).value], dtype=np.int64),
+        np.asarray([(bar_time + pd.Timedelta(minutes=1, milliseconds=100)).value], dtype=np.int64),
         np.asarray([bid]),
         np.asarray([ask]),
     )
@@ -186,6 +195,8 @@ def test_stop_uses_executable_tick_beyond_entry_quote_wait_cap() -> None:
     assert len(closes) == 1
     assert closes[0]["price"] <= 98.0
     assert closes[0]["price"] == pytest.approx(98.0)
+    assert closes[0]["actual_tick_time"] == late_tick
+    assert closes[0]["time_precision"] == "tick"
 
 
 def test_tick_replay_closes_partial_target_then_stop_without_bar_reprocessing() -> None:

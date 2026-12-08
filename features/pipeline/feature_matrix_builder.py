@@ -147,6 +147,42 @@ def _normalization_configuration_sha256(cfg: DictConfig | None, *, mode: str, wi
     ).hexdigest()
 
 
+def _normalization_state_respects_training_mask(
+    state: dict[str, Any], train_mask: pd.Series | None
+) -> bool:
+    """Reject cached scaler fits whose recorded availability exceeds training data.
+
+    Args:
+        state: Cached feature-normalization state with per-stage availability.
+        train_mask: Chronological mask identifying rows permitted for fitting.
+
+    Returns:
+        Whether every recorded normalization stage ends within the training rows.
+    """
+    if train_mask is None or not bool(train_mask.any()):
+        return False
+    stages = state.get("stages")
+    if not isinstance(stages, dict) or not stages:
+        return False
+    last_train = pd.Timestamp(train_mask.index[train_mask][-1])
+    for stage in stages.values():
+        if not isinstance(stage, dict) or not isinstance(stage.get("as_of"), str):
+            return False
+        try:
+            as_of = pd.Timestamp(stage["as_of"])
+        except (TypeError, ValueError):
+            return False
+        if (as_of.tzinfo is None) != (last_train.tzinfo is None):
+            return False
+        comparable_last_train = last_train
+        if as_of.tzinfo is not None and comparable_last_train.tzinfo is not None:
+            as_of = as_of.tz_convert("UTC")
+            comparable_last_train = comparable_last_train.tz_convert("UTC")
+        if as_of > comparable_last_train:
+            return False
+    return True
+
+
 # Default MTF subset for SMT divergence, structure, and liquidity sweeps. Each
 # block accepts an explicit list of standard resampled timeframes; the bounded
 # default keeps column growth predictable.
@@ -164,6 +200,7 @@ def build_features(
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
     fit_state_path: Path | None = None,
     fitted_normalization_state: dict[str, Any] | None = None,
+    cache_required: bool = False,
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
@@ -179,6 +216,7 @@ def build_features(
         secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
         fit_state_path: Persist the train-only normalization fit state beside this run/cache.
         fitted_normalization_state: Apply a previously captured state without refitting.
+        cache_required: Fail unless the exact existing cache and fit state validate.
 
     Returns:
         DataFrame returned by ``build_features``.
@@ -200,6 +238,10 @@ def build_features(
     )
     if fit_state_path is not None and fitted_normalization_state is not None:
         raise ValueError("fit_state_path and fitted_normalization_state are mutually exclusive")
+    if cache_required and (force or cache_path is None):
+        raise ValueError("a required feature cache needs a cache path and cannot be forced")
+    if cache_required and cache_path is not None and not cache_path.is_file():
+        raise FileNotFoundError(f"required feature cache is missing: {cache_path}")
     if fit_state_path is not None and train_mask is None:
         raise ValueError("persisting a feature normalization state requires a training mask")
     if fitted_normalization_state is not None:
@@ -264,6 +306,7 @@ def build_features(
                     and cached_state.get("configuration_sha256") == normalization_config_sha256
                     and isinstance(matrix_fit, dict)
                     and (not source_fit_required or isinstance(source_fit, dict))
+                    and _normalization_state_respects_training_mask(cached_state, train_mask)
                 )
             except (OSError, json.JSONDecodeError, TypeError, ValueError):
                 state_ready = False
@@ -278,6 +321,11 @@ def build_features(
         ):
             return pd.read_parquet(cache_path)
             # Stale or pre-hash cache: rebuild rather than silently reuse.
+
+    if cache_required:
+        raise ValueError(
+            "required feature cache is missing or fails its identity and fit-state checks"
+        )
 
     feat_cfg = cfg.features if cfg is not None else None
     captured_stages: dict[str, dict[str, Any]] = {}
@@ -368,7 +416,11 @@ def build_features(
         # M1 block is z-scored with the rest; per-TF blocks join before
         # normalisation for the same treatment. Secondary is resampled from its
         # own M1 bars so each TF compares like-for-like bars.
-    if secondary is not None and feat_cfg is not None:
+    if (
+        secondary is not None
+        and feat_cfg is not None
+        and feature_block_enabled(feat_cfg, "smt", False)
+    ):
         smt = smt_divergence(
             primary,
             secondary,
@@ -376,33 +428,32 @@ def build_features(
             corr_window=int(getattr(feat_cfg, "smt_corr_window", 20)),
         )
         feat = pd.concat([feat, smt], axis=1)
-        if feature_block_enabled(feat_cfg, "smt", False):
-            smt_tfs = configured_feature_timeframes(feat_cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES)
-            smt_blocks: dict[str, pd.DataFrame] = {}
-            for tf in smt_tfs:
-                if str(tf) == "M1":
-                    continue  # M1 already present unprefixed
-                pri_tf, sec_tf = resample_market_pair(
-                    primary,
-                    secondary_m1,
-                    str(tf),
-                    primary_timeframes,
-                    secondary_timeframe_frames,
-                )
-                if sec_tf is None or pri_tf.empty or sec_tf.empty:
-                    continue
-                smt_blocks[str(tf)] = smt_divergence(
-                    pri_tf,
-                    sec_tf,
-                    swing_period=int(getattr(feat_cfg, "smt_swing_period", 5)),
-                    corr_window=int(getattr(feat_cfg, "smt_corr_window", 20)),
-                )
-            if smt_blocks:
-                feat = align_blocks(feat, smt_blocks)
+        smt_tfs = configured_feature_timeframes(feat_cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES)
+        smt_blocks: dict[str, pd.DataFrame] = {}
+        for tf in smt_tfs:
+            if str(tf) == "M1":
+                continue  # M1 already present unprefixed
+            pri_tf, sec_tf = resample_market_pair(
+                primary,
+                secondary_m1,
+                str(tf),
+                primary_timeframes,
+                secondary_timeframe_frames,
+            )
+            if sec_tf is None or pri_tf.empty or sec_tf.empty:
+                continue
+            smt_blocks[str(tf)] = smt_divergence(
+                pri_tf,
+                sec_tf,
+                swing_period=int(getattr(feat_cfg, "smt_swing_period", 5)),
+                corr_window=int(getattr(feat_cfg, "smt_corr_window", 20)),
+            )
+        if smt_blocks:
+            feat = align_blocks(feat, smt_blocks)
 
-                # Run the same indicator build on each HTF's own bars, then causally
-                # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
-                # columns are z-scored like the M1 ones.
+            # Run the same indicator build on each HTF's own bars, then causally
+            # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
+            # columns are z-scored like the M1 ones.
     d1_source_normalized_columns: list[str] = []
     if feat_cfg is not None:
         window = int(feat_cfg.zscore_window)

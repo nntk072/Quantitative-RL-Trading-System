@@ -320,7 +320,10 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                         execution_meta = dict(active_execution["metadata"])
                         action_fill_bid, action_fill_ask = quote.bid, quote.ask
                         action_fill_time = quote.tick_time
-                    elif getattr(self, "tick_execution_required", False):
+                    elif (
+                        getattr(self, "tick_execution_required", False)
+                        or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+                    ):
                         quote, execution_meta = self._resolve_randomized_tick_quote(
                             pd.Timestamp(entry_fill_time), uncapped_wait=True
                         )

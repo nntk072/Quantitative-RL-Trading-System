@@ -292,6 +292,15 @@ def independently_replay_outcomes(
 
         stop_choices = json.loads(proposal["permissible_stop_choices"])
         target_choices = json.loads(proposal["permissible_target_choices"])
+        if proposal.get("schema_version") == "candidate-proposal-v3":
+            selected_stop = json.loads(proposal["selected_stop_choice"])
+            selected_target = json.loads(proposal["selected_target_choice"])
+            if selected_stop not in stop_choices:
+                raise ValueError(f"proposal {proposal_id} selected stop is outside its menu")
+            if selected_target not in target_choices:
+                raise ValueError(f"proposal {proposal_id} selected target is outside its menu")
+            stop_choices = [selected_stop]
+            target_choices = [selected_target]
         for stop_choice, stop_value in stop_choices:
             stop = float(stop_value)
             for target_choice, target_value in target_choices:

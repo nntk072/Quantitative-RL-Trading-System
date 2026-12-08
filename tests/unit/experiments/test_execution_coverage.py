@@ -119,6 +119,75 @@ def test_auto_worker_dry_run_reports_unresolved_allocation_without_launching(
     assert not (root / "outputs").exists()
 
 
+def test_run_spec_applies_a_validated_chronological_split_to_trainer_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root, spec = _repo_with_spec(tmp_path)
+    spec.write_text(
+        "experiment_run_id: coverage_probe\n"
+        "variant_file: config/experiment_runs/variant_list.txt\n"
+        "variants: [probe_variant]\n"
+        "seeds: [7]\n"
+        "timesteps: 100\n"
+        "data_source: frames\n"
+        "split:\n  train_end: '2025-10-17'\n  test_start: '2025-10-27'\n"
+        "evaluation:\n  locked_oos_role: final_report_only\n  selection_allowed: false\n  deterministic: true\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(execution, "ROOT", root)
+    monkeypatch.setattr(execution, "resolve_worker_nodes", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["experiment_run_controller.py", "--experiment-run-spec", str(spec), "--dry-run"],
+    )
+
+    assert execution.main() == 0
+
+    output = json.loads(capsys.readouterr().out)
+    assert output["config_overrides"] == {
+        "data.split.test_start": "2025-10-27",
+        "data.split.train_end": "2025-10-17",
+    }
+
+
+@pytest.mark.parametrize(
+    "split",
+    [
+        "train_end: '2025-10-27'\n  test_start: '2025-10-17'",
+        "train_end: '2025-02-30'\n  test_start: '2025-03-01'",
+        "train_end: '2025-10-17'\n  test_start: '2025-10-17'",
+    ],
+)
+def test_run_spec_rejects_invalid_chronological_split_dates(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    split: str,
+) -> None:
+    root, spec = _repo_with_spec(tmp_path)
+    spec.write_text(
+        "experiment_run_id: coverage_probe\n"
+        "variants: [probe_variant]\n"
+        "seeds: [7]\n"
+        "timesteps: 100\n"
+        f"split:\n  {split}\n"
+        "evaluation:\n  locked_oos_role: final_report_only\n  selection_allowed: false\n  deterministic: true\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(execution, "ROOT", root)
+    monkeypatch.setattr(execution, "resolve_worker_nodes", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["experiment_run_controller.py", "--experiment-run-spec", str(spec), "--dry-run"],
+    )
+
+    with pytest.raises(ValueError, match="invalid chronological experiment run split"):
+        execution.main()
+
+
 def test_run_spec_and_benchmark_constraints_fail_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -286,7 +355,7 @@ def test_comparison_family_dry_run_rejects_variant_order_mismatch(
         ("variants: []\n", "must contain variants or comparison families"),
         (
             "variants: [probe_variant]\nsplit: {}\n",
-            "split does not match the effective base configuration",
+            "split must use exactly the base configuration fields",
         ),
     ],
 )

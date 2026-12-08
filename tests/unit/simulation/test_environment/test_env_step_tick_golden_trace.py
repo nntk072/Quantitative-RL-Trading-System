@@ -92,12 +92,11 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest(), stats
 
 
-# Captured from the committed step code before any speed-up (2026-11-22).
-# Floating-point results differ between x86_64 and aarch64 numerical libraries, so each
-# host class keeps its own recorded value. The aarch64 value was produced by the current
-# code on the GH200 node and has not been checked against an original aarch64 run.
+# The x86_64 value was recaptured after reversal entries were submitted after their
+# close fill (2026-12-07). Floating-point results differ across host libraries, so each
+# host class keeps its own recorded value. The aarch64 value still needs a current run.
 _GOLDEN_HASHES = {
-    "x86_64": "5fb5644e332782e98ec4e459e030eae4fed6075d97764014f25978fe659d89aa",
+    "x86_64": "b07b823da050aa499493c73d1cc949f3489b3abe55b68010fef064471a6aa682",
     "aarch64": "a7ffc31f08ba0f40a24ea4461c1bda59c923f8cd70bab09a4093844379e27e36",
 }
 

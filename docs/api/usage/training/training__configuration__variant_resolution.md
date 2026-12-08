@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Purpose:** Resolve one variant into a fully explicit, validated configuration.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:140](../../../../training/configuration/variant_resolution.py#L140)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:153](../../../../training/configuration/variant_resolution.py#L153)
 
 **Inputs and outputs:**
 
@@ -31,7 +31,7 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Observed usage:**
 
-1. [test fixture: `test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract`](../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L194)
+1. [test fixture: `test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract`](../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L211)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -75,7 +75,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Arguments for ``python -m training.runner.training`` for one seed.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:356](../../../../training/configuration/variant_resolution.py#L356)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:369](../../../../training/configuration/variant_resolution.py#L369)
 
 **Inputs and outputs:**
 

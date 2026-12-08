@@ -396,6 +396,8 @@ def build_training_run_manifest(
     stop_candidate_schema: dict[str, Any] | None = None,
     feature_cache_path: Path | None,
     feature_cache_hash: str | None,
+    feature_cache_mode: str | None = None,
+    feature_cache_materialized: bool = True,
     checkpoint_path: Path | None,
     execution_protocol: dict[str, Any],
     metrics_protocol: dict[str, Any],
@@ -420,6 +422,8 @@ def build_training_run_manifest(
         stop_candidate_schema: Key-value data used for the stop candidate schema.
         feature_cache_path: Path or filename identifying the feature cache.
         feature_cache_hash: Feature cache hash used by the operation described above.
+        feature_cache_mode: Whether the matrix was built, reused, or held in memory.
+        feature_cache_materialized: Whether a feature matrix cache was written to disk.
         checkpoint_path: Path or filename identifying the checkpoint.
         execution_protocol: Key-value data used for the execution protocol.
         metrics_protocol: Key-value data used for the metrics protocol.
@@ -498,12 +502,23 @@ def build_training_run_manifest(
             or any(character not in "0123456789abcdef" for character in digest.lower())
         ):
             raise ValueError(f"run manifest dataset {name} requires a SHA-256 identity")
-    if feature_cache_path is None or not feature_cache_path.is_file():
-        raise FileNotFoundError(
-            f"feature cache required for manifest is missing: {feature_cache_path}"
-        )
+    cache_mode = feature_cache_mode or (
+        "read_write" if feature_cache_materialized else "memory_only"
+    )
+    if cache_mode not in {"read_write", "read_only", "memory_only"}:
+        raise ValueError("feature cache mode must be read_write, read_only, or memory_only")
+    expected_materialized = cache_mode == "read_write"
+    if feature_cache_materialized != expected_materialized:
+        raise ValueError("feature cache mode and materialized status are inconsistent")
     if not feature_cache_hash:
-        raise ValueError("run manifest requires a feature cache identity")
+        raise ValueError("run manifest requires a feature build identity")
+    cache_file_required = cache_mode in {"read_write", "read_only"}
+    if cache_file_required and (feature_cache_path is None or not feature_cache_path.is_file()):
+        raise FileNotFoundError(
+            f"feature cache required by {cache_mode} mode is missing: {feature_cache_path}"
+        )
+    if not cache_file_required and feature_cache_path is not None:
+        raise ValueError("memory-only feature builds cannot claim a materialized cache path")
     if checkpoint_path is None or not checkpoint_path.is_file():
         raise FileNotFoundError(f"checkpoint required for manifest is missing: {checkpoint_path}")
     if feature_normalization_state_path is None or not feature_normalization_state_path.is_file():
@@ -621,11 +636,15 @@ def build_training_run_manifest(
         "feature_fit_scope": "train_mask_only",
         "feature_cache": {
             "path": None if feature_cache_path is None else str(feature_cache_path.resolve()),
-            "identity": None if feature_cache_path is None else feature_cache_path.name,
+            "identity": (
+                feature_cache_path.name if feature_cache_path is not None else feature_cache_hash
+            ),
             "sha256": feature_cache_hash,
             "file_sha256": (
                 file_sha256(feature_cache_path) if feature_cache_path is not None else None
             ),
+            "mode": cache_mode,
+            "materialized": feature_cache_materialized,
         },
         "feature_normalization": {
             "schema": "feature-normalization-v1",

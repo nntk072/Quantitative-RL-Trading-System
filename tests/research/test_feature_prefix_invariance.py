@@ -178,6 +178,22 @@ def test_feature_groups_have_one_effective_builder_configuration(
     assert all(len(configurations) == 1 for configurations in groups.values())
 
 
+def test_native_timeframe_audit_uses_cache_eligible_pipeline_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def run_pipeline(_cfg: Any, **kwargs: Any) -> dict[str, dict[str, pd.DataFrame]]:
+        calls.append(kwargs)
+        return {}
+
+    monkeypatch.setattr(AUDIT, "run_pipeline", run_pipeline)
+
+    AUDIT.load_native_timeframes(OmegaConf.create({}), "2025-12-23", max_timestamp=None)
+
+    assert calls == [{"end_inclusive": None}]
+
+
 def test_default_variant_file_is_the_registered_experiment_run_list() -> None:
     expected = AUDIT.ROOT / "config" / "experiment_runs" / "variant_list.txt"
 

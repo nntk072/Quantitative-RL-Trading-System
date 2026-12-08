@@ -1749,15 +1749,21 @@ def test_tick_cache_requires_complete_manifest_and_quote_columns(tmp_path: Path)
         write_tick_cache(cache_path, pd.DataFrame({"bid": [100.0]}), {"cache_id": "x"})
 
 
-def test_nearest_exit_tick_quote_picks_window_tick_closest_to_level() -> None:
+def test_nearest_exit_tick_quote_fallback_uses_first_tick_after_trigger_window() -> None:
     start = pd.Timestamp("2026-01-05T10:00:00Z")
-    times = np.array([(start + pd.Timedelta(seconds=s)).value for s in (5, 20, 40)], dtype=np.int64)
-    book = TickBook(times, np.array([99.4, 99.8, 99.6]), np.array([99.5, 99.9, 99.7]))
-    # Long exit uses bid; closest to 99.6 is the tick at 40s (bid 99.6).
-    assert nearest_exit_tick_quote(book, start, 1, 99.6, bar_minutes=1) == (99.6, 99.7)
+    times = np.array(
+        [(start + pd.Timedelta(seconds=s)).value for s in (5, 20, 40, 75)], dtype=np.int64
+    )
+    book = TickBook(
+        times,
+        np.array([99.4, 99.8, 99.6, 101.0]),
+        np.array([99.5, 99.9, 99.7, 101.1]),
+    )
+    # In-window quotes have no known ordering relative to an OHLC-only touch.
+    assert nearest_exit_tick_quote(book, start, 1, 99.6, bar_minutes=1) == (101.0, 101.1)
 
 
-def test_nearest_exit_tick_quote_empty_window_uses_nearest_tick_in_time() -> None:
+def test_nearest_exit_tick_quote_empty_window_uses_only_a_later_tick() -> None:
     start = pd.Timestamp("2026-01-05T10:00:00Z")
     before = (start - pd.Timedelta(seconds=30)).value
     after = (start + pd.Timedelta(minutes=2)).value
@@ -1766,14 +1772,41 @@ def test_nearest_exit_tick_quote_empty_window_uses_nearest_tick_in_time() -> Non
         np.array([100.0, 101.0]),
         np.array([100.1, 101.1]),
     )
-    # Window [10:00, 10:01) is empty; the tick 30s before is nearer than the one 1m after the window.
-    assert nearest_exit_tick_quote(book, start, 1, 99.0, bar_minutes=1) == (100.0, 100.1)
-    # An entry time after the earlier tick excludes it, leaving the later tick.
+    # Window [10:00, 10:01) is empty; a prior quote cannot fill its later trigger.
+    assert nearest_exit_tick_quote(book, start, 1, 99.0, bar_minutes=1) == (101.0, 101.1)
+    # The later tick remains the only executable quote after the entry time.
     entry = start - pd.Timedelta(seconds=5)
     assert nearest_exit_tick_quote(book, start, 1, 99.0, bar_minutes=1, earliest_time=entry) == (
         101.0,
         101.1,
     )
+
+
+def test_nearest_exit_tick_quote_empty_window_rejects_prior_tick_only() -> None:
+    start = pd.Timestamp("2026-01-05T10:00:00Z")
+    before = (start - pd.Timedelta(seconds=30)).value
+    book = TickBook(np.array([before], dtype=np.int64), np.array([100.0]), np.array([100.1]))
+    assert nearest_exit_tick_quote(book, start, 1, 99.0, bar_minutes=1) is None
+
+
+def test_nearest_exit_tick_quote_respects_entry_after_empty_window() -> None:
+    start = pd.Timestamp("2026-01-05T10:00:00Z")
+    before_entry = (start + pd.Timedelta(minutes=1, seconds=30)).value
+    after_entry = (start + pd.Timedelta(minutes=2, seconds=30)).value
+    book = TickBook(
+        np.array([before_entry, after_entry], dtype=np.int64),
+        np.array([100.0, 101.0]),
+        np.array([100.1, 101.1]),
+    )
+
+    assert nearest_exit_tick_quote(
+        book,
+        start,
+        1,
+        99.0,
+        bar_minutes=1,
+        earliest_time=start + pd.Timedelta(minutes=2),
+    ) == (101.0, 101.1)
 
 
 def test_nearest_exit_tick_quote_empty_book_returns_none() -> None:

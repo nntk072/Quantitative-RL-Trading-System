@@ -40,6 +40,7 @@ caller_paths:
 - tests/unit/configuration/test_configuration_helpers.py
 - tests/unit/configuration/test_survival_candidate_geometry_config.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
+- tests/unit/evaluation/test_matched_baseline_validation_contracts.py
 - tests/unit/evaluation/test_plots_export.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py

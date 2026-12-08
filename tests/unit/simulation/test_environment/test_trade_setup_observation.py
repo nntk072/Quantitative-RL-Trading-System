@@ -484,6 +484,41 @@ def test_trade_setup_decoder_uses_selected_direction_and_rejects_inactive_candid
     assert env._selected_trade_setup is None
 
 
+def test_no_trade_action_does_not_replace_open_position_geometry() -> None:
+    bars, features = _features_with_trade_setup_columns()
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        strategy_actions=True,
+        trade_setup_actions=True,
+        source_clock_model="europe_helsinki",
+    )
+    env.reset(seed=3)
+    env.step_idx = 50
+    env._ny_pos = int(np.searchsorted(env._ny_indices, env.step_idx))
+    bar = env._bar_at(env.step_idx)
+    position = env.broker.open_position(env.account, (bar.close, bar.close), 0.1, 1)
+    assert position is not None
+    position.entry_timestamp = env._bar_time(env.step_idx)
+    position.sl_price = bar.low - 100.0
+    position.tp_price = bar.high + 100.0
+    position.exit_mode = "fixed"
+    env.position = position
+    original_geometry = (position.sl_price, position.tp_price, position.exit_mode)
+
+    action = np.ones(env.action_schema.width, dtype=np.float32)
+    action_schema: Any = env.action_schema
+    action[action_schema.indices["trade_setup"]] = trade_setup_center(NO_TRADE_ID)
+    _, _, terminated, truncated, _ = env.step(action)
+
+    assert not terminated
+    assert not truncated
+    assert env.position is position
+    assert (position.sl_price, position.tp_price, position.exit_mode) == original_geometry
+    assert not any(record.get("type") in {"open", "close"} for record in env.trade_log)
+
+
 def test_delayed_entry_keeps_the_selected_primary_trade_setup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -12,7 +12,7 @@ This page contains 23 public callable records owned by `decisioning.trade_setup`
 
 **Observed usage:**
 
-1. [test fixture: `test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L343)
+1. [test fixture: `test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L475)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -35,7 +35,7 @@ def test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction() ->
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_rollout_returns_synthetic_trade_equity_and_seeded_policy_metadata`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L422)
+2. [test fixture: `test_tier0_rollout_returns_synthetic_trade_equity_and_seeded_policy_metadata`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L554)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -429,7 +429,7 @@ def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None
             assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
 ```
 
-2. [test fixture: `test_candidate_geometry_trace_records_selected_slot_snapshot_and_decoded_action`](../../../../tests/unit/evaluation/test_rollout.py#L125)
+2. [test fixture: `test_candidate_geometry_trace_records_selected_slot_snapshot_and_decoded_action`](../../../../tests/unit/evaluation/test_rollout.py#L162)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

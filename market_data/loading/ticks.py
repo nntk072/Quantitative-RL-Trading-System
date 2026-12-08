@@ -119,12 +119,48 @@ def nearest_exit_tick_quote(
     earliest_time: pd.Timestamp | None = None,
     max_gap_ns: int | None = None,
 ) -> tuple[float, float] | None:
-    """Executable (bid, ask) for a level that OHLC reached but no tick crossed.
+    """Return the selected executable quote for an OHLC-confirmed exit.
 
-    With ticks in the bar window, the fill is the one whose exit-side price is
-    closest to ``level``, so its distance from the level is the slippage. A bar
-    with no ticks has nothing executed inside it, so the fill is the tick nearest
-    in time to the window, before or after, with ties going to the earlier tick.
+    Args:
+        book: Ordered executable bid/ask tick book.
+        bar_start: Start time of the bar whose OHLC triggered the exit.
+        direction: Position direction, either long (1) or short (-1).
+        level: Protective stop or target level reached by the bar.
+        bar_minutes: Duration of the triggering bar in minutes.
+        earliest_time: Optional lower bound on usable execution ticks.
+        max_gap_ns: Optional nearest-tick distance cap in nanoseconds.
+
+    Returns:
+        Selected executable bid/ask quote, or ``None`` if no tick is available.
+    """
+    execution = nearest_exit_tick_quote_with_time(
+        book,
+        bar_start,
+        direction,
+        level,
+        bar_minutes=bar_minutes,
+        earliest_time=earliest_time,
+        max_gap_ns=max_gap_ns,
+    )
+    return None if execution is None else (execution[0], execution[1])
+
+
+def nearest_exit_tick_quote_with_time(
+    book: TickBook,
+    bar_start: pd.Timestamp,
+    direction: int,
+    level: float,
+    *,
+    bar_minutes: int,
+    earliest_time: pd.Timestamp | None = None,
+    max_gap_ns: int | None = None,
+) -> tuple[float, float, pd.Timestamp] | None:
+    """Return the selected executable quote and its timestamp for an OHLC exit.
+
+    This fallback is for an OHLC-confirmed touch where no tick crossed the level.
+    Since OHLC does not identify the intrabar trigger time, the fill is the first
+    executable tick at or after the window and entry boundary; an in-window or
+    earlier tick is not proven to follow the trigger.
 
     Args:
         book: TickBook with sorted timestamps and bid/ask arrays.
@@ -133,41 +169,29 @@ def nearest_exit_tick_quote(
         level: Protective level that OHLC reached.
         bar_minutes: Window length in minutes.
         earliest_time: Optional lower bound, such as the entry time.
-        max_gap_ns: Largest distance from the window allowed for an empty-window
-            fill; a farther tick is not used. ``None`` means no limit.
+        max_gap_ns: Largest allowed distance after the trigger window; a farther
+            tick is not used. ``None`` means no limit.
 
     Returns:
-        ``(bid, ask)`` of the chosen tick, or ``None`` when no eligible tick is
-        within ``max_gap_ns`` (or the book has no tick at or after ``earliest_time``).
+        ``(bid, ask, tick_time)`` of the chosen tick, or ``None`` when no eligible
+        tick is within ``max_gap_ns`` or the book has no eligible tick.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
     ts = book._ts
-    start_ns = pd.Timestamp(bar_start).value
     earliest_ns = None if earliest_time is None else pd.Timestamp(earliest_time).value
-    if earliest_ns is not None:
-        start_ns = max(start_ns, earliest_ns)
     end_ns = pd.Timestamp(bar_start).value + int(pd.Timedelta(minutes=bar_minutes).value)
-    i0 = int(np.searchsorted(ts, start_ns, side="left"))
-    i1 = int(np.searchsorted(ts, end_ns, side="left"))
-    side = book._bid if direction == 1 else book._ask
-    if i0 < i1:
-        j = i0 + int(np.argmin(np.abs(side[i0:i1] - float(level))))
-    else:
-        # Empty window: the tick nearest in time, before or after the window.
-        candidates: list[tuple[int, int]] = []
-        if i1 < len(ts):
-            candidates.append((int(ts[i1]) - end_ns, i1))
-        before = i0 - 1
-        if before >= 0 and (earliest_ns is None or int(ts[before]) >= earliest_ns):
-            candidates.append((start_ns - int(ts[before]), before))
-        if max_gap_ns is not None:
-            candidates = [item for item in candidates if item[0] <= max_gap_ns]
-        if not candidates:
-            return None
-        # Equal distances keep the earlier tick, the one already known when the bar ended.
-        j = min(candidates, key=lambda item: (item[0], item[1]))[1]
-    return float(book._bid[j]), float(book._ask[j])
+    after_trigger_ns = max(end_ns, earliest_ns if earliest_ns is not None else end_ns)
+    j = int(np.searchsorted(ts, after_trigger_ns, side="left"))
+    if j >= len(ts):
+        return None
+    if max_gap_ns is not None and int(ts[j]) - end_ns > max_gap_ns:
+        return None
+    return (
+        float(book._bid[j]),
+        float(book._ask[j]),
+        pd.Timestamp(int(ts[j]), unit="ns", tz="UTC"),
+    )
 
 
 def nearest_tick_execution(
@@ -392,15 +416,16 @@ def resolve_tick_execution_by_deadline(
     rng: np.random.Generator,
     *,
     max_latency_ns_exclusive: int = 30_000_000,
-    max_quote_wait_ns: int | None = 60_000_000_000,
+    max_quote_wait_ns: int | None = None,
 ) -> TickDeadlineExecutionQuote | None:
     """Resolve a scheduled close using only a quote after sampled arrival.
 
     The close is known in advance, so callers can submit at the start of the
     final interval. The first observed quote at or after sampled arrival must
-    occur by the deadline and within the quote-wait limit. A pre-arrival quote
-    is never an executable substitute when the market stops quoting before
-    the order arrives.
+    occur by the deadline. The quote-wait limit defaults to unbounded because
+    this is an exit path; entry quote caps do not apply to closing a position.
+    A pre-arrival quote is never an executable substitute when the market stops
+    quoting before the order arrives.
 
     Args:
         book: Book used by the operation described above.

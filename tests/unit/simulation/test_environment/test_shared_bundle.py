@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import multiprocessing as mp
+import os
 from pathlib import Path
 from typing import Any, cast
 
@@ -229,6 +230,8 @@ def test_load_bundle_revalidates_after_cached_array_is_modified(tmp_path: Path) 
     content = bytearray(array_path.read_bytes())
     content[-1] ^= 1
     array_path.write_bytes(content)
+    status = array_path.stat()
+    os.utime(array_path, ns=(status.st_atime_ns, status.st_mtime_ns + 2_000_000_000))
 
     with pytest.raises(ValueError, match="content digest mismatch"):
         shared_bundle.load_bundle(bundle_path)

@@ -176,6 +176,37 @@ def test_hybrid_distribution_packs_masked_modes_and_scores_the_encoded_action() 
     assert torch.isfinite(distribution.entropy()).all()
 
 
+def test_conditioned_no_trade_marginalizes_inactive_execution_coordinates() -> None:
+    actor = TradeSetupConditionedActorHeads(
+        2, ("trade_setup", "sl_mode", "risk"), {"sl_mode": 0.1}, embedding_dim=2, hidden_dim=4
+    )
+    distribution = TradeSetupConditionedHybridBoxDistribution(actor, action_width=3)
+    setup_logits = torch.zeros((1, TRADE_SETUP_CATEGORY_COUNT))
+    setup_mask = torch.zeros_like(setup_logits, dtype=torch.bool)
+    setup_mask[:, 0] = True
+    distribution.proba_distribution(
+        torch.zeros((1, 2)),
+        torch.zeros(1),
+        setup_logits,
+        masks={"trade_setup": setup_mask},
+    )
+    action = distribution.mode()
+    changed = action.clone()
+    changed[0, actor.categorical_indices["sl_mode"]] = actor.center_tensor("sl_mode", action)[1]
+    changed[0, actor.continuous_indices[0]] = 0.5
+
+    assert torch.allclose(distribution.log_prob(action), torch.zeros(1), atol=1e-6)
+    assert torch.allclose(distribution.log_prob(changed), torch.zeros(1), atol=1e-6)
+    assert torch.allclose(distribution.entropy(), torch.zeros(1), atol=1e-6)
+    inactive_loss = distribution.log_prob(action).sum() + distribution.entropy().sum()
+    torch.autograd.backward(inactive_loss)
+    execution_layer = actor.execution_body[0]
+    assert isinstance(execution_layer, torch.nn.Linear)
+    gradient = execution_layer.weight.grad
+    assert gradient is not None
+    assert torch.count_nonzero(gradient) == 0
+
+
 @pytest.mark.parametrize(
     ("mask", "message"),
     [
@@ -312,7 +343,7 @@ def test_conditioned_distribution_entropy_weights_only_eligible_setup_policies()
             for setup_id in (0, 1)
         ]
     )
-    expected_entropy = setup_entropy + normal_entropy + conditional_entropies.mean()
+    expected_entropy = setup_entropy + 0.5 * (normal_entropy + conditional_entropies[1])
 
     assert torch.allclose(distribution.trade_setup_probabilities()[0, :2], torch.tensor([0.5, 0.5]))
     assert distribution.trade_setup_probabilities()[0, 2:].count_nonzero() == 0

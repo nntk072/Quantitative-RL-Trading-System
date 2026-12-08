@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import datetime as dt
 import fcntl
 import hashlib
 import json
@@ -153,6 +154,8 @@ __all__ = [
     "latest_resumable_checkpoint",
     "main",
     "normalize_experiment_run_config_overrides",
+    "normalize_experiment_run_split",
+    "resolve_run_n_envs",
     "load_experiment_run_data_profile",
     "experiment_run_config_override_lines",
     "signal_stop",
@@ -179,7 +182,9 @@ __all__ = [
 
 STOP = False
 _CACHE_FILE_HASHES: dict[tuple[str, int, int, int], str] = {}
-ExperimentRunOverride = bool | int | float | str | list[bool | int | float | str]
+ExperimentRunOverride = (
+    bool | int | float | str | list[bool | int | float | str] | dict[str, list[str]]
+)
 
 
 def normalize_experiment_run_config_overrides(value: Any) -> dict[str, ExperimentRunOverride]:
@@ -211,6 +216,37 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             for item in raw_value
         ):
             normalized[key] = list(raw_value)
+        elif key == "execution.approved_no_fill_quote_anchors" and isinstance(raw_value, dict):
+            anchors: dict[str, list[str]] = {}
+            for symbol, values in raw_value.items():
+                if (
+                    not isinstance(symbol, str)
+                    or not symbol.strip()
+                    or not isinstance(values, list)
+                ):
+                    raise ValueError(f"experiment run {key} must map symbols to timestamp lists")
+                timestamps: list[str] = []
+                for value in values:
+                    if not isinstance(value, str):
+                        raise ValueError(f"experiment run {key} timestamps must be strings")
+                    try:
+                        parsed = dt.datetime.fromisoformat(value)
+                    except ValueError:
+                        raise ValueError(
+                            f"experiment run {key} timestamps must be ISO datetimes"
+                        ) from None
+                    if parsed.tzinfo is None:
+                        raise ValueError(f"experiment run {key} timestamps must include a timezone")
+                    timestamps.append(value)
+                anchors[symbol] = timestamps
+            normalized[key] = anchors
+        elif isinstance(raw_value, str) and key in {
+            "data.prebuilt_feature_cache_sha256",
+            "data.prebuilt_feature_normalization_sha256",
+        }:
+            if not re.fullmatch(r"[0-9a-f]{64}", raw_value):
+                raise ValueError(f"experiment run {key} must be a lowercase SHA-256 digest")
+            normalized[key] = raw_value
         elif isinstance(raw_value, str) and key in {
             "data.cache_dir",
             "data.datasets.training.raw_dir",
@@ -228,12 +264,82 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
                     "experiment run data.price_discretization.rounding must not be empty"
                 )
             normalized[key] = raw_value
+        elif isinstance(raw_value, str) and key in {
+            "data.datasets.training.start_date",
+            "data.datasets.testing.start_date",
+            "data.split.train_start",
+            "data.split.train_end",
+            "data.split.test_start",
+            "data.split.test_end",
+            "evaluation.development_start",
+            "evaluation.development_end",
+        }:
+            try:
+                parsed_date = dt.date.fromisoformat(raw_value)
+            except ValueError:
+                raise ValueError(f"experiment run {key} must use YYYY-MM-DD") from None
+            if parsed_date.isoformat() != raw_value:
+                raise ValueError(f"experiment run {key} must use YYYY-MM-DD")
+            normalized[key] = raw_value
+        elif isinstance(raw_value, str) and (
+            key == "data.feature_cache_mode"
+            and raw_value in {"read_write", "read_only", "memory_only"}
+            or key == "env.data_source"
+            and raw_value in {"frames", "bundle"}
+            or key == "env.reward_mode"
+            and raw_value
+            in {
+                "dsr",
+                "rr",
+                "pnl",
+                "equity_delta_r",
+                "equity_log_growth",
+                "equity_log_growth_drawdown",
+                "survival",
+            }
+            or key == "env.vector_backend"
+            and raw_value in {"subproc", "serial", "sharded_bundle"}
+            or key == "evaluation.period_role"
+            and raw_value in {"development_validation", "final_report_only"}
+        ):
+            normalized[key] = raw_value
         else:
             raise ValueError(
                 f"experiment run config override {key!r} must be a finite number, boolean, "
                 "a flat list of primitive values, or supported relative data path/string"
             )
     return dict(sorted(normalized.items()))
+
+
+def resolve_run_n_envs(
+    requested_n_envs: int | None,
+    config_overrides: dict[str, ExperimentRunOverride],
+) -> int:
+    """Resolve worker-capacity geometry from the registered effective config.
+
+    Args:
+        requested_n_envs: Optional CLI worker-environment count.
+        config_overrides: Normalized overrides from the registered run spec.
+
+    Returns:
+        Environment count used for resource planning.
+    """
+    registered_n_envs = config_overrides.get("env.n_envs")
+    if registered_n_envs is not None:
+        if isinstance(registered_n_envs, bool) or not isinstance(registered_n_envs, int):
+            raise ValueError("registered env.n_envs must be a positive integer")
+        if registered_n_envs <= 0:
+            raise ValueError("registered env.n_envs must be a positive integer")
+        if requested_n_envs is not None and requested_n_envs != registered_n_envs:
+            raise ValueError(
+                "CLI --n-envs conflicts with registered env.n_envs: "
+                f"{requested_n_envs} != {registered_n_envs}"
+            )
+        return registered_n_envs
+    resolved = 8 if requested_n_envs is None else requested_n_envs
+    if isinstance(resolved, bool) or resolved <= 0:
+        raise ValueError("n_envs must be a positive integer")
+    return resolved
 
 
 def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOverride]:
@@ -291,7 +397,9 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     allowed = {
         "data.cache_dir",
         "data.datasets.training.raw_dir",
+        "data.feature_cache_mode",
         "data.datasets.testing.raw_dir",
+        "data.datasets.testing.start_date",
         "data.price_discretization.enabled",
         "data.price_discretization.increment",
         "data.price_discretization.rounding",
@@ -300,6 +408,51 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     if unexpected:
         raise ValueError(f"{relative} contains unsupported data settings: {sorted(unexpected)}")
     return normalize_experiment_run_config_overrides(flattened)
+
+
+def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str]:
+    """Validate run-specific train/test dates against the base split schema.
+
+    Args:
+        value: Split values registered by the experiment run specification.
+        base_split: Split keys declared by the canonical base configuration.
+
+    Returns:
+        The validated, chronologically ordered date mapping.
+    """
+    if not isinstance(value, dict) or not isinstance(base_split, dict):
+        raise ValueError("experiment run split and base split must be mappings")
+    if set(value) != set(base_split):
+        raise ValueError("experiment run split must use exactly the base configuration fields")
+
+    parsed: dict[str, dt.date] = {}
+    normalized: dict[str, str] = {}
+    for key in base_split:
+        raw_date = value[key]
+        if not isinstance(raw_date, str):
+            raise ValueError("invalid chronological experiment run split: dates must be ISO text")
+        try:
+            parsed[key] = dt.date.fromisoformat(raw_date)
+        except ValueError:
+            raise ValueError(
+                "invalid chronological experiment run split: dates must use YYYY-MM-DD"
+            ) from None
+        if parsed[key].isoformat() != raw_date:
+            raise ValueError(
+                "invalid chronological experiment run split: dates must use YYYY-MM-DD"
+            )
+        normalized[key] = raw_date
+
+    for start_key, end_key in (("train_start", "train_end"), ("test_start", "test_end")):
+        if start_key in parsed and end_key in parsed and parsed[start_key] > parsed[end_key]:
+            raise ValueError("invalid chronological experiment run split: start follows end")
+    if (
+        "train_end" in parsed
+        and "test_start" in parsed
+        and parsed["train_end"] >= parsed["test_start"]
+    ):
+        raise ValueError("invalid chronological experiment run split: windows overlap")
+    return normalized
 
 
 def experiment_run_config_override_lines(values: dict[str, ExperimentRunOverride]) -> str:
@@ -315,7 +468,7 @@ def experiment_run_config_override_lines(values: dict[str, ExperimentRunOverride
     for key, value in values.items():
         if isinstance(value, bool):
             rendered = str(value).lower()
-        elif isinstance(value, list):
+        elif isinstance(value, (list, dict)):
             rendered = json.dumps(value, allow_nan=False, separators=(",", ":"))
         else:
             rendered = str(value)
@@ -377,7 +530,7 @@ def main() -> int:
         default="1",
         help="concurrent variants; use auto to fill CPU, RAM, and GPU capacity safely",
     )
-    parser.add_argument("--n-envs", type=int, default=8)
+    parser.add_argument("--n-envs", type=int)
     parser.add_argument(
         "--worker-nodes",
         help="comma-separated nodes inside the current allocation; workers are load-balanced across them",
@@ -515,14 +668,19 @@ def main() -> int:
         experiment_run_overrides = normalize_experiment_run_config_overrides(
             spec.get("config_overrides", {})
         )
-        config_overrides = normalize_experiment_run_config_overrides(
-            {**profile_overrides, **experiment_run_overrides}
-        )
         default_config = yaml.safe_load(
             (ROOT / "config" / "base" / "default.yaml").read_text(encoding="utf-8")
         )
-        if spec.get("split") != default_config["data"]["split"]:
-            raise ValueError("experiment run split does not match the effective base configuration")
+        split = normalize_experiment_run_split(
+            spec.get("split"), default_config["data"].get("split")
+        )
+        split_overrides = {f"data.split.{key}": value for key, value in split.items()}
+        for key, value in split_overrides.items():
+            if key in experiment_run_overrides and experiment_run_overrides[key] != value:
+                raise ValueError(f"experiment run split conflicts with config override: {key}")
+        config_overrides = normalize_experiment_run_config_overrides(
+            {**profile_overrides, **split_overrides, **experiment_run_overrides}
+        )
         args.seeds = " ".join(str(seed) for seed in spec.get("seeds", []))
         args.timesteps = int(spec["timesteps"])
         args.data_source = str(spec.get("data_source", "frames"))
@@ -533,6 +691,7 @@ def main() -> int:
         args.timesteps = args.timesteps or 20_000_000
         args.data_source = args.data_source or "frames"
         args.experiment_run_id = args.experiment_run_id or "core-18x5"
+    args.n_envs = resolve_run_n_envs(args.n_envs, config_overrides)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,100}", args.experiment_run_id):
         raise ValueError("unsafe experiment run id")
     if (
@@ -749,23 +908,23 @@ def main() -> int:
     source_hashes = {str(path.relative_to(ROOT)): sha256_file(path) for path in source_files}
     raw_config = yaml.safe_load((ROOT / "config" / "base" / "default.yaml").read_text())
     data_config = raw_config["data"]
-    for key, value in config_overrides.items():
-        if not key.startswith("data."):
+    for override_key, override_value in config_overrides.items():
+        if not override_key.startswith("data."):
             continue
         cursor = data_config
-        parts = key.split(".")[1:]
+        parts = override_key.split(".")[1:]
         for part in parts[:-1]:
             child = cursor.get(part)
             if not isinstance(child, dict):
                 raise ValueError(
-                    f"experiment run override {key!r} does not match the base data YAML"
+                    f"experiment run override {override_key!r} does not match the base data YAML"
                 )
             cursor = child
         if parts[-1] not in cursor:
             raise ValueError(
-                f"experiment run override {key!r} is not declared in the base data YAML"
+                f"experiment run override {override_key!r} is not declared in the base data YAML"
             )
-        cursor[parts[-1]] = value
+        cursor[parts[-1]] = override_value
     data_inputs = experiment_run_data_inputs(data_config)
     missing_inputs = [path for path, digest in data_inputs.items() if digest == "MISSING"]
     if missing_inputs and not args.test_worker:

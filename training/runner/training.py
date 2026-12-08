@@ -289,6 +289,9 @@ def main() -> None:
             test_bar_count=assets.test_bar_count,
             run_dir=assets.run_dir,
             feat_cache=data.feat_cache,
+            feature_cache_hash=data.feature_cache_hash,
+            feature_cache_mode=data.feature_cache_mode,
+            feature_cache_materialized=data.feature_cache_materialized,
             feature_columns=data.feature_columns,
             seeds=assets.seeds,
         )

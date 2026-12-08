@@ -113,7 +113,7 @@ class PositionOpenRuntimeMixin(RuntimeMixinBase):
             self.position.tp3_price = tp_price
             self.position.tp_initial_price = tp_price
             self.position.tp_lot_fractions = (1.0,)
-            if feat_row is not None and tp_price is not None:
+            if not self.direction_only_actions and feat_row is not None and tp_price is not None:
                 try:
                     sl_d = abs(entry_price - float(sl_price)) if sl_price is not None else 0.0
                     targets = target_menu(
@@ -148,16 +148,25 @@ class PositionOpenRuntimeMixin(RuntimeMixinBase):
             self.position.entry_sl_ref_price = (
                 float(ref) if ref is not None and np.isfinite(float(ref)) else None
             )
-        try:
-            self.position.entry_last_swing_high = float(feat_row["last_swing_high"])
-        except (KeyError, TypeError, ValueError):
-            self.position.entry_last_swing_high = None
-        try:
-            self.position.entry_last_swing_low = float(feat_row["last_swing_low"])
-        except (KeyError, TypeError, ValueError):
+        if self.direction_only_actions:
             self.position.entry_last_swing_low = None
-        self.position.sl_mode = self._selected_sl_mode
-        self.position.sl_mode_overridden = self._sl_mode_explicit
+            self.position.entry_last_swing_high = None
+        else:
+            try:
+                self.position.entry_last_swing_high = float(feat_row["last_swing_high"])
+            except (KeyError, TypeError, ValueError):
+                self.position.entry_last_swing_high = None
+            try:
+                self.position.entry_last_swing_low = float(feat_row["last_swing_low"])
+            except (KeyError, TypeError, ValueError):
+                self.position.entry_last_swing_low = None
+        self.position.sl_mode = "fixed" if self.direction_only_actions else self._selected_sl_mode
+        self.position.sl_mode_overridden = (
+            True if self.direction_only_actions else self._sl_mode_explicit
+        )
+        if self.direction_only_actions:
+            self.position.tp_mode = "fixed"
+            self.position.tp_mode_overridden = True
         self.position.best_favorable = 0.0
         self.position.last_progress_favorable = 0.0
         self.position.stale_counter = 0

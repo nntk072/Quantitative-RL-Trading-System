@@ -19,6 +19,14 @@ does not restore its status as untouched. Record prior exposure, selection
 permissions, and period boundaries in the experiment and evaluation manifests.
 Do not change a locked period as an informal way to recover a holdout.
 
+For `development_validation`, set `evaluation.development_end` explicitly and
+cap every bar and tick input at that date. It must precede
+`data.split.test_end`, which may describe the later exposed report interval.
+Keep any source-history rows before the validation decision start as context
+only; they are not training or validation decisions. A feature-prefix audit
+may read later rows solely to test causality, but those audit rows must never
+enter a fit, cache used by the run, checkpoint selection, or development score.
+
 ## Research questions and prospective selection contract
 
 The retained 2025 campaign and the inspected 2026 report period are historical

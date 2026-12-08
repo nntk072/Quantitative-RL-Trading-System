@@ -32,26 +32,26 @@ This page contains 12 public callable records owned by `evaluation.reporting.run
 
 **Observed usage:**
 
-1. [test fixture: `test_one_row_per_seed`](../../../../tests/unit/evaluation/test_run_summary.py#L34)
+1. [test fixture: `test_one_row_per_seed`](../../../../tests/unit/evaluation/test_run_summary.py#L35)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_one_row_per_seed(self) -> None:
-    # Arrange
-    results = [_metrics(100.0, 2), _metrics(-50.0, 3), _metrics(0.0, 0)]
+    def test_one_row_per_seed(self) -> None:
+        # Arrange
+        results = [_metrics(100.0, 2), _metrics(-50.0, 3), _metrics(0.0, 0)]
 
-    # Act
-    df = aggregate_seeds(results)
+        # Act
+        df = aggregate_seeds(results)
 
-    # Assert
-    assert len(df) == 3
-    assert list(df["seed"]) == [0, 1, 2]
-    assert list(df["activity_status"]) == ["ACTIVE", "ACTIVE", "INACTIVE"]
-    assert {"sharpe", "max_drawdown", "n_trades", "breach_rate"} <= set(df.columns)
+        # Assert
+        assert len(df) == 3
+        assert list(df["seed"]) == [0, 1, 2]
+        assert list(df["activity_status"]) == ["ACTIVE", "ACTIVE", "INACTIVE"]
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_rejects_non_metrics`](../../../../tests/unit/evaluation/test_run_summary.py#L44)
+2. [test fixture: `test_rejects_non_metrics`](../../../../tests/unit/evaluation/test_run_summary.py#L49)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -74,7 +74,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a two-column Train vs Test comparison table.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:294](../../../../evaluation/reporting/run_summary.py#L294)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:393](../../../../evaluation/reporting/run_summary.py#L393)
 
 **Inputs and outputs:**
 
@@ -105,7 +105,7 @@ def test_build_comparison_table(metrics):
     assert "Sharpe" in table
 ```
 
-2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L78)
+2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -133,7 +133,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the JSON-serialisable report block for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:359](../../../../evaluation/reporting/run_summary.py#L359)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:458](../../../../evaluation/reporting/run_summary.py#L458)
 
 **Inputs and outputs:**
 
@@ -153,7 +153,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L136)
+1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L153)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -172,7 +172,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L163)
+2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L231)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -204,7 +204,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a human-readable text table of a single PerformanceMetrics.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:273](../../../../evaluation/reporting/run_summary.py#L273)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:372](../../../../evaluation/reporting/run_summary.py#L372)
 
 **Inputs and outputs:**
 
@@ -234,7 +234,7 @@ def test_build_summary_table(metrics):
     assert "Breached Session Rate" in table
 ```
 
-2. [test fixture: `test_summary_table_contains_key_rows`](../../../../tests/unit/evaluation/test_run_summary.py#L55)
+2. [test fixture: `test_summary_table_contains_key_rows`](../../../../tests/unit/evaluation/test_run_summary.py#L72)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -263,7 +263,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Print a describe()-style summary of an aggregated seed DataFrame.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:88](../../../../evaluation/reporting/run_summary.py#L88)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:92](../../../../evaluation/reporting/run_summary.py#L92)
 
 **Inputs and outputs:**
 
@@ -273,19 +273,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   df: Input DataFrame supplying the rows used by this calculation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_multi_seed_report_keeps_ratio_availability_evidence`](../../../../tests/unit/evaluation/test_run_summary.py#L58)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = print_report(df=...)
+def test_multi_seed_report_keeps_ratio_availability_evidence(
+    self, capsys: pytest.CaptureFixture[str]
+) -> None:
+    print_report(
+        aggregate_seeds([compute_metrics([100.0, 100.0, 100.0], initial_balance=100.0)])
+    )
+
+    output = capsys.readouterr().out
+    assert "=== Ratio Availability ===" in output
+    assert "zero_return_variance" in output
+    assert "denominator" in output
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -298,7 +306,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Persist metrics plus account endpoints when supplied by the evaluator.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:336](../../../../evaluation/reporting/run_summary.py#L336)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:435](../../../../evaluation/reporting/run_summary.py#L435)
 
 **Inputs and outputs:**
 
@@ -326,7 +334,7 @@ def test_save_metrics_json(metrics, tmp_path):
     assert "total_pnl" in data
 ```
 
-2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L90)
+2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -387,26 +395,26 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_one_row_per_seed`](../../../../tests/unit/evaluation/test_run_summary.py#L34)
+1. [test fixture: `test_one_row_per_seed`](../../../../tests/unit/evaluation/test_run_summary.py#L35)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_one_row_per_seed(self) -> None:
-    # Arrange
-    results = [_metrics(100.0, 2), _metrics(-50.0, 3), _metrics(0.0, 0)]
+    def test_one_row_per_seed(self) -> None:
+        # Arrange
+        results = [_metrics(100.0, 2), _metrics(-50.0, 3), _metrics(0.0, 0)]
 
-    # Act
-    df = aggregate_seeds(results)
+        # Act
+        df = aggregate_seeds(results)
 
-    # Assert
-    assert len(df) == 3
-    assert list(df["seed"]) == [0, 1, 2]
-    assert list(df["activity_status"]) == ["ACTIVE", "ACTIVE", "INACTIVE"]
-    assert {"sharpe", "max_drawdown", "n_trades", "breach_rate"} <= set(df.columns)
+        # Assert
+        assert len(df) == 3
+        assert list(df["seed"]) == [0, 1, 2]
+        assert list(df["activity_status"]) == ["ACTIVE", "ACTIVE", "INACTIVE"]
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_rejects_non_metrics`](../../../../tests/unit/evaluation/test_run_summary.py#L44)
+2. [test fixture: `test_rejects_non_metrics`](../../../../tests/unit/evaluation/test_run_summary.py#L49)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -429,7 +437,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a two-column Train vs Test comparison table.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:294](../../../../evaluation/reporting/run_summary.py#L294)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:393](../../../../evaluation/reporting/run_summary.py#L393)
 
 **Inputs and outputs:**
 
@@ -460,7 +468,7 @@ def test_build_comparison_table(metrics):
     assert "Sharpe" in table
 ```
 
-2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L78)
+2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -488,7 +496,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the JSON-serialisable report block for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:359](../../../../evaluation/reporting/run_summary.py#L359)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:458](../../../../evaluation/reporting/run_summary.py#L458)
 
 **Inputs and outputs:**
 
@@ -508,7 +516,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L136)
+1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L153)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -527,7 +535,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L163)
+2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L231)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -559,7 +567,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a human-readable text table of a single PerformanceMetrics.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:273](../../../../evaluation/reporting/run_summary.py#L273)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:372](../../../../evaluation/reporting/run_summary.py#L372)
 
 **Inputs and outputs:**
 
@@ -589,7 +597,7 @@ def test_build_summary_table(metrics):
     assert "Breached Session Rate" in table
 ```
 
-2. [test fixture: `test_summary_table_contains_key_rows`](../../../../tests/unit/evaluation/test_run_summary.py#L55)
+2. [test fixture: `test_summary_table_contains_key_rows`](../../../../tests/unit/evaluation/test_run_summary.py#L72)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -618,7 +626,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Print a describe()-style summary of an aggregated seed DataFrame.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:88](../../../../evaluation/reporting/run_summary.py#L88)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:92](../../../../evaluation/reporting/run_summary.py#L92)
 
 **Inputs and outputs:**
 
@@ -628,19 +636,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   df: Input DataFrame supplying the rows used by this calculation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_multi_seed_report_keeps_ratio_availability_evidence`](../../../../tests/unit/evaluation/test_run_summary.py#L58)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = print_report(df=...)
+def test_multi_seed_report_keeps_ratio_availability_evidence(
+    self, capsys: pytest.CaptureFixture[str]
+) -> None:
+    print_report(
+        aggregate_seeds([compute_metrics([100.0, 100.0, 100.0], initial_balance=100.0)])
+    )
+
+    output = capsys.readouterr().out
+    assert "=== Ratio Availability ===" in output
+    assert "zero_return_variance" in output
+    assert "denominator" in output
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -653,7 +669,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Persist metrics plus account endpoints when supplied by the evaluator.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:336](../../../../evaluation/reporting/run_summary.py#L336)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:435](../../../../evaluation/reporting/run_summary.py#L435)
 
 **Inputs and outputs:**
 
@@ -681,7 +697,7 @@ def test_save_metrics_json(metrics, tmp_path):
     assert "total_pnl" in data
 ```
 
-2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L90)
+2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

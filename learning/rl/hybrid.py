@@ -11,7 +11,7 @@ from stable_baselines3.common.distributions import Distribution as SB3Distributi
 from torch import nn
 from torch.distributions import Categorical, Normal
 
-from decisioning.trade_setup import TRADE_SETUP_CATEGORY_COUNT, trade_setup_center
+from decisioning.trade_setup import NO_TRADE_ID, TRADE_SETUP_CATEGORY_COUNT, trade_setup_center
 from learning.rl.feature_graph import FeatureGraphCache, GraphedForwardCache
 from learning.rl.ppo import ClampedStdMultiInputPolicy, clip_policy_log_std
 
@@ -384,20 +384,43 @@ class HybridBoxDistribution(SB3Distribution):
         if self.normal is None:
             raise RuntimeError("call proba_distribution before evaluating actions")
         continuous_index = self.actor.continuous_index_tensor(actions)
-        result = cast(
+        setup_name = next((name for name in _SETUP_COORDINATES if name in self.categorical), None)
+        setup_ids: torch.Tensor | None = None
+        if setup_name is not None:
+            setup_index = self.actor.categorical_indices[setup_name]
+            setup_centers = self.actor.center_tensor(setup_name, actions)
+            setup_ids = (
+                (actions[:, setup_index : setup_index + 1] - setup_centers[None, :])
+                .abs()
+                .argmin(dim=1)
+            )
+            active = setup_ids != NO_TRADE_ID
+        else:
+            active = None
+
+        execution_log_prob = cast(
             torch.Tensor,
             self.normal.log_prob(  # type: ignore[no-untyped-call]
                 actions.index_select(1, continuous_index)
             ),
         ).sum(dim=1)
+        if active is not None:
+            execution_log_prob = torch.where(active, execution_log_prob, 0.0)
+        result = execution_log_prob
         for name, dist in self.categorical.items():
-            index = self.actor.categorical_indices[name]
-            centers = self.actor.center_tensor(name, actions)
-            classes = (actions[:, index : index + 1] - centers[None, :]).abs().argmin(dim=1)
-            result = result + cast(
+            if name == setup_name and setup_ids is not None:
+                classes = setup_ids
+            else:
+                index = self.actor.categorical_indices[name]
+                centers = self.actor.center_tensor(name, actions)
+                classes = (actions[:, index : index + 1] - centers[None, :]).abs().argmin(dim=1)
+            component_log_prob = cast(
                 torch.Tensor,
                 dist.log_prob(classes),  # type: ignore[no-untyped-call]
             )
+            if name != setup_name and active is not None:
+                component_log_prob = torch.where(active, component_log_prob, 0.0)
+            result = result + component_log_prob
         return result
 
     def entropy(self) -> torch.Tensor:
@@ -408,16 +431,26 @@ class HybridBoxDistribution(SB3Distribution):
         """
         if self.normal is None:
             raise RuntimeError("call proba_distribution before evaluating entropy")
-        result = cast(
+        setup_name = next((name for name in _SETUP_COORDINATES if name in self.categorical), None)
+        execution_entropy = cast(
             torch.Tensor,
             self.normal.entropy(),  # type: ignore[no-untyped-call]
         ).sum(dim=1)
-        for dist in self.categorical.values():
-            result = result + cast(
+        setup_entropy = torch.zeros_like(execution_entropy)
+        for name, dist in self.categorical.items():
+            component_entropy = cast(
                 torch.Tensor,
                 dist.entropy(),  # type: ignore[no-untyped-call]
             )
-        return result
+            if name == setup_name:
+                setup_entropy = component_entropy
+            else:
+                execution_entropy = execution_entropy + component_entropy
+        if setup_name is None:
+            return execution_entropy
+        setup_dist = self.categorical[setup_name]
+        active_probability = 1.0 - setup_dist.probs[:, NO_TRADE_ID]
+        return setup_entropy + active_probability * execution_entropy
 
     def trade_setup_entropy(self) -> torch.Tensor:
         """Return the masked categorical entropy for the setup coordinate.
@@ -1183,20 +1216,21 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         trade_setup_ids = classes[self.setup_coordinate]
         normal, categorical = self._selected_distributions(trade_setup_ids)
         continuous_index = self.actor.continuous_index_tensor(actions)
-        result = cast(
+        setup_log_prob = cast(
             torch.Tensor,
             self.trade_setup.log_prob(trade_setup_ids),  # type: ignore[no-untyped-call]
         )
-        result = result + cast(
+        execution_log_prob = cast(
             torch.Tensor,
             normal.log_prob(actions.index_select(1, continuous_index)),  # type: ignore[no-untyped-call]
         ).sum(dim=1)
         for name, dist in categorical.items():
-            result = result + cast(
+            execution_log_prob = execution_log_prob + cast(
                 torch.Tensor,
                 dist.log_prob(classes[name]),  # type: ignore[no-untyped-call]
             )
-        return result
+        active = trade_setup_ids != NO_TRADE_ID
+        return setup_log_prob + torch.where(active, execution_log_prob, 0.0)
 
     def trade_setup_entropy(self) -> torch.Tensor:
         """Return entropy of the masked primary setup distribution.
@@ -1263,7 +1297,12 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
                 torch.Tensor,
                 dist.entropy(),  # type: ignore[no-untyped-call]
             )
-        conditional_weight = self.trade_setup.probs[row_ids, trade_setup_ids] * conditional
+        active = trade_setup_ids != NO_TRADE_ID
+        conditional_weight = (
+            self.trade_setup.probs[row_ids, trade_setup_ids]
+            * conditional
+            * active.to(dtype=conditional.dtype)
+        )
         conditional_by_row = conditional_weight.reshape(batch, width).sum(dim=1)
         return self.trade_setup_entropy() + conditional_by_row
 

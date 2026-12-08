@@ -483,6 +483,32 @@ def test_swing_level_endpoints_follow_the_entry_idea_direction(
     )
 
 
+@pytest.mark.parametrize(
+    ("closes", "direction"),
+    [
+        ([1, 2, 3, 2, 1, 2, 3, 4, 2.2], 1.0),
+        ([4, 3, 2, 3, 4, 3, 2, 1, 2.9], -1.0),
+    ],
+)
+def test_swing_extension_levels_project_beyond_confirmed_leg_end(
+    closes: list[float], direction: float
+) -> None:
+    bars = _bars(closes)
+    structure = structure_levels(bars, swing_period=1, atr_mult=0.0)
+    result = build_swing_retracement_features(bars, swing_period=1, atr_mult=0.0)
+    row = result.iloc[-1]
+    swing_high = float(structure.iloc[-1]["last_swing_high"])
+    swing_low = float(structure.iloc[-1]["last_swing_low"])
+    span = swing_high - swing_low
+    leg_end = swing_high if direction > 0 else swing_low
+
+    assert row["standard_deviation_leg_direction"] == direction
+    assert row["standard_deviation_level_0_price"] == pytest.approx(leg_end)
+    assert row["standard_deviation_level_neg_0_5_price"] == pytest.approx(
+        leg_end + direction * 0.5 * span
+    )
+
+
 def test_swing_retracement_does_not_use_unconfirmed_future_pivot() -> None:
     bars = _bars([1, 2, 3, 2, 1, 2, 3, 4, 2.2])
     prefix = build_swing_retracement_features(bars.iloc[:8], swing_period=1, atr_mult=0.0)

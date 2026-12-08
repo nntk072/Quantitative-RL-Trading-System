@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.po3.ifvg_detecti
 
 **Purpose:** Configuration for IFVG confirmation.
 
-**Exact API:** {py:obj}`features.po3.ifvg_detection.IFVGConfig` · **Source:** [features/po3/ifvg_detection.py:19](../../../../features/po3/ifvg_detection.py#L19)
+**Exact API:** {py:obj}`features.po3.ifvg_detection.IFVGConfig` · **Source:** [features/po3/ifvg_detection.py:20](../../../../features/po3/ifvg_detection.py#L20)
 
 **Inputs and outputs:**
 
@@ -59,7 +59,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the existing scalar newest-confirmation-per-side feature view.
 
-**Exact API:** {py:obj}`features.po3.ifvg_detection.detect_ifvg_confirmation` · **Source:** [features/po3/ifvg_detection.py:251](../../../../features/po3/ifvg_detection.py#L251)
+**Exact API:** {py:obj}`features.po3.ifvg_detection.detect_ifvg_confirmation` · **Source:** [features/po3/ifvg_detection.py:270](../../../../features/po3/ifvg_detection.py#L270)
 
 **Inputs and outputs:**
 

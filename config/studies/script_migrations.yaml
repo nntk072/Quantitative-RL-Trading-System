@@ -1003,3 +1003,30 @@ scripts:
   entrypoint: cli
   tests: *id008
   migration_state: complete
+- path: scripts/research/analysis/evaluation/run_supervised_candidate_controls.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evaluation.run_supervised_candidate_controls
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_supervised_controls.py
+  migration_state: complete
+- path: scripts/research/analysis/evidence/synthesize_campaign_results.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evidence.synthesize_campaign_results
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_candidate_outcomes.py
+  migration_state: complete
+- path: scripts/research/analysis/evidence/export_campaign_artifacts.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evidence.export_campaign_artifacts
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_candidate_outcomes.py
+  migration_state: complete
+- path: scripts/research/audits/run_account_execution_parity_oracle.py
+  owner_module: simulation
+  target: research_tools.simulation.audits.run_account_execution_parity_oracle
+  entrypoint: cli
+  tests: *id005
+  migration_state: complete

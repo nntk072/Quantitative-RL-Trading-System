@@ -38,6 +38,7 @@ from .protective_management import (
     _apply_tp_management,
     _default_sl_mode,
     _record_target_slot,
+    _tick_touch_execution,
     _tick_touch_quote,
 )
 from .runtime import BacktestSettings, BacktestState
@@ -332,8 +333,9 @@ def process_protective_and_account_events(
         if sl_hit:
             assert position.sl_price is not None
             stop_price = float(position.sl_price)
+            stop_fill_time: pd.Timestamp | None = None
             if tick_only_execution:
-                stop_quote = _tick_touch_quote(
+                stop_quote, stop_fill_time = _tick_touch_execution(
                     settings,
                     bar_time,
                     int(position.direction),
@@ -363,10 +365,16 @@ def process_protective_and_account_events(
                     "type": "stop_close",
                     "reason": "structure_sl",
                     "bar": i,
-                    "time": bar_time,
-                    "event_time_start": bar_time,
-                    "event_time_end": bar_time + bar_duration,
-                    "time_precision": "bar_interval",
+                    "time": bar_time if stop_fill_time is None else stop_fill_time,
+                    "fill_time": stop_fill_time,
+                    "actual_tick_time": stop_fill_time,
+                    "fill_quote_source": "tick"
+                    if stop_fill_time is not None
+                    else "bar_range_level",
+                    "event_time_start": bar_time if stop_fill_time is None else stop_fill_time,
+                    "event_time_end": (bar_time if stop_fill_time is None else stop_fill_time)
+                    + (bar_duration if stop_fill_time is None else pd.Timedelta(0)),
+                    "time_precision": "tick" if stop_fill_time is not None else "bar_interval",
                 },
                 session,
             )
@@ -388,6 +396,19 @@ def process_protective_and_account_events(
                 position.direction == -1 and exit_low <= target_price
             )
             if target_hit:
+                target_quote = sl_tp_fill_quote(
+                    int(position.direction), target_price, settings.cost_model
+                )
+                target_fill_time = None
+                if tick_only_execution:
+                    target_quote, target_fill_time = _tick_touch_execution(
+                        settings,
+                        bar_time,
+                        int(position.direction),
+                        target_price,
+                        entry_time,
+                        bar_duration,
+                    )
                 _record_target_slot(
                     state,
                     settings,
@@ -395,23 +416,17 @@ def process_protective_and_account_events(
                     position,
                     bar_index=i,
                     slot=slot,
-                    quote=(
-                        _tick_touch_quote(
-                            settings,
-                            bar_time,
-                            int(position.direction),
-                            target_price,
-                            entry_time,
-                            bar_duration,
-                        )
-                        if tick_only_execution
-                        else sl_tp_fill_quote(
-                            int(position.direction), target_price, settings.cost_model
-                        )
-                    ),
-                    fill_time=bar_time,
+                    quote=target_quote,
+                    fill_time=bar_time if target_fill_time is None else target_fill_time,
                     session=session,
-                    bar_duration=bar_duration,
+                    metadata={
+                        "fill_quote_source": "tick"
+                        if target_fill_time is not None
+                        else "bar_range_level",
+                        "fill_time": target_fill_time,
+                        "actual_tick_time": target_fill_time,
+                    },
+                    bar_duration=bar_duration if target_fill_time is None else None,
                 )
 
     if (
@@ -433,31 +448,35 @@ def process_protective_and_account_events(
     if tp_hit and state.position is not None:
         position = state.position
         assert position.tp_price is not None
+        target_quote = sl_tp_fill_quote(position.direction, position.tp_price, settings.cost_model)
+        target_fill_time = None
+        if tick_only_execution:
+            target_quote, target_fill_time = _tick_touch_execution(
+                settings,
+                bar_time,
+                int(position.direction),
+                float(position.tp_price),
+                entry_time,
+                bar_duration,
+            )
         _record_close(
             state,
             settings,
             broker,
             position,
-            (
-                _tick_touch_quote(
-                    settings,
-                    bar_time,
-                    int(position.direction),
-                    float(position.tp_price),
-                    entry_time,
-                    bar_duration,
-                )
-                if tick_only_execution
-                else sl_tp_fill_quote(position.direction, position.tp_price, settings.cost_model)
-            ),
+            target_quote,
             {
                 "type": "tp_close",
                 "reason": "structure_tp",
                 "bar": i,
-                "time": bar_time,
-                "event_time_start": bar_time,
-                "event_time_end": bar_time + bar_duration,
-                "time_precision": "bar_interval",
+                "time": bar_time if target_fill_time is None else target_fill_time,
+                "fill_time": target_fill_time,
+                "actual_tick_time": target_fill_time,
+                "fill_quote_source": "tick" if target_fill_time is not None else "bar_range_level",
+                "event_time_start": bar_time if target_fill_time is None else target_fill_time,
+                "event_time_end": (bar_time if target_fill_time is None else target_fill_time)
+                + (bar_duration if target_fill_time is None else pd.Timedelta(0)),
+                "time_precision": "tick" if target_fill_time is not None else "bar_interval",
             },
             session,
         )
@@ -877,12 +896,12 @@ def process_protective_and_account_events(
                     f"scheduled_session_close:{pd.Timestamp(bar_time).value}",
                 ),
                 max_latency_ns_exclusive=int(settings.randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=settings.max_tick_quote_wait_ms * 1_000_000,
+                max_quote_wait_ns=None,
             )
             if execution is None:
                 raise TickExecutionUnavailable(
                     "no executable tick between order submission and scheduled session close "
-                    f"{session_close_time} within {settings.max_tick_quote_wait_ms}ms"
+                    f"before deadline {session_close_time}"
                 )
             session_quote = (execution.bid, execution.ask)
             session_fill_time = execution.tick_time

@@ -110,6 +110,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_continuous_actions.py
+- tests/unit/simulation/test_direction_only_actions.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_distribution_reward.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py

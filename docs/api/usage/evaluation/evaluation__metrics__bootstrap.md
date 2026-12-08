@@ -164,7 +164,7 @@ def test_bootstrap_metric_wrappers_validate_inputs_and_initial_balance() -> None
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_bootstrap_statistics_match_canonical_metric_definitions`](../../../../tests/unit/evaluation/test_metrics.py#L230)
+2. [test fixture: `test_bootstrap_statistics_match_canonical_metric_definitions`](../../../../tests/unit/evaluation/test_metrics.py#L253)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

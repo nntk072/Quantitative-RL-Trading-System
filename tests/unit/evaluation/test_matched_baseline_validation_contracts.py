@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from configuration.configuration_loader import load_config
 from decisioning.trade_setup import build_trade_setup_action_schema
 from evaluation.rollout import matched_setup_baselines
 from evaluation.rollout.matched_setup_baselines import (
@@ -24,6 +25,22 @@ def _inputs() -> tuple[dict[str, object], pd.DataFrame, pd.DataFrame]:
     cfg: dict[str, object] = {"env": {"strategy_actions": True, "trade_setup_actions": True}}
     index = pd.DatetimeIndex([], tz="UTC")
     return cfg, pd.DataFrame(index=index), pd.DataFrame(index=index)
+
+
+def _development_validation_config() -> Any:
+    return load_config(
+        [
+            "data.split.train_start=2025-01-01",
+            "data.split.train_end=2025-01-02",
+            "data.split.test_start=2025-01-06",
+            "data.datasets.testing.start_date=2025-01-03",
+            "env.strategy_actions=true",
+            "env.trade_setup_actions=true",
+            "evaluation.period_role=development_validation",
+            "evaluation.development_start=2025-01-03",
+            "evaluation.development_end=2025-01-05",
+        ]
+    )
 
 
 def _evaluate(
@@ -555,6 +572,65 @@ def test_baseline_input_roles_reject_invalid_index_or_exposed_interval(
             bars,
             features,
             period_role=period_role,
+            absolute_risk_budget_usd=10.0,
+            tick_fill_slippage_points=0.0,
+        )
+
+
+@pytest.mark.parametrize("timestamp", ["2025-01-02T12:00:00Z", "2025-01-06T12:00:00Z"])
+def test_development_validation_rejects_bars_outside_configured_window(
+    timestamp: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = _development_validation_config()
+    index = pd.DatetimeIndex([timestamp])
+    bars = pd.DataFrame({"close": [100.0]}, index=index)
+    features = pd.DataFrame({"feature": [1.0]}, index=index)
+    monkeypatch.setattr(
+        matched_setup_baselines,
+        "cost_model",
+        lambda _cfg: SimpleNamespace(slippage_points=0.0),
+    )
+    monkeypatch.setattr(
+        matched_setup_baselines,
+        "TradingEnv",
+        lambda **_kwargs: pytest.fail("out-of-window dates must fail before rollout"),
+    )
+
+    with pytest.raises(ValueError, match="development_validation bars must be within"):
+        _evaluate(
+            cfg,
+            bars,
+            features,
+            period_role="development_validation",
+            absolute_risk_budget_usd=10.0,
+            tick_fill_slippage_points=0.0,
+        )
+
+
+def test_development_validation_accepts_only_configured_window_before_rollout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cfg = _development_validation_config()
+    index = pd.DatetimeIndex(["2025-01-03T12:00:00Z", "2025-01-05T23:59:59Z"])
+    bars = pd.DataFrame({"close": [100.0, 101.0]}, index=index)
+    features = pd.DataFrame({"feature": [1.0, 2.0]}, index=index)
+    monkeypatch.setattr(
+        matched_setup_baselines,
+        "cost_model",
+        lambda _cfg: SimpleNamespace(slippage_points=0.0),
+    )
+    monkeypatch.setattr(
+        matched_setup_baselines,
+        "build_eval_common",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("rollout reached")),
+    )
+
+    with pytest.raises(RuntimeError, match="rollout reached"):
+        _evaluate(
+            cfg,
+            bars,
+            features,
+            period_role="development_validation",
             absolute_risk_budget_usd=10.0,
             tick_fill_slippage_points=0.0,
         )

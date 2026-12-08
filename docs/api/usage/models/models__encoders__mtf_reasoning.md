@@ -12,7 +12,7 @@ This page contains 2 public callable records owned by `models.encoders.mtf_reaso
 
 **Observed usage:**
 
-1. [test fixture: `test_efficient_encoders_reduce_parameters_and_keep_production_output_width`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L178)
+1. [test fixture: `test_efficient_encoders_reduce_parameters_and_keep_production_output_width`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L274)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -29,7 +29,7 @@ def test_efficient_encoders_reduce_parameters_and_keep_production_output_width()
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_mtf_reasoning_encoder_rejects_incompatible_attention_width`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L342)
+2. [test fixture: `test_mtf_reasoning_encoder_rejects_incompatible_attention_width`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L438)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

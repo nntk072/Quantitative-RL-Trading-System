@@ -277,6 +277,8 @@ if _SB3_AVAILABLE:
             viability_eval_env_factory: Any | None = None,
             viability_eval_freq: int = 5_000_000,
             survival_objective: bool = False,
+            allow_no_trade: bool = False,
+            restore_best_model: bool = False,
         ) -> None:
             """Initialize BestCheckpointEvalCallback and its owned state.
 
@@ -289,6 +291,8 @@ if _SB3_AVAILABLE:
                 viability_eval_env_factory: Viability eval env factory used by the operation described above.
                 viability_eval_freq: Numeric value used for the viability eval freq.
                 survival_objective: Whether this callback is used for survival qualification.
+                allow_no_trade: Whether a breach-free no-trade evaluation is eligible.
+                restore_best_model: Whether to restore the selected checkpoint after training.
             """
             super().__init__(verbose=verbose)
             self._eval_env_factory = eval_env_factory
@@ -301,11 +305,16 @@ if _SB3_AVAILABLE:
             self._viability_eval_freq = int(viability_eval_freq)
             self._next_viability_eval_at = self._viability_eval_freq
             self._survival_objective = bool(survival_objective)
+            self._allow_no_trade = bool(allow_no_trade)
+            self._restore_best_model = bool(restore_best_model)
             self.viability_eval_history: list[dict[str, Any]] = []
             self.best_end_equity: float = -np.inf
             # Kept in sync with ``best_end_equity`` so older callers still read a score.
             self.best_mean_reward: float = -np.inf
             self.best_n_trades = 0
+            self.best_checkpoint_timestep: int | None = None
+            self._last_eval_timestep: int | None = None
+            self._has_best_checkpoint = False
             self.best_checkpoint_status = (
                 "SURVIVAL_FINAL_CHECKPOINT" if self._survival_objective else "NO_ACTIVE_CHECKPOINT"
             )
@@ -336,6 +345,7 @@ if _SB3_AVAILABLE:
 
         def _run_eval(self) -> None:
             """Run eval."""
+            self._last_eval_timestep = int(self.num_timesteps)
             end_equities: list[float] = []
             completed_trades = 0
             survival_valid = True
@@ -361,8 +371,13 @@ if _SB3_AVAILABLE:
                 )
                 survival_valid = survival_valid and not bool(getattr(env, "breach_events", ()))
             end_equity = float(np.mean(end_equities))
-            if completed_trades < 1 or not survival_valid or not np.isfinite(end_equity):
-                self.best_checkpoint_status = "NO_ACTIVE_CHECKPOINT"
+            if (
+                (completed_trades < 1 and not self._allow_no_trade)
+                or not survival_valid
+                or not np.isfinite(end_equity)
+            ):
+                if not self._has_best_checkpoint:
+                    self.best_checkpoint_status = "NO_ACTIVE_CHECKPOINT"
                 if self.verbose:
                     print(
                         "[BestCheckpointEval] ineligible "
@@ -375,12 +390,29 @@ if _SB3_AVAILABLE:
                 self.best_end_equity = end_equity
                 self.best_mean_reward = end_equity
                 self.best_n_trades = completed_trades
+                self.best_checkpoint_timestep = int(self.num_timesteps)
                 save_ppo_checkpoint(self.model, self._best_model_path)
+                self._has_best_checkpoint = True
                 if self.verbose:
                     print(
                         f"[BestCheckpointEval] new best end_equity={end_equity:.2f} at "
                         f"timestep={self.num_timesteps} → saved {self._best_model_path}"
                     )
+
+        def _on_training_end(self) -> None:
+            """Select on the final scheduled slice and restore its best policy."""
+            if not self._restore_best_model:
+                return
+            current_timestep = int(getattr(self.model, "num_timesteps", self.num_timesteps))
+            if current_timestep != self._last_eval_timestep:
+                self.num_timesteps = current_timestep
+                self._run_eval()
+            if not self._has_best_checkpoint:
+                return
+            checkpoint_path = Path(f"{self._best_model_path}.zip")
+            if not checkpoint_path.is_file():
+                checkpoint_path = self._best_model_path
+            self.model.set_parameters(str(checkpoint_path), exact_match=True)
 
         def _run_viability_eval(self) -> None:
             """Replay the complete training calendar for deterministic viability."""
@@ -628,6 +660,12 @@ if _SB3_AVAILABLE:
 
         def _on_rollout_start(self) -> None:
             """Save after the prior rollout has received its PPO update."""
+            if self._save_pending:
+                self._save_pending = False
+                self._save()
+
+        def _on_training_end(self) -> None:
+            """Flush a checkpoint boundary crossed in the final PPO rollout."""
             if self._save_pending:
                 self._save_pending = False
                 self._save()

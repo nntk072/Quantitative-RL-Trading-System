@@ -280,11 +280,8 @@ def test_portfolio_data_rejects_missing_or_changed_qualified_inputs(
     cache_hash: str,
     message: str,
 ) -> None:
-    cache = tmp_path / "features.parquet"
-    Path(f"{cache}.hash").write_text(cache_hash, encoding="utf-8")
-
     with pytest.raises(SystemExit, match=message):
-        validate_portfolio_data(gate=gate, dataset_records=datasets, feat_cache=cache)
+        validate_portfolio_data(gate=gate, dataset_records=datasets, feature_cache_hash=cache_hash)
 
 
 @pytest.mark.parametrize(
@@ -480,6 +477,14 @@ def test_portfolio_training_requires_a_survival_gate() -> None:
             cfg=_cfg(reward_mode="dsr"),
             args=Namespace(algo="ppo", arch="tcn", strategy="baseline", seed=1, seeds=None),
         )
+
+
+def test_direct_economic_optimization_requires_explicit_gate_override() -> None:
+    cfg = _cfg(reward_mode="equity_log_growth")
+    cfg.training.require_survival_gate_for_portfolio = False
+    args = Namespace(algo="ppo", arch="tcn", strategy="baseline", seed=1, seeds=None)
+
+    assert validate_portfolio_gate(cfg=cfg, args=args) is None
 
 
 @pytest.mark.parametrize(
@@ -1480,9 +1485,9 @@ def test_passing_survival_gate_revalidates_seed_evidence_and_portfolio_data(
         validate_portfolio_gate(cfg=portfolio_cfg, args=args)
     args.seeds = None
 
-    cache = tmp_path / "features.parquet"
-    Path(f"{cache}.hash").write_text("feature-hash", encoding="utf-8")
-    validate_portfolio_data(gate=gate, dataset_records=dataset_records, feat_cache=cache)
+    validate_portfolio_data(
+        gate=gate, dataset_records=dataset_records, feature_cache_hash="feature-hash"
+    )
 
     passing_gate_manifest = gate_path.read_bytes()
     duplicated_gate = json.loads(passing_gate_manifest)
