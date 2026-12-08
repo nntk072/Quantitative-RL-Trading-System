@@ -22,7 +22,7 @@ defaults:
   test_start: "2026-01-01"
 
 variants:
-  # Thesis v102 candidate matrix. These are configuration candidates only;
+  # Core-6 v102 candidate matrix. These are configuration candidates only;
   # the registered run spec remains blocked from launch pending manuscript review.
   - name: price_only_m1
     reward_mode: equity_log_growth

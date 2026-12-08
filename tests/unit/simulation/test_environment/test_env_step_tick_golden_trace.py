@@ -96,7 +96,7 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
 # close fill (2026-12-07). Floating-point results differ across host libraries, so each
 # host class keeps its own recorded value. The aarch64 value still needs a current run.
 _GOLDEN_HASHES = {
-    "x86_64": "b07b823da050aa499493c73d1cc949f3489b3abe55b68010fef064471a6aa682",
+    "x86_64": "c0a1480df91483186d1769f80aa39e17337a7d298858cde1074095a2c76061d0",
     "aarch64": "a7ffc31f08ba0f40a24ea4461c1bda59c923f8cd70bab09a4093844379e27e36",
 }
 

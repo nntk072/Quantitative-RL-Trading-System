@@ -46,7 +46,7 @@ architectures:
 families:
   - id: thesis_v102_core_matrix
     domain: trading
-    title: Thesis v102 P/A/B/C candidate matrix
+    title: Core-6 v102 P/A/B/C candidate matrix
     question: How do the registered information sets compare under the fixed account and training protocol?
     comparison_type: descriptive
     entries:
@@ -73,7 +73,7 @@ families:
 
   - id: thesis_v102_completed_history
     domain: representation
-    title: Thesis v102 completed HTF history contrast
+    title: Core-6 v102 completed HTF history contrast
     question: Does completed HTF numeric history change results when the MTF setup, action, risk, and architecture contracts are held fixed?
     comparison_type: matched
     entries:
