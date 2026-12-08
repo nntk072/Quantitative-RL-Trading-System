@@ -18,17 +18,49 @@ A registered encoder with no listed pair currently has no matrix variant.
 
 | Encoder ID | Architecture | Description | Configured algorithms | Selectable variant count |
 |---|---|---|---|---|
-| `tcn` | Temporal Convolutional Network | Convolutional encoder for a single ordered market sequence. | ppo, sac | 38 |
+| `tcn` | Temporal Convolutional Network | Convolutional encoder for a single ordered market sequence. | ppo, sac | 40 |
 | `tcn_regime` | Regime-conditioned TCN | TCN encoder with explicit market-regime context. | ppo | 1 |
 | `lite_tcn` | Lightweight TCN | Compact temporal convolutional encoder. | — | 0 |
 | `gru` | Gated Recurrent Unit | Recurrent encoder for ordered market observations. | ppo, sac | 3 |
 | `transformer` | Transformer encoder | Attention-based encoder for ordered market observations. | ppo | 1 |
 | `mtf` | Multi-timeframe encoder | Encodes correlated observations from multiple timeframes. | ppo | 1 |
 | `mtf_empty_stream_masked_v1` | Empty-stream-masked multi-timeframe encoder | Preserves MTF weights while excluding timeframes with no valid rows. | — | 0 |
-| `mtf_reasoning` | Multi-timeframe reasoning encoder | Multi-timeframe encoder with cross-timeframe reasoning. | ppo | 1 |
+| `mtf_reasoning` | Multi-timeframe reasoning encoder | Multi-timeframe encoder with cross-timeframe reasoning. | ppo | 3 |
 | `mtf_shared_tcn_reasoning` | Shared-TCN multi-timeframe reasoning | Shares temporal convolutional processing across timeframes. | — | 0 |
 | `mtf_m1_tcn_htf_lite_reasoning` | M1 TCN with lightweight higher-timeframe reasoning | Uses a dedicated M1 TCN and a compact higher-timeframe path. | — | 0 |
 | `mtf_m1_tcn_htf_snapshot_reasoning` | M1 TCN with higher-timeframe snapshots | Combines M1 temporal features with higher-timeframe snapshots. | — | 0 |
+
+## Core-6 v102 P/A/B/C candidate matrix
+
+**Family:** `thesis_v102_core_matrix`
+
+**Research domain:** `trading`
+
+**Research question:** How do the registered information sets compare under the fixed account and training protocol?
+
+**Comparison type:** `descriptive`
+
+| Arm | Variant | Status | Role | Algorithm | Encoder | Reward | Strategy | Risk policy | Description / changed factors | Sources |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P | `price_only_m1` | Selectable | reference | `ppo` | `tcn` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | M1 price history and account state with direction-only actions and fixed protection. Changes: None declared. | — |
+| A | `setup_m1` | Selectable | candidate | `ppo` | `tcn` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | M1 history with M1 setup metadata and setup actions. Changes: M1 setup information and action interface. | — |
+| B | `setup_mtf_masked_history` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup metadata and reasoning policy with completed HTF numeric history masked. Changes: MTF setup information and reasoning policy. | — |
+| C | `setup_mtf_completed_history` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | Same MTF setup and policy contract as B with completed HTF numeric history available. Changes: completed HTF numeric history. | — |
+
+## Core-6 v102 completed HTF history contrast
+
+**Family:** `thesis_v102_completed_history`
+
+**Research domain:** `representation`
+
+**Research question:** Does completed HTF numeric history change results when the MTF setup, action, risk, and architecture contracts are held fixed?
+
+**Comparison type:** `matched`
+
+| Arm | Variant | Status | Role | Algorithm | Encoder | Reward | Strategy | Risk policy | Description / changed factors | Sources |
+|---|---|---|---|---|---|---|---|---|---|---|
+| B | `setup_mtf_masked_history` | Selectable | control | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup metadata and reasoning policy with completed HTF numeric history masked. Changes: None declared. | — |
+| C | `setup_mtf_completed_history` | Selectable | treatment | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | Matched B policy with completed HTF numeric history available. Changes: completed HTF numeric history. | — |
 
 ## Policy-selected entry execution
 
