@@ -20,13 +20,28 @@ IntArray = NDArray[np.int64]
 
 
 def _sigmoid(logits: FloatArray) -> FloatArray:
-    """Numerically stable logistic sigmoid."""
+    """Numerically stable logistic sigmoid.
+
+    Args:
+        logits: Input log-odds array.
+
+    Returns:
+        Probability array in ``(0, 1)``.
+    """
     clipped = np.clip(logits, -35.0, 35.0)
     return np.asarray(1.0 / (1.0 + np.exp(-clipped)), dtype=np.float64)
 
 
 def _logit(probs: FloatArray, eps: float = 1e-6) -> FloatArray:
-    """Numerically safe logit transform."""
+    """Numerically safe logit transform.
+
+    Args:
+        probs: Input probability array.
+        eps: Clipping floor/ceiling margin.
+
+    Returns:
+        Log-odds array.
+    """
     p = np.clip(probs, eps, 1.0 - eps)
     return np.asarray(np.log(p / (1.0 - p)), dtype=np.float64)
 
@@ -36,7 +51,16 @@ def _validate_xyw(
     y: NDArray[Any],
     sample_weight: NDArray[Any] | None = None,
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
-    """Validate and coerce feature matrix, binary targets, and nonnegative weights."""
+    """Validate and coerce feature matrix, binary targets, and nonnegative weights.
+
+    Args:
+        x: Feature matrix of shape ``(n_samples, n_features)``.
+        y: Binary target vector of ``0`` and ``1``.
+        sample_weight: Optional nonnegative sample weights.
+
+    Returns:
+        Tuple of ``(x_arr, y_arr, w_arr)`` float64 arrays.
+    """
     x_arr = np.asarray(x, dtype=np.float64)
     if x_arr.ndim != 2 or x_arr.shape[0] == 0:
         raise ValueError("x must be a non-empty 2D array")
@@ -70,7 +94,15 @@ class TrainOnlyStandardizer:
     def fit(
         cls, x: NDArray[Any], sample_weight: NDArray[Any] | None = None
     ) -> TrainOnlyStandardizer:
-        """Fit mean and standard deviation exclusively on training features."""
+        """Fit mean and standard deviation exclusively on training features.
+
+        Args:
+            x: Training feature matrix.
+            sample_weight: Optional nonnegative sample weights.
+
+        Returns:
+            Fitted ``TrainOnlyStandardizer`` instance.
+        """
         x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
         if x_arr.ndim != 2 or x_arr.shape[0] == 0:
             raise ValueError("x must be a non-empty 2D array")
@@ -93,7 +125,14 @@ class TrainOnlyStandardizer:
         )
 
     def transform(self, x: NDArray[Any]) -> FloatArray:
-        """Apply frozen training statistics to features."""
+        """Apply frozen training statistics to features.
+
+        Args:
+            x: Feature matrix to standardize.
+
+        Returns:
+            Clipped standardized feature matrix.
+        """
         x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
         return np.asarray(
             np.clip((x_arr - self.mean[None, :]) / self.scale[None, :], -10.0, 10.0),
@@ -119,7 +158,16 @@ class WeightedLogisticRegression:
         y: NDArray[Any],
         sample_weight: NDArray[Any] | None = None,
     ) -> WeightedLogisticRegression:
-        """Fit model weights using training rows only."""
+        """Fit model weights using training rows only.
+
+        Args:
+            x: Training feature matrix.
+            y: Binary training target vector.
+            sample_weight: Optional nonnegative sample weights.
+
+        Returns:
+            Fitted ``WeightedLogisticRegression`` instance.
+        """
         x_arr, y_arr, w_arr = _validate_xyw(x, y, sample_weight)
         if self.reg_lambda <= 0.0 or not math.isfinite(self.reg_lambda):
             raise ValueError("reg_lambda must be finite and positive")
@@ -164,7 +212,14 @@ class WeightedLogisticRegression:
         return self
 
     def predict_proba(self, x: NDArray[Any]) -> FloatArray:
-        """Predict positive-class probability for each row."""
+        """Predict positive-class probability for each row.
+
+        Args:
+            x: Input feature matrix.
+
+        Returns:
+            Predicted positive-class probabilities.
+        """
         if self.standardizer_ is None or self.coef_ is None:
             raise RuntimeError("WeightedLogisticRegression must be fitted before predict_proba")
         if self.constant_prob_ is not None:
@@ -185,7 +240,14 @@ class _TreeNode:
     right: _TreeNode | None = None
 
     def predict_row(self, row: FloatArray) -> float:
-        """Traverse tree for a single feature vector."""
+        """Traverse tree for a single feature vector.
+
+        Args:
+            row: Feature vector for one sample.
+
+        Returns:
+            Leaf prediction value.
+        """
         node: _TreeNode = self
         while node.feature_idx >= 0 and node.left is not None and node.right is not None:
             next_node = node.left if row[node.feature_idx] <= node.threshold else node.right
@@ -194,7 +256,14 @@ class _TreeNode:
         return node.value
 
     def predict_batch(self, x: FloatArray) -> FloatArray:
-        """Predict leaf values for a feature matrix."""
+        """Predict leaf values for a feature matrix.
+
+        Args:
+            x: Input feature matrix.
+
+        Returns:
+            Array of leaf prediction values.
+        """
         if self.feature_idx < 0 or self.left is None or self.right is None:
             return np.full(x.shape[0], self.value, dtype=np.float64)
         mask = x[:, self.feature_idx] <= self.threshold
@@ -233,6 +302,20 @@ class WeightedGBDTClassifier:
         indices: IntArray,
         depth: int,
     ) -> _TreeNode:
+        """Recursively fit a single gradient-boosted decision tree node.
+
+        Args:
+            x: Training feature matrix.
+            grad: First-order loss gradients.
+            hess: Second-order loss Hessians.
+            thresholds: Candidate split thresholds per feature.
+            feature_subset: Feature indices eligible for splitting.
+            indices: Row indices reaching this node.
+            depth: Current tree depth.
+
+        Returns:
+            Fitted ``_TreeNode``.
+        """
         g_sum = float(np.sum(grad[indices]))
         h_sum = float(np.sum(hess[indices]))
         leaf_value = -g_sum / (h_sum + self.l2_reg) if h_sum + self.l2_reg > 0.0 else 0.0
@@ -301,7 +384,16 @@ class WeightedGBDTClassifier:
         y: NDArray[Any],
         sample_weight: NDArray[Any] | None = None,
     ) -> WeightedGBDTClassifier:
-        """Fit weighted GBDT trees strictly on training rows."""
+        """Fit weighted GBDT trees strictly on training rows.
+
+        Args:
+            x: Training feature matrix.
+            y: Binary training target vector.
+            sample_weight: Optional nonnegative sample weights.
+
+        Returns:
+            Fitted ``WeightedGBDTClassifier`` instance.
+        """
         x_arr, y_arr, w_arr = _validate_xyw(x, y, sample_weight)
         n_samples, n_features = x_arr.shape
         pos_rate = float(np.sum(w_arr * y_arr) / np.sum(w_arr))
@@ -355,7 +447,14 @@ class WeightedGBDTClassifier:
         return self
 
     def predict_proba(self, x: NDArray[Any]) -> FloatArray:
-        """Predict positive-class probability for each row."""
+        """Predict positive-class probability for each row.
+
+        Args:
+            x: Input feature matrix.
+
+        Returns:
+            Predicted positive-class probabilities.
+        """
         x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
         if self.constant_prob_ is not None:
             return np.full(x_arr.shape[0], self.constant_prob_, dtype=np.float64)
@@ -380,7 +479,16 @@ class PlattCalibrator:
         y: NDArray[Any],
         sample_weight: NDArray[Any] | None = None,
     ) -> PlattCalibrator:
-        """Fit Platt sigmoid on logit(raw_probs) with identity fallback on small/single-class slices."""
+        """Fit Platt sigmoid on logit(raw_probs) with identity fallback on small/single-class slices.
+
+        Args:
+            raw_probs: Uncalibrated predicted probabilities.
+            y: Binary target vector.
+            sample_weight: Optional nonnegative sample weights.
+
+        Returns:
+            Fitted ``PlattCalibrator`` instance.
+        """
         p = np.asarray(raw_probs, dtype=np.float64).reshape(-1)
         y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
         if len(p) < 20 or len(np.unique(y_arr)) < 2:
@@ -397,7 +505,14 @@ class PlattCalibrator:
         return cls(slope=slope, intercept=intercept, fallback_identity=False)
 
     def transform(self, raw_probs: NDArray[Any]) -> FloatArray:
-        """Map raw probabilities through calibrated Platt sigmoid."""
+        """Map raw probabilities through calibrated Platt sigmoid.
+
+        Args:
+            raw_probs: Uncalibrated predicted probabilities.
+
+        Returns:
+            Calibrated probabilities.
+        """
         p = np.asarray(raw_probs, dtype=np.float64).reshape(-1)
         if self.fallback_identity:
             return np.asarray(np.clip(p, 1e-6, 1.0 - 1e-6), dtype=np.float64)
@@ -405,7 +520,16 @@ class PlattCalibrator:
 
 
 def _weighted_roc_auc(y_true: FloatArray, y_prob: FloatArray, w: FloatArray) -> float | None:
-    """Compute exact weighted ROC-AUC with average rank for ties."""
+    """Compute exact weighted ROC-AUC with average rank for ties.
+
+    Args:
+        y_true: Binary target vector.
+        y_prob: Predicted probabilities.
+        w: Sample weights.
+
+    Returns:
+        Weighted ROC-AUC or ``None`` when one class has zero weight.
+    """
     pos = y_true > 0.5
     neg = ~pos
     w_pos = float(np.sum(w[pos]))
@@ -433,7 +557,16 @@ def _weighted_roc_auc(y_true: FloatArray, y_prob: FloatArray, w: FloatArray) -> 
 
 
 def _weighted_pr_auc(y_true: FloatArray, y_prob: FloatArray, w: FloatArray) -> float | None:
-    """Compute weighted average precision (stepwise PR-AUC)."""
+    """Compute weighted average precision (stepwise PR-AUC).
+
+    Args:
+        y_true: Binary target vector.
+        y_prob: Predicted probabilities.
+        w: Sample weights.
+
+    Returns:
+        Weighted PR-AUC or ``None`` when one class has zero weight.
+    """
     w_pos_total = float(np.sum(w[y_true > 0.5]))
     if w_pos_total <= 0.0 or float(np.sum(w[y_true <= 0.5])) <= 0.0:
         return None
@@ -468,7 +601,17 @@ def compute_binary_classification_metrics(
     sample_weight: NDArray[Any] | None = None,
     n_bins: int = 10,
 ) -> dict[str, Any]:
-    """Compute weighted log-loss, Brier, ROC-AUC, PR-AUC, and calibration ECE."""
+    """Compute weighted log-loss, Brier, ROC-AUC, PR-AUC, and calibration ECE.
+
+    Args:
+        y_true: Binary target vector.
+        y_prob: Predicted positive-class probabilities.
+        sample_weight: Optional nonnegative sample weights.
+        n_bins: Number of calibration bins.
+
+    Returns:
+        Dictionary of weighted classification and calibration metrics.
+    """
     y_arr = np.asarray(y_true, dtype=np.float64).reshape(-1)
     p_arr = np.clip(np.asarray(y_prob, dtype=np.float64).reshape(-1), 1e-6, 1.0 - 1e-6)
     if len(y_arr) != len(p_arr) or len(y_arr) == 0:
@@ -540,6 +683,16 @@ def select_development_threshold(
     Maximizes weighted mean net-R among selected rows minus baseline mean net-R
     (or weighted total net-R improvement), subject to a minimum selection count
     and coverage floor; falls back to 0.5 if no threshold satisfies the constraint.
+
+    Args:
+        y_prob: Predicted positive-class probabilities on development rows.
+        net_r: Realized net-R values on development rows.
+        sample_weight: Optional nonnegative sample weights.
+        min_coverage_frac: Minimum fraction of rows required for a candidate threshold.
+        min_selected_count: Minimum absolute selected count required.
+
+    Returns:
+        Dictionary containing the chosen threshold and selection metadata.
     """
     p = np.asarray(y_prob, dtype=np.float64).reshape(-1)
     r = np.asarray(net_r, dtype=np.float64).reshape(-1)
@@ -595,6 +748,21 @@ def fit_chronological_meta_model(
 
     Never touches any exposed/report slice. All hyperparameters, model weights,
     Platt calibration parameters, and decision threshold are frozen before return.
+
+    Args:
+        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        x_train: Training feature matrix.
+        y_train: Binary training targets.
+        w_train: Training sample weights.
+        x_dev: Development feature matrix.
+        y_dev: Binary development targets.
+        r_dev: Realized development net-R values.
+        w_dev: Development sample weights.
+        seed: Random seed for model fitting.
+        inner_val_fraction: Tail fraction of training rows used for inner tuning.
+
+    Returns:
+        Dictionary with fitted model, calibrator, chosen threshold, and metrics.
     """
     n_train = len(y_train)
     split_idx = max(1, min(n_train - 1, int(round((1.0 - inner_val_fraction) * n_train))))
@@ -657,6 +825,14 @@ def fit_chronological_meta_model(
         raise ValueError(f"unsupported model_family: {model_family}")
 
     def _build(params: dict[str, Any]) -> WeightedLogisticRegression | WeightedGBDTClassifier:
+        """Instantiate a supervised classifier from hyperparameter dictionary.
+
+        Args:
+            params: Hyperparameter dictionary.
+
+        Returns:
+            Unfitted classifier instance.
+        """
         if model_family == "logistic":
             return WeightedLogisticRegression(reg_lambda=float(params["reg_lambda"]))
         return WeightedGBDTClassifier(

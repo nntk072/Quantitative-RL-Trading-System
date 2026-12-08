@@ -305,7 +305,12 @@ def test_resume_preparation_validates_model_contracts_and_only_learns_remaining_
         "candidate_geometry",
     ]
     assert calls[1][1] == checkpoint_path
-    assert calls[1][2] == {"env": "vec", "device": "cpu", "algo": "ppo"}
+    assert calls[1][2] == {
+        "env": "vec",
+        "device": "cpu",
+        "algo": "ppo",
+        "require_receipt": False,
+    }
     assert calls[3][3]["allow_legacy_v1"] is True
     assert runner.callbacks == [checkpoint_callback, "episode"]
 

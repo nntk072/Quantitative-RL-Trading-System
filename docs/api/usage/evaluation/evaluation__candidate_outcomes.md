@@ -157,7 +157,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_candidate_interval_uniqueness_preserves_nanosecond_overlap`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L412)
+1. [test fixture: `test_candidate_interval_uniqueness_preserves_nanosecond_overlap`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L413)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -173,7 +173,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert weights == pytest.approx((0.75, 0.5))
 ```
 
-2. [test fixture: `test_candidate_interval_uniqueness_weights_measure_overlap_duration`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L437)
+2. [test fixture: `test_candidate_interval_uniqueness_weights_measure_overlap_duration`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L438)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

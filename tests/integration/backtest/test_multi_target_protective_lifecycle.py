@@ -346,7 +346,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             np.array(
                 [
                     (start + pd.Timedelta(seconds=10)).value,
-                    (start + pd.Timedelta(seconds=20)).value,
+                    (start + pd.Timedelta(minutes=1, seconds=20)).value,
                 ],
                 dtype=np.int64,
             ),
@@ -581,7 +581,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
 
     def test_tick_mode_fills_ohlc_target_at_nearest_tick_without_crossing_tick(self) -> None:
         start = pd.Timestamp("2026-01-05T10:00:00Z")
-        tick_time = start + pd.Timedelta(seconds=10)
+        tick_time = start + pd.Timedelta(minutes=1, seconds=10)
         book = TickBook(
             np.array([tick_time.value], dtype=np.int64),
             np.array([100.4]),

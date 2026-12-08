@@ -512,7 +512,11 @@ class CandidateEpisodeSelectionRecord:
 
     @property
     def event_key(self) -> tuple[str, str, int, str, str]:
-        """Stable event identity used for first-eligible deduplication."""
+        """Stable event identity used for first-eligible deduplication.
+
+        Returns:
+            Tuple of ``(symbol, setup_family, direction, source_timeframe, source_event_id)``.
+        """
         return (
             self.symbol,
             self.setup_family,
@@ -525,7 +529,14 @@ class CandidateEpisodeSelectionRecord:
 def deduplicate_first_eligible_episodes(
     records: Sequence[CandidateEpisodeSelectionRecord],
 ) -> tuple[tuple[CandidateEpisodeSelectionRecord, ...], int]:
-    """Keep the first eligible decision per distinct candidate event in chronological order."""
+    """Keep the first eligible decision per distinct candidate event in chronological order.
+
+    Args:
+        records: Candidate episode selection records to deduplicate.
+
+    Returns:
+        Tuple of ``(kept_records, collapsed_count)``.
+    """
     ordered = sorted(
         records,
         key=lambda rec: (
@@ -562,12 +573,29 @@ def summarize_common_replay_selection(
     Preserves voluntary abstention, unavailable, rejected, unfilled, censored,
     and unresolved counts separately. Returns ``d_sel=None`` when either resolved
     group is empty rather than fabricating zero.
+
+    Args:
+        records: Candidate episode selection records.
+        deduplicate: Whether to deduplicate by first eligible decision per event.
+        unresolved_lower_r: Lower bound for unresolved outcome sensitivity.
+        unresolved_upper_r: Upper bound for unresolved outcome sensitivity.
+
+    Returns:
+        Summary dictionary of counts, D_sel, and sensitivity bounds.
     """
     dedup_records, collapsed = (
         deduplicate_first_eligible_episodes(records) if deduplicate else (tuple(records), 0)
     )
 
     def _summarize_group(items: Sequence[CandidateEpisodeSelectionRecord]) -> dict[str, Any]:
+        """Summarize outcome counts and net R metrics for a group of candidate records.
+
+        Args:
+            items: Subset of candidate episode records.
+
+        Returns:
+            Dictionary of resolved/unfilled/censored/unresolved counts and R stats.
+        """
         n_total = len(items)
         resolved = [
             float(item.net_r)
@@ -660,7 +688,15 @@ def summarize_common_replay_by_stratum(
     *,
     deduplicate: bool = True,
 ) -> list[dict[str, Any]]:
-    """Compute RQ1 common-replay selection metrics stratified by setup family and timeframe."""
+    """Compute RQ1 common-replay selection metrics stratified by setup family and timeframe.
+
+    Args:
+        records: Candidate episode selection records.
+        deduplicate: Whether to deduplicate by first eligible decision per event.
+
+    Returns:
+        List of per-stratum summary dictionaries.
+    """
     dedup_records, _ = (
         deduplicate_first_eligible_episodes(records) if deduplicate else (tuple(records), 0)
     )

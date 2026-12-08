@@ -587,6 +587,12 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                             actual_fill_time = opened.get(
                                 "fill_time", opened.get("time", entry_fill_time)
                             )
+                            actual_fill_bid = opened.get(
+                                "broker_execution_quote_bid", entry_fill_bid
+                            )
+                            actual_fill_ask = opened.get(
+                                "broker_execution_quote_ask", entry_fill_ask
+                            )
                             self.trade_log.insert(
                                 open_index,
                                 {
@@ -596,8 +602,8 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                                     "decision_id": self._current_decision_id,
                                     "direction": discrete_action,
                                     "price": float(opened["price"]),
-                                    "bid": float(entry_fill_bid),
-                                    "ask": float(entry_fill_ask),
+                                    "bid": float(actual_fill_bid),
+                                    "ask": float(actual_fill_ask),
                                     "time": pd.Timestamp(actual_fill_time),
                                     **market_setup_identity,
                                 },

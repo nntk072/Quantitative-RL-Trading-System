@@ -66,7 +66,7 @@ def test_accepted_market_entry_emits_equivalent_fill_event_in_both_engines() -> 
     features.loc[index[1:], "fvg_bull_retest_origin_time_ns"] = index[0].value
     schema = build_trade_setup_action_schema(has_sl_mode=True, has_entry_execution=True)
     market_action = _market_action(schema, candidate_id)
-    tick_time = index[2] + pd.Timedelta(seconds=30)
+    tick_time = index[2] + pd.Timedelta(seconds=1)
     tick_times = [tick_time, index[-1] + pd.Timedelta(minutes=1, seconds=1)]
     tickbook = TickBook(
         np.asarray([timestamp.value for timestamp in tick_times], dtype=np.int64),

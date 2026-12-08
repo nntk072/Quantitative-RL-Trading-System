@@ -26,7 +26,7 @@ This page contains 15 public callable records owned by `market_data.splits.defin
 
 **Observed usage:**
 
-1. [test fixture: `test_get_split_config_fallback`](../../../../tests/unit/market_data/test_data_split.py#L93)
+1. [test fixture: `test_get_split_config_fallback`](../../../../tests/unit/market_data/test_data_split.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -109,7 +109,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert fit_mask.tolist() == [False, False, True]
 ```
 
-2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L165)
+2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L167)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -179,7 +179,7 @@ def test_smoke_fixture_spans_default_split(tmp_path: Path) -> None:
     assert not test_bars.empty
 ```
 
-2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L41)
+2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L43)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -389,7 +389,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_get_split_config_fallback`](../../../../tests/unit/market_data/test_data_split.py#L93)
+1. [test fixture: `test_get_split_config_fallback`](../../../../tests/unit/market_data/test_data_split.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -451,7 +451,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_optional_train_start_config_treats_missing_and_blank_as_unset`](../../../../tests/unit/market_data/test_data_split.py#L144)
+1. [test fixture: `test_optional_train_start_config_treats_missing_and_blank_as_unset`](../../../../tests/unit/market_data/test_data_split.py#L146)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -540,7 +540,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert fit_mask.tolist() == [False, False, True]
 ```
 
-2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L165)
+2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L167)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -592,7 +592,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_split_bars_matches_split_train_test`](../../../../tests/unit/market_data/test_data_split.py#L120)
+1. [test fixture: `test_split_bars_matches_split_train_test`](../../../../tests/unit/market_data/test_data_split.py#L122)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -725,7 +725,7 @@ def test_smoke_fixture_spans_default_split(tmp_path: Path) -> None:
     assert not test_bars.empty
 ```
 
-2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L41)
+2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L43)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
