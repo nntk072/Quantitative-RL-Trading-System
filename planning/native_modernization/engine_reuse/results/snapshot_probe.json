@@ -1,8 +1,0 @@
-{
- "minimal_engine_snapshot_bytes_at_step_40": 1865,
- "nautilus_snapshot": "returns None; pickle of BacktestEngine raises TypeError (see nautilus_probe_output.txt P6)",
- "trading_env_snapshot_probe": {
-  "bytes": 57238,
-  "pickle_ok": true
- }
-}
