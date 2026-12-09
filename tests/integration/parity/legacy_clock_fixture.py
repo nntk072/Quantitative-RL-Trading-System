@@ -5,6 +5,10 @@ instant: ``europe_helsinki`` localises the label to Europe/Helsinki; ``ftmo_mt5_
 hours and localises to America/New_York. Labels in a daylight gap or overlap fail closed (refused). The
 fixture covers random labels in 2024 to 2027 and every label near each European and US switch.
 Regenerate with ``QRL_REGENERATE_LEGACY_CLOCK_F64_FIXTURE=1``.
+
+Label epochs are derived in Europe/Helsinki, the zone the committed fixture was generated in, and never
+in the host zone. Deriving them from naive ``datetime.timestamp()`` made the label set depend on the
+machine's ``TZ`` (CI runs in UTC), so the fresh run disagreed with the committed fixture.
 """
 
 from __future__ import annotations
@@ -14,10 +18,13 @@ import random
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 from market_data.transforms.sessions import session_reference_index
+
+LABEL_ZONE = ZoneInfo("Europe/Helsinki")
 
 FIXTURE = (
     Path(__file__).resolve().parents[3]
@@ -33,11 +40,12 @@ MODELS = ("europe_helsinki", "ftmo_mt5_us_dst")
 RANDOM = 1200
 
 
+def _epoch(wall: datetime) -> int:
+    return int(wall.replace(tzinfo=LABEL_ZONE).timestamp())
+
+
 def _labels(rng: random.Random) -> list[int]:
-    labels = [
-        int(datetime(2024, 1, 1).timestamp()) + rng.randint(0, 4 * 365 * 86400)
-        for _ in range(RANDOM)
-    ]
+    labels = [_epoch(datetime(2024, 1, 1)) + rng.randint(0, 4 * 365 * 86400) for _ in range(RANDOM)]
     for year in range(2024, 2028):
         for month in (3, 10, 11):
             for day in range(1, 32):
@@ -51,9 +59,7 @@ def _labels(rng: random.Random) -> list[int]:
                 # European and US switches, including the gap and overlap labels after the model shifts.
                 for hour in range(24):
                     for minute in (0, 30):
-                        labels.append(
-                            int((current + timedelta(hours=hour, minutes=minute)).timestamp())
-                        )
+                        labels.append(_epoch(current + timedelta(hours=hour, minutes=minute)))
     return sorted(set(labels))
 
 

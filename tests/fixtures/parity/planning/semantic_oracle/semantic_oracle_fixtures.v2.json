@@ -2409,7 +2409,7 @@
       "change": "Open env scenarios closed: enabled candidate-geometry mask (positive and two adverse) and cross-session breach latch (positive and adverse) on a 1500-bar two-day tape with the session window set to the tape clock. Expectations unchanged for existing ids.",
       "evidence_changed": [
         "fixture env_scenarios",
-        "tests/integration/parity/test_semantic_oracle_env_scenarios.py"
+        "tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py"
       ]
     },
     {
