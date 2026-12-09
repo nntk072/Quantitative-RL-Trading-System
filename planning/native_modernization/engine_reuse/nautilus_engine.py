@@ -97,7 +97,8 @@ class _Driver(Strategy):
 
     def __new__(cls, *args: Any, **kwargs: Any) -> _Driver:
         # nautilus_trader 2.0.0rc6 rejects the subclass arguments in Strategy.__new__; they are consumed by __init__.
-        return super().__new__(cls)
+        driver: _Driver = super().__new__(cls)
+        return driver
 
     def __init__(self, index: int, instrument_id: InstrumentId = INSTRUMENT_ID) -> None:
         # Nautilus keeps a process-global component registry, so each engine in a

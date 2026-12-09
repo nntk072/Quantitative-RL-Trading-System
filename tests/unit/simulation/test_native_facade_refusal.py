@@ -50,9 +50,11 @@ def test_default_environment_is_not_native() -> None:
 
 
 def test_native_flag_refuses_by_name_when_the_builder_cannot_represent_the_environment() -> None:
+    # Fill latency is refused before any qrl_native import, so the test does not depend on the extension being built.
     with pytest.raises(NotImplementedError) as info:
-        _env(native_environment=True)
+        _env(native_environment=True, fill_latency_bars=1)
     assert "native_environment=True refuses" in str(info.value)
+    assert str(info.value).endswith("fill_latency_bars")
 
 
 @pytest.mark.parametrize("block_overnight", [True, False])
