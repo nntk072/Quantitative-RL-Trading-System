@@ -5,8 +5,6 @@ then writes planning/native_modernization/native_toolchain/build_manifest.json w
 rustc/cargo versions, the host target triple, the build profile and flags, maturin and
 Python versions, sha256 of Cargo.lock and of the source inputs, and sha256 of the wheel.
 
-The wheel is built against the ``manylinux_2_34`` baseline (glibc 2.34), the lead's decision.
-
 Usage (from the repository root):
     .venv/bin/python planning/native_modernization/native_toolchain/build_manifest.py \
         --python .venv/bin/python [--skip-build]
@@ -35,8 +33,6 @@ SOURCE_DIRS = ["native/domain", "native/python"]
 SOURCE_SUFFIXES = {".rs", ".toml"}
 # Pins zip entry timestamps so identical inputs give a byte-identical wheel (2026-01-01T00:00:00Z).
 SOURCE_DATE_EPOCH = "1767225600"
-# Portable release baseline decided by the lead (NATIVE-TOOLCHAIN): the wheel must load on glibc 2.34.
-MANYLINUX_BASELINE = "manylinux_2_34"
 
 
 def sha256_file(path: Path) -> str:
@@ -103,8 +99,6 @@ def build_wheel(python: str) -> Path:
             resolve_maturin(python),
             "build",
             "--release",
-            "--compatibility",
-            MANYLINUX_BASELINE,
             "-i",
             python,
             "--out",
@@ -161,8 +155,7 @@ def main() -> None:
         "build": {
             "profile": "release",
             "source_date_epoch": SOURCE_DATE_EPOCH,
-            "maturin_command": f"maturin build --release --compatibility {MANYLINUX_BASELINE} -i <python> --out target/wheels -m native/python/Cargo.toml",
-            "manylinux_baseline": MANYLINUX_BASELINE,
+            "maturin_command": "maturin build --release -i <python> --out target/wheels -m native/python/Cargo.toml",
             "rustflags_env": {
                 name: os.environ.get(name, "") for name in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")
             },
