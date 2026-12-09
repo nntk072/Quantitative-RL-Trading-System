@@ -286,6 +286,7 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
         feature_cache_path=cache,
         feature_cache_hash="cache-identity",
         checkpoint_path=checkpoint,
+        checkpoint_kind="full_resume",
         execution_protocol={"fill_delay_ms": 0},
         metrics_protocol={"frequency": "bar_close_equity"},
         training_architecture={
@@ -309,6 +310,12 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
         feature_normalization_state_path=normalization_state,
     )
     manifest = build_training_run_manifest(**manifest_kwargs)
+    assert manifest["checkpoint"]["kind"] == "full_resume"
+    assert manifest["manifest_version"] == 7
+    with pytest.raises(ValueError, match="must declare checkpoint_kind"):
+        build_training_run_manifest(**(manifest_kwargs | {"checkpoint_kind": None}))
+    with pytest.raises(ValueError, match="must declare checkpoint_kind"):
+        build_training_run_manifest(**(manifest_kwargs | {"checkpoint_kind": "maybe"}))
 
     assert manifest["config"]["sha256"] == file_sha256(config)
     assert manifest["checkpoint"]["sha256"] == file_sha256(checkpoint)
@@ -324,7 +331,7 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
     assert manifest["training_protocol"]["requested_steps"] == 100
     assert manifest["feature_cache"]["sha256"] == "cache-identity"
     assert manifest["feature_cache"]["file_sha256"] == file_sha256(cache)
-    assert manifest["manifest_version"] == 6
+    assert manifest["manifest_version"] == 7
     assert manifest["sequence_feature_schema"]["columns"] == [
         "ema_9",
         "po3_ifvg_active",
@@ -449,6 +456,31 @@ def test_stop_candidate_schema_tracks_explicit_execution_target_timeframes() -> 
     schema = build_stop_candidate_schema(cfg)
 
     assert schema["stop_menu_timeframes"] == ["M3", "M15", "H4"]
+
+
+def test_stop_candidate_schema_validates_candidate_count_and_target_menu() -> None:
+    cfg = _expanded_stop_schema_config()
+    cfg.features.structure.swing_candidate_count = 4
+    with pytest.raises(ValueError, match="between 1 and 3"):
+        build_stop_candidate_schema(cfg)
+
+    cfg = _expanded_stop_schema_config()
+    cfg.risk.target_timeframes = ["M5", "m5"]
+    with pytest.raises(ValueError, match="non-empty and contain no duplicates"):
+        build_stop_candidate_schema(cfg)
+
+
+def test_stop_candidate_schema_normalizes_single_and_empty_timeframe_settings() -> None:
+    cfg = _expanded_stop_schema_config()
+    cfg.features.structure.timeframes = "m15"
+    assert build_stop_candidate_schema(cfg)["timeframes"] == ["M15"]
+
+    cfg.features.structure.timeframes = []
+    assert build_stop_candidate_schema(cfg)["timeframes"] == [
+        "M5",
+        "M15",
+        "H1",
+    ]
 
 
 class _SchemaRoundTripEnv(Env[npt.NDArray[np.float32], np.int64]):

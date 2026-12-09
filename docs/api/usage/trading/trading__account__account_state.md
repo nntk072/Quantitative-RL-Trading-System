@@ -110,7 +110,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_gross_closed_loss_counter_is_separate_from_net_daily_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L164)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L133)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    loss = _exact(limits.canonical_daily_loss(start, equity))
+    if _exact(account.daily_floor(limit)) != floor:
+        raise AssertionError("AccountState floor disagrees with trading.account.limits")
+    if _exact(account.remaining_daily_capacity(limit)) != capacity:
+        raise AssertionError("AccountState capacity disagrees with trading.account.limits")
+    if _exact(account.canonical_daily_loss()) != loss:
+        raise AssertionError("AccountState canonical loss disagrees with trading.account.limits")
+    return {
+        "start": start,
+        "equity": equity,
+        "limit": limit,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_gross_closed_loss_counter_is_separate_from_net_daily_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L164)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -124,25 +144,6 @@ def test_gross_closed_loss_counter_is_separate_from_net_daily_loss() -> None:
     assert acc.equity == pytest.approx(97_500.0)
     assert acc.daily_loss == pytest.approx(5_000.0)
     assert acc.canonical_daily_loss() == pytest.approx(2_500.0)
-```
-
-2. [test fixture: `test_fixed_session_equity_daily_floor_counts_unrealized_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L174)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_fixed_session_equity_daily_floor_counts_unrealized_loss() -> None:
-    acc = AccountState(policy_mode="repeated_payout")
-    acc.balance = 108_000.0
-    acc.update_equity(0.0)
-    acc.reset_daily()
-    assert acc.daily_floor(5_000.0) == 103_000.0
-    acc.update_equity(-2_000.0)
-    assert acc.canonical_daily_loss() == 2_000.0
-    assert acc.remaining_daily_capacity(5_000.0) == 3_000.0
-    acc.update_equity(3_000.0)
-    assert acc.daily_floor(5_000.0) == 103_000.0
-    assert acc.canonical_daily_loss() == 0.0
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -170,36 +171,36 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_gross_closed_loss_counter_is_separate_from_net_daily_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L158)
+1. [test fixture: `_account_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L277)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_gross_closed_loss_counter_is_separate_from_net_daily_loss() -> None:
-    acc = AccountState(policy_mode="legacy")
-    acc.close_trade(-4_000.0)
-    acc.close_trade(2_500.0)
-    acc.close_trade(-1_000.0)
-
-    assert acc.equity == pytest.approx(97_500.0)
-    assert acc.daily_loss == pytest.approx(5_000.0)
-    assert acc.canonical_daily_loss() == pytest.approx(2_500.0)
+# … caller setup omitted …
+            )
+            continue
+        quantity = remaining if rng.random() < 0.4 else rng.randint(1, remaining)
+        exit_ticks = rng.randint(1, 2_000_000)
+        pnl = sign * (exit_ticks - entry) * quantity * tick_value
+        account.close_trade(float(pnl))
+        remaining -= quantity
+        realized += pnl
+        step: dict[str, Any] = {
+            "op": "fill",
+            "buy": not buy,
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_account_state_exports_selected_daily_loss_basis_through_risk_state`](../../../../tests/unit/trading/test_risk_policy_contract.py#L21)
+2. [test fixture: `test_hand_calculated_round_trip_through_account_state`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L434)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_account_state_exports_selected_daily_loss_basis_through_risk_state() -> None:
-    legacy_mode = AccountState(policy_mode="legacy")
-    legacy_mode.close_trade(-4_000.0)
-    legacy_mode.close_trade(2_500.0)
-    legacy_mode.close_trade(-1_000.0)
-    session_state = legacy_mode.to_risk_state(daily_loss_limit=5_000.0, open_risk=125.0)
-
-    assert session_state.daily_pnl_basis == RISK_DAILY_PNL_BASIS_SESSION_EQUITY
-# … caller assertions omitted …
+def test_hand_calculated_round_trip_through_account_state() -> None:
+    account = AccountState(initial_balance=100_000.0)
+    account.close_trade(-1000.0)
+    assert account.balance == 99_000.0
+    assert account.equity == 99_000.0
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -233,7 +234,26 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_daily_loss_threshold_uses_percentage_even_in_fixed_other_limits_mode`](../../../../tests/unit/trading/test_guardrails.py#L209)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L129)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    account = _session_account(start)
+    account.update_equity(float(equity - start))
+    floor = _exact(limits.daily_floor(start, limit))
+    capacity = _exact(limits.remaining_daily_capacity(start, equity, limit))
+    loss = _exact(limits.canonical_daily_loss(start, equity))
+    if _exact(account.daily_floor(limit)) != floor:
+        raise AssertionError("AccountState floor disagrees with trading.account.limits")
+    if _exact(account.remaining_daily_capacity(limit)) != capacity:
+        raise AssertionError("AccountState capacity disagrees with trading.account.limits")
+    if _exact(account.canonical_daily_loss()) != loss:
+        raise AssertionError("AccountState canonical loss disagrees with trading.account.limits")
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_daily_loss_threshold_uses_percentage_even_in_fixed_other_limits_mode`](../../../../tests/unit/trading/test_guardrails.py#L245)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -245,26 +265,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert guardrails.daily_limit_for(account) == pytest.approx(5_000.0)
     assert guardrails.soft_daily_limit_for(account) == pytest.approx(2_000.0)
     assert account.daily_floor(guardrails.daily_limit_for(account)) == pytest.approx(97_000.0)
-```
-
-2. [test fixture: `test_daily_percentage_floor_reanchors_to_each_session_opening_equity`](../../../../tests/unit/trading/test_guardrails.py#L244)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        limit_value_mode="percent_equity",
-        daily_loss_limit_pct=0.05,
-    )
-    account = AccountState(initial_balance=100_000.0, policy_mode="repeated_payout")
-
-    assert account.daily_floor(guardrails.daily_limit_for(account)) == 95_000.0
-    account.equity = 95_000.0
-    assert not guardrails.check_daily(account)
-    account.equity = 94_999.99
-    assert guardrails.check_daily(account)
-
-# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -440,7 +440,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_account_state_records_drawdown_from_prior_eod_peak_once`](../../../../tests/unit/trading/test_guardrails.py#L334)
+1. [test fixture: `test_account_state_records_drawdown_from_prior_eod_peak_once`](../../../../tests/unit/trading/test_guardrails.py#L370)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -498,7 +498,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_account_state_records_drawdown_from_prior_eod_peak_once`](../../../../tests/unit/trading/test_guardrails.py#L335)
+1. [test fixture: `test_account_state_records_drawdown_from_prior_eod_peak_once`](../../../../tests/unit/trading/test_guardrails.py#L371)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -597,7 +597,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_fixed_session_equity_daily_floor_counts_unrealized_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L175)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L131)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    floor = _exact(limits.daily_floor(start, limit))
+    capacity = _exact(limits.remaining_daily_capacity(start, equity, limit))
+    loss = _exact(limits.canonical_daily_loss(start, equity))
+    if _exact(account.daily_floor(limit)) != floor:
+        raise AssertionError("AccountState floor disagrees with trading.account.limits")
+    if _exact(account.remaining_daily_capacity(limit)) != capacity:
+        raise AssertionError("AccountState capacity disagrees with trading.account.limits")
+    if _exact(account.canonical_daily_loss()) != loss:
+        raise AssertionError("AccountState canonical loss disagrees with trading.account.limits")
+    return {
+        "start": start,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_fixed_session_equity_daily_floor_counts_unrealized_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L175)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -616,46 +636,7 @@ def test_fixed_session_equity_daily_floor_counts_unrealized_loss() -> None:
     assert acc.canonical_daily_loss() == 0.0
 ```
 
-2. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/account-state-risk-prop-constraints.ipynb)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-from trading.account.account_state import AccountState
-from trading.risk.budget import approve_dynamic_risk
-from trading.risk.contracts import RiskDecision, RiskState
-
-account = AccountState(initial_balance=100_000.0)
-account.update_equity(-250.0)
-assert account.equity == 99_750.0
-assert account.daily_floor(5_000.0) == 95_000.0
-assert account.remaining_daily_capacity(5_000.0) == 4_750.0
-state = RiskState(
-    equity=account.equity,
-    daily_pnl=-250.0,
-    open_risk=0.0,
-    daily_loss_limit=5_000.0,
-    daily_pnl_basis="session_net_equity",
-)
-assert state.equity == account.equity
-approval = approve_dynamic_risk(
-    equity=account.equity,
-    risk_frac=0.01,
-    max_agent_risk_frac=0.01,
-    daily_capacity=4_750.0,
-    account_capacity=9_750.0,
-    execution_reserve_usd=25.0,
-)
-assert approval.approved_usd == 972.5
-assert RiskDecision(allowed=False, risk_amount=0.0, reason="capacity").risk_amount == 0.0
-print(
-    {
-        "equity": account.equity,
-        "daily_floor": account.daily_floor(5_000.0),
-        "approved_usd": approval.approved_usd,
-    }
-)
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -672,43 +653,35 @@ print(
 
 **Observed usage:**
 
-1. [test fixture: `test_daily_percentage_floor_reanchors_to_each_session_opening_equity`](../../../../tests/unit/trading/test_guardrails.py#L251)
+1. [test fixture: `_session_account`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L95)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _session_account(start: int) -> AccountState:
+    account = AccountState(initial_balance=float(start))
+    account.reset_daily()
+    return account
+```
+
+2. [test fixture: `build_document`](../../../../tests/unit/native_environment/day_reset_fixture.py#L38)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    assert not guardrails.check_daily(account)
-    account.equity = 94_999.99
-    assert guardrails.check_daily(account)
-
-    account.equity = 102_000.0
-    account.reset_daily()
-    assert account.daily_floor(guardrails.daily_limit_for(account)) == 97_000.0
-    assert guardrails.daily_limit_for(account) == 5_000.0
-    account.equity = 97_000.0
-    assert not guardrails.check_daily(account)
-    account.equity = 96_999.99
+        before = {
+            "balance": account.balance,
+            "equity": account.equity,
+            "daily_loss": account.daily_loss,
+        }
+        account.reset_daily()
+        cases.append(
+            {
+                "name": f"day_reset_{index}",
+                "before": before,
+                "expected": {
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_fixed_session_equity_daily_floor_counts_unrealized_loss`](../../../../tests/unit/trading/test_repeated_payout_policy.py#L171)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_fixed_session_equity_daily_floor_counts_unrealized_loss() -> None:
-    acc = AccountState(policy_mode="repeated_payout")
-    acc.balance = 108_000.0
-    acc.update_equity(0.0)
-    acc.reset_daily()
-    assert acc.daily_floor(5_000.0) == 103_000.0
-    acc.update_equity(-2_000.0)
-    assert acc.canonical_daily_loss() == 2_000.0
-    assert acc.remaining_daily_capacity(5_000.0) == 3_000.0
-    acc.update_equity(3_000.0)
-    assert acc.daily_floor(5_000.0) == 103_000.0
-    assert acc.canonical_daily_loss() == 0.0
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -737,7 +710,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_payout_reanchors_daily_loss_and_locks_trailing_floor_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L288)
+1. [test fixture: `test_payout_reanchors_daily_loss_and_locks_trailing_floor_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L324)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -757,7 +730,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_partial_payout_preserves_trade_buffer_above_locked_floor`](../../../../tests/unit/trading/test_guardrails.py#L316)
+2. [test fixture: `test_partial_payout_preserves_trade_buffer_above_locked_floor`](../../../../tests/unit/trading/test_guardrails.py#L352)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -843,7 +816,17 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_account_state_exports_selected_daily_loss_basis_through_risk_state`](../../../../tests/unit/trading/test_risk_policy_contract.py#L24)
+1. [test fixture: `_python_breach`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L109)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _python_breach(account: AccountState, limit: int) -> bool:
+    state = account.to_risk_state(daily_loss_limit=float(limit))
+    return state.daily_pnl < -state.daily_loss_limit
+```
+
+2. [test fixture: `test_account_state_exports_selected_daily_loss_basis_through_risk_state`](../../../../tests/unit/trading/test_risk_policy_contract.py#L24)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -860,20 +843,6 @@ def test_account_state_exports_selected_daily_loss_basis_through_risk_state() ->
     assert session_state.open_risk == 125.0
     assert legacy_mode.canonical_daily_loss() == 2_500.0
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_account_state_rejects_unknown_policy_mode`](../../../../tests/unit/trading/test_risk_policy_contract.py#L57)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_account_state_rejects_unknown_policy_mode() -> None:
-    import pytest
-
-    account = AccountState(policy_mode="unsupported")
-
-    with pytest.raises(ValueError, match="unknown account policy mode"):
-        account.to_risk_state(daily_loss_limit=5_000.0)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -944,43 +913,38 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_max_loss_not_trailing_hwm`](../../../../tests/unit/trading/test_guardrails.py#L114)
+1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L125)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_max_loss_not_trailing_hwm():
-    g = FTMOGuardrails(max_loss_limit=10_000.0, trailing_dd_limit=0.0)
-    acc = AccountState(initial_balance=100_000.0)
-    acc.update_equity(8_000.0)  # peak 108k
-    acc.balance = 100_000.0
-    acc.update_equity(-5_000.0)  # equity 95k — only $5k from initial
-    assert not g.check_max_drawdown(acc)
-    acc.balance = 100_000.0
-    acc.update_equity(-10_000.0)  # equity 90k
-    assert not g.check_max_drawdown(acc)
-    acc.balance = 100_000.0
-    acc.update_equity(-10_000.01)
-    assert g.check_max_drawdown(acc)
+    account = _session_account(start)
+    account.update_equity(float(equity - start))
+    floor = _exact(limits.daily_floor(start, limit))
+    capacity = _exact(limits.remaining_daily_capacity(start, equity, limit))
+    loss = _exact(limits.canonical_daily_loss(start, equity))
+    if _exact(account.daily_floor(limit)) != floor:
+        raise AssertionError("AccountState floor disagrees with trading.account.limits")
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_payout_reanchors_daily_loss_and_locks_trailing_floor_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L285)
+2. [test fixture: `_guard_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L199)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        max_loss_limit_initial_pct=0.10,
-        max_drawdown_mode=mode,  # type: ignore[arg-type]
-    )
-    account = AccountState(initial_balance=100_000.0, policy_mode="repeated_payout")
-    account.balance = 108_000.0
-    account.update_equity(0.0)
-    account.peak_eod_equity = 108_000.0
-
-    account.reset_operating_balance(100_000.0, max_drawdown_mode=mode)
-
-    assert account.session_start_equity == 100_000.0
+            account = _session_account(start)
+            python_latched = False
+            native_latched = False
+            continue
+        equity = _equity_near(rng, start, limit)
+        account.update_equity(float(equity - start))
+        floor = _exact(limits.daily_floor(start, limit))
+        capacity = _exact(limits.remaining_daily_capacity(start, equity, limit))
+        breach = _python_breach(account, limit)
+        boundary = equity == floor
+        python_latched = python_latched or breach
 # … caller assertions omitted …
 ```
 

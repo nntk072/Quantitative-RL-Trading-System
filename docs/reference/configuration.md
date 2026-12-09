@@ -151,7 +151,7 @@ is read by every listed package.
 | `data.symbols` | `array` | `["US100.cash","US500.cash"]` | `market_data/configuration` |
 | `data.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `market_data/configuration` |
 | `data.timestamp_clock` | `string` | `"europe_helsinki"` | `market_data/configuration` |
-| `data.tz` | `string` | `"Etc/GMT-3"` | `market_data/configuration` |
+| `data.tz` | `string` | `"Europe/Helsinki"` | `market_data/configuration` |
 | `device` | `string` | `"auto"` | `compute/environment` |
 | `encoder.windows.d1` | `integer` | `5` | `models/encoders` |
 | `encoder.windows.h1` | `integer` | `12` | `models/encoders` |
@@ -196,7 +196,9 @@ is read by every listed package.
 | `env.max_entries_per_session` | `integer` | `0` | `simulation/environment and decisioning` |
 | `env.max_episode_steps` | `null` | `null` | `simulation/environment and decisioning` |
 | `env.n_envs` | `integer` | `8` | `simulation/environment and decisioning` |
+| `env.native_candidate_observation` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.native_data_abi.enabled` | `boolean` | `false` | `simulation/environment and decisioning` |
+| `env.native_environment` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.obs_window` | `integer` | `60` | `simulation/environment and decisioning` |
 | `env.observation_age_scale_bars` | `integer` | `60` | `simulation/environment and decisioning` |
 | `env.observation_schema_version` | `string` | `"account-state-v2"` | `simulation/environment and decisioning` |

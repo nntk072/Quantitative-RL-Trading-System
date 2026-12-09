@@ -1,0 +1,16 @@
+{
+ "actions": [
+  1,
+  0,
+  0,
+  2,
+  0,
+  0,
+  1,
+  0
+ ],
+ "generator": "hand-written decisions, see micro_expectations.json",
+ "n_decisions": 8,
+ "name": "micro_ambiguous_v1",
+ "schema_version": "engine-reuse-action-tape.v1"
+}

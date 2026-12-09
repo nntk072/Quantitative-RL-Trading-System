@@ -78,6 +78,7 @@ navigation aids, not authoritative behavior.
 | Study planning and implementation from study plans | [study-planning.md](.agents/rules/study-planning.md) |
 | Commit or push | [ci-verification.md](.agents/rules/ci-verification.md), [git-commit-rules.md](.agents/rules/git-commit-rules.md) |
 | Triton, CPU/GPU allocations, or long polling | [triton-slurm.md](.agents/rules/triton-slurm.md) |
+| Every task: interrupted commands, deletions, owner-level decisions, stop requests | [agent-conduct.md](.agents/rules/agent-conduct.md) |
 
 The canonical specialist roster and ownership live in
 [`.agents/rules/delegation.md`](.agents/rules/delegation.md). Codex, Claude

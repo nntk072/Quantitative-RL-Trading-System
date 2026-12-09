@@ -1,0 +1,7429 @@
+{
+ "schema_version": "native_entry_levels.v1",
+ "semantics_version": "native-decisioning.entry-levels.v1",
+ "generator": "tests/unit/decisioning/test_native_entry_levels_fixture.py",
+ "seed": 5859829920104251393,
+ "select_index": [
+  {
+   "fraction": 0.0,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.5,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 1e-300,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.25,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.0,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.5,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 1e-300,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.25,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.0,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.5,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 1e-300,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": -0.25,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.0,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.5,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 4,
+   "index": 1
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 1e-300,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": -0.25,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.0,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.5,
+   "n": 5,
+   "index": 2
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 5,
+   "index": 1
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 5,
+   "index": 3
+  },
+  {
+   "fraction": 1e-300,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": -0.25,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.0,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 0.5,
+   "n": 6,
+   "index": 3
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 6,
+   "index": 2
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 6,
+   "index": 4
+  },
+  {
+   "fraction": 1e-300,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": -0.25,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 0.0,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 1.0,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 0.5,
+   "n": 7,
+   "index": 3
+  },
+  {
+   "fraction": 0.3333333333333333,
+   "n": 7,
+   "index": 2
+  },
+  {
+   "fraction": 0.6666666666666666,
+   "n": 7,
+   "index": 4
+  },
+  {
+   "fraction": 1e-300,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 0.9999999999999999,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": -0.25,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 1.25,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": "inf",
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": "-inf",
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.6689774039323857,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 1.2923764252784629,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": -0.40034158709481393,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.8380375041375918,
+   "n": 8,
+   "index": 6
+  },
+  {
+   "fraction": -0.017099241245892793,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 1.3120011278472887,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.9877405675173525,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.3422039739182625,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 1.0905242239833444,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.9881068626187486,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 1.3357511174200687,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 0.5873709590146832,
+   "n": 7,
+   "index": 4
+  },
+  {
+   "fraction": -0.26126621108678294,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.6306817665186739,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.379094073803554,
+   "n": 10,
+   "index": 3
+  },
+  {
+   "fraction": 0.1190079525035661,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 1.4978394893254547,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 1.218149526554531,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 1.4649216920967896,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 0.19785845558051296,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.2480204697850452,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.6277675970571672,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": 0.016058078496844264,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": -0.2646520442302158,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.45814802022236,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.3876966541060789,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 1.0615697419841463,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 1.1836988823392,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": -0.12113741969612568,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.5795787412399935,
+   "n": 11,
+   "index": 6
+  },
+  {
+   "fraction": -0.045613950050938934,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.2048489543671781,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 1.002435047466619,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.002161000402268076,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.17776335576287017,
+   "n": 7,
+   "index": 1
+  },
+  {
+   "fraction": -0.007506612870441298,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.1471143739201044,
+   "n": 8,
+   "index": 1
+  },
+  {
+   "fraction": 1.1189332541931398,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.1942566504328207,
+   "n": 10,
+   "index": 1
+  },
+  {
+   "fraction": 0.303638627750914,
+   "n": 6,
+   "index": 1
+  },
+  {
+   "fraction": -0.20856706033801586,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.6074259343718993,
+   "n": 6,
+   "index": 3
+  },
+  {
+   "fraction": 0.9600581804469008,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 1.1266620605857283,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.19215773989388962,
+   "n": 6,
+   "index": 1
+  },
+  {
+   "fraction": -0.34964959811228824,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.7181516202154337,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.2663254605020551,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 0.678966016124692,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 0.7938953450276409,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.6284285319130172,
+   "n": 6,
+   "index": 3
+  },
+  {
+   "fraction": 0.16891629157757193,
+   "n": 11,
+   "index": 1
+  },
+  {
+   "fraction": -0.2797285778702394,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 0.7452920249076538,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 1.464174219060248,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 1.2942750421426206,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 0.3632541216521734,
+   "n": 6,
+   "index": 2
+  },
+  {
+   "fraction": 0.5429009777098162,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.06924789000944953,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 0.9428168857780763,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.05504210979178903,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 1.185488998330368,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.39510766071284964,
+   "n": 6,
+   "index": 2
+  },
+  {
+   "fraction": 1.0488681292573339,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.005981197430675822,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.0958341789746231,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.04663164948269549,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 0.7042767876873459,
+   "n": 10,
+   "index": 7
+  },
+  {
+   "fraction": -0.4907028398293607,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 0.9858922482356902,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.3596010306057287,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": -0.00016349044881014407,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 1.336903170486066,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 1.4905631579370555,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.7047630222021375,
+   "n": 5,
+   "index": 3
+  },
+  {
+   "fraction": 0.9867694903958932,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.025838578118164257,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 1.204224961773723,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.6535380159983404,
+   "n": 10,
+   "index": 6
+  },
+  {
+   "fraction": 0.7190534801900792,
+   "n": 7,
+   "index": 5
+  },
+  {
+   "fraction": 0.7839220005199117,
+   "n": 7,
+   "index": 5
+  },
+  {
+   "fraction": 0.2258437470211272,
+   "n": 10,
+   "index": 2
+  },
+  {
+   "fraction": 0.14800360282962055,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.43287290137123935,
+   "n": 7,
+   "index": 3
+  },
+  {
+   "fraction": 0.5145322515517003,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.11987905671380239,
+   "n": 9,
+   "index": 1
+  },
+  {
+   "fraction": 0.48516555514991144,
+   "n": 6,
+   "index": 2
+  },
+  {
+   "fraction": 0.2808991743336162,
+   "n": 10,
+   "index": 2
+  },
+  {
+   "fraction": 1.1756928194495049,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.8619838488791132,
+   "n": 9,
+   "index": 7
+  },
+  {
+   "fraction": -0.4502688248499067,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.014543538287750124,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 1.416216465293379,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.1463861485544995,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 0.33783337787033507,
+   "n": 8,
+   "index": 2
+  },
+  {
+   "fraction": 0.8944955778499841,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 1.023433823597139,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.6090409975044959,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.20495888485174363,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 1.4235525442792505,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": -0.37653079609357776,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.7886865664319984,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.8938621584259285,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.1304705514365132,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.22893186019445522,
+   "n": 5,
+   "index": 1
+  },
+  {
+   "fraction": -0.23000248400347156,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.5121603991002661,
+   "n": 10,
+   "index": 5
+  },
+  {
+   "fraction": 1.4092232912513887,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": -0.34685764735204394,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.8502210995587869,
+   "n": 11,
+   "index": 9
+  },
+  {
+   "fraction": 0.9080864510310764,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.1243115091972764,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 1.4473146001067436,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.825128391939951,
+   "n": 10,
+   "index": 8
+  },
+  {
+   "fraction": 0.7319596416523626,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.40118480333766016,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": -0.32103251324609183,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 0.6074785846240502,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.03288009851918239,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.6993358779934049,
+   "n": 5,
+   "index": 3
+  },
+  {
+   "fraction": 1.47690721982154,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 0.12387655783923446,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 1.287020658570783,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 0.6019360512702099,
+   "n": 10,
+   "index": 6
+  },
+  {
+   "fraction": 0.9643642276919784,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.9791678961594084,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.8932839496122129,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.05470107825911308,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": -0.40578316765048394,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.12669843295859295,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.46715615802979293,
+   "n": 9,
+   "index": 4
+  },
+  {
+   "fraction": -0.11572673622939078,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.3275376173455946,
+   "n": 8,
+   "index": 2
+  },
+  {
+   "fraction": 1.240192370313018,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.2887071747431815,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": -0.2665657635733625,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.8729733414268201,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.337739042406916,
+   "n": 11,
+   "index": 3
+  },
+  {
+   "fraction": 1.4792161546089853,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 0.06711668330775544,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": -0.3842691526813615,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 0.15457091827134306,
+   "n": 10,
+   "index": 1
+  },
+  {
+   "fraction": 0.6746369063157402,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 1.0485912976825795,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.5709750165615934,
+   "n": 7,
+   "index": 3
+  },
+  {
+   "fraction": 1.1495215149593283,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.2610717840750789,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 1.3961412504212678,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 1.4243227934304485,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": -0.45083583141217054,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.6356005014425012,
+   "n": 10,
+   "index": 6
+  },
+  {
+   "fraction": 0.5926578124167954,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.6127363927397516,
+   "n": 7,
+   "index": 4
+  },
+  {
+   "fraction": 0.3557587257929382,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.6575953753350743,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": -0.15324462789788118,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 1.2216371909504813,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.36973022826002877,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.151724410510446,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 0.9752680007689107,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.1866612308311868,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.6789796859293469,
+   "n": 10,
+   "index": 6
+  },
+  {
+   "fraction": 1.269083493936588,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.31261052906125686,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.24931390680480825,
+   "n": 9,
+   "index": 2
+  },
+  {
+   "fraction": -0.4871698094592978,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.2488794726055623,
+   "n": 8,
+   "index": 1
+  },
+  {
+   "fraction": 1.4635655491620587,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.41317899080699694,
+   "n": 5,
+   "index": 2
+  },
+  {
+   "fraction": 0.656524800564589,
+   "n": 9,
+   "index": 5
+  },
+  {
+   "fraction": -0.18645490143559496,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": -0.030253038878904404,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.9658789267746946,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 0.6789565437235701,
+   "n": 9,
+   "index": 6
+  },
+  {
+   "fraction": 0.5355247250422237,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 0.9570493929407959,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.6077304961127112,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.3541101434183709,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 1.2462756041762564,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.2906848621624696,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.03617685569887752,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 1.1385803200751297,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": -0.10003141683899242,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.15901229505783854,
+   "n": 11,
+   "index": 1
+  },
+  {
+   "fraction": 1.48023383078592,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.2990611301760955,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.9645902948971228,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.3445112202204481,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.3924481037362055,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 1.1870781415749088,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 0.7033507893079078,
+   "n": 7,
+   "index": 4
+  },
+  {
+   "fraction": 1.2944684396622121,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": -0.4266222583720882,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 1.279805808453176,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.19682077937667541,
+   "n": 10,
+   "index": 1
+  },
+  {
+   "fraction": 1.2410541987471193,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.67806799357248,
+   "n": 7,
+   "index": 4
+  },
+  {
+   "fraction": 0.7979234850529426,
+   "n": 6,
+   "index": 4
+  },
+  {
+   "fraction": 1.2186121930244667,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.3374328690238126,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 1.0706736922353135,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.934934249107167,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.39362131688015234,
+   "n": 6,
+   "index": 2
+  },
+  {
+   "fraction": 0.649302121066248,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 1.2346965061402873,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 1.0673103713972596,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 1.1671871984772026,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 0.938292790810275,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": -0.19895161483711332,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.6975262972141127,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 1.0664050863128263,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.4589492754886582,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 0.503990252537162,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": -0.3244535122721257,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.24360501803753598,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.5973717482340668,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 1.2615987963438657,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.3926942499649644,
+   "n": 4,
+   "index": 1
+  },
+  {
+   "fraction": 1.0480279382259357,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.3899385319740012,
+   "n": 9,
+   "index": 3
+  },
+  {
+   "fraction": 1.0786517256211297,
+   "n": 7,
+   "index": 6
+  },
+  {
+   "fraction": 1.247646504434492,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.8485425524726669,
+   "n": 8,
+   "index": 6
+  },
+  {
+   "fraction": 0.40927883482090754,
+   "n": 7,
+   "index": 2
+  },
+  {
+   "fraction": 0.38353837789733225,
+   "n": 4,
+   "index": 1
+  },
+  {
+   "fraction": -0.3232947550491363,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.1389351902279563,
+   "n": 10,
+   "index": 1
+  },
+  {
+   "fraction": -0.22407521107832107,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 1.1487141461337862,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": -0.12263785046253894,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.6286454578188121,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.018533757735132772,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": -0.12216062226445712,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.8019801736984322,
+   "n": 11,
+   "index": 8
+  },
+  {
+   "fraction": 0.3151687227761526,
+   "n": 7,
+   "index": 2
+  },
+  {
+   "fraction": -0.24018743489746086,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.4065316994185544,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 1.0056158994730677,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.5323702956214524,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 0.31714575683417356,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.8048425753720918,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": -0.48024698360517903,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 1.3184125164466218,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 0.10860891447320031,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": -0.12893008665389916,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 0.23836279063399157,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": -0.34219630903424725,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 1.3504985315864946,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.6275741512224418,
+   "n": 5,
+   "index": 3
+  },
+  {
+   "fraction": -0.12276851514979858,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.8827134348971557,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.8743752294457436,
+   "n": 8,
+   "index": 6
+  },
+  {
+   "fraction": 0.12029303367643651,
+   "n": 9,
+   "index": 1
+  },
+  {
+   "fraction": -0.48708607426711925,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 1.247170506600717,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.1100149959190937,
+   "n": 11,
+   "index": 1
+  },
+  {
+   "fraction": 1.107333957091753,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.5910776270211004,
+   "n": 10,
+   "index": 5
+  },
+  {
+   "fraction": 1.2861852153036761,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.26922263902578925,
+   "n": 9,
+   "index": 2
+  },
+  {
+   "fraction": 1.4033813997668678,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.11354575682214674,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": -0.4386132299527734,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 0.4345225792379559,
+   "n": 7,
+   "index": 3
+  },
+  {
+   "fraction": 1.160007097586974,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.3160257069385108,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 0.7488078147926795,
+   "n": 8,
+   "index": 5
+  },
+  {
+   "fraction": 1.009022441290566,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 1.391112705856586,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": -0.496763194409785,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 1.3475469282676815,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": -0.1787765477579213,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 1.0951858626140725,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.028091406240752015,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.4393798175959518,
+   "n": 9,
+   "index": 3
+  },
+  {
+   "fraction": 1.339319321533328,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.7558428103354169,
+   "n": 10,
+   "index": 7
+  },
+  {
+   "fraction": -0.47134841113299664,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 0.1181796728795379,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 1.3958859785464262,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.3057731090736626,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": -0.24117537225666963,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": -0.47246905055765565,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.7149322013418409,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": -0.2061798120218432,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": -0.379619212999452,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": -0.05245555685783243,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.6632027835713465,
+   "n": 10,
+   "index": 6
+  },
+  {
+   "fraction": -0.31586842365374945,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.9723867188980522,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.05942477215236819,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": 0.5573459854441674,
+   "n": 10,
+   "index": 5
+  },
+  {
+   "fraction": 0.7461207523885267,
+   "n": 7,
+   "index": 5
+  },
+  {
+   "fraction": -0.11096026909378409,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 1.4993230422109551,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.0381947108962206,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.0050747032384946,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": -0.45459930918380587,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 0.06850324515028161,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": -0.2409213835958517,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.6539166040082742,
+   "n": 9,
+   "index": 5
+  },
+  {
+   "fraction": -0.47309899867267413,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": -0.20858894455530463,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.920569113185473,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 1.1651290359565885,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.6208436130043926,
+   "n": 6,
+   "index": 3
+  },
+  {
+   "fraction": -0.06365265867583592,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 1.1099734202629166,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": 0.4691287203337253,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": 1.163404150957769,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": -0.09150980387723195,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 0.7331282204733374,
+   "n": 6,
+   "index": 4
+  },
+  {
+   "fraction": 0.30412841663078916,
+   "n": 5,
+   "index": 1
+  },
+  {
+   "fraction": 1.1091045822535905,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.11997089825963636,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": -0.4526782559675264,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": -0.3764083937546048,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": -0.2076635524547119,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.2473702446345476,
+   "n": 10,
+   "index": 2
+  },
+  {
+   "fraction": -0.017346134066393404,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": -0.38857902884863726,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.6571324173570152,
+   "n": 8,
+   "index": 5
+  },
+  {
+   "fraction": -0.026266447676188687,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.14366718494435915,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": -0.28348194673319305,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": 1.2561141026126017,
+   "n": 8,
+   "index": 7
+  },
+  {
+   "fraction": 0.5186719871561773,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": -0.49152742405685834,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 0.42782052462410936,
+   "n": 10,
+   "index": 4
+  },
+  {
+   "fraction": 0.9026168532758114,
+   "n": 11,
+   "index": 9
+  },
+  {
+   "fraction": 0.7059261312274066,
+   "n": 9,
+   "index": 6
+  },
+  {
+   "fraction": 0.6288262331410939,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.5075195835220603,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 0.7922545747634508,
+   "n": 8,
+   "index": 6
+  },
+  {
+   "fraction": -0.4826716679247598,
+   "n": 5,
+   "index": 0
+  },
+  {
+   "fraction": -0.0938836706621724,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.6222106964293681,
+   "n": 7,
+   "index": 4
+  },
+  {
+   "fraction": -0.3871421280879306,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": -0.023605094993397024,
+   "n": 4,
+   "index": 0
+  },
+  {
+   "fraction": 0.2852925292070221,
+   "n": 4,
+   "index": 1
+  },
+  {
+   "fraction": 1.1707215124389911,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 0.2523388133529414,
+   "n": 7,
+   "index": 1
+  },
+  {
+   "fraction": -0.4755378881809511,
+   "n": 8,
+   "index": 0
+  },
+  {
+   "fraction": 1.2131953893780565,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.413335940240785,
+   "n": 6,
+   "index": 2
+  },
+  {
+   "fraction": 0.30932023778656625,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.8851530667744965,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.3710309005734096,
+   "n": 8,
+   "index": 2
+  },
+  {
+   "fraction": 0.5756295029247271,
+   "n": 4,
+   "index": 2
+  },
+  {
+   "fraction": 1.3844892490139626,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 1.3169008015601498,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": -0.18124323214771043,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 1.023261609045487,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": -0.37800602184274656,
+   "n": 11,
+   "index": 0
+  },
+  {
+   "fraction": 0.7341656968766042,
+   "n": 6,
+   "index": 4
+  },
+  {
+   "fraction": -0.10970383155288377,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": -0.21451430873951427,
+   "n": 2,
+   "index": 0
+  },
+  {
+   "fraction": -0.09847099840351325,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": 0.24138511608040103,
+   "n": 5,
+   "index": 1
+  },
+  {
+   "fraction": 1.0026336495323047,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": 0.19279459018602485,
+   "n": 11,
+   "index": 2
+  },
+  {
+   "fraction": -0.4420226464587156,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.9635042806721934,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 0.17512148100381997,
+   "n": 8,
+   "index": 1
+  },
+  {
+   "fraction": 1.392951255593732,
+   "n": 4,
+   "index": 3
+  },
+  {
+   "fraction": -0.06274386568982027,
+   "n": 10,
+   "index": 0
+  },
+  {
+   "fraction": 0.8693607777069212,
+   "n": 5,
+   "index": 4
+  },
+  {
+   "fraction": -0.3019037476202806,
+   "n": 9,
+   "index": 0
+  },
+  {
+   "fraction": -0.13276746362946712,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.47384530059599017,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": 1.2482378562674528,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.22468352189683594,
+   "n": 5,
+   "index": 1
+  },
+  {
+   "fraction": 1.1755809745696384,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.9481441552833738,
+   "n": 9,
+   "index": 8
+  },
+  {
+   "fraction": 1.373837557751198,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": -0.27642952439948654,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.9964052464246984,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 1.1889712133525951,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": -0.2871807042970662,
+   "n": 6,
+   "index": 0
+  },
+  {
+   "fraction": 0.8994033856942016,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.32775234779001394,
+   "n": 4,
+   "index": 1
+  },
+  {
+   "fraction": -0.49068075062794025,
+   "n": 7,
+   "index": 0
+  },
+  {
+   "fraction": -0.47883643205567106,
+   "n": 3,
+   "index": 0
+  },
+  {
+   "fraction": 0.3861121366224962,
+   "n": 7,
+   "index": 2
+  },
+  {
+   "fraction": 1.0448680707578932,
+   "n": 6,
+   "index": 5
+  },
+  {
+   "fraction": 1.150146868459241,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.7728403533284445,
+   "n": 5,
+   "index": 3
+  },
+  {
+   "fraction": 0.8743956852403749,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 1.191616252849921,
+   "n": 10,
+   "index": 9
+  },
+  {
+   "fraction": 0.2642214191414436,
+   "n": 10,
+   "index": 2
+  },
+  {
+   "fraction": 0.40790781616573146,
+   "n": 8,
+   "index": 3
+  },
+  {
+   "fraction": 0.7533608543473911,
+   "n": 7,
+   "index": 5
+  },
+  {
+   "fraction": 1.3582730929530542,
+   "n": 3,
+   "index": 2
+  },
+  {
+   "fraction": 0.9294085338098257,
+   "n": 11,
+   "index": 10
+  },
+  {
+   "fraction": 0.44856408414654503,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.4629039775809407,
+   "n": 10,
+   "index": 4
+  },
+  {
+   "fraction": 0.6428284985726989,
+   "n": 3,
+   "index": 1
+  },
+  {
+   "fraction": 0.4935484555964693,
+   "n": 1,
+   "index": 0
+  },
+  {
+   "fraction": 0.7736081086312752,
+   "n": 2,
+   "index": 1
+  },
+  {
+   "fraction": 0.6850825764059922,
+   "n": 3,
+   "index": 2
+  }
+ ],
+ "dynamic_tp": [
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": null,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": null,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": null,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": null,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": "inf",
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": "inf",
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": "inf",
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": "inf",
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": "inf",
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 2.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 2.0,
+   "target": 101.5,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 2.0,
+   "target": 102.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 2.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 2.0,
+   "target": 102.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 3.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 3.0,
+   "target": 102.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 3.0,
+   "target": 103.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 3.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 3.0,
+   "target": 103.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 4.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 4.0,
+   "target": 102.5,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 4.0,
+   "target": 104.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 4.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 4.0,
+   "target": 104.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1000000000.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": 500000100.5,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1000000000.0,
+   "target": 1000000100.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": 101.0,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1000000000.0,
+   "target": 1000000100.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": null,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": null,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": null,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": null,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": "inf",
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": "inf",
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": "inf",
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": "inf",
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": "inf",
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 2.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 2.0,
+   "target": 98.5,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 2.0,
+   "target": 98.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 2.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 2.0,
+   "target": 98.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 3.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 3.0,
+   "target": 98.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 3.0,
+   "target": 97.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 3.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 3.0,
+   "target": 97.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 4.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 4.0,
+   "target": 97.5,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 4.0,
+   "target": 96.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 4.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 4.0,
+   "target": 96.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1000000000.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": -499999900.5,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1000000000.0,
+   "target": -999999900.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1000000000.0,
+   "target": -999999900.0,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 0,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": "inf",
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 0.5,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 2.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 3.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 4.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.0,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 1.0,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": -0.5,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 2,
+   "entry_price": 100.0,
+   "sl_price": 99.0,
+   "reward_fraction": 2.0,
+   "max_tp_distance": 1000000000.0,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 100.0,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 100.0000000000001,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 100.0,
+   "sl_price": 99.9999999999995,
+   "reward_fraction": 0.5,
+   "max_tp_distance": null,
+   "target": null,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 101.0,
+   "reward_fraction": 0.7,
+   "max_tp_distance": 1.0,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 101.0,
+   "reward_fraction": 0.7,
+   "max_tp_distance": 0.9999999995,
+   "target": 99.0,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 100.0,
+   "sl_price": 101.0,
+   "reward_fraction": 0.7,
+   "max_tp_distance": 0.999999998,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 32395.469606395018,
+   "sl_price": 31536.164360467115,
+   "reward_fraction": 1.0659106746215927,
+   "max_tp_distance": 5955.929171345476,
+   "target": 26439.54043504954,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 734.8641611616806,
+   "sl_price": 762.423958305117,
+   "reward_fraction": -0.08616193446009328,
+   "max_tp_distance": 30.007174504476403,
+   "target": 707.3043640182442,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 14916.256926254693,
+   "sl_price": 14239.04837103076,
+   "reward_fraction": 0.31280243638750854,
+   "max_tp_distance": null,
+   "target": 14239.04837103076,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 28831.335939448836,
+   "sl_price": 29350.27981166357,
+   "reward_fraction": 0.18004093535180166,
+   "max_tp_distance": 3975.199798861974,
+   "target": 29972.54736151235,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 34196.15587970399,
+   "sl_price": 35726.66514832671,
+   "reward_fraction": 1.1973873216681528,
+   "max_tp_distance": 5761.334166852619,
+   "target": 39957.49004655661,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 45293.325682285606,
+   "sl_price": 47130.40007347376,
+   "reward_fraction": 0.5784498732058847,
+   "max_tp_distance": 5295.388658744982,
+   "target": 41455.7898415231,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 13635.456741103892,
+   "sl_price": 13660.093623493574,
+   "reward_fraction": -0.18615150677024975,
+   "max_tp_distance": null,
+   "target": 13660.093623493574,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 3035.6415502842815,
+   "sl_price": 3030.7311747755093,
+   "reward_fraction": 1.0158532798457538,
+   "max_tp_distance": 73.69802646616345,
+   "target": 2961.943523818118,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 28970.482020713534,
+   "sl_price": 29348.624319515653,
+   "reward_fraction": 0.8060568631121792,
+   "max_tp_distance": 3852.2675562291474,
+   "target": 32148.966826576077,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 16638.667386191697,
+   "sl_price": 16354.974977367405,
+   "reward_fraction": 0.6189549680917348,
+   "max_tp_distance": 2827.6039976784623,
+   "target": 14780.408261059978,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 19348.00193293748,
+   "sl_price": 18575.677490125945,
+   "reward_fraction": 0.6654036015502292,
+   "max_tp_distance": null,
+   "target": 18575.677490125945,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 15174.929909103028,
+   "sl_price": 15068.3028118348,
+   "reward_fraction": 0.407687693003527,
+   "max_tp_distance": null,
+   "target": 15068.3028118348,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 9852.085956029341,
+   "sl_price": 10299.363171329755,
+   "reward_fraction": 0.9385268690599315,
+   "max_tp_distance": 320.98407264004027,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 30858.833545404457,
+   "sl_price": 31526.782216032097,
+   "reward_fraction": 1.135899797084211,
+   "max_tp_distance": null,
+   "target": 31526.782216032097,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 25858.344547493736,
+   "sl_price": 24749.51843711997,
+   "reward_fraction": 0.5956773051914763,
+   "max_tp_distance": null,
+   "target": 26967.170657867504,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 10541.079287502316,
+   "sl_price": 10414.622537710698,
+   "reward_fraction": 0.3689807422306904,
+   "max_tp_distance": 576.4850059352912,
+   "target": 10833.58779727061,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 28182.67254335344,
+   "sl_price": 28690.643499524784,
+   "reward_fraction": 1.1423076523366635,
+   "max_tp_distance": 1574.70889749924,
+   "target": 29757.38144085268,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 7139.95914522161,
+   "sl_price": 7262.721098525322,
+   "reward_fraction": -0.10659303543773868,
+   "max_tp_distance": 180.00309729188325,
+   "target": 7017.197191917898,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 20256.637031222992,
+   "sl_price": 20334.06823315571,
+   "reward_fraction": 0.6659734845891327,
+   "max_tp_distance": 171.70615794049863,
+   "target": 20116.421208328284,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30005.107558487565,
+   "sl_price": 30780.304483495634,
+   "reward_fraction": 0.727264114432912,
+   "max_tp_distance": 3158.1066798642037,
+   "target": 27496.905880840503,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 16404.80117870767,
+   "sl_price": 16770.286562558096,
+   "reward_fraction": 0.3453299829495415,
+   "max_tp_distance": 2623.616931466387,
+   "target": 17550.087091394136,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 4751.958445640286,
+   "sl_price": 4856.320733520475,
+   "reward_fraction": 0.6936508899096472,
+   "max_tp_distance": 642.3183268936577,
+   "target": 5229.474418714437,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 34788.69354026709,
+   "sl_price": 35292.806102721916,
+   "reward_fraction": 0.693058851570286,
+   "max_tp_distance": 4113.92589726854,
+   "target": 37794.61918693101,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 3724.503498247611,
+   "sl_price": 3647.0256929757174,
+   "reward_fraction": 0.4294328415968354,
+   "max_tp_distance": 177.46558041736859,
+   "target": 3604.0876585700507,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 1938.0457437097239,
+   "sl_price": 2008.3440608729272,
+   "reward_fraction": 1.082054165345018,
+   "max_tp_distance": 72.05302537858269,
+   "target": 1865.992718331141,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 42574.748551631754,
+   "sl_price": 42256.574913342934,
+   "reward_fraction": -0.02271322652251309,
+   "max_tp_distance": 6309.936995619654,
+   "target": 42256.574913342934,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 43002.5486909551,
+   "sl_price": 45103.18414742115,
+   "reward_fraction": 1.0135741537582594,
+   "max_tp_distance": null,
+   "target": 40901.913234489046,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 13590.96299480919,
+   "sl_price": 14019.005149324896,
+   "reward_fraction": 0.7641566842736913,
+   "max_tp_distance": 539.2750725024061,
+   "target": 13077.92146250268,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 38327.93947119789,
+   "sl_price": 38072.066188755394,
+   "reward_fraction": 0.4013825785276928,
+   "max_tp_distance": 1502.2177510428935,
+   "target": 39084.07371018094,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 34414.06796374502,
+   "sl_price": 34649.54355809074,
+   "reward_fraction": 0.5086574505436157,
+   "max_tp_distance": 159.7010053281024,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 14023.12099122345,
+   "sl_price": 14117.935151199963,
+   "reward_fraction": 1.026854798792042,
+   "max_tp_distance": 537.3478440058609,
+   "target": 13485.77314721759,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 7068.568321065599,
+   "sl_price": 7185.960496075118,
+   "reward_fraction": 0.6350517789512653,
+   "max_tp_distance": 189.3002621598625,
+   "target": 7231.625854740926,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 2653.3878057529905,
+   "sl_price": 2758.697551373423,
+   "reward_fraction": 0.06599313155288972,
+   "max_tp_distance": 43.302634527784406,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 8546.950983862771,
+   "sl_price": 8188.669988206487,
+   "reward_fraction": 0.9125387907623363,
+   "max_tp_distance": 926.4892639050082,
+   "target": 7670.157902197635,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 43982.48150198847,
+   "sl_price": 46011.747442657455,
+   "reward_fraction": 0.90279689176863,
+   "max_tp_distance": 263.08340227551,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 7583.129719487693,
+   "sl_price": 7648.365142263599,
+   "reward_fraction": 0.2706224504714367,
+   "max_tp_distance": null,
+   "target": 7648.365142263599,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 32195.835866743022,
+   "sl_price": 31698.3339002065,
+   "reward_fraction": 0.6478984008318178,
+   "max_tp_distance": 35.70146828936741,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 43544.91737761489,
+   "sl_price": 42976.02313216038,
+   "reward_fraction": 1.1331199169162978,
+   "max_tp_distance": 335.89978011415513,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 15309.845171640673,
+   "sl_price": 15354.30754191599,
+   "reward_fraction": 1.0723321315876122,
+   "max_tp_distance": 2514.2723669858633,
+   "target": 12795.57280465481,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 43833.375941227336,
+   "sl_price": 43345.86303934259,
+   "reward_fraction": 0.9799560689880906,
+   "max_tp_distance": 3139.6963737820256,
+   "target": 40746.839749986946,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 20570.13226430667,
+   "sl_price": 21195.349976776448,
+   "reward_fraction": 1.0888185292584787,
+   "max_tp_distance": 1246.1851256285715,
+   "target": 19323.9471386781,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 30115.45287669375,
+   "sl_price": 31550.952196593895,
+   "reward_fraction": 0.9557526376930983,
+   "max_tp_distance": null,
+   "target": 31550.952196593895,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 4567.111491536851,
+   "sl_price": 4684.119621761105,
+   "reward_fraction": 0.10862147136020267,
+   "max_tp_distance": 557.7143009786754,
+   "target": 4402.23320860773,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 22656.054949117148,
+   "sl_price": 23308.263034329153,
+   "reward_fraction": 1.1483185496723454,
+   "max_tp_distance": null,
+   "target": 22003.846863905143,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29725.282235696057,
+   "sl_price": 29601.36331020401,
+   "reward_fraction": 0.6587074801085231,
+   "max_tp_distance": 2587.3070205368276,
+   "target": 31471.853325804386,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 14696.258963161114,
+   "sl_price": 14558.512624893994,
+   "reward_fraction": 0.8883730826985781,
+   "max_tp_distance": 1801.839533172738,
+   "target": 13080.177023437964,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 44097.55230716985,
+   "sl_price": 42726.88983158041,
+   "reward_fraction": 0.11359935609303828,
+   "max_tp_distance": 3097.929629763626,
+   "target": 45664.43121927413,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40984.819790881535,
+   "sl_price": 41049.73549312322,
+   "reward_fraction": 0.12777571256237497,
+   "max_tp_distance": 2209.5666132850074,
+   "target": 40645.869790283745,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 237.1411102229599,
+   "sl_price": 228.0239518618044,
+   "reward_fraction": -0.18580467466411021,
+   "max_tp_distance": 30.76792949454586,
+   "target": 228.0239518618044,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40314.32390115992,
+   "sl_price": 38347.66648842351,
+   "reward_fraction": 1.048684832824602,
+   "max_tp_distance": 1006.8559205498382,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 20944.3683259255,
+   "sl_price": 21867.312939066753,
+   "reward_fraction": 0.9139700944698133,
+   "max_tp_distance": 3690.1611025921684,
+   "target": 17492.27059650237,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 1188.7322813498258,
+   "sl_price": 1150.2975886970353,
+   "reward_fraction": -0.11087603015284424,
+   "max_tp_distance": 176.60972532510334,
+   "target": 1150.2975886970353,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 1906.679322631669,
+   "sl_price": 1869.1701758122247,
+   "reward_fraction": 1.10879055266495,
+   "max_tp_distance": 95.73156719199193,
+   "target": 1810.9477554396772,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 35730.90106583967,
+   "sl_price": 34298.412237985955,
+   "reward_fraction": 1.125904340766496,
+   "max_tp_distance": 6724.872517479913,
+   "target": 29006.02854835976,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 1598.6321132306477,
+   "sl_price": 1605.2901456430154,
+   "reward_fraction": 0.31636808542218203,
+   "max_tp_distance": 178.87490520170795,
+   "target": 1537.490158496521,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 46665.12072298173,
+   "sl_price": 48304.297361792334,
+   "reward_fraction": 0.8876365607898071,
+   "max_tp_distance": 3215.7713153131353,
+   "target": 43626.501007760904,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 46925.472937839244,
+   "sl_price": 47888.56443510754,
+   "reward_fraction": 0.21305423260374762,
+   "max_tp_distance": 1712.0070064029874,
+   "target": 48048.12405419128,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 48979.056003754646,
+   "sl_price": 46978.09768582551,
+   "reward_fraction": 1.132534646796496,
+   "max_tp_distance": 5521.734444958914,
+   "target": 54500.79044871356,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 9517.80982527278,
+   "sl_price": 9677.009925881817,
+   "reward_fraction": 0.2621030019007984,
+   "max_tp_distance": 1431.1829348816393,
+   "target": 10010.400445110952,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 13302.458451717705,
+   "sl_price": 13063.370108355863,
+   "reward_fraction": 1.0692312490903852,
+   "max_tp_distance": 114.85064198251419,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 15923.89772460125,
+   "sl_price": 15356.259556795016,
+   "reward_fraction": 1.0784297349358531,
+   "max_tp_distance": null,
+   "target": 15356.259556795016,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 44837.366577068526,
+   "sl_price": 45472.72854189579,
+   "reward_fraction": 0.2185798579274672,
+   "max_tp_distance": 7428.466673188096,
+   "target": 42717.168750201345,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27694.707552438646,
+   "sl_price": 28466.506413526262,
+   "reward_fraction": 0.23027041920137842,
+   "max_tp_distance": 534.1114976792035,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 8444.495956580082,
+   "sl_price": 8578.444498807778,
+   "reward_fraction": 0.5300334533236353,
+   "max_tp_distance": null,
+   "target": 8578.444498807778,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 23906.462421024273,
+   "sl_price": 24983.203624750207,
+   "reward_fraction": 0.9522814991963064,
+   "max_tp_distance": 1620.9688325318036,
+   "target": 25501.46152701351,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 23427.06623116485,
+   "sl_price": 22874.485523474505,
+   "reward_fraction": 0.24210081890863444,
+   "max_tp_distance": 2297.9175790014046,
+   "target": 22451.938037658663,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 3660.615668135364,
+   "sl_price": 3665.0515966050452,
+   "reward_fraction": 1.115799742975668,
+   "max_tp_distance": 114.79207939264698,
+   "target": 3545.823588742717,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 10060.07416466686,
+   "sl_price": 9963.495730803583,
+   "reward_fraction": -0.04034241267637953,
+   "max_tp_distance": 1801.0827236203197,
+   "target": 9963.495730803583,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 8843.935322713487,
+   "sl_price": 9192.519454198906,
+   "reward_fraction": 0.1786334241990547,
+   "max_tp_distance": null,
+   "target": 9192.519454198906,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 41423.041974796964,
+   "sl_price": 42175.28789236783,
+   "reward_fraction": 1.1517644169951118,
+   "max_tp_distance": null,
+   "target": 40670.7960572261,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 3909.394862334504,
+   "sl_price": 4013.6893796897625,
+   "reward_fraction": 0.14825985476380804,
+   "max_tp_distance": 717.9059593672356,
+   "target": 3714.126401705139,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 47064.655693686174,
+   "sl_price": 47842.12455173647,
+   "reward_fraction": 0.6490800155580383,
+   "max_tp_distance": 1203.4405191566834,
+   "target": 46010.69714321766,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 9880.268700811248,
+   "sl_price": 9547.64243493176,
+   "reward_fraction": -0.18769751606200968,
+   "max_tp_distance": null,
+   "target": 9547.64243493176,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 13951.028056704383,
+   "sl_price": 14516.61602736622,
+   "reward_fraction": 0.04804517955543344,
+   "max_tp_distance": 1134.515702801568,
+   "target": 13358.105850997827,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 9576.615117152012,
+   "sl_price": 10054.827490071779,
+   "reward_fraction": 0.16780725653990947,
+   "max_tp_distance": null,
+   "target": 9098.402744232246,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 36795.92523189898,
+   "sl_price": 36080.43648541852,
+   "reward_fraction": 0.4320224200953065,
+   "max_tp_distance": null,
+   "target": 36080.43648541852,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 6251.34833967293,
+   "sl_price": 6309.089098503411,
+   "reward_fraction": 0.7261647446502875,
+   "max_tp_distance": null,
+   "target": 6193.607580842448,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 7655.283144642451,
+   "sl_price": 7838.552332403213,
+   "reward_fraction": 0.595411337955124,
+   "max_tp_distance": 1392.3292230280078,
+   "target": 6752.125903615149,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 31131.698597544608,
+   "sl_price": 30855.20478154206,
+   "reward_fraction": 0.16136318735179495,
+   "max_tp_distance": 5493.223488283482,
+   "target": 32249.980541019093,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 36658.045346213825,
+   "sl_price": 38322.96055079309,
+   "reward_fraction": 0.6683025501608486,
+   "max_tp_distance": 4467.691725966165,
+   "target": 33120.027444860745,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 7674.387593761215,
+   "sl_price": 7994.8873133067145,
+   "reward_fraction": 0.8644477532993649,
+   "max_tp_distance": 600.6536901629216,
+   "target": 8237.065783784841,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 1916.0047920827317,
+   "sl_price": 1889.7900682336494,
+   "reward_fraction": 0.5240178764661656,
+   "max_tp_distance": 84.90233719622779,
+   "target": 1972.9728744528525,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 16041.134963412194,
+   "sl_price": 16778.92505655931,
+   "reward_fraction": -0.16667245364375813,
+   "max_tp_distance": 2370.280753447399,
+   "target": 15303.344870265078,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 13721.525821479416,
+   "sl_price": 13583.184481532258,
+   "reward_fraction": 0.45735668589496165,
+   "max_tp_distance": 2340.1024337968597,
+   "target": 12576.194324516693,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 43132.29544160639,
+   "sl_price": 43929.83595068538,
+   "reward_fraction": 0.07289218558307625,
+   "max_tp_distance": 2384.2668698420925,
+   "target": 44045.49590304369,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 16313.160124884958,
+   "sl_price": 16595.848799450563,
+   "reward_fraction": 0.2636086238845699,
+   "max_tp_distance": 1982.1620311214303,
+   "target": 17043.844632300734,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 49504.951839516034,
+   "sl_price": 47761.64516883994,
+   "reward_fraction": 0.9065542617211741,
+   "max_tp_distance": null,
+   "target": 47761.64516883994,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 32221.261977459228,
+   "sl_price": 32586.95768086397,
+   "reward_fraction": 0.6349353743430999,
+   "max_tp_distance": null,
+   "target": 31855.566274054487,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 41778.030432447296,
+   "sl_price": 41481.87623416249,
+   "reward_fraction": 0.2876518198499087,
+   "max_tp_distance": null,
+   "target": 41481.87623416249,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 49012.93423368571,
+   "sl_price": 46920.79893306348,
+   "reward_fraction": 0.8781889081556888,
+   "max_tp_distance": 5228.112909475554,
+   "target": 53859.05028662753,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 2475.1708552858126,
+   "sl_price": 2366.109255375639,
+   "reward_fraction": 0.6443656315937853,
+   "max_tp_distance": null,
+   "target": 2366.109255375639,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 36691.60010240424,
+   "sl_price": 38009.23213113185,
+   "reward_fraction": 0.8534616683630796,
+   "max_tp_distance": null,
+   "target": 35373.96807367663,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29239.85611452994,
+   "sl_price": 27982.465915640278,
+   "reward_fraction": 0.3871339005613596,
+   "max_tp_distance": null,
+   "target": 30497.2463134196,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 46446.84500870015,
+   "sl_price": 47353.35087199513,
+   "reward_fraction": 0.758396910201228,
+   "max_tp_distance": 652.3337932460555,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 35823.88487682377,
+   "sl_price": 34962.03616099976,
+   "reward_fraction": 0.5248357582807244,
+   "max_tp_distance": 6695.652041062482,
+   "target": 31900.247569137617,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 765.7942073142234,
+   "sl_price": 789.8500787113056,
+   "reward_fraction": 0.5255041282260804,
+   "max_tp_distance": 148.47797917122395,
+   "target": 676.3540046392394,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 38149.8480479371,
+   "sl_price": 39186.173062444,
+   "reward_fraction": 0.2023147401403525,
+   "max_tp_distance": null,
+   "target": 39186.173062444,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 1424.3014863721103,
+   "sl_price": 1426.694019103014,
+   "reward_fraction": 0.6515137731232286,
+   "max_tp_distance": 225.38571250615897,
+   "target": 1276.6258257050836,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 16522.705932055116,
+   "sl_price": 16647.394747354272,
+   "reward_fraction": 0.959393237723877,
+   "max_tp_distance": 625.0628788939554,
+   "target": 17127.45024029954,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 46919.0049071141,
+   "sl_price": 47226.9201975207,
+   "reward_fraction": 0.8735126187449909,
+   "max_tp_distance": 1548.2794102061894,
+   "target": 48310.39390800416,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 47735.15926941295,
+   "sl_price": 47016.96478055247,
+   "reward_fraction": -0.09850294742680105,
+   "max_tp_distance": 999.3448796900212,
+   "target": 48453.35375827343,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 26801.55824475976,
+   "sl_price": 26296.853154150343,
+   "reward_fraction": 0.11290372407951449,
+   "max_tp_distance": null,
+   "target": 27306.263335369174,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 23268.20827060205,
+   "sl_price": 24397.753990058984,
+   "reward_fraction": 1.0550986695608788,
+   "max_tp_distance": 4088.1074022834277,
+   "target": 19180.10086831862,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 18419.808175742397,
+   "sl_price": 18503.086830950077,
+   "reward_fraction": 0.6663154874888833,
+   "max_tp_distance": 220.92563985118682,
+   "target": 18244.813202860605,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 11876.729228579283,
+   "sl_price": 12401.031632172298,
+   "reward_fraction": 0.33305934145511,
+   "max_tp_distance": 1725.4377391425348,
+   "target": 12801.080976028883,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 5005.464022844498,
+   "sl_price": 4853.167135477238,
+   "reward_fraction": -0.05702604874945025,
+   "max_tp_distance": 212.04519044266215,
+   "target": 5157.760910211758,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 47388.625967778535,
+   "sl_price": 45629.082726558,
+   "reward_fraction": 0.6332010737188545,
+   "max_tp_distance": 6267.47030123919,
+   "target": 52002.59346364916,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 30919.097084857083,
+   "sl_price": 32009.36050847139,
+   "reward_fraction": 0.5727265338037875,
+   "max_tp_distance": 3524.2289131292587,
+   "target": 33403.35712667933,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 564.6876637822317,
+   "sl_price": 537.3361822252817,
+   "reward_fraction": 0.12076520996586337,
+   "max_tp_distance": 23.137125038407817,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 41874.133334257895,
+   "sl_price": 43846.15766981254,
+   "reward_fraction": -0.11658541487015088,
+   "max_tp_distance": null,
+   "target": 39902.10899870325,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 19656.094793374377,
+   "sl_price": 20149.618795459453,
+   "reward_fraction": -0.02624574406684438,
+   "max_tp_distance": 3746.8411986173787,
+   "target": 19162.5707912893,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 24995.773629353695,
+   "sl_price": 24655.416146003703,
+   "reward_fraction": 1.1458796178245736,
+   "max_tp_distance": 53.56597507771141,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 43930.087751942745,
+   "sl_price": 42466.13076023388,
+   "reward_fraction": 0.16194223878537045,
+   "max_tp_distance": 1908.1144448059913,
+   "target": 45465.972595979365,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 47198.039428029595,
+   "sl_price": 46353.99521939421,
+   "reward_fraction": 0.05679917764222092,
+   "max_tp_distance": null,
+   "target": 46353.99521939421,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 7066.797634327314,
+   "sl_price": 6947.334697684107,
+   "reward_fraction": 0.1781319669873665,
+   "max_tp_distance": null,
+   "target": 7186.260570970521,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 37480.98196076642,
+   "sl_price": 38097.78396130936,
+   "reward_fraction": 0.26118563591573285,
+   "max_tp_distance": null,
+   "target": 36864.179960223475,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 433.7228461267016,
+   "sl_price": 415.51755803828746,
+   "reward_fraction": 0.5409878441946048,
+   "max_tp_distance": 81.3821333644134,
+   "target": 486.10603954399465,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29892.026724803192,
+   "sl_price": 28792.929337104357,
+   "reward_fraction": 0.1948892346171301,
+   "max_tp_distance": null,
+   "target": 30991.124112502028,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 48908.61605569799,
+   "sl_price": 49025.64654724159,
+   "reward_fraction": 0.49603649814946676,
+   "max_tp_distance": 2113.190982455628,
+   "target": 50015.81500689791,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 47842.05939728986,
+   "sl_price": 48502.104150744766,
+   "reward_fraction": 0.4683366631588382,
+   "max_tp_distance": 96.20699823271119,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 48198.84542389838,
+   "sl_price": 47518.313046634044,
+   "reward_fraction": -0.12302223182545437,
+   "max_tp_distance": 5113.138543788457,
+   "target": 47518.313046634044,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 5993.042364999625,
+   "sl_price": 5822.014264782081,
+   "reward_fraction": -0.14063745137737418,
+   "max_tp_distance": 457.42788711745544,
+   "target": 6164.070465217168,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 22852.95655948449,
+   "sl_price": 22916.7863875867,
+   "reward_fraction": -0.027225007331919043,
+   "max_tp_distance": 3487.68570310282,
+   "target": 22789.12673138228,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40087.96137729368,
+   "sl_price": 41685.457634427126,
+   "reward_fraction": 1.089686900114926,
+   "max_tp_distance": 3604.340374197898,
+   "target": 36483.62100309578,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 1223.2966924399925,
+   "sl_price": 1238.7325141739066,
+   "reward_fraction": -0.1802677514686972,
+   "max_tp_distance": 116.77324748980625,
+   "target": 1238.7325141739066,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 33608.90782679244,
+   "sl_price": 34126.02782832166,
+   "reward_fraction": 0.6064150571570603,
+   "max_tp_distance": 3402.202307009238,
+   "target": 31342.23047408273,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 11660.192460655171,
+   "sl_price": 11209.803160425326,
+   "reward_fraction": 0.8850055015736891,
+   "max_tp_distance": 243.70574268229947,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 27856.048977072885,
+   "sl_price": 26985.589845009785,
+   "reward_fraction": 1.0870160336057617,
+   "max_tp_distance": 2347.005769821449,
+   "target": 30203.054746894333,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 42424.969075683024,
+   "sl_price": 41077.073505004446,
+   "reward_fraction": 0.11586497332343942,
+   "max_tp_distance": 2460.3534719442564,
+   "target": 43901.7595514152,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 24093.80660627491,
+   "sl_price": 23534.434648070444,
+   "reward_fraction": 0.26884108192717304,
+   "max_tp_distance": 4483.032568166598,
+   "target": 22479.593484573194,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 48231.86683630143,
+   "sl_price": 48350.57578813554,
+   "reward_fraction": 1.0442419491967996,
+   "max_tp_distance": 2951.645024742065,
+   "target": 45280.221811559364,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 3737.409323425608,
+   "sl_price": 3785.29949223717,
+   "reward_fraction": 1.1812034524602395,
+   "max_tp_distance": 610.2670804889663,
+   "target": 3127.1422429366417,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27271.568009259325,
+   "sl_price": 27502.7162718526,
+   "reward_fraction": 0.5943913354804482,
+   "max_tp_distance": null,
+   "target": 27040.419746666048,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40825.50619297488,
+   "sl_price": 41657.7350737553,
+   "reward_fraction": -0.042258157192373025,
+   "max_tp_distance": 4341.65707138983,
+   "target": 39993.277312194456,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 6056.561193816679,
+   "sl_price": 5969.067066458948,
+   "reward_fraction": 0.4647608452965131,
+   "max_tp_distance": 621.6926573595313,
+   "target": 6392.329881534202,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 8285.922072064777,
+   "sl_price": 7927.509827771636,
+   "reward_fraction": 0.6988085172284779,
+   "max_tp_distance": 279.29053932901076,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 42391.54761784343,
+   "sl_price": 44441.22035819492,
+   "reward_fraction": 0.1894799730915453,
+   "max_tp_distance": 2829.749586219222,
+   "target": 40194.06593772759,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 17074.65085871952,
+   "sl_price": 17094.979968568383,
+   "reward_fraction": 0.46951654546682614,
+   "max_tp_distance": 9.713628156410273,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 45725.83978026994,
+   "sl_price": 47482.818451027415,
+   "reward_fraction": 0.7772636868637159,
+   "max_tp_distance": 3105.483911241983,
+   "target": 48530.96260600145,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 49351.72865469026,
+   "sl_price": 48801.13079865696,
+   "reward_fraction": -0.07982933211697285,
+   "max_tp_distance": 8391.537461887649,
+   "target": 49902.326510723564,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 16271.430164275138,
+   "sl_price": 16656.2166858452,
+   "reward_fraction": 0.06359560795857255,
+   "max_tp_distance": 985.0406743733217,
+   "target": 15848.470114927895,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 6234.578490049004,
+   "sl_price": 6252.624966424519,
+   "reward_fraction": 0.40780549916647596,
+   "max_tp_distance": null,
+   "target": 6252.624966424519,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 2671.082096199903,
+   "sl_price": 2694.9178872604766,
+   "reward_fraction": 1.1781013220657346,
+   "max_tp_distance": 295.2723445481019,
+   "target": 2966.354440748005,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 28253.473572326337,
+   "sl_price": 28075.710261977325,
+   "reward_fraction": 0.28099186542194715,
+   "max_tp_distance": null,
+   "target": 28075.710261977325,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 44825.71403760124,
+   "sl_price": 45053.65093348694,
+   "reward_fraction": 0.5417910692259624,
+   "max_tp_distance": 7763.245622663243,
+   "target": 40515.21416968701,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 18319.013429860875,
+   "sl_price": 17711.4358032342,
+   "reward_fraction": 0.07521375814090808,
+   "max_tp_distance": null,
+   "target": 18926.591056487552,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 11314.856542625943,
+   "sl_price": 10977.667468559564,
+   "reward_fraction": -0.15997900201151927,
+   "max_tp_distance": 1411.9088271863607,
+   "target": 11652.045616692321,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 8820.848999243952,
+   "sl_price": 8458.875804016705,
+   "reward_fraction": 1.0923857708665052,
+   "max_tp_distance": 993.061233780067,
+   "target": 7827.787765463885,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 32246.296540698862,
+   "sl_price": 32998.352488199525,
+   "reward_fraction": 0.4316291511036597,
+   "max_tp_distance": 3042.371938932549,
+   "target": 30505.673446057317,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 47999.20260714863,
+   "sl_price": 47359.831073506495,
+   "reward_fraction": 0.2917185755388234,
+   "max_tp_distance": 6201.347190513226,
+   "target": 50261.105756594814,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 28644.14889374913,
+   "sl_price": 30042.21663549525,
+   "reward_fraction": -0.008047884143750295,
+   "max_tp_distance": 4354.687404505596,
+   "target": 30042.21663549525,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 4423.30258568718,
+   "sl_price": 4252.682119815524,
+   "reward_fraction": 0.3523649351357199,
+   "max_tp_distance": 527.6008225044196,
+   "target": 4719.710411768466,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 35863.77215155083,
+   "sl_price": 35620.35603936683,
+   "reward_fraction": 0.8188457285338173,
+   "max_tp_distance": 3097.2297470131566,
+   "target": 38444.02136864625,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 39035.21449171663,
+   "sl_price": 40088.53854571376,
+   "reward_fraction": -0.07193681055035192,
+   "max_tp_distance": 697.9562243699863,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 30590.907146764937,
+   "sl_price": 31359.43316107738,
+   "reward_fraction": -0.06227598974602372,
+   "max_tp_distance": 2208.840756492457,
+   "target": 31359.43316107738,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 16913.95175779639,
+   "sl_price": 17626.253578907366,
+   "reward_fraction": 0.4617158614371741,
+   "max_tp_distance": 3315.184698097765,
+   "target": 18828.04588867539,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 24487.124632739233,
+   "sl_price": 25261.63090012583,
+   "reward_fraction": 1.1662787148153597,
+   "max_tp_distance": 1700.695111240671,
+   "target": 26187.819743979904,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 4045.16021592198,
+   "sl_price": 4028.7170635822845,
+   "reward_fraction": 1.1034428396647538,
+   "max_tp_distance": 746.7705889160677,
+   "target": 3298.389627005912,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 2596.632761506862,
+   "sl_price": 2500.723079722442,
+   "reward_fraction": 0.7342907163622823,
+   "max_tp_distance": 399.9329737092886,
+   "target": 2277.4815989041113,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 31336.009124504842,
+   "sl_price": 31406.600713150998,
+   "reward_fraction": 0.47090092202577843,
+   "max_tp_distance": 3287.818136889904,
+   "target": 29750.42258792489,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 8145.760131847576,
+   "sl_price": 8155.269751899132,
+   "reward_fraction": -0.06727735978615743,
+   "max_tp_distance": 1465.2687810870264,
+   "target": 8155.269751899132,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 10477.67585140887,
+   "sl_price": 10328.784657925475,
+   "reward_fraction": -0.17863629714780047,
+   "max_tp_distance": null,
+   "target": 10328.784657925475,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 32543.129758384293,
+   "sl_price": 33415.873044804815,
+   "reward_fraction": 0.2746794127998994,
+   "max_tp_distance": 2648.1176302910803,
+   "target": 33903.53182707919,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 25241.469322681412,
+   "sl_price": 25592.18911436095,
+   "reward_fraction": 0.167661664554331,
+   "max_tp_distance": 279.0108403125604,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 14460.277494903976,
+   "sl_price": 13802.544900080175,
+   "reward_fraction": 0.1638317644527787,
+   "max_tp_distance": 2249.4622532961876,
+   "target": 15378.785968207127,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 21311.495156230543,
+   "sl_price": 20507.409167772737,
+   "reward_fraction": 1.10294704789026,
+   "max_tp_distance": 3468.850239196443,
+   "target": 17842.6449170341,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 26582.516678397882,
+   "sl_price": 26952.61834114384,
+   "reward_fraction": 0.19098504037308484,
+   "max_tp_distance": 2219.3097546914055,
+   "target": 27305.789423242277,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 25868.26310143658,
+   "sl_price": 25116.60079996113,
+   "reward_fraction": 0.41067290149468433,
+   "max_tp_distance": 4016.1078444676973,
+   "target": 23775.981477049114,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 22621.56481594668,
+   "sl_price": 21696.026676646805,
+   "reward_fraction": 1.033059345984673,
+   "max_tp_distance": null,
+   "target": 23547.102955246555,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 35608.585708859275,
+   "sl_price": 35938.178452202956,
+   "reward_fraction": 0.399228612695037,
+   "max_tp_distance": null,
+   "target": 35278.992965515594,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 47940.72992591967,
+   "sl_price": 47406.317940554334,
+   "reward_fraction": 0.21541602570513435,
+   "max_tp_distance": 2767.252598615407,
+   "target": 48956.13156222436,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 41913.318725099874,
+   "sl_price": 42318.99156475157,
+   "reward_fraction": 1.0018467268262878,
+   "max_tp_distance": 2125.488659680255,
+   "target": 44038.80738478013,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 3761.949402836213,
+   "sl_price": 3869.497142914496,
+   "reward_fraction": 0.5743479597728427,
+   "max_tp_distance": 151.2680136932188,
+   "target": 3894.6077928659447,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 15422.224584358779,
+   "sl_price": 15761.211585611125,
+   "reward_fraction": 0.7797858177416612,
+   "max_tp_distance": 2699.9168128241686,
+   "target": 17602.231169358325,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 14959.322076835382,
+   "sl_price": 14514.269599949774,
+   "reward_fraction": 0.20451832955380717,
+   "max_tp_distance": 2591.4970890393015,
+   "target": 15843.361820278433,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 13250.519304807807,
+   "sl_price": 13376.289932349402,
+   "reward_fraction": 0.4168162170992243,
+   "max_tp_distance": null,
+   "target": 13124.748677266212,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 45511.94731499978,
+   "sl_price": 47643.40792963684,
+   "reward_fraction": -0.12753149488970877,
+   "max_tp_distance": 3957.380880282295,
+   "target": 47643.40792963684,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 15836.85051840372,
+   "sl_price": 15720.773671411784,
+   "reward_fraction": 0.5834294529645012,
+   "max_tp_distance": 1670.7877720347017,
+   "target": 16859.99150991129,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 37270.81340475049,
+   "sl_price": 36549.635649580356,
+   "reward_fraction": 0.4354913799831405,
+   "max_tp_distance": 4290.747354537964,
+   "target": 34995.11885880579,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 7173.9366418009495,
+   "sl_price": 7138.837720553511,
+   "reward_fraction": 0.13524729335545194,
+   "max_tp_distance": 24.99757522320371,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 12328.925316402148,
+   "sl_price": 12860.46645306017,
+   "reward_fraction": 1.1296943928299792,
+   "max_tp_distance": 1176.312337556892,
+   "target": 13505.23765395904,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 49283.9776802491,
+   "sl_price": 51430.58406888865,
+   "reward_fraction": 1.075696780920554,
+   "max_tp_distance": 80.97304180158321,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 3638.1544264336394,
+   "sl_price": 3619.752940408103,
+   "reward_fraction": -0.11628396030533206,
+   "max_tp_distance": 506.9977149963605,
+   "target": 3619.752940408103,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 40339.11560649003,
+   "sl_price": 41217.22581439338,
+   "reward_fraction": -0.1056953806181648,
+   "max_tp_distance": null,
+   "target": 41217.22581439338,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 45848.819451317526,
+   "sl_price": 47835.300456497345,
+   "reward_fraction": -0.16755911536033222,
+   "max_tp_distance": 1882.1994789941075,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 7399.083793927236,
+   "sl_price": 7132.330906053868,
+   "reward_fraction": -0.14904604218237014,
+   "max_tp_distance": 775.3111450394116,
+   "target": 7665.836681800604,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 46035.529924527196,
+   "sl_price": 44403.07669191171,
+   "reward_fraction": 0.6408931010579724,
+   "max_tp_distance": 2919.5424173004567,
+   "target": 43578.19011300078,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 25472.480070986483,
+   "sl_price": 24752.729565685702,
+   "reward_fraction": 0.4592178556085225,
+   "max_tp_distance": 3290.486476334099,
+   "target": 27372.758436240878,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 48002.44777922312,
+   "sl_price": 47315.54688727079,
+   "reward_fraction": 0.7209950977195234,
+   "max_tp_distance": 4044.083827363294,
+   "target": 44895.03444869185,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 9158.067483150526,
+   "sl_price": 9403.227179742944,
+   "reward_fraction": 0.6488268128821968,
+   "max_tp_distance": 145.50504307542428,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 43777.71950150597,
+   "sl_price": 45826.72803562843,
+   "reward_fraction": 0.9568955774219314,
+   "max_tp_distance": 6088.942655208596,
+   "target": 37862.915873840226,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 26903.36877536542,
+   "sl_price": 28080.28679911763,
+   "reward_fraction": 0.38829161543022245,
+   "max_tp_distance": 0.17094076097141322,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 18497.053717981034,
+   "sl_price": 18732.738719696776,
+   "reward_fraction": -0.0505302169686149,
+   "max_tp_distance": 98.66891242940476,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 42235.7876950192,
+   "sl_price": 42353.05760067499,
+   "reward_fraction": 1.0749147144718882,
+   "max_tp_distance": 2651.775368430198,
+   "target": 39584.012326589,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 28866.147487460283,
+   "sl_price": 30054.30813025293,
+   "reward_fraction": 0.2109882187388612,
+   "max_tp_distance": 2309.3309164274633,
+   "target": 27441.433125730462,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 42846.502436803814,
+   "sl_price": 44478.86970629998,
+   "reward_fraction": 0.8675546329845527,
+   "max_tp_distance": 3172.510294022838,
+   "target": 45815.02792268694,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 41660.798957407,
+   "sl_price": 43569.32799779466,
+   "reward_fraction": 0.5279961695372675,
+   "max_tp_distance": 7214.315080451344,
+   "target": 36950.83521148141,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29412.832242570676,
+   "sl_price": 29527.690507211562,
+   "reward_fraction": 0.33639938524377894,
+   "max_tp_distance": 872.0672675149077,
+   "target": 29782.415150279438,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 30333.446089540605,
+   "sl_price": 30159.158221068268,
+   "reward_fraction": 0.5802410745703381,
+   "max_tp_distance": 4974.849763225903,
+   "target": 33293.21715036617,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29594.654888662084,
+   "sl_price": 28743.830362999102,
+   "reward_fraction": -0.11247935044267426,
+   "max_tp_distance": 5290.526150594409,
+   "target": 30445.479414325066,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 5355.017443630273,
+   "sl_price": 5338.847286529276,
+   "reward_fraction": 0.3722848142731669,
+   "max_tp_distance": 386.675580792347,
+   "target": 5200.913743683141,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 42593.13515969393,
+   "sl_price": 40494.07804107509,
+   "reward_fraction": 0.9841842686899731,
+   "max_tp_distance": 1408.3903240352581,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 18434.510608862733,
+   "sl_price": 19317.197166598417,
+   "reward_fraction": 0.6251075632852716,
+   "max_tp_distance": 218.91012248995744,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 11383.467485569076,
+   "sl_price": 10973.457712700038,
+   "reward_fraction": 0.036839838471541736,
+   "max_tp_distance": 1337.0829815321285,
+   "target": 10939.304485441595,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 8282.96073294747,
+   "sl_price": 8635.092069991502,
+   "reward_fraction": 0.5352509185872549,
+   "max_tp_distance": 797.0252686311658,
+   "target": 8873.221955547411,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 23630.757787732127,
+   "sl_price": 22858.824065550958,
+   "reward_fraction": 0.6778123321920946,
+   "max_tp_distance": null,
+   "target": 22858.824065550958,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 23877.776354172136,
+   "sl_price": 23419.233773937616,
+   "reward_fraction": 1.1736182209267485,
+   "max_tp_distance": 2573.4648482169737,
+   "target": 21304.311505955164,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 22675.02918722685,
+   "sl_price": 22120.488014438717,
+   "reward_fraction": 0.09659933340032545,
+   "max_tp_distance": 1562.439196981838,
+   "target": 23326.9326372876,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 26897.47351171458,
+   "sl_price": 25637.715787560235,
+   "reward_fraction": -0.12387879222445042,
+   "max_tp_distance": 1961.6775055195164,
+   "target": 28157.231235868923,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 27739.449352561416,
+   "sl_price": 27504.489905908456,
+   "reward_fraction": 0.3425849762403989,
+   "max_tp_distance": null,
+   "target": 27974.408799214376,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 47751.097671631775,
+   "sl_price": 49700.781846145415,
+   "reward_fraction": 1.0011750290121648,
+   "max_tp_distance": 1500.7208357967963,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 11197.492387330041,
+   "sl_price": 11623.813404882025,
+   "reward_fraction": 0.03897581039256584,
+   "max_tp_distance": 1775.812762465542,
+   "target": 10718.573835401974,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27997.128067943966,
+   "sl_price": 27895.572086432676,
+   "reward_fraction": 0.11806686345321488,
+   "max_tp_distance": 2536.2529556739332,
+   "target": 27608.11505123426,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 3017.229919635181,
+   "sl_price": 3117.792522023414,
+   "reward_fraction": 0.6733083469735386,
+   "max_tp_distance": 380.7886122257822,
+   "target": 3306.4710334861247,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 872.4946502876747,
+   "sl_price": 877.2123100795087,
+   "reward_fraction": 0.34152241145631496,
+   "max_tp_distance": 40.79535906053144,
+   "target": 855.4556476417995,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 12952.637997794567,
+   "sl_price": 12921.171082966883,
+   "reward_fraction": 0.9613197564478384,
+   "max_tp_distance": 1624.9910857014747,
+   "target": 11389.284815128747,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 27.822217480828,
+   "sl_price": 29.16331450910211,
+   "reward_fraction": 0.8415586980757803,
+   "max_tp_distance": 1.5003202354164316,
+   "target": 29.297310184008253,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40279.213645773154,
+   "sl_price": 41923.71626967658,
+   "reward_fraction": 0.10820755868221815,
+   "max_tp_distance": null,
+   "target": 38634.71102186973,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 4363.364514988531,
+   "sl_price": 4344.3690718270855,
+   "reward_fraction": 0.10751036785271034,
+   "max_tp_distance": 753.4692886379918,
+   "target": 4461.323511455354,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 6013.906472398965,
+   "sl_price": 5737.780629082605,
+   "reward_fraction": 0.9646572661028463,
+   "max_tp_distance": 1056.2755652339088,
+   "target": 7042.609413611203,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 49752.188065496586,
+   "sl_price": 48933.13063114678,
+   "reward_fraction": 1.1268014840516214,
+   "max_tp_distance": 1691.376008031218,
+   "target": 48060.812057465366,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 37882.50287671981,
+   "sl_price": 36929.08583420605,
+   "reward_fraction": 1.0238267603762983,
+   "max_tp_distance": 105.83620363684558,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 26316.70996902039,
+   "sl_price": 25375.433413939907,
+   "reward_fraction": 0.014647140250742263,
+   "max_tp_distance": null,
+   "target": 27257.986524100874,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 41356.654597507186,
+   "sl_price": 39403.755800141094,
+   "reward_fraction": 0.683711133819003,
+   "max_tp_distance": 3414.4347498665097,
+   "target": 44308.821798074576,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 26219.890454876742,
+   "sl_price": 27311.419697709483,
+   "reward_fraction": 0.21084513658556076,
+   "max_tp_distance": 2020.8518692108983,
+   "target": 27507.362853800238,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30517.644461444892,
+   "sl_price": 29461.564323261493,
+   "reward_fraction": 0.11712628768464967,
+   "max_tp_distance": 6.02471885902566,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 19341.90500343007,
+   "sl_price": 18856.437494552283,
+   "reward_fraction": 0.1357744021692211,
+   "max_tp_distance": null,
+   "target": 18856.437494552283,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 15786.264029071592,
+   "sl_price": 15278.052154078288,
+   "reward_fraction": 0.7931194166535791,
+   "max_tp_distance": 1657.114310627338,
+   "target": 14366.835324536347,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 40695.37146736162,
+   "sl_price": 40655.389908394725,
+   "reward_fraction": 0.3887703194523911,
+   "max_tp_distance": 4675.224816373288,
+   "target": 42537.39802824994,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 19685.67863703922,
+   "sl_price": 19999.553235503812,
+   "reward_fraction": 1.069085068020289,
+   "max_tp_distance": 1959.7172199309596,
+   "target": 17725.961417108258,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 32395.893765015622,
+   "sl_price": 31234.730388856868,
+   "reward_fraction": 0.6082053867281942,
+   "max_tp_distance": null,
+   "target": 31234.730388856868,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 17385.084954975868,
+   "sl_price": 17602.464690040302,
+   "reward_fraction": 0.040077822443034206,
+   "max_tp_distance": 340.6108243776417,
+   "target": 17162.76638619448,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 34450.65619973869,
+   "sl_price": 33120.295472663005,
+   "reward_fraction": 0.4018531377795291,
+   "max_tp_distance": 3442.1827570323994,
+   "target": 36629.659235984414,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 33287.21778530771,
+   "sl_price": 34670.720732964415,
+   "reward_fraction": 0.27115827598831493,
+   "max_tp_distance": 4191.531620036619,
+   "target": 35432.14094669271,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 37701.18629141796,
+   "sl_price": 37234.13085923154,
+   "reward_fraction": -0.12656049438022982,
+   "max_tp_distance": 3982.337404724687,
+   "target": 37234.13085923154,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 14630.383142986106,
+   "sl_price": 14971.75483977597,
+   "reward_fraction": 0.8513900773981646,
+   "max_tp_distance": 2727.348930952484,
+   "target": 12257.61410413227,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 24836.58014609656,
+   "sl_price": 24278.666417877455,
+   "reward_fraction": 0.5680660439147598,
+   "max_tp_distance": 283.1040971717985,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 21516.5359834317,
+   "sl_price": 22234.070905924593,
+   "reward_fraction": 0.35023000236445107,
+   "max_tp_distance": 1986.4778090662262,
+   "target": 22678.492776089523,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 25278.07115765747,
+   "sl_price": 24778.061063147365,
+   "reward_fraction": 0.01632696007890594,
+   "max_tp_distance": null,
+   "target": 25778.081252167573,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 4161.3995168484935,
+   "sl_price": 3976.8303743315173,
+   "reward_fraction": -0.17595169465118599,
+   "max_tp_distance": 524.0131702355139,
+   "target": 4345.96865936547,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 20761.31523147984,
+   "sl_price": 21341.025252295774,
+   "reward_fraction": 0.9572363337561061,
+   "max_tp_distance": null,
+   "target": 21341.025252295774,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30943.2710573061,
+   "sl_price": 31960.84259747074,
+   "reward_fraction": 0.8349032356717181,
+   "max_tp_distance": 2861.963629865969,
+   "target": 28385.810593602502,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 32004.719767626175,
+   "sl_price": 31708.99313468942,
+   "reward_fraction": 0.6343403712345068,
+   "max_tp_distance": 4152.111309971904,
+   "target": 34746.70688821647,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 5762.978085285847,
+   "sl_price": 6004.327861659431,
+   "reward_fraction": 0.6278042690015113,
+   "max_tp_distance": 204.76747482094854,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 48077.406444990884,
+   "sl_price": 45786.1945536511,
+   "reward_fraction": 0.07406198512837425,
+   "max_tp_distance": 4015.514683056287,
+   "target": 50496.32362404759,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 16358.178552884716,
+   "sl_price": 16462.427712117107,
+   "reward_fraction": 0.19851486481608138,
+   "max_tp_distance": 1188.238613336073,
+   "target": 16038.741373708874,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 38363.62892234967,
+   "sl_price": 40265.39459546133,
+   "reward_fraction": 0.8917288823240443,
+   "max_tp_distance": 6883.038386556585,
+   "target": 32019.91849992651,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 35929.27394398486,
+   "sl_price": 34913.285982534864,
+   "reward_fraction": 0.4287851723187193,
+   "max_tp_distance": 3629.6181296977506,
+   "target": 33792.600120465344,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 21260.828273055668,
+   "sl_price": 21457.170982945987,
+   "reward_fraction": -0.06233682603797813,
+   "max_tp_distance": null,
+   "target": 21064.485563165348,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 22935.26044938805,
+   "sl_price": 23148.204150309124,
+   "reward_fraction": -0.058946176970726294,
+   "max_tp_distance": 2275.193245707178,
+   "target": 23148.204150309124,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 18500.29948747823,
+   "sl_price": 18086.02440455676,
+   "reward_fraction": 0.305293443847196,
+   "max_tp_distance": 1909.1918936252541,
+   "target": 19370.962871804528,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 46537.06216287138,
+   "sl_price": 46681.788668427806,
+   "reward_fraction": 0.9240559615789943,
+   "max_tp_distance": 8613.8631451943,
+   "target": 38566.37945603048,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 47361.34878979083,
+   "sl_price": 48555.12984152756,
+   "reward_fraction": 0.40416134193990044,
+   "max_tp_distance": null,
+   "target": 46167.567738054095,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 19358.334298062466,
+   "sl_price": 18757.75613474284,
+   "reward_fraction": -0.07650468553065583,
+   "max_tp_distance": 3707.577952944947,
+   "target": 19958.912461382093,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 26727.142173956847,
+   "sl_price": 26766.49144434406,
+   "reward_fraction": 0.7147812025136848,
+   "max_tp_distance": 3448.4935344582523,
+   "target": 29203.28368095939,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40327.37486510343,
+   "sl_price": 38551.2729429266,
+   "reward_fraction": 1.0895666587378419,
+   "max_tp_distance": null,
+   "target": 38551.2729429266,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 3657.882993616326,
+   "sl_price": 3610.7826067338133,
+   "reward_fraction": 0.7080544780599713,
+   "max_tp_distance": 16.681006298170516,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 14298.14437728913,
+   "sl_price": 14184.841679702105,
+   "reward_fraction": 0.8081449840763784,
+   "max_tp_distance": 1224.0449743459017,
+   "target": 13287.200880137843,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 10259.863571784172,
+   "sl_price": 9893.519757695221,
+   "reward_fraction": 0.6551348836694944,
+   "max_tp_distance": 759.4796799511746,
+   "target": 9635.962737947268,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 27514.045795692942,
+   "sl_price": 26555.536454318826,
+   "reward_fraction": 0.24577264400139998,
+   "max_tp_distance": 4655.445755826363,
+   "target": 29381.160974352042,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 22232.614772170244,
+   "sl_price": 22882.885472787762,
+   "reward_fraction": 0.32732624885223466,
+   "max_tp_distance": 696.1978198968641,
+   "target": 22897.91862446206,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 42478.36145441074,
+   "sl_price": 41323.92644341588,
+   "reward_fraction": 0.9346026042595863,
+   "max_tp_distance": 1265.8110679108474,
+   "target": 43736.88881825145,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 17789.472379482755,
+   "sl_price": 17545.570722946337,
+   "reward_fraction": 0.9831911533166116,
+   "max_tp_distance": 3041.001821057438,
+   "target": 14795.486586248831,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 17373.059304738686,
+   "sl_price": 18240.07331692671,
+   "reward_fraction": 0.36115620737572734,
+   "max_tp_distance": 2426.260364696613,
+   "target": 15942.913793514224,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 9630.721939831568,
+   "sl_price": 9491.915529628735,
+   "reward_fraction": 0.14409771012347533,
+   "max_tp_distance": null,
+   "target": 9769.528350034401,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 8990.150715902,
+   "sl_price": 9384.133178896662,
+   "reward_fraction": -0.03102739062999421,
+   "max_tp_distance": null,
+   "target": 8596.168252907339,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 24595.999042379357,
+   "sl_price": 24813.37727441513,
+   "reward_fraction": 0.057220748452024406,
+   "max_tp_distance": 2015.7772651667128,
+   "target": 24916.283013106276,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 45729.46817594534,
+   "sl_price": 47856.70543329494,
+   "reward_fraction": 0.5329766926903294,
+   "max_tp_distance": 2764.6682208887387,
+   "target": 43262.495071830235,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 44823.779927818,
+   "sl_price": 46857.39089306943,
+   "reward_fraction": -0.19548461308866472,
+   "max_tp_distance": 7948.628340782498,
+   "target": 42790.168962566575,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 40931.96562354686,
+   "sl_price": 41328.095473842615,
+   "reward_fraction": 0.11184269954806825,
+   "max_tp_distance": 7251.020266891586,
+   "target": 39769.16632395284,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27823.04964403076,
+   "sl_price": 27303.073793661275,
+   "reward_fraction": -0.04981845325511666,
+   "max_tp_distance": null,
+   "target": 27303.073793661275,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30710.83418419011,
+   "sl_price": 30263.928214743235,
+   "reward_fraction": -0.08060632322146966,
+   "max_tp_distance": 231.56722156043355,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 40107.01467023962,
+   "sl_price": 40982.13661748673,
+   "reward_fraction": -0.139864237029636,
+   "max_tp_distance": 3652.1536785605053,
+   "target": 40982.13661748673,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 2687.2297259601296,
+   "sl_price": 2559.986553854873,
+   "reward_fraction": 0.8105089814786646,
+   "max_tp_distance": 158.31005571600008,
+   "target": 2839.652886258446,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 13270.204289958827,
+   "sl_price": 13646.710939812541,
+   "reward_fraction": 0.7571662477966057,
+   "max_tp_distance": 2079.4098881282825,
+   "target": 11604.316784820068,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 29227.608030981464,
+   "sl_price": 30348.38517763404,
+   "reward_fraction": 0.8308576138423029,
+   "max_tp_distance": 898.3334890031003,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 19197.958770138383,
+   "sl_price": 18492.189772445287,
+   "reward_fraction": 0.7326779207630272,
+   "max_tp_distance": null,
+   "target": 18492.189772445287,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 36665.09385651705,
+   "sl_price": 35150.45638927539,
+   "reward_fraction": 0.11378061290872182,
+   "max_tp_distance": 389.0796851293164,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 22808.904285336426,
+   "sl_price": 22529.945775132255,
+   "reward_fraction": 0.5536556849904315,
+   "max_tp_distance": null,
+   "target": 22529.945775132255,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 18744.11599939111,
+   "sl_price": 18510.40609107998,
+   "reward_fraction": 1.1142540404591796,
+   "max_tp_distance": null,
+   "target": 18510.40609107998,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 9035.426047533334,
+   "sl_price": 8992.84631684941,
+   "reward_fraction": 0.13339227068413473,
+   "max_tp_distance": 1654.334125306932,
+   "target": 9293.001356701154,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 13945.734914432762,
+   "sl_price": 14396.17471039816,
+   "reward_fraction": 0.35565829627418294,
+   "max_tp_distance": 2579.2704466725177,
+   "target": 15153.310992684914,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 9245.652723393903,
+   "sl_price": 9494.110704090186,
+   "reward_fraction": 0.36809457642891746,
+   "max_tp_distance": 345.273616728857,
+   "target": 9529.748014627292,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 33482.386012169714,
+   "sl_price": 34652.843792639724,
+   "reward_fraction": 0.4441902259621436,
+   "max_tp_distance": null,
+   "target": 32311.928231699705,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 24423.655412346307,
+   "sl_price": 24784.66881628297,
+   "reward_fraction": 1.1155391272220863,
+   "max_tp_distance": null,
+   "target": 24062.642008409643,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 20168.494846140857,
+   "sl_price": 19537.095674236134,
+   "reward_fraction": 0.9200897153196508,
+   "max_tp_distance": 3486.5243842404248,
+   "target": 16910.12433041622,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 8662.73708769088,
+   "sl_price": 8900.333495388097,
+   "reward_fraction": 0.192590582583903,
+   "max_tp_distance": 1107.907395381243,
+   "target": 8257.526979846427,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 17372.79257622752,
+   "sl_price": 16736.521759705305,
+   "reward_fraction": -0.10551531973692257,
+   "max_tp_distance": 209.40406878683947,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 13966.23820212913,
+   "sl_price": 14457.699628392202,
+   "reward_fraction": 1.1429350744860935,
+   "max_tp_distance": null,
+   "target": 13474.77677586606,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 6206.145022191019,
+   "sl_price": 6346.514721743066,
+   "reward_fraction": 0.6789168353042485,
+   "max_tp_distance": 222.5194221379304,
+   "target": 6402.287551422196,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 6842.227240257407,
+   "sl_price": 6944.06671262779,
+   "reward_fraction": 0.42155843295597134,
+   "max_tp_distance": 226.30784629406938,
+   "target": 6996.537405291638,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 32749.327329309082,
+   "sl_price": 33961.07690100269,
+   "reward_fraction": 0.6965953556930864,
+   "max_tp_distance": 3094.799235252596,
+   "target": 35272.80055117731,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 36331.75053423825,
+   "sl_price": 35117.00188671438,
+   "reward_fraction": 0.7474080856407497,
+   "max_tp_distance": 6414.411599553028,
+   "target": 31230.731753761138,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 476.248892070881,
+   "sl_price": 493.41291740942074,
+   "reward_fraction": 0.659770134631591,
+   "max_tp_distance": 25.820109659059526,
+   "target": 499.1239433269525,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 48565.29891939937,
+   "sl_price": 46664.47222983824,
+   "reward_fraction": 0.8706540657847428,
+   "max_tp_distance": 6316.897124075661,
+   "target": 42819.60255123637,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 8337.809630731248,
+   "sl_price": 8719.146939909702,
+   "reward_fraction": 0.5202040673773289,
+   "max_tp_distance": 1609.6789050989291,
+   "target": 9358.135234236293,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 14241.950990391832,
+   "sl_price": 14697.744003671436,
+   "reward_fraction": 0.9886588606629623,
+   "max_tp_distance": 1814.6980790976963,
+   "target": 16041.237537792278,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 30151.618951385593,
+   "sl_price": 30296.65147737521,
+   "reward_fraction": 1.1313513450830308,
+   "max_tp_distance": 717.4734675714027,
+   "target": 30869.092418956996,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 32927.26011917828,
+   "sl_price": 31536.121943139406,
+   "reward_fraction": 0.6237965838958996,
+   "max_tp_distance": null,
+   "target": 31536.121943139406,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 47588.419816856236,
+   "sl_price": 47303.749873754175,
+   "reward_fraction": 1.1332040653511168,
+   "max_tp_distance": 80.58511510494559,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 15508.09433992527,
+   "sl_price": 15223.083328574628,
+   "reward_fraction": -0.19590176907805626,
+   "max_tp_distance": 2197.412506082807,
+   "target": 15223.083328574628,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 47502.224236102695,
+   "sl_price": 49779.104365996296,
+   "reward_fraction": 0.6943699298291495,
+   "max_tp_distance": null,
+   "target": 49779.104365996296,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 13234.041097152734,
+   "sl_price": 13766.218846806021,
+   "reward_fraction": 0.3712793944952167,
+   "max_tp_distance": 1711.8283940924762,
+   "target": 14204.198823789295,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 17278.396022782446,
+   "sl_price": 17277.68282391911,
+   "reward_fraction": 1.1638449437940028,
+   "max_tp_distance": 3301.8259444777864,
+   "target": 20580.221967260233,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 6071.911581396523,
+   "sl_price": 6069.098623067871,
+   "reward_fraction": -0.01028032172117671,
+   "max_tp_distance": null,
+   "target": 6069.098623067871,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 46009.75474047723,
+   "sl_price": 43802.151689445236,
+   "reward_fraction": 0.9833223726703268,
+   "max_tp_distance": 3207.829116811743,
+   "target": 42818.607021235985,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 44635.58959534734,
+   "sl_price": 46292.558192929464,
+   "reward_fraction": 1.1530240099271523,
+   "max_tp_distance": 1579.1554699229189,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 38893.15482001782,
+   "sl_price": 37731.968385007654,
+   "reward_fraction": 1.1786642311301,
+   "max_tp_distance": 7601.24435947059,
+   "target": 31291.91046054723,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 6413.401818650224,
+   "sl_price": 6361.077678311101,
+   "reward_fraction": 0.6881784784694367,
+   "max_tp_distance": 1233.516976089445,
+   "target": 7278.597447475004,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 17495.20299710575,
+   "sl_price": 16997.926396104598,
+   "reward_fraction": 0.10679404975524526,
+   "max_tp_distance": 973.1460907566352,
+   "target": 18043.29962807285,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 21774.426648867044,
+   "sl_price": 21516.31756994311,
+   "reward_fraction": 1.0009345637986244,
+   "max_tp_distance": 1060.251771331772,
+   "target": 22834.678420198816,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 36299.113396922796,
+   "sl_price": 38051.98752019272,
+   "reward_fraction": 0.3664101345603286,
+   "max_tp_distance": null,
+   "target": 38051.98752019272,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 7515.320826714539,
+   "sl_price": 7193.833375360298,
+   "reward_fraction": 0.7841660931992227,
+   "max_tp_distance": 1280.0606259108988,
+   "target": 6442.152794022628,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 35825.64963117977,
+   "sl_price": 34970.61836252351,
+   "reward_fraction": 0.179800680825646,
+   "max_tp_distance": 3774.8522403232564,
+   "target": 37205.666698430745,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 15154.43828132827,
+   "sl_price": 14470.460035981612,
+   "reward_fraction": 0.9348351974118039,
+   "max_tp_distance": 962.177014605193,
+   "target": 16098.48652805445,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 20767.682203517634,
+   "sl_price": 20496.789489296963,
+   "reward_fraction": 0.7996970797282785,
+   "max_tp_distance": 2124.552760483723,
+   "target": 19014.422963491415,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 25673.933121603048,
+   "sl_price": 25058.282633022733,
+   "reward_fraction": -0.04174611610720444,
+   "max_tp_distance": 1345.9525498732412,
+   "target": 26289.583610183363,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 6678.237755154641,
+   "sl_price": 6770.938417782446,
+   "reward_fraction": -0.10628873605423354,
+   "max_tp_distance": 1334.2396908719097,
+   "target": 6585.537092526835,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 48599.43282347954,
+   "sl_price": 48423.45601954938,
+   "reward_fraction": 0.9365224789759099,
+   "max_tp_distance": 8032.254827380666,
+   "target": 41065.87504950355,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 8274.23761877498,
+   "sl_price": 8308.215908962857,
+   "reward_fraction": 0.28469773189531306,
+   "max_tp_distance": 738.9752262408773,
+   "target": 8039.548299899669,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 20489.54517784329,
+   "sl_price": 19563.886833640827,
+   "reward_fraction": -0.07013028043105676,
+   "max_tp_distance": 606.2672745930057,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 21781.38191557261,
+   "sl_price": 21995.999081966067,
+   "reward_fraction": 0.02820225295446871,
+   "max_tp_distance": 521.587338711944,
+   "target": 22004.65633241527,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 26868.261923408783,
+   "sl_price": 26293.638999993862,
+   "reward_fraction": 0.049150111736836616,
+   "max_tp_distance": 1931.9869713746464,
+   "target": 27509.59944144849,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 10587.95453463884,
+   "sl_price": 11058.655642956775,
+   "reward_fraction": -0.15167802892994744,
+   "max_tp_distance": 1063.6911192665414,
+   "target": 11058.655642956775,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 49278.55075166864,
+   "sl_price": 47324.318419734926,
+   "reward_fraction": -0.18786365186821918,
+   "max_tp_distance": 5633.1731840576,
+   "target": 47324.318419734926,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 40839.83706058416,
+   "sl_price": 40347.61910778172,
+   "reward_fraction": 0.12785332614739048,
+   "max_tp_distance": 2581.497821357369,
+   "target": 41599.17639383413,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 4628.13115334949,
+   "sl_price": 4539.747032971593,
+   "reward_fraction": 0.5353923927977811,
+   "max_tp_distance": 331.19038776570375,
+   "target": 4409.750404488537,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 36677.120432264484,
+   "sl_price": 36141.14995510531,
+   "reward_fraction": 0.9158556495718595,
+   "max_tp_distance": 2367.060297362535,
+   "target": 34464.135998398546,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 33738.26665217397,
+   "sl_price": 34721.06435041119,
+   "reward_fraction": 1.1306960426362473,
+   "max_tp_distance": 1928.9247186174625,
+   "target": 31809.341933556505,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 6706.302454667297,
+   "sl_price": 6748.152007925725,
+   "reward_fraction": 0.8752872462911871,
+   "max_tp_distance": 459.6362795349835,
+   "target": 6298.769508229253,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 32582.816674321457,
+   "sl_price": 31678.92008160746,
+   "reward_fraction": 1.0386383424855146,
+   "max_tp_distance": null,
+   "target": 33486.713267035455,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 46971.68094225589,
+   "sl_price": 48881.97141616205,
+   "reward_fraction": 0.05636992224400561,
+   "max_tp_distance": 7778.247902666657,
+   "target": 49212.747720152416,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 12336.832417612171,
+   "sl_price": 11992.313144399714,
+   "reward_fraction": 0.7856982321473038,
+   "max_tp_distance": 1253.0971584680212,
+   "target": 11278.445106186282,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 4197.222696754784,
+   "sl_price": 4232.437481793668,
+   "reward_fraction": 0.9519290979765189,
+   "max_tp_distance": 29.589336887220167,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": -1,
+   "entry_price": 41730.38117251752,
+   "sl_price": 40583.12701700437,
+   "reward_fraction": -0.150357440329046,
+   "max_tp_distance": 3356.4330175592454,
+   "target": 40583.12701700437,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 28195.244321138627,
+   "sl_price": 29579.550981811935,
+   "reward_fraction": 0.47798390261273366,
+   "max_tp_distance": 1817.8913947898882,
+   "target": 29786.797505138282,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 13619.688285689392,
+   "sl_price": 12952.051643256364,
+   "reward_fraction": 0.02315386829210711,
+   "max_tp_distance": 1474.3860151271535,
+   "target": 14306.004296842519,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30810.345442925536,
+   "sl_price": 32266.726652353726,
+   "reward_fraction": 0.8205558607684544,
+   "max_tp_distance": null,
+   "target": 29353.964233497347,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29695.656819988304,
+   "sl_price": 29344.443568226285,
+   "reward_fraction": 0.4226241896564978,
+   "max_tp_distance": 4197.486634719898,
+   "target": 31672.39824342025,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 22039.089889637657,
+   "sl_price": 21353.186544754502,
+   "reward_fraction": 0.8117573097643684,
+   "max_tp_distance": 3296.082339757554,
+   "target": 19234.354665871797,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 24454.99444911603,
+   "sl_price": 25658.392906090903,
+   "reward_fraction": 0.7327316951643248,
+   "max_tp_distance": 3364.2164955791504,
+   "target": 21668.296127772996,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30956.705520280902,
+   "sl_price": 29599.83299208703,
+   "reward_fraction": 0.8187010643563333,
+   "max_tp_distance": 1164.142722943736,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 9337.860037540164,
+   "sl_price": 9614.68879914414,
+   "reward_fraction": 1.0713032945467518,
+   "max_tp_distance": null,
+   "target": 9614.68879914414,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 38167.19474722783,
+   "sl_price": 39950.29813463918,
+   "reward_fraction": 0.8088800747624372,
+   "max_tp_distance": 731.4296830459328,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 5895.012002457532,
+   "sl_price": 5780.461498262233,
+   "reward_fraction": -0.12473182657029651,
+   "max_tp_distance": 1171.6454807072514,
+   "target": 6009.56250665283,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 24298.391966267685,
+   "sl_price": 25436.938913663023,
+   "reward_fraction": -0.16462928601720683,
+   "max_tp_distance": 2304.292754398051,
+   "target": 25436.938913663023,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 44431.89927257807,
+   "sl_price": 44976.297573254174,
+   "reward_fraction": 0.6914976985985435,
+   "max_tp_distance": 5610.20902782912,
+   "target": 40384.50451253984,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 43436.40201999058,
+   "sl_price": 42237.84876897863,
+   "reward_fraction": 0.9194518309562165,
+   "max_tp_distance": 4662.795488873078,
+   "target": 39052.64490050136,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 28261.4659529676,
+   "sl_price": 27174.67092233123,
+   "reward_fraction": 1.1716443228792133,
+   "max_tp_distance": 5554.2082307404435,
+   "target": 22707.257722227158,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 30285.430611686374,
+   "sl_price": 30068.876439686435,
+   "reward_fraction": -0.16323374654665063,
+   "max_tp_distance": 2917.4577571415134,
+   "target": 30068.876439686435,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 21870.967744123962,
+   "sl_price": 22616.01801703635,
+   "reward_fraction": 0.5033964106040854,
+   "max_tp_distance": null,
+   "target": 22616.01801703635,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 18855.783351894523,
+   "sl_price": 19762.25104550544,
+   "reward_fraction": 0.7330193005212904,
+   "max_tp_distance": null,
+   "target": 19762.25104550544,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 7804.720800948596,
+   "sl_price": 7493.460333826538,
+   "reward_fraction": 0.7021702360133308,
+   "max_tp_distance": 1432.71805380072,
+   "target": 8903.43540638775,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 33747.88073590313,
+   "sl_price": 33819.45733763261,
+   "reward_fraction": 0.3473679676774695,
+   "max_tp_distance": 2287.1034955612486,
+   "target": 34589.06041207773,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 38086.72767158722,
+   "sl_price": 36843.012921655434,
+   "reward_fraction": 0.9230068471743107,
+   "max_tp_distance": 4971.800637704623,
+   "target": 42771.491222787256,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 4308.34710588867,
+   "sl_price": 4516.739206377467,
+   "reward_fraction": 0.6083042254316411,
+   "max_tp_distance": null,
+   "target": 4516.739206377467,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 14822.137409751182,
+   "sl_price": 14533.246625857066,
+   "reward_fraction": 0.6994673367031468,
+   "max_tp_distance": 907.1311571881911,
+   "target": 15543.467140995665,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 42944.66226261354,
+   "sl_price": 41897.71256922389,
+   "reward_fraction": 0.9774150357358802,
+   "max_tp_distance": 1220.8290043501872,
+   "target": 41727.76031628767,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 35601.10051029228,
+   "sl_price": 34710.747958796615,
+   "reward_fraction": 0.9785374037223793,
+   "max_tp_distance": 3207.7976683076054,
+   "target": 32443.041230922354,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 10410.70293591373,
+   "sl_price": 10258.254736550169,
+   "reward_fraction": 0.6732180829039658,
+   "max_tp_distance": 383.7140612092836,
+   "target": 10102.562376397258,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 34951.59760867274,
+   "sl_price": 35955.78166450119,
+   "reward_fraction": 0.09640130158528665,
+   "max_tp_distance": 4661.805345171927,
+   "target": 36308.38111749996,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 24790.970475676484,
+   "sl_price": 25323.69537086962,
+   "reward_fraction": 0.13033573576399637,
+   "max_tp_distance": 1068.9133127439522,
+   "target": 24188.36106857373,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 9252.270746060172,
+   "sl_price": 9485.263205099069,
+   "reward_fraction": 0.5554256474975718,
+   "max_tp_distance": null,
+   "target": 9019.278287021276,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 12898.552561200726,
+   "sl_price": 13340.425023878062,
+   "reward_fraction": 0.6105663604200438,
+   "max_tp_distance": 903.9129633884882,
+   "target": 13622.531410763924,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 37487.05031373847,
+   "sl_price": 37847.145243043895,
+   "reward_fraction": 0.3227212818004868,
+   "max_tp_distance": 4033.4809443803542,
+   "target": 39032.62508637686,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27087.091066424437,
+   "sl_price": 26361.5120268719,
+   "reward_fraction": 0.007836301779744287,
+   "max_tp_distance": 4150.258833743433,
+   "target": 26334.675202505627,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 39972.25432230009,
+   "sl_price": 39443.09633828414,
+   "reward_fraction": -0.15992815472325284,
+   "max_tp_distance": 3574.208690818965,
+   "target": 39443.09633828414,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 35313.00336853151,
+   "sl_price": 34772.78341768992,
+   "reward_fraction": 0.11873714405703317,
+   "max_tp_distance": 5452.817840501916,
+   "target": 34189.47557437104,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 13134.089126189625,
+   "sl_price": 12891.704681076704,
+   "reward_fraction": 0.9338790844209066,
+   "max_tp_distance": null,
+   "target": 13376.473571302546,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 7158.660274947654,
+   "sl_price": 7270.34109347781,
+   "reward_fraction": 0.09109138998887156,
+   "max_tp_distance": 912.6986050657341,
+   "target": 7343.306917059145,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 37857.96993340871,
+   "sl_price": 37277.85166648229,
+   "reward_fraction": 0.3903111127136904,
+   "max_tp_distance": null,
+   "target": 38438.088200335136,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 31225.340500660735,
+   "sl_price": 29692.227798687516,
+   "reward_fraction": 1.147019805535897,
+   "max_tp_distance": 2451.0210227250445,
+   "target": 33676.36152338578,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 335.3287961148484,
+   "sl_price": 345.00770495049164,
+   "reward_fraction": 0.6705719809482296,
+   "max_tp_distance": 52.22898987514002,
+   "target": 297.1169951470421,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 6651.151842182404,
+   "sl_price": 6471.300775082279,
+   "reward_fraction": 1.1704039506820407,
+   "max_tp_distance": 147.14814452974883,
+   "target": null,
+   "rejected": true
+  },
+  {
+   "direction": 1,
+   "entry_price": 12924.25981941305,
+   "sl_price": 13273.55665994605,
+   "reward_fraction": 0.10553002858879351,
+   "max_tp_distance": 2165.8072131521153,
+   "target": 13465.253051500385,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 35121.40406383292,
+   "sl_price": 36453.114619552754,
+   "reward_fraction": 0.04655044993961002,
+   "max_tp_distance": 3874.7680170390104,
+   "target": 36571.49508859945,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 5282.476002733519,
+   "sl_price": 5113.408527272298,
+   "reward_fraction": -0.10562184956099911,
+   "max_tp_distance": 604.8963133586418,
+   "target": 5451.54347819474,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 11231.828765250648,
+   "sl_price": 10903.86040957983,
+   "reward_fraction": 0.03517807310175705,
+   "max_tp_distance": 400.274084168025,
+   "target": 10901.31683337708,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 9753.888391803197,
+   "sl_price": 9710.023213337834,
+   "reward_fraction": -0.08412391567227832,
+   "max_tp_distance": null,
+   "target": 9710.023213337834,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27099.525930895645,
+   "sl_price": 26418.32790919372,
+   "reward_fraction": 0.2801529245035118,
+   "max_tp_distance": 4003.3562339790124,
+   "target": 25487.615570360933,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 22032.075922521875,
+   "sl_price": 21442.546141908093,
+   "reward_fraction": -0.1539575611565714,
+   "max_tp_distance": null,
+   "target": 22621.605703135658,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 48150.720695210875,
+   "sl_price": 48846.24994526456,
+   "reward_fraction": 0.21497274029745506,
+   "max_tp_distance": 2722.827574410195,
+   "target": 49282.06382145191,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 34474.11195582919,
+   "sl_price": 32959.00727448778,
+   "reward_fraction": -0.18864169771745068,
+   "max_tp_distance": 3838.745513528465,
+   "target": 32959.00727448778,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 1543.66562894154,
+   "sl_price": 1568.335810717906,
+   "reward_fraction": 1.0568809673276445,
+   "max_tp_distance": null,
+   "target": 1518.995447165174,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 19734.60167034693,
+   "sl_price": 20514.65052537823,
+   "reward_fraction": 0.9016221547745413,
+   "max_tp_distance": 3602.1379965300807,
+   "target": 23059.108618102196,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29730.497909635393,
+   "sl_price": 29966.25058773407,
+   "reward_fraction": 0.4489595050910847,
+   "max_tp_distance": 4640.228230798366,
+   "target": 31943.681752059903,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 19523.006897617706,
+   "sl_price": 19297.18531129513,
+   "reward_fraction": 0.3082405655115365,
+   "max_tp_distance": null,
+   "target": 19297.18531129513,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 11405.722716302136,
+   "sl_price": 11777.997372962043,
+   "reward_fraction": 0.46188338757132913,
+   "max_tp_distance": 1141.734312562992,
+   "target": 12133.39800543003,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 31445.538363065338,
+   "sl_price": 32206.637340507375,
+   "reward_fraction": 0.242104470757586,
+   "max_tp_distance": 1040.5736500073144,
+   "target": 32274.299408198942,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 8929.666263647665,
+   "sl_price": 8959.663030499058,
+   "reward_fraction": 0.14439959820314857,
+   "max_tp_distance": 973.4297316525406,
+   "target": 9095.894371547949,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 29428.03485194801,
+   "sl_price": 30009.295374683938,
+   "reward_fraction": 0.5186845106581022,
+   "max_tp_distance": 1502.474937034546,
+   "target": 30487.115022375605,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 48059.91015404407,
+   "sl_price": 47368.901867762295,
+   "reward_fraction": 0.33330414960485893,
+   "max_tp_distance": 6201.00941153556,
+   "target": 45532.39562838776,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 31446.141934712858,
+   "sl_price": 32298.52778618538,
+   "reward_fraction": 0.47794153194128725,
+   "max_tp_distance": 4038.071793789135,
+   "target": 29071.18446368571,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 30048.364834826058,
+   "sl_price": 30041.863777498766,
+   "reward_fraction": 0.8078473109266733,
+   "max_tp_distance": null,
+   "target": 30054.86589215335,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 4506.114853527028,
+   "sl_price": 4538.601755564294,
+   "reward_fraction": 0.1819362744699201,
+   "max_tp_distance": 305.28348743773853,
+   "target": 4423.996357053884,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 17370.122530725996,
+   "sl_price": 18118.28191316373,
+   "reward_fraction": 0.12712030080614484,
+   "max_tp_distance": 2735.7241496684646,
+   "target": 16369.303317206195,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 43460.41680981006,
+   "sl_price": 41297.94455924043,
+   "reward_fraction": 0.9460430444265573,
+   "max_tp_distance": null,
+   "target": 41297.94455924043,
+   "rejected": false
+  },
+  {
+   "direction": -1,
+   "entry_price": 27753.895904072113,
+   "sl_price": 27141.62060053086,
+   "reward_fraction": 1.0417178521941193,
+   "max_tp_distance": 3418.8509345560265,
+   "target": 24335.044969516086,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 34146.985537792185,
+   "sl_price": 34449.00527664492,
+   "reward_fraction": 0.3929326655940914,
+   "max_tp_distance": 1988.8305189241667,
+   "target": 35111.80833281124,
+   "rejected": false
+  },
+  {
+   "direction": 1,
+   "entry_price": 38371.80830015664,
+   "sl_price": 36825.33637864855,
+   "reward_fraction": 0.6971253040443881,
+   "max_tp_distance": null,
+   "target": 39918.28022166473,
+   "rejected": false
+  }
+ ]
+}

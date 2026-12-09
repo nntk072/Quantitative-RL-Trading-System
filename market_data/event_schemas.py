@@ -26,6 +26,7 @@ from market_data.arrow_schemas import (
     _as_ns,
     _column,
 )
+from market_data.schema_registry import require_layout
 
 _UTC_NS = pa.timestamp("ns", tz="UTC")
 
@@ -81,13 +82,18 @@ def validate_normalized_events(table: pa.Table) -> list[RowProblem]:
 
     Returns:
         Every violation with its row index and reason; an empty list when the table is valid.
+
+    Raises:
+        ValueError: If the table layout is not NORMALIZED_EVENT_SCHEMA.
     """
+    require_layout(table, NORMALIZED_EVENT_SCHEMA, name=NORMALIZED_EVENT_SCHEMA_ID)
     problems: list[RowProblem] = []
     event_ns = _as_ns(table, "event_time")
     avail_ns = _as_ns(table, "available_at")
     seq = _as_ns(table, "source_sequence")
     instr = _column(table, "instrument_id")
     kinds = table.column("event_type").to_pylist()
+    schema_ids = table.column("schema_id").to_pylist()
     payload = {
         name: table.column(name).to_pylist()
         for name in ("value_a", "value_b", "value_c", "value_d", "size")
@@ -101,6 +107,8 @@ def validate_normalized_events(table: pa.Table) -> list[RowProblem]:
             dupes.add(key)
         seen.setdefault(key, i)
     for i in range(table.num_rows):
+        if schema_ids[i] != NORMALIZED_EVENT_SCHEMA_ID:
+            problems.append(RowProblem(i, f"schema_id must be {NORMALIZED_EVENT_SCHEMA_ID!r}"))
         if avail_ns[i] < event_ns[i]:
             problems.append(RowProblem(i, "available_at precedes event_time"))
         if (str(instr[i]), int(seq[i])) in dupes:
@@ -119,6 +127,8 @@ def validate_normalized_events(table: pa.Table) -> list[RowProblem]:
             if value is not None and not (math.isfinite(value) and value > 0):
                 problems.append(RowProblem(i, f"{name} must be finite and positive"))
         size = payload["size"][i]
+        if kind == "quote" and size is not None:
+            problems.append(RowProblem(i, "quote must leave size null"))
         if size is not None and not (math.isfinite(size) and size >= 0):
             problems.append(RowProblem(i, "size must be finite and non-negative"))
         if kind == "bar" and all(
@@ -144,9 +154,10 @@ def validate_feature_rows(table: pa.Table, feature_names: Sequence[str]) -> list
         Every per-row violation; an empty list when the table is valid.
 
     Raises:
-        ValueError: If a row's value width differs from the declared feature count, or the table
-            mixes feature sets or feature versions.
+        ValueError: If the table layout is not FEATURE_ROW_SCHEMA, a row's value width differs from
+            the declared feature count, or the table mixes feature sets or feature versions.
     """
+    require_layout(table, FEATURE_ROW_SCHEMA, name=FEATURE_ROW_SCHEMA_ID)
     problems: list[RowProblem] = []
     width = len(feature_names)
     sets = set(table.column("feature_set_id").to_pylist())

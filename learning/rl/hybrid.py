@@ -21,7 +21,9 @@ _PREVALIDATED_MASKS = {"active": False}
 
 @contextmanager
 def masks_prevalidated() -> Iterator[None]:
-    """Skip per-call eligibility checks while the whole rollout has been validated once.
+    """Skip per-call CUDA eligibility checks while the whole rollout has been validated once.
+
+    CPU checks still run inside the context; see ``_eligibility_checks_skipped``.
 
     Yields:
         Control returns to the caller with the checks skipped.
@@ -49,6 +51,40 @@ def distribution_validation_off() -> Iterator[None]:
         torch.distributions.Distribution.set_default_validate_args(previous)
 
 
+def masked_category_logit(dtype: torch.dtype) -> float:
+    """Return the logit that ineligible categories carry in a masked categorical.
+
+    The value is the most negative finite number of ``dtype``, not ``-inf``. A masked
+    category then has probability zero and a finite log-probability, which
+    ``TransitionRecord`` requires. With ``-inf`` the PPO importance ratio of two masked
+    log-probabilities is ``exp(-inf - -inf)``, which is NaN; the finite value gives 1.
+
+    Args:
+        dtype: Floating dtype of the logits the mask is applied to.
+
+    Returns:
+        Finite fill value for ineligible categories.
+    """
+    return float(torch.finfo(dtype).min)
+
+
+def _eligibility_checks_skipped(mask_values: torch.Tensor) -> bool:
+    """Return whether the per-call eligibility checks are skipped for these values.
+
+    Inside ``masks_prevalidated`` the checks are skipped on CUDA: each check is a host
+    sync that graph capture forbids, and upstream rollout validation covers the rows.
+    CPU checks cost nothing, so they still run inside the context and reject an
+    all-masked row instead of passing it through as uniform mass.
+
+    Args:
+        mask_values: Eligibility values aligned with the logits.
+
+    Returns:
+        True when the checks are skipped.
+    """
+    return bool(_PREVALIDATED_MASKS["active"]) and mask_values.is_cuda
+
+
 def _eligibility_mask(
     mask_values: torch.Tensor, logits_shape: tuple[int, ...], name: str
 ) -> torch.Tensor:
@@ -63,7 +99,7 @@ def _eligibility_mask(
         Boolean mask of the eligible categories.
     """
     mask = mask_values > 0.0
-    if _PREVALIDATED_MASKS["active"]:
+    if _eligibility_checks_skipped(mask_values):
         return mask
     if not bool(torch.isfinite(mask_values).all()):
         raise ValueError(f"{name} eligibility mask must contain only finite values")
@@ -309,7 +345,7 @@ class HybridBoxDistribution(SB3Distribution):
                     )
                 mask_values = masks[name].to(device=values.device)
                 mask = _eligibility_mask(mask_values, tuple(values.shape), name)
-                values = values.masked_fill(~mask, torch.finfo(values.dtype).min)
+                values = values.masked_fill(~mask, masked_category_logit(values.dtype))
             self.categorical[name] = _categorical_distribution(values)
         return self
 
@@ -1022,7 +1058,7 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         mask = _eligibility_mask(mask_values, tuple(trade_setup_logits.shape), "setup")
         self.mask = mask
         self.trade_setup = _categorical_distribution(
-            trade_setup_logits.masked_fill(~mask, torch.finfo(trade_setup_logits.dtype).min)
+            trade_setup_logits.masked_fill(~mask, masked_category_logit(trade_setup_logits.dtype))
         )
         return self
 

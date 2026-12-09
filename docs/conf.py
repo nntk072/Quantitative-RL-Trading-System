@@ -63,7 +63,6 @@ autoapi_dirs = [
         "live",
         "integrations",
         "compute",
-        "orchestra",
     )
 ]
 autoapi_root = "api/generated"
@@ -71,6 +70,9 @@ autoapi_add_toctree_entry = False
 autoapi_keep_files = True
 autoapi_python_class_content = "class"
 autoapi_python_use_implicit_namespaces = True
+autoapi_ignore = [
+    "*migrations*",
+]
 autoapi_options = ["members", "show-inheritance", "show-module-summary"]
 
 html_theme = "pydata_sphinx_theme"

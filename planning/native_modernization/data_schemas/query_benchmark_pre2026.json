@@ -1,0 +1,53 @@
+{
+ "current_path": "duckdb read_parquet (market_data/dataset_sql.py)",
+ "ledger": "DATA-QUERY benchmark (item 4)",
+ "results": {
+  "one_month_filter_mean_bid": {
+   "agreement_rule": "groups and row totals exact; mean_bid within rel 1e-9",
+   "duckdb": {
+    "median_seconds": 0.16049697995185852,
+    "peak_rss_mb": 276.9609375,
+    "repeats": 3,
+    "signature": {
+     "groups": 1,
+     "mean_bid": 21841.955631722,
+     "total_rows": 4097834
+    }
+   },
+   "paths_agree": true,
+   "polars": {
+    "median_seconds": 0.21258005173876882,
+    "peak_rss_mb": 407.3046875,
+    "repeats": 3,
+    "signature": {
+     "groups": 1,
+     "mean_bid": 21841.955631734,
+     "total_rows": 4097834
+    }
+   }
+  },
+  "per_day_count_and_spread": {
+   "agreement_rule": "groups and row totals exact; mean_bid within rel 1e-9",
+   "duckdb": {
+    "median_seconds": 1.1206871732138097,
+    "peak_rss_mb": 910.09765625,
+    "repeats": 3,
+    "signature": {
+     "groups": 315,
+     "total_rows": 56083744
+    }
+   },
+   "paths_agree": true,
+   "polars": {
+    "median_seconds": 0.5077760447748005,
+    "peak_rss_mb": 1147.16796875,
+    "repeats": 3,
+    "signature": {
+     "groups": 315,
+     "total_rows": 56083744
+    }
+   }
+  }
+ },
+ "scope": "pre-2026 reconciled quote parts; counts and timings only"
+}

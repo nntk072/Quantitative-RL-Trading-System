@@ -11,23 +11,23 @@ from decisioning.observations import OBSERVATION_SCHEMA_V1
 from market_data.loading.ticks import TickBook
 from market_data.news.guard import NewsGuardConfig
 from simulation.contracts import SimulationTransition
-from simulation.environment.diagnostics import DebugStepError
+from simulation.environment.diagnostics.errors import DebugStepError
 from trading.execution import COST_US100, CostModel
 from trading.strategies import TradingStrategy
 
-from .action_runtime import ActionDecodingMixin
-from .diagnostics_runtime import DiagnosticsRuntimeMixin
-from .entry_execution_runtime import EntryExecutionRuntimeMixin
-from .entry_runtime import EntryRuntimeMixin
-from .episode_runtime import EpisodeRuntimeMixin
-from .execution_runtime import ExecutionRuntimeMixin
-from .initialization_runtime import InitializationRuntimeMixin
+from .actions.decoding import ActionDecodingMixin
+from .diagnostics.runtime import DiagnosticsRuntimeMixin
+from .entries.execution import EntryExecutionRuntimeMixin
+from .entries.lifecycle import EntryRuntimeMixin
+from .episode.initialization import InitializationRuntimeMixin
+from .episode.lifecycle import EpisodeRuntimeMixin
+from .episode.step import StepRuntimeMixin
+from .exits.execution import ExecutionRuntimeMixin
 from .market_access import MarketAccessMixin
 from .native_feature_block import build_native_feature_block
-from .observation_runtime import ObservationRuntimeMixin
-from .position_runtime import PositionRuntimeMixin
-from .risk_runtime import RiskRuntimeMixin
-from .step_runtime import StepRuntimeMixin
+from .observations.runtime import ObservationRuntimeMixin
+from .positions.lifecycle import PositionRuntimeMixin
+from .risk.runtime import RiskRuntimeMixin
 
 __all__ = ["TradingEnv"]
 
@@ -102,6 +102,7 @@ class TradingEnv(
         ),
         completed_htf_history_enabled: bool = True,
         candidate_geometry_actions: bool = False,
+        native_candidate_observation: bool = False,
         trader_actions: bool | None = None,
         sl_buffer_pts: float = 0.0,
         strategy_reward: Any = None,
@@ -172,6 +173,7 @@ class TradingEnv(
         limit_order_max_ttl_bars: int = 60,
         limit_order_require_trade_through: bool = False,
         lot_step: float = 0.01,
+        native_environment: bool = False,
     ):
         """Initialize the trading environment through semantic runtime stages.
 
@@ -223,6 +225,10 @@ class TradingEnv(
             trade_setup_candidate_timeframes: Timeframes allowed to contribute candidate IDs.
             completed_htf_history_enabled: Whether completed HTF windows are exposed to the policy.
             candidate_geometry_actions: Whether to expose causal candidate-geometry observations.
+            native_candidate_observation: Whether the candidate observation and trade-setup mask are
+                computed by the native binding (NATIVE-DECISIONING; requires qrl_native). Default off.
+            native_environment: Whether the step runs on the native kernel; a configuration the kernel does not
+                represent is refused by name. Default off.
             trader_actions: Trader actions used by the operation described above.
             sl_buffer_pts: Numeric value used for the sl buffer pts.
             strategy_reward: Strategy reward used by the operation described above.
@@ -295,6 +301,7 @@ class TradingEnv(
         self._session_timezone = str(session_timezone)
         self._source_clock_model = str(source_clock_model)
         self._initialize_market_source(bars, features, bundle_data, strict_research_eligibility)
+        self.native_candidate_observation = bool(native_candidate_observation)
         self.native_feature_block: Any | None = None
         if native_data_abi:
             if bundle_data is None:
@@ -366,6 +373,7 @@ class TradingEnv(
         )
         self._news_guard = news_guard
         self._news_block_mask: Any = None
+        self._news_mask_bundle_identity: str | None = None
         if not isinstance(server_side_protective_orders, bool):
             raise ValueError("server_side_protective_orders must be boolean")
         if server_side_protective_orders and not tick_execution_required:
@@ -441,7 +449,42 @@ class TradingEnv(
         self._initialize_episode_spaces(
             ny_session_start_idx, bars, bundle_data, use_vae, vae, obs_window
         )
+        self.native_environment = bool(native_environment)
+        self._native_episode: Any = None
+        if self.native_environment:
+            from simulation.environment.native_environment_builder import (
+                NativeBuildRefused,
+                NativeEpisode,
+            )
+            from simulation.environment.native_facade import refuse_unsupported
+
+            refuse_unsupported(self)
+            try:
+                self._native_episode = NativeEpisode(self)
+            except NativeBuildRefused as exc:
+                raise NotImplementedError(
+                    f"native_environment=True refuses this configuration ({exc.reason}): {exc}"
+                ) from exc
         self.reset()
+
+    def reset(
+        self,
+        seed: int | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, np.ndarray[Any, Any]], dict[str, Any]]:
+        """Reset the episode. On the native path the kernel resets and returns its observation.
+
+        Args:
+            seed: Random seed used to make sampling reproducible.
+            options: Key-value data; not used on the native path.
+
+        Returns:
+            The observation arrays and an info dict.
+        """
+        native = getattr(self, "_native_episode", None)
+        if native is not None:
+            return native.reset(seed), {}
+        return super().reset(seed=seed, options=options)
 
     @classmethod
     def from_bundle(cls, bundle_path: str | Path, **kwargs: Any) -> TradingEnv:
@@ -474,6 +517,7 @@ class TradingEnv(
             tickbook=TickBook(arrays["tick_ts"], arrays["tick_bid"], arrays["tick_ask"]),
             **kwargs,
         )
+        env._news_mask_bundle_identity = str(bundle.manifest["key"])
         return env
 
     def step(
@@ -488,6 +532,11 @@ class TradingEnv(
         Returns:
             Whether step meets the requested condition.
         """
+        native = getattr(self, "_native_episode", None)
+        if native is not None:
+            step_result: tuple[dict[str, np.ndarray[Any, Any]], float, bool, bool, dict[str, Any]]
+            step_result = native.step(action)
+            return step_result
         return self.transition(action).as_gymnasium()
 
     def transition(

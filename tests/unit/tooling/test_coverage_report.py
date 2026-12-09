@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
 from tools.quality.coverage_report import (
     aggregate_coverage,
     compare_baseline,
+    main,
     require_main_baseline,
 )
 
@@ -38,6 +40,35 @@ def test_coverage_aggregates_line_and_branch_metrics() -> None:
     assert coverage["overall"]["branch_ratio"] == 0.75
     assert coverage["overall"]["combined_ratio"] == 11 / 14
     assert coverage["packages"]["artifacts"]["files"] == 1
+
+
+def test_informational_source_does_not_change_product_aggregate() -> None:
+    report = _report()
+    report["files"]["research_tools/sample/hash_audit.py"] = {
+        "summary": {
+            "num_statements": 100,
+            "covered_lines": 10,
+            "num_branches": 20,
+            "covered_branches": 2,
+        }
+    }
+    report["totals"].update(
+        num_statements=110,
+        covered_lines=18,
+        num_branches=24,
+        covered_branches=5,
+    )
+
+    coverage = aggregate_coverage(report)
+
+    assert coverage["overall"]["statements"] == 10
+    assert coverage["overall"]["covered_lines"] == 8
+    assert coverage["overall"]["branches"] == 4
+    assert coverage["overall"]["covered_branches"] == 3
+    assert coverage["all_sources"]["statements"] == 110
+    assert coverage["packages"]["research_tools"]["files"] == 1
+    product_baseline = aggregate_coverage(_report())
+    assert compare_baseline(coverage, product_baseline) == []
 
 
 def test_coverage_ratchet_accepts_equal_main_baseline() -> None:
@@ -92,11 +123,36 @@ def test_main_coverage_gate_rejects_a_non_main_baseline() -> None:
         require_main_baseline({"source_branch": "feature/refactor"})
 
 
-def test_product_coverage_baseline_excludes_orchestra() -> None:
-    import json
-    from pathlib import Path
+def test_coverage_report_main_accepts_existing_product_gaps_at_main_baseline(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    coverage_path = tmp_path / "coverage.json"
+    coverage_path.write_text(json.dumps(_report()), encoding="utf-8")
+    matching_baseline = aggregate_coverage(_report())
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "source_branch": "main",
+                "source_commit": "0123456789abcdef",
+                "overall": matching_baseline["overall"],
+                "packages": matching_baseline["packages"],
+            }
+        ),
+        encoding="utf-8",
+    )
 
-    baseline_path = Path(__file__).resolve().parents[3] / "tools/quality/coverage_baseline.json"
-    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    status = main(
+        [
+            "--coverage-json",
+            str(coverage_path),
+            "--baseline",
+            str(baseline_path),
+            "--branch",
+            "coverage-test",
+        ]
+    )
 
-    assert "orchestra" not in baseline["packages"]
+    assert status == 0
+    output = capsys.readouterr().out
+    assert "Coverage meets the main baseline." in output

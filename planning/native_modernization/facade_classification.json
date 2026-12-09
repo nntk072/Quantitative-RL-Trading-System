@@ -1,0 +1,397 @@
+{
+ "counts": {
+  "refused": 45
+ },
+ "variants": [
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "tick_grid: open 20000.170939351297 is not on the tick grid of 0.01"
+   ],
+   "status": "refused",
+   "variant": "entry_execution_market_control"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "tick_grid: open 20000.170939351297 is not on the tick grid of 0.01"
+   ],
+   "status": "refused",
+   "variant": "entry_execution_policy_market_limit"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a0_flat"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a1_sl"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a2_tp"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a3_multi_tp"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4b_entry_fsm"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4a_entry_fsm_hidden"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4b_entry_fsm_qgrid025"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4a_entry_fsm_hidden_qgrid025"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4a_dollar_band_q5_off"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4a_dollar_band_q5_on"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "rq_mtf_control_tcn"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "rq_mtf_treatment_mtf"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "tick_grid: open 20000.170939351297 is not on the tick grid of 0.01"
+   ],
+   "status": "refused",
+   "variant": "rq_mtf_treatment_reasoning"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4b_po3_ifvg"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4b_distribution"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a0_flat_po3"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a1_sl_po3"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a2_tp_po3"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a3_multi_tp_po3"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4a_entry_fsm_hidden_po3"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a0_flat_dist"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a1_sl_dist"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a2_tp_dist"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a3_multi_tp_dist"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "sweep_reward: the sweep composite is refused until its strategy term is ported"
+   ],
+   "status": "refused",
+   "variant": "ladder_a4a_entry_fsm_hidden_dist"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "knob_retest_true"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "knob_age_20"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: observation schema 'account-state-v2' is not ported"
+   ],
+   "status": "refused",
+   "variant": "knob_age_60"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_baseline_unconditional"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_conditional_narrative"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_transformer_encoder"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_sac_agent"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_discrete_actions"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_pd_context"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_po3_ifvg"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema",
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "ablation_distribution"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "sustainable_growth_ppo_dsr"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "regime_d1_norm_tcn_control"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "regime_d1_norm_tcn_regime"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "sustainable_growth_ppo_log"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "sustainable_growth_ppo_log_eod_dd10k"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "sustainable_growth_ppo_log_q5"
+  },
+  {
+   "reason": null,
+   "refusals": [
+    "account_schema: account-state-v2 is ported on the trade-setup path (one explicit target); multi-target take-profit ladders are not ported"
+   ],
+   "status": "refused",
+   "variant": "sustainable_growth_sac_log"
+  }
+ ],
+ "version": 1
+}

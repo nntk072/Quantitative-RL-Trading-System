@@ -3,6 +3,19 @@ source_roots: [experiments, research_tools/experiments, research_tools/studies/s
 api_paths:
 - experiments/cli.py
 - experiments/orchestration/weekly.py
+- experiments/registry/__init__.py
+- experiments/registry/catalog.py
+- experiments/registry/checkpoint_completion.py
+- experiments/registry/code_identity.py
+- experiments/registry/feature_set_completion.py
+- experiments/registry/findings_completion.py
+- experiments/registry/projection.py
+- experiments/registry/publish.py
+- experiments/registry/queries.py
+- experiments/registry/records.py
+- experiments/registry/resource_completion.py
+- experiments/registry/run_completion.py
+- experiments/registry/schema.py
 - experiments/runs/__init__.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/cache_failure_recovery.py
@@ -11,37 +24,91 @@ api_paths:
 - experiments/runs/orchestration.py
 - experiments/runs/preflight_migration.py
 - experiments/runs/reporting.py
+- experiments/runs/resume_identity.py
 - experiments/runs/source_snapshot.py
 - experiments/runs/state_store.py
 - experiments/runs/status.py
+- experiments/runs/task_commit.py
+- experiments/runs/task_controller.py
+- experiments/runs/task_dispatch.py
+- experiments/runs/task_graph.py
+- experiments/runs/task_state.py
 - experiments/runs/variant_worker.py
 - experiments/variants/__init__.py
+- experiments/variants/run_graph.py
 - experiments/variants/variant_ablation_runner.py
+- experiments/runs/artifact_validation.py
 caller_paths:
+- tests/unit/experiments/test_baseline_cache_rebuild_contracts.py
+- tests/unit/experiments/test_execution_checkpoint_map_dry_run.py
+- tests/unit/experiments/test_artifact_validation_manifest_paths.py
+- tests/unit/experiments/test_artifact_validation_provenance_edges.py
+- tests/unit/experiments/test_named_cache_dependency_versions.py
+- tests/unit/experiments/test_run_admission_edge_contracts.py
+- tests/unit/experiments/test_run_validation_coverage.py
 - scripts/maintenance/data-and-cache/rebuild_named_prebuilt_feature_caches.py
 - scripts/maintenance/data-and-cache/rebuild_prebuilt_baseline_cache.py
 - scripts/maintenance/migrations/migrate_preflight_experiment_run.py
 - tests/integration/test_ablation_oos_smoke.py
+- tests/unit/experiments/result_registry_support.py
 - tests/unit/experiments/test_command_boundaries.py
+- tests/unit/experiments/test_execution_additional_runtime_contracts.py
+- tests/unit/experiments/test_execution_checkpoint_map_dry_run.py
+- tests/unit/experiments/test_execution_lifecycle_contracts.py
 - tests/unit/experiments/test_experiment_run_artifacts.py
+- tests/unit/experiments/test_execution_coverage.py
+- tests/unit/experiments/test_execution_runtime_coverage.py
+- tests/unit/experiments/test_execution_remaining_coverage.py
+- tests/unit/experiments/test_execution_lifecycle_followup_coverage.py
+- tests/unit/experiments/test_execution_allocation_contracts.py
+- tests/unit/experiments/test_execution_lifecycle_contracts.py
+- tests/unit/experiments/test_execution_additional_runtime_contracts.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_experiment_run_results_summary.py
+- tests/unit/experiments/test_experiment_run_resume_identity.py
 - tests/unit/experiments/test_experiment_run_state_store.py
 - tests/unit/experiments/test_matrix_experiment_run_controller.py
 - tests/unit/experiments/test_model_variant_catalog.py
+- tests/unit/experiments/test_named_cache_provenance_contracts.py
 - tests/unit/experiments/test_orchestration_weekly.py
 - tests/unit/experiments/test_preflight_migration.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/unit/experiments/test_result_registry_checkpoint.py
+- tests/unit/experiments/test_result_registry_feature_sets.py
+- tests/unit/experiments/test_result_registry_findings.py
+- tests/unit/experiments/test_result_registry_guards.py
+- tests/unit/experiments/test_result_registry_identity.py
+- tests/unit/experiments/test_result_registry_projection.py
+- tests/unit/experiments/test_result_registry_queries.py
+- tests/unit/experiments/test_result_registry_records.py
+- tests/unit/experiments/test_result_registry_reports.py
+- tests/unit/experiments/test_result_registry_resource_samples.py
+- tests/unit/experiments/test_result_registry_run_completion.py
+- tests/unit/experiments/test_result_registry_run_metrics.py
+- tests/unit/experiments/test_result_registry_writer_lock.py
+- tests/unit/experiments/test_task_commit.py
+- tests/unit/experiments/test_task_controller.py
+- tests/unit/experiments/test_task_dispatch.py
+- tests/unit/experiments/test_task_graph.py
+- tests/unit/experiments/test_task_state.py
+- tests/unit/experiments/test_source_snapshot_integrity_contracts.py
 - tests/unit/experiments/test_triton_experiment_run_recovery.py
 - tests/unit/experiments/test_triton_report_experiment_run_status.py
 - tests/unit/experiments/test_weekly_orchestration_cli.py
+- tests/unit/tooling/test_evidence_index_registry_figures.py
+- tests/unit/tooling/test_evidence_index_render.py
+- tests/unit/training/test_variant_registry_catalog.py
 - tests/unit/training/test_variant_resolver.py
+- tools/documentation/evidence_index/build.py
+- tools/documentation/evidence_index/model.py
+- tools/documentation/evidence_index/render.py
 source_scopes:
   - {path: experiments/runs, study_ids: [experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion]}
   - {path: experiments/variants, study_ids: [experiments.registered_families_and_variants]}
   - {path: experiments/orchestration, study_ids: [experiments.run_identity_retry_and_resume]}
   - {path: experiments/provenance, study_ids: [experiments.checkpoint_and_artifact_completion]}
   - {path: experiments/cli.py, study_ids: [experiments.registered_research_configs]}
+  - {path: experiments/registry, study_ids: [experiments.result_registry_reconciliation]}
   - {path: experiments/__init__.py, study_ids: [experiments.run_identity_retry_and_resume]}
   - {path: research_tools/studies/study_catalog.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/studies/study_inventory.py, study_ids: [experiments.registered_research_configs]}
@@ -51,7 +118,7 @@ source_scopes:
   - {path: research_tools/studies/study_audits.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/studies/study_audit_tools.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/experiments, study_ids: [experiments.registered_families_and_variants, experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion, experiments.registered_research_configs]}
-config_paths: [config/experiments.yaml, config/variant_catalog.yaml, config/quality_experiments.yaml, config/experiment_runs/variant_list.txt]
+config_paths: [config/experiments.yaml, config/variant_catalog.yaml, config/quality_experiments.yaml, config/experiment_runs/variant_list.txt, config/experiment_runs/plan1_g0_g5_generic.txt]
 config_globs: [config/research/*.yaml, config/variants/*.yaml]
 test_paths: [tests/unit/experiments, tests/unit/research_tools]
 studies:
@@ -64,15 +131,21 @@ studies:
   - id: experiments.run_identity_retry_and_resume
     type: code_check
     question: Are run creation, retry, cache recovery, and resume idempotent and bound to source and config identity?
-    source_paths: [experiments/runs/execution.py, experiments/runs/state_store.py, experiments/runs/cache_failure_recovery.py]
-    checks: [tests/unit/experiments/test_experiment_run_state_store.py, tests/unit/experiments/test_triton_experiment_run_recovery.py]
+    source_paths: [experiments/runs/execution.py, experiments/runs/state_store.py, experiments/runs/cache_failure_recovery.py, experiments/runs/named_cache_rebuild.py]
+    checks: [tests/unit/experiments/test_experiment_run_state_store.py, tests/unit/experiments/test_triton_experiment_run_recovery.py, tests/unit/experiments/test_execution_lifecycle_contracts.py, tests/unit/experiments/test_execution_runtime_coverage.py, tests/unit/experiments/test_named_cache_provenance_contracts.py, tests/unit/experiments/test_run_admission_edge_contracts.py, tests/unit/experiments/test_execution_additional_runtime_contracts.py]
     outputs: [run_lifecycle_check]
   - id: experiments.checkpoint_and_artifact_completion
     type: code_check
     question: Are source snapshots, checkpoint lineage, and output bytes verified before a run is called complete?
     source_paths: [experiments/runs/source_snapshot.py, experiments/runs/checkpoint_lineage.py, experiments/runs/artifact_validation.py]
-    checks: [tests/unit/experiments/test_experiment_run_artifacts.py]
+    checks: [tests/unit/experiments/test_experiment_run_artifacts.py, tests/unit/experiments/test_source_snapshot_integrity_contracts.py]
     outputs: [run_provenance_and_completion_check]
+  - id: experiments.result_registry_reconciliation
+    type: code_check
+    question: Does the result registry rebuild identically from canonical publications, reconcile duplicate attempts and arms, retain failed and no-trade outcomes, and keep missing metric values null?
+    source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/queries.py, experiments/registry/code_identity.py, experiments/registry/reports.py]
+    checks: [tests/unit/experiments/test_result_registry_records.py, tests/unit/experiments/test_result_registry_projection.py, tests/unit/experiments/test_result_registry_queries.py, tests/unit/experiments/test_result_registry_identity.py, tests/unit/experiments/test_result_registry_writer_lock.py, tests/unit/experiments/test_result_registry_reports.py]
+    outputs: [result_registry_reconciliation_check]
   - id: experiments.registered_research_configs
     type: audit
     question: Does every research YAML have a declared role, parent question, and explicit disposition without generating unregistered combinations?

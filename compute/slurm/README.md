@@ -32,6 +32,22 @@ Do not create one scheduler step per worker or variant. Keep dependency and
 resource-shape metadata with the run record so a resumed run is distinguishable
 from a fresh run.
 
+`ResourceRequest` carries three schema fields for the task graph:
+`depends_on` (task identifiers, unique), `expected_wall_time_s`, and
+`checkpoint_margin_s` (which must be shorter than the wall time when one is
+given). Admission does not read them. Dependency ordering and wall-time
+enforcement are owned by the DAG controller. Per-request scratch bandwidth is
+not modelled here and needs an on-node measurement.
+
+The node manager admits each queued request before it launches a child. A request
+whose CPUs overlap a running child waits, so granted cores are never shared. A
+request that exports `EXPERIMENT_RUN_WORKER_MEMORY_BYTES` also reserves that RAM
+budget: it waits while measured cgroup usage plus running budgets leave less than
+the request inside the limit minus the admission headroom, and it is refused when
+the budget can never fit or the limit or usage is unmeasured. Requests without a
+budget keep the previous behaviour. Scheduler-facing limits are read from the
+cgroup and affinity mask only; host totals are never used as capacity.
+
 ## Extension and verification
 
 Keep node-family details and scheduler command syntax inside this adapter.

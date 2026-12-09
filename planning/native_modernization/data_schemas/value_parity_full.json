@@ -1,0 +1,15 @@
+{
+ "all_values_equal": true,
+ "ask_mismatches": 0,
+ "bid_mismatches": 0,
+ "cutoff_helsinki_local": "2026.01.01",
+ "flag_mismatches": 0,
+ "ledger": "B5 value-level parity, full pre-2026 window (DATA-SCHEMAS / DATA-INGESTION)",
+ "published_rows": 56245046,
+ "row_counts_equal": true,
+ "scope": "counts and mismatch counts only; no prices written",
+ "source_localized": 56245046,
+ "source_rows_before_cutoff": 56245046,
+ "source_unlocalized": 0,
+ "time_mismatches": 0
+}

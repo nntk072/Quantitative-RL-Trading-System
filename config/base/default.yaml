@@ -12,7 +12,7 @@ data:
   # Date-specific index-CFD closes use the Helsinki source-wall clock; source notices use MetaTrader time.
   # A close at the session open represents a full-day instrument closure.
   session_schedule_file: "config/ny_session_schedule.csv"
-  tz: "Etc/GMT-3"                      # fixed-offset carrier for Helsinki wall-clock labels
+  tz: "Europe/Helsinki"                # DST-aware carrier for Helsinki wall-clock labels
   timestamp_clock: "europe_helsinki"    # source chart timestamps are Helsinki local time
   bar_timestamp_convention: "open"      # bar export timestamp marks the interval open
   require_native_timeframes: true        # missing native bars fail unless explicitly derived
@@ -387,6 +387,7 @@ env:
   trade_setup_candidate_timeframes: [M1, M3, M5, M10, M15, M30, H1, H4, D1]
   completed_htf_history_enabled: true  # MTF branches keep their shapes when history is ablated
   candidate_geometry_actions: false    # 217-slot setup+entry price-aware policy observation
+  native_candidate_observation: false  # opt-in: compute that observation and the setup mask with qrl_native (NATIVE-DECISIONING)
   agent_entry_execution: false         # policy chooses market or limit entry; requires TickBook
   entry_state_machine: false           # A4 persistent opportunity lifecycle
   candidate_max_age_bars: 5            # last valid candidate age, in bars
@@ -440,6 +441,8 @@ env:
   entry_cooldown_bars: 0              # disabled; allow a new entry as soon as the account is flat
   sl_buffer_pts: 0.0                   # structural stop buffer (0 = exact)
   block_overnight: true                # force-close positions at last NY bar (no gap hold)
+  # Build the TradingEnv on the native kernel. Unported features are refused by name (plan section 15).
+  native_environment: false
   eod_risk:
     # Intraday adverse-excursion cut, in account currency. This is a floor,
     # not the primary risk boundary: with `respect_planned_risk` the guard

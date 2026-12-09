@@ -25,6 +25,10 @@ from typing import Any, TextIO
 
 from artifacts.layout import ArtifactLayout
 from compute.slurm.worker_resources import (
+    WORKER_MEMORY_SAFETY_FACTOR,
+    worker_memory_request_bytes,
+)
+from compute.slurm.worker_resources import (
     available_resources as available_resources,
 )
 from compute.slurm.worker_resources import (
@@ -60,6 +64,7 @@ from compute.slurm.worker_resources import (
 from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
+from experiments.registry.run_completion import record_run_completion
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
 )
@@ -88,6 +93,8 @@ from experiments.runs.checkpoint_lineage import (
     verify_initial_checkpoint_models as verify_initial_checkpoint_models,
 )
 from experiments.runs.constants import DEFAULT_VARIANTS, ROOT
+from experiments.runs.dag_bridge import DagBridge
+from experiments.runs.resume_identity import job_effective_variant
 from experiments.runs.runtime_metadata import (
     runtime_metadata as runtime_metadata,
 )
@@ -127,6 +134,7 @@ from experiments.runs.state_store import (
 from experiments.runs.state_store import (
     validate_inputs as validate_inputs,
 )
+from training.configuration.variant_registry import EffectiveVariant
 
 VARIANT_WORKER_MODULE = "experiments.runs.variant_worker"
 RESOURCE_SAMPLER_SCRIPT = ROOT / "compute" / "slurm" / "resources.py"
@@ -391,6 +399,19 @@ def main() -> int:
     parser.add_argument("--worker-gpus-per-node", type=int, default=1)
     parser.add_argument("--max-workers-per-gpu", type=int, default=9)
     parser.add_argument("--gpu-memory-per-worker-gib", type=float, default=8.0)
+    parser.add_argument(
+        "--launch-engine",
+        choices=("dag", "legacy"),
+        default="legacy",
+        help="legacy (default): the original flat launch loop; "
+        "dag: the task controller schedules, retries and commits every job (opt-in until the GPU end-to-end check passes)",
+    )
+    parser.add_argument(
+        "--dag-max-attempts",
+        type=int,
+        default=2,
+        help="attempts per job under the dag engine, after an interruption",
+    )
     parser.add_argument("--data-source", choices=("frames", "bundle"))
     parser.add_argument("--experiment-run-id")
     parser.add_argument(
@@ -1010,6 +1031,7 @@ def main() -> int:
             "worker_gpus_per_node": args.worker_gpus_per_node if worker_nodes else None,
             "gpu_binding": "least-loaded-map_gpu" if worker_nodes else None,
             "evaluation": evaluation,
+            "config_overrides": config_overrides,
             "variant_family": family_selections[0] if len(family_selections) == 1 else None,
             "comparison_families": family_selections,
             "initial_checkpoint_lineage": identity["initial_checkpoint_lineage"],
@@ -1020,6 +1042,7 @@ def main() -> int:
     events = experiment_run_artifacts.queue
     scheduler = experiment_run_artifacts.log("scheduler.jsonl")
     running: dict[str, tuple[subprocess.Popen[bytes], TextIO, dict[str, Any]]] = {}
+    registry_variants: dict[str, EffectiveVariant] = {}
     signal.signal(signal.SIGTERM, signal_stop)
     signal.signal(signal.SIGINT, signal_stop)
     print(
@@ -1102,12 +1125,26 @@ def main() -> int:
         run_out = experiment_run_artifacts.attempt(key, attempt)
         run_out.mkdir(parents=True, exist_ok=True)
         resume_from_attempt = job.pop("resume_from_attempt", None)
+        effective, identity_reason = job_effective_variant(
+            job["variant"],
+            int(job["seed"]),
+            steps=args.timesteps,
+            config_overrides=experiment_run_config_override_lines(config_overrides).splitlines(),
+            vae_path=os.getenv("VAE_PATH") or None,
+        )
+        run_identity = effective.run_identity(int(job["seed"])) if effective else None
+        resume_id = run_identity.resume_id if run_identity is not None else None
+        if effective is not None:
+            registry_variants[key] = effective
+        job["resume_id"] = resume_id
+        job["resume_identity_reason"] = identity_reason
         resume_checkpoint, resume_origin = choose_resume_checkpoint(
             out,
             key,
             int(resume_from_attempt) if resume_from_attempt else None,
             fingerprint,
             archived_bootstrap,
+            resume_id=resume_id,
         )
         bootstrap_lineage = initial_checkpoints.get(key)
         resume_checkpoint_hash = sha256_file(resume_checkpoint) if resume_checkpoint else None
@@ -1178,6 +1215,8 @@ def main() -> int:
                 "worker_node": worker_node,
                 "worker_gpu_id": job.get("worker_gpu_id"),
                 "resume_from_attempt": resume_from_attempt,
+                "resume_id": resume_id,
+                "resume_identity_reason": identity_reason,
                 "resume_checkpoint": str(resume_checkpoint) if resume_checkpoint else None,
                 "resume_checkpoint_sha256": resume_checkpoint_hash,
                 "resume_origin": resume_origin,
@@ -1231,6 +1270,13 @@ def main() -> int:
             # Slurm assigns this step's GPU; it is logical device zero in the worker.
             env.pop("CUDA_VISIBLE_DEVICES", None)
             env["EXPERIMENT_RUN_WORKER_PID_FILE"] = str(run_out / "worker_process.json")
+            # R2b: export the planner's RAM estimate so the worker shim can admit it (see
+            # compute.slurm.worker_resources.worker_memory_request_bytes).
+            env["EXPERIMENT_RUN_WORKER_MEMORY_BYTES"] = str(
+                worker_memory_request_bytes(
+                    args.n_envs, args.data_source, WORKER_MEMORY_SAFETY_FACTOR
+                )
+            )
         env.pop("RESUME_CHECKPOINT", None)
         if resume_checkpoint is not None:
             env["RESUME_CHECKPOINT"] = str(resume_checkpoint)
@@ -1264,10 +1310,33 @@ def main() -> int:
         record(scheduler, {"action": "start", "key": key, "attempt": attempt})
         snapshot()
 
+    dag_bridge: DagBridge | None = None
+    if args.launch_engine == "dag":
+        dag_bridge = DagBridge(
+            out / "dag_controller",
+            {job["key"]: job for job in jobs},
+            start,
+            running,
+            workers=args.workers,
+            max_attempts=args.dag_max_attempts,
+            expected_wall_seconds=int(args.timesteps) if args.timesteps else 3600,
+        )
+        dag_bridge.open()
     last_sample = 0.0
     stop_sent = False
     stop_deadline: float | None = None
-    while running or (not STOP and any(j["status"] == "pending" for j in jobs)):
+
+    def work_remaining() -> bool:
+        """Return whether any job is still running or waiting to start.
+
+        Returns:
+            True while a job is running or waiting to start.
+        """
+        if dag_bridge is not None:
+            return not dag_bridge.finished()
+        return any(j["status"] == "pending" for j in jobs)
+
+    while running or (not STOP and work_remaining()):
         if STOP and not stop_sent:
             manifest["stopping"] = True
             snapshot()
@@ -1283,7 +1352,7 @@ def main() -> int:
                     with contextlib.suppress(ProcessLookupError):
                         os.killpg(proc.pid, signal.SIGKILL)
             stop_deadline = None
-        while not STOP and len(running) < args.workers:
+        while dag_bridge is None and not STOP and len(running) < args.workers:
             next_job = next((j for j in jobs if j["status"] == "pending"), None)
             if next_job is None:
                 break
@@ -1325,8 +1394,52 @@ def main() -> int:
                 artifact_error=reason if ret == 0 else "",
                 artifact_hashes=artifact_hashes,
             )
+            effective_variant = registry_variants.get(key)
+            if effective_variant is not None:
+                try:
+                    record_run_completion(
+                        out / "registry",
+                        effective=effective_variant,
+                        identity=effective_variant.run_identity(int(job["seed"])),
+                        attempt_number=int(job["attempts"]),
+                        engineering_status=str(job["status"]),
+                        config_bytes=json.dumps(
+                            {
+                                "experiment_run_fingerprint": fingerprint,
+                                "experiment_run_identity": identity,
+                                "job": {"key": key, "variant": job["variant"], "seed": job["seed"]},
+                            },
+                            sort_keys=True,
+                        ).encode("utf-8"),
+                        failure_reason=failure_reason,
+                    )
+                except (OSError, ValueError) as exc:
+                    job["registry_error"] = str(exc)
+                    record(
+                        events,
+                        {
+                            "event": "registry_publish_failed",
+                            "key": key,
+                            "attempt": job["attempts"],
+                            "reason": str(exc),
+                        },
+                    )
             if success:
                 experiment_run_artifacts.completion_marker(key).touch()
+                if dag_bridge is not None:
+                    try:
+                        dag_bridge.complete(key, attempt_out)
+                    except (OSError, ValueError, KeyError) as exc:
+                        job["commit_error"] = str(exc)
+                        record(
+                            events,
+                            {
+                                "event": "commit_failed",
+                                "key": key,
+                                "attempt": job["attempts"],
+                                "reason": str(exc),
+                            },
+                        )
             else:
                 job["failure_reason"] = failure_reason
                 record(
@@ -1356,8 +1469,12 @@ def main() -> int:
         if not worker_nodes and time.monotonic() - last_sample >= 30:
             sample_resources(experiment_run_artifacts.log("resources.csv"))
             last_sample = time.monotonic()
+        if dag_bridge is not None and not STOP:
+            dag_bridge.step()
         if running:
             time.sleep(1)
+    if dag_bridge is not None:
+        dag_bridge.close()
     snapshot()
     for sampler_proc, sampler_log_handle in resource_samplers:
         try:

@@ -29,48 +29,51 @@ This page contains 9 public callable records owned by `trading.execution.quotes`
 
 **Observed usage:**
 
-1. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L114)
+1. [test fixture: `test_liquidate_at_episode_end_closes_at_adverse_bar_close_quote`](../../../../tests/unit/native_environment/test_real_trading_env_position_tapes.py#L109)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-                _cost_model(args["cost_model"]),
-            )
-        )
-    if op == "adverse_tick_fill_quote":
-        return _tuple(
-            adverse_tick_fill_quote(
-                _tuple(args["quote"]),
-                args["direction"],
-                args["slippage_points"],
-                opening=args["opening"],
-            )
-        )
-    if op == "undo_adverse_tick_slippage_quote":
-        return _tuple(
-            undo_adverse_tick_slippage_quote(
-                _tuple(args["quote"]),
+    index = env.step_idx
+    bar = env._bar_at(index)
+    bar_time = env.bars.index[index]
+    position = env.position
+    bid, ask = env._bar_quote(bar)
+    adjusted = adverse_tick_fill_quote(
+        (bid, ask),
+        int(position.direction),
+        float(env.tick_fill_slippage_points),
+        opening=False,
+    )
+    expected_price = env.cost_model.fill_price(adjusted[0], adjusted[1], -int(position.direction))
+
+    entry_price = float(position.entry_price)
+    size = float(position.size)
+    before = len(env.trade_log)
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_adverse_slippage_never_improves_the_transacted_side`](../../../../tests/unit/trading/test_semantic_oracle_properties.py#L60)
+2. [test fixture: `_scenario`](../../../../tests/unit/native_environment/tick_exit_f64_fixture.py#L130)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_adverse_slippage_never_improves_the_transacted_side(
-    quote: tuple[float, float], direction: int, slippage: float, opening: bool
-) -> None:
-    bid, ask = quote
-    worse_bid, worse_ask = adverse_tick_fill_quote(quote, direction, slippage, opening=opening)
-    transacted_long_buy = (direction == 1) == opening
-    if transacted_long_buy:
-        assert worse_ask >= ask - 1e-12
-        assert worse_bid == bid
-    else:
-        assert worse_bid <= bid + 1e-12
-        assert worse_ask == ask
+# … caller setup omitted …
+        size=size,
+        entry_price=entry,
+        margin_used=0.0,
+        mark_price=entry,
+    )
+    adjusted = adverse_tick_fill_quote(
+        (float(quote.bid), float(quote.ask)), direction, slippage, opening=False
+    )
+    pnl, fill = broker.close_position(account, position, adjusted, None)
+    expected.update(
+        {
+            "entry_price": entry,
+            "size": size,
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -306,25 +309,23 @@ def test_trading_quote_contract_owns_protective_and_bar_stop_fills() -> None:
     assert bar_stop_fill_quote(-1, 100.0, 102.0, 80.0, model) == (107.2, 107.8)
 ```
 
-2. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L98)
+2. [test fixture: `_scenario`](../../../../tests/unit/native_environment/bar_exit_f64_fixture.py#L115)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        return _cost_model(args["cost_model"]).total_cost(args["lots"])
-    if op == "cost_model_construct":
-        return CostModel(**args)
-    if op == "protective_level_fill_quote":
-        return _tuple(
-            protective_level_fill_quote(
-                args["direction"], args["hit_price"], _cost_model(args["cost_model"])
-            )
-        )
-    if op == "bar_stop_fill_quote":
-        return _tuple(
-            bar_stop_fill_quote(
-                args["direction"],
+        _minutes_per_step=1.0,
+        position=SimpleNamespace(
+            entry_timestamp=None if entry is None else pd.Timestamp(entry, unit="ns", tz="UTC")
+        ),
+    )
+    env_like._sl_tp_fill_quote = lambda d, h: protective_level_fill_quote(d, h, cost)
+    bar = SimpleNamespace(open=bar_open, high=bar_high, low=bar_low, spread=raw_spread)
+    exit_range = env_like._exit_side_bar_range(bar, direction)
+    stop_quote = env_like._stop_fill_quote(bar, direction, level)
+    protective = protective_level_fill_quote(direction, level, cost)
+    try:
 # … caller assertions omitted …
 ```
 
@@ -439,19 +440,26 @@ def test_bar_quote_contract_converts_raw_spread_and_uses_default_when_missing() 
     assert quote_from_bar_price(model, 100.0, None) == (100.0, 100.6)
 ```
 
-2. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L141)
+2. [test fixture: `_scenario`](../../../../tests/unit/native_environment/bar_exit_f64_fixture.py#L151)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-                args["spread_price_units"],
-                _cost_model(args.get("cost_model")),
-            )
-        )
-    if op == "raw_spread_to_price":
-        return raw_spread_to_price(args["raw_spread_points"], args["point_size"])
-    raise UnknownOperationError(op)
+            "slippage_points": slippage_points,
+            "point_size": point_size,
+        },
+        "max_tick_quote_wait_ms": MAX_WAIT_MS,
+        "expected": {
+            "raw_spread_price": raw_spread_to_price(
+                None if np.isnan(raw_spread) else raw_spread, point_size
+            ),
+            "exit_range": [float(exit_range[0]), float(exit_range[1])],
+            "stop_fill": [float(stop_quote[0]), float(stop_quote[1])],
+            "protective": [float(protective[0]), float(protective[1])],
+            "untriggered": untriggered_value,
+        },
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

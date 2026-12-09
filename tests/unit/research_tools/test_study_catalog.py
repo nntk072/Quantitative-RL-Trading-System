@@ -9,6 +9,7 @@ import pytest
 import yaml
 from research_tools.studies.study_catalog import (
     StudyCatalogError,
+    _module_import_inventories,
     _read_yaml,
     _validate_evidence_index,
     build_study_plan,
@@ -19,12 +20,39 @@ from research_tools.studies.study_cli import main
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def test_import_inventory_resolves_package_before_shadowed_module(tmp_path: Path) -> None:
+    (tmp_path / "features/candidate").mkdir(parents=True)
+    (tmp_path / "simulation").mkdir()
+    (tmp_path / "features/candidate.py").write_text("value = 'module'\n", encoding="utf-8")
+    (tmp_path / "features/candidate/__init__.py").write_text(
+        "value = 'package'\n", encoding="utf-8"
+    )
+    (tmp_path / "simulation/caller.py").write_text(
+        "from features.candidate import value\n", encoding="utf-8"
+    )
+    profiles = {
+        "features": {"source_roots": ["features"]},
+        "simulation": {"source_roots": ["simulation"]},
+    }
+
+    inventories = _module_import_inventories(
+        tmp_path,
+        profiles,
+        ["features", "simulation"],
+    )
+
+    assert inventories["features"] == (
+        ["features/candidate/__init__.py"],
+        ["simulation/caller.py"],
+    )
+
+
 def test_repository_study_catalog_covers_owned_modules_and_configures_only_registered_studies() -> (
     None
 ):
     plan = build_study_plan(ROOT)
 
-    assert len(plan["modules"]) >= 17
+    assert len(plan["modules"]) >= 16
     assert all(module["source_roots"] for module in plan["modules"])
     assert all(module["source_file_count"] > 0 for module in plan["modules"])
     assert all(module["uncovered_source_files"] == [] for module in plan["modules"])
@@ -36,9 +64,9 @@ def test_repository_study_catalog_covers_owned_modules_and_configures_only_regis
         for module in plan["modules"]
         for path in (ROOT / value for value in module["api_paths"] + module["caller_paths"])
     )
-    assert len(plan["catalog_study_ids"]) == 94
+    assert len(plan["catalog_study_ids"]) == 97
     assert Counter(study["type"] for module in plan["modules"] for study in module["studies"]) == {
-        "code_check": 81,
+        "code_check": 84,
         "audit": 8,
         "empirical": 5,
     }
@@ -60,7 +88,7 @@ def test_repository_study_catalog_covers_owned_modules_and_configures_only_regis
         for study in module["studies"]
     )
     migrations = plan["script_migrations"]
-    assert migrations["count"] == 163
+    assert migrations["count"] == 165
     assert migrations["completed_count"] == migrations["count"]
     assert all(
         len(digest) == 64
@@ -97,7 +125,7 @@ def test_repository_inventory_lists_source_symbols_config_keys_tests_and_evidenc
     assert all("value" not in key for key in runtime_settings["keys"])
     assert "docs/research/validation_protocol.md" in evidence_paths
     assert "evidence/research/data_identity/raw_data_manifest.json" in evidence_paths
-    assert inventory["evidence"]["file_count"] == 26
+    assert inventory["evidence"]["file_count"] == 30
     assert inventory["tests"]["file_count"] > 0
 
 
@@ -163,7 +191,7 @@ def test_script_migration_manifest_covers_every_research_module_and_script() -> 
     registered = [row["path"] for row in rows]
 
     assert manifest["schema_version"] == 1
-    assert len(rows) == 163
+    assert len(rows) == 165
     assert len(registered) == len(set(registered))
     assert set(registered) == expected
     assert all(row["owner_module"] and row["target"] and row["tests"] for row in rows)

@@ -1,0 +1,34 @@
+{
+ "host": "login5",
+ "kind": "login-host smoke timing, not a benchmark",
+ "omp_num_threads": "2",
+ "python": "3.12.14",
+ "result": {
+  "build_seconds": [
+   0.09408310195431113,
+   0.0066087800078094006,
+   0.012563462019897997,
+   0.006307436968199909,
+   0.006492579006589949,
+   0.006818152032792568,
+   0.046158875920809805
+  ],
+  "decisions_per_episode": 60,
+  "engine": "trading_env_v1_oracle_episode",
+  "episode_seconds": [
+   0.02462371496949345,
+   0.07919336098711938,
+   0.07910956104751676,
+   0.024505291949026287,
+   0.07756607595365494,
+   0.024881458026356995,
+   0.026333719957619905
+  ],
+  "reps": 7,
+  "scenario": "oracle_trading_env_120",
+  "us_per_decision_max": 1319.889349785323,
+  "us_per_decision_median": 438.8953326269984,
+  "us_per_decision_min": 408.42153248377144
+ },
+ "schema_version": "engine-reuse-smoke-timing.v1"
+}

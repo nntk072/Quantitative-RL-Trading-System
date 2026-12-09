@@ -24,6 +24,20 @@ from market_data.arrow_schemas import (
     require_schema_id,
     validate_bars,
 )
+from market_data.schema_registry import require_layout
+
+
+def _require_revised(table: pa.Table) -> None:
+    """Fail closed unless a table is market-event.v2 by id and by physical layout.
+
+    Args:
+        table: Table that a v2 reader is about to interpret.
+
+    Raises:
+        ValueError: If the id is not market-event.v2, or the layout is not BAR_REVISED_SCHEMA.
+    """
+    require_schema_id(table, accepted=frozenset({BAR_REVISED_SCHEMA_ID}))
+    require_layout(table, BAR_REVISED_SCHEMA, name=BAR_REVISED_SCHEMA_ID)
 
 
 def migrate_bars_v1_to_v2(table: pa.Table) -> pa.Table:
@@ -36,10 +50,12 @@ def migrate_bars_v1_to_v2(table: pa.Table) -> pa.Table:
         A table with BAR_REVISED_SCHEMA. Prices, times and nulls are unchanged.
 
     Raises:
-        ValueError: If the input is not exactly one v1 id, or it violates the v1 bar rules.
+        ValueError: If the input is not exactly one v1 id, its layout is not BAR_SCHEMA, or it
+            violates the v1 bar rules.
     """
     require_schema_id(table, accepted=frozenset({SCHEMA_VERSION}))
-    problems = validate_bars(table.select(BAR_SCHEMA.names))
+    require_layout(table, BAR_SCHEMA, name=f"{SCHEMA_VERSION} bars")
+    problems = validate_bars(table)
     if problems:
         raise ValueError(
             f"cannot migrate invalid v1 bars: {problems[0].reason} at row {problems[0].row}"
@@ -80,9 +96,10 @@ def validate_revised_bars(table: pa.Table) -> list[RowProblem]:
         Every violation with its row index and reason; an empty list when the table is valid.
 
     Raises:
-        ValueError: If the table is not exactly one market-event.v2 id.
+        ValueError: If the table is not exactly one market-event.v2 id, or its layout is not
+            BAR_REVISED_SCHEMA.
     """
-    require_schema_id(table, accepted=frozenset({BAR_REVISED_SCHEMA_ID}))
+    _require_revised(table)
     problems: list[RowProblem] = []
     revisions = table.column("revision").to_pylist()
     keys = _key(table)
@@ -98,11 +115,11 @@ def validate_revised_bars(table: pa.Table) -> list[RowProblem]:
     for i, (key, revision) in enumerate(zip(keys, revisions, strict=True)):
         if (key[0], key[1], revision) in repeated:
             problems.append(RowProblem(i, "duplicate (instrument, event_time, revision)"))
-    for i in range(table.num_rows):
-        for problem in validate_bars(table.slice(i, 1).select(BAR_SCHEMA.names)):
-            if problem.reason.startswith("duplicate bar open time"):
-                continue
-            problems.append(RowProblem(i, problem.reason))
+    # Each revision is checked on its own row. Repeated open times are expected across revisions, so
+    # the v1 duplicate rule is skipped here; the (instrument, event_time, revision) rule above covers it.
+    for problem in validate_bars(table.select(BAR_SCHEMA.names)):
+        if not problem.reason.startswith("duplicate bar open time"):
+            problems.append(problem)
     return sorted(problems, key=lambda p: p.row)
 
 
@@ -134,10 +151,10 @@ def append_correction(history: pa.Table, correction: pa.Table) -> pa.Table:
         The history rows, unchanged, followed by the appended correction rows.
 
     Raises:
-        ValueError: If either table is not v2, or the result violates the v2 rules.
+        ValueError: If either table is not v2 by id and layout, or the result violates the v2 rules.
     """
-    require_schema_id(history, accepted=frozenset({BAR_REVISED_SCHEMA_ID}))
-    require_schema_id(correction, accepted=frozenset({BAR_REVISED_SCHEMA_ID}))
+    _require_revised(history)
+    _require_revised(correction)
     next_revision: dict[tuple[str, int], int] = {}
     for key, revision in zip(_key(history), history.column("revision").to_pylist(), strict=True):
         next_revision[key] = max(next_revision.get(key, -1), int(revision))
@@ -165,9 +182,9 @@ def latest_revision(table: pa.Table) -> pa.Table:
         The current view, in order of first appearance of each bar.
 
     Raises:
-        ValueError: If the table is not v2.
+        ValueError: If the table is not v2 by id and layout.
     """
-    require_schema_id(table, accepted=frozenset({BAR_REVISED_SCHEMA_ID}))
+    _require_revised(table)
     best: dict[tuple[str, int], int] = {}
     revisions = [int(r) for r in table.column("revision").to_pylist()]
     for i, key in enumerate(_key(table)):

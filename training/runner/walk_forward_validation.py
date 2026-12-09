@@ -63,6 +63,8 @@ def run_walk_forward_validation(
     vae_model: Any,
     seed: int,
     only_fold: int | None = None,
+    primary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
 ) -> None:
     """Run optional purged walk-forward validation without altering the main split flow.
 
@@ -84,6 +86,8 @@ def run_walk_forward_validation(
         vae_model: Vae model used by the operation described above.
         seed: Random seed used to make sampling reproducible.
         only_fold: Optional fold identifier selected for one bounded campaign work unit.
+        primary_timeframe_bars: Cached primary bars used by fold feature construction.
+        secondary_timeframe_bars: Cached secondary bars used by fold feature construction.
     """
     if not args.walk_forward:
         return
@@ -162,6 +166,8 @@ def run_walk_forward_validation(
             fold_test_bars,
             cache_dir,
             str(primary_sym),
+            timeframe_bars=primary_timeframe_bars,
+            secondary_timeframe_bars=secondary_timeframe_bars,
         )
         fold_train_feat = attach_policy_market_context(
             fold_train_bars,

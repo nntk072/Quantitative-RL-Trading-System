@@ -33,6 +33,7 @@ cuda-pathfinder==1.8.1 ; python_full_version < '3.15' and sys_platform == 'linux
 cuda-toolkit==13.0.3.0 ; sys_platform == 'linux'
 curl-cffi==0.16.3
 cycler==0.12.1
+duckdb==2.0.1
 execnet==2.1.2
 farama-notifications==0.0.6
 filelock==4.2.4
@@ -97,7 +98,7 @@ pytest-timeout==2.4.0
 pytest-xdist==3.8.0
 pytest==9.1.1
 python-dateutil==2.9.0.post0
-python-dotenv==1.2.2
+python-dotenv==1.2.4
 pytz==2025.2
 pyyaml==6.0.3
 referencing==0.37.0

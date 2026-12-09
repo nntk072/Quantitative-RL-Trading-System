@@ -53,7 +53,25 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_prague_midnight_uses_winter_and_summer_offsets`](../../../../tests/unit/trading/test_ftmo_midnight_fidelity.py#L13)
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/ftmo_clock_fixture.py#L53)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def build_document() -> dict[str, Any]:
+    rng = random.Random(20261215)
+    cases = []
+    for seconds in _instants(rng):
+        instant = datetime.fromtimestamp(seconds, tz=UTC)
+        cases.append({"utc_seconds": seconds, "prague_date": ftmo_trading_day(instant).isoformat()})
+    return {
+        "version": 1,
+        "source": "trading.risk.ftmo_clock.ftmo_trading_day (zoneinfo Europe/Prague)",
+        "cases": cases,
+    }
+```
+
+2. [test fixture: `test_prague_midnight_uses_winter_and_summer_offsets`](../../../../tests/unit/trading/test_ftmo_midnight_fidelity.py#L13)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -63,22 +81,6 @@ def test_prague_midnight_uses_winter_and_summer_offsets() -> None:
     assert str(ftmo_trading_day("2026-01-08T23:00:00Z")) == "2026-01-09"
     assert str(ftmo_trading_day("2026-07-08T21:59:59Z")) == "2026-07-08"
     assert str(ftmo_trading_day("2026-07-08T22:00:00Z")) == "2026-07-09"
-```
-
-2. [test fixture: `test_prague_midnight_tracks_dst_transition_boundaries`](../../../../tests/unit/trading/test_ftmo_midnight_fidelity.py#L20)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_prague_midnight_tracks_dst_transition_boundaries() -> None:
-    assert str(ftmo_trading_day("2026-03-28T22:59:59Z")) == "2026-03-28"
-    assert str(ftmo_trading_day("2026-03-28T23:00:00Z")) == "2026-03-29"
-    assert str(ftmo_trading_day("2026-03-29T21:59:59Z")) == "2026-03-29"
-    assert str(ftmo_trading_day("2026-03-29T22:00:00Z")) == "2026-03-30"
-    assert str(ftmo_trading_day("2026-10-24T21:59:59Z")) == "2026-10-24"
-    assert str(ftmo_trading_day("2026-10-24T22:00:00Z")) == "2026-10-25"
-    assert str(ftmo_trading_day("2026-10-25T22:59:59Z")) == "2026-10-25"
-    assert str(ftmo_trading_day("2026-10-25T23:00:00Z")) == "2026-10-26"
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,16 @@ ROOT = Path(__file__).resolve().parents[3]
 SCANNER_VERSION = "1.5.0"
 DISABLED_PLUGINS = ("Base64HighEntropyString", "HexHighEntropyString")
 RESEARCH_TABLE_SUFFIXES = frozenset({".csv", ".parquet"})
+# Reviewed: deterministic source-event identity strings, not credentials. Exact paths only.
+REVIEWED_FIXTURE_FILES = (
+    "native/decisioning/fixtures/event_identity_v1.json",
+    "native/decisioning/fixtures/setup_currency_v1.json",
+)
+
+
+def _reviewed_fixture_exclusion() -> str:
+    """Build an exact-path exclusion for the reviewed decisioning fixtures."""
+    return "(?:" + "|".join(f"^{re.escape(path)}$" for path in REVIEWED_FIXTURE_FILES) + ")"
 
 
 def _generated_research_table_exclusion() -> tuple[str | None, int]:
@@ -40,7 +51,7 @@ def _generated_research_table_exclusion() -> tuple[str | None, int]:
             excluded.append(relative)
     if not excluded:
         return None, 0
-    return r"(?i)^evidence/research/.*\.(?:csv|parquet)$", len(excluded)
+    return r"(?i:^evidence/research/.*\.(?:csv|parquet)$)", len(excluded)
 
 
 def uv_command() -> str:
@@ -95,8 +106,11 @@ def main() -> int:
     for plugin in DISABLED_PLUGINS:
         command.extend(("--disable-plugin", plugin))
     exclusion_pattern, excluded_count = _generated_research_table_exclusion()
+    patterns = [
+        pattern for pattern in (exclusion_pattern, _reviewed_fixture_exclusion()) if pattern
+    ]
+    command.extend(("--exclude-files", "|".join(patterns)))
     if exclusion_pattern:
-        command.extend(("--exclude-files", exclusion_pattern))
         print(
             f"Excluding {excluded_count} generated research CSV/Parquet tables; source, configs, "
             "docs, tests, and evidence metadata remain scanned."

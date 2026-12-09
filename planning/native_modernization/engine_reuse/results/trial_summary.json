@@ -1,0 +1,53 @@
+{
+ "scenarios": {
+  "main_random_119": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "cff635200e4ec4822c1ad6c7e5b6ac348bb93fee8b7959cfb544722b62318840",
+   "nautilus_run_sha256": "39a4a4b58e66b598c41f260b9de7a23e112d9c4cda5c591819e2a7f042c2621f",
+   "steps_compared": 120
+  },
+  "main_structured_119": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "cb5afe4e64c0608cc21a8a4616f2888f193c058249d557abc09549cef4fbdb02",
+   "nautilus_run_sha256": "7016c2332de8ce436fc6b278886f069874c7134460f069fd63f4594f4d7925b3",
+   "steps_compared": 120
+  },
+  "main_structured_floor18": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "0278d90b1c043bf831696340136a827a5cdf26de8a1d31d1f4c241952a4a06d1",
+   "nautilus_run_sha256": "31bf29083fbaf81dabb8e5150c7b358a1aca47f1515d0e4db71f33f88eb288bc",
+   "steps_compared": 120
+  },
+  "micro_ambiguous_v1": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "5e9349d32690cbc506fe30268d7370a43dae04cbb38eb40b65d78f9db6e0e44d",
+   "nautilus_run_sha256": "cddd15c584097da753d2622f6af6ea43400100c4904aad981fb04f3d76388551",
+   "steps_compared": 9
+  },
+  "micro_gap_breach_v1": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "1b65539ceae09379ec6ba86143a6f9ceef516b056cf1787ecb1298da1b98a170",
+   "nautilus_run_sha256": "1193d30ffed4a3ea6997393dae8a646f5887a8d6639d68051fa22c24d092dfc6",
+   "steps_compared": 5
+  },
+  "micro_gap_maxloss_v1": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "255fe41ee5c6a94f4e81e6970abe9912c9e5c04a9cf62f15b683457d792f255c",
+   "nautilus_run_sha256": "e034e3f749013d9d1ad43bc05cba5f973a478dc1bff828cbe8833c688bb3056e",
+   "steps_compared": 5
+  },
+  "micro_gap_stop_sibling_v1": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "325f5315e5e5183944e4e8a51ed4938acca8bc5e7fdd74b4894914f29bb84c32",
+   "nautilus_run_sha256": "7fe3030763a593dff5ed67a62cd80aa888278866013e390136bf2d9c3cf65691",
+   "steps_compared": 5
+  },
+  "micro_session_gap_target_v1": {
+   "field_mismatch_counts": {},
+   "minimal_run_sha256": "5c430c978b43be70dddb22ffa03ea5a3caba6cc89e75e3e81d3427adada038c7",
+   "nautilus_run_sha256": "661d0a56d2f4153235f8f72295e934711007158df1e1f9ec02368bfa81c4a7e4",
+   "steps_compared": 6
+  }
+ },
+ "schema_version": "engine-reuse-trial-summary.v1"
+}

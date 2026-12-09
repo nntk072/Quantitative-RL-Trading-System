@@ -429,3 +429,202 @@ families:
         role: treatment
         description: SAC with log-equity-growth reward.
         changed_factors: [policy algorithm]
+
+# Component registry. Each component is registered once. A variant selects exactly
+# one component per component dimension from its resolved facts (`when`); facts are
+# the resolved variant fields plus `override.<key>` for each effective config
+# override. `requires` and `requires_any` name `dimension/component_id` pairs that
+# must be selected together, and `excludes` names pairs that must not be. Values
+# are YAML strings ("true", "false") or null for an absent override. Implementation
+# identity is the content hash of the dimension's modules; `version` is a manual
+# label that is included in the identity but is not a substitute for content hashing.
+components:
+  schema_version: 1
+  variant_fields:
+    - name
+    - algo
+    - arch
+    - reward_mode
+    - steps
+    - seeds
+    - strategy
+    - strategy_actions
+    - trade_setup_actions
+    - candidate_geometry_actions
+    - agent_entry_execution
+    - include_pd_context
+    - use_vae
+    - config_overrides
+    - price_grid_increment
+    - price_grid_cache_dir
+    - entry_state_machine
+    - entry_state_observation
+    - allow_agent_sl_mode
+    - allow_agent_tp_mode
+    - allow_multi_tp
+    - agent_direction_control
+    - arm_requires_retest
+    - candidate_max_age_bars
+    - peak_trailing_dd_limit
+    - risk_floor
+    - risk_mode
+    - risk_band_max_usd
+    - risk_band_hold_below_usd
+    - equity_log_growth_scale
+  defaults_fields: [algo, arch, use_vae, strategy, include_pd_context, steps, seeds, train_end, test_start]
+  dimensions:
+    dataset:
+      kind: component
+      identity: design
+      version: v1
+      modules: [market_data/transforms/price_grid.py, training/configuration/variant_resolution.py]
+    fold:
+      kind: component
+      identity: design
+      version: v1
+      modules: [configuration/configuration_loader.py, config/base/default.yaml]
+    fit_scope:
+      kind: component
+      identity: design
+      version: v1
+      modules: [features/pipeline/feature_graph.py, features/pipeline/walkforward_feature_fitting.py]
+    feature_set:
+      kind: component
+      identity: design
+      version: v1
+      modules: [features/pipeline/feature_graph.py, features/pipeline/feature_cache_identity.py]
+    observation:
+      kind: component
+      identity: design
+      version: v1
+      modules: [simulation/environment/trading_environment_factory.py]
+    action_schema:
+      kind: component
+      identity: design
+      version: v1
+      modules: [simulation/environment/action_intent_runtime.py, learning/rl/hybrid.py]
+    encoder:
+      kind: component
+      identity: design
+      version: v2
+      source: {section: architectures, fact: arch}
+      modules: [models/architecture_ids.py, models/encoders/__init__.py, models/encoders/core.py, models/encoders/gru.py, models/encoders/lite_tcn.py, models/encoders/mtf.py, models/encoders/mtf_efficiency_components.py, models/encoders/mtf_empty_stream_masked.py, models/encoders/mtf_m1_htf_lite_reasoning.py, models/encoders/mtf_m1_htf_snapshot_reasoning.py, models/encoders/mtf_reasoning.py, models/encoders/mtf_shared_tcn_reasoning.py, models/encoders/sequence_encoder_components.py, models/encoders/tcn.py, models/encoders/tcn_regime.py, models/encoders/transformer.py]
+    algorithm:
+      kind: component
+      identity: design
+      version: v1
+      source: {section: algorithms, fact: algo}
+      modules: [learning/rl/agent.py, learning/rl/transition_contract.py]
+    reward:
+      kind: component
+      identity: design
+      version: v1
+      modules: [simulation/environment/rewards.py]
+    execution:
+      kind: component
+      identity: design
+      version: v1
+      modules: [simulation/environment/action_intent_runtime.py]
+    risk:
+      kind: component
+      identity: design
+      version: v1
+      modules: [training/configuration/variant_risk_policy.py]
+    seed:
+      kind: value
+      value_type: int
+      minimum: 0
+    budget:
+      kind: value
+      value_type: int
+      minimum: 1
+    backend:
+      kind: component
+      identity: resume
+      version: v1
+      modules: [compute/environment/device.py]
+    performance_profile:
+      kind: component
+      identity: resume
+      version: v1
+      modules: [simulation/environment/trading_environment_factory.py]
+  registry:
+    - {id: dsr, dimension: reward, title: Differential Sharpe reward, description: DSR reward objective., when: {reward_mode: dsr}}
+    - {id: pnl, dimension: reward, title: Profit and loss reward, description: Realized profit and loss reward., when: {reward_mode: pnl}}
+    - {id: rr, dimension: reward, title: Risk-reward reward, description: Reward in units of initial risk., when: {reward_mode: rr}}
+    - {id: equity_delta_r, dimension: reward, title: Equity delta in R, description: Equity change in units of risk., when: {reward_mode: equity_delta_r}}
+    - {id: equity_log_growth, dimension: reward, title: Log-equity growth, description: Log-equity growth objective., when: {reward_mode: equity_log_growth}}
+    - {id: survival, dimension: reward, title: Survival reward, description: Survival-gated reward objective., when: {reward_mode: survival}}
+
+    - {id: continuous_price_dataset, dimension: dataset, title: Continuous prices, description: Market prices without a price grid., when: {override.data.price_discretization.enabled: null}}
+    - {id: quarter_point_price_grid_dataset, dimension: dataset, title: Quarter-point price grid, description: Prices discretized to a quarter-point grid., when: {override.data.price_discretization.increment: "0.25"}}
+
+    - {id: holdout_2025_12_31, dimension: fold, title: Fixed 2025-12-31 holdout, description: Training through 2025-12-31 and reporting from 2026-01-01., when: {}}
+
+    - {id: train_only, dimension: fit_scope, title: Training-mask fit, description: Feature state fitted on training rows only., when: {}}
+
+    - id: default_features
+      dimension: feature_set
+      title: Default feature profile
+      description: Default feature stack without strategy overlays.
+      when: {feature_profile: default, include_pd_context: "false"}
+      requires: [fit_scope/train_only]
+    - id: default_features_pd_context
+      dimension: feature_set
+      title: Default features with premium/discount context
+      description: Default feature stack with premium/discount context.
+      when: {feature_profile: default, include_pd_context: "true"}
+      requires: [fit_scope/train_only]
+    - id: full_po3_features
+      dimension: feature_set
+      title: Full PO3 feature profile
+      description: Full PO3 feature stack with baseline strategy.
+      when: {feature_profile: full_po3, strategy: baseline, include_pd_context: "false", override.features.normalize_d1_technical_on_source: null}
+      requires: [fit_scope/train_only]
+    - id: full_po3_features_d1_normalized
+      dimension: feature_set
+      title: Full PO3 features with normalized D1 technicals
+      description: Full PO3 feature stack with daily-normalized technical features.
+      when: {feature_profile: full_po3, strategy: baseline, include_pd_context: "false", override.features.normalize_d1_technical_on_source: "true"}
+      requires: [fit_scope/train_only]
+    - id: full_po3_pd_po3_ifvg_features
+      dimension: feature_set
+      title: Full PO3 features with PO3/IFVG overlay
+      description: Full PO3 feature stack, premium/discount context, and the PO3/IFVG strategy overlay.
+      when: {feature_profile: full_po3, strategy: po3_ifvg, include_pd_context: "true"}
+      requires: [fit_scope/train_only]
+    - id: full_po3_pd_distribution_features
+      dimension: feature_set
+      title: Full PO3 features with distribution overlay
+      description: Full PO3 feature stack, premium/discount context, and the distribution strategy overlay.
+      when: {feature_profile: full_po3, strategy: distribution, include_pd_context: "true"}
+      requires: [fit_scope/train_only]
+
+    - {id: base_observation, dimension: observation, title: Base observation, description: Observation without entry-state fields., when: {override.env.entry_state_machine: null}, excludes: [execution/entry_state_exits]}
+    - {id: entry_state_observed, dimension: observation, title: Observed entry state, description: Entry-state machine state is observed by the policy., when: {override.env.entry_state_machine: "true", override.env.entry_state_observation: "true"}, requires_any: [execution/entry_state_exits]}
+    - {id: entry_state_latent, dimension: observation, title: Latent entry state, description: Entry-state machine state is hidden from the policy., when: {override.env.entry_state_machine: "true", override.env.entry_state_observation: "false"}, requires_any: [execution/entry_state_exits]}
+
+    - {id: discrete_legacy_actions, dimension: action_schema, title: Legacy discrete actions, description: Discrete action representation without strategy actions., when: {strategy_actions: "false"}}
+    - {id: strategy_overlay_actions, dimension: action_schema, title: Strategy-overlay actions, description: Policy actions on a strategy overlay with no trade-setup distribution., when: {strategy_actions: "true", trade_setup_actions: "false"}, requires_any: [feature_set/full_po3_features, feature_set/full_po3_features_d1_normalized, feature_set/full_po3_pd_po3_ifvg_features, feature_set/full_po3_pd_distribution_features]}
+    - {id: trade_setup_hybrid_actions, dimension: action_schema, title: Trade-setup hybrid actions, description: Categorical trade-setup distribution with market entries., when: {trade_setup_actions: "true", candidate_geometry_actions: "false", agent_entry_execution: "false"}, requires_any: [feature_set/full_po3_features, feature_set/full_po3_features_d1_normalized, feature_set/full_po3_pd_po3_ifvg_features, feature_set/full_po3_pd_distribution_features]}
+    - {id: trade_setup_agent_entry_actions, dimension: action_schema, title: Trade-setup agent-entry actions, description: Trade-setup distribution where the policy selects market or limit entry., when: {trade_setup_actions: "true", candidate_geometry_actions: "false", agent_entry_execution: "true"}, requires_any: [feature_set/full_po3_features, feature_set/full_po3_features_d1_normalized, feature_set/full_po3_pd_po3_ifvg_features, feature_set/full_po3_pd_distribution_features]}
+    - {id: trade_setup_candidate_geometry_actions, dimension: action_schema, title: Candidate-geometry actions, description: Trade-setup distribution with candidate geometry choice., when: {trade_setup_actions: "true", candidate_geometry_actions: "true"}, requires: [execution/setup_agent_entry_exits], requires_any: [feature_set/full_po3_features, feature_set/full_po3_features_d1_normalized, feature_set/full_po3_pd_po3_ifvg_features, feature_set/full_po3_pd_distribution_features]}
+
+    - {id: legacy_discrete_exits, dimension: execution, title: Legacy discrete exits, description: Fixed exits with the legacy discrete action representation., when: {strategy_actions: "false"}, requires: [action_schema/discrete_legacy_actions]}
+    - {id: strategy_flat_exits, dimension: execution, title: Flat strategy exits, description: Strategy overlay with no agent stop selection., when: {strategy_actions: "true", trade_setup_actions: "false", override.env.allow_agent_sl_mode: "false"}, requires_any: [action_schema/strategy_overlay_actions]}
+    - {id: agent_sl_exits, dimension: execution, title: Agent stop selection, description: Agent selects stop-loss behavior., when: {strategy_actions: "true", trade_setup_actions: "false", override.env.allow_agent_sl_mode: "true", override.env.allow_agent_tp_mode: null}, requires_any: [action_schema/strategy_overlay_actions]}
+    - {id: agent_sl_tp_exits, dimension: execution, title: Agent stop and target selection, description: Agent selects stop-loss and take-profit behavior., when: {strategy_actions: "true", trade_setup_actions: "false", override.env.allow_agent_tp_mode: "true", override.env.allow_multi_tp: null}, requires_any: [action_schema/strategy_overlay_actions]}
+    - {id: agent_sl_tp_multi_exits, dimension: execution, title: Multiple take-profit exits, description: Agent selects multiple take-profit levels., when: {strategy_actions: "true", trade_setup_actions: "false", override.env.allow_multi_tp: "true", override.env.entry_state_machine: null}, requires_any: [action_schema/strategy_overlay_actions]}
+    - {id: entry_state_exits, dimension: execution, title: Entry-state machine exits, description: Entry-state machine governs entry and exit behavior., when: {override.env.entry_state_machine: "true"}, requires_any: [action_schema/strategy_overlay_actions, action_schema/trade_setup_hybrid_actions, action_schema/trade_setup_agent_entry_actions, action_schema/trade_setup_candidate_geometry_actions]}
+    - {id: setup_market_entry_exits, dimension: execution, title: Setup market entry, description: Trade-setup policy with market entries., when: {trade_setup_actions: "true", agent_entry_execution: "false", override.env.entry_state_machine: null}, requires: [action_schema/trade_setup_hybrid_actions]}
+    - {id: setup_agent_entry_exits, dimension: execution, title: Setup agent entry, description: Trade-setup policy selects market or limit entry., when: {trade_setup_actions: "true", agent_entry_execution: "true"}, requires_any: [action_schema/trade_setup_agent_entry_actions, action_schema/trade_setup_candidate_geometry_actions]}
+
+    - {id: static_ftmo_risk, dimension: risk, title: Static loss limits, description: Per-variant FTMO loss limits with static sizing., when: {override.env.risk_mode: null}}
+    - {id: dollar_band_ftmo_risk, dimension: risk, title: Dollar-band sizing with loss limits, description: Per-variant FTMO loss limits with dollar-band sizing., when: {override.env.risk_mode: "dollar_band"}}
+
+    - {id: backend_auto, dimension: backend, title: Automatic device, description: Device resolved by the configuration default., when: {override.device: null}}
+    - {id: backend_cpu, dimension: backend, title: CPU device, description: Forces the CPU device., when: {override.device: "cpu"}, settings: {device: "cpu"}}
+
+    - {id: vector_subproc, dimension: performance_profile, title: Subprocess vector environments, description: Default subprocess vector backend., when: {override.env.vector_backend: null}}
+    - {id: vector_serial, dimension: performance_profile, title: Serial vector environments, description: Serial vector backend in one process., when: {override.env.vector_backend: "serial"}, settings: {env.vector_backend: "serial"}}
+    - {id: vector_sharded_bundle, dimension: performance_profile, title: Sharded bundle vector environments, description: Sharded bundle vector backend., when: {override.env.vector_backend: "sharded_bundle"}, settings: {env.vector_backend: "sharded_bundle"}}

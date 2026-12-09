@@ -258,6 +258,7 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         ),
         completed_htf_history_enabled=bool(env.get("completed_htf_history_enabled", True)),
         candidate_geometry_actions=bool(env.get("candidate_geometry_actions", False)),
+        native_candidate_observation=bool(env.get("native_candidate_observation", False)),
         agent_entry_execution=bool(env.get("agent_entry_execution", False)),
         entry_state_machine=bool(env.get("entry_state_machine", False)),
         candidate_max_age_bars=int(env.get("candidate_max_age_bars", 5)),

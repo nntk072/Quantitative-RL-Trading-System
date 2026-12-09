@@ -6,8 +6,9 @@ vector widths do not establish that two checkpoints use the same coordinates.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
 
@@ -38,14 +39,15 @@ def pad_observation_window(
     else:
         raise ValueError(f"observation sequence must be 1D or 2D, got {values.ndim}D")
     n_real = int(values.shape[0])
-    mask = np.zeros(window, dtype=np.float32)
     if n_real >= window:
         return values[-window:], np.ones(window, dtype=np.float32)
+    mask = np.zeros(window, dtype=np.float32)
     if n_real == 0:
         return np.zeros((window, width), dtype=np.float32), mask
-    padded = np.pad(values, ((window - n_real, 0), (0, 0)), mode="constant", constant_values=0.0)
+    padded = np.zeros((window, width), dtype=np.float32)
+    padded[window - n_real :] = values
     mask[window - n_real :] = 1.0
-    return cast(np.ndarray[Any, Any], padded.astype(np.float32)), mask
+    return padded, mask
 
 
 def normalized_account_vector(
@@ -352,37 +354,55 @@ def account_state_v2(
     Returns:
         Array returned by ``account_state_v2``.
     """
-    scalar_inputs = {
-        "equity": equity,
-        "initial_balance": initial_balance,
-        "position_direction": position_direction,
-        "open_pnl": open_pnl,
-        "planned_risk_usd": planned_risk_usd,
-        "trailing_drawdown_pct": trailing_drawdown_pct,
-        "trailing_drawdown_limit": trailing_drawdown_limit,
-        "daily_loss": daily_loss,
-        "daily_loss_limit": daily_loss_limit,
-        "loss_from_initial": loss_from_initial,
-        "max_loss_limit": max_loss_limit,
-        "risk_per_trade_limit": risk_per_trade_limit,
-        "current_price": current_price,
-        "entry_price": entry_price,
-        "remaining_size": remaining_size,
-        "initial_size": initial_size,
-        "position_age_bars": position_age_bars,
-        "position_age_scale_bars": position_age_scale_bars,
-    }
-    for name, value in scalar_inputs.items():
-        if not np.isfinite(float(value)):
-            raise ValueError(f"account-state-v2 input {name} must be finite")
-    if initial_sl_price is not None and not np.isfinite(float(initial_sl_price)):
+    if not math.isfinite(float(equity)):
+        raise ValueError("account-state-v2 input equity must be finite")
+    if not math.isfinite(float(initial_balance)):
+        raise ValueError("account-state-v2 input initial_balance must be finite")
+    if not math.isfinite(float(position_direction)):
+        raise ValueError("account-state-v2 input position_direction must be finite")
+    if not math.isfinite(float(open_pnl)):
+        raise ValueError("account-state-v2 input open_pnl must be finite")
+    if not math.isfinite(float(planned_risk_usd)):
+        raise ValueError("account-state-v2 input planned_risk_usd must be finite")
+    if not math.isfinite(float(trailing_drawdown_pct)):
+        raise ValueError("account-state-v2 input trailing_drawdown_pct must be finite")
+    if not math.isfinite(float(trailing_drawdown_limit)):
+        raise ValueError("account-state-v2 input trailing_drawdown_limit must be finite")
+    if not math.isfinite(float(daily_loss)):
+        raise ValueError("account-state-v2 input daily_loss must be finite")
+    if not math.isfinite(float(daily_loss_limit)):
+        raise ValueError("account-state-v2 input daily_loss_limit must be finite")
+    if not math.isfinite(float(loss_from_initial)):
+        raise ValueError("account-state-v2 input loss_from_initial must be finite")
+    if not math.isfinite(float(max_loss_limit)):
+        raise ValueError("account-state-v2 input max_loss_limit must be finite")
+    if not math.isfinite(float(risk_per_trade_limit)):
+        raise ValueError("account-state-v2 input risk_per_trade_limit must be finite")
+    if not math.isfinite(float(current_price)):
+        raise ValueError("account-state-v2 input current_price must be finite")
+    if not math.isfinite(float(entry_price)):
+        raise ValueError("account-state-v2 input entry_price must be finite")
+    if not math.isfinite(float(remaining_size)):
+        raise ValueError("account-state-v2 input remaining_size must be finite")
+    if not math.isfinite(float(initial_size)):
+        raise ValueError("account-state-v2 input initial_size must be finite")
+    if not math.isfinite(float(position_age_bars)):
+        raise ValueError("account-state-v2 input position_age_bars must be finite")
+    if not math.isfinite(float(position_age_scale_bars)):
+        raise ValueError("account-state-v2 input position_age_scale_bars must be finite")
+    if initial_sl_price is not None and not math.isfinite(float(initial_sl_price)):
         raise ValueError("account-state-v2 input initial_sl_price must be finite")
-    if active_sl_price is not None and not np.isfinite(float(active_sl_price)):
+    if active_sl_price is not None and not math.isfinite(float(active_sl_price)):
         raise ValueError("account-state-v2 input active_sl_price must be finite")
-    if any(target is not None and not np.isfinite(float(target)) for target in tp_prices):
-        raise ValueError("account-state-v2 input tp_prices must be finite when provided")
     if len(tp_prices) != 3:
         raise ValueError("account-state-v2 requires exactly three take-profit prices")
+    tp0, tp1, tp2 = tp_prices
+    if (
+        (tp0 is not None and not math.isfinite(float(tp0)))
+        or (tp1 is not None and not math.isfinite(float(tp1)))
+        or (tp2 is not None and not math.isfinite(float(tp2)))
+    ):
+        raise ValueError("account-state-v2 input tp_prices must be finite when provided")
     if float(position_direction) not in (-1.0, 0.0, 1.0):
         raise ValueError("account-state-v2 position_direction must be -1, 0, or 1")
     if float(position_age_scale_bars) <= 0.0:

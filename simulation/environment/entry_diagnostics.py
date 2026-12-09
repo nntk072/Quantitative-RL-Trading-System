@@ -66,6 +66,9 @@ _REJECTION_COUNTERS: dict[str, str] = {
     "terminal_no_fill_bar": "rejected_terminal",
     "entry_pending": "rejected_entry_pending",
     "insufficient_margin": "rejected_entry_execution",
+    # Repeated payout: no approved risk left (daily or account capacity spent), or the modeled risk above the approved budget.
+    "risk_capacity": "rejected_entry_execution",
+    "risk_rounding_cap": "rejected_entry_execution",
     "limit_entry_source_identity_unavailable": "rejected_entry_execution",
     "limit_entry_source_setup_unavailable": "rejected_entry_execution",
     "limit_entry_requires_flat_account": "rejected_entry_execution",

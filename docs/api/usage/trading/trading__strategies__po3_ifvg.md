@@ -8,11 +8,11 @@ This page contains 10 public callable records owned by `trading.strategies.po3_i
 
 **Purpose:** Require a post-sweep IFVG for PO3, with OB/SD/FVG ideas independent.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy` · **Source:** [trading/strategies/po3_ifvg.py:14](../../../../trading/strategies/po3_ifvg.py#L14)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy` · **Source:** [trading/strategies/po3_ifvg.py:16](../../../../trading/strategies/po3_ifvg.py#L16)
 
 **Observed usage:**
 
-1. [test fixture: `test_dynamic_rr_scales_with_reachable_reward`](../../../../tests/unit/evaluation/test_order_chart.py#L779)
+1. [test fixture: `test_dynamic_rr_scales_with_reachable_reward`](../../../../tests/unit/evaluation/test_order_chart.py#L1184)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -32,15 +32,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_sell_side_sweep_alone_does_not_set_the_long`](../../../../tests/unit/simulation/test_environment/test_merged_overlay.py#L13)
+2. [test fixture: `build_document`](../../../../tests/unit/native_environment/po3_direction_fixture.py#L96)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_sell_side_sweep_alone_does_not_set_the_long() -> None:
-    strategy = PO3IFVGStrategy(enforce_gate=False)
-    row = pd.Series({"sweep_low": 1.0, "htf_day_bias": -1.0})
-    assert strategy.context_direction(row) == 0
+def build_document() -> dict[str, Any]:
+    rng = random.Random(SEED)
+    rows = [_random_row(rng) for _ in range(ROW_COUNT)]
+    cases: list[dict[str, Any]] = []
+    for require in (False, True):
+        strategy = PO3IFVGStrategy(require_price_retest=require)
+        for row in rows:
+            cases.append(
+                {
+                    "require_price_retest": require,
+                    "flags": _flags(row),
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -56,7 +64,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve sweep and swing columns once for the step loop.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.bind_columns` · **Source:** [trading/strategies/po3_ifvg.py:112](../../../../trading/strategies/po3_ifvg.py#L112)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.bind_columns` · **Source:** [trading/strategies/po3_ifvg.py:114](../../../../trading/strategies/po3_ifvg.py#L114)
 
 **Inputs and outputs:**
 
@@ -92,7 +100,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Long on a sell-side sweep or a confirmed swing low. Short mirrors it.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.context_direction` · **Source:** [trading/strategies/po3_ifvg.py:229](../../../../trading/strategies/po3_ifvg.py#L229)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.context_direction` · **Source:** [trading/strategies/po3_ifvg.py:231](../../../../trading/strategies/po3_ifvg.py#L231)
 
 **Inputs and outputs:**
 
@@ -110,7 +118,24 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_sell_side_sweep_alone_does_not_set_the_long`](../../../../tests/unit/simulation/test_environment/test_merged_overlay.py#L15)
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/po3_modes_fixture.py#L93)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        for row in rows:
+            cases.append(
+                {
+                    "mode": mode,
+                    "inputs": _flags(row, strategy),
+                    "expected_direction": int(strategy.context_direction(row)),
+                }
+            )
+    return {"schema": "po3_modes_v1", "cases": cases}
+```
+
+2. [test fixture: `test_sell_side_sweep_alone_does_not_set_the_long`](../../../../tests/unit/simulation/test_environment/test_merged_overlay.py#L15)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -119,17 +144,6 @@ def test_sell_side_sweep_alone_does_not_set_the_long() -> None:
     strategy = PO3IFVGStrategy(enforce_gate=False)
     row = pd.Series({"sweep_low": 1.0, "htf_day_bias": -1.0})
     assert strategy.context_direction(row) == 0
-```
-
-2. [test fixture: `test_buy_side_sweep_on_a_higher_timeframe_sets_the_short`](../../../../tests/unit/simulation/test_environment/test_merged_overlay.py#L21)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_buy_side_sweep_on_a_higher_timeframe_sets_the_short() -> None:
-    strategy = PO3IFVGStrategy(enforce_gate=False)
-    row = pd.Series({"H1_sweep_high": 1.0, "ifvg_retest_bear": 1.0})
-    assert strategy.context_direction(row) == -1
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -145,7 +159,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** A live gap on any timeframe.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_gap` · **Source:** [trading/strategies/po3_ifvg.py:205](../../../../trading/strategies/po3_ifvg.py#L205)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_gap` · **Source:** [trading/strategies/po3_ifvg.py:207](../../../../trading/strategies/po3_ifvg.py#L207)
 
 **Inputs and outputs:**
 
@@ -188,7 +202,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Swept, or within one ATR of the sweep or manipulation level.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_liquidity` · **Source:** [trading/strategies/po3_ifvg.py:189](../../../../trading/strategies/po3_ifvg.py#L189)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_liquidity` · **Source:** [trading/strategies/po3_ifvg.py:191](../../../../trading/strategies/po3_ifvg.py#L191)
 
 **Inputs and outputs:**
 
@@ -231,7 +245,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** True when a qualified PO3 or independent idea matches the side.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_setup` · **Source:** [trading/strategies/po3_ifvg.py:254](../../../../trading/strategies/po3_ifvg.py#L254)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_setup` · **Source:** [trading/strategies/po3_ifvg.py:256](../../../../trading/strategies/po3_ifvg.py#L256)
 
 **Inputs and outputs:**
 
@@ -250,7 +264,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [production caller: `validate_entry`](../../../../trading/strategies/po3_ifvg.py#L137)
+1. [production caller: `validate_entry`](../../../../trading/strategies/po3_ifvg.py#L139)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -272,7 +286,7 @@ def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
 
 **Purpose:** Structural SL ladder for trader ``sl_anchor`` selection.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_candidates` · **Source:** [trading/strategies/po3_ifvg.py:407](../../../../trading/strategies/po3_ifvg.py#L407)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_candidates` · **Source:** [trading/strategies/po3_ifvg.py:395](../../../../trading/strategies/po3_ifvg.py#L395)
 
 **Inputs and outputs:**
 
@@ -344,7 +358,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the manipulation low for longs or high for shorts.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_reference` · **Source:** [trading/strategies/po3_ifvg.py:139](../../../../trading/strategies/po3_ifvg.py#L139)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_reference` · **Source:** [trading/strategies/po3_ifvg.py:141](../../../../trading/strategies/po3_ifvg.py#L141)
 
 **Inputs and outputs:**
 
@@ -361,20 +375,29 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Selected manipulation level for the trade direction.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L66)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = PO3IFVGStrategy(...)
-result = instance.sl_reference(direction=..., row=...)
+# … caller setup omitted …
+    cases: list[dict[str, Any]] = []
+    for _ in range(ROW_COUNT):
+        row = _row(rng)
+        levels = {level: _encode(float(row.get(level, math.nan))) for level in LEVELS}
+        for direction in (1, -1):
+            po3_ref = po3.sl_reference(direction=direction, row=row)
+            dist_ref = distribution.sl_reference(direction=direction, row=row)
+            targets_po3 = po3.target_candidates(direction=direction, row=row)
+            targets_dist = distribution.target_candidates(direction=direction, row=row)
+            cases.append(
+                {
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This callable participates in `PO3IFVGStrategy`: Require a post-sweep IFVG for PO3, with OB/SD/FVG ideas independent. Related public lifecycle methods: {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.bind_columns`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.validate_entry`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_reference`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.target_candidates`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_liquidity`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_gap`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.context_direction`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_setup`
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -387,7 +410,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Named structural targets; the TP resolver validates each side.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.target_candidates` · **Source:** [trading/strategies/po3_ifvg.py:156](../../../../trading/strategies/po3_ifvg.py#L156)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.target_candidates` · **Source:** [trading/strategies/po3_ifvg.py:158](../../../../trading/strategies/po3_ifvg.py#L158)
 
 **Inputs and outputs:**
 
@@ -404,20 +427,29 @@ The input, output, and error contract above is the safe boundary for a caller. F
   Mapping from ``str`` keys to ``float`` values.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L68)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = PO3IFVGStrategy(...)
-result = instance.target_candidates(direction=..., row=...)
+# … caller setup omitted …
+        row = _row(rng)
+        levels = {level: _encode(float(row.get(level, math.nan))) for level in LEVELS}
+        for direction in (1, -1):
+            po3_ref = po3.sl_reference(direction=direction, row=row)
+            dist_ref = distribution.sl_reference(direction=direction, row=row)
+            targets_po3 = po3.target_candidates(direction=direction, row=row)
+            targets_dist = distribution.target_candidates(direction=direction, row=row)
+            cases.append(
+                {
+                    "direction": direction,
+                    "levels": levels,
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This callable participates in `PO3IFVGStrategy`: Require a post-sweep IFVG for PO3, with OB/SD/FVG ideas independent. Related public lifecycle methods: {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.bind_columns`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.validate_entry`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_reference`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.target_candidates`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_liquidity`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_gap`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.context_direction`, {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_setup`
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -430,7 +462,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Sweep or protected swing on this side when the gate is enforced.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.validate_entry` · **Source:** [trading/strategies/po3_ifvg.py:125](../../../../trading/strategies/po3_ifvg.py#L125)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.validate_entry` · **Source:** [trading/strategies/po3_ifvg.py:127](../../../../trading/strategies/po3_ifvg.py#L127)
 
 **Inputs and outputs:**
 

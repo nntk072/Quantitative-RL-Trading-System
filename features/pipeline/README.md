@@ -36,3 +36,10 @@ classDiagram
     SchemaModule ..> FeatureMatrixBuilderModule : matrix contract
     FeatureCacheIdentityModule ..> FeatureMatrixBuilderModule : cache key
 ```
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `feature_matrix_builder.py` | Assembles the feature matrix from the node graph; the column order and cache identity change together, so it stays one unit until the node wiring is split. |
+| `opt_in_nodes.py` | Holds the opt-in feature nodes that share the registry's input contract; splitting them is a separate refactor not yet scheduled. |

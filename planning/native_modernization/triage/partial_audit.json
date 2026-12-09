@@ -1,0 +1,1003 @@
+[
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 1: benchmark leg",
+    "class": "ALLOCATION",
+    "reason": "Timing run (--reps 20; minimal, nautilus, existing; batch sizes 1,2,4,8,16,32) needs one CPU-only compute node (1 task, 8 CPUs, 16 GiB, 60 min, batch-skl proposed) named and started by the resource operator. This stream may not run srun, sbatch or scancel.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 2: plan dependencies blocked",
+    "class": "ALLOCATION",
+    "reason": "Clears only when NATIVE-TOOLCHAIN (GH200 aarch64 wheel allocation) and PERFORMANCE-BASELINE (GH200 allocation plus frozen train-only workload) close. Not a standalone task.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 3: Nautilus 1.x not testable on this host",
+    "class": "OWNER",
+    "reason": "Needs an approved toolchain change: a host with glibc 2.35+ (1.230.0 and 1.231.0 need manylinux_2_35 wheels; host is glibc 2.34) or an approved clang install for the sdist. Owner approval, not offline work and not an allocation.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 4: Nautilus stepped multi-lane batching parity",
+    "class": "OFFLINE",
+    "reason": "Two engines in one process do not reproduce the reference (probe P7). A phase scheduler that feeds lane quotes in global time order is code work in planning/native_modernization/engine_reuse (nautilus adapter and probes).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 5: native Rust port of the minimal engine",
+    "class": "OFFLINE",
+    "reason": "NATIVE-TOOLCHAIN's blocker is the aarch64 wheel only. Its offline Cargo workspace passes fmt, clippy, test and build on the login host, so a new native crate under native/ plus engine_reuse/contract.py can be built and tested offline.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 6: breach-liquidation branch unexercised and unreachable",
+    "class": "OWNER",
+    "reason": "Owner decision: keep as a defensive path or remove it (unreachable under the fixed-stop capacity gate).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 7: SimulationBackend placement",
+    "class": "OWNER",
+    "reason": "Owner decision on adopting SimulationBackend (defined only in engine_reuse/contract.py) in simulation/.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 8: explicit tape for TradingEnv",
+    "class": "OWNER",
+    "reason": "Owner decision: explicit-tape support needs a new action path in simulation/environment, which changes that module's interface.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 9: Backtrader as second comparator (optional)",
+    "class": "OFFLINE",
+    "reason": "Optional follow-up the owner may want. Backtrader is already in the repository (simulation/backtest/cross_validation/backtrader_runner.py), so the comparator can run offline. LEAN stays unrun.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ENGINE-REUSE-TRIAL",
+    "item": "entry item 10: captured broker quotes",
+    "class": "DATA",
+    "reason": "CFD parity needs captured broker quotes from the owner. The repository has only synthetic fixtures (120-bar tape, micro scenarios).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-SCHEMAS",
+    "item": "entry item 1: full pre-2026 tick reconciliation",
+    "class": "ALLOCATION",
+    "reason": "About 56M rows. Needs one bounded CPU allocation through the resource operator. Not run.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "DATA-SCHEMAS",
+    "item": "entry item 2: US100.cash and US500.cash session calendars",
+    "class": "DATA",
+    "reason": "Calendars are not in the repository. Owner or provider export is required.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "DATA-SCHEMAS",
+    "item": "entry item 3: instrument registry export",
+    "class": "DATA",
+    "reason": "Registry export for US100.cash and US500.cash is not in the repository.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "DATA-SCHEMAS",
+    "item": "entry item 4: trading-role decision on bar-derived quotes",
+    "class": "OWNER",
+    "reason": "Trading-role decision on tagging bar-derived CostModel.bar_quote quotes (DECISIONS 2026-11-26 DATA-SCHEMAS (d)).",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "DATA-SCHEMAS",
+    "item": "entry item 6: duplicate and source-revision policy",
+    "class": "OWNER",
+    "reason": "The append-only policy is implemented. The owner has not confirmed it.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "DATA-INGESTION",
+    "item": "ledger row: acceptance evidence (tests) not recorded",
+    "class": "OFFLINE",
+    "reason": "Record the acceptance tests for partitioned Parquet publish from commit 3cee4264 (module market_data/, tests in tests/unit/market_data). The plan names idempotent rerun, interrupted publish and CSV-to-Parquet parity. Existing market_data suites (319 passed in the DATA-QUERY entry) may cover part of this; the lead records the mapping.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-INGESTION",
+    "item": "ledger row: I/O benchmark for the offline part",
+    "class": "ALLOCATION",
+    "reason": "Cold and warm I/O and RAM measurement must run inside a bounded compute allocation, not on the login host.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-QUERY",
+    "item": "entry item 4: Polars scan vs DuckDB vs current path benchmark",
+    "class": "ALLOCATION",
+    "reason": "Not run. Proposed batch-skl, 8 CPUs, 1 h through the operator spool. Blocks the benchmark acceptance criterion.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-QUERY",
+    "item": "entry item 5: duckdb 2.0.1 not declared",
+    "class": "OWNER",
+    "reason": "duckdb is installed in .venv-x86 and imported by market_data/dataset_sql.py but not declared in pyproject.toml, requirements.txt or uv.lock. Owner approval is needed to declare it (shared with RESULT-REGISTRY item 4).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-QUERY",
+    "item": "entry item 1 (residual): full-window quote run",
+    "class": "ALLOCATION",
+    "reason": "Quote publisher and view are tested on fixtures only. A full-window run needs DATA-SCHEMAS item 1 (pre-2026 tick reconciliation allocation).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-QUERY",
+    "item": "entry item 2 (residual): feature-row publisher not wired",
+    "class": "OFFLINE",
+    "reason": "Wire the publisher into the production feature build (features/pipeline build path and market_data publisher). The entry routes it to the CAUSAL-FEATURE-GRAPH owner and labels it OWNER. Reclassified OFFLINE: it is code with no decision or approval named. Route to that owner.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-QUERY",
+    "item": "entry item 3 (residual): ledger and run-metric views read episode-ledger chunks",
+    "class": "OFFLINE",
+    "reason": "Switch the view source to the RESULT-REGISTRY projection. The entry labels it OWNER because it depends on RESULT-REGISTRY item 1. Reclassified OFFLINE because RESULT-REGISTRY item 1 is OFFLINE, so this becomes code work after it.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "DATA-QUERY",
+    "item": "entry item 7 (residual): writer-lock contention across two hosts",
+    "class": "ALLOCATION",
+    "reason": "Needs a two-node run. Both probe processes ran on login5. The single-host two-process check on Lustre already passed (DATA-QUERY tests_executed, flock_lustre_probe.log).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 3: node store covers only 11 technical families",
+    "class": "OFFLINE",
+    "reason": "Swing/structure, session levels, HTF structure and distance, prev-day, sweep velocity, London distance, NY session and opt-in blocks are computed in sequential shared-frame stages. Code in features/pipeline/technical_node_store.py and feature_matrix_builder.py. Check with the default matrix identity (2880x400) and the all-opt-in identity (2880x1963).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 4: parallel execution limited to technical nodes",
+    "class": "OFFLINE",
+    "reason": "Extend the bounded build_workers path (max 4) beyond technical nodes in features/pipeline. Code work.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 5: streaming kernels missing for ADX, swing/structure, session levels, HTF blocks",
+    "class": "OFFLINE",
+    "reason": "Add kernels with min_periods and warm-up equivalence in features/technical/streaming.py (sources: indicators.py, structure.py, swings.py, htf_sweeps.py).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 7: no batch-vs-streaming equivalence for ADX, swing/structure and HTF kernels",
+    "class": "OFFLINE",
+    "reason": "Tests in tests/unit/features. Closes with item 5.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 9a: reclaim_then_ifvg PO3 lifecycle not declared",
+    "class": "OFFLINE",
+    "reason": "Declare the 152 extra columns and the reordered TF blocks in features/pipeline/opt_in_nodes.py. PO3 state nodes are withheld in that mode. Verify against the all-opt-in build.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 9b: vwap not declared (data-dependent, needs session_id)",
+    "class": "OFFLINE",
+    "reason": "Declare the data-dependent output in features/pipeline/opt_in_nodes.py (session_stage).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 9c: leading-run classes of H4 and D1 need a longer fixture",
+    "class": "OFFLINE",
+    "reason": "Use a longer synthetic or training-only fixture. Must not use the exposed 2026 reporting interval.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 9d: FVG retest timestamp columns z-scored",
+    "class": "OWNER",
+    "reason": "Value defect. The fix changes opt-in values and cache identity, so the lead decides it (DECISIONS and entry item 9d).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "CAUSAL-FEATURE-GRAPH",
+    "item": "entry item 11: cfg.features change misses whole-matrix cache; per-node reuse incomplete",
+    "class": "OFFLINE",
+    "reason": "Per-node reuse for the non-technical families depends on item 3. Code in the features/pipeline cache identity and node store.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "FEATURE-KERNELS",
+    "item": "ledger row: full pre-2026 window run not executed",
+    "class": "ALLOCATION",
+    "reason": "Owner runs the full-window check in a Slurm allocation (tmux qrl-feature-kernels-cpu). Not run.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "FEATURE-KERNELS",
+    "item": "ledger row: zigzag and default-backend decisions",
+    "class": "OWNER",
+    "reason": "Owner decision that depends on the full-window result (DECISIONS 2026-11-26 wave 1 results).",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "FEATURE-KERNELS",
+    "item": "ledger row: native default promotion needs verified qrl_native and reproducible wheel",
+    "class": "ALLOCATION",
+    "reason": "NATIVE-TOOLCHAIN's remaining blocker is the GH200 aarch64 wheel build. The x86 wheel reproduces locally, but the ledger requires the aarch64 build through the operator.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "NATIVE-DOMAIN",
+    "item": "ledger row: property tests not recorded",
+    "class": "OFFLINE",
+    "reason": "Conservation, nonnegative quantities, closed-position consistency, invalid inputs, round-trip serialization (plan acceptance). Add cargo tests in the native/domain crate (qrl-domain, 35 tests pass now).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DOMAIN",
+    "item": "ledger row: differential traces not recorded",
+    "class": "OFFLINE",
+    "reason": "Hand-calculated and differential traces against the Python reference. native/python/tests/test_position_parity.py exists; extend it to trading/account and trading/risk references.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DOMAIN",
+    "item": "ledger row: DECISIONS item (1) DailyLossGuard doc",
+    "class": "OFFLINE",
+    "reason": "The doc says a failing call leaves the guard unchanged, but observe_equity (native/domain/src/risk.rs) latches the breach first. DECISIONS says fail-closed is correct, so fix the doc. Doc-only change.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DOMAIN",
+    "item": "ledger row: DECISIONS item (2) remaining_daily_capacity overflow",
+    "class": "OWNER",
+    "reason": "Contract decision: the documented zero-once-breached contract is violated by OverflowError on deep breach (native/domain/src/lib.rs; native/python/src/lib.rs). Owner decides the contract. Recorded, not changed.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 1: end-to-end residual outside the compared scope",
+    "class": "OWNER",
+    "reason": "Guardrail breaches, daily-loss latch, limit entries, partial and averaged entries, tick-backed and randomized-latency fills, payout paths. The owner decides which paths are in equivalence scope. The compared scope is closed (tests/unit/native_execution/test_backtest_equivalence.py, 9 pass).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 2: D1 final-bar decision fill",
+    "class": "OWNER",
+    "reason": "Trading-role decision. The backtester records no order at the final bar; native records accepted then cancelled.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 3: recorded broker reconciliation",
+    "class": "DATA",
+    "reason": "No captured broker execution report in the tracked repository.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 4: MarketEventSource adapters (Arrow/Parquet, MT5 CSV)",
+    "class": "OFFLINE",
+    "reason": "Only SliceSource exists. The entry says this waits on DATA-SCHEMAS item 5, but the DATA-SCHEMAS entry records item 5 closed with fixture evidence, so the dependency is stale. Build on market_data/arrow_schemas.py (mt5_export_to_bars) inside native/execution and market_data.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 5: latency model",
+    "class": "DATA",
+    "reason": "No captured latency evidence to calibrate a model. The manifest states none_modelled_next_event.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 6: limit and stop-entry pending orders",
+    "class": "OWNER",
+    "reason": "Trading-role semantics. No reference primitive exists.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 7: margin, trade-risk guardrails, FTMO budget, daily-loss latch",
+    "class": "OWNER",
+    "reason": "Risk-semantics port needs trading-role review, and NATIVE-DOMAIN items 2 and 3 are open.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 8: partial entries and multi-fill average entry",
+    "class": "OWNER",
+    "reason": "Not in the Python reference. Adding it is a trading-semantics decision.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 9: ExecutionEngine::process throughput benchmark",
+    "class": "ALLOCATION",
+    "reason": "Not run. One bounded Triton CPU allocation (batch-skl, 8 CPUs, 1 h proposed) through the resource operator.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 10: divergence D4 market-entry slippage",
+    "class": "OWNER",
+    "reason": "run_backtest applies tick_fill_slippage_points; native and oracle entries have no slippage. Trading role decides.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "entry item 11: divergence D5 session-end exit convention",
+    "class": "OWNER",
+    "reason": "Backtester closes at the last NY bar close quote; native fills at the open quote of the first event at or after the forced time. Trading role decides.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "ledger item 5 (closed): feature availability and action/fill clock",
+    "class": "DONE",
+    "reason": "Entry offline_items 5 closed: check_decision_clock in native/execution/src/clock.rs (5 unit tests), native/execution/tests/feature_clock.rs (2 property tests), tests/unit/native_execution/test_feature_clock.py (6 tests).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "ledger item 7 (closed): run manifest persistence",
+    "class": "DONE",
+    "reason": "Entry offline_items 7 closed: ExecutionManifest canonical JSON (native/execution/src/config.rs, 2 manifest tests) and tests/unit/native_execution/test_manifest_persistence.py (5 tests).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "ledger item 11 (closed): PyO3 binding for the execution crate",
+    "class": "DONE",
+    "reason": "Entry offline_items 11 closed: native/python/tests/test_execution_binding.py; the wheel built and native python tests pass (133 passed in wave 3).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-EXECUTION",
+    "item": "ledger item 13 (closed): pre-existing docs contract failure",
+    "class": "DONE",
+    "reason": "Entry decision: closed in wave 3; the check already passes on this base (public_api --check exit 0).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DECISIONING",
+    "item": "entry item 5: environment-state steps not ported",
+    "class": "OFFLINE",
+    "reason": "place_strategy_order protective menus, session-calendar close and start, tick-book bar_quotes lookup, entry_idea_context zone construction, trade_setup_candidate_event_identities, per-slot assembly of build_candidate_geometry_observation, and switching TradingEnv to the native EntryStateMachine (simulation/entry_state.py). Each needs a recorded state snapshot fixture, which is offline.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DECISIONING",
+    "item": "entry item 8: x86 manylinux_2_34 maturin wheel build and import",
+    "class": "ALLOCATION",
+    "reason": "Heavy compute through the resource operator. Binding source and cdylib build are verified.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DECISIONING",
+    "item": "entry item 4: observation and account-state v2 benchmark",
+    "class": "ALLOCATION",
+    "reason": "Needs a benchmark (batch-skl, 8 CPUs) through the operator.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DECISIONING",
+    "item": "entry item 9: fail-open Python decode",
+    "class": "OWNER",
+    "reason": "The simulation/environment owner decides the fail-open decode.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DECISIONING",
+    "item": "entry item 10: Python mask polarity",
+    "class": "OWNER",
+    "reason": "The simulation/environment owner aligns the Python mask polarity or accepts the fail-closed divergence.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-DECISIONING",
+    "item": "entry item 11: performance benchmark",
+    "class": "ALLOCATION",
+    "reason": "batch-skl, 8 CPUs, 1 h through the operator.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 1: trade-level parity not ported",
+    "class": "OFFLINE",
+    "reason": "Discrete(20) decoding (simulation/environment/action_runtime.py), compute_lots sizing, FTMO guardrails, structural SL/TP. Port in native/environment and check against environment_differential_v1.json.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 2: DSR daily-loss soft band",
+    "class": "OFFLINE",
+    "reason": "Needs day-boundary account state. The core, year and trailing bands are ported in native/environment/src/reward.rs.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 3: breach latch residuals",
+    "class": "OFFLINE",
+    "reason": "Survival mode, EOD and intraday floor ratchets, daily-loss guardrail in native/environment/src/env.rs.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 4: entry-state one-hot not ported",
+    "class": "OFFLINE",
+    "reason": "Needs the entry state machine port (simulation/entry_state.py), the same work as NATIVE-DECISIONING item 5.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 5: divergence D1 inherited",
+    "class": "OWNER",
+    "reason": "Trading-role follow-up is open (see NATIVE-EXECUTION D1).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 6: _liquidate_position_at_episode_end not compared",
+    "class": "OFFLINE",
+    "reason": "simulation/environment/step_accounting_runtime.py against the kernel terminal close. Needs position paths from item 1.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 7: Python open_pnl not verified on position tapes",
+    "class": "OFFLINE",
+    "reason": "Verified only on hold-only tapes (test_real_trading_env_anchor.py). Needs item 1.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "NATIVE-ENVIRONMENT",
+    "item": "entry item 9: env step throughput not measured",
+    "class": "ALLOCATION",
+    "reason": "One bounded Triton CPU allocation (batch-skl, 8 CPUs proposed) through the resource operator.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 1: throughput and thread-count sweep",
+    "class": "ALLOCATION",
+    "reason": "Batch sizes {1,8,64,512}, thread counts {1,2,4,8,allocated}, complete rollout. One bounded CPU allocation on the Triton CPU partition through the resource operator; record the CPU set and RAM.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 2: soak memory stability and data-race stress",
+    "class": "ALLOCATION",
+    "reason": "Same allocation as item 1, with a duration cap in the request and RSS sampling.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 3: process-wide Rayon pool with assigned CPU set",
+    "class": "OWNER",
+    "reason": "Needs an affinity dependency (crate, registry fetch) or an approved platform call; no unsafe code is permitted. The offline cargo cache has no affinity crate, so the dependency declaration is an owner approval. Confirming the CPU set also needs item 1.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 4: zero-copy NumPy arrays",
+    "class": "OWNER",
+    "reason": "rust-numpy is absent from the offline cargo cache. Declaring it is a dependency declaration that needs owner approval and a registry fetch.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 5: Gymnasium vector, SB3 VecEnv and TorchRL adapters",
+    "class": "OFFLINE",
+    "reason": "Not written. Adapter code with truncated=True on the last-bar transition as the terminal observation. Offline, no allocation.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 6: worker panic as a fault domain",
+    "class": "OFFLINE",
+    "reason": "A panic inside a row propagates through Rayon instead of becoming a per-row failed outcome. Needs unwind-safe state handling in the batch module of native/environment. Offline.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 7: diagnostics levels and sparse diagnostics batch",
+    "class": "OFFLINE",
+    "reason": "full, standard and benchmark levels and a typed sparse batch are not implemented; drain returns ledger entries only. Offline, in native/environment.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 8a: upstream register record for rayon",
+    "class": "OFFLINE",
+    "reason": "planning/native_modernization/upstream_reuse_register.md still says cloned, not evaluated. Documentation update.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 8b: aarch64 and x86_64 cross-platform builds",
+    "class": "ALLOCATION",
+    "reason": "Needs an aarch64 host (GH200 node) through the resource operator. No cross toolchain is present.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "BATCHED-ENVIRONMENT",
+    "item": "entry item 9: full-tree mypy gate",
+    "class": "OFFLINE",
+    "reason": "7 pre-existing errors in tests/unit/compute/test_thread_limits.py, test_device_granted_memory.py and test_worker_admission.py. Fix the test typing offline and rerun full-tree mypy.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "LEARNER-CONTRACT",
+    "item": "ledger row: production checkpoint format decision",
+    "class": "OWNER",
+    "reason": "Named owner decision. Overlaps ARTIFACT-STORE item 4.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "LEARNER-CONTRACT",
+    "item": "ledger row: GPU timing run owned by LEARNER-OPTIMIZATION",
+    "class": "ALLOCATION",
+    "reason": "A GPU allocation through the operator. Not in LEARNER-CONTRACT's own acceptance; it stays with LEARNER-OPTIMIZATION (blocked there).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "LEARNER-CONTRACT",
+    "item": "decision prose: PPO old log-probs in eval mode, new in train mode (dropout on)",
+    "class": "OWNER",
+    "reason": "Importance ratio is not 1 at unchanged weights (log-ratio std 6.9e-4 on an untrained policy; trained checkpoints not measured). The learning owner decides dropout handling in collection versus update. Pinned by test_train_mode_dropout_changes_the_stored_action_log_prob.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "LEARNER-CONTRACT",
+    "item": "decision prose: masks_prevalidated skips the eligibility check",
+    "class": "OFFLINE",
+    "reason": "Latent hazard, not reachable through the current call graph: an all-masked row gives uniform mass over invalid categories. Add the check or a guard and a test in learning/rl/hybrid.py (validated by update_graph.py and host_mask_check.py).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "LEARNER-CONTRACT",
+    "item": "decision prose: masked log-prob is about -3.4e38, not -inf",
+    "class": "OFFLINE",
+    "reason": "TransitionRecord rejects non-finite log-probs. Sampling never selects a masked category. Make the masked-category representation explicit in learning/rl/hybrid.py with a test.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ROLLOUT-BUFFERS",
+    "item": "entry item 1: not wired into PPO or SAC collectors",
+    "class": "OWNER",
+    "reason": "Changes the learning path. Needs a separately approved change.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ROLLOUT-BUFFERS",
+    "item": "entry item 2: throughput, memory and pinned vs pageable transfer on GH200",
+    "class": "ALLOCATION",
+    "reason": "One GH200 GPU allocation and one CPU allocation through the resource operator, with explicit user authorization.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ROLLOUT-BUFFERS",
+    "item": "entry item 5: zero-copy CPU-array-to-tensor path",
+    "class": "OWNER",
+    "reason": "Needs a learner-side decision and a measurement.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ROLLOUT-BUFFERS",
+    "item": "ledger item 3 (closed): SAC ring replay buffer and sample equivalence",
+    "class": "DONE",
+    "reason": "Entry offline_items_closed 3: learning/rl/replay_store.py and tests/unit/learning/test_replay_store.py (SB3 known-answer test).",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ROLLOUT-BUFFERS",
+    "item": "ledger item 4 (closed): batched ledger and telemetry writes",
+    "class": "DONE",
+    "reason": "Entry offline_items_closed 4: learning/rl/batched_writer.py and tests/unit/learning/test_batched_writer.py. Not wired into a production caller; that residual sits under item 1's approval.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ROLLOUT-BUFFERS",
+    "item": "ledger item 6 (closed): learner and collector double-buffering",
+    "class": "DONE",
+    "reason": "Entry offline_items_closed 6: learning/rl/rollout_double_buffer.py and tests/unit/learning/test_rollout_double_buffer.py. Collector wiring sits under item 1's approval.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry O1: live inventory and real signal path",
+    "class": "ALLOCATION",
+    "reason": "Cgroup membership, Slurm CPU and GPU binding, CUDA_VISIBLE_DEVICES and the SIGTERM path exist only inside an allocation. Requires explicit user authorization.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry O2: launch topology and sacct step count",
+    "class": "ALLOCATION",
+    "reason": "Same O1 allocation. Read-only sacct afterwards. No scancel.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry O3: thread-count sweep, p95 usage, NUMA and GH200 placement",
+    "class": "ALLOCATION",
+    "reason": "Same O1 allocation, with a benchmark run defined by the benchmark owner (ml_engineer). Requires user authorization.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry R2b: runner does not export EXPERIMENT_RUN_WORKER_MEMORY_BYTES",
+    "class": "OWNER",
+    "reason": "Setting it activates RAM admission for real launches, which changes live launch behaviour. ml_engineer approves the runner change (value from plan_worker_capacity).",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry R2c: memory.current includes reclaimable page cache",
+    "class": "ALLOCATION",
+    "reason": "A working-set measure (memory.current minus inactive_file) needs a live node to confirm. The policy choice is the architect's.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry R1: shim waits with no deadline",
+    "class": "OWNER",
+    "reason": "A deadline or heartbeat changes semantics for long workers. Architect policy decision.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESOURCE-RUNTIME",
+    "item": "entry R8b: per-request scratch bandwidth not modelled",
+    "class": "ALLOCATION",
+    "reason": "Needs a small on-node probe of node-local disk inside the O1 allocation.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B1-live: switch execution main to TaskController",
+    "class": "OWNER",
+    "reason": "Owner-named live switch of the launch path (ml_engineer).",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B1c: end-to-end offline adapter run on GH200",
+    "class": "ALLOCATION",
+    "reason": "One GH200 1-GPU allocation (48 CPUs, 512G) with user authorization.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B2: real probe and heartbeat (sacct)",
+    "class": "ALLOCATION",
+    "reason": "Same allocation.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B3: live capacity from read_inventory()",
+    "class": "ALLOCATION",
+    "reason": "Same allocation.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B4: cache identity verifies ARTIFACT-STORE manifests and DATA-SCHEMAS fingerprint",
+    "class": "OWNER",
+    "reason": "Depends on ARTIFACT-STORE item 3 (typed manifest schema, owner decision). Owners: data_scientist_engineer and evidence_reporting_engineer.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B5: ScientificOutcome mapping to evaluation outcome records",
+    "class": "OWNER",
+    "reason": "Changes the evaluation outcome schema, which is owned by the EVALUATION-ENGINE owner.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "entry B6: transient-I/O classification for retries",
+    "class": "OWNER",
+    "reason": "Architect policy decision.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXECUTION-DAG",
+    "item": "decision prose B7: writer lock on shared scratch",
+    "class": "ALLOCATION",
+    "reason": "Named in the decision as open but absent from the blocker. A cross-host check needs a two-node allocation. The single-host two-process flock check on Lustre passed (DATA-QUERY tests_executed), so only the cross-host variant remains.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EXPERIMENT-CATALOG",
+    "item": "entry B1: base configuration not in design identity for 38 of 45 variants",
+    "class": "OFFLINE",
+    "reason": "Hash the base file (config/features/full_po3_mtf.yaml) in the variant identity in training/configuration/variant_registry.py. This changes design_id for 38 existing variants, so the lead ratifies the identity change before applying it.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EXPERIMENT-CATALOG",
+    "item": "entry B2: implementation identity covers only hand-declared modules",
+    "class": "OFFLINE",
+    "reason": "Widen the module lists in config/variant_catalog.yaml (encoder, observation, execution, feature_set). This also changes design_id for existing variants, so the lead ratifies it.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EXPERIMENT-CATALOG",
+    "item": "entry B3: incomplete identities planned without refusal",
+    "class": "OWNER",
+    "reason": "Planner policy decision: refuse or accept plans with incomplete identity. Refusing breaks test_task_graph_has_one_training_node_per_unique_run as written. Lead decides.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EXPERIMENT-CATALOG",
+    "item": "entry B4: Optuna adapter not implemented (optional)",
+    "class": "OWNER",
+    "reason": "Needs a dependency declaration (optuna) and a predeclared sampler seed, budget and objective. Owner approval.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EXPERIMENT-CATALOG",
+    "item": "entry B5: resume_id not consumed by any executor",
+    "class": "OFFLINE",
+    "reason": "Wire resume_id into the training runner, variant_ablation_runner and checkpoint reuse. Code work for ml_engineer, offline-testable.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 3: typed attempt and run manifest schema",
+    "class": "OWNER",
+    "reason": "Writers are owned by evaluation and training. Schema decision.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 4: checkpoint manifest and safetensors",
+    "class": "OWNER",
+    "reason": "Learning and training owners decide the format.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 5: unsafe pickle in learning/rl/resume.py",
+    "class": "OWNER",
+    "reason": "Learning owner decides the migration.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 6: stage-local-then-verify before allocation exit",
+    "class": "ALLOCATION",
+    "reason": "Needs a live node-local Slurm allocation.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 7: storage backend interface",
+    "class": "OWNER",
+    "reason": "Choice of backend abstraction.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 8: typed retention classes",
+    "class": "OWNER",
+    "reason": "Retention policy decision.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 9b: durable checkpoint validation",
+    "class": "OWNER",
+    "reason": "Learning owner. No checkpoint validator exists in the artifacts package.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "ARTIFACT-STORE",
+    "item": "entry item 10: no-evidence-loss audit on real trees",
+    "class": "DATA",
+    "reason": "Real owner evidence roots are not in the repository.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 1: not wired into producers",
+    "class": "OFFLINE",
+    "reason": "checkpoints, resource_samples, findings and feature_sets have schema but no producer. Wire experiments/runs and the training runner to the publish builders (experiments/registry). The entry labels this offline work.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 2: code_identity caller-declared",
+    "class": "OFFLINE",
+    "reason": "Verify against a source tree hash in experiments/registry. The entry labels this offline work; the full typed manifest depends on ARTIFACT-STORE item 3.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 3: query CLI not on qrl-experiment",
+    "class": "OWNER",
+    "reason": "Lead entrypoint decision.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 4: duckdb 2.0.1 not declared",
+    "class": "OWNER",
+    "reason": "Dependency declaration needs owner approval (shared with DATA-QUERY item 5).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 5: Lustre flock writer lock not tested",
+    "class": "DONE",
+    "reason": "Evidence: DATA-QUERY entry tests_executed, two-process writer_lock probe on /scratch/work/nguyenl37 (lustre, flock): busy while held, acquired after release, 2 trials (logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/flock_lustre_probe.log). The cross-host variant stays with DATA-QUERY item 7 (ALLOCATION).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 6: CSV, JSON and Markdown outputs not regenerated from the registry",
+    "class": "OFFLINE",
+    "reason": "Regenerate from the registry query in experiments/registry. The entry labels this offline work.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESULT-REGISTRY",
+    "item": "entry item 7: rebuild cost not benchmarked",
+    "class": "ALLOCATION",
+    "reason": "One bounded CPU allocation through the resource operator.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EVALUATION-ENGINE",
+    "item": "entry item 10: episode snapshot and restore not exposed through PyO3",
+    "class": "DONE",
+    "reason": "The blocker is closed. NATIVE-ENVIRONMENT entry item_status 8 closed: PyO3 snapshot() and TradingEnvironment.restore() (native/python/src/environment.rs), with determinism tests. The entry's reference to NATIVE-ENVIRONMENT blocker 8 is stale.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EVALUATION-ENGINE",
+    "item": "entry item 2b: rollout ledgers, inference reference, external comparator",
+    "class": "OWNER",
+    "reason": "The research owner decides which baselines and comparators are scientific.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EVALUATION-ENGINE",
+    "item": "entry item 3: decision, order, fill, risk and exit-reason tables in schema v1",
+    "class": "OWNER",
+    "reason": "Changes the shared schema. Owner decision.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EVALUATION-ENGINE",
+    "item": "entry item 6: execution cost, latency and ambiguity stress variants",
+    "class": "OWNER",
+    "reason": "Needs the execution model owner's semantics.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EVALUATION-ENGINE",
+    "item": "entry item 7: DuckDB or Polars aggregation equivalence",
+    "class": "OWNER",
+    "reason": "The equivalence test needs the owner's chosen engine.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "EVALUATION-ENGINE",
+    "item": "entry item 11: benchmark of the evidence path",
+    "class": "ALLOCATION",
+    "reason": "One bounded Slurm CPU allocation through the resource operator spool.",
+    "proposed_status": "blocked"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 1: independent review of research claims",
+    "class": "OWNER",
+    "reason": "Read-only independent review that the lead assigns (plan acceptance gate). This stream may not accept its own claims.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 2: prior reset numerical claims not reused",
+    "class": "OWNER",
+    "reason": "Lead names the register source and its digests. The check itself is offline once the register exists.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 3: sensitivity analyses (cost, regime, exposure, no-trade)",
+    "class": "OWNER",
+    "reason": "Needs predeclared stress variants (EVALUATION-ENGINE item 6, owner decision).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 4: SciPy not declared",
+    "class": "OWNER",
+    "reason": "Dependency declaration (scipy in pyproject.toml and uv.lock) with owner approval, then an equivalence test against the NumPy routines.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 5: validators not wired into any pipeline",
+    "class": "OFFLINE",
+    "reason": "Wire validate_study_design and build_selection_log (evaluation/metrics/study_design.py) into an entry point that loads the design record and passes the frozen exposed window. The lead names the design-record location (proposed config/research/designs/).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 6: existing empirical studies have no design record",
+    "class": "OWNER",
+    "reason": "Research lead and user freeze each design before any outcome is inspected. Scientific gate.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 7: no reconciled evidence producer",
+    "class": "OWNER",
+    "reason": "ARTIFACT-STORE and EVALUATION-ENGINE owners.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 8: engineering throughput benchmarks not run",
+    "class": "ALLOCATION",
+    "reason": "One bounded allocation through the resource operator.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 9: pre-existing RESULT-REGISTRY test failures",
+    "class": "DONE",
+    "reason": "Evidence: RESULT-REGISTRY entry fix_attempt_identity (resume_id added to run_attempts) and tests_executed: 82 passed in the four result_registry test files, after 23 failed and 8 errors before the fix.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "RESEARCH-STATISTICS",
+    "item": "entry item 10: registry base commit reference",
+    "class": "OWNER",
+    "reason": "Lead confirms which SHA the ledger cites (f13c8f0b is not an ancestor of main-native; 23cc4dd6 is).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EVIDENCE-GENERATION",
+    "item": "entry item 1: no evidence bundle from production manifests",
+    "class": "OFFLINE",
+    "reason": "Depends on RESULT-REGISTRY item 1 and RESEARCH-STATISTICS item 5, both offline. The entry names build_bundle, which this worktree does not contain at base 5e95e0a2, so confirm which branch holds it before implementing.",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EVIDENCE-GENERATION",
+    "item": "entry item 2: figure export from canonical views not exercised",
+    "class": "OFFLINE",
+    "reason": "No dedicated test of the LaTeX and plotting paths. Offline test in the evidence render path (CSV, Markdown, LaTeX).",
+    "proposed_status": "partial"
+  },
+  {
+    "package": "EVIDENCE-GENERATION",
+    "item": "entry item 3: reconciliation against real manifests not run",
+    "class": "OFFLINE",
+    "reason": "Depends on item 1. Code path is offline; run it once producers exist.",
+    "proposed_status": "partial"
+  }
+]

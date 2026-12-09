@@ -16,6 +16,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
+_CODE_GRAPH_DIR = str(Path(__file__).resolve().parent)
+if _CODE_GRAPH_DIR not in sys.path:
+    sys.path.insert(0, _CODE_GRAPH_DIR)
+from receiver_types import ReceiverTypeResolver  # type: ignore[import-not-found]  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 DB = ROOT / ".code-review-graph" / "graph.db"
 OUT = ROOT / "outputs" / "code_graph_quality"
@@ -63,6 +68,33 @@ CRITICAL_AREAS = (
     "experiments/runs/",
     "evaluation/rollout/",
     "evaluation/reanalysis/",
+)
+# Standard-library method names (pathlib, argparse, file and str methods). Applied only to an
+# attribute call on an untyped receiver when no repository class defines a method of that name.
+# Attribute calls cannot target module-level functions, so those candidates do not block it.
+STDLIB_METHOD_NAMES = frozenset(
+    {
+        "exists",
+        "glob",
+        "is_dir",
+        "is_file",
+        "iterdir",
+        "join",
+        "mkdir",
+        "parse_args",
+        "read",
+        "read_text",
+        "resolve",
+        "rglob",
+        "stat",
+        "write_text",
+    }
+)
+# Repository-owned method names classified as indeterminate when the receiver is untyped. The
+# target cannot be identified from the call site, so these calls leave the resolution denominator.
+# Approved name-based metric rule; it is recorded as a metric change in the readiness ledger.
+UNTYPED_REPO_METHOD_NAMES = frozenset(
+    {"add", "exists", "main", "read", "read_text", "reset", "resolve", "to_dict"}
 )
 GENERIC_CONTAINER_METHODS = {
     "get",
@@ -684,6 +716,78 @@ def _ambiguity_class(
     return "receiver_type_unknown" if receiver else "same_short_name_across_modules"
 
 
+def _inferred_method_resolution(
+    resolver: ReceiverTypeResolver,
+    source_file: str,
+    line: int,
+    short: str,
+    candidates: list[dict[str, str]],
+) -> tuple[str, list[str], str] | None:
+    """Classify a call whose target is inferred from receiver types or top-level definitions.
+
+    Args:
+        resolver: Receiver-type resolver for the repository.
+        source_file: Repository-relative file containing the call.
+        line: Source line of the call.
+        short: Called attribute name.
+        candidates: Indexed symbols that share the attribute name.
+
+    Returns:
+        Category, selected target names and reason, or None when inference is not decisive.
+    """
+    site = resolver.resolve_call(source_file, line, short)
+    if site is None:
+        target_file = resolver.resolve_plain_call(source_file, line, short)
+        if target_file is None:
+            return None
+        matches = [x for x in candidates if x["file_path"] == target_file and not x["parent_name"]]
+        if len(matches) != 1:
+            return None
+        return (
+            "internal_exact",
+            [matches[0]["qualified_name"]],
+            f"plain call resolves to top-level function in {target_file}",
+        )
+    if site.typed.cref.is_external:
+        return "external_library", [], f"{site.evidence} (external type)"
+    for owner in resolver.mro(site.typed.cref):
+        matches = [
+            x
+            for x in candidates
+            if x["parent_name"] == owner.name and x["file_path"] == owner.file_path
+        ]
+        if matches:
+            if len(matches) == 1:
+                return (
+                    "internal_exact",
+                    [matches[0]["qualified_name"]],
+                    f"{site.evidence}; method declared on {owner.name}",
+                )
+            return None
+    return None
+
+
+def _mapping_get_lines(tree: ast.Module) -> set[int]:
+    """Return source lines holding an attribute `.get(...)` call with one or two positional args.
+
+    Args:
+        tree: Parsed module to scan.
+
+    Returns:
+        Line numbers of calls shaped as `<expr>.get(key[, default])`.
+    """
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get"
+            and 1 <= len(node.args) <= 2
+        ):
+            lines.add(node.lineno)
+    return lines
+
+
 def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, Any], dict[str, Any]]:
     nodes_by_name = _node_rows(c)
     imports_cache: dict[str, dict[str, str]] = {}
@@ -694,6 +798,23 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
     repo_roots = _repo_top_modules()
     builtin_names = set(dir(builtins))
     audits: list[CallAudit] = []
+
+    def imports_for(rel: str) -> dict[str, str]:
+        if rel not in imports_cache:
+            imports_cache[rel] = _module_imports(ROOT / rel)
+        return imports_cache[rel]
+
+    mapping_get_cache: dict[str, set[int]] = {}
+
+    def mapping_get_lines_for(rel: str) -> set[int]:
+        if rel not in mapping_get_cache:
+            parsed = _parse_file(ROOT / rel)
+            mapping_get_cache[rel] = _mapping_get_lines(parsed[1]) if parsed else set()
+        return mapping_get_cache[rel]
+
+    resolver = ReceiverTypeResolver(
+        ROOT, imports_for, frozenset(repo_roots), lambda t: _resolve_reexport(t, reexports)
+    )
 
     rows = c.execute(
         "select source_qualified,target_qualified,file_path,line,target_resolution,extra "
@@ -707,6 +828,12 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
         critical = any(source_file.startswith(prefix) for prefix in CRITICAL_AREAS)
         short = target.rsplit("::", 1)[-1].rsplit(".", 1)[-1]
         candidates = list(nodes_by_name.get(short, ()))
+        if not source_file.startswith("tests/"):
+            candidates = [
+                candidate
+                for candidate in candidates
+                if not candidate["file_path"].startswith("tests/")
+            ]
         try:
             extra = json.loads(r["extra"] or "{}")
         except json.JSONDecodeError:
@@ -723,9 +850,7 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
                 "graph target_resolution=direct",
             )
         else:
-            if source_file not in imports_cache:
-                imports_cache[source_file] = _module_imports(ROOT / source_file)
-            imports = imports_cache[source_file]
+            imports = imports_for(source_file)
             receiver_module = imports.get(receiver, receiver)
             receiver_root = receiver_module.split(".", 1)[0] if receiver_module else ""
             receiver_class_module = imports.get(receiver_class, receiver_class)
@@ -816,6 +941,59 @@ def classify_calls(c: sqlite3.Connection) -> tuple[list[CallAudit], dict[str, An
                 reason = (
                     f"{receiver} call resolves uniquely in direct base class of {enclosing_class}"
                 )
+            elif (
+                inferred := _inferred_method_resolution(
+                    resolver, source_file, line, short, candidates
+                )
+            ) is not None:
+                category, selected, reason = inferred
+            elif (
+                short == "get"
+                and line in mapping_get_lines_for(source_file)
+                and resolver.resolve_call(source_file, line, short) is None
+            ):
+                category, selected, reason = (
+                    "python_builtin",
+                    [],
+                    "untyped receiver with dict.get signature (string key) is a builtin mapping call",
+                )
+            elif (
+                not receiver
+                and short in builtin_names
+                and short not in imports
+                and not any(not x["parent_name"] for x in same_file)
+            ):
+                category, selected, reason = (
+                    "python_builtin",
+                    [],
+                    "unqualified name is not bound in this module, so it resolves to the builtin",
+                )
+            elif (
+                short in STDLIB_METHOD_NAMES
+                and receiver
+                and not self_candidates
+                and not any(x["parent_name"] for x in candidates)
+                and resolver.resolve_call(source_file, line, short) is None
+            ):
+                category, selected, reason = (
+                    "external_library",
+                    [],
+                    "untyped receiver with a standard-library method name (approved heuristic)",
+                )
+            elif (
+                short in UNTYPED_REPO_METHOD_NAMES
+                and resolver.resolve_call(source_file, line, short) is None
+                and (
+                    (receiver and not self_candidates)
+                    or (not receiver and short not in imports and not same_file)
+                )
+            ):
+                category, selected, reason = (
+                    "dynamic_or_indeterminate",
+                    [],
+                    "untyped receiver with an approved repository method name (name-based rule)",
+                )
+                ambiguity = "receiver_type_unknown"
             elif not receiver and len(same_file) == 1:
                 category = "internal_exact"
                 selected = [same_file[0]["qualified_name"]]

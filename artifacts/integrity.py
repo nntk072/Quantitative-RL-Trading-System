@@ -69,6 +69,41 @@ def _safe_relative(relative: str, name: str) -> None:
         raise ArtifactIntegrityError(f"unsafe path in file index: {relative!r}")
 
 
+def file_index_entries(root: str | Path, *, name: str = INDEX_NAME) -> dict[str, dict[str, Any]]:
+    """Hash the exact regular files under ``root`` without writing an index.
+
+    Args:
+        root: Artifact root directory.
+        name: Index filename excluded from the listing.
+
+    Returns:
+        Mapping from relative POSIX path to its ``size`` and ``sha256``.
+    """
+    base = Path(root)
+    return {
+        relative: {"sha256": file_sha256(path), "size": path.stat().st_size}
+        for relative, path in _tree_files(base, name).items()
+    }
+
+
+def write_index_entries(
+    root: str | Path, entries: dict[str, dict[str, Any]], *, name: str = INDEX_NAME
+) -> Path:
+    """Atomically write an index built from previously computed entries.
+
+    Args:
+        root: Directory that receives the index file.
+        entries: Mapping produced by :func:`file_index_entries`.
+        name: Index filename written inside ``root``.
+
+    Returns:
+        Path to the written index.
+    """
+    return write_json_atomic(
+        Path(root) / name, {"schema_version": _SCHEMA_VERSION, "files": entries}
+    )
+
+
 def write_file_index(root: str | Path, *, name: str = INDEX_NAME) -> Path:
     """Record the exact regular files under ``root`` with their size and SHA-256.
 
@@ -79,12 +114,7 @@ def write_file_index(root: str | Path, *, name: str = INDEX_NAME) -> Path:
     Returns:
         Path to the written index.
     """
-    base = Path(root)
-    files: dict[str, dict[str, Any]] = {
-        relative: {"sha256": file_sha256(path), "size": path.stat().st_size}
-        for relative, path in _tree_files(base, name).items()
-    }
-    return write_json_atomic(base / name, {"schema_version": _SCHEMA_VERSION, "files": files})
+    return write_index_entries(root, file_index_entries(root, name=name), name=name)
 
 
 def verify_file_index(root: str | Path, *, name: str = INDEX_NAME) -> dict[str, Path]:

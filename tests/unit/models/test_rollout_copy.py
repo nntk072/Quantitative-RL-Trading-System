@@ -7,7 +7,11 @@ import torch
 from gymnasium import spaces
 from stable_baselines3.common.buffers import DictRolloutBuffer
 
-from learning.rl.rollout_buffer import DeviceDictRolloutBuffer, install_single_copy_add
+from learning.rl.rollout_buffer import (
+    DeviceDictRolloutBuffer,
+    install_pinned_rollout_obs,
+    install_single_copy_add,
+)
 
 
 def _space() -> spaces.Dict:
@@ -97,3 +101,102 @@ def test_device_rollout_buffer_matches_sb3_minibatches_and_resets() -> None:
     staged.reset()
     assert staged._device_rollout == {}
     assert not staged.generator_ready
+
+
+def test_install_pinned_rollout_obs_and_stage_to_device() -> None:
+    obs_space = _space()
+    action_space = spaces.Box(-1.0, 1.0, (2,), dtype=np.float32)
+    staged = DeviceDictRolloutBuffer(2, obs_space, action_space, device="cpu", n_envs=2)
+    staged.observations["seq"][:] = 1.0
+    staged.observations["account"][:] = 2.0
+    staged.actions[:] = 0.5
+    staged.values[:] = 1.0
+    staged.log_probs[:] = -0.5
+    staged.advantages[:] = 0.25
+    staged.returns[:] = 1.25
+    staged.pos = staged.buffer_size
+    staged.full = True
+
+    tensors = staged.stage_to_device()
+    assert set(tensors) >= {
+        "observation:seq",
+        "observation:account",
+        "actions",
+        "log_probs",
+        "advantages",
+        "returns",
+    }
+    assert tensors["observation:seq"].shape == (4, 4, 3)
+
+    called: list[str] = []
+
+    class _FakeModel:
+        device = torch.device("cpu")
+
+        def collect_rollouts(self, *args: object, **kwargs: object) -> str:
+            called.append("collect")
+            return "ok"
+
+    model = _FakeModel()
+    install_pinned_rollout_obs(model)
+    # Re-installing is idempotent
+    install_pinned_rollout_obs(model)
+    assert model.collect_rollouts() == "ok"
+    assert called == ["collect"]
+    assert not hasattr(model, "_pinned_rollout_obs")
+
+
+def test_install_pinned_rollout_obs_cuda_staging(monkeypatch: object) -> None:
+    from typing import Any
+
+    import pytest
+    import stable_baselines3.common.on_policy_algorithm as opa
+
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    orig_empty = torch.empty
+
+    def _cpu_empty(*size: Any, **kwargs: Any) -> torch.Tensor:
+        kwargs.pop("pin_memory", None)
+        kwargs.pop("device", None)
+        return orig_empty(*size, **kwargs)
+
+    monkeypatch.setattr(torch, "empty", _cpu_empty)
+    obs = {"seq": np.ones((2, 4, 3), dtype=np.float32)}
+
+    class _FakeCudaModel:
+        device = torch.device("cuda")
+
+        def collect_rollouts(self) -> tuple[Any, Any, tuple[Any, Any]]:
+            cuda_out = opa.obs_as_tensor(obs, torch.device("cuda"))  # type: ignore[attr-defined]
+            cuda_out2 = opa.obs_as_tensor(obs, torch.device("cuda"))  # type: ignore[attr-defined]
+            cpu_out = opa.obs_as_tensor(obs, torch.device("cpu"))  # type: ignore[attr-defined]
+            arr_out = opa.obs_as_tensor(obs["seq"], torch.device("cpu"))  # type: ignore[attr-defined]
+            return cuda_out, cuda_out2, (cpu_out, arr_out)
+
+    model = _FakeCudaModel()
+    install_pinned_rollout_obs(model)
+    assert getattr(model, "_pinned_rollout_obs", False) is True
+    out1, out2, (cpu_out, arr_out) = model.collect_rollouts()
+    assert isinstance(out1, dict) and torch.equal(out1["seq"], torch.ones(2, 4, 3))
+    assert isinstance(out2, dict) and out2["seq"] is out1["seq"]
+    assert isinstance(cpu_out, dict) and torch.equal(cpu_out["seq"], torch.ones(2, 4, 3))
+    assert torch.equal(arr_out, torch.ones(2, 4, 3))
+
+    # Also exercise DeviceDictRolloutBuffer._stage_array_to_device CUDA pinned pool path.
+    obs_space = _space()
+    action_space = spaces.Box(-1.0, 1.0, (2,), dtype=np.float32)
+    staged = DeviceDictRolloutBuffer(2, obs_space, action_space, device="cpu", n_envs=2)
+    staged.observations["seq"][:] = 1.0
+    staged.observations["account"][:] = 2.0
+    staged.actions[:] = 0.5
+    staged.values[:] = 1.0
+    staged.log_probs[:] = -0.5
+    staged.advantages[:] = 0.25
+    staged.returns[:] = 1.25
+    staged.pos = staged.buffer_size
+    staged.full = True
+    staged.device = torch.device("cuda")
+    first_cuda = staged.stage_to_device()
+    second_cuda = staged.stage_to_device()
+    assert first_cuda["observation:seq"] is second_cuda["observation:seq"]
+    assert torch.equal(second_cuda["observation:seq"], torch.ones(4, 4, 3))

@@ -12,37 +12,40 @@ This page contains 10 public callable records owned by `trading.strategies.distr
 
 **Observed usage:**
 
-1. [test fixture: `test_distribution_after_the_gap_fails_sets_the_side`](../../../../tests/unit/simulation/test_environment/test_distribution_reward.py#L113)
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/distribution_evidence_fixture.py#L111)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_distribution_after_the_gap_fails_sets_the_side() -> None:
-    strategy = DistributionStrategy(enforce_gate=False)
-    assert strategy.context_direction(_long_leg(bos_up=1.0)) == 1
-    short_row = pd.Series(
-        {
-            "po3_distribution": 1.0,
-            "po3_distribution_direction": -1.0,
-            "htf_day_bias": -1.0,
-            "po3_distribution_after_ifvg": 1.0,
-        }
-    )
-    assert strategy.context_direction(short_row) == -1
+def build_document() -> dict[str, Any]:
+    rng = random.Random(SEED)
+    rows = [_random_row(rng) for _ in range(ROW_COUNT)]
+    cases: list[dict[str, Any]] = []
+    for mode in MODES:
+        strategy = DistributionStrategy(entry_mode=mode)
+        for row in rows:
+            fields = {field: _encode(_resolved(row, field)) for field in FIELDS}
+            inputs = _inputs(row)
+            for direction in (None, 1, -1):
+                evidence = build_entry_evidence(
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_failure_bar_and_a_bias_mismatch_hold`](../../../../tests/unit/simulation/test_environment/test_distribution_reward.py#L127)
+2. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L60)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_failure_bar_and_a_bias_mismatch_hold() -> None:
-    strategy = DistributionStrategy(enforce_gate=True)
-    before = _long_leg(po3_distribution_after_ifvg=0.0, bos_up=1.0)
-    assert strategy.context_direction(before) == 0
-    assert strategy.validate_entry(direction=1, row=before) is False
-    against = _long_leg(htf_day_bias=-1.0)
-    assert strategy.context_direction(against) == 0
+def build_document() -> dict[str, Any]:
+    rng = random.Random(SEED)
+    po3 = PO3IFVGStrategy()
+    distribution = DistributionStrategy()
+    cases: list[dict[str, Any]] = []
+    for _ in range(ROW_COUNT):
+        row = _row(rng)
+        levels = {level: _encode(float(row.get(level, math.nan))) for level in LEVELS}
+        for direction in (1, -1):
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -391,20 +394,29 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Selected swept level for the trade direction.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L67)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = DistributionStrategy(...)
-result = instance.sl_reference(direction=..., row=...)
+# … caller setup omitted …
+    for _ in range(ROW_COUNT):
+        row = _row(rng)
+        levels = {level: _encode(float(row.get(level, math.nan))) for level in LEVELS}
+        for direction in (1, -1):
+            po3_ref = po3.sl_reference(direction=direction, row=row)
+            dist_ref = distribution.sl_reference(direction=direction, row=row)
+            targets_po3 = po3.target_candidates(direction=direction, row=row)
+            targets_dist = distribution.target_candidates(direction=direction, row=row)
+            cases.append(
+                {
+                    "direction": direction,
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This callable participates in `DistributionStrategy`: Distribution is caught after an opposing fair-value gap fails. Related public lifecycle methods: {py:obj}`trading.strategies.distribution.DistributionStrategy.bind_columns`, {py:obj}`trading.strategies.distribution.DistributionStrategy.validate_entry`, {py:obj}`trading.strategies.distribution.DistributionStrategy.entry_rejection_reason`, {py:obj}`trading.strategies.distribution.DistributionStrategy.previous_session_pd_eligible`, {py:obj}`trading.strategies.distribution.DistributionStrategy.sl_reference`, {py:obj}`trading.strategies.distribution.DistributionStrategy.target_candidates`, {py:obj}`trading.strategies.distribution.DistributionStrategy.context_direction`, {py:obj}`trading.strategies.distribution.DistributionStrategy.distribution_ready`
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -434,20 +446,29 @@ The input, output, and error contract above is the safe boundary for a caller. F
   Mapping from ``str`` keys to ``float`` values.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L69)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = DistributionStrategy(...)
-result = instance.target_candidates(direction=..., row=...)
+# … caller setup omitted …
+        levels = {level: _encode(float(row.get(level, math.nan))) for level in LEVELS}
+        for direction in (1, -1):
+            po3_ref = po3.sl_reference(direction=direction, row=row)
+            dist_ref = distribution.sl_reference(direction=direction, row=row)
+            targets_po3 = po3.target_candidates(direction=direction, row=row)
+            targets_dist = distribution.target_candidates(direction=direction, row=row)
+            cases.append(
+                {
+                    "direction": direction,
+                    "levels": levels,
+                    "expected": {
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This callable participates in `DistributionStrategy`: Distribution is caught after an opposing fair-value gap fails. Related public lifecycle methods: {py:obj}`trading.strategies.distribution.DistributionStrategy.bind_columns`, {py:obj}`trading.strategies.distribution.DistributionStrategy.validate_entry`, {py:obj}`trading.strategies.distribution.DistributionStrategy.entry_rejection_reason`, {py:obj}`trading.strategies.distribution.DistributionStrategy.previous_session_pd_eligible`, {py:obj}`trading.strategies.distribution.DistributionStrategy.sl_reference`, {py:obj}`trading.strategies.distribution.DistributionStrategy.target_candidates`, {py:obj}`trading.strategies.distribution.DistributionStrategy.context_direction`, {py:obj}`trading.strategies.distribution.DistributionStrategy.distribution_ready`
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

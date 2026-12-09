@@ -73,7 +73,34 @@ def approve_dynamic_risk(
 
 **Observed usage:**
 
-1. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/account-state-risk-prop-constraints.ipynb)
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/payout_approval_fixture.py#L38)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        frac = rng.uniform(-0.01, 0.03)
+        max_frac = rng.uniform(0.0, 0.03)
+        daily = rng.uniform(-2_000.0, 20_000.0)
+        account = rng.uniform(-2_000.0, 20_000.0)
+        reserve = rng.uniform(-50.0, 500.0)
+        d = approve_dynamic_risk(
+            equity=equity,
+            risk_frac=frac,
+            max_agent_risk_frac=max_frac,
+            daily_capacity=daily,
+            account_capacity=account,
+            execution_reserve_usd=reserve,
+        )
+        cases.append(
+            {
+                "name": f"approval_{index}",
+                "equity": equity,
+                "risk_frac": frac,
+# … caller assertions omitted …
+```
+
+2. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/account-state-risk-prop-constraints.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -144,7 +171,27 @@ print(
 
 **Observed usage:**
 
-1. [test fixture: `test_trading_risk_primitives_share_risk_and_reserve_sizing`](../../../../tests/unit/trading/test_risk.py#L21)
+1. [test fixture: `build_document`](../../../../tests/unit/native_environment/risk_budget_fixture.py#L43)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        pct = rng.choice([0.005, 0.01, 0.02])
+        mode = rng.choice(["percent_equity", "fixed_usd"])
+        guard = FTMOGuardrails(risk_per_trade_limit_pct=pct, limit_value_mode=mode)
+        account = AccountState(initial_balance=100_000.0)
+        account.equity = equity
+        requested = risk_budget_from_equity(equity, frac)
+        guard_limit = guard.risk_per_trade_limit_for(account)
+        approved = min(requested, max(0.0, max_loss), guard_limit)
+        cases.append(
+            {
+                "name": f"budget_{index}",
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_trading_risk_primitives_share_risk_and_reserve_sizing`](../../../../tests/unit/trading/test_risk.py#L21)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -158,31 +205,6 @@ def test_trading_risk_primitives_share_risk_and_reserve_sizing() -> None:
         equity=100_000.0,
         risk_frac=0.01,
 # … caller assertions omitted …
-```
-
-2. [production caller: `approve_dynamic_risk`](../../../../trading/risk/budget.py#L58)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def approve_dynamic_risk(
-    *,
-    equity: float,
-    risk_frac: float,
-    max_agent_risk_frac: float,
-    daily_capacity: float,
-    account_capacity: float,
-    execution_reserve_usd: float,
-) -> RiskBudgetDecision:
-    requested = risk_budget_from_equity(equity, risk_frac)
-    policy_cap = min(
-        risk_budget_from_equity(equity, max_agent_risk_frac),
-        max(0.0, float(daily_capacity)),
-        max(0.0, float(account_capacity)),
-    )
-    reserve = max(0.0, float(execution_reserve_usd))
-    approved = max(0.0, min(requested, max(0.0, policy_cap - reserve)))
-    return RiskBudgetDecision(requested, approved, policy_cap, reserve)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

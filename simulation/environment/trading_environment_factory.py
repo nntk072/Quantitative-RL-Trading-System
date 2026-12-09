@@ -485,7 +485,7 @@ def mtf_settings(cfg: Any, arch: str | None) -> tuple[bool, dict[str, int]]:
     Returns:
         Whether mtf settings meets the requested condition.
     """
-    from simulation.environment.observations import DEFAULT_HTF_WINDOWS
+    from simulation.environment.observations.schema import DEFAULT_HTF_WINDOWS
 
     chosen = arch
     if chosen is None:
@@ -636,6 +636,7 @@ def make_env(
         ),
         completed_htf_history_enabled=bool(cfg.env.get("completed_htf_history_enabled", True)),
         candidate_geometry_actions=bool(cfg.env.get("candidate_geometry_actions", False)),
+        native_candidate_observation=bool(cfg.env.get("native_candidate_observation", False)),
         agent_entry_execution=bool(cfg.env.get("agent_entry_execution", False)),
         entry_state_machine=bool(cfg.env.get("entry_state_machine", False)),
         candidate_max_age_bars=int(cfg.env.get("candidate_max_age_bars", 5)),
@@ -650,6 +651,7 @@ def make_env(
         strategy_reward=strategy_reward,
         strategy_weight=strategy_weight,
         block_overnight=bool(cfg.env.get("block_overnight", True)),
+        native_environment=bool(cfg.env.get("native_environment", False)),
         eod_risk=dict(cfg.env.get("eod_risk", {})),
         min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
         min_sl_points=float(cfg.risk.get("min_sl_points", 0.0)),
