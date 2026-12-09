@@ -107,6 +107,34 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
+  unit-shards:
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: a
+            paths: tests/unit/evaluation tests/unit/configuration tests/unit/native_modernization tests/unit/decisioning tests/unit/live tests/unit/research_tools tests/unit/artifacts
+          - name: b
+            paths: tests/unit/simulation tests/unit/features tests/unit/compute tests/unit/integrations
+          - name: c
+            paths: tests/unit/training tests/unit/market_data tests/unit/models tests/unit/research
+          - name: d
+            paths: tests/unit/experiments tests/unit/learning tests/unit/trading tests/unit/native_environment tests/unit/tooling
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev
+      - run: QRL_COVERAGE_FILE=.coverage.unit-${{ matrix.name }} ./tools/check unit-shard ${{ matrix.paths }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qrl-coverage-unit-${{ matrix.name }}
+          path: .coverage.unit-${{ matrix.name }}*
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   build-smoke:
     needs: dependency-lock
     runs-on: ubuntu-latest
@@ -174,7 +202,7 @@ jobs:
 
   ci-success:
     if: always()
-    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, unit, build-smoke, integration, coverage-report, parity, training-smoke]
+    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, unit, unit-shards, build-smoke, integration, coverage-report, parity, training-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Require all semantic gates
