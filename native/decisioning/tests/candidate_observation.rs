@@ -1,5 +1,5 @@
-//! Replays `fixtures/env_candidate_snapshot_v1.json` (the recorded `TradingEnv` observation) against the
-//! Rust tick-book lookup and assembly loop, with the recorded inputs of `fixtures/env_candidate_inputs_v1.json`.
+//! Replays `tests/fixtures/parity/native/decisioning/env_candidate_snapshot_v1.json` (the recorded `TradingEnv` observation) against the
+//! Rust tick-book lookup and assembly loop, with the recorded inputs of `tests/fixtures/parity/native/decisioning/env_candidate_inputs_v1.json`.
 //!
 //! For each recorded step the test checks, exactly: the tick-book quotes of the decision bar, the bar
 //! fallback quote, the reference quote, the candidate identifiers, the feature vectors (float32 values,
@@ -14,8 +14,8 @@ use qrl_decisioning::candidate_observation::{
 };
 use serde_json::Value;
 
-const SNAPSHOT: &str = include_str!("../fixtures/env_candidate_snapshot_v1.json");
-const INPUTS: &str = include_str!("../fixtures/env_candidate_inputs_v1.json");
+const SNAPSHOT: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/env_candidate_snapshot_v1.json");
+const INPUTS: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/env_candidate_inputs_v1.json");
 
 fn float(value: &Value) -> f64 {
     match value {

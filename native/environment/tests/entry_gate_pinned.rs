@@ -1,6 +1,6 @@
-//! NATIVE-ENVIRONMENT, scalar entry gates: replays every case of `fixtures/entry_gate_v1.json`
+//! NATIVE-ENVIRONMENT, scalar entry gates: replays every case of `tests/fixtures/parity/native/environment/entry_gate_v1.json`
 //! (recorded from the real `ActionIntentRuntimeMixin._prepare_action_intent` by
-//! `tests/unit/native_environment/entry_gate_fixture.py`) through `gate_discrete_action`, and checks the
+//! `tests/integration/parity/entry_gate_fixture.py`) through `gate_discrete_action`, and checks the
 //! direction, risk fraction, trigger, rejections in order, and trigger refusals against the Python run.
 //!
 //! The caller inputs are derived the way the Python code derives them: the machine gates only when it is
@@ -10,7 +10,7 @@
 use qrl_environment::entry_gate::{gate_discrete_action, FillCheck, GateInput, GateState, Reject};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/entry_gate_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/entry_gate_v1.json");
 
 fn reject_from_name(name: &str) -> Reject {
     match name {

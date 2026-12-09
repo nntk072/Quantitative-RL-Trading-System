@@ -1,11 +1,11 @@
 //! Baseline entry evidence replay (NATIVE-ENVIRONMENT, D-39, D-40): every case of
-//! `fixtures/baseline_evidence_v1.json`, produced by the real `build_entry_evidence` for the baseline strategy,
+//! `tests/fixtures/parity/native/environment/baseline_evidence_v1.json`, produced by the real `build_entry_evidence` for the baseline strategy,
 //! must match `baseline_flags`. The idea-active inputs are the caller's per-side entry-idea result.
 
 use qrl_environment::baseline_evidence::{baseline_flags, BaselineInputs};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/baseline_evidence_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/baseline_evidence_v1.json");
 
 #[test]
 fn baseline_evidence_matches_the_real_build_entry_evidence_on_every_case() {

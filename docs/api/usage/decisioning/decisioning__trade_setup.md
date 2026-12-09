@@ -365,30 +365,35 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair`](../../../../tests/unit/decisioning/test_candidate_geometry_contract.py#L20)
+1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L794)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None:
-    assert candidate_geometry_slot_count() == 217
-    assert candidate_geometry_slot_semantics(0) == (0, "market")
-    for candidate_id in range(1, 109):
-        for entry_type in CANDIDATE_GEOMETRY_ENTRY_TYPES:
-            slot = candidate_geometry_slot(candidate_id, entry_type)
-            assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
+# … caller setup omitted …
+        "box_tape": [
+            [float(v), trade_setup_id_from_box(float(v))]
+            for v in np.random.default_rng([SEED, 3]).uniform(-1.0, 1.0, 200)
+        ]
+        + [[1.0, trade_setup_id_from_box(1.0)], [-1.0, trade_setup_id_from_box(-1.0)]],
+        "slot_check": [candidate_geometry_slot(1, "market"), candidate_geometry_slot(1, "limit")],
+    }
 ```
 
-2. [test fixture: `test_candidate_geometry_rejects_invalid_candidate_slot_inputs`](../../../../tests/unit/decisioning/test_candidate_geometry_contract.py#L32)
+2. [test fixture: `_replay_enabled_geometry`](../../../../tests/integration/parity/test_semantic_oracle_env_scenarios.py#L268)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_candidate_geometry_rejects_invalid_candidate_slot_inputs(
-    candidate_id: int | float, entry_type: str
-) -> None:
-    with pytest.raises(ValueError):
-        candidate_geometry_slot(candidate_id, entry_type)
+# … caller setup omitted …
+        mask = build_candidate_geometry_observation(env)["candidate_mask"]
+    true_indices = [int(i) for i in np.flatnonzero(mask)]
+    if "mask_true_indices" in expect:
+        assert true_indices == expect["mask_true_indices"], f"{sid}: {true_indices}"
+    if "candidate_market_slot_eligible" in expect:
+        slot = candidate_geometry_slot(SECOND_DAY_CANDIDATE, "market")
+        assert bool(mask[slot]), f"{sid}: market slot {slot} not eligible"
+        assert bool(mask[0]), f"{sid}: no-trade slot must always be eligible"
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -416,21 +421,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair`](../../../../tests/unit/decisioning/test_candidate_geometry_contract.py#L16)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None:
-    assert candidate_geometry_slot_count() == 217
-    assert candidate_geometry_slot_semantics(0) == (0, "market")
-    for candidate_id in range(1, 109):
-        for entry_type in CANDIDATE_GEOMETRY_ENTRY_TYPES:
-            slot = candidate_geometry_slot(candidate_id, entry_type)
-            assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
-```
-
-2. [test fixture: `_catalog_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L770)
+1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L772)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -444,6 +435,22 @@ def _catalog_entries() -> dict[str, Any]:
         "category_count": TRADE_SETUP_CATEGORY_COUNT,
         "slot_count": candidate_geometry_slot_count(),
 # … caller assertions omitted …
+```
+
+2. [test fixture: `_replay`](../../../../tests/integration/parity/test_semantic_oracle_env_scenarios.py#L393)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        if sid == "G2-disabled-ignores-setup-ids":
+            disabled._trade_setup_candidate_ids = [1, 2]
+        assert _mask_indices(disabled) == expect["mask_true_indices"]
+        if "width" in expect:
+            width = build_candidate_geometry_observation(disabled)["candidate_mask"].shape[0]
+            assert width == candidate_geometry_slot_count()
+        return
+    raise AssertionError(f"no replay for scenario {sid!r}")
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -477,7 +484,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair`](../../../../tests/unit/decisioning/test_candidate_geometry_contract.py#L17)
+1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L773)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _catalog_entries() -> dict[str, Any]:
+    slots = []
+    for slot in range(candidate_geometry_slot_count()):
+        setup_id, entry = candidate_geometry_slot_semantics(slot)
+        slots.append([setup_id, entry])
+    return {
+        "category_count": TRADE_SETUP_CATEGORY_COUNT,
+        "slot_count": candidate_geometry_slot_count(),
+        "no_trade_id": NO_TRADE_ID,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair`](../../../../tests/unit/decisioning/test_candidate_geometry_contract.py#L17)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -489,16 +513,6 @@ def test_candidate_geometry_slots_round_trip_the_full_setup_entry_pair() -> None
         for entry_type in CANDIDATE_GEOMETRY_ENTRY_TYPES:
             slot = candidate_geometry_slot(candidate_id, entry_type)
             assert candidate_geometry_slot_semantics(slot) == (candidate_id, entry_type)
-```
-
-2. [test fixture: `test_candidate_geometry_semantics_reject_invalid_slot_values`](../../../../tests/unit/decisioning/test_candidate_geometry_contract.py#L38)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_candidate_geometry_semantics_reject_invalid_slot_values(slot: int | float) -> None:
-    with pytest.raises(ValueError, match="outside the candidate-geometry observation"):
-        candidate_geometry_slot_semantics(slot)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -535,7 +549,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L581)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L583)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -619,7 +633,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L589)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L591)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -932,25 +946,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_trade_setup_ids_and_box_centers_round_trip_exactly`](../../../../tests/integration/test_trade_setup.py#L53)
+2. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L790)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_trade_setup_ids_and_box_centers_round_trip_exactly() -> None:
-    for candidate in TRADE_SETUP_CANDIDATES:
-        candidate_id = candidate.candidate_id
-        assert trade_setup_candidate(candidate_id) == candidate
-        assert trade_setup_id_from_box(trade_setup_center(candidate_id)) == candidate_id
-        if not candidate.is_no_trade:
-            assert candidate.idea is not None
-            assert candidate.setup_timeframe is not None
-            assert (
-                trade_setup_candidate_id(
-                    candidate.idea, candidate.setup_timeframe, candidate.direction
-                )
-                == candidate_id
-            )
+# … caller setup omitted …
+        "candidate_feature_columns": [[cid, name] for cid, name in _candidate_columns()],
+        "centers": [trade_setup_center(i) for i in range(TRADE_SETUP_CATEGORY_COUNT)],
+        "slot_semantics": slots,
+        "entry_types": list(CANDIDATE_GEOMETRY_ENTRY_TYPES),
+        "box_tape": [
+            [float(v), trade_setup_id_from_box(float(v))]
+            for v in np.random.default_rng([SEED, 3]).uniform(-1.0, 1.0, 200)
+        ]
+        + [[1.0, trade_setup_id_from_box(1.0)], [-1.0, trade_setup_id_from_box(-1.0)]],
+        "slot_check": [candidate_geometry_slot(1, "market"), candidate_geometry_slot(1, "limit")],
+    }
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -1246,7 +1258,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_overlay_tape`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L462)
+2. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L464)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

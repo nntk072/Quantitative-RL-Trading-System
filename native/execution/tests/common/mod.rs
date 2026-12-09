@@ -16,7 +16,7 @@ use qrl_execution::{
 };
 use serde_json::{json, Value};
 
-pub const FIXTURE: &str = include_str!("../../fixtures/execution_differential_v1.json");
+pub const FIXTURE: &str = include_str!("../../../../tests/fixtures/parity/native/execution/execution_differential_v1.json");
 
 pub fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

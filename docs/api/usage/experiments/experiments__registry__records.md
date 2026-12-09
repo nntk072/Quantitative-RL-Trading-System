@@ -103,7 +103,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L266)
+1. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L27)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _comparison_view(tmp_path: Path) -> Table:
+    layout = RegistryLayout(tmp_path / "registry")
+    support.publish_study(layout, tmp_path / "work")
+    rebuild_registry(layout, BlobStore(layout.blobs))
+    con = open_registry(layout, BlobStore(layout.blobs))
+    try:
+        return queries.compare_metrics(con, metric="avg_trade")
+    finally:
+        con.close()
+```
+
+2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/integration/parity/test_experiment_run_resume_identity.py#L266)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -120,24 +136,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     con = open_registry(layout, blobs)
     try:
         rows = con.execute(
-# … caller assertions omitted …
-```
-
-2. [test fixture: `test_declared_checkpoint_is_published_with_its_kind_and_step`](../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L42)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_declared_checkpoint_is_published_with_its_kind_and_step(
-    tmp_path: Path, run: tuple[EffectiveVariant, RunIdentity]
-) -> None:
-    variant, identity = run
-    layout = RegistryLayout(tmp_path / "registry")
-    blobs = BlobStore(layout.blobs)
-    record_run_completion(
-        layout.root,
-        effective=variant,
-        identity=identity,
 # … caller assertions omitted …
 ```
 
@@ -166,7 +164,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `publish_study`](../../../../tests/unit/experiments/result_registry_support.py#L302)
+1. [test fixture: `publish_study`](../../../../tests/integration/parity/result_registry_support.py#L302)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -181,24 +179,20 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L267)
+2. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L29)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-    assert (
-        _run_controller(monkeypatch, controller_root, resume=False, variant_effective=recorded) == 1
-    )
-
-    layout = RegistryLayout(out / "registry")
-    blobs = BlobStore(layout.blobs)
-    rebuild_registry(layout, blobs)
-    con = open_registry(layout, blobs)
+def _comparison_view(tmp_path: Path) -> Table:
+    layout = RegistryLayout(tmp_path / "registry")
+    support.publish_study(layout, tmp_path / "work")
+    rebuild_registry(layout, BlobStore(layout.blobs))
+    con = open_registry(layout, BlobStore(layout.blobs))
     try:
-        rows = con.execute(
-            "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
-# … caller assertions omitted …
+        return queries.compare_metrics(con, metric="avg_trade")
+    finally:
+        con.close()
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -226,7 +220,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_a_failed_rebuild_removes_its_staging_file_and_keeps_the_model`](../../../../tests/unit/experiments/test_result_registry_guards.py#L160)
+1. [test fixture: `test_a_failed_rebuild_removes_its_staging_file_and_keeps_the_model`](../../../../tests/integration/parity/test_result_registry_guards.py#L160)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -246,7 +240,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_lineage_detects_a_read_model_that_disagrees_with_its_chunks`](../../../../tests/unit/experiments/test_result_registry_guards.py#L423)
+2. [test fixture: `test_lineage_detects_a_read_model_that_disagrees_with_its_chunks`](../../../../tests/integration/parity/test_result_registry_guards.py#L423)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -289,7 +283,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_republish_metrics_as_version_zero`](../../../../tests/unit/experiments/test_result_registry_projection.py#L371)
+1. [test fixture: `_republish_metrics_as_version_zero`](../../../../tests/integration/parity/test_result_registry_projection.py#L377)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -303,7 +297,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_cli_refuses_a_tampered_publication_store`](../../../../tests/unit/experiments/test_result_registry_queries.py#L205)
+2. [test fixture: `test_cli_refuses_a_tampered_publication_store`](../../../../tests/integration/parity/test_result_registry_queries.py#L205)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

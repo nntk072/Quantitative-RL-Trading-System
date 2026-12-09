@@ -1,4 +1,4 @@
-//! Replays the adapter output committed by `tests/unit/native_execution/test_market_event_sources.py`.
+//! Replays the adapter output committed by `tests/integration/parity/test_market_event_sources.py`.
 //!
 //! The Python MarketEventSource adapters (Arrow/Parquet and MT5 CSV) turn local inputs into
 //! integer-tick bars in engine order. This test loads that committed output as `BarEvent`s, checks
@@ -13,7 +13,7 @@ use qrl_execution::tape::drain;
 use qrl_execution::{EventKey, ExecutionEngine};
 use serde_json::Value;
 
-const ADAPTER: &str = include_str!("../fixtures/market_source_adapter_v1.json");
+const ADAPTER: &str = include_str!("../../../tests/fixtures/parity/native/execution/market_source_adapter_v1.json");
 
 fn adapter() -> Value {
     serde_json::from_str(ADAPTER).expect("the committed adapter output is valid JSON")

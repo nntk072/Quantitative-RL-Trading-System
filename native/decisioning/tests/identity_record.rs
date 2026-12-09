@@ -1,6 +1,6 @@
-//! Replays `fixtures/identity_record_v1.json`, generated from
+//! Replays `tests/fixtures/parity/native/decisioning/identity_record_v1.json`, generated from
 //! `features.context.trade_setup_candidates.trade_setup_event_identity_record` by
-//! `tests/unit/decisioning/test_native_identity_record_fixture.py`.
+//! `tests/integration/parity/test_native_identity_record_fixture.py`.
 //!
 //! Every case's ledger record must reproduce the Python reference exactly. An absent identity
 //! serializes to the empty mapping, which this port returns as `None`.
@@ -10,7 +10,7 @@ use qrl_decisioning::event_identity::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/identity_record_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/identity_record_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

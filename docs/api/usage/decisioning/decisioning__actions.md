@@ -97,38 +97,42 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_decision_log_uses_action_schema_indices`](../../../../tests/integration/test_action_schema_contract.py#L30)
+1. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L425)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_decision_log_uses_action_schema_indices(flags: dict[str, bool]) -> None:
-    schema = build_action_schema(**flags)
-    raw = np.linspace(-0.9, 0.9, schema.width, dtype=np.float32)
-    unit = (raw + 1.0) / 2.0
-    record = _decision_from_action(raw, unit, schema)
-    for name, idx in schema.indices.items():
-        if name == "target":
-            assert record["action_target"] == pytest.approx(raw[idx])
-        else:
-            assert record[f"action_{name}"] == pytest.approx(raw[idx])
-    assert record["exit_u"] == pytest.approx(unit[schema.indices["exit"]])
+def _overlay_tape(flags: dict[str, bool], combo_index: int, allow_ema: bool) -> dict[str, Any]:
+    expected_schema = build_action_schema(
+        has_direction=flags["has_direction"],
+        has_sl_mode=flags["has_sl_mode"],
+        has_tp_mode=flags["has_tp_mode"],
+        has_multi_tp=flags["has_multi_tp"],
+        has_simplex=flags["has_simplex"],
+    )
+    env = _overlay_env(flags, allow_ema)
+    assert tuple(env.action_schema.names) == expected_schema.names
+    rng = np.random.default_rng([SEED, combo_index, int(allow_ema)])
+    row = _overlay_reference_row()
+    cases = []
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_decoder_rejects_action_shape_that_disagrees_with_flags`](../../../../tests/integration/test_action_schema_contract.py#L43)
+2. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L679)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_decoder_rejects_action_shape_that_disagrees_with_flags() -> None:
-    schema = build_action_schema(has_sl_mode=True, has_tp_mode=True, has_multi_tp=True)
-    env: Any = SimpleNamespace(
-        strategy_actions=True,
-        action_schema=schema,
-        _current_decision_id="episode-0-decision-0",
-    )
-    with pytest.raises(ValueError, match="action width"):
-        TradingEnv._decode_action(env, np.zeros(schema.width - 1, dtype=np.float32))
+def _schema_entries() -> dict[str, Any]:
+    overlay = []
+    for flags in _overlay_flag_sets():
+        schema = build_action_schema(**flags)
+        canonical = _canonical(schema.version, schema.key, schema.names)
+        overlay.append(
+            {
+                "flags": flags,
+                "version": schema.version,
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -233,7 +237,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L711)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L713)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -253,7 +257,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L1477)
+2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1479)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -358,7 +362,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L678)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L680)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -376,7 +380,7 @@ def _schema_entries() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_checkpoint_cases`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L950)
+2. [test fixture: `_checkpoint_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L952)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -486,38 +490,44 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_decision_log_uses_action_schema_indices`](../../../../tests/integration/test_action_schema_contract.py#L31)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L580)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_decision_log_uses_action_schema_indices(flags: dict[str, bool]) -> None:
-    schema = build_action_schema(**flags)
-    raw = np.linspace(-0.9, 0.9, schema.width, dtype=np.float32)
-    unit = (raw + 1.0) / 2.0
-    record = _decision_from_action(raw, unit, schema)
-    for name, idx in schema.indices.items():
-        if name == "target":
-            assert record["action_target"] == pytest.approx(raw[idx])
-        else:
-            assert record[f"action_{name}"] == pytest.approx(raw[idx])
-    assert record["exit_u"] == pytest.approx(unit[schema.indices["exit"]])
+# … caller setup omitted …
+            has_multi_tp=flags["has_multi_tp"],
+            has_simplex=flags["has_simplex"],
+            has_entry_execution=flags["has_entry_execution"],
+        )
+        for _ in range(4):
+            values = [float(v) for v in rng.uniform(-1.0, 1.0, schema.width)]
+            entry = None
+            if flags["has_entry_execution"]:
+                choice = decode_trade_setup_execution_choice(
+                    values, schema, max_limit_offset_atr=2.0, max_limit_ttl_bars=5
+                )
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_decoder_rejects_action_shape_that_disagrees_with_flags`](../../../../tests/integration/test_action_schema_contract.py#L50)
+2. [test fixture: `_invalid_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L652)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_decoder_rejects_action_shape_that_disagrees_with_flags() -> None:
-    schema = build_action_schema(has_sl_mode=True, has_tp_mode=True, has_multi_tp=True)
-    env: Any = SimpleNamespace(
-        strategy_actions=True,
-        action_schema=schema,
-        _current_decision_id="episode-0-decision-0",
-    )
-    with pytest.raises(ValueError, match="action width"):
-        TradingEnv._decode_action(env, np.zeros(schema.width - 1, dtype=np.float32))
+# … caller setup omitted …
+        )
+        cases.append(
+            {
+                "path": "trade_setup",
+                "flags": flags,
+                "action": [0.0] * (schema.width - 1),
+                "expect": "width_mismatch",
+            }
+        )
+        bad = [0.0] * schema.width
+        bad[0] = float("inf")
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -663,7 +673,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L718)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L720)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -683,14 +693,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/unit/decisioning/test_native_decisioning_fixture.py#L1488)
+2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1490)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
         "version": 1,
-        "source": "generated from the Python reference by tests/unit/decisioning/test_native_decisioning_fixture.py",
+        "source": "generated from the Python reference by tests/integration/parity/test_native_decisioning_fixture.py",
         "schemas": _schema_entries(),
         "catalog": _catalog_entries(),
         "observations": _observation_entries(),

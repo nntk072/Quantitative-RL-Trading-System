@@ -1,7 +1,7 @@
 //! Entry-level selection and the reachable-reward target (`trading/orders/entries.py`:
 //! `select_index` and `dynamic_tp`; the trader-TP path of `simulation/environment/entry_runtime.py`).
 //!
-//! Both steps take scalar inputs only and are pinned by `fixtures/entry_levels_v1.json`, which the
+//! Both steps take scalar inputs only and are pinned by `tests/fixtures/parity/native/decisioning/entry_levels_v1.json`, which the
 //! Python reference generates. Refusal policy, fail closed:
 //!
 //! - `select_index` refuses a NaN fraction and a zero candidate count. Infinite fractions are

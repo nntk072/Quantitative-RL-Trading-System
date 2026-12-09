@@ -50,7 +50,7 @@ caller_paths:
 - scripts/maintenance/data-and-cache/rebuild_prebuilt_baseline_cache.py
 - scripts/maintenance/migrations/migrate_preflight_experiment_run.py
 - tests/integration/test_ablation_oos_smoke.py
-- tests/unit/experiments/result_registry_support.py
+- tests/integration/parity/result_registry_support.py
 - tests/unit/experiments/test_command_boundaries.py
 - tests/unit/experiments/test_execution_additional_runtime_contracts.py
 - tests/unit/experiments/test_execution_checkpoint_map_dry_run.py
@@ -65,7 +65,7 @@ caller_paths:
 - tests/unit/experiments/test_execution_additional_runtime_contracts.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_experiment_run_results_summary.py
-- tests/unit/experiments/test_experiment_run_resume_identity.py
+- tests/integration/parity/test_experiment_run_resume_identity.py
 - tests/unit/experiments/test_experiment_run_state_store.py
 - tests/unit/experiments/test_matrix_experiment_run_controller.py
 - tests/unit/experiments/test_model_variant_catalog.py
@@ -73,19 +73,19 @@ caller_paths:
 - tests/unit/experiments/test_orchestration_weekly.py
 - tests/unit/experiments/test_preflight_migration.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
-- tests/unit/experiments/test_result_registry_checkpoint.py
+- tests/integration/parity/test_result_registry_checkpoint.py
 - tests/unit/experiments/test_result_registry_feature_sets.py
-- tests/unit/experiments/test_result_registry_findings.py
-- tests/unit/experiments/test_result_registry_guards.py
-- tests/unit/experiments/test_result_registry_identity.py
-- tests/unit/experiments/test_result_registry_projection.py
-- tests/unit/experiments/test_result_registry_queries.py
+- tests/integration/parity/test_result_registry_findings.py
+- tests/integration/parity/test_result_registry_guards.py
+- tests/integration/parity/test_result_registry_identity.py
+- tests/integration/parity/test_result_registry_projection.py
+- tests/integration/parity/test_result_registry_queries.py
 - tests/unit/experiments/test_result_registry_records.py
-- tests/unit/experiments/test_result_registry_reports.py
-- tests/unit/experiments/test_result_registry_resource_samples.py
-- tests/unit/experiments/test_result_registry_run_completion.py
-- tests/unit/experiments/test_result_registry_run_metrics.py
-- tests/unit/experiments/test_result_registry_writer_lock.py
+- tests/integration/parity/test_result_registry_reports.py
+- tests/integration/parity/test_result_registry_resource_samples.py
+- tests/integration/parity/test_result_registry_run_completion.py
+- tests/integration/parity/test_result_registry_run_metrics.py
+- tests/integration/parity/test_result_registry_writer_lock.py
 - tests/unit/experiments/test_task_commit.py
 - tests/unit/experiments/test_task_controller.py
 - tests/unit/experiments/test_task_dispatch.py
@@ -95,9 +95,9 @@ caller_paths:
 - tests/unit/experiments/test_triton_experiment_run_recovery.py
 - tests/unit/experiments/test_triton_report_experiment_run_status.py
 - tests/unit/experiments/test_weekly_orchestration_cli.py
-- tests/unit/tooling/test_evidence_index_registry_figures.py
+- tests/integration/parity/test_evidence_index_registry_figures.py
 - tests/unit/tooling/test_evidence_index_render.py
-- tests/unit/training/test_variant_registry_catalog.py
+- tests/integration/parity/test_variant_registry_catalog.py
 - tests/unit/training/test_variant_resolver.py
 - tools/documentation/evidence_index/build.py
 - tools/documentation/evidence_index/model.py
@@ -144,7 +144,7 @@ studies:
     type: code_check
     question: Does the result registry rebuild identically from canonical publications, reconcile duplicate attempts and arms, retain failed and no-trade outcomes, and keep missing metric values null?
     source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/queries.py, experiments/registry/code_identity.py, experiments/registry/reports.py]
-    checks: [tests/unit/experiments/test_result_registry_records.py, tests/unit/experiments/test_result_registry_projection.py, tests/unit/experiments/test_result_registry_queries.py, tests/unit/experiments/test_result_registry_identity.py, tests/unit/experiments/test_result_registry_writer_lock.py, tests/unit/experiments/test_result_registry_reports.py]
+    checks: [tests/unit/experiments/test_result_registry_records.py, tests/integration/parity/test_result_registry_projection.py, tests/integration/parity/test_result_registry_queries.py, tests/integration/parity/test_result_registry_identity.py, tests/integration/parity/test_result_registry_writer_lock.py, tests/integration/parity/test_result_registry_reports.py]
     outputs: [result_registry_reconciliation_check]
   - id: experiments.registered_research_configs
     type: audit

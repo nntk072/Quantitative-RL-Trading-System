@@ -73,7 +73,7 @@ def approve_dynamic_risk(
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/payout_approval_fixture.py#L38)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/payout_approval_fixture.py#L40)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -171,7 +171,7 @@ print(
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/risk_budget_fixture.py#L43)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/risk_budget_fixture.py#L45)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

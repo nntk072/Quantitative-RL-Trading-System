@@ -60,7 +60,7 @@ def test_wider_stop_returns_fewer_lots() -> None:
     assert wide < tight
 ```
 
-2. [test fixture: `sizing_cases`](../../../../tests/unit/native_environment/intent_cases.py#L107)
+2. [test fixture: `sizing_cases`](../../../../tests/integration/parity/intent_cases.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -128,7 +128,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `reserve_cases`](../../../../tests/unit/native_environment/intent_cases.py#L249)
+1. [test fixture: `reserve_cases`](../../../../tests/integration/parity/intent_cases.py#L249)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -156,28 +156,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return cases
 ```
 
-2. [test fixture: `test_native_sizing_matches_the_python_reference`](../../../../tests/unit/native_environment/test_entry_sizing_parity.py#L40)
+2. [test fixture: `test_zero_contract_size_in_reserve_sizing_returns_zero_in_python`](../../../../tests/integration/parity/test_intent_parity.py#L123)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_native_sizing_matches_the_python_reference(case) -> None:
-    budget, entry, sl, contract, reserve, lo, hi, step = case
-    want = compute_lots_with_execution_reserve(
-        total_risk_budget_usd=budget,
-        equity=10_000.0,
+def test_zero_contract_size_in_reserve_sizing_returns_zero_in_python() -> None:
+    lots = compute_lots_with_execution_reserve(
+        total_risk_budget_usd=100.0,
+        equity=100_000.0,
         risk_frac=0.01,
-        entry_price=entry,
-        sl_price=sl,
-        contract_size=contract,
-        execution_reserve_per_lot=reserve,
-        min_lot=lo,
-        max_lot=hi,
+        entry_price=20_000.0,
+        sl_price=19_990.0,
+        contract_size=0.0,
+        execution_reserve_per_lot=0.0,
         point_value=1.0,
-        lot_step=step,
     )
-    got = qrl_native.size_entry_lots(budget, entry, sl, contract, reserve, lo, hi, 1.0, step)
-    assert math.isclose(got, want, rel_tol=1e-12, abs_tol=0.0), (case, got, want)
+    assert lots == 0.0
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -220,25 +215,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_compute_sl_tp_long`](../../../../tests/unit/trading/test_risk.py#L83)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_compute_sl_tp_long() -> None:
-    sl, tp = compute_sl_tp_long(
-        entry_price=100.0,
-        last_swing_low=95.0,
-        buffer_pts=1.0,
-        rr_ratio=2.0,
-    )
-    assert sl == 94.0  # 95.0 - 1.0
-    # R = entry - SL = 100 - 94 = 6
-    # TP = entry + rr * R = 100 + 2*6 = 112
-    assert tp == 112.0
-```
-
-2. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L156)
+1. [test fixture: `_run_sizing_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L156)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -256,6 +233,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         return list(compute_sl_tp_from_structure(**args))
     if op == "target_close_size":
 # … caller assertions omitted …
+```
+
+2. [test fixture: `test_compute_sl_tp_long`](../../../../tests/unit/trading/test_risk.py#L83)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_compute_sl_tp_long() -> None:
+    sl, tp = compute_sl_tp_long(
+        entry_price=100.0,
+        last_swing_low=95.0,
+        buffer_pts=1.0,
+        rr_ratio=2.0,
+    )
+    assert sl == 94.0  # 95.0 - 1.0
+    # R = entry - SL = 100 - 94 = 6
+    # TP = entry + rr * R = 100 + 2*6 = 112
+    assert tp == 112.0
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -298,23 +293,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_compute_sl_tp_short`](../../../../tests/unit/trading/test_risk.py#L97)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_compute_sl_tp_short() -> None:
-    sl, tp = compute_sl_tp_short(
-        entry_price=100.0,
-        last_swing_high=105.0,
-        buffer_pts=1.0,
-        rr_ratio=2.0,
-    )
-    assert sl == 106.0  # 105.0 + 1.0
-    assert tp == 88.0  # 100 - 2*(106-100)
-```
-
-2. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L158)
+1. [test fixture: `_run_sizing_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L158)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -332,6 +311,22 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         slots = set(args["active_tp"])
         position = Position(
 # … caller assertions omitted …
+```
+
+2. [test fixture: `test_compute_sl_tp_short`](../../../../tests/unit/trading/test_risk.py#L97)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_compute_sl_tp_short() -> None:
+    sl, tp = compute_sl_tp_short(
+        entry_price=100.0,
+        last_swing_high=105.0,
+        buffer_pts=1.0,
+        rr_ratio=2.0,
+    )
+    assert sl == 106.0  # 105.0 + 1.0
+    assert tp == 88.0  # 100 - 2*(106-100)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -368,22 +363,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_trading_risk_primitives_share_risk_and_reserve_sizing`](../../../../tests/unit/trading/test_risk.py#L20)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_trading_risk_primitives_share_risk_and_reserve_sizing() -> None:
-    assert stop_loss_risk_usd(10.0, 2.0, 1.5, 2.0) == 60.0
-    assert risk_budget_from_equity(100_000.0, 0.01) == 1_000.0
-    assert risk_budget_from_equity(-100.0, 0.01) == 0.0
-    assert compute_lots_with_execution_reserve(
-        total_risk_budget_usd=100.0,
-        equity=100_000.0,
-# … caller assertions omitted …
-```
-
-2. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L148)
+1. [test fixture: `_run_sizing_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L148)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -395,6 +375,21 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     if op == "compute_lots_with_execution_reserve":
         return compute_lots_with_execution_reserve(**args)
     if op == "modeled_execution_reserve_usd":
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_trading_risk_primitives_share_risk_and_reserve_sizing`](../../../../tests/unit/trading/test_risk.py#L20)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_trading_risk_primitives_share_risk_and_reserve_sizing() -> None:
+    assert stop_loss_risk_usd(10.0, 2.0, 1.5, 2.0) == 60.0
+    assert risk_budget_from_equity(100_000.0, 0.01) == 1_000.0
+    assert risk_budget_from_equity(-100.0, 0.01) == 0.0
+    assert compute_lots_with_execution_reserve(
+        total_risk_budget_usd=100.0,
+        equity=100_000.0,
 # … caller assertions omitted …
 ```
 

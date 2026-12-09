@@ -1,4 +1,4 @@
-//! The session bars under the legacy clocks (`fixtures/legacy_session_bars_v1.json`): each wall label is
+//! The session bars under the legacy clocks (`tests/fixtures/parity/native/broker_f64/legacy_session_bars_v1.json`): each wall label is
 //! converted to an instant by its legacy model, then the Chicago time of day selects the bars inside the
 //! 08:30 to 15:00 window. The selected indices must equal the environment's resolver.
 
@@ -6,7 +6,7 @@ use qrl_broker_f64::legacy_clock::{ftmo_instant, helsinki_instant};
 use qrl_broker_f64::ny_calendar::chicago_time_of_day;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/legacy_session_bars_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/legacy_session_bars_v1.json");
 
 #[test]
 fn legacy_clock_session_bars_reproduce_the_environment_resolver() {

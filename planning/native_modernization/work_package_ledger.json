@@ -297,7 +297,7 @@
         "tests/unit/tooling/test_research_tool_audit.py",
         "planning/native_modernization/ledger_entries/DATA-QUERY.json",
         "experiments/registry/queries.py",
-        "tests/unit/experiments/test_result_registry_run_metrics.py"
+        "tests/integration/parity/test_result_registry_run_metrics.py"
       ],
       "tests_executed": [
         {
@@ -397,28 +397,28 @@
           "log": null
         },
         {
-          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/experiments/test_result_registry_run_metrics.py",
+          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/integration/parity/test_result_registry_run_metrics.py",
           "exit_code": 0,
           "result": "2 passed"
         },
         {
-          "command": "... -m pytest -p no:cacheprovider -q tests/unit/experiments/test_result_registry_run_metrics.py tests/unit/experiments/test_result_registry_queries.py tests/unit/experiments/test_result_registry_guards.py tests/unit/experiments/test_result_registry_projection.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/market_data/test_dataset_sql.py tests/unit/market_data/test_dataset_views.py tests/unit/market_data/test_dataset_quality_views.py tests/unit/research_tools/test_query_episode_ledger.py tests/unit/tooling/test_public_api.py tests/architecture/test_documentation_contracts.py",
+          "command": "... -m pytest -p no:cacheprovider -q tests/integration/parity/test_result_registry_run_metrics.py tests/integration/parity/test_result_registry_queries.py tests/integration/parity/test_result_registry_guards.py tests/integration/parity/test_result_registry_projection.py tests/integration/parity/test_result_registry_run_completion.py tests/unit/market_data/test_dataset_sql.py tests/unit/market_data/test_dataset_views.py tests/unit/market_data/test_dataset_quality_views.py tests/unit/research_tools/test_query_episode_ledger.py tests/unit/tooling/test_public_api.py tests/architecture/test_documentation_contracts.py",
           "exit_code": 1,
           "result": "129 passed, 1 failed: tests/architecture/test_documentation_contracts.py::test_generated_public_api_inventory_matches_source, because the new public function run_metrics makes docs/reference/public_api.json and public_api.md stale. Regeneration is left to the lead (python -m tools.documentation.public_api --write). tools.documentation.public_api --report reports 729/729 documented, 0 gaps.",
           "log": "logs/agents/data_scientist_engineer/2026-11-27_wave7_dataquery/pytest_targeted.log"
         },
         {
-          "command": "... -m ruff format --check --no-cache experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+          "command": "... -m ruff format --check --no-cache experiments/registry/queries.py tests/integration/parity/test_result_registry_run_metrics.py",
           "exit_code": 0,
           "result": "2 files already formatted"
         },
         {
-          "command": "... -m ruff check --no-cache experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+          "command": "... -m ruff check --no-cache experiments/registry/queries.py tests/integration/parity/test_result_registry_run_metrics.py",
           "exit_code": 0,
           "result": "All checks passed"
         },
         {
-          "command": "... -m mypy --cache-dir=/dev/null experiments/registry/queries.py tests/unit/experiments/test_result_registry_run_metrics.py",
+          "command": "... -m mypy --cache-dir=/dev/null experiments/registry/queries.py tests/integration/parity/test_result_registry_run_metrics.py",
           "exit_code": 0,
           "result": "Success: no issues found in 2 source files"
         }
@@ -435,7 +435,7 @@
         "tests/unit/research_tools/test_query_episode_ledger.py",
         "logs/agents/data_scientist_engineer/2026-11-27_data-query-offline/flock_lustre_probe.log",
         "experiments/registry/queries.py",
-        "tests/unit/experiments/test_result_registry_run_metrics.py",
+        "tests/integration/parity/test_result_registry_run_metrics.py",
         "planning/native_modernization/data_schemas/query_benchmark_pre2026.json",
         "planning/native_modernization/data_schemas/quote_publish_pre2026.json"
       ],
@@ -687,7 +687,7 @@
         {
           "command": "ruff format --check --no-cache . (full tree)",
           "exit_code": 1,
-          "result": "1 file would be reformatted (tests/unit/decisioning/test_native_event_identity_fixture.py), not touched by this stream; 1718 formatted",
+          "result": "1 file would be reformatted (tests/integration/parity/test_native_event_identity_fixture.py), not touched by this stream; 1718 formatted",
           "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/ruff_format_full.log"
         },
         {
@@ -699,7 +699,7 @@
         {
           "command": "mypy --cache-dir=/dev/null . (full tree)",
           "exit_code": 1,
-          "result": "2 errors in 2 files not touched by this stream: tests/unit/decisioning/test_native_event_identity_fixture.py:188 (Dict) and tests/unit/features/test_po3_mtf_state.py:11 (imports _build_po3_timeframe_state, absent from features/pipeline/po3_stage.py at c452889f)",
+          "result": "2 errors in 2 files not touched by this stream: tests/integration/parity/test_native_event_identity_fixture.py:188 (Dict) and tests/unit/features/test_po3_mtf_state.py:11 (imports _build_po3_timeframe_state, absent from features/pipeline/po3_stage.py at c452889f)",
           "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/data_scientist_engineer/2026-11-27_wave10_causal/mypy_full.log"
         },
         {
@@ -1037,7 +1037,7 @@
         "native/domain/tests/differential.rs",
         "native/domain/fixtures/daily_loss_differential_v1.json",
         "native/domain/src/risk.rs",
-        "tests/unit/native_domain/test_native_domain_differential.py",
+        "tests/integration/parity/test_native_domain_differential.py",
         "logs/agents/architect/2026-12-03_framework/fmt_clippy.log",
         "logs/agents/architect/2026-12-03_framework/framework_suites.log"
       ],
@@ -1062,7 +1062,7 @@
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
         "market_data/execution_sources.py",
-        "tests/unit/native_execution/test_market_event_sources.py",
+        "tests/integration/parity/test_market_event_sources.py",
         "tests/unit/native_execution/fixtures/mt5_export_small.tsv",
         "native/execution/fixtures/market_source_adapter_v1.json",
         "native/execution/tests/market_source_adapter.rs",
@@ -1076,7 +1076,7 @@
           "log": "logs/agents/architect/2026-11-27_wave6_execution/exec_market_source_adapter.log"
         },
         {
-          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/unit/native_execution/test_market_event_sources.py",
+          "command": "env -u GIT_WORK_TREE PYTHONPATH=<worktree> .venv-x86/bin/python -m pytest -p no:cacheprovider -q tests/integration/parity/test_market_event_sources.py",
           "exit_code": 0,
           "result": "13 passed",
           "log": "logs/agents/architect/2026-11-27_wave6_execution/pytest_market_event_sources.log"
@@ -1123,7 +1123,7 @@
           "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/pytest_architecture.log"
         },
         {
-          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
+          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/integration/parity/test_market_event_sources.py tests/integration/parity/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
           "exit_code": 0,
           "result": "Success: no issues found in 4 source files",
           "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
@@ -1131,7 +1131,7 @@
       ],
       "evidence_refs": [
         "market_data/execution_sources.py",
-        "tests/unit/native_execution/test_market_event_sources.py",
+        "tests/integration/parity/test_market_event_sources.py",
         "native/execution/tests/market_source_adapter.rs",
         "planning/native_modernization/ledger_entries/DATA-SCHEMAS.json (item 5 normalized-event layout frozen on fixtures; the blocker this item waited on)",
         "logs/agents/architect/2026-12-03_framework/framework_suites.log",
@@ -1175,13 +1175,13 @@
         "native/decisioning/tests/entry_idea_context.rs",
         "native/decisioning/tests/protective_menus.rs",
         "planning/native_modernization/ledger_entries/NATIVE-DECISIONING.json",
-        "tests/unit/decisioning/test_native_candidate_distance_fixture.py",
-        "tests/unit/decisioning/test_native_candidate_resolution_fixture.py",
-        "tests/unit/decisioning/test_native_entry_idea_context_fixture.py",
-        "tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py",
-        "tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py",
-        "tests/unit/decisioning/test_native_protective_menus_fixture.py",
-        "tests/unit/decisioning/test_native_sl_candidate_audit_fixture.py"
+        "tests/integration/parity/test_native_candidate_distance_fixture.py",
+        "tests/integration/parity/test_native_candidate_resolution_fixture.py",
+        "tests/integration/parity/test_native_entry_idea_context_fixture.py",
+        "tests/integration/parity/test_native_env_candidate_inputs_fixture.py",
+        "tests/integration/parity/test_native_env_candidate_snapshot_fixture.py",
+        "tests/integration/parity/test_native_protective_menus_fixture.py",
+        "tests/integration/parity/test_native_sl_candidate_audit_fixture.py"
       ],
       "tests_executed": [
         {
@@ -1191,7 +1191,7 @@
           "log": null
         },
         {
-          "command": "pytest tests/unit/decisioning/test_native_entry_idea_context_fixture.py (QRL_REGENERATE_NATIVE_DECISIONING_ENTRY_IDEA_CONTEXT=1)",
+          "command": "pytest tests/integration/parity/test_native_entry_idea_context_fixture.py (QRL_REGENERATE_NATIVE_DECISIONING_ENTRY_IDEA_CONTEXT=1)",
           "exit_code": 0,
           "result": "4 passed; fixture written",
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/entry_idea_context_regenerate_pytest.log"
@@ -1269,7 +1269,7 @@
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/cargo_test_final.log"
         },
         {
-          "command": "pytest tests/unit/decisioning/test_native_sl_candidate_audit_fixture.py (QRL_REGENERATE_NATIVE_DECISIONING_SL_CANDIDATE_AUDIT=1)",
+          "command": "pytest tests/integration/parity/test_native_sl_candidate_audit_fixture.py (QRL_REGENERATE_NATIVE_DECISIONING_SL_CANDIDATE_AUDIT=1)",
           "exit_code": 0,
           "result": "4 passed; fixture written",
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/sl_audit_regenerate_pytest.log"
@@ -1311,7 +1311,7 @@
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/parity_pytest.log"
         },
         {
-          "command": "pytest tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py (QRL_REGENERATE_NATIVE_DECISIONING_ENV_CANDIDATE_SNAPSHOT=1, then without)",
+          "command": "pytest tests/integration/parity/test_native_env_candidate_snapshot_fixture.py (QRL_REGENERATE_NATIVE_DECISIONING_ENV_CANDIDATE_SNAPSHOT=1, then without)",
           "exit_code": 0,
           "result": "3 passed",
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/env_snapshot_regenerate.log"
@@ -1347,7 +1347,7 @@
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/clippy_round3.log, cargo_test_round3.log"
         },
         {
-          "command": "pytest tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py and snapshot fixture (inputs regenerated; snapshot file unchanged)",
+          "command": "pytest tests/integration/parity/test_native_env_candidate_inputs_fixture.py and snapshot fixture (inputs regenerated; snapshot file unchanged)",
           "exit_code": 0,
           "result": "5 passed",
           "log": "logs/agents/architect/2026-11-27_wave13_decisioning/pytest_inputs_round3.log"
@@ -1396,10 +1396,10 @@
         "trading/orders/stops.py (stop_menu audit: early_audit, filtered_names, below_floor, candidate_meta)",
         "trading/orders/entries.py (place_strategy_order: candidate['selected'], _with_menus sl_candidate_audit)",
         "native/python/Cargo.toml and native/python/src/decisioning.rs (PyO3 decisioning surface)",
-        "tests/unit/decisioning/test_native_entry_idea_zones_fixture.py",
-        "tests/unit/decisioning/test_native_protective_menus_fixture.py",
-        "tests/unit/decisioning/test_native_entry_idea_context_fixture.py",
-        "tests/unit/decisioning/test_native_sl_candidate_audit_fixture.py",
+        "tests/integration/parity/test_native_entry_idea_zones_fixture.py",
+        "tests/integration/parity/test_native_protective_menus_fixture.py",
+        "tests/integration/parity/test_native_entry_idea_context_fixture.py",
+        "tests/integration/parity/test_native_sl_candidate_audit_fixture.py",
         "logs/agents/architect/2026-12-03_framework/session_clock.log",
         "logs/agents/architect/2026-12-03_framework/session_remaining.log",
         "logs/agents/architect/2026-12-03_framework/binding_test.log",
@@ -1446,10 +1446,10 @@
         "native/environment/tests/semantics.rs",
         "native/python/src/environment.rs",
         "tests/unit/native_environment/env_differential_cases.py",
-        "tests/unit/native_environment/intent_cases.py",
+        "tests/integration/parity/intent_cases.py",
         "tests/unit/native_environment/reference_env_oracle.py",
-        "tests/unit/native_environment/test_intent_parity.py",
-        "tests/unit/native_environment/test_native_environment_differential.py",
+        "tests/integration/parity/test_intent_parity.py",
+        "tests/integration/parity/test_native_environment_differential.py",
         "planning/native_modernization/ledger_entries/NATIVE-ENVIRONMENT.json",
         "native/python/src/batch_environment.rs",
         "tests/unit/native_environment/test_native_binding_differential.py",
@@ -1622,7 +1622,7 @@
           "log": "logs/agents/architect/2026-11-27_wave6_execution/mypy_wave6_py.log"
         },
         {
-          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/unit/native_execution/test_market_event_sources.py tests/unit/decisioning/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
+          "command": "env -u GIT_WORK_TREE .venv-x86/bin/python -m mypy --cache-dir=/dev/null market_data/execution_sources.py tests/integration/parity/test_market_event_sources.py tests/integration/parity/test_native_entry_levels_fixture.py tests/unit/learning/test_hybrid_masked_categories.py",
           "exit_code": 0,
           "result": "Success: no issues found in 4 source files",
           "log": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/architect/2026-11-27_wave6_execution/mypy_final_wave6_py.log"
@@ -1770,13 +1770,13 @@
         "experiments/runs/execution.py",
         "experiments/runs/resume_identity.py",
         "experiments/runs/README.md",
-        "tests/unit/experiments/test_experiment_run_resume_identity.py",
+        "tests/integration/parity/test_experiment_run_resume_identity.py",
         "tests/unit/experiments/test_experiment_run_checkpoint_migration.py",
         "planning/native_modernization/ledger_entries/EXPERIMENT-CATALOG.json"
       ],
       "tests_executed": [
         {
-          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
+          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/integration/parity/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
           "exit_code": 0,
           "result": "325 passed in 698.11s (final run, log /scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log)"
         },
@@ -1796,7 +1796,7 @@
           "result": "All checks passed!"
         },
         {
-          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/unit/tooling/test_evidence_index_registry_figures.py",
+          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/integration/parity/test_experiment_run_resume_identity.py tests/integration/parity/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_evidence_index_registry_figures.py",
           "exit_code": 0,
           "result": "Success: no issues found in 10 source files"
         },
@@ -1806,12 +1806,12 @@
           "result": "27 failed, 285 passed, 13 errors in 411s. Causes: (a) a docstring edit to experiments/registry/run_completion.py during the run changed the source closure digest, so declared code identities no longer matched (38 CodeIdentityMismatchError); (b) tests/unit/experiments/test_experiment_run_checkpoint_migration.py asserted the pre-change reuse of an interrupted checkpoint without a resume identity. (b) is updated to the recorded-resume-id contract. Superseded by the final run above."
         },
         {
-          "command": "pytest tests/unit/experiments/test_experiment_run_resume_identity.py (first pass with seed fixes)",
+          "command": "pytest tests/integration/parity/test_experiment_run_resume_identity.py (first pass with seed fixes)",
           "exit_code": 0,
           "result": "7 passed in 21.69s"
         },
         {
-          "command": "pytest tests/unit/experiments/test_result_registry_run_completion.py",
+          "command": "pytest tests/integration/parity/test_result_registry_run_completion.py",
           "exit_code": 0,
           "result": "5 passed in 11.07s"
         },
@@ -1821,16 +1821,16 @@
           "result": "18 passed in 4.70s"
         },
         {
-          "command": "pytest tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
+          "command": "pytest tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
           "exit_code": 0,
           "result": "9 passed in 39.60s (before the placeholder assertion was added; the final run includes it)"
         },
         {
-          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
+          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
           "exit_code": 1,
           "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
         },
-        "pytest tests/unit/training/test_variant_registry_catalog.py test_variant_registry.py: exit 0, 103 passed (round 14; B3 refusal)"
+        "pytest tests/integration/parity/test_variant_registry_catalog.py test_variant_registry.py: exit 0, 103 passed (round 14; B3 refusal)"
       ],
       "evidence_refs": [
         "planning/native_modernization/ARCHITECTURE_MODERNIZATION_PLAN.md (EXPERIMENT-CATALOG, Implement and Acceptance, lines 176-178)",
@@ -1840,8 +1840,8 @@
         "experiments/variants/catalog.py",
         "config/variant_catalog.yaml (components section, lines 1-630)",
         "docs/model_variants.md (generated, verified current)",
-        "tests/unit/training/test_variant_registry.py",
-        "tests/unit/training/test_variant_registry_catalog.py",
+        "tests/integration/parity/test_variant_registry.py",
+        "tests/integration/parity/test_variant_registry_catalog.py",
         "tests/fixtures/variant_registry/legacy_resolution_sha256.json",
         "tests/fixtures/variant_registry/large_manifest.yaml",
         "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/ml_engineer/2026-11-27_experiment-catalog-verify/final/exit_codes.txt",
@@ -1853,7 +1853,7 @@
         "experiments/runs/resume_identity.py",
         "experiments/runs/checkpoint_lineage.py (choose_resume_checkpoint, latest_resumable_checkpoint resume_id)",
         "experiments/runs/execution.py (start: resume_id, attempt_provenance)",
-        "tests/unit/experiments/test_experiment_run_resume_identity.py",
+        "tests/integration/parity/test_experiment_run_resume_identity.py",
         "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log"
       ],
       "benchmark_ids": [],
@@ -1922,7 +1922,7 @@
         "experiments/registry/run_completion.py",
         "experiments/registry/README.md",
         "experiments/runs/execution.py",
-        "tests/unit/experiments/test_result_registry_run_completion.py",
+        "tests/integration/parity/test_result_registry_run_completion.py",
         "tests/fixtures/result_registry_reports/compare.csv",
         "tests/fixtures/result_registry_reports/compare.json",
         "tests/fixtures/result_registry_reports/compare.md",
@@ -1931,20 +1931,20 @@
         "tests/fixtures/result_registry_reports/incomplete.md",
         "planning/native_modernization/ledger_entries/RESULT-REGISTRY.json",
         "experiments/registry/checkpoint_completion.py",
-        "tests/unit/experiments/test_result_registry_checkpoint.py",
+        "tests/integration/parity/test_result_registry_checkpoint.py",
         "experiments/registry/findings_completion.py",
-        "tests/unit/experiments/test_result_registry_findings.py",
+        "tests/integration/parity/test_result_registry_findings.py",
         "experiments/registry/feature_set_completion.py",
         "tests/unit/experiments/test_result_registry_feature_sets.py",
         "experiments/registry/resource_completion.py",
-        "tests/unit/experiments/test_result_registry_resource_samples.py",
+        "tests/integration/parity/test_result_registry_resource_samples.py",
         "evaluation/reporting/run_manifest.py",
         "training/runner/seed_runtime.py",
         "tests/unit/evaluation/test_run_manifest.py"
       ],
       "tests_executed": [
         {
-          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
+          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/integration/parity/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
           "exit_code": 0,
           "result": "325 passed in 698.11s (final run, log /scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log)"
         },
@@ -1964,7 +1964,7 @@
           "result": "All checks passed!"
         },
         {
-          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/unit/tooling/test_evidence_index_registry_figures.py",
+          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/integration/parity/test_experiment_run_resume_identity.py tests/integration/parity/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_evidence_index_registry_figures.py",
           "exit_code": 0,
           "result": "Success: no issues found in 10 source files"
         },
@@ -1974,12 +1974,12 @@
           "result": "27 failed, 285 passed, 13 errors in 411s. Causes: (a) a docstring edit to experiments/registry/run_completion.py during the run changed the source closure digest, so declared code identities no longer matched (38 CodeIdentityMismatchError); (b) tests/unit/experiments/test_experiment_run_checkpoint_migration.py asserted the pre-change reuse of an interrupted checkpoint without a resume identity. (b) is updated to the recorded-resume-id contract. Superseded by the final run above."
         },
         {
-          "command": "pytest tests/unit/experiments/test_experiment_run_resume_identity.py (first pass with seed fixes)",
+          "command": "pytest tests/integration/parity/test_experiment_run_resume_identity.py (first pass with seed fixes)",
           "exit_code": 0,
           "result": "7 passed in 21.69s"
         },
         {
-          "command": "pytest tests/unit/experiments/test_result_registry_run_completion.py",
+          "command": "pytest tests/integration/parity/test_result_registry_run_completion.py",
           "exit_code": 0,
           "result": "5 passed in 11.07s"
         },
@@ -1989,24 +1989,24 @@
           "result": "18 passed in 4.70s"
         },
         {
-          "command": "pytest tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
+          "command": "pytest tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
           "exit_code": 0,
           "result": "9 passed in 39.60s (before the placeholder assertion was added; the final run includes it)"
         },
         {
-          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
+          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
           "exit_code": 1,
           "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
         },
-        "pytest tests/unit/experiments/test_result_registry_checkpoint.py: exit 0, 4 passed (declared checkpoint published with kind and step; missing kind, unknown kind and hash mismatch refused; log logs/agents/architect/2026-12-02_goal/checkpoint_producer_pytest.log). Checkpoint producer added: experiments/registry/checkpoint_completion.py. Still blocked: no real manifest declares a kind, so no real checkpoint is published; findings, resource_samples and feature_sets producers not wired.",
+        "pytest tests/integration/parity/test_result_registry_checkpoint.py: exit 0, 4 passed (declared checkpoint published with kind and step; missing kind, unknown kind and hash mismatch refused; log logs/agents/architect/2026-12-02_goal/checkpoint_producer_pytest.log). Checkpoint producer added: experiments/registry/checkpoint_completion.py. Still blocked: no real manifest declares a kind, so no real checkpoint is published; findings, resource_samples and feature_sets producers not wired.",
         "pytest tests/unit/evaluation/test_study_findings_linkage.py tests/unit/compute/test_worker_resources.py tests/unit/compute/test_triton_resource_sampler.py tests/unit/features/test_feature_registry.py tests/unit/features/test_feature_registry_values.py tests/unit/features/test_streaming_registry_equivalence.py: exit 0 (part of 151 passed; log logs/agents/architect/2026-12-02_goal/offline_items_pytest.log). Offline portions of findings, resource_samples and feature_sets are tested at the source level; the registry producers themselves stay blocked.",
-        "pytest tests/unit/experiments/test_result_registry_findings.py: exit 0, 6 passed (supported finding round-trips with its study and evidence identifiers; no-trade, null, failed and incomplete refused with no publication written; multi-evidence finding refused; log logs/agents/architect/2026-12-02_goal/findings_producer_pytest.log). Findings producer added: experiments/registry/findings_completion.py (interim: only the three outcomes the registry already allows are published). Mypy exit 0.",
+        "pytest tests/integration/parity/test_result_registry_findings.py: exit 0, 6 passed (supported finding round-trips with its study and evidence identifiers; no-trade, null, failed and incomplete refused with no publication written; multi-evidence finding refused; log logs/agents/architect/2026-12-02_goal/findings_producer_pytest.log). Findings producer added: experiments/registry/findings_completion.py (interim: only the three outcomes the registry already allows are published). Mypy exit 0.",
         "pytest tests/unit/experiments/test_result_registry_feature_sets.py: exit 0 (part of 10 passed with resource samples; log logs/agents/architect/2026-12-02_goal/feature_resource_producers_pytest.log). Feature-set producer: experiments/registry/feature_set_completion.py; the published digest equals features.pipeline.feature_registry.code_identity(). mypy exit 0.",
-        "pytest tests/unit/experiments/test_result_registry_resource_samples.py: exit 0 (part of 10 passed; same log). Resource-sample producer: experiments/registry/resource_completion.py. Fixture samples only; real measurements need an allocation and are not evidence.",
-        "Checkpoint kind (decision D4): the run manifest's checkpoint block carries kind (full_resume for PPO, inference_only for SAC), manifest_version 7, and the builder refuses a checkpoint without a known kind. pytest tests/unit/evaluation/test_run_manifest.py tests/unit/evaluation/test_evaluation_manifest.py tests/unit/training/test_train_rl_decomposition.py tests/unit/training/test_survival_campaign_resume.py tests/unit/training/test_survival_gate.py tests/unit/training/test_learning_diagnostics_selection.py tests/unit/experiments/test_result_registry_checkpoint.py: exit 0, 145 passed. Log logs/agents/architect/2026-12-02_goal/manifest_training_regression_pytest.log. No real training-path checkpoint was produced (needs an operator-spool allocation).",
-        "pytest tests/unit/experiments/test_result_registry_reports.py: exit 1, 2 of 5 fail at HEAD as well (golden compare/incomplete reports carry run and attempt digests that differ from the committed fixtures). Not caused by round 6; verified on a clean git archive of HEAD. Log logs/agents/architect/2026-12-02_goal/round6_reports_pytest.log. Not regenerated: the golden change needs the owner to say which identity change is intended.",
-        "pytest tests/unit/experiments/test_result_registry_reports.py: exit 0, 5 passed (round 7). The golden reports were regenerated after a digest-only check: the 6 changed files differ from the old goldens only in 64-hex run, attempt and evaluation digests, with identical row structure. Cause: design identity includes implementation module digests, which changed with later source commits. Log logs/agents/architect/2026-12-02_goal/round7_reports_golden_pytest.log",
-        "pytest tests/unit/experiments/test_result_registry_reports.py: exit 0, 5 passed (round 8, after task_graph and run_manifest edits; log logs/agents/architect/2026-12-02_goal/round8_reports_golden_pytest.log)",
+        "pytest tests/integration/parity/test_result_registry_resource_samples.py: exit 0 (part of 10 passed; same log). Resource-sample producer: experiments/registry/resource_completion.py. Fixture samples only; real measurements need an allocation and are not evidence.",
+        "Checkpoint kind (decision D4): the run manifest's checkpoint block carries kind (full_resume for PPO, inference_only for SAC), manifest_version 7, and the builder refuses a checkpoint without a known kind. pytest tests/unit/evaluation/test_run_manifest.py tests/unit/evaluation/test_evaluation_manifest.py tests/unit/training/test_train_rl_decomposition.py tests/unit/training/test_survival_campaign_resume.py tests/unit/training/test_survival_gate.py tests/unit/training/test_learning_diagnostics_selection.py tests/integration/parity/test_result_registry_checkpoint.py: exit 0, 145 passed. Log logs/agents/architect/2026-12-02_goal/manifest_training_regression_pytest.log. No real training-path checkpoint was produced (needs an operator-spool allocation).",
+        "pytest tests/integration/parity/test_result_registry_reports.py: exit 1, 2 of 5 fail at HEAD as well (golden compare/incomplete reports carry run and attempt digests that differ from the committed fixtures). Not caused by round 6; verified on a clean git archive of HEAD. Log logs/agents/architect/2026-12-02_goal/round6_reports_pytest.log. Not regenerated: the golden change needs the owner to say which identity change is intended.",
+        "pytest tests/integration/parity/test_result_registry_reports.py: exit 0, 5 passed (round 7). The golden reports were regenerated after a digest-only check: the 6 changed files differ from the old goldens only in 64-hex run, attempt and evaluation digests, with identical row structure. Cause: design identity includes implementation module digests, which changed with later source commits. Log logs/agents/architect/2026-12-02_goal/round7_reports_golden_pytest.log",
+        "pytest tests/integration/parity/test_result_registry_reports.py: exit 0, 5 passed (round 8, after task_graph and run_manifest edits; log logs/agents/architect/2026-12-02_goal/round8_reports_golden_pytest.log)",
         "pytest registry tests (checkpoint, findings, feature_sets, resource_samples, reports): exit 0, 26 passed (round 12, after duckdb declaration; log logs/agents/architect/2026-12-02_goal/round12_registry_duckdb_pytest.log)",
         "pytest -v test_result_registry_checkpoint.py test_result_registry_findings.py: exit 0, 11 passed (round 13; includes the real PPO checkpoint publish; log logs/agents/architect/2026-12-02_goal/round13_registry_1a_1b_verbose.log)"
       ],
@@ -2014,8 +2014,8 @@
         "experiments/registry/run_completion.py",
         "experiments/registry/publish.py (attempt_rows, attempt_with_evaluation_rows code_identity)",
         "experiments/runs/execution.py (completion block: record_run_completion)",
-        "tests/unit/experiments/test_result_registry_run_completion.py",
-        "tests/unit/experiments/test_result_registry_reports.py",
+        "tests/integration/parity/test_result_registry_run_completion.py",
+        "tests/integration/parity/test_result_registry_reports.py",
         "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log",
         "planning/native_modernization/reports/registry_rebuild_benchmark.json",
         "planning/native_modernization/reports/resource_sample_run.json"
@@ -2091,7 +2091,7 @@
       ],
       "tests_executed": [
         {
-          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
+          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/integration/parity/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
           "exit_code": 0,
           "result": "325 passed in 698.11s (final run, log /scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log)"
         },
@@ -2111,7 +2111,7 @@
           "result": "All checks passed!"
         },
         {
-          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/unit/tooling/test_evidence_index_registry_figures.py",
+          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/integration/parity/test_experiment_run_resume_identity.py tests/integration/parity/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_evidence_index_registry_figures.py",
           "exit_code": 0,
           "result": "Success: no issues found in 10 source files"
         },
@@ -2121,12 +2121,12 @@
           "result": "27 failed, 285 passed, 13 errors in 411s. Causes: (a) a docstring edit to experiments/registry/run_completion.py during the run changed the source closure digest, so declared code identities no longer matched (38 CodeIdentityMismatchError); (b) tests/unit/experiments/test_experiment_run_checkpoint_migration.py asserted the pre-change reuse of an interrupted checkpoint without a resume identity. (b) is updated to the recorded-resume-id contract. Superseded by the final run above."
         },
         {
-          "command": "pytest tests/unit/experiments/test_experiment_run_resume_identity.py (first pass with seed fixes)",
+          "command": "pytest tests/integration/parity/test_experiment_run_resume_identity.py (first pass with seed fixes)",
           "exit_code": 0,
           "result": "7 passed in 21.69s"
         },
         {
-          "command": "pytest tests/unit/experiments/test_result_registry_run_completion.py",
+          "command": "pytest tests/integration/parity/test_result_registry_run_completion.py",
           "exit_code": 0,
           "result": "5 passed in 11.07s"
         },
@@ -2136,12 +2136,12 @@
           "result": "18 passed in 4.70s"
         },
         {
-          "command": "pytest tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
+          "command": "pytest tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
           "exit_code": 0,
           "result": "9 passed in 39.60s (before the placeholder assertion was added; the final run includes it)"
         },
         {
-          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
+          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
           "exit_code": 1,
           "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
         }
@@ -2182,12 +2182,12 @@
       "base_sha": "cf32f10d",
       "implementation_sha_or_diff_hash": null,
       "changed_paths": [
-        "tests/unit/tooling/test_evidence_index_registry_figures.py",
+        "tests/integration/parity/test_evidence_index_registry_figures.py",
         "planning/native_modernization/ledger_entries/EVIDENCE-GENERATION.json"
       ],
       "tests_executed": [
         {
-          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
+          "command": "env -u GIT_WORK_TREE PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/scratch/work/nguyenl37/worktrees/registry-wave6 /scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m pytest -p no:cacheprovider -q -o addopts=\"\" tests/unit/experiments/test_result_registry_*.py tests/integration/parity/test_experiment_run_resume_identity.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/experiments/test_triton_experiment_run_recovery.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_build.py",
           "exit_code": 0,
           "result": "325 passed in 698.11s (final run, log /scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log)"
         },
@@ -2207,7 +2207,7 @@
           "result": "All checks passed!"
         },
         {
-          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/unit/experiments/test_experiment_run_resume_identity.py tests/unit/experiments/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/unit/tooling/test_evidence_index_registry_figures.py",
+          "command": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.venv-x86/bin/python -m mypy --cache-dir=/dev/null experiments/registry/publish.py experiments/registry/run_completion.py experiments/runs/checkpoint_lineage.py experiments/runs/execution.py experiments/runs/resume_identity.py training/configuration/study_design_gate.py tests/integration/parity/test_experiment_run_resume_identity.py tests/integration/parity/test_result_registry_run_completion.py tests/unit/training/test_study_design_gate_cli.py tests/integration/parity/test_evidence_index_registry_figures.py",
           "exit_code": 0,
           "result": "Success: no issues found in 10 source files"
         },
@@ -2217,12 +2217,12 @@
           "result": "27 failed, 285 passed, 13 errors in 411s. Causes: (a) a docstring edit to experiments/registry/run_completion.py during the run changed the source closure digest, so declared code identities no longer matched (38 CodeIdentityMismatchError); (b) tests/unit/experiments/test_experiment_run_checkpoint_migration.py asserted the pre-change reuse of an interrupted checkpoint without a resume identity. (b) is updated to the recorded-resume-id contract. Superseded by the final run above."
         },
         {
-          "command": "pytest tests/unit/experiments/test_experiment_run_resume_identity.py (first pass with seed fixes)",
+          "command": "pytest tests/integration/parity/test_experiment_run_resume_identity.py (first pass with seed fixes)",
           "exit_code": 0,
           "result": "7 passed in 21.69s"
         },
         {
-          "command": "pytest tests/unit/experiments/test_result_registry_run_completion.py",
+          "command": "pytest tests/integration/parity/test_result_registry_run_completion.py",
           "exit_code": 0,
           "result": "5 passed in 11.07s"
         },
@@ -2232,18 +2232,18 @@
           "result": "18 passed in 4.70s"
         },
         {
-          "command": "pytest tests/unit/tooling/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
+          "command": "pytest tests/integration/parity/test_evidence_index_registry_figures.py tests/unit/tooling/test_evidence_index_render.py",
           "exit_code": 0,
           "result": "9 passed in 39.60s (before the placeholder assertion was added; the final run includes it)"
         },
         {
-          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/unit/training/test_variant_registry.py tests/unit/training/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
+          "command": "pytest -q -p no:cacheprovider tests/unit/experiments/test_result_registry_*.py tests/unit/experiments/test_experiment_run_artifacts.py tests/unit/experiments/test_experiment_run_checkpoint_migration.py tests/unit/training/test_study_design_gate.py tests/integration/parity/test_variant_registry.py tests/integration/parity/test_variant_registry_catalog.py tests/unit/tooling/test_evidence_index_render.py tests/unit/tooling/test_evidence_index_build.py (pre-change baseline at cf32f10d, before any edit of this stream; log baseline_pytest.log)",
           "exit_code": 1,
           "result": "297 passed, 2 failed of 299 collected in 251.46s; both failures were test_result_registry_reports golden comparisons (identity drift from source edits at 0d2a04b6 and 79c860ee, see RESULT-REGISTRY closed item 6)"
         }
       ],
       "evidence_refs": [
-        "tests/unit/tooling/test_evidence_index_registry_figures.py",
+        "tests/integration/parity/test_evidence_index_registry_figures.py",
         "tools/documentation/evidence_index/render.py (render_files, render_figure)",
         "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/evidence_reporting_engineer/2026-11-27_wave6_registry/final_pytest.log"
       ],

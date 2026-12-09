@@ -118,10 +118,10 @@ Integration size (lines, including docstrings):
 
 Every command below ran in the final verification, with logs and exit codes in `logs/agents/quantitative_trading_engineer/20261126_engine_reuse_trial/` (gitignored). A local driver script that is not committed runs the sequence; the commands are in section 8.
 
-- `tests/unit/native_modernization/test_engine_reuse_fixture.py`, `..._minimal.py`, `..._existing.py` in the repository venv: 34 passed, exit 0.
-- `tests/unit/native_modernization/test_engine_reuse_nautilus.py` in the trial venv with `--noconftest`: 15 passed, exit 0. The repository `tests/conftest.py` imports gymnasium, which the trial venv does not have.
+- `tests/integration/parity/test_engine_reuse_fixture.py`, `..._minimal.py`, `..._existing.py` in the repository venv: 34 passed, exit 0.
+- `tests/integration/parity/test_engine_reuse_nautilus.py` in the trial venv with `--noconftest`: 15 passed, exit 0. The repository `tests/conftest.py` imports gymnasium, which the trial venv does not have.
 - `tests/unit/research_tools/test_study_catalog.py`, `test_study_audits.py`, `test_study_runner.py`: 28 passed, exit 0. Confirms no catalog regression.
-- `tests/unit/simulation/test_environment/test_semantic_oracle_env_trace.py` and `test_trading_env_golden_traces.py`: 8 passed, exit 0. No `simulation/` code changed; these are the oracle checks.
+- `tests/integration/parity/test_semantic_oracle_env_trace.py` and `test_trading_env_golden_traces.py`: 8 passed, exit 0. No `simulation/` code changed; these are the oracle checks.
 - `ruff format --check`, `ruff check`, `mypy` on `planning/native_modernization/engine_reuse` and `tests/unit/native_modernization`: exit 0. Nautilus imports are excluded from mypy with a file-level code list (the stubs are only in the trial venv).
 
 ## 7. Open items
@@ -157,7 +157,7 @@ The scenario list is in `spike.py:scenarios`. Each run writes one JSON document 
 ## 9. Files
 
 - Code: `planning/native_modernization/engine_reuse/` (`contract.py`, `rules.py`, `fixture.py`, `tape.py`, `minimal_engine.py`, `nautilus_engine.py`, `existing_backend.py`, `spike.py`, `timing.py`, `nautilus_probes.py`).
-- Fixtures: `planning/native_modernization/engine_reuse/fixtures/` (`MANIFEST.json` pins every digest).
+- Fixtures: `tests/fixtures/parity/planning/engine_reuse/` (`MANIFEST.json` pins every digest).
 - Results: `planning/native_modernization/engine_reuse/results/` (comparisons, timings, probe output, snapshot probe, trial summary).
 - Tests: `tests/unit/native_modernization/test_engine_reuse_{fixture,minimal,existing,nautilus}.py`.
 - Ledger: `planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json`.

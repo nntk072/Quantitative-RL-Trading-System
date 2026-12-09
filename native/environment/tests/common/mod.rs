@@ -9,7 +9,7 @@ use qrl_execution::config::LotRule;
 use qrl_execution::{BarEvent, EventKey, ExecutionConfig, ExecutionMode, TerminalPolicy};
 use serde_json::Value;
 
-pub const FIXTURE: &str = include_str!("../../fixtures/environment_differential_v1.json");
+pub const FIXTURE: &str = include_str!("../../../../tests/fixtures/parity/native/environment/environment_differential_v1.json");
 
 pub fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

@@ -1,4 +1,4 @@
-//! D-8.2 with the trailing take-profit on volatile tapes (`fixtures/trailing_tp_tapes_v1.json`): replays
+//! D-8.2 with the trailing take-profit on volatile tapes (`tests/fixtures/parity/native/broker_f64/trailing_tp_tapes_v1.json`): replays
 //! each trade bar by bar in Rust. Per bar: the mark at the bar quote, the stop on the bar path, the
 //! single target (slot 3) closing its whole position, the close-quote guards, the trailing target on
 //! the bar's swing high (and the reorder), and the forced session-end close. Compared with the real
@@ -15,7 +15,7 @@ use qrl_broker_f64::tp_trailing::{reorder_remaining_targets, tp_trailing_update}
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/trailing_tp_tapes_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/trailing_tp_tapes_v1.json");
 
 fn replay(trade: &Value) -> usize {
     let entry = &trade["entry"];

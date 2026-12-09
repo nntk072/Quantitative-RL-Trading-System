@@ -22,8 +22,8 @@
 //! `decision_at_ms` cell that is missing (None or NaN, which this cell model does not tell apart)
 //! falls back to the row's index time, where the reference raises for NaN.
 //!
-//! The steps are pinned by `fixtures/protective_menus_v1.json`, which the Python reference
-//! generates in `tests/unit/decisioning/test_native_protective_menus_fixture.py`.
+//! The steps are pinned by `tests/fixtures/parity/native/decisioning/protective_menus_v1.json`, which the Python reference
+//! generates in `tests/integration/parity/test_native_protective_menus_fixture.py`.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -1597,7 +1597,7 @@ mod tests {
     use super::{STANDARD_DEVIATION_LEVELS, TIMEFRAME_ORDER};
     use serde_json::Value;
 
-    const FIXTURE: &str = include_str!("../fixtures/protective_menus_v1.json");
+    const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/protective_menus_v1.json");
 
     #[test]
     fn tables_match_the_reference_constants_in_the_fixture() {

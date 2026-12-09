@@ -5,7 +5,7 @@ literal, never from broker or market data. Expected values are computed here
 in float64 with closed-form NumPy formulas that do not call the learner code
 under test, so the tests compare the implementation against an independent
 oracle. Run ``python generate_tapes.py`` from this directory to rewrite the
-JSON tapes and ``manifest.json``; ``tests/unit/learning/test_learner_contract_tapes.py``
+JSON tapes and ``manifest.json``; ``tests/integration/parity/test_learner_contract_tapes.py``
 fails if the committed files drift from this generator.
 """
 

@@ -19,7 +19,7 @@
 //! `place_strategy_order`, are refusals here. Where the reference catches the conversion (`_finite`), the
 //! result is `None`.
 //!
-//! The steps are pinned by `fixtures/candidate_resolution_v1.json` and `fixtures/candidate_distance_v1.json`,
+//! The steps are pinned by `tests/fixtures/parity/native/decisioning/candidate_resolution_v1.json` and `tests/fixtures/parity/native/decisioning/candidate_distance_v1.json`,
 //! which the Python reference generates.
 
 use std::collections::BTreeMap;

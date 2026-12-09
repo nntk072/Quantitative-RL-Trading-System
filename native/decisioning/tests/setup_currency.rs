@@ -1,6 +1,6 @@
-//! Replays `fixtures/setup_currency_v1.json`, generated from
+//! Replays `tests/fixtures/parity/native/decisioning/setup_currency_v1.json`, generated from
 //! `features.context.trade_setup_candidates.trade_setup_event_is_current` by
-//! `tests/unit/decisioning/test_native_setup_currency_fixture.py`.
+//! `tests/integration/parity/test_native_setup_currency_fixture.py`.
 //!
 //! Every case's `(current, reason)` must reproduce the Python reference exactly. Cells use the
 //! encoding of `event_identity_v1.json`: null is missing, "invalid" is non-numeric, "inf" and
@@ -11,7 +11,7 @@ use qrl_decisioning::setup_currency::trade_setup_event_is_current;
 use qrl_decisioning::trade_setup::candidate_id;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/setup_currency_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/setup_currency_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

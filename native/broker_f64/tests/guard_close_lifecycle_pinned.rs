@@ -1,4 +1,4 @@
-//! The golden trade under a breached adverse-cut limit (`fixtures/trade_lifecycle_guard_v1.json`, generated from
+//! The golden trade under a breached adverse-cut limit (`tests/fixtures/parity/native/broker_f64/trade_lifecycle_guard_v1.json`, generated from
 //! the real `TradingEnv`). The guard trips on the trigger row and `step_bar` books the close on that row at the
 //! next bar's open quote, as production does (D-66). Every row's equity and balance must match production.
 
@@ -9,7 +9,7 @@ use qrl_broker_f64::sl_mode::SlMode;
 use qrl_broker_f64::{Account, Broker, CostModel, Position};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/trade_lifecycle_guard_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/trade_lifecycle_guard_v1.json");
 
 fn f(value: &Value) -> f64 {
     value.as_f64().expect("number")

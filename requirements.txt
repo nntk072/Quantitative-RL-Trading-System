@@ -24,7 +24,7 @@ curl-cffi==0.16.3
 cycler==0.12.1
 duckdb==2.0.1
 farama-notifications==0.0.6
-filelock==4.2.4
+filelock==4.4.1
 fonttools==4.67.0
 frozendict==2.4.6
 fsspec==2026.6.0

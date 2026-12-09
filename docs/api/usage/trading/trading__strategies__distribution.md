@@ -12,7 +12,7 @@ This page contains 10 public callable records owned by `trading.strategies.distr
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/distribution_evidence_fixture.py#L111)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/distribution_evidence_fixture.py#L113)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -31,7 +31,7 @@ def build_document() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L60)
+2. [test fixture: `build_document`](../../../../tests/integration/parity/structure_reads_fixture.py#L62)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -396,7 +396,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L67)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/structure_reads_fixture.py#L69)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -448,7 +448,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L69)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/structure_reads_fixture.py#L71)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

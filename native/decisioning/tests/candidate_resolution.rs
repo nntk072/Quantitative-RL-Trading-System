@@ -1,5 +1,5 @@
-//! Differential replay of `fixtures/candidate_resolution_v1.json`, generated from the reference's
-//! `_source_zone` and `_finite(row.get(...))` by `tests/unit/decisioning/test_native_candidate_resolution_fixture.py`.
+//! Differential replay of `tests/fixtures/parity/native/decisioning/candidate_resolution_v1.json`, generated from the reference's
+//! `_source_zone` and `_finite(row.get(...))` by `tests/integration/parity/test_native_candidate_resolution_fixture.py`.
 //!
 //! For every row and every trade-setup candidate the zone and the signal quality must reproduce the reference
 //! exactly, and a refused case must be refused. Cells: null is missing, "invalid" is non-numeric, "inf" and
@@ -12,7 +12,7 @@ use qrl_decisioning::entry_idea_zones::ZoneContext;
 use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/candidate_resolution_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/candidate_resolution_v1.json");
 
 fn cell(value: &Value) -> FeatureCell {
     match value {

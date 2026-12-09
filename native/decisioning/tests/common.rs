@@ -1,5 +1,5 @@
 //! Shared access to the cross-language fixture. The fixture is generated from the Python
-//! reference by `tests/unit/decisioning/test_native_decisioning_fixture.py`; these helpers only
+//! reference by `tests/integration/parity/test_native_decisioning_fixture.py`; these helpers only
 //! read it and never repair it.
 
 // Each test binary includes this module and uses a different subset of the helpers.
@@ -7,7 +7,7 @@
 
 use serde_json::Value;
 
-pub const FIXTURE: &str = include_str!("../fixtures/decisioning_schema_v1.json");
+pub const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/decisioning_schema_v1.json");
 
 pub fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

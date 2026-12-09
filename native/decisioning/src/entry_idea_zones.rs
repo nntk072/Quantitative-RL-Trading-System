@@ -17,9 +17,9 @@
 //! PO3 origin time raises OverflowError in the reference, which it does not catch, so it is
 //! refused here too. A PO3 integer time outside `i64` is refused: the reference keeps an
 //! arbitrary-precision integer there. That is a recorded divergence, pinned by
-//! `tests/unit/decisioning/test_native_entry_idea_zones_fixture.py`, not a repair.
+//! `tests/integration/parity/test_native_entry_idea_zones_fixture.py`, not a repair.
 //!
-//! The steps are pinned by `fixtures/entry_idea_zones_v1.json`, which the Python reference
+//! The steps are pinned by `tests/fixtures/parity/native/decisioning/entry_idea_zones_v1.json`, which the Python reference
 //! generates.
 
 use std::collections::BTreeMap;

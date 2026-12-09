@@ -41,7 +41,7 @@ caller_paths:
 - tests/unit/configuration/test_survival_candidate_geometry_config.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
 - tests/unit/evaluation/test_plots_export.py
-- tests/unit/experiments/result_registry_support.py
+- tests/integration/parity/result_registry_support.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
 - tests/unit/features/test_block_node_store.py
@@ -59,7 +59,7 @@ caller_paths:
 - tests/unit/features/test_streaming_registry_equivalence.py
 - tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_streaming_window_kernels.py
-- tests/unit/features/test_synthetic_entry_timing_examples.py
+- tests/integration/parity/test_synthetic_entry_timing_examples.py
 - tests/unit/features/test_technical_node_store.py
 - tests/unit/models/test_lite_tcn_agent.py
 - tests/unit/models/test_tcn_regime.py
@@ -84,8 +84,8 @@ caller_paths:
 - tests/unit/training/test_survival_campaign_resume.py
 - tests/unit/training/test_training_smoke.py
 - tests/unit/training/test_variant_overrides_match_legacy.py
-- tests/unit/training/test_variant_registry.py
-- tests/unit/training/test_variant_registry_catalog.py
+- tests/integration/parity/test_variant_registry.py
+- tests/integration/parity/test_variant_registry_catalog.py
 - training/configuration/cli.py
 - training/configuration/quality.py
 - training/configuration/strategy_overlays.py

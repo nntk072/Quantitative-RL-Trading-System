@@ -1,10 +1,10 @@
-//! PO3/IFVG legacy direction replay (NATIVE-ENVIRONMENT, D-42): every case of `fixtures/po3_direction_v1.json`,
+//! PO3/IFVG legacy direction replay (NATIVE-ENVIRONMENT, D-42): every case of `tests/fixtures/parity/native/environment/po3_direction_v1.json`,
 //! produced by the real `PO3IFVGStrategy` (legacy mode), must match `po3_direction`.
 
 use qrl_environment::po3_direction::{po3_legacy_direction, po3_ready, Po3Flags};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/po3_direction_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/po3_direction_v1.json");
 
 #[test]
 fn po3_legacy_direction_matches_the_real_strategy_on_every_case() {

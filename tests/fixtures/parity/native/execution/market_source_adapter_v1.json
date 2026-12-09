@@ -1,0 +1,45 @@
+{
+ "schema_version": "native_market_source_adapter.v1",
+ "semantics_version": "native-execution.v1",
+ "source": "mt5_csv",
+ "generator": "tests/integration/parity/test_market_event_sources.py",
+ "tick_size": 0.01,
+ "bars": [
+  {
+   "time_ns": 1735513500000000000,
+   "seq": 0,
+   "close_time_ns": 1735513560000000000,
+   "open": 2151515,
+   "high": 2151515,
+   "low": 2150185,
+   "close": 2150265
+  },
+  {
+   "time_ns": 1735513560000000000,
+   "seq": 1,
+   "close_time_ns": 1735513620000000000,
+   "open": 2150235,
+   "high": 2150465,
+   "low": 2149255,
+   "close": 2150265
+  },
+  {
+   "time_ns": 1735513620000000000,
+   "seq": 2,
+   "close_time_ns": 1735513680000000000,
+   "open": 2150265,
+   "high": 2151000,
+   "low": 2150000,
+   "close": 2150810
+  },
+  {
+   "time_ns": 1735513680000000000,
+   "seq": 5,
+   "close_time_ns": 1735513740000000000,
+   "open": 2150810,
+   "high": 2152000,
+   "low": 2150500,
+   "close": 2151925
+  }
+ ]
+}

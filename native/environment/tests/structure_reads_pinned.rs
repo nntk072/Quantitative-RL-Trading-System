@@ -1,4 +1,4 @@
-//! Structural reads replay (NATIVE-ENVIRONMENT, D-45): `fixtures/structure_reads_v1.json` (the real PO3 and
+//! Structural reads replay (NATIVE-ENVIRONMENT, D-45): `tests/fixtures/parity/native/environment/structure_reads_v1.json` (the real PO3 and
 //! distribution `sl_reference` and `target_candidates`) must match `structure_reads`.
 
 use qrl_environment::structure_reads::{
@@ -6,7 +6,7 @@ use qrl_environment::structure_reads::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/structure_reads_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/structure_reads_v1.json");
 
 fn level(value: &Value) -> f64 {
     value.as_f64().unwrap_or(f64::NAN)

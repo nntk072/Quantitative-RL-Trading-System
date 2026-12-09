@@ -18,7 +18,7 @@
 //! The reference's direction is `int(direction)`; this port takes an `i64`, and any direction
 //! other than `1` or `-1` returns the empty context, as the reference does.
 //!
-//! The steps are pinned by `fixtures/entry_idea_context_v1.json`, which the Python reference
+//! The steps are pinned by `tests/fixtures/parity/native/decisioning/entry_idea_context_v1.json`, which the Python reference
 //! generates.
 
 use std::collections::{BTreeMap, BTreeSet};

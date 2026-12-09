@@ -73,14 +73,14 @@ caller_paths:
 - tests/integration/test_ablation_oos_smoke.py
 - tests/integration/test_action_schema_contract.py
 - tests/integration/test_scripts_smoke.py
-- tests/unit/experiments/result_registry_support.py
+- tests/integration/parity/result_registry_support.py
 - tests/unit/training/test_lstm_baseline_contracts.py
 - tests/unit/experiments/test_model_variant_catalog.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
-- tests/unit/experiments/test_result_registry_checkpoint.py
-- tests/unit/experiments/test_result_registry_identity.py
-- tests/unit/experiments/test_result_registry_resource_samples.py
-- tests/unit/experiments/test_result_registry_run_completion.py
+- tests/integration/parity/test_result_registry_checkpoint.py
+- tests/integration/parity/test_result_registry_identity.py
+- tests/integration/parity/test_result_registry_resource_samples.py
+- tests/integration/parity/test_result_registry_run_completion.py
 - tests/unit/models/test_mtf_encoder_registration.py
 - tests/unit/models/test_ppo_log_std.py
 - tests/unit/models/test_trade_setup_observation_schema.py
@@ -135,8 +135,8 @@ caller_paths:
 - tests/unit/training/test_training_smoke.py
 - tests/unit/training/test_vae_admission.py
 - tests/unit/training/test_variant_overrides_match_legacy.py
-- tests/unit/training/test_variant_registry.py
-- tests/unit/training/test_variant_registry_catalog.py
+- tests/integration/parity/test_variant_registry.py
+- tests/integration/parity/test_variant_registry_catalog.py
 - tests/unit/training/test_variant_resolver.py
 - tools/documentation/evidence_index/build.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
@@ -160,7 +160,7 @@ studies:
     type: code_check
     question: Does each registered variant component have one selection rule, explicit compatibility predicates and content-addressed identity, with runs deduplicated only on identical resolved identities?
     source_paths: [training/configuration/variant_registry.py, training/configuration/variant_resolution.py, experiments/variants/run_graph.py]
-    checks: [tests/unit/training/test_variant_registry.py, tests/unit/training/test_variant_registry_catalog.py]
+    checks: [tests/integration/parity/test_variant_registry.py, tests/integration/parity/test_variant_registry_catalog.py]
     outputs: [variant_component_registry_check]
   - id: training.configuration_and_data_preparation
     type: code_check

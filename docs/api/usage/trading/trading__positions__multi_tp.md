@@ -65,7 +65,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `_case`](../../../../tests/unit/native_environment/target_close_fixture.py#L56)
+1. [test fixture: `_case`](../../../../tests/integration/parity/target_close_fixture.py#L58)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -85,7 +85,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L176)
+2. [test fixture: `_run_sizing_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L176)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -1,4 +1,4 @@
-//! Composed entry against the real `TradingEnv` (`fixtures/entry_compose_v1.json`): the structural stop
+//! Composed entry against the real `TradingEnv` (`tests/fixtures/parity/native/broker_f64/entry_compose_v1.json`): the structural stop
 //! and target (`entry_geometry::sl_tp_long`), the lot size (`qrl_environment::sizing`, the native
 //! formula) from the environment's approved risk budget, and the planned risk. Refused entries have no
 //! approved budget and size to zero lots.
@@ -9,7 +9,7 @@ use qrl_environment::sizing::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/entry_compose_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/entry_compose_v1.json");
 
 #[test]
 fn composed_entry_reproduces_the_real_trading_env_stop_target_and_lots() {

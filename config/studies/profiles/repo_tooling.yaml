@@ -177,7 +177,7 @@ caller_paths:
 - tests/unit/experiments/test_experiment_run_runtime_scaling.py
 - tests/unit/experiments/test_experiment_run_source_fidelity.py
 - tests/unit/features/test_entry_idea_opportunity_count.py
-- tests/unit/features/test_synthetic_entry_timing_examples.py
+- tests/integration/parity/test_synthetic_entry_timing_examples.py
 - tests/unit/research/test_candidate_limit_fill_packet_comparison.py
 - tests/unit/research/test_candidate_outcome_replay_comparison.py
 - tests/unit/research/test_deterministic_reanalysis.py
@@ -227,7 +227,7 @@ caller_paths:
 - tests/unit/tooling/test_evidence_index_build.py
 - tests/unit/tooling/test_evidence_index_cli.py
 - tests/unit/tooling/test_evidence_index_model.py
-- tests/unit/tooling/test_evidence_index_registry_figures.py
+- tests/integration/parity/test_evidence_index_registry_figures.py
 - tests/unit/tooling/test_evidence_index_render.py
 - tests/unit/tooling/test_public_api.py
 - tests/unit/tooling/test_repository_audit.py

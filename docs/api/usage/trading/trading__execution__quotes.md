@@ -29,32 +29,32 @@ This page contains 9 public callable records owned by `trading.execution.quotes`
 
 **Observed usage:**
 
-1. [test fixture: `test_liquidate_at_episode_end_closes_at_adverse_bar_close_quote`](../../../../tests/unit/native_environment/test_real_trading_env_position_tapes.py#L109)
+1. [test fixture: `_run_quote_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L114)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    index = env.step_idx
-    bar = env._bar_at(index)
-    bar_time = env.bars.index[index]
-    position = env.position
-    bid, ask = env._bar_quote(bar)
-    adjusted = adverse_tick_fill_quote(
-        (bid, ask),
-        int(position.direction),
-        float(env.tick_fill_slippage_points),
-        opening=False,
-    )
-    expected_price = env.cost_model.fill_price(adjusted[0], adjusted[1], -int(position.direction))
-
-    entry_price = float(position.entry_price)
-    size = float(position.size)
-    before = len(env.trade_log)
+                _cost_model(args["cost_model"]),
+            )
+        )
+    if op == "adverse_tick_fill_quote":
+        return _tuple(
+            adverse_tick_fill_quote(
+                _tuple(args["quote"]),
+                args["direction"],
+                args["slippage_points"],
+                opening=args["opening"],
+            )
+        )
+    if op == "undo_adverse_tick_slippage_quote":
+        return _tuple(
+            undo_adverse_tick_slippage_quote(
+                _tuple(args["quote"]),
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_scenario`](../../../../tests/unit/native_environment/tick_exit_f64_fixture.py#L130)
+2. [test fixture: `_scenario`](../../../../tests/integration/parity/tick_exit_f64_fixture.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -125,7 +125,7 @@ def test_trading_quote_contract_owns_protective_and_bar_stop_fills() -> None:
     assert bar_stop_fill_quote(-1, 100.0, 102.0, 80.0, model) == (107.2, 107.8)
 ```
 
-2. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L104)
+2. [test fixture: `_run_quote_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L104)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -238,7 +238,7 @@ def bar_stop_fill_quote(
 
 **Observed usage:**
 
-1. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L132)
+1. [test fixture: `_run_quote_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -309,7 +309,7 @@ def test_trading_quote_contract_owns_protective_and_bar_stop_fills() -> None:
     assert bar_stop_fill_quote(-1, 100.0, 102.0, 80.0, model) == (107.2, 107.8)
 ```
 
-2. [test fixture: `_scenario`](../../../../tests/unit/native_environment/bar_exit_f64_fixture.py#L115)
+2. [test fixture: `_scenario`](../../../../tests/integration/parity/bar_exit_f64_fixture.py#L117)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -376,7 +376,7 @@ def test_bar_quote_contract_converts_raw_spread_and_uses_default_when_missing() 
     assert quote_from_bar_price(model, 100.0, None) == (100.0, 100.6)
 ```
 
-2. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L82)
+2. [test fixture: `_run_quote_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L82)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -440,7 +440,7 @@ def test_bar_quote_contract_converts_raw_spread_and_uses_default_when_missing() 
     assert quote_from_bar_price(model, 100.0, None) == (100.0, 100.6)
 ```
 
-2. [test fixture: `_scenario`](../../../../tests/unit/native_environment/bar_exit_f64_fixture.py#L151)
+2. [test fixture: `_scenario`](../../../../tests/integration/parity/bar_exit_f64_fixture.py#L153)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -540,7 +540,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `_run_quote_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L123)
+1. [test fixture: `_run_quote_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L123)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -1,6 +1,6 @@
 //! Session clock: UTC to America/New_York offset from the recorded time-zone table.
 //!
-//! The table is generated from `native/decisioning/fixtures/ny_tz_transitions_v1.json` (decision 20) and
+//! The table is generated from `tests/fixtures/parity/native/decisioning/ny_tz_transitions_v1.json` (decision 20) and
 //! covers 2024 through 2027. Outside that range the lookup refuses (returns `None`); it never guesses.
 //! This module ports the offset step of `_session_remaining`; the scheduled-close logic stays on the
 //! Python reference until its own parity is written.

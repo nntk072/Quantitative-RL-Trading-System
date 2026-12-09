@@ -1,6 +1,6 @@
-//! Differential replay of `fixtures/candidate_distance_v1.json`, generated from the reference's
+//! Differential replay of `tests/fixtures/parity/native/decisioning/candidate_distance_v1.json`, generated from the reference's
 //! `_geometry_distances` and `TradingEnv._min_sl_distance` by
-//! `tests/unit/decisioning/test_native_candidate_distance_fixture.py`.
+//! `tests/integration/parity/test_native_candidate_distance_fixture.py`.
 //!
 //! For every case the protective distance bounds of a candidate at its entry price must reproduce the reference
 //! exactly, and a refused case must be refused. Floats: a JSON number, or "nan", "inf", "-inf"; null is None.
@@ -10,7 +10,7 @@ use qrl_decisioning::event_identity::FeatureCell;
 use qrl_decisioning::protective_menus::{MenuRow, SetupRef, StrategySnapshot};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/candidate_distance_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/candidate_distance_v1.json");
 
 fn float(value: &Value) -> f64 {
     match value {

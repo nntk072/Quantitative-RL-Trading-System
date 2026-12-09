@@ -27,7 +27,7 @@ from .contract import SpikeConfig, StepRecord
 from .fixture import BarTape, load_bar_tape
 from .tape import load_tape
 
-REPO_FIXTURES = Path("planning/native_modernization/engine_reuse/fixtures")
+REPO_FIXTURES = Path("tests/fixtures/parity/planning/engine_reuse")
 MAIN_CSV = "tape_m1_120.csv"
 MAIN_CSV_SHA256 = "0d1a11fb5d9ae642c42fb4f01953c3e8431ed528a1beb7f7ba3ef05b059d3d16"
 FLOAT_TOL = 1e-6

@@ -11,9 +11,9 @@
 //! identity, an unavailable state column, an invalidated state, or a replaced source time. A
 //! source time outside `i64` is refused by the shared normalizer; the reference keeps the integer
 //! and reports `source_setup_replaced` (a recorded divergence, pinned by
-//! `tests/unit/decisioning/test_native_setup_currency_fixture.py`).
+//! `tests/integration/parity/test_native_setup_currency_fixture.py`).
 //!
-//! The checks are pinned by `fixtures/setup_currency_v1.json`, which the Python reference
+//! The checks are pinned by `tests/fixtures/parity/native/decisioning/setup_currency_v1.json`, which the Python reference
 //! generates. The identity's candidate identifier is a `usize`, so the reference's negative
 //! identifiers, which it reports as unavailable, cannot be expressed here and are not in the
 //! fixture.

@@ -234,10 +234,10 @@ caller_paths:
 - tests/unit/evaluation/test_trade_plots.py
 - tests/unit/evaluation/test_trade_setup_plots.py
 - tests/unit/evaluation/test_trade_setup_policy_diagnostics.py
-- tests/unit/experiments/result_registry_support.py
-- tests/unit/experiments/test_result_registry_findings.py
-- tests/unit/experiments/test_result_registry_guards.py
-- tests/unit/experiments/test_result_registry_queries.py
+- tests/integration/parity/result_registry_support.py
+- tests/integration/parity/test_result_registry_findings.py
+- tests/integration/parity/test_result_registry_guards.py
+- tests/integration/parity/test_result_registry_queries.py
 - tests/unit/experiments/test_task_state.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/learning/test_learning_supervised_reference.py

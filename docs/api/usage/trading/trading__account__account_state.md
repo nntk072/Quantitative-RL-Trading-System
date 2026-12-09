@@ -110,7 +110,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L133)
+1. [test fixture: `_point`](../../../../tests/integration/parity/test_native_domain_differential.py#L141)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -171,7 +171,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_account_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L277)
+1. [test fixture: `_account_trace`](../../../../tests/integration/parity/test_native_domain_differential.py#L285)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -191,7 +191,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_hand_calculated_round_trip_through_account_state`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L434)
+2. [test fixture: `test_hand_calculated_round_trip_through_account_state`](../../../../tests/integration/parity/test_native_domain_differential.py#L442)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -234,7 +234,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L129)
+1. [test fixture: `_point`](../../../../tests/integration/parity/test_native_domain_differential.py#L137)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -597,7 +597,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L131)
+1. [test fixture: `_point`](../../../../tests/integration/parity/test_native_domain_differential.py#L139)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -653,18 +653,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_session_account`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L95)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def _session_account(start: int) -> AccountState:
-    account = AccountState(initial_balance=float(start))
-    account.reset_daily()
-    return account
-```
-
-2. [test fixture: `build_document`](../../../../tests/unit/native_environment/day_reset_fixture.py#L38)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/day_reset_fixture.py#L44)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -682,6 +671,17 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
                 "before": before,
                 "expected": {
 # … caller assertions omitted …
+```
+
+2. [test fixture: `_session_account`](../../../../tests/integration/parity/test_native_domain_differential.py#L103)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _session_account(start: int) -> AccountState:
+    account = AccountState(initial_balance=float(start))
+    account.reset_daily()
+    return account
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -816,7 +816,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `_python_breach`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L109)
+1. [test fixture: `_python_breach`](../../../../tests/integration/parity/test_native_domain_differential.py#L117)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -913,7 +913,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `_point`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L125)
+1. [test fixture: `_point`](../../../../tests/integration/parity/test_native_domain_differential.py#L133)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -928,7 +928,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_guard_trace`](../../../../tests/unit/native_domain/test_native_domain_differential.py#L199)
+2. [test fixture: `_guard_trace`](../../../../tests/integration/parity/test_native_domain_differential.py#L207)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

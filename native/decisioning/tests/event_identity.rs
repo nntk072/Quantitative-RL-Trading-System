@@ -1,5 +1,5 @@
-//! Replays `fixtures/event_identity_v1.json`, generated from `features.context.trade_setup_candidates`
-//! by `tests/unit/decisioning/test_native_event_identity_fixture.py`.
+//! Replays `tests/fixtures/parity/native/decisioning/event_identity_v1.json`, generated from `features.context.trade_setup_candidates`
+//! by `tests/integration/parity/test_native_event_identity_fixture.py`.
 //!
 //! Every category's source columns and every fixture row's identities must reproduce the Python
 //! reference exactly. Cells: null is missing, "invalid" is non-numeric, "inf" and "-inf" are
@@ -11,7 +11,7 @@ use qrl_decisioning::event_identity::{
 use qrl_decisioning::NO_TRADE_ID;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/event_identity_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/event_identity_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

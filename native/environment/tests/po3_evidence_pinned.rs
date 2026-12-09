@@ -1,11 +1,11 @@
-//! PO3/IFVG evidence replay (NATIVE-ENVIRONMENT, D-43): every case of `fixtures/po3_evidence_v1.json`, produced by
+//! PO3/IFVG evidence replay (NATIVE-ENVIRONMENT, D-43): every case of `tests/fixtures/parity/native/environment/po3_evidence_v1.json`, produced by
 //! the real `build_entry_evidence` for `PO3IFVGStrategy`, must match `po3_evidence`.
 
 use qrl_environment::baseline_evidence::BaselineInputs;
 use qrl_environment::po3_direction::{po3_evidence, Po3Flags, Po3Mode, Po3ModeInputs};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/po3_evidence_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/po3_evidence_v1.json");
 
 #[test]
 fn po3_evidence_matches_the_real_build_entry_evidence_on_every_case() {

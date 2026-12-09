@@ -58,7 +58,7 @@ caller_paths:
 - tests/unit/experiments/test_task_state.py
 - tests/unit/experiments/test_triton_experiment_run_continuation.py
 - tests/unit/experiments/test_triton_experiment_run_worker_dispatch.py
-- tests/unit/training/test_variant_registry_catalog.py
+- tests/integration/parity/test_variant_registry_catalog.py
 - training/cli.py
 - training/runner/configuration_stage.py
 - training/runner/lstm_baseline.py

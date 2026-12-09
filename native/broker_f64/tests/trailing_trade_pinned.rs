@@ -1,5 +1,5 @@
 //! D-8.2 with the swing-trail stop mode: replays the golden trade with the trailing stop mode
-//! (`fixtures/trailing_trade_v1.json`) bar by bar in Rust. Per bar: the protective stop or target on
+//! (`tests/fixtures/parity/native/broker_f64/trailing_trade_v1.json`) bar by bar in Rust. Per bar: the protective stop or target on
 //! the current stop, the close-quote guards, the confirmed-swing trail on the bar's swing low, the mark,
 //! and the forced session-end close. Compared with the real `TradingEnv` at every step.
 
@@ -12,7 +12,7 @@ use qrl_broker_f64::tick_exit::adverse_tick_fill_quote;
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/trailing_trade_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/trailing_trade_v1.json");
 
 #[test]
 fn swing_trail_trade_replays_the_real_trading_env_step_by_step() {

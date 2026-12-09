@@ -1,5 +1,5 @@
-//! Replays `fixtures/entry_levels_v1.json`, generated from `trading.orders.entries` by
-//! `tests/unit/decisioning/test_native_entry_levels_fixture.py`.
+//! Replays `tests/fixtures/parity/native/decisioning/entry_levels_v1.json`, generated from `trading.orders.entries` by
+//! `tests/integration/parity/test_native_entry_levels_fixture.py`.
 //!
 //! Every select_index and dynamic_tp case must reproduce the Python index, target and rejection
 //! flag exactly. Infinite inputs are encoded as the strings "inf" and "-inf".
@@ -7,7 +7,7 @@
 use qrl_decisioning::entry_levels::{dynamic_tp, select_index, TpResolution};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/entry_levels_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/entry_levels_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

@@ -1,5 +1,5 @@
 //! Distribution strategy evidence replay (NATIVE-ENVIRONMENT, D-44): every case of
-//! `fixtures/distribution_evidence_v1.json` (the real `DistributionStrategy` in each entry mode) must match
+//! `tests/fixtures/parity/native/environment/distribution_evidence_v1.json` (the real `DistributionStrategy` in each entry mode) must match
 //! `distribution_evidence` on the same resolved row.
 
 use qrl_environment::baseline_evidence::BaselineInputs;
@@ -8,7 +8,7 @@ use qrl_environment::distribution::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/distribution_evidence_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/distribution_evidence_v1.json");
 
 fn number(value: &Value) -> f64 {
     value.as_f64().unwrap_or(f64::NAN)

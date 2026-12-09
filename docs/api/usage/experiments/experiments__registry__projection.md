@@ -64,7 +64,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics`](../../../../tests/unit/experiments/test_result_registry_projection.py#L87)
+1. [test fixture: `test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics`](../../../../tests/integration/parity/test_result_registry_projection.py#L93)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -84,7 +84,7 @@ def test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics(
     assert ensure_registry(layout, blobs) is False
 ```
 
-2. [test fixture: `test_a_model_with_another_schema_version_is_rebuilt`](../../../../tests/unit/experiments/test_result_registry_projection.py#L253)
+2. [test fixture: `test_a_model_with_another_schema_version_is_rebuilt`](../../../../tests/integration/parity/test_result_registry_projection.py#L259)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -136,7 +136,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L269)
+1. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L30)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _comparison_view(tmp_path: Path) -> Table:
+    layout = RegistryLayout(tmp_path / "registry")
+    support.publish_study(layout, tmp_path / "work")
+    rebuild_registry(layout, BlobStore(layout.blobs))
+    con = open_registry(layout, BlobStore(layout.blobs))
+    try:
+        return queries.compare_metrics(con, metric="avg_trade")
+    finally:
+        con.close()
+```
+
+2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/integration/parity/test_experiment_run_resume_identity.py#L269)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -153,26 +169,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
             " FROM run_attempts"
         ).fetchall()
-# … caller assertions omitted …
-```
-
-2. [test fixture: `test_declared_checkpoint_is_published_with_its_kind_and_step`](../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L62)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        attempt_number=1,
-        manifest=_manifest(sha, kind="inference_only"),
-        checkpoint_path=path,
-    )
-    rebuild_registry(layout, blobs)
-    con = open_registry(layout, blobs)
-    try:
-        row = con.execute("SELECT kind, step, artifact_sha256 FROM checkpoints").fetchall()
-    finally:
-        con.close()
-
 # … caller assertions omitted …
 ```
 
@@ -216,7 +212,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/unit/experiments/test_experiment_run_resume_identity.py#L268)
+1. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L29)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _comparison_view(tmp_path: Path) -> Table:
+    layout = RegistryLayout(tmp_path / "registry")
+    support.publish_study(layout, tmp_path / "work")
+    rebuild_registry(layout, BlobStore(layout.blobs))
+    con = open_registry(layout, BlobStore(layout.blobs))
+    try:
+        return queries.compare_metrics(con, metric="avg_trade")
+    finally:
+        con.close()
+```
+
+2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/integration/parity/test_experiment_run_resume_identity.py#L268)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -233,26 +245,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         rows = con.execute(
             "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
             " FROM run_attempts"
-# … caller assertions omitted …
-```
-
-2. [test fixture: `test_declared_checkpoint_is_published_with_its_kind_and_step`](../../../../tests/unit/experiments/test_result_registry_checkpoint.py#L61)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        identity=identity,
-        attempt_number=1,
-        manifest=_manifest(sha, kind="inference_only"),
-        checkpoint_path=path,
-    )
-    rebuild_registry(layout, blobs)
-    con = open_registry(layout, blobs)
-    try:
-        row = con.execute("SELECT kind, step, artifact_sha256 FROM checkpoints").fetchall()
-    finally:
-        con.close()
 # … caller assertions omitted …
 ```
 

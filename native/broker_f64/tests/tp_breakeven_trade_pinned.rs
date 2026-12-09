@@ -1,5 +1,5 @@
 //! D-8.2 with the take-profit breakeven mode: replays the shaped trade
-//! (`fixtures/tp_breakeven_trade_v1.json`) bar by bar in Rust. Per bar: the stop on the bar path, the
+//! (`tests/fixtures/parity/native/broker_f64/tp_breakeven_trade_v1.json`) bar by bar in Rust. Per bar: the stop on the bar path, the
 //! single target through the multi-level path (slot 3, final), the close-quote guards, the
 //! take-profit breakeven pull on the first bar, the mark, and the forced session-end close. Compared
 //! with the real `TradingEnv` at every step.
@@ -13,7 +13,7 @@ use qrl_broker_f64::tick_exit::adverse_tick_fill_quote;
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/tp_breakeven_trade_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/tp_breakeven_trade_v1.json");
 
 #[test]
 fn tp_breakeven_trade_replays_the_real_trading_env_step_by_step() {

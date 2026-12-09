@@ -81,14 +81,14 @@ caller_paths:
 - tests/unit/decisioning/test_candidate_geometry_contract.py
 - tests/unit/decisioning/test_candidate_geometry_schema_validation.py
 - tests/unit/decisioning/test_contracts.py
-- tests/unit/decisioning/test_native_candidate_distance_fixture.py
-- tests/unit/decisioning/test_native_candidate_resolution_fixture.py
-- tests/unit/decisioning/test_native_decisioning_fixture.py
-- tests/unit/decisioning/test_native_entry_idea_zones_fixture.py
-- tests/unit/decisioning/test_native_env_candidate_inputs_fixture.py
-- tests/unit/decisioning/test_native_env_candidate_snapshot_fixture.py
-- tests/unit/decisioning/test_native_event_identity_fixture.py
-- tests/unit/decisioning/test_native_setup_currency_fixture.py
+- tests/integration/parity/test_native_candidate_distance_fixture.py
+- tests/integration/parity/test_native_candidate_resolution_fixture.py
+- tests/integration/parity/test_native_decisioning_fixture.py
+- tests/integration/parity/test_native_entry_idea_zones_fixture.py
+- tests/integration/parity/test_native_env_candidate_inputs_fixture.py
+- tests/integration/parity/test_native_env_candidate_snapshot_fixture.py
+- tests/integration/parity/test_native_event_identity_fixture.py
+- tests/integration/parity/test_native_setup_currency_fixture.py
 - tests/unit/decisioning/test_observations.py
 - tests/unit/decisioning/test_trade_setup_contract.py
 - tests/unit/decisioning/test_trade_setup_properties.py
@@ -154,7 +154,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_native_candidate_bridge_coverage.py
 - tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_regime_observation.py
-- tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py
+- tests/integration/parity/test_semantic_oracle_env_scenarios.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
 - tests/unit/simulation/test_event_driven_backtest_coverage.py
@@ -197,7 +197,7 @@ studies:
     type: code_check
     question: Are action coordinates, legal choices, decoding, and invalid-action handling consistent across callers?
     source_paths: [decisioning/actions.py]
-    checks: [tests/unit/decisioning/test_action_schema_config.py, tests/unit/decisioning/test_trade_setup_contract.py, tests/unit/decisioning/test_native_decisioning_fixture.py, tests/unit/decisioning/test_native_decisioning_binding.py]
+    checks: [tests/unit/decisioning/test_action_schema_config.py, tests/unit/decisioning/test_trade_setup_contract.py, tests/integration/parity/test_native_decisioning_fixture.py, tests/integration/parity/test_native_decisioning_binding.py]
     outputs: [action_contract_check]
   - id: decisioning.provider_adapter_parity
     type: code_check

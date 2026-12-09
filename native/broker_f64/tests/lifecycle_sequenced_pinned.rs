@@ -11,8 +11,8 @@ use qrl_broker_f64::sl_mode::SlMode;
 use qrl_broker_f64::{Account, Broker, CostModel};
 use serde_json::Value;
 
-const TRAILING: &str = include_str!("../fixtures/trailing_tp_tapes_v1.json");
-const RANDOM: &str = include_str!("../fixtures/random_tape_trades_v1.json");
+const TRAILING: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/trailing_tp_tapes_v1.json");
+const RANDOM: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/random_tape_trades_v1.json");
 
 fn num(value: &Value) -> f64 {
     value.as_f64().expect("number")
@@ -293,7 +293,7 @@ fn random_tapes_match_the_environment_closes_and_equity_through_the_one_bar_func
     );
 }
 
-const MULTI: &str = include_str!("../fixtures/multi_tp_trade_v1.json");
+const MULTI: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/multi_tp_trade_v1.json");
 
 #[test]
 fn multi_level_trade_matches_the_environment_through_the_one_bar_function() {

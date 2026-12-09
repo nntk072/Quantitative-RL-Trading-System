@@ -258,6 +258,7 @@ run_slow() { sync_dev; run_module pytest -q -m slow tests; }
 run_parity() {
   sync_dev
   run_module pytest -q \
+    tests/integration/parity \
     tests/integration/backtest/test_broker_fill_accounting.py \
     tests/integration/backtest/test_broker_quote_parity.py \
     tests/integration/backtest/test_engine_execution_contract.py \

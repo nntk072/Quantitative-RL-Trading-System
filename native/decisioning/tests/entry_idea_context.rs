@@ -1,6 +1,6 @@
-//! Replays `fixtures/entry_idea_context_v1.json`, generated from
+//! Replays `tests/fixtures/parity/native/decisioning/entry_idea_context_v1.json`, generated from
 //! `features.context.entry_ideas.entry_idea_context` by
-//! `tests/unit/decisioning/test_native_entry_idea_context_fixture.py`.
+//! `tests/integration/parity/test_native_entry_idea_context_fixture.py`.
 //!
 //! Every case's context must reproduce the Python reference exactly, and every refused case must
 //! be refused. Cells: null is missing, "invalid" is non-numeric, "inf" and "-inf" are infinities,
@@ -12,7 +12,7 @@ use qrl_decisioning::entry_ideas::{entry_idea_context, IdeaContext};
 use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/entry_idea_context_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/entry_idea_context_v1.json");
 const CASE_COUNT: usize = 430;
 
 fn document() -> Value {

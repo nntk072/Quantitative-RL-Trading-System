@@ -122,7 +122,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `_expected_tp`](../../../../tests/unit/decisioning/test_native_entry_levels_fixture.py#L107)
+1. [test fixture: `_expected_tp`](../../../../tests/integration/parity/test_native_entry_levels_fixture.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -138,7 +138,7 @@ def _expected_tp(case: dict[str, Any]) -> dict[str, Any]:
     return {"target": target, "rejected": rejected}
 ```
 
-2. [test fixture: `test_python_reference_answers_where_the_native_step_refuses`](../../../../tests/unit/decisioning/test_native_entry_levels_fixture.py#L166)
+2. [test fixture: `test_python_reference_answers_where_the_native_step_refuses`](../../../../tests/integration/parity/test_native_entry_levels_fixture.py#L166)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

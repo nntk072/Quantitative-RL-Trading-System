@@ -17,9 +17,12 @@ import pytest
 qrl_native = pytest.importorskip("qrl_native")
 
 FIXTURE = (
-    Path(__file__).resolve().parents[2]
-    / "execution"
+    Path(__file__).resolve().parents[3]
+    / "tests"
     / "fixtures"
+    / "parity"
+    / "native"
+    / "execution"
     / "execution_differential_v1.json"
 )
 

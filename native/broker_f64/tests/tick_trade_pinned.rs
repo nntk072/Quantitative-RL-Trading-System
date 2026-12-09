@@ -1,4 +1,4 @@
-//! D-8.2 in tick mode: replays the tick-book trade (`fixtures/tick_trade_v1.json`) bar by bar in Rust.
+//! D-8.2 in tick mode: replays the tick-book trade (`tests/fixtures/parity/native/broker_f64/tick_trade_v1.json`) bar by bar in Rust.
 //! Per bar: the mark at the bar quote, the tick-mode protective exit (`resolve_tick_exit` with the
 //! adverse tick quote), otherwise the close-quote guards. Compared with the real `TradingEnv`.
 
@@ -9,7 +9,7 @@ use qrl_broker_f64::tick_exit::{close_at_tick_exit, resolve_tick_exit, ExitKind,
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/tick_trade_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/tick_trade_v1.json");
 
 #[test]
 fn tick_mode_trade_replays_the_real_trading_env_step_by_step() {

@@ -53,7 +53,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/ftmo_clock_fixture.py#L53)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/ftmo_clock_fixture.py#L55)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -71,16 +71,19 @@ def build_document() -> dict[str, Any]:
     }
 ```
 
-2. [test fixture: `test_prague_midnight_uses_winter_and_summer_offsets`](../../../../tests/unit/trading/test_ftmo_midnight_fidelity.py#L13)
+2. [test fixture: `_run_misc_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L183)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_prague_midnight_uses_winter_and_summer_offsets() -> None:
-    assert str(ftmo_trading_day("2026-01-08T22:59:59Z")) == "2026-01-08"
-    assert str(ftmo_trading_day("2026-01-08T23:00:00Z")) == "2026-01-09"
-    assert str(ftmo_trading_day("2026-07-08T21:59:59Z")) == "2026-07-08"
-    assert str(ftmo_trading_day("2026-07-08T22:00:00Z")) == "2026-07-09"
+    if op == "ftmo_trading_day":
+        return str(ftmo_trading_day(args["timestamp"]))
+    if op == "ny_session_mask_default":
+        index = pd.DatetimeIndex(args["index"])
+        return [bool(v) for v in ny_session_mask(index).to_numpy()]
+    if op == "ny_session_mask":
+        index = pd.DatetimeIndex(args["index"])
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

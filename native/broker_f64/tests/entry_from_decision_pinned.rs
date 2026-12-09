@@ -1,7 +1,7 @@
 //! Wiring: the golden trade built from its decision inputs alone. The entry fills at the ask of the fill
 //! bar's open quote, the stop and target come from the decision swing (`sl_tp_long`), the lots from the
 //! native sizing with the approved budget. The whole trade then runs through the one-bar function
-//! (`step_bar`), and every step must match the real `TradingEnv` (`fixtures/entry_from_decision_v1.json`).
+//! (`step_bar`), and every step must match the real `TradingEnv` (`tests/fixtures/parity/native/broker_f64/entry_from_decision_v1.json`).
 
 use qrl_broker_f64::bar_exit::ProtectiveCost;
 use qrl_broker_f64::entry_geometry::sl_tp_long;
@@ -12,7 +12,7 @@ use qrl_broker_f64::{Account, Broker, CostModel, Position};
 use qrl_environment::sizing::{compute_lots_with_execution_reserve, EntrySizing};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/entry_from_decision_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/entry_from_decision_v1.json");
 
 fn num(v: &Value) -> f64 {
     v.as_f64().expect("number")

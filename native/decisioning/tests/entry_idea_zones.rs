@@ -1,5 +1,5 @@
-//! Replays `fixtures/entry_idea_zones_v1.json`, generated from `features.context.entry_ideas` by
-//! `tests/unit/decisioning/test_native_entry_idea_zones_fixture.py`.
+//! Replays `tests/fixtures/parity/native/decisioning/entry_idea_zones_v1.json`, generated from `features.context.entry_ideas` by
+//! `tests/integration/parity/test_native_entry_idea_zones_fixture.py`.
 //!
 //! Every case's zones must reproduce the Python reference exactly, and every refused case must be
 //! refused. Cells: null is missing, "invalid" is non-numeric, "inf" and "-inf" are infinities, a
@@ -11,7 +11,7 @@ use qrl_decisioning::entry_idea_zones::{zone_contexts, Side};
 use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/entry_idea_zones_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/entry_idea_zones_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

@@ -38,7 +38,7 @@ This page contains 3 public callable records owned by `trading.risk.stop_managem
 
 **Observed usage:**
 
-1. [test fixture: `_evaluate`](../../../../tests/unit/native_environment/stop_management_f64_fixture.py#L112)
+1. [test fixture: `_evaluate`](../../../../tests/integration/parity/stop_management_f64_fixture.py#L114)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -123,7 +123,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_evaluate`](../../../../tests/unit/native_environment/stop_management_f64_fixture.py#L93)
+1. [test fixture: `_evaluate`](../../../../tests/integration/parity/stop_management_f64_fixture.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -210,7 +210,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_evaluate`](../../../../tests/unit/native_environment/stop_management_f64_fixture.py#L103)
+1. [test fixture: `_evaluate`](../../../../tests/integration/parity/stop_management_f64_fixture.py#L105)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

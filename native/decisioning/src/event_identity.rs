@@ -10,9 +10,9 @@
 //! Failure policy: an out-of-range category, or the NO_TRADE category, is refused, as the
 //! reference raises. A source time whose nanosecond value does not fit `i64` is refused: the
 //! reference keeps an arbitrary-precision integer there, so this is a recorded divergence pinned
-//! by `tests/unit/decisioning/test_native_event_identity_fixture.py`, not a repair.
+//! by `tests/integration/parity/test_native_event_identity_fixture.py`, not a repair.
 //!
-//! The steps are pinned by `fixtures/event_identity_v1.json`, which the Python reference
+//! The steps are pinned by `tests/fixtures/parity/native/decisioning/event_identity_v1.json`, which the Python reference
 //! generates.
 
 use std::collections::HashMap;

@@ -18,8 +18,8 @@ DISABLED_PLUGINS = ("Base64HighEntropyString", "HexHighEntropyString")
 RESEARCH_TABLE_SUFFIXES = frozenset({".csv", ".parquet"})
 # Reviewed: deterministic source-event identity strings, not credentials. Exact paths only.
 REVIEWED_FIXTURE_FILES = (
-    "native/decisioning/fixtures/event_identity_v1.json",
-    "native/decisioning/fixtures/setup_currency_v1.json",
+    "tests/fixtures/parity/native/decisioning/event_identity_v1.json",
+    "tests/fixtures/parity/native/decisioning/setup_currency_v1.json",
 )
 
 

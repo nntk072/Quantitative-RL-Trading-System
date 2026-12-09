@@ -12,40 +12,35 @@ This page contains 7 public callable records owned by `artifacts.blobs`. Status 
 
 **Observed usage:**
 
-1. [test fixture: `test_put_bytes_returns_digest_reference_and_stores_read_only_object`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L38)
+1. [test fixture: `publish_study`](../../../../tests/integration/parity/result_registry_support.py#L302)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_put_bytes_returns_digest_reference_and_stores_read_only_object(tmp_path: Path) -> None:
-    store = BlobStore(tmp_path / "blobs")
-
-    ref = store.put_bytes(PAYLOAD, media_type=MEDIA)
-
-    assert ref == ArtifactRef(key=f"sha256:{DIGEST}", media_type=MEDIA, sha256=DIGEST)
-    stored = store.path_for(DIGEST)
-    assert stored == tmp_path / "blobs" / "sha256" / DIGEST[:2] / DIGEST
-    assert stored.read_bytes() == PAYLOAD
-    assert stat_mode(stored) == 0o444
-    assert store.read_bytes(DIGEST) == PAYLOAD
-    assert store.verified_path(DIGEST) == stored
+    families, plan, effective = synthetic_effective()
+    blobs = BlobStore(layout.blobs)
+    publish_rows(
+        layout,
+        "planner",
+        merge_rows(
+            dataset_and_feature_rows(),
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_put_file_stores_source_bytes_under_their_digest`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L54)
+2. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L29)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_put_file_stores_source_bytes_under_their_digest(tmp_path: Path) -> None:
-    source = tmp_path / "metrics.json"
-    source.write_bytes(PAYLOAD)
-    store = BlobStore(tmp_path / "blobs")
-
-    ref = store.put_file(source, media_type=MEDIA)
-
-    assert ref.sha256 == DIGEST
-    assert store.read_bytes(DIGEST) == PAYLOAD
-    assert source.read_bytes() == PAYLOAD
+def _comparison_view(tmp_path: Path) -> Table:
+    layout = RegistryLayout(tmp_path / "registry")
+    support.publish_study(layout, tmp_path / "work")
+    rebuild_registry(layout, BlobStore(layout.blobs))
+    con = open_registry(layout, BlobStore(layout.blobs))
+    try:
+        return queries.compare_metrics(con, metric="avg_trade")
+    finally:
+        con.close()
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -79,43 +74,36 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_put_bytes_returns_digest_reference_and_stores_read_only_object`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L43)
+1. [test fixture: `_read_back`](../../../../tests/integration/parity/test_manifest_persistence.py#L51)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_put_bytes_returns_digest_reference_and_stores_read_only_object(tmp_path: Path) -> None:
-    store = BlobStore(tmp_path / "blobs")
-
-    ref = store.put_bytes(PAYLOAD, media_type=MEDIA)
-
-    assert ref == ArtifactRef(key=f"sha256:{DIGEST}", media_type=MEDIA, sha256=DIGEST)
-    stored = store.path_for(DIGEST)
-    assert stored == tmp_path / "blobs" / "sha256" / DIGEST[:2] / DIGEST
-    assert stored.read_bytes() == PAYLOAD
-    assert stat_mode(stored) == 0o444
-    assert store.read_bytes(DIGEST) == PAYLOAD
-    assert store.verified_path(DIGEST) == stored
+def _read_back(run_dir: Path, store: BlobStore) -> dict[str, Any]:
+    record: dict[str, Any] = json.loads((run_dir / RUN_RECORD).read_text(encoding="utf-8"))
+    sha = str(record["manifest"]["sha256"])
+    payload = store.path_for(sha).read_bytes()
+    if hashlib.sha256(payload).hexdigest() != sha:
+        raise ArtifactChecksumError(f"manifest blob {sha} does not match its digest")
+    manifest: dict[str, Any] = json.loads(payload.decode("utf-8"))
+    return manifest
 ```
 
-2. [test fixture: `test_duplicate_publish_returns_same_reference_without_rewriting`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L66)
+2. [test fixture: `test_tampered_manifest_blob_is_refused_on_read`](../../../../tests/integration/parity/test_manifest_persistence.py#L93)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_duplicate_publish_returns_same_reference_without_rewriting(tmp_path: Path) -> None:
+def test_tampered_manifest_blob_is_refused_on_read(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run"
     store = BlobStore(tmp_path / "blobs")
-    first = store.put_bytes(PAYLOAD, media_type=MEDIA)
-    stored = store.path_for(DIGEST)
-    inode = stored.stat().st_ino
-
-    second = store.put_bytes(PAYLOAD, media_type=MEDIA)
-
-    assert second == first
-    assert stored.stat().st_ino == inode
-    assert _shard_entries(tmp_path / "blobs") == sorted(
-        ["sha256", f"sha256/{DIGEST[:2]}", f"sha256/{DIGEST[:2]}/{DIGEST}"]
-    )
+    _persist(run_dir, store, _engine_manifest(build_cases()[0]["config"]))
+    record: dict[str, Any] = json.loads((run_dir / RUN_RECORD).read_text(encoding="utf-8"))
+    blob = store.path_for(record["manifest"]["sha256"])
+    blob.chmod(0o644)
+    blob.write_bytes(blob.read_bytes().replace(b"liquidate", b"leave_open"))
+    with pytest.raises(ArtifactChecksumError):
+        _read_back(run_dir, store)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -150,43 +138,34 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_put_bytes_returns_digest_reference_and_stores_read_only_object`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L40)
+1. [test fixture: `_persist`](../../../../tests/integration/parity/test_manifest_persistence.py#L37)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_put_bytes_returns_digest_reference_and_stores_read_only_object(tmp_path: Path) -> None:
-    store = BlobStore(tmp_path / "blobs")
-
-    ref = store.put_bytes(PAYLOAD, media_type=MEDIA)
-
-    assert ref == ArtifactRef(key=f"sha256:{DIGEST}", media_type=MEDIA, sha256=DIGEST)
-    stored = store.path_for(DIGEST)
-    assert stored == tmp_path / "blobs" / "sha256" / DIGEST[:2] / DIGEST
-    assert stored.read_bytes() == PAYLOAD
-    assert stat_mode(stored) == 0o444
-    assert store.read_bytes(DIGEST) == PAYLOAD
-    assert store.verified_path(DIGEST) == stored
+def _persist(run_dir: Path, store: BlobStore, manifest_text: str) -> dict[str, Any]:
+    ref = store.put_bytes(manifest_text.encode("utf-8"), media_type=MANIFEST_MEDIA_TYPE)
+    record = {
+        "schema_version": 1,
+        "semantics_version": qrl_native.execution_semantics_version(),
+        "manifest": {"key": ref.key, "media_type": ref.media_type, "sha256": ref.sha256},
+    }
+    write_json_atomic(run_dir / RUN_RECORD, record, default=None)
+    write_file_index(run_dir)
+    return record
 ```
 
-2. [test fixture: `test_duplicate_publish_returns_same_reference_without_rewriting`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L65)
+2. [test fixture: `test_storing_the_same_manifest_twice_is_idempotent`](../../../../tests/integration/parity/test_manifest_persistence.py#L72)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_duplicate_publish_returns_same_reference_without_rewriting(tmp_path: Path) -> None:
+def test_storing_the_same_manifest_twice_is_idempotent(tmp_path: Path) -> None:
+    manifest_text = _engine_manifest(build_cases()[0]["config"])
     store = BlobStore(tmp_path / "blobs")
-    first = store.put_bytes(PAYLOAD, media_type=MEDIA)
-    stored = store.path_for(DIGEST)
-    inode = stored.stat().st_ino
-
-    second = store.put_bytes(PAYLOAD, media_type=MEDIA)
-
-    assert second == first
-    assert stored.stat().st_ino == inode
-    assert _shard_entries(tmp_path / "blobs") == sorted(
-        ["sha256", f"sha256/{DIGEST[:2]}", f"sha256/{DIGEST[:2]}/{DIGEST}"]
-    )
+    first = store.put_bytes(manifest_text.encode(), media_type=MANIFEST_MEDIA_TYPE)
+    second = store.put_bytes(manifest_text.encode(), media_type=MANIFEST_MEDIA_TYPE)
+    assert first == second
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

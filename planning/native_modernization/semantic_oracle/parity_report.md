@@ -48,7 +48,7 @@ The 1.0.0 mutation run is recorded in the parity report of that version (seven o
 
 ## 5. Scenario coverage added in 2.0.0
 
-Env scenarios (`tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py`, replayed from the `env_scenarios` section of the fixture):
+Env scenarios (`tests/integration/parity/test_semantic_oracle_env_scenarios.py`, replayed from the `env_scenarios` section of the fixture):
 
 - G1 pending limit order: cancel on session change (positive); session change beats an available fill (adverse); fill inside the bar interval at the quote ask 20000.6 (positive); no fill when the quote is after the interval end (adverse). Replace: `not_applicable`, since no replace or amend name exists on `TradingEnv`.
 - G3 ambiguous bars, long, SL 99.0, TP 101.0: both levels inside the bar gives stop at 99.0 (positive); TP-only gives target at 101.0 (positive); SL-only gives stop at 99.0 (adverse); no touch keeps the position (adverse).

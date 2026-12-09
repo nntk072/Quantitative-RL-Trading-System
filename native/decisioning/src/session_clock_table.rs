@@ -1,4 +1,4 @@
-// Generated from native/decisioning/fixtures/ny_tz_transitions_v1.json (IANA tzdata, America/New_York).
+// Generated from tests/fixtures/parity/native/decisioning/ny_tz_transitions_v1.json (IANA tzdata, America/New_York).
 // Do not edit by hand: regenerate from the fixture (decision 20).
 pub const NY_TRANSITIONS_UTC: &[(i64, i32)] = &[
     (1710054000, -14400),

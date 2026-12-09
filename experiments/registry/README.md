@@ -104,6 +104,6 @@ does not depend on the source tree being present.
 ## Scope
 
 The registry does not run training or evaluation, and it is not on the
-environment-step path. `tests/unit/experiments/test_result_registry_queries.py`
+environment-step path. `tests/integration/parity/test_result_registry_queries.py`
 checks that nothing under `simulation`, `compute`, `trading`, or `decisioning`
 imports it.

@@ -12,27 +12,7 @@ This page contains 10 public callable records owned by `trading.strategies.po3_i
 
 **Observed usage:**
 
-1. [test fixture: `test_dynamic_rr_scales_with_reachable_reward`](../../../../tests/unit/evaluation/test_order_chart.py#L1184)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    )
-    env = TradingEnv(
-        bars,
-        feats,
-        strategy_actions=True,
-        strategy=PO3IFVGStrategy(enforce_gate=False),
-        obs_window=5,
-        rr_ratio_range=(1.5, 5.0),
-    )
-    # Stop distance is 10. A tight bar (12 points of room) stays near 1R.
-    tight = env._resolve_trader_tp(
-# … caller assertions omitted …
-```
-
-2. [test fixture: `build_document`](../../../../tests/unit/native_environment/po3_direction_fixture.py#L96)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/po3_direction_fixture.py#L98)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -48,6 +28,25 @@ def build_document() -> dict[str, Any]:
                 {
                     "require_price_retest": require,
                     "flags": _flags(row),
+# … caller assertions omitted …
+```
+
+2. [test fixture: `build_document`](../../../../tests/integration/parity/po3_evidence_fixture.py#L115)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def build_document() -> dict[str, Any]:
+    rng = random.Random(SEED)
+    rows = [_random_row(rng) for _ in range(ROW_COUNT)]
+    cases: list[dict[str, Any]] = []
+    for require in (False, True):
+        strategy = PO3IFVGStrategy(require_price_retest=require)
+        for row in rows:
+            for direction in (None, 1, -1):
+                evidence = build_entry_evidence(
+                    strategy=strategy,
+                    feature_row=row,
 # … caller assertions omitted …
 ```
 
@@ -118,7 +117,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/po3_modes_fixture.py#L93)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/po3_modes_fixture.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -377,7 +376,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L66)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/structure_reads_fixture.py#L68)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -429,7 +428,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `build_document`](../../../../tests/unit/native_environment/structure_reads_fixture.py#L68)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/structure_reads_fixture.py#L70)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

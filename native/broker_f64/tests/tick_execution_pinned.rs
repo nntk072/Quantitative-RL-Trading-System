@@ -1,4 +1,4 @@
-//! NATIVE-BROKER-F64, zero-latency tick execution (D-50): every case of `fixtures/tick_execution_v1.json`, produced
+//! NATIVE-BROKER-F64, zero-latency tick execution (D-50): every case of `tests/fixtures/parity/native/broker_f64/tick_execution_v1.json`, produced
 //! by the real `_resolve_randomized_tick_quote` decision, must match `resolve_randomized_tick_quote`.
 
 use qrl_broker_f64::tick_execution::resolve_randomized_tick_quote;
@@ -6,7 +6,7 @@ use qrl_broker_f64::tick_exit::TickBook;
 use qrl_domain::numpy_random::NumpyGenerator;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/tick_execution_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/tick_execution_v1.json");
 
 fn floats(value: &Value) -> Vec<f64> {
     value

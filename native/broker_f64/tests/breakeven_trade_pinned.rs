@@ -1,4 +1,4 @@
-//! D-8.2 with the breakeven stop mode: replays the shaped trade (`fixtures/breakeven_trade_v1.json`)
+//! D-8.2 with the breakeven stop mode: replays the shaped trade (`tests/fixtures/parity/native/broker_f64/breakeven_trade_v1.json`)
 //! bar by bar in Rust. Per bar: the protective stop or target on the current stop, the close-quote
 //! guards, the breakeven stop move on the updated favourable excursion, the mark, and the forced
 //! session-end close. Compared with the real `TradingEnv` at every step: the stop after the step,
@@ -13,7 +13,7 @@ use qrl_broker_f64::tick_exit::adverse_tick_fill_quote;
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/breakeven_trade_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/breakeven_trade_v1.json");
 
 #[test]
 fn breakeven_trade_replays_the_real_trading_env_step_by_step() {

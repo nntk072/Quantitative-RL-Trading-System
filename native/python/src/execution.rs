@@ -1,7 +1,7 @@
 //! Python binding for the native execution engine (NATIVE-EXECUTION).
 //!
 //! Conversions and error mapping only. The semantics live in `qrl-execution`. Ledger dicts use the
-//! layout of `native/execution/fixtures/execution_differential_v1.json`, so a Python test can
+//! layout of `tests/fixtures/parity/native/execution/execution_differential_v1.json`, so a Python test can
 //! compare the binding against the committed fixture entry by entry.
 
 use pyo3::exceptions::{PyOverflowError, PyValueError};

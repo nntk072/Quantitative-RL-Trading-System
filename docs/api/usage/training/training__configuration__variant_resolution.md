@@ -31,7 +31,23 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Observed usage:**
 
-1. [test fixture: `test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract`](../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L194)
+1. [test fixture: `test_legacy_resolution_output_is_unchanged_by_the_registry`](../../../../tests/integration/parity/test_variant_registry_catalog.py#L43)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_legacy_resolution_output_is_unchanged_by_the_registry() -> None:
+    expected = json.loads(LEGACY_HASHES.read_text(encoding="utf-8"))["resolved_sha256"]
+    observed = {}
+    for name in VARIANT_NAMES:
+        resolved = resolve_variant(name, vae_path="probe.pth")
+        observed[name] = hashlib.sha256(
+            json.dumps(resolved, sort_keys=True, default=str).encode()
+        ).hexdigest()
+    assert observed == expected
+```
+
+2. [test fixture: `test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract`](../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L194)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -44,22 +60,6 @@ def test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract() -> N
     overrides = set(resolved["overrides"])
     assert "env.trade_setup_actions=true" in overrides
     assert "ppo.policy_distribution=trade_setup_hybrid_v1" in overrides
-```
-
-2. [test fixture: `test_equity_log_growth_is_a_resolvable_variant_reward`](../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L31)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    resolved = resolve_variant("growth_probe", experiments_path=path)
-    assert resolved["reward_mode"] == "equity_log_growth"
-    assert "env.reward_mode=equity_log_growth" in resolved["overrides"]
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

@@ -5,7 +5,7 @@
 //! The tick-execution latency of the Python environment is `rng.integers(0, max_latency_ns)` on the generator
 //! of `market_data/loading/ticks.py::event_keyed_execution_rng`. The caller derives the 128-bit entropy from the
 //! execution seed and the event key (SHA-256 of `"{seed}:{key}"`, first 16 bytes, big-endian), so this module
-//! needs no hash dependency. The fixture `fixtures/numpy_random_v1.json` pins every value against numpy.
+//! needs no hash dependency. The fixture `tests/fixtures/parity/native/domain/numpy_random_v1.json` pins every value against numpy.
 
 const INIT_A: u32 = 0x43b0_d7e5;
 const MULT_A: u32 = 0x931e_8875;

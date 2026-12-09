@@ -1,4 +1,4 @@
-//! D-8.2 on non-golden tapes: replays each random-tape trade (`fixtures/random_tape_trades_v1.json`)
+//! D-8.2 on non-golden tapes: replays each random-tape trade (`tests/fixtures/parity/native/broker_f64/random_tape_trades_v1.json`)
 //! bar by bar in Rust, with the same per-bar rules as the golden lifecycle: the stop and target on the
 //! bar path, the close-quote guards, the mark, and the forced session-end close. Compared with the real
 //! `TradingEnv` at every step.
@@ -11,7 +11,7 @@ use qrl_broker_f64::tick_exit::adverse_tick_fill_quote;
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/random_tape_trades_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/random_tape_trades_v1.json");
 
 /// Replays one trade and returns the number of open steps compared.
 fn replay(trade: &Value) -> usize {

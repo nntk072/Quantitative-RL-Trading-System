@@ -1,5 +1,5 @@
 //! D-8.2 with multi-level targets and the trailing modes: replays the shaped trade
-//! (`fixtures/multi_tp_trade_v1.json`) bar by bar in Rust, in the environment's order: the stop on the
+//! (`tests/fixtures/parity/native/broker_f64/multi_tp_trade_v1.json`) bar by bar in Rust, in the environment's order: the stop on the
 //! bar path, each target slot in order (partial legs through `target_close_size`), the close-quote
 //! guards, the confirmed-swing stop trail, the trailing take-profit and reorder, the mark, and the
 //! forced session-end close. Compared with the real `TradingEnv` at every step.
@@ -15,7 +15,7 @@ use qrl_broker_f64::tp_trailing::{reorder_remaining_targets, tp_trailing_update}
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/multi_tp_trade_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/multi_tp_trade_v1.json");
 
 #[test]
 fn multi_level_trade_replays_the_real_trading_env_step_by_step() {

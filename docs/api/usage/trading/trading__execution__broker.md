@@ -93,28 +93,34 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert env.trade_log[-1]["price"] == pytest.approx(99.0)
 ```
 
-2. [test fixture: `test_partial_fills_accumulate_once_and_complete_only_at_final_fill`](../../../../tests/integration/test_position_fill_accounting.py#L14)
+2. [test fixture: `_case`](../../../../tests/integration/parity/target_close_fixture.py#L46)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_partial_fills_accumulate_once_and_complete_only_at_final_fill() -> None:
+# … caller setup omitted …
+        f"tp{slot}_price": (None if rng.random() < 0.3 else 20000.0 + slot) for slot in (1, 2, 3)
+    }
+    runner = rng.choice([0.0, 0.2, 0.5, 0.25, 0.1])
+    slot = rng.choice([1, 2, 3])
+    is_final = rng.random() < 0.5
     pos = Position(
         direction=1,
-        size=0.7,
-        entry_price=100.0,
+        size=size,
+        entry_price=20000.0,
         margin_used=0.0,
-        sl_ref="swing_low",
-        tp_ref="target",
-        stop_distance=5.0,
-        planned_risk_usd=50.0,
-        tp_initial_size=1.0,
+        initial_size=initial,
+        tp_initial_size=initial if rng.random() < 0.7 else None,
+        tp_lot_fractions=tuple(fractions),
+        tp_hit_mask=hit_mask,
+        ema_runner_fraction=runner,
+        **prices,
     )
-    pos.position_id = "e1:p1"
-    pos.initial_size = 1.0
-    env: Any = SimpleNamespace(
-        position=pos,
-        trade_log=[{"type": "open", "position_id": "e1:p1"}],
+    leg = target_close_size(pos, slot, is_final=is_final)
+    return {
+        "name": f"target_close_{index}",
+        "size": size,
+        "initial_size": initial,
 # … caller assertions omitted …
 ```
 
@@ -172,7 +178,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_run_case`](../../../../tests/unit/native_environment/broker_f64_fixture.py#L120)
+2. [test fixture: `_run_case`](../../../../tests/integration/parity/broker_f64_fixture.py#L122)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -245,7 +251,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_run_case`](../../../../tests/unit/native_environment/broker_f64_fixture.py#L102)
+2. [test fixture: `_run_case`](../../../../tests/integration/parity/broker_f64_fixture.py#L104)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -319,7 +325,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_run_case`](../../../../tests/unit/native_environment/broker_f64_fixture.py#L83)
+2. [test fixture: `_run_case`](../../../../tests/integration/parity/broker_f64_fixture.py#L85)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

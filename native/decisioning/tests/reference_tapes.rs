@@ -1,6 +1,6 @@
 //! Reference tapes for the overlay direction gate, the candidate-geometry arithmetic and the
 //! checkpoint identity check. Every expectation is recorded from the Python reference by
-//! `tests/unit/decisioning/test_native_decisioning_fixture.py`; this file only replays it.
+//! `tests/integration/parity/test_native_decisioning_fixture.py`; this file only replays it.
 
 mod common;
 

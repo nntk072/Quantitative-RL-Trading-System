@@ -1,10 +1,10 @@
-//! NATIVE-DOMAIN, numpy-compatible generator (D-50): every value of `fixtures/numpy_random_v1.json`, recorded from
-//! numpy by `tests/unit/native_environment/numpy_random_fixture.py`, must match `qrl_domain::numpy_random`.
+//! NATIVE-DOMAIN, numpy-compatible generator (D-50): every value of `tests/fixtures/parity/native/domain/numpy_random_v1.json`, recorded from
+//! numpy by `tests/integration/parity/numpy_random_fixture.py`, must match `qrl_domain::numpy_random`.
 
 use qrl_domain::numpy_random::{seed_sequence_words, NumpyGenerator};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../fixtures/numpy_random_v1.json");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/domain/numpy_random_v1.json");
 
 fn entropy(value: &Value) -> u128 {
     value
