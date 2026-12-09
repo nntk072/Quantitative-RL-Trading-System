@@ -1,6 +1,7 @@
 module_id: evaluation
 source_roots: [evaluation, research_tools/evaluation]
 api_paths:
+- evaluation/period_role.py
 - evaluation/metrics/calibration.py
 - evaluation/metrics/candle_quality.py
 - evaluation/plotting/interactive_plot_rendering.py
@@ -15,6 +16,7 @@ api_paths:
 - evaluation/candidate_quote_coverage.py
 - evaluation/cli.py
 - evaluation/contracts.py
+- evaluation/supervised_controls.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
 - evaluation/metrics/decision_diversity.py
@@ -88,12 +90,14 @@ api_paths:
 - evaluation/plotting/interactive_performance.py
 - evaluation/rollout/technical_rule_setup.py
 caller_paths:
+- tests/unit/evaluation/test_period_role.py
 - tests/unit/evaluation/test_order_chart_mplfinance_contracts.py
 - tests/unit/evaluation/test_decision_diversity_coverage.py
 - tests/unit/evaluation/test_checkpoint_reanalysis_and_order_helpers.py
 - tests/unit/evaluation/test_baseline_stop_features.py
 - tests/unit/evaluation/test_interactive_baseline_comparison.py
 - tests/unit/training/test_seed_runtime_additional_coverage.py
+- training/artifacts/aggregation.py
 - tests/unit/evaluation/test_reanalysis_main_flow_contracts.py
 - tests/unit/evaluation/test_bootstrap_edge_cases.py
 - tests/unit/evaluation/test_calibration.py
@@ -133,6 +137,7 @@ caller_paths:
 - tests/integration/backtest/test_risk_lifecycle_characterization.py
 - tests/integration/backtest/test_setup_mask_backtest_boundary.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
+- tests/integration/evaluation/test_candidate_outcome_replay.py
 - tests/integration/evaluation/test_random_eligible_setup_rollout.py
 - tests/integration/test_bootstrap_drawdown_interval.py
 - tests/integration/test_calibration_ci.py
@@ -184,6 +189,7 @@ caller_paths:
 - tests/unit/evaluation/test_run_manifest.py
 - tests/unit/evaluation/test_run_summary.py
 - tests/unit/evaluation/test_structure_priority_setup.py
+- tests/unit/evaluation/test_supervised_controls.py
 - tests/unit/evaluation/test_temporal_distributions.py
 - tests/unit/evaluation/test_trade_excursions.py
 - tests/unit/evaluation/test_trade_metrics.py
@@ -227,9 +233,12 @@ source_scopes:
   - {path: evaluation/candidate_eligibility.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_execution.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_outcomes.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
+  - {path: evaluation/candidate_proposal.py, study_ids: [evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_proposals.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_quote_coverage.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
+  - {path: evaluation/period_role.py, study_ids: [evaluation.provenance_and_checkpoint_reanalysis]}
   - {path: evaluation/contracts.py, study_ids: [evaluation.metrics_and_inference]}
+  - {path: evaluation/supervised_controls.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/cli.py, study_ids: [evaluation.reporting_and_exports]}
   - {path: evaluation/__init__.py, study_ids: [evaluation.metrics_and_inference]}
   - {path: research_tools/evaluation, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
@@ -264,7 +273,7 @@ studies:
     type: empirical
     question: After candidate proposal, outcome, censoring, quote-coverage, and purge contracts pass, does explicit price geometry add decision value beyond the existing setup-class representation?
     acceptance: Candidate proposals and outcomes are causal, censoring and local quote gaps remain explicit, and the matched control and treatment complete the registered paths; any positive claim requires a pre-outcome multiplicity rule and a paired interval whose lower bound exceeds zero, otherwise report no demonstrated value.
-    source_paths: [evaluation/candidate_proposals.py, evaluation/candidate_outcomes.py, evaluation/candidate_quote_coverage.py, scripts/research/analysis/features/candidate_geometry_support.py, scripts/research/analysis/evidence/analyze_paired_seed_results.py]
+    source_paths: [evaluation/candidate_proposal.py, evaluation/candidate_proposals.py, evaluation/candidate_outcomes.py, evaluation/candidate_quote_coverage.py, scripts/research/analysis/features/candidate_geometry_support.py, scripts/research/analysis/evidence/analyze_paired_seed_results.py]
     checks: [tests/research/test_candidate_geometry_support.py, tests/research/test_candidate_event_cardinality_register.py, tests/unit/evaluation/test_rollout.py]
     outputs: [candidate_support_and_coverage, proposal_outcome_censoring_ledger, matched_geometry_comparison]
     prerequisites: [market_data.raw_data_quality_and_coverage, features.prefix_causality_and_fit_scope, simulation.tick_execution_accounting_parity, training.full_path_survival_qualification]

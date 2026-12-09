@@ -32,12 +32,18 @@ def test_source_cache_reconstruction_reuses_verified_features_and_matches_inputs
     features = pd.DataFrame({"atr": [1.0, 1.1, 1.2]}, index=index)
     cfg = OmegaConf.create(
         {
+            "evaluation": {"period_role": "final_report_only"},
             "data": {
                 "primary": "ES",
                 "secondary": "NQ",
                 "cache_dir": str(tmp_path / "cache"),
                 "session_schedule_file": "schedule.csv",
                 "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
             },
             "session": {"start": "09:30", "end": "16:00", "tz": "America/New_York"},
         }
@@ -50,9 +56,14 @@ def test_source_cache_reconstruction_reuses_verified_features_and_matches_inputs
     attached: list[pd.DataFrame] = []
 
     def load_pipeline(
-        _cfg: Any, *, force: bool, datasets: list[str] | None
+        _cfg: Any,
+        *,
+        force: bool,
+        datasets: list[str] | None,
+        end_inclusive: str | None,
     ) -> dict[str, dict[str, pd.DataFrame]]:
         assert force is False
+        assert end_inclusive is None
         pipeline_requests.append(datasets)
         return {"ES": {"M1": primary}, "NQ": {"M1": secondary}}
 
@@ -164,7 +175,16 @@ def test_train_only_replay_rejects_full_source_cache_mode(
     bars = pd.DataFrame({"close": [100.0]}, index=index)
     cfg = OmegaConf.create(
         {
-            "data": {"primary": "ES", "secondary": "NQ", "cache_dir": str(tmp_path)},
+            "data": {
+                "primary": "ES",
+                "secondary": "NQ",
+                "cache_dir": str(tmp_path),
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
+            },
         }
     )
     monkeypatch.setattr(

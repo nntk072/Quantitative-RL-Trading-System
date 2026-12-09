@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import pytest
 
+from trading.execution import adverse_tick_fill_quote
 from trading.execution.costs import CostModel, TradingCostModel
 
 # --- commission (total_cost = commission_per_lot * lots) ------------------------------
@@ -77,14 +78,6 @@ def test_fill_side_is_ask_for_long_and_bid_for_short(direction: int, expected_fi
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "CANDIDATE SOURCE DEFECT: fill_price maps any direction other than +1 to the bid. "
-        "Docstring allows only +1 (long) and -1 (short), and INV-OPS requires failing closed "
-        "on ambiguous execution. Reproducer: CostModel().fill_price(99.5, 100.5, 0) returns 99.5."
-    ),
-)
 def test_invalid_fill_direction_is_rejected_adverse() -> None:
     # Expected by the docstring contract: direction must be +1 or -1, so 0 must raise.
     with pytest.raises(ValueError):
@@ -101,22 +94,14 @@ def test_zero_slippage_leaves_bar_fill_at_quote_side() -> None:
     assert model.fill_price(bid=99.5, ask=100.5, direction=-1) == pytest.approx(99.5)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "CANDIDATE SOURCE DEFECT (or docstring defect, owner decision): total_cost's docstring "
-        "says 'Spread/slippage are modeled in fill_price', but fill_price ignores slippage_points. "
-        "slippage_points is applied only by the tick-quote path (trading/execution/quotes.py). "
-        "Reproducer: CostModel(slippage_points=0.5).fill_price(99.5, 100.5, 1) returns 100.5, "
-        "not 101.0."
-    ),
-)
-def test_nonzero_slippage_worsens_bar_fill_per_docstring_adverse() -> None:
-    # Documented intent: long pays ask + slippage = 100.5 + 0.5 = 101.0;
-    # short receives bid - slippage = 99.5 - 0.5 = 99.0.
+def test_nonzero_slippage_is_applied_before_fill_side_selection() -> None:
+    # Execution worsens only the transacted side, then fill_price selects it.
     model = CostModel(slippage_points=0.5)
-    assert model.fill_price(bid=99.5, ask=100.5, direction=1) == pytest.approx(101.0)
-    assert model.fill_price(bid=99.5, ask=100.5, direction=-1) == pytest.approx(99.0)
+    long_quote = adverse_tick_fill_quote((99.5, 100.5), 1, model.slippage_points, opening=True)
+    short_quote = adverse_tick_fill_quote((99.5, 100.5), -1, model.slippage_points, opening=True)
+
+    assert model.fill_price(*long_quote, direction=1) == pytest.approx(101.0)
+    assert model.fill_price(*short_quote, direction=-1) == pytest.approx(99.0)
 
 
 # --- TradingCostModel (unused in the repository; covered as defined in the module) ----

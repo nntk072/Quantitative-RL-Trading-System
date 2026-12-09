@@ -268,6 +268,24 @@ def test_periodic_checkpoint_resumes_on_next_boundary_and_coalesces_crossed_step
     ]
 
 
+def test_periodic_checkpoint_flushes_final_crossed_boundary_on_training_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saves: list[Path] = []
+    monkeypatch.setattr(
+        "learning.rl.callbacks.save_ppo_checkpoint",
+        lambda _model, path: saves.append(Path(path)),
+    )
+    callback = PeriodicCheckpointCallback(save_freq=10, save_path=tmp_path, verbose=0)
+    callback.init_callback(SimpleNamespace(num_timesteps=0))  # type: ignore[arg-type]
+
+    callback.num_timesteps = 11
+    assert callback._on_step()
+    callback.on_training_end()
+
+    assert saves == [tmp_path / "ppo_ckpt_11_steps", tmp_path / "ppo_latest"]
+
+
 def test_periodic_checkpoint_zero_frequency_is_disabled(tmp_path: Path) -> None:
     callback = PeriodicCheckpointCallback(save_freq=0, save_path=tmp_path)
     callback.init_callback(SimpleNamespace(num_timesteps=0))  # type: ignore[arg-type]

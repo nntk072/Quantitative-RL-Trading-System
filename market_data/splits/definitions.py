@@ -1,16 +1,248 @@
-"""Train / test date-based split for bars and features.
-
-Prefer passing ``train_mask`` into ``build_features`` so rolling z-score is
-fit-scoped (TI-4). Slicing after a fully causal build remains OK for indicators
-with short windows; it is not a substitute for train-scoped normalisation under
-walk-forward.
-"""
+"""Date-based bar/feature splitting with train-scoped normalization support."""
 
 from __future__ import annotations
 
+import hashlib
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, cast
 
 import pandas as pd
+
+TimestampInput = str | datetime | pd.Timestamp
+
+
+@dataclass(frozen=True, slots=True)
+class ChronologicalRole:
+    """Named half-open role window for chronological sample assignment."""
+
+    name: str
+    start: TimestampInput
+    end: TimestampInput
+
+
+@dataclass(frozen=True, slots=True)
+class ResolvedChronologicalRole:
+    """Role window with original boundary text and UTC-normalized boundaries."""
+
+    name: str
+    start_input: str
+    end_input: str
+    start_utc: pd.Timestamp
+    end_utc: pd.Timestamp
+
+
+@dataclass(frozen=True, slots=True)
+class IntervalAssignment:
+    """Disposition of one input sample, indexed in the caller's input order."""
+
+    position: int
+    decision_at_utc: pd.Timestamp
+    outcome_end_at_utc: pd.Timestamp | None
+    role: str | None
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class RoleSplitCounts:
+    """Explicit inclusion and exclusion totals for a named role."""
+
+    role: str
+    included: int
+    purged: int
+    censored_unknown_end: int
+
+
+@dataclass(frozen=True, slots=True)
+class ChronologicalIntervalSplit:
+    """Resolved split assignments and counts, suitable for manifest serialization."""
+
+    roles: tuple[ResolvedChronologicalRole, ...]
+    assignments: tuple[IntervalAssignment, ...]
+    role_counts: tuple[RoleSplitCounts, ...]
+    pre_context: int
+    outside_window: int
+
+    def to_manifest(self, *, sample_ids: Sequence[str] | None = None) -> dict[str, object]:
+        """Serialize resolved boundaries, counts, and row dispositions.
+
+        Args:
+            sample_ids: Optional stable identities aligned to assignments.
+
+        Returns:
+            JSON-compatible split manifest.
+        """
+        if sample_ids is not None and (
+            len(sample_ids) != len(self.assignments)
+            or any(not isinstance(value, str) or not value.strip() for value in sample_ids)
+            or len(set(sample_ids)) != len(sample_ids)
+        ):
+            raise ValueError("provide one unique non-empty sample ID per assignment")
+
+        payload: dict[str, object] = {
+            "schema_version": 1,
+            "boundary_semantics": (
+                "roles=[start,end); outcome end must be strictly before role end"
+            ),
+            "roles": [
+                {
+                    "name": role.name,
+                    "start_input": role.start_input,
+                    "end_input": role.end_input,
+                    "start_utc": role.start_utc.isoformat(),
+                    "end_utc": role.end_utc.isoformat(),
+                    "counts": {
+                        "included": counts.included,
+                        "purged": counts.purged,
+                        "censored_unknown_end": counts.censored_unknown_end,
+                    },
+                }
+                for role, counts in zip(self.roles, self.role_counts, strict=True)
+            ],
+            "counts": {
+                "total": len(self.assignments),
+                "included": sum(count.included for count in self.role_counts),
+                "purged": sum(count.purged for count in self.role_counts),
+                "censored_unknown_end": sum(
+                    count.censored_unknown_end for count in self.role_counts
+                ),
+                "pre_context": self.pre_context,
+                "outside_window": self.outside_window,
+            },
+            "assignments": [
+                {
+                    "position": item.position,
+                    "decision_at_utc": item.decision_at_utc.isoformat(),
+                    "outcome_end_at_utc": (
+                        item.outcome_end_at_utc.isoformat()
+                        if item.outcome_end_at_utc is not None
+                        else None
+                    ),
+                    "role": item.role,
+                    "status": item.status,
+                    **({"sample_id": sample_ids[item.position]} if sample_ids is not None else {}),
+                }
+                for item in self.assignments
+            ],
+        }
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        payload["content_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return payload
+
+
+def _utc_timestamp(value: TimestampInput, field: str) -> pd.Timestamp:
+    """Normalize a timezone-aware timestamp to UTC.
+
+    Args:
+        value: Timestamp to normalize.
+        field: Input field name for validation errors.
+
+    Returns:
+        The timestamp converted to UTC.
+    """
+    try:
+        result = pd.Timestamp(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be a valid timezone-aware timestamp") from exc
+    if pd.isna(result) or result.tzinfo is None:
+        raise ValueError(f"{field} must be a valid timezone-aware timestamp")
+    return result.tz_convert("UTC")
+
+
+def split_chronological_intervals(
+    decision_times: Sequence[TimestampInput],
+    outcome_end_times: Sequence[TimestampInput | None],
+    roles: Sequence[ChronologicalRole],
+) -> ChronologicalIntervalSplit:
+    """Assign samples to ordered half-open roles and purge outcome crossings.
+
+    Decisions use ``[start, end)``. An outcome ending at or after the role end
+    is purged; unknown ends are censored. Earlier rows are context; gaps and
+    later rows are outside.
+
+    Args:
+        decision_times: Timezone-aware decision timestamps in input row order.
+        outcome_end_times: Matching timezone-aware ends or None when unknown/censored.
+        roles: Non-overlapping chronological windows in caller-specified order.
+
+    Returns:
+        Immutable assignments, resolved UTC boundaries, and exact counts.
+
+    """
+    if len(decision_times) != len(outcome_end_times):
+        raise ValueError("decision_times and outcome_end_times must have equal lengths")
+    if not roles:
+        raise ValueError("at least one chronological role is required")
+
+    resolved: list[ResolvedChronologicalRole] = []
+    names: set[str] = set()
+    previous_end: pd.Timestamp | None = None
+    for input_role in roles:
+        if not input_role.name.strip() or input_role.name in names:
+            raise ValueError("role names must be non-empty and unique")
+        start = _utc_timestamp(input_role.start, f"{input_role.name}.start")
+        end = _utc_timestamp(input_role.end, f"{input_role.name}.end")
+        if start >= end or (previous_end is not None and start < previous_end):
+            raise ValueError("role windows must be non-empty and chronologically non-overlapping")
+        resolved.append(
+            ResolvedChronologicalRole(
+                input_role.name, str(input_role.start), str(input_role.end), start, end
+            )
+        )
+        names.add(input_role.name)
+        previous_end = end
+
+    assignments: list[IntervalAssignment] = []
+    counts = {
+        role.name: {"included": 0, "purged": 0, "censored_unknown_end": 0} for role in resolved
+    }
+    pre_context = outside_window = 0
+    for position, (decision_input, outcome_input) in enumerate(
+        zip(decision_times, outcome_end_times, strict=True)
+    ):
+        decision = _utc_timestamp(decision_input, f"decision_times[{position}]")
+        outcome_end = (
+            _utc_timestamp(outcome_input, f"outcome_end_times[{position}]")
+            if outcome_input is not None
+            else None
+        )
+        if outcome_end is not None and outcome_end < decision:
+            raise ValueError(f"outcome_end_times[{position}] must not precede its decision")
+
+        role = next(
+            (window for window in resolved if window.start_utc <= decision < window.end_utc), None
+        )
+        if role is None:
+            status = "pre_context" if decision < resolved[0].start_utc else "outside_window"
+            pre_context += status == "pre_context"
+            outside_window += status == "outside_window"
+        elif outcome_end is None:
+            status = "censored_unknown_end"
+            counts[role.name][status] += 1
+        elif outcome_end < role.end_utc:
+            status = "included"
+            counts[role.name][status] += 1
+        else:
+            status = "purged"
+            counts[role.name][status] += 1
+        assignments.append(
+            IntervalAssignment(position, decision, outcome_end, role.name if role else None, status)
+        )
+
+    role_counts = tuple(
+        RoleSplitCounts(
+            role.name,
+            counts[role.name]["included"],
+            counts[role.name]["purged"],
+            counts[role.name]["censored_unknown_end"],
+        )
+        for role in resolved
+    )
+    return ChronologicalIntervalSplit(
+        tuple(resolved), tuple(assignments), role_counts, pre_context, outside_window
+    )
 
 
 def split_train_test(

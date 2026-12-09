@@ -12,7 +12,7 @@ import pytest
 from research_tools.trading.evaluation import run_matched_setup_baselines as matched_baselines
 from research_tools.trading.evaluation.run_matched_setup_baselines import (
     _additional_policies,
-    _clip_frames_to_development_end,
+    _clip_frames_to_end,
     parse_args,
     select_period,
 )
@@ -56,10 +56,31 @@ def test_period_selection_uses_declared_development_bounds() -> None:
     assert selected_features.index.equals(selected_bars.index)
 
 
+def test_period_selection_uses_configured_development_validation_window() -> None:
+    cfg = load_config(
+        [
+            "data.split.train_start=2025-01-02",
+            "data.split.train_end=2025-01-04",
+            "data.split.test_start=2025-01-07",
+            "data.split.test_end=2025-01-08",
+            "data.datasets.testing.start_date=2025-01-05",
+            "evaluation.period_role=development_validation",
+            "evaluation.development_start=2025-01-05",
+            "evaluation.development_end=2025-01-06",
+        ]
+    )
+    bars, features = _inputs()
+
+    selected_bars, selected_features = select_period(bars, features, cfg, "development_validation")
+
+    assert selected_bars.index.equals(bars.index[4:6])
+    assert selected_features.index.equals(selected_bars.index)
+
+
 def test_development_baseline_inputs_drop_report_only_rows_before_feature_build() -> None:
     bars, _ = _inputs()
 
-    clipped = _clip_frames_to_development_end({"M1": bars}, train_end="2025-01-04")
+    clipped = _clip_frames_to_end({"M1": bars}, end_date="2025-01-04")
 
     assert clipped["M1"].index.equals(bars.index[:4])
 
@@ -124,6 +145,98 @@ def test_development_baseline_input_path_clips_sentinel_before_features(
     assert selected_bars.index.equals(index[:1])
     assert selected_features.index.equals(index[:1])
     assert selected_ticks is tickbook
+
+
+def test_development_validation_inputs_keep_train_fit_mask_and_cap_validation_end(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    cfg = load_config(
+        [
+            "data.split.train_start=2025-01-02",
+            "data.split.train_end=2025-01-04",
+            "data.split.test_start=2025-01-07",
+            "data.split.test_end=2025-01-08",
+            "data.datasets.testing.start_date=2025-01-05",
+            "evaluation.period_role=development_validation",
+            "evaluation.development_start=2025-01-05",
+            "evaluation.development_end=2025-01-06",
+        ]
+    )
+    primary = str(cfg.data.primary)
+    index = pd.date_range("2025-01-01", periods=8, freq="D", tz="Etc/GMT-3")
+    bars = pd.DataFrame({"close": range(8)}, index=index)
+    tickbook = SimpleNamespace(content_sha256=lambda: "synthetic-tickbook-hash")
+    observed: dict[str, Any] = {}
+
+    def fake_run_pipeline(
+        _cfg, *, datasets: list[str], end_inclusive: str | None
+    ) -> dict[str, dict[str, pd.DataFrame]]:
+        observed["bar_cutoff"] = end_inclusive
+        assert datasets == ["training"]
+        return {primary: {"M1": bars.copy()}}
+
+    def fake_build_features(
+        feature_bars: pd.DataFrame, *, train_mask: pd.Series, **_kwargs: object
+    ) -> pd.DataFrame:
+        observed["feature_input"] = feature_bars.copy()
+        observed["train_mask"] = train_mask.copy()
+        return pd.DataFrame({"feature": feature_bars["close"]}, index=feature_bars.index)
+
+    def fake_tick_books(_cfg, **kwargs: object) -> dict[str, object]:
+        observed["tick_cutoff"] = kwargs.get("end_inclusive")
+        return {primary: tickbook}
+
+    monkeypatch.setattr(matched_baselines, "run_pipeline", fake_run_pipeline)
+    monkeypatch.setattr(matched_baselines, "build_features", fake_build_features)
+    monkeypatch.setattr(
+        matched_baselines,
+        "feature_cache_path",
+        lambda *_args, **_kwargs: tmp_path / "features.parquet",
+    )
+    monkeypatch.setattr(matched_baselines, "build_tick_books", fake_tick_books)
+    monkeypatch.setattr(
+        matched_baselines,
+        "attach_policy_market_context",
+        lambda _bars, features, *_args, **_kwargs: features,
+    )
+    monkeypatch.setattr(
+        matched_baselines, "_source_files", lambda *_args, **_kwargs: {"config": tmp_path}
+    )
+
+    selected_bars, selected_features, selected_ticks, _sources = matched_baselines._prepare_inputs(
+        cfg,
+        dataset_name="training",
+        period_role="development_validation",
+        config_path=tmp_path / "config.yaml",
+    )
+
+    expected_feature_index = index[:6]
+    assert observed["bar_cutoff"] == "2025-01-06"
+    assert observed["tick_cutoff"] == "2025-01-06"
+    assert observed["feature_input"].index.equals(expected_feature_index)
+    np.testing.assert_array_equal(observed["train_mask"], [False, True, True, True, False, False])
+    assert selected_bars.index.equals(index[4:6])
+    assert selected_features.index.equals(selected_bars.index)
+    assert selected_ticks is tickbook
+
+
+def test_development_validation_rejects_config_role_mismatch_before_loading(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    cfg = load_config(config_path="config/base/default.yaml")
+    monkeypatch.setattr(
+        matched_baselines,
+        "run_pipeline",
+        lambda *_args, **_kwargs: pytest.fail("role mismatch must fail before loading inputs"),
+    )
+
+    with pytest.raises(ValueError, match="period_role must match evaluation.period_role"):
+        matched_baselines._prepare_inputs(
+            cfg,
+            dataset_name="training",
+            period_role="development_validation",
+            config_path=tmp_path / "config.yaml",
+        )
 
 
 def test_period_selection_labels_exposed_report_split_explicitly() -> None:
@@ -228,6 +341,25 @@ def test_cli_accepts_the_registered_technical_rule_baseline() -> None:
     )
 
     assert args.baselines == ["technical_rule"]
+
+
+def test_cli_accepts_development_validation_period_role() -> None:
+    args = parse_args(
+        [
+            "--config",
+            "config/base/default.yaml",
+            "--period-role",
+            "development_validation",
+            "--execution-seed",
+            "1",
+            "--random-policy-seed",
+            "2",
+            "--absolute-risk-budget-usd",
+            "250",
+        ]
+    )
+
+    assert args.period_role == "development_validation"
 
 
 def test_cli_accepts_registered_data_bundle_identity() -> None:

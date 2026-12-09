@@ -79,7 +79,10 @@ class EmaExitRuntimeMixin(RuntimeMixinBase):
             fill_quote = (quote.bid, quote.ask)
             fill_time = quote.tick_time
             execution_meta = dict(execution["metadata"])
-        elif getattr(self, "tick_execution_required", False):
+        elif (
+            getattr(self, "tick_execution_required", False)
+            or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+        ):
             next_market_idx = idx + 1
             order_time = (
                 self._bar_time(next_market_idx)

@@ -28,6 +28,7 @@ from experiments.runs.execution import (
     experiment_run_config_override_lines,
     load_experiment_run_data_profile,
     normalize_experiment_run_config_overrides,
+    normalize_experiment_run_split,
 )
 from training.configuration.strategy_overlays import merge_strategy_config, strategy_overlay_path
 from training.configuration.variant_resolution import load_experiments, resolve_variant
@@ -352,7 +353,17 @@ def load_profile_config(profile_id: str) -> DictConfig:
         )
         if not isinstance(overrides, dict):
             raise ValueError(f"experiment-run overrides must be a mapping: {path}")
-        normalized = normalize_experiment_run_config_overrides({**data_overrides, **overrides})
+        split_spec = spec.get("split")
+        if OmegaConf.is_config(split_spec):
+            split_spec = OmegaConf.to_container(split_spec, resolve=True)
+        split_values = normalize_experiment_run_split(
+            split_spec,
+            OmegaConf.to_container(cfg.data.split, resolve=True),
+        )
+        split_overrides = {f"data.split.{key}": value for key, value in split_values.items()}
+        normalized = normalize_experiment_run_config_overrides(
+            {**data_overrides, **split_overrides, **overrides}
+        )
         return apply_overrides(
             cfg,
             experiment_run_config_override_lines(normalized).splitlines(),

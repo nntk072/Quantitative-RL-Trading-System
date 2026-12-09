@@ -112,7 +112,10 @@ class RiskRuntimeMixin(RuntimeMixinBase):
             breach_event_prefix = len(self.trade_log)
             if self.position is not None:
                 execution_meta: dict[str, Any] = {}
-                if getattr(self, "tick_execution_required", False):
+                if (
+                    getattr(self, "tick_execution_required", False)
+                    or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+                ):
                     active_execution = getattr(self, "_active_step_execution", None)
                     if active_execution is not None:
                         # The current step already resolved the executable tick
@@ -228,7 +231,10 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         self._peak_dd_fired = True
         if self.position is not None:
             execution_meta: dict[str, Any] = {}
-            if getattr(self, "tick_execution_required", False):
+            if (
+                getattr(self, "tick_execution_required", False)
+                or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+            ):
                 order_time = (
                     pd.Timestamp(fill_time)
                     if fill_time is not None
@@ -298,7 +304,10 @@ class RiskRuntimeMixin(RuntimeMixinBase):
             self._peak_dd_fired = True
             if self.position is not None:
                 execution_meta: dict[str, Any] = {}
-                if getattr(self, "tick_execution_required", False):
+                if (
+                    getattr(self, "tick_execution_required", False)
+                    or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+                ):
                     order_time = (
                         pd.Timestamp(fill_time)
                         if fill_time is not None

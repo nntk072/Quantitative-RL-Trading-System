@@ -27,7 +27,9 @@ import pandas as pd
 
 from configuration import load_config
 from evaluation import PerformanceMetrics, account_path_metric_inputs, calculate_metrics
+from evaluation.period_role import evaluation_input_end, evaluation_period_start
 from evaluation.reporting.run_artifact_writer import save_run
+from evaluation.reporting.run_summary import ratio_metric_display
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.loading.ticks import TickBook
 from market_data.splits.definitions import (
@@ -161,6 +163,7 @@ def main() -> None:
 
     cfg = load_config(args.overrides)
     development_only = cfg.evaluation.get("development_only", False) is True
+    input_end = evaluation_input_end(cfg)
     daily_pnl_basis_value = resolve_trading_policy(cfg).daily_pnl_basis
     if daily_pnl_basis_value is None:
         raise ValueError("resolved trading policy must define a daily PnL basis")
@@ -169,11 +172,12 @@ def main() -> None:
     secondary_sym = cfg.data.secondary
     # Date-based train / test split
     train_end, test_start = get_split_config(cfg)
+    evaluation_start = evaluation_period_start(cfg) or test_start
     train_start = get_train_start_config(cfg)
     data = run_pipeline(
         cfg,
         force=args.force,
-        **({"end_inclusive": train_end} if development_only else {}),
+        **({"end_inclusive": input_end} if input_end is not None else {}),
     )
     if development_only:
         data[primary_sym] = {
@@ -200,11 +204,11 @@ def main() -> None:
         force=args.force,
     )
     train_bars, test_bars, train_feat, test_feat = split_train_test(
-        primary_m1, features, train_end, test_start, train_start
+        primary_m1, features, train_end, evaluation_start, train_start
     )
     train_sec = test_sec = None
     if secondary_m1 is not None and not secondary_m1.empty:
-        train_sec, test_sec = split_bars(secondary_m1, train_end, test_start, train_start)
+        train_sec, test_sec = split_bars(secondary_m1, train_end, evaluation_start, train_start)
     log.info(
         "Split: train=%d bars (≤%s)  test=%d bars (≥%s)",
         len(train_bars),
@@ -217,7 +221,7 @@ def main() -> None:
     tick_books = build_tick_books(
         cfg,
         force=args.force,
-        end_inclusive=train_end if development_only else None,
+        **({"end_inclusive": input_end} if input_end is not None else {}),
     )
     primary_ticks = tick_books.get(cfg.data.primary)
     train_ticks = (
@@ -426,9 +430,9 @@ def main() -> None:
             **account_path_metric_inputs(result),
         )
         log.info(
-            "[%s] Sharpe=%.3f  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%",
+            "[%s] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%",
             label,
-            m.sharpe,
+            ratio_metric_display(m, "sharpe"),
             m.max_drawdown * 100,
             m.n_trades,
             m.total_return_pct,

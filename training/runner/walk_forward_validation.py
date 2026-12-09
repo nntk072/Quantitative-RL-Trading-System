@@ -17,6 +17,7 @@ from artifacts.checkpoint_resume import (
 from configuration.paths import repository_root
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
 from evaluation.reporting.run_manifest import build_stop_candidate_schema, source_state
+from evaluation.reporting.run_summary import performance_metrics_payload, ratio_value_display
 from features import build_walkforward_fold_features
 from features.context.policy_market import attach_policy_market_context
 from learning.rl.agent import build_agent
@@ -407,6 +408,15 @@ def run_walk_forward_validation(
             entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
             reward_mode=str(cfg.env.get("reward_mode", "dsr")),
             equity_log_growth_scale=float(cfg.env.get("equity_log_growth_scale", 100.0)),
+            equity_log_growth_peak_dd_weight=float(
+                cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
+            ),
+            equity_log_growth_daily_dd_weight=float(
+                cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+            ),
+            equity_log_growth_breach_penalty=float(
+                cfg.env.get("equity_log_growth_breach_penalty", -10.0)
+            ),
             entry_intensity_threshold=float(cfg.env.get("entry_intensity_threshold", 0.0)),
             agent_direction_control=bool(cfg.env.get("agent_direction_control", False)),
             direction_override_threshold=float(cfg.env.get("direction_override_threshold", 0.0)),
@@ -437,13 +447,17 @@ def run_walk_forward_validation(
             periods_per_year=evaluation_periods_per_year(cfg),
             **account_path_metric_inputs(fold_result),
         )
+        fold_metrics_payload = performance_metrics_payload(fold_m)
         fold_record: dict[str, Any] = {
             "fold": fold_id,
             "split_sha256": split_sha256,
             "fold_identity_sha256": fold_sha256,
             "train_bars": len(fold_train_bars),
             "test_bars": len(fold_test_bars),
-            "sharpe": float(fold_m.sharpe),
+            "sharpe": fold_metrics_payload["sharpe"],
+            "sharpe_availability": fold_metrics_payload["metric_availability"].get("sharpe"),
+            "sharpe_denominator": fold_metrics_payload["metric_denominators"]["sharpe"],
+            "sharpe_sample_count": fold_metrics_payload["metric_sample_counts"]["sharpe"],
             "max_drawdown": float(fold_m.max_drawdown),
             "total_return_pct": float(fold_m.total_return_pct),
             "n_trades": fold_m.n_trades,
@@ -469,9 +483,17 @@ def run_walk_forward_validation(
     wf_summary = json.loads(wf_path.read_text(encoding="utf-8"))
     if wf_summary["status"] == "complete":
         log.info(
-            "Walk-forward complete. Mean Sharpe=%.3f std=%.3f",
-            wf_summary["mean_sharpe"],
-            wf_summary["std_sharpe"],
+            "Walk-forward complete. Mean Sharpe=%s std=%s availability=%s (folds=%d/%d)",
+            ratio_value_display(
+                wf_summary["mean_sharpe"],
+                reason=wf_summary["mean_sharpe_availability"],
+                denominator=None,
+                sample_count=wf_summary["mean_sharpe_sample_count"],
+            ),
+            (f"{wf_summary['std_sharpe']:.3f}" if wf_summary["std_sharpe"] is not None else "N/A"),
+            wf_summary["mean_sharpe_availability"] or "available",
+            wf_summary["mean_sharpe_sample_count"],
+            wf_summary["mean_sharpe_fold_count"],
         )
     else:
         log.info(

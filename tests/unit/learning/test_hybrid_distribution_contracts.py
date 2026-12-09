@@ -56,6 +56,36 @@ def test_flat_distribution_samples_and_scores_non_setup_categorical_actions() ->
     assert torch.isfinite(distribution.entropy()).all()
 
 
+def test_flat_no_trade_marginalizes_inactive_execution_coordinates() -> None:
+    actor = HybridActorHeads(2, ("trade_setup", "entry_execution", "risk"), {})
+    distribution = HybridBoxDistribution(actor, action_width=3)
+    means = torch.tensor([[0.25]])
+    log_std = torch.zeros(1)
+    setup_logits = torch.zeros((1, len(_encoded_centers("trade_setup", 0.0))))
+    setup_mask = torch.zeros_like(setup_logits, dtype=torch.bool)
+    setup_mask[:, 0] = True
+
+    distribution.proba_distribution(
+        means,
+        log_std,
+        {
+            "trade_setup": setup_logits,
+            "entry_execution": torch.tensor([[2.0, -2.0]]),
+        },
+        masks={"trade_setup": setup_mask},
+    )
+    action = distribution.mode()
+    changed = action.clone()
+    changed[0, actor.categorical_indices["entry_execution"]] = actor.center_tensor(
+        "entry_execution", action
+    )[1]
+    changed[0, actor.continuous_indices[0]] = 0.75
+
+    assert torch.allclose(distribution.log_prob(action), torch.zeros(1), atol=1e-6)
+    assert torch.allclose(distribution.log_prob(changed), torch.zeros(1), atol=1e-6)
+    assert torch.allclose(distribution.entropy(), torch.zeros(1), atol=1e-6)
+
+
 def test_setup_conditioned_distribution_rejects_missing_mask_and_generic_factory() -> None:
     actor = TradeSetupConditionedActorHeads(3, ("trade_setup", "risk"), {})
     distribution = TradeSetupConditionedHybridBoxDistribution(actor, action_width=2)

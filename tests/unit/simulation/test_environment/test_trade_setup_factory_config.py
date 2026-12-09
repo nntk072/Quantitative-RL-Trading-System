@@ -55,6 +55,23 @@ def test_trade_setup_observation_mode_defaults_off() -> None:
     assert eval_common["trade_setup_actions"] is False
 
 
+def test_direction_only_action_contract_flows_to_evaluation_and_fixed_risk() -> None:
+    from simulation.environment.trading_environment_factory import strategy_risk_ranges
+
+    config = OmegaConf.load("config/base/default.yaml")
+    config.env.direction_only_actions = True
+    config.env.direction_only_stop_atr_mult = 1.5
+
+    eval_common, *_ = build_eval_common(config, arch="tcn")
+
+    assert eval_common["direction_only_actions"] is True
+    assert eval_common["direction_only_stop_atr_mult"] == pytest.approx(1.5)
+    assert strategy_risk_ranges(config) == (
+        (config.risk.default_risk_frac, config.risk.default_risk_frac),
+        (config.risk.rr_ratio_default, config.risk.rr_ratio_default),
+    )
+
+
 def test_gate_ii_overlays_isolate_opportunities_from_completed_history() -> None:
     from learning.rl.agent import _ppo_policy_and_ent_coef
     from simulation.environment.trading_environment_factory import mtf_settings

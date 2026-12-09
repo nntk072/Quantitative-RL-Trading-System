@@ -8,7 +8,7 @@ This page contains 17 public callable records owned by `market_data.loading.tick
 
 **Purpose:** Sorted bid/ask lookup table backed by NumPy arrays.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook` · **Source:** [market_data/loading/ticks.py:634](../../../../market_data/loading/ticks.py#L634)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook` · **Source:** [market_data/loading/ticks.py:659](../../../../market_data/loading/ticks.py#L659)
 
 **Observed usage:**
 
@@ -76,7 +76,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Sorted bid/ask lookup table backed by NumPy arrays.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook` · **Source:** [market_data/loading/ticks.py:634](../../../../market_data/loading/ticks.py#L634)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook` · **Source:** [market_data/loading/ticks.py:659](../../../../market_data/loading/ticks.py#L659)
 
 **Observed usage:**
 
@@ -144,7 +144,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Load an MT5 tick CSV, optionally session-filter, forward-fill, build a TickBook.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.build_tick_book` · **Source:** [market_data/loading/ticks.py:1152](../../../../market_data/loading/ticks.py#L1152)
+**Exact API:** {py:obj}`market_data.loading.ticks.build_tick_book` · **Source:** [market_data/loading/ticks.py:1177](../../../../market_data/loading/ticks.py#L1177)
 
 **Inputs and outputs:**
 
@@ -231,7 +231,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the timestamps (ns), bids and asks in source order, for the native kernel.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.arrays` · **Source:** [market_data/loading/ticks.py:791](../../../../market_data/loading/ticks.py#L791)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.arrays` · **Source:** [market_data/loading/ticks.py:816](../../../../market_data/loading/ticks.py#L816)
 
 **Inputs and outputs:**
 
@@ -243,7 +243,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_arrays_exposes_owned_source_order_buffers`](../../../../tests/unit/market_data/test_ticks.py#L1913)
+1. [test fixture: `test_tickbook_arrays_exposes_owned_source_order_buffers`](../../../../tests/unit/market_data/test_ticks.py#L1946)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -277,7 +277,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the quote arrays for the same half-open bar interval as ``bar_quote_ns``.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.bar_arrays` · **Source:** [market_data/loading/ticks.py:885](../../../../market_data/loading/ticks.py#L885)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.bar_arrays` · **Source:** [market_data/loading/ticks.py:910](../../../../market_data/loading/ticks.py#L910)
 
 **Inputs and outputs:**
 
@@ -296,7 +296,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1898)
+1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1931)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -329,7 +329,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Yield (UTC ns, bid, ask) for the same quotes as ``bar_quotes``, without Timestamps.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.bar_quote_ns` · **Source:** [market_data/loading/ticks.py:865](../../../../market_data/loading/ticks.py#L865)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.bar_quote_ns` · **Source:** [market_data/loading/ticks.py:890](../../../../market_data/loading/ticks.py#L890)
 
 **Inputs and outputs:**
 
@@ -349,7 +349,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1897)
+1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1930)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -382,7 +382,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Yield recorded quotes in timestamp order within a half-open bar interval.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.bar_quotes` · **Source:** [market_data/loading/ticks.py:903](../../../../market_data/loading/ticks.py#L903)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.bar_quotes` · **Source:** [market_data/loading/ticks.py:928](../../../../market_data/loading/ticks.py#L928)
 
 **Inputs and outputs:**
 
@@ -434,7 +434,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Fingerprint the ordered timestamp and quote arrays used for execution.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.content_sha256` · **Source:** [market_data/loading/ticks.py:807](../../../../market_data/loading/ticks.py#L807)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.content_sha256` · **Source:** [market_data/loading/ticks.py:832](../../../../market_data/loading/ticks.py#L832)
 
 **Inputs and outputs:**
 
@@ -489,7 +489,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return trigger kind, actual fill time, and delayed executable quote.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.delayed_exit_event` · **Source:** [market_data/loading/ticks.py:963](../../../../market_data/loading/ticks.py#L963)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.delayed_exit_event` · **Source:** [market_data/loading/ticks.py:988](../../../../market_data/loading/ticks.py#L988)
 
 **Inputs and outputs:**
 
@@ -513,7 +513,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1933)
+1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1966)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -535,7 +535,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_delayed_exit_selects_take_profit_trigger_when_no_stop_precedes_it`](../../../../tests/unit/market_data/test_ticks.py#L1969)
+2. [test fixture: `test_delayed_exit_selects_take_profit_trigger_when_no_stop_precedes_it`](../../../../tests/unit/market_data/test_ticks.py#L2002)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -570,7 +570,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Quote ``delay`` after the first tick that trades through SL or TP.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.delayed_exit_quote` · **Source:** [market_data/loading/ticks.py:927](../../../../market_data/loading/ticks.py#L927)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.delayed_exit_quote` · **Source:** [market_data/loading/ticks.py:952](../../../../market_data/loading/ticks.py#L952)
 
 **Inputs and outputs:**
 
@@ -593,7 +593,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1938)
+1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1971)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -628,7 +628,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the first quote at or after an execution arrival time.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.execution_quote_event_at` · **Source:** [market_data/loading/ticks.py:708](../../../../market_data/loading/ticks.py#L708)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.execution_quote_event_at` · **Source:** [market_data/loading/ticks.py:733](../../../../market_data/loading/ticks.py#L733)
 
 **Inputs and outputs:**
 
@@ -666,7 +666,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1945)
+2. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1978)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -699,7 +699,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the earliest source-ordered quote that crosses a limit.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.first_limit_execution_event` · **Source:** [market_data/loading/ticks.py:735](../../../../market_data/loading/ticks.py#L735)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.first_limit_execution_event` · **Source:** [market_data/loading/ticks.py:760](../../../../market_data/loading/ticks.py#L760)
 
 **Inputs and outputs:**
 
@@ -721,7 +721,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_first_limit_execution_event_rejects_invalid_side_price_and_time_order`](../../../../tests/unit/market_data/test_ticks.py#L2054)
+1. [test fixture: `test_first_limit_execution_event_rejects_invalid_side_price_and_time_order`](../../../../tests/unit/market_data/test_ticks.py#L2087)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -740,7 +740,7 @@ def test_first_limit_execution_event_rejects_invalid_side_price_and_time_order()
         book.first_limit_execution_event(1, 100.0, start, start - pd.Timedelta(seconds=1))
 ```
 
-2. [test fixture: `test_first_limit_execution_event_uses_inclusive_expiry_and_trade_through`](../../../../tests/unit/market_data/test_ticks.py#L2068)
+2. [test fixture: `test_first_limit_execution_event_uses_inclusive_expiry_and_trade_through`](../../../../tests/unit/market_data/test_ticks.py#L2101)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -772,7 +772,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether any quote falls in the half-open interval [start, end).
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.has_ticks_between` · **Source:** [market_data/loading/ticks.py:827](../../../../market_data/loading/ticks.py#L827)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.has_ticks_between` · **Source:** [market_data/loading/ticks.py:852](../../../../market_data/loading/ticks.py#L852)
 
 **Inputs and outputs:**
 
@@ -791,7 +791,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1891)
+1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1924)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -824,7 +824,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the final source-ordered quote in a half-open bar interval.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.last_bar_quote_ns` · **Source:** [market_data/loading/ticks.py:844](../../../../market_data/loading/ticks.py#L844)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.last_bar_quote_ns` · **Source:** [market_data/loading/ticks.py:869](../../../../market_data/loading/ticks.py#L869)
 
 **Inputs and outputs:**
 
@@ -877,7 +877,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return ``(bid, ask)`` for the first tick at or after *ts*.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.quote_at` · **Source:** [market_data/loading/ticks.py:662](../../../../market_data/loading/ticks.py#L662)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.quote_at` · **Source:** [market_data/loading/ticks.py:687](../../../../market_data/loading/ticks.py#L687)
 
 **Inputs and outputs:**
 
@@ -934,7 +934,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the first source-ordered quote at/after *ts* and its timestamp.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.quote_event_at` · **Source:** [market_data/loading/ticks.py:681](../../../../market_data/loading/ticks.py#L681)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.quote_event_at` · **Source:** [market_data/loading/ticks.py:706](../../../../market_data/loading/ticks.py#L706)
 
 **Inputs and outputs:**
 
@@ -1005,7 +1005,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a sub-book covering the half-open interval [start, end).
 
-**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.slice` · **Source:** [market_data/loading/ticks.py:1027](../../../../market_data/loading/ticks.py#L1027)
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.slice` · **Source:** [market_data/loading/ticks.py:1052](../../../../market_data/loading/ticks.py#L1052)
 
 **Inputs and outputs:**
 
@@ -1044,7 +1044,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `ticks_covering`](../../../../market_data/loading/ticks.py#L1072)
+2. [production caller: `ticks_covering`](../../../../market_data/loading/ticks.py#L1097)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

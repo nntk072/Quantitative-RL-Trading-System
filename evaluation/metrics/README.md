@@ -12,3 +12,10 @@ must state units, annualization scale, costs, and sample size.
 
 See the [metric reference](../../docs/reference/metrics.md) and
 [`evaluation/README.md`](../README.md).
+
+## Module size exceptions
+
+| Module | Reason |
+|---|---|
+| `performance.py` | Core performance metric record, ratio availability guards, and account-path summary helpers live together to keep metric units and rounding aligned. |
+| `evaluation/metrics/performance.py` | Core performance metric record, ratio availability guards, and account-path summary helpers live together to keep metric units and rounding aligned. |

@@ -401,6 +401,45 @@ def test_feature_builder_requires_train_mask_when_persisting_fit_state(tmp_path:
         )
 
 
+def test_required_feature_cache_fails_closed_when_artifact_is_missing(tmp_path: Path) -> None:
+    bars = _bars(40)
+    train_mask = pd.Series(True, index=bars.index)
+    with pytest.raises(FileNotFoundError, match="required feature cache is missing"):
+        build_features(
+            bars,
+            cfg=_cfg(),
+            train_mask=train_mask,
+            cache_path=tmp_path / "missing.parquet",
+            fit_state_path=tmp_path / "missing.parquet.normalization.json",
+            cache_required=True,
+        )
+
+
+def test_required_feature_cache_rejects_stale_identity(tmp_path: Path) -> None:
+    bars = _bars(60)
+    train_mask = pd.Series(True, index=bars.index)
+    cache_path = tmp_path / "features.parquet"
+    fit_state_path = tmp_path / "features.parquet.normalization.json"
+    build_features(
+        bars,
+        cfg=_cfg(),
+        train_mask=train_mask,
+        cache_path=cache_path,
+        fit_state_path=fit_state_path,
+    )
+    Path(f"{cache_path}.hash").write_text("stale-cache-hash", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="required feature cache.*identity and fit-state"):
+        build_features(
+            bars,
+            cfg=_cfg(),
+            train_mask=train_mask,
+            cache_path=cache_path,
+            fit_state_path=fit_state_path,
+            cache_required=True,
+        )
+
+
 def test_feature_builder_rejects_simultaneous_fit_state_input_and_output(tmp_path: Path) -> None:
     bars = _bars(40)
     with pytest.raises(ValueError, match="mutually exclusive"):
@@ -496,6 +535,33 @@ def test_feature_cache_hit_and_miss(tmp_path: Path) -> None:
     assert path2 != path
     build_features(bars, cfg=cfg2, cache_path=path2)
     assert path2.exists()
+
+
+def test_feature_build_can_persist_fit_state_without_materializing_matrix(
+    tmp_path: Path,
+) -> None:
+    bars = _bars(120)
+    cfg = _cfg()
+    train_mask = pd.Series(np.arange(len(bars)) < 80, index=bars.index)
+    matrix_path = tmp_path / "features.parquet"
+    state_path = tmp_path / "feature_normalization_state.json"
+
+    features = build_features(
+        bars,
+        cfg=cfg,
+        train_mask=train_mask,
+        cache_path=None,
+        fit_state_path=state_path,
+    )
+
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert not features.empty
+    assert state["schema"] == "feature-normalization-v1"
+    assert state["feature_cache_hash"] == feature_cache_content_hash(
+        cfg, bars, train_mask=train_mask
+    )
+    assert not matrix_path.exists()
+    assert list(tmp_path.iterdir()) == [state_path]
 
 
 def test_failed_feature_cache_rebuild_preserves_published_parquet(
@@ -615,6 +681,36 @@ def test_cache_rebuilds_missing_fit_state_and_reuses_matching_state(tmp_path: Pa
         repaired_state["stages"]["matrix"]["columns"]
     )
     pd.testing.assert_frame_equal(first, repaired, check_freq=False)
+
+
+def test_cache_rebuilds_fit_state_that_reaches_beyond_training_mask(tmp_path: Path) -> None:
+    bars = _bars(180)
+    train_mask = pd.Series(np.arange(len(bars)) < 120, index=bars.index)
+    cfg = _cfg()
+    cache_path = feature_cache_path(tmp_path, "US100", cfg, bars, train_mask=train_mask)
+    state_path = Path(str(cache_path) + ".normalization.json")
+    expected = build_features(
+        bars,
+        cfg=cfg,
+        train_mask=train_mask,
+        cache_path=cache_path,
+        fit_state_path=state_path,
+    )
+
+    leaked_state = json.loads(state_path.read_text(encoding="utf-8"))
+    leaked_state["stages"]["matrix"]["as_of"] = str(bars.index[-1])
+    state_path.write_text(json.dumps(leaked_state), encoding="utf-8")
+    cached = build_features(
+        bars,
+        cfg=cfg,
+        train_mask=train_mask,
+        cache_path=cache_path,
+        fit_state_path=state_path,
+    )
+
+    repaired_state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert repaired_state["stages"]["matrix"]["as_of"] == str(bars.index[119])
+    pd.testing.assert_frame_equal(expected, cached, check_freq=False)
 
 
 def test_fit_scoped_zscore_ignores_future_poison() -> None:

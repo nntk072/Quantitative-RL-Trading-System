@@ -17,7 +17,9 @@ api_paths:
 - learning/rl/hybrid.py
 - learning/rl/learner.py
 - learning/rl/ppo.py
+- learning/rl/overlap_collect.py
 - learning/rl/rollout_buffer.py
+- learning/rl/rollout_geometry.py
 - learning/rl/semantic.py
 - learning/rl/stopping.py
 - learning/rl/update_graph.py
@@ -26,6 +28,7 @@ api_paths:
 - learning/supervised/reference.py
 - learning/rl/checkpoint_runtime.py
 caller_paths:
+- tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_vector_environment_factory_contracts.py
 - tests/unit/learning/test_action_schema_validation_contracts.py
 - tests/unit/learning/test_hybrid_distribution_contracts.py
@@ -49,9 +52,11 @@ caller_paths:
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_callbacks_coverage.py
 - tests/unit/learning/test_rl_edge_contracts.py
+- tests/unit/learning/test_rollout_geometry.py
 - tests/unit/learning/test_rl_agent_additional_runtime_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/learning/test_overlap_collect.py
+- tests/unit/learning/test_overlap_collect_action_clipping.py
 - tests/unit/learning/test_rl_edge_contracts.py
 - tests/unit/learning/test_survival_objective_config.py
 - tests/unit/learning/test_update_graph.py

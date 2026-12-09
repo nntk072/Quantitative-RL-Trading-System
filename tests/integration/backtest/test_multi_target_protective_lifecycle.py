@@ -142,6 +142,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             "_close_at_quote",
             "_tick_fill_mode",
             "_untriggered_level_quote",
+            "_untriggered_level_execution",
         ):
             setattr(env, name, MethodType(getattr(TradingEnv, name), env))
         bar = SimpleNamespace(
@@ -345,7 +346,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             np.array(
                 [
                     (start + pd.Timedelta(seconds=10)).value,
-                    (start + pd.Timedelta(seconds=20)).value,
+                    (start + pd.Timedelta(minutes=1, seconds=20)).value,
                 ],
                 dtype=np.int64,
             ),
@@ -365,7 +366,30 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
         self.assertEqual(
             [record.get("type") for record in env.trade_log], ["tp_partial_close", "stop_close"]
         )
-        self.assertAlmostEqual(env.trade_log[-1]["price"], 99.0)
+        # The bar breached the stop, but neither recorded tick crossed 99.0;
+        # the nearest executable recorded bid is still the required fill quote.
+        self.assertAlmostEqual(env.trade_log[-1]["price"], 99.2)
+
+    def test_stop_trigger_uses_nearest_tick_even_when_it_is_an_hour_later(self) -> None:
+        start = pd.Timestamp("2026-01-05T10:00:00Z")
+        tick_time = start + pd.Timedelta(hours=1)
+        book = TickBook(
+            np.array([tick_time.value], dtype=np.int64),
+            np.array([98.8]),
+            np.array([98.9]),
+        )
+
+        env = self._run_environment(
+            tickbook=book,
+            fractions=(1.0,),
+            low=98.9,
+            high=100.0,
+            require_tick_execution=True,
+        )
+
+        self.assertIsNone(env.position)
+        self.assertEqual([record.get("type") for record in env.trade_log], ["stop_close"])
+        self.assertAlmostEqual(env.trade_log[-1]["price"], 98.8)
 
     def test_multi_target_replay_does_not_apply_new_stop_to_prior_ohlc_range(self) -> None:
         start = pd.Timestamp("2026-01-05T10:00:00Z")
@@ -557,7 +581,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
 
     def test_tick_mode_fills_ohlc_target_at_nearest_tick_without_crossing_tick(self) -> None:
         start = pd.Timestamp("2026-01-05T10:00:00Z")
-        tick_time = start + pd.Timedelta(seconds=10)
+        tick_time = start + pd.Timedelta(minutes=1, seconds=10)
         book = TickBook(
             np.array([tick_time.value], dtype=np.int64),
             np.array([100.4]),

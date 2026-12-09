@@ -12,7 +12,7 @@ This page contains 3 public callable records owned by `models.encoders.lite_tcn`
 
 **Observed usage:**
 
-1. [test fixture: `test_lite_tcn_rejects_empty_or_nonpositive_convolution_parameters`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L337)
+1. [test fixture: `test_lite_tcn_rejects_empty_or_nonpositive_convolution_parameters`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L433)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

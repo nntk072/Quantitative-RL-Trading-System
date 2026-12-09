@@ -97,6 +97,10 @@ def test_walk_forward_resume_skips_already_receipted_folds(
             "folds": [folds[key] for key in sorted(folds)],
             "mean_sharpe": 0.25,
             "std_sharpe": 0.0,
+            "mean_sharpe_availability": None,
+            "std_sharpe_availability": None,
+            "mean_sharpe_sample_count": len(expected_fold_ids),
+            "mean_sharpe_fold_count": len(expected_fold_ids),
         }
 
     monkeypatch.setattr(walk_forward_validation, "build_walk_forward_progress", progress)
@@ -160,6 +164,11 @@ def test_baseline_development_only_runs_and_saves_training_split_only(
                 "cache_dir": str(tmp_path / "cache"),
                 "tz": "UTC",
                 "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
             },
             "env": {"obs_window": 1, "eod_risk": {}},
             "account": {"initial_balance": 100_000, "contract_size": 1.0},

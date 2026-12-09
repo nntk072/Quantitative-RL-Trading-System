@@ -607,6 +607,28 @@ def test_verify_split_rejects_false_availability_for_breach_metrics(tmp_path: Pa
     )
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "expected_error"),
+    [
+        ("metric_availability", "wrong_reason", "metric availability for sortino"),
+        ("metric_denominators", 0.25, "metric denominator sortino"),
+        ("metric_sample_counts", 99, "metric sample count sortino"),
+    ],
+)
+def test_verify_split_rejects_tampered_ratio_evidence(
+    tmp_path: Path, field: str, value: object, expected_error: str
+) -> None:
+    split_dir = _write_split(tmp_path)
+    metrics_path = split_dir / "metrics.json"
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics[field]["sortino"] = value
+    metrics_path.write_text(json.dumps(metrics), encoding="utf-8")
+
+    errors = verify_split(split_dir, initial_balance=100.0, periods_per_year=10)
+
+    assert any(expected_error in error for error in errors)
+
+
 def test_verify_split_accepts_historical_v3_metric_schema(tmp_path: Path) -> None:
     split_dir = _write_split(tmp_path)
     metrics_path = split_dir / "metrics.json"

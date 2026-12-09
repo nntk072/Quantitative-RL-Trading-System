@@ -60,6 +60,7 @@ _REJECTION_COUNTERS: dict[str, str] = {
     "soft_brick": "rejected_soft_brick",
     "entry_state_not_armed": "rejected_entry_state",
     "no_valid_sl": "rejected_sl",
+    "no_valid_atr": "rejected_sl",
     "no_valid_tp": "rejected_rr",
     "no_ema_exit": "rejected_ema",
     "sl_already_hit": "rejected_sl_already_hit",

@@ -35,6 +35,11 @@ from decisioning.trade_setup import (
     TRADE_SETUP_TIMEFRAMES,
     TradeSetupActionSchema,
 )
+from evaluation.period_role import (
+    evaluation_input_end,
+    evaluation_period_role,
+    evaluation_period_start,
+)
 from evaluation.reporting.matched_setup_baseline_bundle import (
     write_matched_setup_baseline_bundle,
 )
@@ -149,15 +154,15 @@ def _load_registered_data_bundle_manifest(
     return resolved_path, manifest
 
 
-def _clip_frames_to_development_end(
-    frames: Mapping[str, pd.DataFrame], *, train_end: str
+def _clip_frames_to_end(
+    frames: Mapping[str, pd.DataFrame], *, end_date: str
 ) -> dict[str, pd.DataFrame]:
-    """Drop report-only rows before feature construction for development runs."""
+    """Drop rows after an inclusive local-calendar date before feature construction."""
     clipped: dict[str, pd.DataFrame] = {}
     for timeframe, bars in frames.items():
         if not isinstance(bars.index, pd.DatetimeIndex):
             raise TypeError(f"{timeframe} bars require a DatetimeIndex")
-        clipped[timeframe] = split_bars(bars, train_end=train_end)[0]
+        clipped[timeframe] = split_bars(bars, train_end=end_date)[0]
     return clipped
 
 
@@ -167,7 +172,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--config", type=Path, required=True, help="Resolved config or overlay")
     parser.add_argument(
         "--period-role",
-        choices=("development", "exposed_report_only"),
+        choices=("development", "development_validation", "exposed_report_only"),
         required=True,
         help="Declare which configured chronological split is evaluated",
     )
@@ -289,19 +294,37 @@ def select_period(
     cfg: Any,
     period_role: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Select the configured development or exposed report split explicitly."""
+    """Select the configured development, validation, or exposed report window."""
     if not isinstance(bars.index, pd.DatetimeIndex):
         raise TypeError("matched setup evaluation requires a DatetimeIndex")
     if len(bars) != len(features) or not bars.index.equals(features.index):
         raise ValueError("bars and features must have identical rows and ordered timestamps")
-    train_end, test_start = get_split_config(cfg)
-    train_start = get_train_start_config(cfg)
-    train_bars, report_bars, train_features, report_features = split_train_test(
-        bars, features, train_end, test_start, train_start
-    )
     if period_role == "development":
+        train_end, test_start = get_split_config(cfg)
+        train_start = get_train_start_config(cfg)
+        train_bars, _, train_features, _ = split_train_test(
+            bars, features, train_end, test_start, train_start
+        )
         selected_bars, selected_features = train_bars, train_features
+    elif period_role == "development_validation":
+        if evaluation_period_role(cfg) != period_role:
+            raise ValueError("period_role must match evaluation.period_role")
+        start = evaluation_period_start(cfg)
+        end = evaluation_input_end(cfg)
+        if start is None or end is None:
+            raise ValueError("development_validation requires configured evaluation bounds")
+        dates = bars.index.tz_localize(None) if bars.index.tz is not None else bars.index
+        start_ts = pd.Timestamp(start)
+        end_exclusive = pd.Timestamp(end) + pd.DateOffset(days=1)
+        validation_mask = (dates >= start_ts) & (dates < end_exclusive)
+        selected_bars = bars.loc[validation_mask]
+        selected_features = features.loc[validation_mask]
     elif period_role == "exposed_report_only":
+        train_end, test_start = get_split_config(cfg)
+        train_start = get_train_start_config(cfg)
+        _, report_bars, _, report_features = split_train_test(
+            bars, features, train_end, test_start, train_start
+        )
         report_index = cast(pd.DatetimeIndex, report_bars.index)
         selected_dates = (
             report_index.tz_localize(None) if report_index.tz is not None else report_index
@@ -312,7 +335,9 @@ def select_period(
         selected_bars = report_bars.loc[exposed_mask]
         selected_features = report_features.loc[exposed_mask]
     else:
-        raise ValueError("period_role must be development or exposed_report_only")
+        raise ValueError(
+            "period_role must be development, development_validation, or exposed_report_only"
+        )
     if selected_bars.empty:
         raise ValueError(f"configured {period_role} split is empty")
     return selected_bars, selected_features
@@ -375,10 +400,18 @@ def _prepare_inputs(
     """Run the configured local data/features path with train-only fitting."""
     repository = repository_root()
     train_end, _ = get_split_config(cfg)
+    if period_role == "development_validation":
+        if evaluation_period_role(cfg) != period_role:
+            raise ValueError("period_role must match evaluation.period_role")
+        input_end = evaluation_input_end(cfg)
+        if input_end is None:
+            raise ValueError("development_validation requires a configured input end")
+    else:
+        input_end = train_end if period_role == "development" else None
     data = run_pipeline(
         cfg,
         datasets=[dataset_name],
-        end_inclusive=train_end if period_role == "development" else None,
+        end_inclusive=input_end,
     )
     primary_symbol = str(cfg.data.primary)
     secondary_symbol = str(cfg.data.secondary)
@@ -387,14 +420,10 @@ def _prepare_inputs(
     primary = data[primary_symbol]["M1"]
     secondary = data.get(secondary_symbol, {}).get("M1")
     train_start = get_train_start_config(cfg)
-    if period_role == "development":
-        data[primary_symbol] = _clip_frames_to_development_end(
-            data[primary_symbol], train_end=train_end
-        )
+    if input_end is not None:
+        data[primary_symbol] = _clip_frames_to_end(data[primary_symbol], end_date=input_end)
         if secondary_symbol in data:
-            data[secondary_symbol] = _clip_frames_to_development_end(
-                data[secondary_symbol], train_end=train_end
-            )
+            data[secondary_symbol] = _clip_frames_to_end(data[secondary_symbol], end_date=input_end)
         primary = data[primary_symbol]["M1"]
         secondary = data.get(secondary_symbol, {}).get("M1")
     primary_timeframes = data[primary_symbol]
@@ -432,7 +461,7 @@ def _prepare_inputs(
         cfg,
         symbols=[primary_symbol],
         datasets=[dataset_name],
-        end_inclusive=train_end if period_role == "development" else None,
+        end_inclusive=input_end,
     ).get(primary_symbol)
     if tickbook is None:
         raise ValueError("matched local-data setup baseline requires a configured TickBook")

@@ -6,6 +6,7 @@ import subprocess
 import sys
 from argparse import Namespace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from omegaconf import OmegaConf
@@ -175,6 +176,34 @@ def test_walk_forward_progress_resumes_exact_completed_folds(tmp_path: Path) -> 
         folds={**resumed, 1: second},
     )
     assert complete["status"] == "complete"
+
+
+def test_walk_forward_summary_keeps_sharpe_unavailability_across_folds() -> None:
+    identity = {"wf_steps": 2000}
+    folds: dict[int, dict[str, Any]] = {
+        0: {"fold": 0, "sharpe": 0.5, "sharpe_sample_count": 20},
+        1: {
+            "fold": 1,
+            "sharpe": None,
+            "sharpe_availability": "zero_return_variance",
+            "sharpe_denominator": 0.0,
+            "sharpe_sample_count": 20,
+        },
+    }
+
+    summary = build_walk_forward_progress(
+        identity=identity,
+        expected_fold_ids={0, 1},
+        purge_bars=60,
+        embargo_bars=20,
+        folds=folds,
+    )
+
+    assert summary["mean_sharpe"] is None
+    assert summary["std_sharpe"] is None
+    assert summary["mean_sharpe_availability"] == "one_or_more_folds_unavailable"
+    assert summary["mean_sharpe_sample_count"] == 1
+    assert summary["mean_sharpe_fold_count"] == 2
 
 
 def test_walk_forward_receipts_validate_and_recover_aggregate_write_gap(tmp_path: Path) -> None:

@@ -2,6 +2,28 @@
 
 # Canonical Quant Repository Cleanup, Refactor, and Thesis Research Campaign
 
+## Authorized v102 execution amendment — 2026-12-05
+
+For the user-authorized Thesis v102 campaign, the supplied
+`Thesis_v102_Agent_Execution_Plan.md` is the campaign-specific scope amendment
+to the broader screen and main-study defaults below. Its approved scope is the
+18-fit, one-Generic-context G0–G5 diagnostic followed, only if H05 admission
+passes, by Core-6 P/A/B/C: 21 pilot/diagnostic fits plus 24 primary fits (six
+independent seeds per arm). Do not add the broader 54-fit, three-context
+screen, D arm, B-capacity arm, or walk-forward refits to this campaign unless
+they are separately admitted prospectively under that plan. Preserve the
+broader designs below as deferred research scope, not as implicit add-ons.
+
+This amendment changes the study matrix only. It does not waive the workspace
+acceptance gate, the scientific Gates 0–V, A02 source/equation reconciliation,
+the 72-hour resource admission, locked-report isolation, or artifact and
+provenance requirements. The v102 execution plan remains the authority for its
+E00–E10 deliverables and exact fit/evaluation schedule. If a final registered
+arm config differs from the audited v49 feature profile/content hashes, rebuild
+only the required cache in an isolated location after freezing the config;
+otherwise reuse the matching v49 cache through the existing content-addressed
+mechanism. Never reuse v44/v45/v48 for v102.
+
 ## Mission
 
 Turn the current Quant project into one coherent workspace with:

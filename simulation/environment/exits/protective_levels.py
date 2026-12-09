@@ -11,7 +11,7 @@ import pandas as pd
 
 from market_data.loading.ticks import (
     TickExecutionUnavailable,
-    nearest_exit_tick_quote,
+    nearest_exit_tick_quote_with_time,
     tick_price_reaches_level,
 )
 from trading.execution import Position, exit_side_bar_range, raw_spread_to_price
@@ -56,16 +56,32 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
     def _untriggered_level_quote(
         self, bar_time: pd.Timestamp, direction: int, level: float
     ) -> tuple[float, float] | None:
-        """Executable quote for a stop or target that OHLC reached with no crossing tick.
+        """Return the quote selected for an OHLC-confirmed protective exit.
 
-        The fill is the bar window's tick closest to the level, so the distance
-        from the level is the slippage. A bar with no ticks fills at the tick
-        nearest in time, without a quote-wait deadline. Tick tolerance is not
-        applied to fills.
-        Returns ``None`` outside tick mode, where the level-based quote applies.
+        Args:
+            bar_time: Start time of the bar that reached the level.
+            direction: Position direction, either long (1) or short (-1).
+            level: Protective stop or target price reached by the bar.
 
-        shortcut: fills at that tick's own quote without sampling execution
-        latency; upgrade if latency must also apply to these fills.
+        Returns:
+            Selected executable bid/ask quote, or ``None`` when tick filling is off.
+        """
+        execution = self._untriggered_level_execution(bar_time, direction, level)
+        if execution is not None:
+            return execution[0]
+        if self._tick_fill_mode() and self._tickbook is not None:
+            return cast(tuple[float, float], self._sl_tp_fill_quote(direction, level))
+        return None
+
+    def _untriggered_level_execution(
+        self, bar_time: pd.Timestamp, direction: int, level: float
+    ) -> tuple[tuple[float, float], pd.Timestamp] | None:
+        """Executable quote and tick time for an OHLC-confirmed protective exit.
+
+        The fill uses the selected tick quote, even when it improves on the
+        protective level. A bar with no ticks uses the first later executable
+        tick without an entry quote-wait deadline. A missing later quote remains
+        unresolved; a pre-trigger quote or modeled level is not a fill.
 
         Args:
             bar_time: Start of the bar whose OHLC reached the level.
@@ -73,8 +89,8 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
             level: Stop or target price that OHLC reached.
 
         Returns:
-            ``(bid, ask)`` of the nearest executable tick, or ``None`` outside tick mode
-            or when the book has no usable tick.
+            ``((bid, ask), tick_time)`` of the selected executable tick, or
+            ``None`` outside tick mode.
 
         Raises:
             TickExecutionUnavailable: In tick mode without a TickBook.
@@ -89,7 +105,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
             if pos is None or pos.entry_timestamp is None
             else pd.Timestamp(cast(Any, pos.entry_timestamp))
         )
-        quote = nearest_exit_tick_quote(
+        execution = nearest_exit_tick_quote_with_time(
             self._tickbook,
             pd.Timestamp(bar_time),
             direction,
@@ -98,17 +114,16 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
             earliest_time=entry,
             max_gap_ns=None,
         )
-        if quote is None:
-            # There is no eligible tick in the book, so the level quote applies.
-            return None
-        bid, ask = quote
-        exit_price = bid if direction == 1 else ask
-        tick_is_worse = exit_price <= level if direction == 1 else exit_price >= level
-        if not tick_is_worse:
-            # The nearest tick is better than the level (a stop the tape never
-            # crossed), so pricing at it would turn a stop into a gain. Use the level.
-            return cast(tuple[float, float], self._sl_tp_fill_quote(direction, level))
-        return quote
+        if execution is None:
+            raise TickExecutionUnavailable(
+                f"no executable tick after protective trigger at {pd.Timestamp(bar_time)}"
+            )
+        bid, ask, tick_time = execution
+        if not (math.isfinite(bid) and math.isfinite(ask) and 0.0 < bid <= ask):
+            raise TickExecutionUnavailable(
+                f"invalid executable quote after protective trigger at {pd.Timestamp(bar_time)}"
+            )
+        return (bid, ask), tick_time
 
     def _check_sl_tp(
         self,
@@ -124,10 +139,10 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
         used: a stop cannot bounce back to a better price. That crossing
         tick is already through the level, so a loss can exceed $100 and a
         target can pay more than $100. A bar-range touch with no crossing tick
-        fills at the nearest in-window tick, or at the level when that tick
-        would be better for the position. Slippage, when configured, moves
-        that level fill only against the position. If both levels sit inside
-        one bar and there is no tick, the stop wins.
+        fills at the first later executable quote even when it improves on the
+        level. This protective path has no quote-wait deadline. In tick mode,
+        absence of a later quote remains unresolved. If both levels sit inside
+        one bar and there is no crossing tick, the stop wins.
 
         Args:
             bar: Bar used by the operation described above.
@@ -217,28 +232,35 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
 
         if sl_hit:
             assert self.position.sl_price is not None
-            pnl, fill_price = self.broker.close_position(
-                self.account,
+            execution = self._untriggered_level_execution(
+                log_time, int(self.position.direction), float(self.position.sl_price)
+            )
+            fill_time = log_time if execution is None else execution[1]
+            quote = (execution[0] if execution is not None else None) or self._stop_fill_quote(
+                bar, int(self.position.direction), float(self.position.sl_price)
+            )
+            pnl, fill_price = self._close_at_quote(
                 self.position,
-                self._untriggered_level_quote(
-                    log_time, int(self.position.direction), float(self.position.sl_price)
-                )
-                or self._stop_fill_quote(
-                    bar, int(self.position.direction), float(self.position.sl_price)
-                ),
+                quote,
+                tick_fill=execution is not None,
             )
             record = {
                 "type": "stop_close",
                 "pnl": pnl,
                 "price": fill_price,
                 "reason": "structure_sl",
+                "fill_quote_source": "tick" if execution is not None else "bar_range_level",
                 "bar": idx,
-                "time": log_time,
-                "fill_time": None,
-                "event_time_start": log_time,
-                "event_time_end": log_time
-                + pd.Timedelta(minutes=getattr(self, "_minutes_per_step", 1)),
-                "time_precision": "bar_interval",
+                "time": fill_time,
+                "fill_time": fill_time if execution is not None else None,
+                "actual_tick_time": fill_time if execution is not None else None,
+                "event_time_start": fill_time,
+                "event_time_end": (
+                    fill_time
+                    if execution is not None
+                    else fill_time + pd.Timedelta(minutes=getattr(self, "_minutes_per_step", 1))
+                ),
+                "time_precision": "tick" if execution is not None else "bar_interval",
                 "equity": self.account.equity,
             }
             self._stamp_exit(record, fill_price)
@@ -284,10 +306,19 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                     is_final = len(remaining_slots) == 0
                     close_size = target_close_size(pos, slot_num, is_final=is_final)
 
-                    quote = self._untriggered_level_quote(
+                    execution = self._untriggered_level_execution(
                         log_time, int(pos.direction), float(slot_px)
-                    ) or self._sl_tp_fill_quote(int(pos.direction), float(slot_px))
-                    pnl, fill_price = self._close_at_quote(pos, quote, size=close_size)
+                    )
+                    quote = (execution[0] if execution is not None else None) or (
+                        self._sl_tp_fill_quote(int(pos.direction), float(slot_px))
+                    )
+                    fill_time = log_time if execution is None else execution[1]
+                    pnl, fill_price = self._close_at_quote(
+                        pos,
+                        quote,
+                        size=close_size,
+                        tick_fill=execution is not None,
+                    )
                     pos.tp_hit_mask |= hit_mask_bit
                     setattr(pos, f"tp{slot_num}_price", None)
                     record = {
@@ -295,13 +326,19 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         "pnl": pnl,
                         "price": fill_price,
                         "reason": f"structure_tp{slot_num}",
+                        "fill_quote_source": "tick" if execution is not None else "bar_range_level",
                         "bar": idx,
-                        "time": log_time,
-                        "fill_time": None,
-                        "event_time_start": log_time,
-                        "event_time_end": log_time
-                        + pd.Timedelta(minutes=getattr(self, "_minutes_per_step", 1)),
-                        "time_precision": "bar_interval",
+                        "time": fill_time,
+                        "fill_time": fill_time if execution is not None else None,
+                        "actual_tick_time": fill_time if execution is not None else None,
+                        "event_time_start": fill_time,
+                        "event_time_end": (
+                            fill_time
+                            if execution is not None
+                            else fill_time
+                            + pd.Timedelta(minutes=getattr(self, "_minutes_per_step", 1))
+                        ),
+                        "time_precision": "tick" if execution is not None else "bar_interval",
                         "equity": self.account.equity,
                         "tp_slot": slot_num,
                         "size": close_size,
@@ -356,27 +393,39 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
 
             if tp_hit:
                 assert self.position.tp_price is not None
+                execution = self._untriggered_level_execution(
+                    log_time,
+                    int(self.position.direction),
+                    float(self.position.tp_price),
+                )
+                fill_time = log_time if execution is None else execution[1]
+                tp_quote = (execution[0] if execution is not None else None) or (
+                    self._sl_tp_fill_quote(
+                        int(self.position.direction), float(self.position.tp_price)
+                    )
+                )
                 pnl, fill_price = self._close_at_quote(
                     self.position,
-                    self._untriggered_level_quote(
-                        log_time, int(self.position.direction), float(self.position.tp_price)
-                    )
-                    or self._sl_tp_fill_quote(
-                        int(self.position.direction), float(self.position.tp_price)
-                    ),
+                    tp_quote,
+                    tick_fill=execution is not None,
                 )
                 record = {
                     "type": "tp_close",
                     "pnl": pnl,
                     "price": fill_price,
                     "reason": "structure_tp",
+                    "fill_quote_source": "tick" if execution is not None else "bar_range_level",
                     "bar": idx,
-                    "time": log_time,
-                    "fill_time": None,
-                    "event_time_start": log_time,
-                    "event_time_end": log_time
-                    + pd.Timedelta(minutes=getattr(self, "_minutes_per_step", 1)),
-                    "time_precision": "bar_interval",
+                    "time": fill_time,
+                    "fill_time": fill_time if execution is not None else None,
+                    "actual_tick_time": fill_time if execution is not None else None,
+                    "event_time_start": fill_time,
+                    "event_time_end": (
+                        fill_time
+                        if execution is not None
+                        else fill_time + pd.Timedelta(minutes=getattr(self, "_minutes_per_step", 1))
+                    ),
+                    "time_precision": "tick" if execution is not None else "bar_interval",
                     "equity": self.account.equity,
                 }
                 self._stamp_exit(record, fill_price)

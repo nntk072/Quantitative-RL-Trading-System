@@ -504,6 +504,7 @@ def build_agent(
         gae_lambda=cfg.ppo.gae_lambda,
         clip_range=cfg.ppo.clip_range,
         ent_coef=cfg.ppo.ent_coef,
+        target_kl=cfg.ppo.get("target_kl"),
         seed=seed,
         verbose=1,
     )

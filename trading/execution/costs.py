@@ -43,8 +43,9 @@ class CostModel:
     def total_cost(self, lots: float, direction: int | None = None) -> float:
         """Return the explicit transaction cost for one side of a trade.
 
-        Spread/slippage are modeled in :meth:`fill_price` (bid/ask execution),
-        so this method should only include explicit broker fees (commission).
+        Spread and slippage are applied to executable quotes by the execution
+        path before fill selection, so this method includes only explicit
+        broker fees (commission).
 
         Args:
             lots: Positive trade size in lots.
@@ -56,11 +57,14 @@ class CostModel:
         return self.commission_per_lot * lots
 
     def fill_price(self, bid: float, ask: float, direction: int) -> float:
-        """Return the fill price for a market order.
+        """Select the executable side of an already adjusted market quote.
 
         Direction mapping:
         - ``+1``: buy side (ask)
         - ``-1``: sell side (bid)
+
+        The execution path applies spread and slippage to the quote before
+        this side-selection step.
 
         Args:
             bid (float): Bid price
@@ -68,12 +72,13 @@ class CostModel:
             direction (int): +1 for long (buy at ask), -1 for short (sell at bid)
 
         Returns:
-            Numeric result returned by ``fill_price``.
+            Price from the selected quote side.
         """
+        if direction not in (-1, 1):
+            raise ValueError("direction must be -1 or +1")
         if direction == 1:
             return ask
-        else:  # direction == -1
-            return bid
+        return bid
 
     def bar_quote(self, close: float, bar_spread: float | None = None) -> tuple[float, float]:
         """Derive bid/ask from close price using spread.

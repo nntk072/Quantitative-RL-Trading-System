@@ -339,6 +339,26 @@ class ActionDecodingMixin(RuntimeMixinBase):
             rr_ratio = self.rr_ratio_range[0]
         return discrete_action, risk_frac, rr_ratio, tp_mode
 
+    def _decode_direction_action(
+        self, action: int | float | np.ndarray[Any, Any]
+    ) -> tuple[int, float, float, str]:
+        """Decode flat, long, or short without setup-derived controls.
+
+        Args:
+            action: One categorical direction value: flat, long, or short.
+
+        Returns:
+            Direction, default risk fraction, default reward/risk ratio, and mode.
+        """
+        value = np.asarray(action).reshape(-1)
+        if value.size != 1 or not np.isfinite(value.astype(np.float64)).all():
+            raise ValueError("direction action must be one finite categorical choice")
+        choice = float(value[0])
+        if not choice.is_integer() or choice not in (0.0, 1.0, 2.0):
+            raise ValueError("direction action must be 0 (flat), 1 (long), or 2 (short)")
+        direction = (0, 1, -1)[int(choice)]
+        return direction, self.risk_frac_range[0], self.rr_ratio_range[0], "rr"
+
     def _decode_action(
         self,
         action: int | float | np.ndarray[Any, Any],
@@ -361,7 +381,11 @@ class ActionDecodingMixin(RuntimeMixinBase):
         self._entry_rejection_reason = ""
         self._entry_rejection_decision_id = self._current_decision_id
         self._entry_rejection_order_id = None
-        if self.strategy_actions:
+        if self.direction_only_actions:
+            discrete_action, risk_frac, rr_ratio, tp_mode = (
+                ActionDecodingMixin._decode_direction_action(self, action)
+            )
+        elif self.strategy_actions:
             discrete_action, risk_frac, rr_ratio, tp_mode = (
                 ActionDecodingMixin._decode_strategy_action(self, action, feat_row)
             )

@@ -135,10 +135,17 @@ def _sl(pos: Position) -> float:
     return float(pos.sl_price)
 
 
-def test_hard_account_guardrail_breaches_on_adverse_wick_after_close_recovers() -> None:
+@pytest.mark.parametrize(
+    "quote_delay",
+    [pd.Timedelta(seconds=6), pd.Timedelta(hours=1)],
+    ids=["beyond-entry-cap", "one-hour-gap"],
+)
+def test_hard_account_guardrail_breaches_on_adverse_wick_after_close_recovers(
+    quote_delay: pd.Timedelta,
+) -> None:
     bar_time = pd.Timestamp("2026-02-02 14:31", tz="UTC")
     fill_time = bar_time + pd.Timedelta(minutes=1)
-    late_tick = fill_time + pd.Timedelta(seconds=6)
+    late_tick = fill_time + quote_delay
     tickbook = TickBook(np.asarray([late_tick.value]), np.asarray([100.0]), np.asarray([100.1]))
     env = _make_env(
         initial_balance=10_000.0,
@@ -177,6 +184,7 @@ def test_hard_account_guardrail_breaches_on_adverse_wick_after_close_recovers() 
     assert env.account.balance == pytest.approx(10_000.0)
     close = next(event for event in env.trade_log if event["type"] == "forced_close")
     assert close["actual_tick_time"] == late_tick
+    assert close["price"] == pytest.approx(100.0)
     with pytest.raises(TickExecutionUnavailable, match="within 5000ms"):
         env._resolve_randomized_tick_quote(fill_time)
 

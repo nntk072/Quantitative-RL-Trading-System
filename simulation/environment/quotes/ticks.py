@@ -114,8 +114,8 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
             order_time: Order time used by the operation described above.
             event_key: Optional stable key used to make the latency draw independent
                 of unrelated random-number draws.
-            uncapped_wait: Whether to omit the configured quote-wait deadline for an
-                exit. Entry execution keeps the configured wait cap.
+            uncapped_wait: Whether this is a position exit. Exits have no quote-wait
+                deadline; new-entry execution keeps the configured wait cap.
 
         Returns:
             Mapping from ``str`` keys to ``Any]`` values.

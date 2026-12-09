@@ -29,7 +29,7 @@ from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from decisioning.trade_setup import NO_TRADE_ID, TRADE_SETUP_CANDIDATES
 from evaluation.candidate_eligibility import CandidateActionEligibilityIndex
-from evaluation.candidate_proposals import build_decision_proposals
+from evaluation.candidate_proposals import CandidateProposalGeometry, build_decision_proposals
 from features import build_features
 from features.context.entry_ideas import entry_idea_context
 from features.context.reachability import max_tp_distance
@@ -47,7 +47,9 @@ ROOT = repository_root(__file__)
 DEFAULT_OUTPUT = ROOT / "evidence/research/candidate_proposals"
 PROPOSAL_TTL_MINUTES = 60
 SOURCE_FILES = (
+    "research_tools/features/evaluation/build_candidate_proposal_ledger.py",
     "scripts/research/analysis/evaluation/build_candidate_proposal_ledger.py",
+    "evaluation/candidate_proposal.py",
     "evaluation/candidate_proposals.py",
     "evaluation/candidate_eligibility.py",
     "decisioning/trade_setup.py",
@@ -179,7 +181,7 @@ def _production_menus(
     row: pd.Series,
     entry_price: float,
     reachable_distance: float,
-) -> tuple[tuple[tuple[str, float], ...], tuple[tuple[str, float], ...]] | None:
+) -> CandidateProposalGeometry | None:
     atr_value = pd.to_numeric(pd.Series([row.get("atr_5", np.nan)]), errors="coerce").iloc[0]
     atr = float(atr_value) if np.isfinite(atr_value) and atr_value > 0.0 else 0.0
     min_distance = max(
@@ -216,7 +218,19 @@ def _production_menus(
     )
     if not geometry.sl_menu or not geometry.tp_menu:
         return None
-    return tuple(geometry.sl_menu), tuple(geometry.tp_menu)
+    if (
+        geometry.sl_ref is None
+        or geometry.sl_price is None
+        or geometry.tp_ref is None
+        or geometry.tp_price is None
+    ):
+        return None
+    return (
+        tuple(geometry.sl_menu),
+        tuple(geometry.tp_menu),
+        (geometry.sl_ref, float(geometry.sl_price)),
+        (geometry.tp_ref, float(geometry.tp_price)),
+    )
 
 
 def build_ledger(
@@ -370,7 +384,7 @@ def build_ledger(
                 _candidate: Any = candidate,
                 _row: pd.Series = row,
                 _position: int = int(position),
-            ) -> tuple[tuple[tuple[str, float], ...], tuple[tuple[str, float], ...]] | None:
+            ) -> CandidateProposalGeometry | None:
                 geometry = _production_menus(
                     cfg=cfg,
                     strategy=strategy,
@@ -492,6 +506,8 @@ def build_ledger(
     for column in (
         "permissible_stop_choices",
         "permissible_target_choices",
+        "selected_stop_choice",
+        "selected_target_choice",
         "evidence_quality_flags",
         "causal_feature_availability",
     ):
@@ -524,7 +540,7 @@ def build_ledger(
     manifest_path = DATA_MANIFEST
     manifest: dict[str, Any] = {
         "status": "training_candidate_proposals_static_policy_eligibility_no_outcome_replay",
-        "schema_version": "training-candidate-proposal-ledger-v2",
+        "schema_version": "training-candidate-proposal-ledger-v3",
         "source_commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
         ).strip(),
@@ -562,7 +578,7 @@ def build_ledger(
     manifest_out.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     readme = (
         "# Candidate proposals\n\n"
-        "This training-only packet includes source-identified candidate events with a causal decision quote, production structural stop/target menus, and a pass through the environment's static NY-session, open-blackout, fill-bar, and same-session rules. It retains the eligible action fill-bar time and local session-close deadline. The 60-minute proposal TTL is an analysis parameter.\n\n"
+        "This training-only packet includes source-identified candidate events with a causal decision quote, production structural stop/target menus, the production 0.5/0.5 fixed selection, and a pass through the environment's static NY-session, open-blackout, fill-bar, and same-session rules. It retains the eligible action fill-bar time and local session-close deadline. The 60-minute proposal TTL is an analysis parameter.\n\n"
         "The eligibility pass does not evaluate account-state constraints, policy selection, order contention, or realized actions. Market proposals use the last quote in the completed decision M1 bar; pending-limit proposals use one deterministic source-zone midpoint. The packet does not contain fills, outcomes, returns, or policy value, and includes no report-period rows.\n\n"
         "See `candidate_proposal_coverage.csv` for event and rejection counts, and `proposal_ledger_manifest.json` for source, config, local-input, TickBook, and output identities.\n"
     )

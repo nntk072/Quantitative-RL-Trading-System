@@ -28,6 +28,7 @@ _RELEVANT_CONFIG_PATHS = (
     "env.trade_setup_actions",
     "env.trade_setup_candidate_timeframes",
     "env.completed_htf_history_enabled",
+    "env.observation_feature_allowlist",
     "env.reachable_r_validity_mask",
     "legacy_sequence_columns",
     "strategy.raw_columns",

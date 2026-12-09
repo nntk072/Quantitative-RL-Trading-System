@@ -1,17 +1,19 @@
 # Evaluation function usage
 
-This guide contains 85 public callable records across 20 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 95 public callable records across 22 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
 :caption: Source modules
 
+evaluation__candidate_outcomes
 evaluation__metrics__bootstrap
 evaluation__metrics__calibration
 evaluation__metrics__distributions
 evaluation__metrics__limit_execution_sensitivity
 evaluation__metrics__performance
 evaluation__metrics__temporal
+evaluation__period_role
 evaluation__plotting__interactive__orders
 evaluation__plotting__performance__equity
 evaluation__reanalysis

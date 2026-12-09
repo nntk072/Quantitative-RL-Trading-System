@@ -8,6 +8,7 @@ from typing import Any
 from omegaconf import OmegaConf
 
 from evaluation.reporting.run_manifest import build_sequence_feature_schema
+from evaluation.reporting.run_summary import performance_metrics_payload
 from simulation.environment.observations import HTF_BRANCHES
 from simulation.environment.trading_environment_factory import mtf_settings
 from training.artifacts.flags import strict_nonnegative_int
@@ -54,6 +55,9 @@ def build_training_log(
     test_result: dict[str, Any] | None,
     environment_reward_mode: str = "dsr",
     equity_log_growth_scale: float = 100.0,
+    equity_log_growth_peak_dd_weight: float = 0.5,
+    equity_log_growth_daily_dd_weight: float = 1.0,
+    equity_log_growth_breach_penalty: float = -10.0,
     train_result: dict[str, Any] | None = None,
     strategy: str = "baseline",
     strategy_actions: bool = False,
@@ -80,6 +84,9 @@ def build_training_log(
         test_result: Report-only result, or ``None`` when it was not evaluated.
         environment_reward_mode: Text or path value identifying the environment reward mode.
         equity_log_growth_scale: Numeric value used for the equity log growth scale.
+        equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
+        equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
+        equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
         train_result: Key-value data used for the train result.
         strategy: Strategy used to select or evaluate trades.
         strategy_actions: Whether to enable or require the strategy actions.
@@ -97,6 +104,11 @@ def build_training_log(
     if (test_m is None) != (test_result is None):
         raise ValueError("test result and metrics must either both be present or both be absent")
     test_evaluated = test_m is not None and test_result is not None
+    test_metrics_payload = (
+        performance_metrics_payload(test_m)
+        if test_m is not None and hasattr(test_m, "ratio_availability")
+        else None
+    )
     log_dict: dict[str, Any] = {
         "seed": seed,
         "mvp": mvp,
@@ -107,6 +119,9 @@ def build_training_log(
         "reward": reward,
         "environment_reward_mode": environment_reward_mode,
         "equity_log_growth_scale": equity_log_growth_scale,
+        "equity_log_growth_peak_dd_weight": equity_log_growth_peak_dd_weight,
+        "equity_log_growth_daily_dd_weight": equity_log_growth_daily_dd_weight,
+        "equity_log_growth_breach_penalty": equity_log_growth_breach_penalty,
         "strategy": strategy,
         "strategy_actions": strategy_actions,
         "timesteps": timesteps,
@@ -116,7 +131,28 @@ def build_training_log(
             "development_only" if oos_role == "development_only" else "all_configured_splits"
         ),
         "test_evaluation_status": "completed" if test_evaluated else "not_run",
-        "test_sharpe": float(test_m.sharpe) if test_m is not None else None,
+        "test_sharpe": (
+            test_metrics_payload["sharpe"]
+            if test_metrics_payload is not None
+            else float(test_m.sharpe)
+            if test_m is not None
+            else None
+        ),
+        "test_metric_availability": (
+            test_metrics_payload["metric_availability"]
+            if test_metrics_payload is not None
+            else None
+        ),
+        "test_metric_denominators": (
+            test_metrics_payload["metric_denominators"]
+            if test_metrics_payload is not None
+            else None
+        ),
+        "test_metric_sample_counts": (
+            test_metrics_payload["metric_sample_counts"]
+            if test_metrics_payload is not None
+            else None
+        ),
         "test_max_dd": float(test_m.max_drawdown) if test_m is not None else None,
         "test_trades": test_m.n_trades if test_m is not None else None,
         "test_return": float(test_m.total_return_pct) if test_m is not None else None,
@@ -476,6 +512,15 @@ def training_protocol_manifest(
             "dsr_eta": float(cfg.env.get("reward_dsr_eta", 0.01)),
             "fixed_risk_usd": float(cfg.env.get("fixed_risk_usd", 0.0)),
             "equity_log_growth_scale": float(cfg.env.get("equity_log_growth_scale", 100.0)),
+            "equity_log_growth_peak_dd_weight": float(
+                cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
+            ),
+            "equity_log_growth_daily_dd_weight": float(
+                cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+            ),
+            "equity_log_growth_breach_penalty": float(
+                cfg.env.get("equity_log_growth_breach_penalty", -10.0)
+            ),
         },
         "risk": {
             "mode": str(cfg.env.get("risk_mode", "dynamic")),

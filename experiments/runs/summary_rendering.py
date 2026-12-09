@@ -88,6 +88,14 @@ def render_markdown(summary: dict[str, Any]) -> str:
             )
             or "none recorded"
         ),
+        "- Train breach event reasons (from breach records): "
+        + (
+            ", ".join(
+                f"`{reason}` {count}"
+                for reason, count in summary.get("train_breach_event_reason_counts", {}).items()
+            )
+            or "none recorded"
+        ),
         f"- Test replays that did not survive the full period: **{summary.get('test_non_survival_count')} / {len(jobs)}**",
         f"- Test replays that survived with at most two trades: **{summary.get('test_survived_low_activity_count')} / {len(jobs)}**",
         f"- Split PnL reconciled against final equity: **{summary.get('pnl_reconciliation_counts', {}).get('verified', 0)} verified**, **{summary.get('pnl_reconciliation_counts', {}).get('mismatch', 0)} mismatched**, **{summary.get('pnl_reconciliation_counts', {}).get('unavailable', 0)} unavailable**",

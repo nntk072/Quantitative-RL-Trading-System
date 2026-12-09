@@ -26,6 +26,11 @@ from evaluation.metrics import (
 )
 from evaluation.metrics.bootstrap import metrics_with_ci
 from evaluation.metrics.trade_pairs import pair_trades
+from evaluation.period_role import (
+    evaluation_input_end,
+    evaluation_period_role,
+    evaluation_period_start,
+)
 from evaluation.reporting.run_manifest import dataframe_sha256
 from evaluation.rollout.random_eligible_setup import (
     AlwaysNoTradePolicy,
@@ -322,8 +327,16 @@ def evaluate_tier0_setup_baselines(
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{name} must be a non-negative integer")
-    if period_role not in {"development", "exposed_report_only", "synthetic"}:
-        raise ValueError("period_role must be development, exposed_report_only, or synthetic")
+    if period_role not in {
+        "development",
+        "development_validation",
+        "exposed_report_only",
+        "synthetic",
+    }:
+        raise ValueError(
+            "period_role must be development, development_validation, "
+            "exposed_report_only, or synthetic"
+        )
     if period_role != "synthetic" and absolute_risk_budget_usd is None:
         raise ValueError(
             "non-synthetic Tier 0 evaluation requires an explicit absolute_risk_budget_usd"
@@ -376,6 +389,20 @@ def evaluate_tier0_setup_baselines(
         raise ValueError("tick_fill_slippage_points must be finite and non-negative")
     if period_role != "synthetic" and len(bars):
         dates = bars.index.tz_localize(None) if bars.index.tz is not None else bars.index
+        if period_role == "development_validation":
+            if evaluation_period_role(cfg) != period_role:
+                raise ValueError("period_role must match evaluation.period_role")
+            start = evaluation_period_start(cfg)
+            end = evaluation_input_end(cfg)
+            if start is None or end is None:
+                raise ValueError("development_validation requires configured evaluation bounds")
+            validation_start = pd.Timestamp(start)
+            validation_end_exclusive = pd.Timestamp(end) + pd.DateOffset(days=1)
+            outside_validation = (dates < validation_start) | (dates >= validation_end_exclusive)
+            if outside_validation.any():
+                raise ValueError(
+                    "development_validation bars must be within the configured development window"
+                )
         exposed_start = pd.Timestamp("2026-01-01")
         exposed_end = pd.Timestamp("2026-10-16 23:59:59.999999")
         overlaps_exposed = bool(((dates >= exposed_start) & (dates <= exposed_end)).any())

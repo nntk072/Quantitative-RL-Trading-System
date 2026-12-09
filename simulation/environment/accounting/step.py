@@ -91,6 +91,7 @@ class StepAccountingRuntimeMixin(RuntimeMixinBase):
         step_trade_log_start: int,
         done: bool,
         truncated: bool,
+        hard_breach: bool = False,
     ) -> tuple[bool, Any, float, float, dict[str, float]]:
         """Record step accounting.
 
@@ -101,6 +102,7 @@ class StepAccountingRuntimeMixin(RuntimeMixinBase):
             step_trade_log_start: Numeric value used for the step trade log start.
             done: Whether to enable or require the done.
             truncated: Whether to enable or require the truncated.
+            hard_breach: Whether a new hard risk event occurred on this transition.
 
         Returns:
             Whether record step accounting meets the requested condition.
@@ -139,7 +141,9 @@ class StepAccountingRuntimeMixin(RuntimeMixinBase):
         )
         self.pnl_history.append(pnl_step)
 
-        reward = self._calculate_reward(pnl_step, bar, feat_row, done, truncated)
+        reward = self._calculate_reward(
+            pnl_step, bar, feat_row, done, truncated, hard_breach=hard_breach
+        )
         reward_parts = {
             key: float(value) for key, value in getattr(self.reward_fn, "last_parts", {}).items()
         }

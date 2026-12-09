@@ -115,7 +115,8 @@ def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
         return cfg
         # Snapshot the *pre-override* config so keys introduced by a variant merge
         # that already happened are not flagged as typos.
-    known_paths = _leaf_paths(cfg)
+    known_paths = _config_paths(cfg)
+    mapping_paths = _mapping_paths(cfg)
     for ov in overrides:
         key = ov.partition("=")[0].strip()
         if key and key not in known_paths:
@@ -125,22 +126,29 @@ def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
         _, _, val = ov.partition("=")
         # Try to coerce to int/float/bool before storing
         coerced: object = val
-        if val.lstrip().startswith("["):
+        if val.lstrip().startswith(("[", "{")):
             try:
                 parsed = OmegaConf.to_container(
                     OmegaConf.from_dotlist([f"value={val}"]), resolve=False
                 )
                 coerced = parsed["value"] if isinstance(parsed, dict) else None
             except Exception as exc:
-                raise ValueError(f"invalid list override for {key.strip()!r}: {val!r}") from exc
-            if not isinstance(coerced, list) or any(
-                not isinstance(item, (str, int, float, bool))
-                or (isinstance(item, float) and not math.isfinite(item))
-                for item in coerced
-            ):
+                error_kind = "list" if val.lstrip().startswith("[") else "structured"
                 raise ValueError(
-                    f"override for {key.strip()!r} must be a flat list of finite scalar values"
-                )
+                    f"invalid {error_kind} override for {key.strip()!r}: {val!r}"
+                ) from exc
+            if isinstance(coerced, list):
+                if any(
+                    not isinstance(item, (str, int, float, bool))
+                    or isinstance(item, float)
+                    and not math.isfinite(item)
+                    for item in coerced
+                ):
+                    raise ValueError(
+                        f"override for {key.strip()!r} must be a flat list of finite scalar values"
+                    )
+            elif not isinstance(coerced, dict) or key.strip() not in mapping_paths:
+                raise ValueError(f"override for {key.strip()!r} must match an existing mapping")
         else:
             try:
                 coerced = int(val)
@@ -198,23 +206,43 @@ def _validate_optimizer_values(cfg: DictConfig) -> None:
                 raise ValueError(f"{section}.{key} must be finite and within [0, 1]")
 
 
-def _leaf_paths(cfg: DictConfig, prefix: str = "") -> set[str]:
-    """Return all dot-paths to *leaf* keys (including explicit ``null`` leaves).
+def _config_paths(cfg: DictConfig, prefix: str = "") -> set[str]:
+    """Return every existing dot-path, including mapping nodes.
 
     Args:
-        cfg: Run configuration used by this operation.
-        prefix: Text or path value identifying the prefix.
+        cfg: Configuration subtree whose paths are collected.
+        prefix: Dot-path prefix already assigned to ``cfg``.
 
     Returns:
-        Result of return all dot-paths to *leaf* keys (including explicit ``null`` leaves).
+        Existing configuration paths relative to the root prefix.
     """
     paths: set[str] = set()
-    for k in cfg:
-        key = str(k)
-        path = f"{prefix}.{key}" if prefix else key
-        child = cfg[k]
+    for key in cfg:
+        key_text = str(key)
+        path = f"{prefix}.{key_text}" if prefix else key_text
+        paths.add(path)
+        child = cfg[key]
         if isinstance(child, DictConfig):
-            paths |= _leaf_paths(child, path)
-        else:
+            paths.update(_config_paths(child, path))
+    return paths
+
+
+def _mapping_paths(cfg: DictConfig, prefix: str = "") -> set[str]:
+    """Return existing dot-paths that resolve to mappings.
+
+    Args:
+        cfg: Configuration subtree whose mapping paths are collected.
+        prefix: Dot-path prefix already assigned to ``cfg``.
+
+    Returns:
+        Existing paths whose values are nested configuration mappings.
+    """
+    paths: set[str] = set()
+    for key in cfg:
+        key_text = str(key)
+        path = f"{prefix}.{key_text}" if prefix else key_text
+        child = cfg[key]
+        if isinstance(child, DictConfig):
             paths.add(path)
+            paths.update(_mapping_paths(child, path))
     return paths

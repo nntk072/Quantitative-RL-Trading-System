@@ -443,7 +443,7 @@ def summarize_trade_setup_decisions(
                 errors="coerce",
             ).dropna()
             if not pnl.empty:
-                trade_stats = _trade_stats(pnl.to_numpy(dtype=float))
+                trade_stats, _, profit_factor_availability = _trade_stats(pnl.to_numpy(dtype=float))
                 profit_factor = trade_stats["profit_factor"]
                 performance_row.update(
                     {
@@ -452,15 +452,15 @@ def summarize_trade_setup_decisions(
                         "mean_pnl": float(pnl.mean()),
                         "median_pnl": float(pnl.median()),
                         "win_rate": trade_stats["win_rate"],
-                        "profit_factor": (profit_factor if np.isfinite(profit_factor) else None),
+                        "profit_factor": (
+                            profit_factor
+                            if profit_factor is not None and np.isfinite(profit_factor)
+                            else None
+                        ),
                     }
                 )
-                if np.isnan(profit_factor):
-                    performance_row["profit_factor_availability"] = "undefined_no_gains_or_losses"
-                elif np.isinf(profit_factor):
-                    performance_row["profit_factor_availability"] = (
-                        "unbounded_no_losses_with_positive_gains"
-                    )
+                if profit_factor_availability is not None:
+                    performance_row["profit_factor_availability"] = profit_factor_availability
             realized_r = pd.to_numeric(
                 group.get("position_realized_r", pd.Series(index=group.index, dtype=float)),
                 errors="coerce",

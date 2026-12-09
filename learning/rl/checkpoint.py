@@ -105,7 +105,14 @@ def load_sb3_checkpoint(
     )
 
 
-def load_sb3_training_checkpoint(path: Path, *, env: Any, device: Any, algo: str = "ppo") -> Any:
+def load_sb3_training_checkpoint(
+    path: Path,
+    *,
+    env: Any,
+    device: Any,
+    algo: str = "ppo",
+    require_receipt: bool = True,
+) -> Any:
     """Resume an SB3 training checkpoint on the caller's prepared environment.
 
     Args:
@@ -113,6 +120,8 @@ def load_sb3_training_checkpoint(path: Path, *, env: Any, device: Any, algo: str
         env: Environment whose state is read or updated.
         device: Compute device on which to perform the operation.
         algo: Stable-Baselines3 algorithm stored in the checkpoint.
+        require_receipt: When False and no sidecar receipt exists, load the SB3
+            checkpoint without enforcing survival-campaign receipt metadata.
 
     Returns:
         Result of resume an SB3 training checkpoint on the caller's prepared environment.
@@ -122,6 +131,8 @@ def load_sb3_training_checkpoint(path: Path, *, env: Any, device: Any, algo: str
     if algorithm is None:
         raise ValueError(f"unsupported SB3 training checkpoint algorithm: {algo!r}")
     receipt_path = Path(f"{path}.json")
+    if not require_receipt and not receipt_path.is_file():
+        return cast(Any, algorithm).load(path, env=env, device=device, force_reset=False)
     try:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:

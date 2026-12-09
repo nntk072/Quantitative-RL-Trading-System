@@ -76,14 +76,15 @@ def test_development_only_runner_skips_report_only_replay(monkeypatch: pytest.Mo
 
 
 @pytest.mark.parametrize(
-    ("development_only", "expected_bundle_count"),
-    [(True, 1), (False, 2)],
+    ("development_only", "expected_bundle_count", "feature_cache_mode"),
+    [(True, 1, "read_write"), (False, 2, "read_write"), (True, 0, "memory_only")],
 )
-def test_run_asset_preparation_respects_development_only_test_bundle_scope(
+def test_run_asset_preparation_respects_bundle_scope_and_cache_policy(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     development_only: bool,
     expected_bundle_count: int,
+    feature_cache_mode: str,
 ) -> None:
     from omegaconf import OmegaConf
 
@@ -123,10 +124,12 @@ def test_run_asset_preparation_respects_development_only_test_bundle_scope(
         train_start=None,
         train_end=None,
         test_start=None,
+        evaluation_start=None,
         schedule_path=tmp_path / "schedule.csv",
         feature_columns=["feature"],
         feat_cache=tmp_path / "features.parquet",
         feature_normalization_state_path=tmp_path / "normalization.json",
+        feature_cache_mode=feature_cache_mode,
         train_bars=train_bars,
         train_feat=features.copy(),
         test_bars=test_bars,
@@ -153,9 +156,17 @@ def test_run_asset_preparation_respects_development_only_test_bundle_scope(
     monkeypatch.setattr("training.runner.run_assets_stage._dashboard_block", lambda _cfg: {})
     monkeypatch.setattr("simulation.environment.bundles.build_env_bundle", build_bundle)
 
+    if feature_cache_mode == "memory_only":
+        with pytest.raises(ValueError, match="cannot materialize an environment bundle"):
+            _prepare_run_assets(
+                TrainingConfigurationStage(args=args, cfg=cfg, device=None, lagrangian_cb=None),
+                data_stage,
+            )
+        assert calls == []
+        return
+
     preparation = _prepare_run_assets(
-        TrainingConfigurationStage(args=args, cfg=cfg, device=None, lagrangian_cb=None),
-        data_stage,
+        TrainingConfigurationStage(args=args, cfg=cfg, device=None, lagrangian_cb=None), data_stage
     )
 
     assets = preparation.run_assets
@@ -263,8 +274,14 @@ def test_training_data_stage_clips_sentinel_rows_before_feature_build(
             for symbol in cfg.data.symbols
         }
 
-    def fake_build_features(primary_m1: pd.DataFrame, **_kwargs: Any) -> pd.DataFrame:
+    def fake_build_features(primary_m1: pd.DataFrame, **kwargs: Any) -> pd.DataFrame:
         observed["feature_input"] = primary_m1.copy()
+        state_path = kwargs["fit_state_path"]
+        assert isinstance(state_path, Path)
+        state_path.write_text(
+            json.dumps({"schema": "feature-normalization-v1", "stages": {"matrix": {}}}),
+            encoding="utf-8",
+        )
         return pd.DataFrame({"feature": primary_m1["close"]}, index=primary_m1.index)
 
     def fake_tick_books(_cfg: Any, **kwargs: Any) -> dict[str, None]:
@@ -629,6 +646,7 @@ def test_evaluation_artifacts_separate_train_and_report_only_test(tmp_path: Path
         train_gate={"ok": False, "breached": True, "reason": "max_loss_stopped_trading"},
         train_activity_gate=assess_train_activity(train_metrics.n_trades),
         account_currency="USD",
+        training_phase="direct_economic_optimization",
     )
 
     evaluation_dir = tmp_path / "evaluations"
@@ -638,6 +656,8 @@ def test_evaluation_artifacts_separate_train_and_report_only_test(tmp_path: Path
     summary_json = json.loads((evaluation_dir / "summary.json").read_text())
 
     assert train["role"] == "in_sample_training_evaluation"
+    assert train["training_phase"] == "direct_economic_optimization"
+    assert summary_json["training_phase"] == "direct_economic_optimization"
     assert train["policy_action_mode"] == "stochastic"
     assert train["action_rng_seed"] == 42
     assert train["metrics"]["total_pnl"] == -1000.0
@@ -1038,12 +1058,19 @@ def test_peak_dd_policy_miss_does_not_fail_completed_training_run(
         test_bar_count=50,
         run_dir=run_dir,
         feat_cache=feature_cache,
+        feature_cache_hash="feature-hash",
         feature_columns=["close"],
         seeds=[50],
+        feature_cache_mode="read_only",
+        feature_cache_materialized=False,
     )
 
     assert training_log["training_completed"] is True
     assert training_log["training_admissible"] is False
+    assert training_log["feature_cache_mode"] == "read_only"
+    assert training_log["feature_cache_used"] is True
+    assert training_log["feature_cache_materialized"] is False
+    assert training_log["feature_cache_name"] == feature_cache.name
     assert training_log["overall_status"] == "COMPLETED_POLICY_MISS_RETRAIN_REQUIRED"
     assert training_log["policy_fit_miss_seeds"] == [50]
     assert training_log["hard_survival_failure_seeds"] == []
@@ -1112,6 +1139,8 @@ def test_survival_qualification_precedes_profit_activity_and_policy_fit(
         test_bar_count=50,
         run_dir=run_dir,
         feat_cache=feature_cache,
+        feature_cache_hash="feature-hash",
+        feature_cache_materialized=True,
         feature_columns=["close"],
         seeds=[42],
     )
@@ -1146,6 +1175,8 @@ def test_survival_qualification_precedes_profit_activity_and_policy_fit(
         test_bar_count=50,
         run_dir=missing_run_dir,
         feat_cache=missing_feature_cache,
+        feature_cache_hash="feature-hash",
+        feature_cache_materialized=True,
         feature_columns=["close"],
         seeds=[42, 43],
     )
@@ -1212,6 +1243,8 @@ def test_zero_train_trades_fail_closed_in_portfolio_training(
             test_bar_count=50,
             run_dir=run_dir,
             feat_cache=feature_cache,
+            feature_cache_hash="feature-hash",
+            feature_cache_materialized=True,
             feature_columns=["close"],
             seeds=[50],
         )
@@ -1437,6 +1470,32 @@ class TestBuildTrainingLog:
         assert log["action_schema"]["coordinates"][0] == "direction"
         assert "timestamp" in log
 
+    def test_log_preserves_unavailable_test_ratio_evidence(self) -> None:
+        test_m = PerformanceMetrics(
+            sharpe=None,
+            ratio_availability={"sharpe": "zero_return_variance"},
+            ratio_denominators={"sharpe": 0.0},
+            ratio_sample_counts={"sharpe": 10},
+        )
+
+        log = build_training_log(
+            seed=42,
+            mvp=False,
+            algo="ppo",
+            arch="mlp",
+            reward="dsr",
+            timesteps=1000,
+            train_bars=100,
+            test_bars=20,
+            test_m=test_m,
+            test_result={},
+        )
+
+        assert log["test_sharpe"] is None
+        assert log["test_metric_availability"]["sharpe"] == "zero_return_variance"
+        assert log["test_metric_denominators"]["sharpe"] == 0.0
+        assert log["test_metric_sample_counts"]["sharpe"] == 10
+
     def test_log_breaches_default_zero(self) -> None:
         """Missing n_breach_sessions defaults to 0."""
         test_m = type(
@@ -1655,6 +1714,12 @@ def _stub_training_data_inputs(
 
     def build_features(_bars: pd.DataFrame, **kwargs: Any) -> pd.DataFrame:
         observations["feature_inputs"] = kwargs
+        state_path = kwargs["fit_state_path"]
+        assert isinstance(state_path, Path)
+        state_path.write_text(
+            json.dumps({"schema": "feature-normalization-v1", "stages": {"matrix": {}}}),
+            encoding="utf-8",
+        )
         return features
 
     def choose_cache(*args: Any, **kwargs: Any) -> Path:

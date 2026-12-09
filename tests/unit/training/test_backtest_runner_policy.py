@@ -76,6 +76,17 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
             secondary="US500",
             cache_dir=str(tmp_path),
             tz="UTC",
+            split=_Section(
+                train_end="2025-01-01",
+                test_start="2025-01-04",
+                test_end="2026-10-16",
+            ),
+        ),
+        evaluation=_Section(
+            development_only=False,
+            period_role="development_validation",
+            development_start="2025-01-02",
+            development_end="2025-01-03",
         ),
         env=_Section(obs_window=2, eod_risk={}),
         account=_Section(initial_balance=1000.0, contract_size=1.0),
@@ -100,6 +111,7 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
         ),
     )
     calls: list[dict[str, object]] = []
+    horizons: dict[str, object] = {}
 
     class TickBook:
         def slice(self, *_args: object) -> object:
@@ -120,7 +132,10 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
     monkeypatch.setattr(
         backtest_runner,
         "run_pipeline",
-        lambda *_args, **_kwargs: {"US100": {"M1": bars}, "US500": {"M1": secondary}},
+        lambda *_args, **kwargs: (
+            horizons.update(bars=kwargs.get("end_inclusive"))
+            or {"US100": {"M1": bars}, "US500": {"M1": secondary}}
+        ),
     )
     monkeypatch.setattr(
         backtest_runner, "get_split_config", lambda _cfg: ("2025-01-01", "2025-01-02")
@@ -136,7 +151,11 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
     )
     monkeypatch.setattr(backtest_runner, "split_bars", lambda *_args: (secondary, secondary))
     monkeypatch.setattr(
-        backtest_runner, "build_tick_books", lambda *_args, **_kwargs: {"US100": TickBook()}
+        backtest_runner,
+        "build_tick_books",
+        lambda *_args, **kwargs: (
+            horizons.update(ticks=kwargs.get("end_inclusive")) or {"US100": TickBook()}
+        ),
     )
     monkeypatch.setattr(backtest_runner, "cost_model", lambda _cfg: object())
     monkeypatch.setattr(backtest_runner, "eval_guardrail_kwargs", lambda _cfg: {})
@@ -165,7 +184,10 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
         backtest_runner,
         "calculate_metrics",
         lambda *_args, **_kwargs: SimpleNamespace(
-            sharpe=0.0,
+            sharpe=None,
+            ratio_availability={"sharpe": "zero_return_variance"},
+            ratio_denominators={"sharpe": 0.0},
+            ratio_sample_counts={"sharpe": 1},
             max_drawdown=0.0,
             n_trades=0,
             total_return_pct=1.0,
@@ -173,6 +195,12 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
     )
     monkeypatch.setattr(backtest_runner, "account_path_metric_inputs", lambda _result: {})
     saved: list[dict[str, object]] = []
+    logged: list[tuple[str, tuple[object, ...]]] = []
+    monkeypatch.setattr(
+        backtest_runner.log,
+        "info",
+        lambda message, *args, **_kwargs: logged.append((message, args)),
+    )
     monkeypatch.setattr(
         backtest_runner,
         "save_run",
@@ -181,7 +209,12 @@ def test_backtest_main_runs_both_splits_and_saves_artifacts(
 
     backtest_runner.main()
 
+    assert any(
+        "Sharpe=%s" in message and "N/A (zero_return_variance; denominator=0.0; n=1)" in args
+        for message, args in logged
+    )
     assert len(calls) == 2
+    assert horizons == {"bars": "2025-01-03", "ticks": "2025-01-03"}
     assert calls[0]["execution_seed"] == calls[1]["execution_seed"] == 17
     assert calls[0]["daily_pnl_basis"] == "session_net_equity"
     assert calls[0]["max_loss_per_trade_usd"] == 5.0

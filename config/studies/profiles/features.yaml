@@ -20,6 +20,8 @@ api_paths:
 - features/pipeline/normalization.py
 - features/pipeline/po3_stage.py
 - features/pipeline/schema.py
+- features/pipeline/session_context_features.py
+- features/pipeline/structure_stage.py
 - features/po3/__init__.py
 - features/po3/fvg.py
 - features/po3/fvg_detection.py
@@ -130,6 +132,7 @@ caller_paths:
 - tests/unit/market_data/test_input_view_contract.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py
 - tests/unit/simulation/test_environment/test_bundle_worker.py
+- tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py

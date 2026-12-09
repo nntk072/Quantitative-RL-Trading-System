@@ -780,6 +780,92 @@ def test_mtf_reasoning_encoder_ignores_payloads_for_empty_htf_windows() -> None:
     torch.testing.assert_close(actual, expected, rtol=0.0, atol=0.0)
 
 
+def test_mtf_reasoning_encoder_handles_all_invalid_streams_with_finite_gradients() -> None:
+    torch.manual_seed(29)
+    encoder = MTFReasoningEncoder(
+        _mtf_space(), latent_dim=16, channels=(8, 8), dropout=0.0, attention_heads=4
+    ).eval()
+    observations = {
+        "seq": torch.randn(2, 8, 3),
+        "seq_mask": torch.zeros(2, 8),
+        "seq_m5": torch.randn(2, 6, 2),
+        "mask_m5": torch.zeros(2, 6),
+        "seq_m15": torch.randn(2, 4, 1),
+        "mask_m15": torch.zeros(2, 4),
+        "seq_h1": torch.randn(2, 4, 1),
+        "mask_h1": torch.zeros(2, 4),
+        "account": torch.randn(2, 6),
+    }
+    observations["seq_mask"][1, -3:] = 1.0
+    observations["mask_m5"][1, -2:] = 1.0
+
+    output = encoder(observations)
+    output.square().mean().backward()
+
+    assert output.shape == (2, 48)
+    assert torch.isfinite(output).all()
+    assert all(
+        parameter.grad is None or torch.isfinite(parameter.grad).all()
+        for parameter in encoder.parameters()
+    )
+
+    changed_payload = {key: value.clone() for key, value in observations.items()}
+    changed_payload["seq"][0] *= 100.0
+    changed_payload["seq_m5"][0] *= -100.0
+    changed_payload["seq_m15"][0] *= 50.0
+    changed_payload["seq_h1"][0] *= -50.0
+    with torch.no_grad():
+        original_invalid_row = encoder(observations)[0]
+        changed_invalid_row = encoder(changed_payload)[0]
+    torch.testing.assert_close(original_invalid_row, changed_invalid_row, rtol=0.0, atol=0.0)
+
+
+@pytest.mark.gpu
+@pytest.mark.skipif(
+    not torch.cuda.is_available() or not torch.cuda.is_bf16_supported(),
+    reason="requires a CUDA or ROCm device with BF16 support",
+)
+def test_mtf_reasoning_cuda_bf16_all_invalid_and_mixed_masks_are_finite() -> None:
+    torch.manual_seed(20261206)
+    encoder = (
+        MTFReasoningEncoder(
+            _mtf_space(), latent_dim=16, channels=(8, 8), dropout=0.0, attention_heads=4
+        )
+        .cuda()
+        .eval()
+    )
+    observations = {
+        "seq": torch.randn(2, 8, 3, device="cuda"),
+        "seq_mask": torch.tensor([[0] * 8, [1] * 8], device="cuda", dtype=torch.float32),
+        "seq_m5": torch.randn(2, 6, 2, device="cuda"),
+        "mask_m5": torch.tensor([[0] * 6, [1] * 6], device="cuda", dtype=torch.float32),
+        "seq_m15": torch.randn(2, 4, 1, device="cuda"),
+        "mask_m15": torch.zeros(2, 4, device="cuda"),
+        "seq_h1": torch.randn(2, 4, 1, device="cuda"),
+        "mask_h1": torch.tensor([[0] * 4, [1] * 4], device="cuda", dtype=torch.float32),
+        "account": torch.randn(2, 6, device="cuda"),
+    }
+    poisoned = {key: value.clone() for key, value in observations.items()}
+    for key in ("seq", "seq_m5", "seq_m15", "seq_h1"):
+        poisoned[key][0] = torch.randn_like(poisoned[key][0]) * 100.0
+    poisoned["seq_m15"][1] = torch.randn_like(poisoned["seq_m15"][1]) * 100.0
+
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        expected = encoder(observations)
+        actual = encoder(poisoned)
+        loss = actual.float().square().mean()
+    torch.testing.assert_close(actual, expected, rtol=0.0, atol=0.0)
+    assert torch.isfinite(expected).all()
+    assert torch.isfinite(actual).all()
+    assert torch.isfinite(loss)
+
+    loss.backward()
+    assert all(
+        parameter.grad is None or torch.isfinite(parameter.grad).all()
+        for parameter in encoder.parameters()
+    )
+
+
 def test_mtf_reasoning_encoder_uses_earlier_history_with_latest_candle_fixed() -> None:
     """The configured encoder responds to prior path information, not only final rows."""
     torch.manual_seed(19)

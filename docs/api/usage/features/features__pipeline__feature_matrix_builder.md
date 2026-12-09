@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:155](../../../../features/pipeline/feature_matrix_builder.py#L155)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:191](../../../../features/pipeline/feature_matrix_builder.py#L191)
 
 **Inputs and outputs:**
 
@@ -26,6 +26,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
   secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
   fit_state_path: Persist the train-only normalization fit state beside this run/cache.
   fitted_normalization_state: Apply a previously captured state without refitting.
+  cache_required: Fail unless the exact existing cache and fit state validate.
   ```
 
 - **Returns:**
@@ -101,7 +102,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:155](../../../../features/pipeline/feature_matrix_builder.py#L155)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:191](../../../../features/pipeline/feature_matrix_builder.py#L191)
 
 **Inputs and outputs:**
 
@@ -119,6 +120,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
   fit_state_path: Persist the train-only normalization fit state beside this run/cache.
   fitted_normalization_state: Apply a previously captured state without refitting.
+  cache_required: Fail unless the exact existing cache and fit state validate.
   ```
 
 - **Returns:**

@@ -407,7 +407,9 @@ def test_trade_setup_conditioned_entropy_matches_full_category_reference() -> No
         conditional = conditional.reshape(len(latent), TRADE_SETUP_CATEGORY_COUNT)
         assert distribution.trade_setup is not None
         probs = distribution.trade_setup.probs
-        reference = distribution.trade_setup_entropy() + (probs * conditional).sum(dim=1)
+        active_probs = probs.clone()
+        active_probs[:, 0] = 0.0
+        reference = distribution.trade_setup_entropy() + (active_probs * conditional).sum(dim=1)
 
     assert torch.allclose(actual, reference, atol=1e-6, rtol=1e-6)
     assert torch.isfinite(actual).all()
