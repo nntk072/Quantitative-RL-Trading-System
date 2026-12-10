@@ -250,6 +250,7 @@ caller_paths:
 - tests/unit/simulation/test_native_facade_conversion.py
 - tests/unit/simulation/test_native_facade_refusal.py
 - tests/unit/simulation/test_native_news_mask.py
+- tests/unit/simulation/test_native_trade_setup_bridge.py
 - tests/unit/simulation/test_observation_buffer_aliasing.py
 - tests/unit/simulation/test_policy_action_coverage.py
 - tests/unit/simulation/test_protective_events_coverage.py
