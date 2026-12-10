@@ -232,6 +232,9 @@ def _static_commands(out: Path) -> dict[str, tuple[list[str], tuple[int, ...], P
                 # A JSON list of run states that checkov's terraform-plan parser rejects as a parsing error.
                 "--skip-path",
                 "tests/fixtures/result_registry_reports/status.json",
+                # Scan only the IaC this repository contains; the default set exceeds the 180 s CI budget.
+                "--framework",
+                "dockerfile,github_actions",
                 "-o",
                 "json",
             ],
