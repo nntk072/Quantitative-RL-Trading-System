@@ -14,8 +14,11 @@ use qrl_decisioning::candidate_observation::{
 };
 use serde_json::Value;
 
-const SNAPSHOT: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/env_candidate_snapshot_v1.json");
-const INPUTS: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/env_candidate_inputs_v1.json");
+const SNAPSHOT: &str = include_str!(
+    "../../../tests/fixtures/parity/native/decisioning/env_candidate_snapshot_v1.json"
+);
+const INPUTS: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/env_candidate_inputs_v1.json");
 
 fn float(value: &Value) -> f64 {
     match value {

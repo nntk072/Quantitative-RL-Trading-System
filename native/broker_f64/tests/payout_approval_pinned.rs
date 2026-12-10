@@ -5,7 +5,8 @@
 use qrl_broker_f64::risk_budget::approve_dynamic_risk;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/payout_approval_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/payout_approval_v1.json");
 
 #[test]
 fn payout_approval_reproduces_every_python_decision() {

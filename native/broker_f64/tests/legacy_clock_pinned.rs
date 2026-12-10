@@ -4,7 +4,8 @@
 use qrl_broker_f64::legacy_clock::{ftmo_instant, helsinki_instant};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/legacy_clock_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/legacy_clock_v1.json");
 
 #[test]
 fn legacy_clocks_reproduce_every_python_instant_and_refusal() {

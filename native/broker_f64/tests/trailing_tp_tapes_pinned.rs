@@ -15,7 +15,8 @@ use qrl_broker_f64::tp_trailing::{reorder_remaining_targets, tp_trailing_update}
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/trailing_tp_tapes_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/trailing_tp_tapes_v1.json");
 
 fn replay(trade: &Value) -> usize {
     let entry = &trade["entry"];

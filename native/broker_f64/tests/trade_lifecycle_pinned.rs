@@ -12,7 +12,8 @@ use qrl_broker_f64::tick_exit::adverse_tick_fill_quote;
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/trade_lifecycle_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/trade_lifecycle_v1.json");
 
 #[test]
 fn whole_golden_trade_replays_the_real_trading_env_step_by_step() {

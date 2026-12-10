@@ -12,7 +12,8 @@ use qrl_broker_f64::{Account, Broker, CostModel, Position};
 use qrl_environment::sizing::{compute_lots_with_execution_reserve, EntrySizing};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/entry_from_decision_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/entry_from_decision_v1.json");
 
 fn num(v: &Value) -> f64 {
     v.as_f64().expect("number")

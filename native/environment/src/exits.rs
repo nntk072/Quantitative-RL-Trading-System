@@ -730,7 +730,8 @@ impl ExitLayer {
         if lots == 0 {
             return false;
         }
-        let usd_per_tick_per_lot = engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
+        let usd_per_tick_per_lot =
+            engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
         let planned_risk_usd = state.initial_stop_ticks.map_or(0.0, |stop| {
             (trade.entry_price_ticks - stop).abs() as f64
                 * usd_per_tick_per_lot

@@ -78,3 +78,16 @@ def test_rust_quality_gate_covers_workspace_build_test_lint_docs_and_dependencie
     assert any("doc" in command for command in calls)
     assert any("audit" in command for command in calls)
     assert any("deny" in command for command in calls)
+
+
+def test_rust_ci_inspect_cli_returns_zero_when_workspace_is_applicable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_workspace(tmp_path)
+    monkeypatch.setattr(rust_ci, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        rust_ci,
+        "inspect_workspace",
+        lambda: {"status": "applicable", "has_rust": True, "toolchain": "1.85.0"},
+    )
+    assert rust_ci.main(["inspect"]) == 0

@@ -11,7 +11,8 @@ use qrl_decisioning::entry_idea_zones::{zone_contexts, Side};
 use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/entry_idea_zones_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/entry_idea_zones_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

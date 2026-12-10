@@ -6,7 +6,8 @@ use qrl_broker_f64::tick_exit::{close_at_tick_exit, resolve_tick_exit, ExitKind,
 use qrl_broker_f64::{Account, Broker, CostModel, Position};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/composed_exit_f64_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/composed_exit_f64_v1.json");
 
 fn numbers(value: &Value) -> Vec<f64> {
     value

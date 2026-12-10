@@ -8,7 +8,8 @@ use qrl_environment::distribution::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/distribution_evidence_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/distribution_evidence_v1.json");
 
 fn number(value: &Value) -> f64 {
     value.as_f64().unwrap_or(f64::NAN)

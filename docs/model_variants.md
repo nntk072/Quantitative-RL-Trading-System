@@ -354,57 +354,57 @@ Each component is registered once in `config/variant_catalog.yaml`. A variant se
 
 | Dimension | Component | Description | Selection rule | Requires | Requires one of | Excludes | Selectable variants |
 |---|---|---|---|---|---|---|---|
-| `dataset` | `dataset/continuous_price_dataset` | Market prices without a price grid. | `override.data.price_discretization.enabled` is absent | — | — | — | 41 |
+| `dataset` | `dataset/continuous_price_dataset` | Market prices without a price grid. | `override.data.price_discretization.enabled` is absent | — | — | — | 45 |
 | `dataset` | `dataset/quarter_point_price_grid_dataset` | Prices discretized to a quarter-point grid. | `override.data.price_discretization.increment` = `0.25` | — | — | — | 4 |
-| `fold` | `fold/holdout_2025_12_31` | Training through 2025-12-31 and reporting from 2026-01-01. | always | — | — | — | 45 |
-| `fit_scope` | `fit_scope/train_only` | Feature state fitted on training rows only. | always | — | — | — | 45 |
-| `feature_set` | `feature_set/default_features` | Default feature stack without strategy overlays. | `feature_profile` = `default` and `include_pd_context` = `false` | `fit_scope/train_only` | — | — | 6 |
+| `fold` | `fold/holdout_2025_12_31` | Training through 2025-12-31 and reporting from 2026-01-01. | always | — | — | — | 49 |
+| `fit_scope` | `fit_scope/train_only` | Feature state fitted on training rows only. | always | — | — | — | 49 |
+| `feature_set` | `feature_set/default_features` | Default feature stack without strategy overlays. | `feature_profile` = `default` and `include_pd_context` = `false` | `fit_scope/train_only` | — | — | 7 |
 | `feature_set` | `feature_set/default_features_pd_context` | Default feature stack with premium/discount context. | `feature_profile` = `default` and `include_pd_context` = `true` | `fit_scope/train_only` | — | — | 1 |
-| `feature_set` | `feature_set/full_po3_features` | Full PO3 feature stack with baseline strategy. | `feature_profile` = `full_po3` and `include_pd_context` = `false` and `override.features.normalize_d1_technical_on_source` is absent and `strategy` = `baseline` | `fit_scope/train_only` | — | — | 22 |
+| `feature_set` | `feature_set/full_po3_features` | Full PO3 feature stack with baseline strategy. | `feature_profile` = `full_po3` and `include_pd_context` = `false` and `override.features.normalize_d1_technical_on_source` is absent and `strategy` = `baseline` | `fit_scope/train_only` | — | — | 25 |
 | `feature_set` | `feature_set/full_po3_features_d1_normalized` | Full PO3 feature stack with daily-normalized technical features. | `feature_profile` = `full_po3` and `include_pd_context` = `false` and `override.features.normalize_d1_technical_on_source` = `true` and `strategy` = `baseline` | `fit_scope/train_only` | — | — | 2 |
 | `feature_set` | `feature_set/full_po3_pd_po3_ifvg_features` | Full PO3 feature stack, premium/discount context, and the PO3/IFVG strategy overlay. | `feature_profile` = `full_po3` and `include_pd_context` = `true` and `strategy` = `po3_ifvg` | `fit_scope/train_only` | — | — | 7 |
 | `feature_set` | `feature_set/full_po3_pd_distribution_features` | Full PO3 feature stack, premium/discount context, and the distribution strategy overlay. | `feature_profile` = `full_po3` and `include_pd_context` = `true` and `strategy` = `distribution` | `fit_scope/train_only` | — | — | 7 |
-| `observation` | `observation/base_observation` | Observation without entry-state fields. | `override.env.entry_state_machine` is absent | — | — | `execution/entry_state_exits` | 22 |
+| `observation` | `observation/base_observation` | Observation without entry-state fields. | `override.env.entry_state_machine` is absent | — | — | `execution/entry_state_exits` | 26 |
 | `observation` | `observation/entry_state_observed` | Entry-state machine state is observed by the policy. | `override.env.entry_state_machine` = `true` and `override.env.entry_state_observation` = `true` | — | one of `execution/entry_state_exits` | — | 7 |
 | `observation` | `observation/entry_state_latent` | Entry-state machine state is hidden from the policy. | `override.env.entry_state_machine` = `true` and `override.env.entry_state_observation` = `false` | — | one of `execution/entry_state_exits` | — | 16 |
-| `action_schema` | `action_schema/discrete_legacy_actions` | Discrete action representation without strategy actions. | `strategy_actions` = `false` | — | — | — | 9 |
+| `action_schema` | `action_schema/discrete_legacy_actions` | Discrete action representation without strategy actions. | `strategy_actions` = `false` | — | — | — | 10 |
 | `action_schema` | `action_schema/strategy_overlay_actions` | Policy actions on a strategy overlay with no trade-setup distribution. | `strategy_actions` = `true` and `trade_setup_actions` = `false` | — | one of `feature_set/full_po3_features`, `feature_set/full_po3_features_d1_normalized`, `feature_set/full_po3_pd_po3_ifvg_features`, `feature_set/full_po3_pd_distribution_features` | — | 33 |
-| `action_schema` | `action_schema/trade_setup_hybrid_actions` | Categorical trade-setup distribution with market entries. | `agent_entry_execution` = `false` and `candidate_geometry_actions` = `false` and `trade_setup_actions` = `true` | — | one of `feature_set/full_po3_features`, `feature_set/full_po3_features_d1_normalized`, `feature_set/full_po3_pd_po3_ifvg_features`, `feature_set/full_po3_pd_distribution_features` | — | 2 |
+| `action_schema` | `action_schema/trade_setup_hybrid_actions` | Categorical trade-setup distribution with market entries. | `agent_entry_execution` = `false` and `candidate_geometry_actions` = `false` and `trade_setup_actions` = `true` | — | one of `feature_set/full_po3_features`, `feature_set/full_po3_features_d1_normalized`, `feature_set/full_po3_pd_po3_ifvg_features`, `feature_set/full_po3_pd_distribution_features` | — | 5 |
 | `action_schema` | `action_schema/trade_setup_agent_entry_actions` | Trade-setup distribution where the policy selects market or limit entry. | `agent_entry_execution` = `true` and `candidate_geometry_actions` = `false` and `trade_setup_actions` = `true` | — | one of `feature_set/full_po3_features`, `feature_set/full_po3_features_d1_normalized`, `feature_set/full_po3_pd_po3_ifvg_features`, `feature_set/full_po3_pd_distribution_features` | — | 1 |
 | `action_schema` | `action_schema/trade_setup_candidate_geometry_actions` | Trade-setup distribution with candidate geometry choice. | `candidate_geometry_actions` = `true` and `trade_setup_actions` = `true` | `execution/setup_agent_entry_exits` | one of `feature_set/full_po3_features`, `feature_set/full_po3_features_d1_normalized`, `feature_set/full_po3_pd_po3_ifvg_features`, `feature_set/full_po3_pd_distribution_features` | — | 0 |
-| `encoder` | `encoder/tcn` | Convolutional encoder for a single ordered market sequence. | `arch` = `tcn` | — | — | — | 38 |
+| `encoder` | `encoder/tcn` | Convolutional encoder for a single ordered market sequence. | `arch` = `tcn` | — | — | — | 40 |
 | `encoder` | `encoder/tcn_regime` | TCN encoder with explicit market-regime context. | `arch` = `tcn_regime` | — | — | — | 1 |
 | `encoder` | `encoder/lite_tcn` | Compact temporal convolutional encoder. | `arch` = `lite_tcn` | — | — | — | 0 |
 | `encoder` | `encoder/gru` | Recurrent encoder for ordered market observations. | `arch` = `gru` | — | — | — | 3 |
 | `encoder` | `encoder/transformer` | Attention-based encoder for ordered market observations. | `arch` = `transformer` | — | — | — | 1 |
 | `encoder` | `encoder/mtf` | Encodes correlated observations from multiple timeframes. | `arch` = `mtf` | — | — | — | 1 |
 | `encoder` | `encoder/mtf_empty_stream_masked_v1` | Preserves MTF weights while excluding timeframes with no valid rows. | `arch` = `mtf_empty_stream_masked_v1` | — | — | — | 0 |
-| `encoder` | `encoder/mtf_reasoning` | Multi-timeframe encoder with cross-timeframe reasoning. | `arch` = `mtf_reasoning` | — | — | — | 1 |
+| `encoder` | `encoder/mtf_reasoning` | Multi-timeframe encoder with cross-timeframe reasoning. | `arch` = `mtf_reasoning` | — | — | — | 3 |
 | `encoder` | `encoder/mtf_shared_tcn_reasoning` | Shares temporal convolutional processing across timeframes. | `arch` = `mtf_shared_tcn_reasoning` | — | — | — | 0 |
 | `encoder` | `encoder/mtf_m1_tcn_htf_lite_reasoning` | Uses a dedicated M1 TCN and a compact higher-timeframe path. | `arch` = `mtf_m1_tcn_htf_lite_reasoning` | — | — | — | 0 |
 | `encoder` | `encoder/mtf_m1_tcn_htf_snapshot_reasoning` | Combines M1 temporal features with higher-timeframe snapshots. | `arch` = `mtf_m1_tcn_htf_snapshot_reasoning` | — | — | — | 0 |
-| `algorithm` | `algorithm/ppo` | On-policy policy-gradient algorithm. | `algo` = `ppo` | — | — | — | 43 |
+| `algorithm` | `algorithm/ppo` | On-policy policy-gradient algorithm. | `algo` = `ppo` | — | — | — | 47 |
 | `algorithm` | `algorithm/sac` | Off-policy maximum-entropy actor-critic algorithm. | `algo` = `sac` | — | — | — | 2 |
 | `reward` | `reward/dsr` | DSR reward objective. | `reward_mode` = `dsr` | — | — | — | 27 |
 | `reward` | `reward/pnl` | Realized profit and loss reward. | `reward_mode` = `pnl` | — | — | — | 14 |
 | `reward` | `reward/rr` | Reward in units of initial risk. | `reward_mode` = `rr` | — | — | — | 0 |
 | `reward` | `reward/equity_delta_r` | Equity change in units of risk. | `reward_mode` = `equity_delta_r` | — | — | — | 0 |
-| `reward` | `reward/equity_log_growth` | Log-equity growth objective. | `reward_mode` = `equity_log_growth` | — | — | — | 4 |
+| `reward` | `reward/equity_log_growth` | Log-equity growth objective. | `reward_mode` = `equity_log_growth` | — | — | — | 8 |
 | `reward` | `reward/survival` | Survival-gated reward objective. | `reward_mode` = `survival` | — | — | — | 0 |
-| `execution` | `execution/legacy_discrete_exits` | Fixed exits with the legacy discrete action representation. | `strategy_actions` = `false` | `action_schema/discrete_legacy_actions` | — | — | 9 |
+| `execution` | `execution/legacy_discrete_exits` | Fixed exits with the legacy discrete action representation. | `strategy_actions` = `false` | `action_schema/discrete_legacy_actions` | — | — | 10 |
 | `execution` | `execution/strategy_flat_exits` | Strategy overlay with no agent stop selection. | `override.env.allow_agent_sl_mode` = `false` and `strategy_actions` = `true` and `trade_setup_actions` = `false` | — | one of `action_schema/strategy_overlay_actions` | — | 2 |
 | `execution` | `execution/agent_sl_exits` | Agent selects stop-loss behavior. | `override.env.allow_agent_sl_mode` = `true` and `override.env.allow_agent_tp_mode` is absent and `strategy_actions` = `true` and `trade_setup_actions` = `false` | — | one of `action_schema/strategy_overlay_actions` | — | 3 |
 | `execution` | `execution/agent_sl_tp_exits` | Agent selects stop-loss and take-profit behavior. | `override.env.allow_agent_tp_mode` = `true` and `override.env.allow_multi_tp` is absent and `strategy_actions` = `true` and `trade_setup_actions` = `false` | — | one of `action_schema/strategy_overlay_actions` | — | 3 |
 | `execution` | `execution/agent_sl_tp_multi_exits` | Agent selects multiple take-profit levels. | `override.env.allow_multi_tp` = `true` and `override.env.entry_state_machine` is absent and `strategy_actions` = `true` and `trade_setup_actions` = `false` | — | one of `action_schema/strategy_overlay_actions` | — | 3 |
 | `execution` | `execution/entry_state_exits` | Entry-state machine governs entry and exit behavior. | `override.env.entry_state_machine` = `true` | — | one of `action_schema/strategy_overlay_actions`, `action_schema/trade_setup_hybrid_actions`, `action_schema/trade_setup_agent_entry_actions`, `action_schema/trade_setup_candidate_geometry_actions` | — | 23 |
-| `execution` | `execution/setup_market_entry_exits` | Trade-setup policy with market entries. | `agent_entry_execution` = `false` and `override.env.entry_state_machine` is absent and `trade_setup_actions` = `true` | `action_schema/trade_setup_hybrid_actions` | — | — | 1 |
+| `execution` | `execution/setup_market_entry_exits` | Trade-setup policy with market entries. | `agent_entry_execution` = `false` and `override.env.entry_state_machine` is absent and `trade_setup_actions` = `true` | `action_schema/trade_setup_hybrid_actions` | — | — | 4 |
 | `execution` | `execution/setup_agent_entry_exits` | Trade-setup policy selects market or limit entry. | `agent_entry_execution` = `true` and `trade_setup_actions` = `true` | — | one of `action_schema/trade_setup_agent_entry_actions`, `action_schema/trade_setup_candidate_geometry_actions` | — | 1 |
-| `risk` | `risk/static_ftmo_risk` | Per-variant FTMO loss limits with static sizing. | `override.env.risk_mode` is absent | — | — | — | 33 |
+| `risk` | `risk/static_ftmo_risk` | Per-variant FTMO loss limits with static sizing. | `override.env.risk_mode` is absent | — | — | — | 37 |
 | `risk` | `risk/dollar_band_ftmo_risk` | Per-variant FTMO loss limits with dollar-band sizing. | `override.env.risk_mode` = `dollar_band` | — | — | — | 12 |
-| `backend` | `backend/backend_auto` | Device resolved by the configuration default. | `override.device` is absent | — | — | — | 45 |
+| `backend` | `backend/backend_auto` | Device resolved by the configuration default. | `override.device` is absent | — | — | — | 49 |
 | `backend` | `backend/backend_cpu` | Forces the CPU device. | `override.device` = `cpu` | — | — | — | 0 |
 | `performance_profile` | `performance_profile/vector_subproc` | Default subprocess vector backend. | `override.env.vector_backend` is absent | — | — | — | 45 |
-| `performance_profile` | `performance_profile/vector_serial` | Serial vector backend in one process. | `override.env.vector_backend` = `serial` | — | — | — | 0 |
+| `performance_profile` | `performance_profile/vector_serial` | Serial vector backend in one process. | `override.env.vector_backend` = `serial` | — | — | — | 4 |
 | `performance_profile` | `performance_profile/vector_sharded_bundle` | Sharded bundle vector backend. | `override.env.vector_backend` = `sharded_bundle` | — | — | — | 0 |
 
 ## Compatibility: `action_schema` by `execution`
@@ -436,6 +436,10 @@ Each component is registered once in `config/variant_catalog.yaml`. A variant se
 
 | Variant | `dataset` | `fold` | `fit_scope` | `feature_set` | `observation` | `action_schema` | `encoder` | `algorithm` | `reward` | `execution` | `risk` | `backend` | `performance_profile` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `price_only_m1` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `default_features` | `base_observation` | `discrete_legacy_actions` | `tcn` | `ppo` | `equity_log_growth` | `legacy_discrete_exits` | `static_ftmo_risk` | `backend_auto` | `vector_serial` |
+| `setup_m1` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `full_po3_features` | `base_observation` | `trade_setup_hybrid_actions` | `tcn` | `ppo` | `equity_log_growth` | `setup_market_entry_exits` | `static_ftmo_risk` | `backend_auto` | `vector_serial` |
+| `setup_mtf_masked_history` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `full_po3_features` | `base_observation` | `trade_setup_hybrid_actions` | `mtf_reasoning` | `ppo` | `equity_log_growth` | `setup_market_entry_exits` | `static_ftmo_risk` | `backend_auto` | `vector_serial` |
+| `setup_mtf_completed_history` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `full_po3_features` | `base_observation` | `trade_setup_hybrid_actions` | `mtf_reasoning` | `ppo` | `equity_log_growth` | `setup_market_entry_exits` | `static_ftmo_risk` | `backend_auto` | `vector_serial` |
 | `entry_execution_market_control` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `full_po3_features` | `base_observation` | `trade_setup_hybrid_actions` | `tcn` | `ppo` | `dsr` | `setup_market_entry_exits` | `static_ftmo_risk` | `backend_auto` | `vector_subproc` |
 | `entry_execution_policy_market_limit` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `full_po3_features` | `base_observation` | `trade_setup_agent_entry_actions` | `tcn` | `ppo` | `dsr` | `setup_agent_entry_exits` | `static_ftmo_risk` | `backend_auto` | `vector_subproc` |
 | `ladder_a0_flat` | `continuous_price_dataset` | `holdout_2025_12_31` | `train_only` | `default_features` | `base_observation` | `discrete_legacy_actions` | `tcn` | `ppo` | `dsr` | `legacy_discrete_exits` | `static_ftmo_risk` | `backend_auto` | `vector_subproc` |

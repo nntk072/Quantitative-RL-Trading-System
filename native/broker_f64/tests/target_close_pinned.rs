@@ -4,7 +4,8 @@
 use qrl_broker_f64::target_close::target_close_size;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/target_close_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/target_close_v1.json");
 
 #[test]
 fn rust_target_close_reproduces_every_python_leg_size() {

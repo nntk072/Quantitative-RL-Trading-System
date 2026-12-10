@@ -4,7 +4,8 @@
 use qrl_domain::numpy_random::{seed_sequence_words, NumpyGenerator};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/domain/numpy_random_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/domain/numpy_random_v1.json");
 
 fn entropy(value: &Value) -> u128 {
     value

@@ -6,7 +6,8 @@
 use qrl_environment::{compute_lots, decode_discrete20, SizingInput};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/intent_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/intent_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed intent fixture is valid JSON")

@@ -13,9 +13,11 @@ use qrl_decisioning::protective_menus::{
 };
 use serde_json::{json, Value};
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/protective_menus_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/protective_menus_v1.json");
 /// The stop audit of the same cases, by index (`sl_candidate_audit_v1.json`).
-const AUDIT: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/sl_candidate_audit_v1.json");
+const AUDIT: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/sl_candidate_audit_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

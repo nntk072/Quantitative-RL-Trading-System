@@ -10,7 +10,8 @@ use qrl_decisioning::event_identity::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/identity_record_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/identity_record_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

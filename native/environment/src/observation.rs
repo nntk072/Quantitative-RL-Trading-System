@@ -4,11 +4,11 @@
 //! `normalized_account_vector`) and `simulation/environment/observation_runtime.py`. The Python
 //! side emits float32; this crate emits float64, and the differential tolerance covers the cast.
 
-use qrl_domain::MONEY_UNITS_PER_USD;
 use crate::dataset::Dataset;
 use crate::exits::SlMode;
 use crate::spec::AccountV2Spec;
 use crate::EnvError;
+use qrl_domain::MONEY_UNITS_PER_USD;
 
 /// Width of the account-state-v1 vector without the entry-state one-hot.
 pub const ACCOUNT_WIDTH: usize = 6;

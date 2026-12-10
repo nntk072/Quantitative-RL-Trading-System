@@ -4,7 +4,8 @@
 
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/day_reset_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/day_reset_v1.json");
 
 /// `AccountState.reset_daily`: (session start balance, session start equity, daily loss).
 fn reset_daily(balance: f64, equity: f64) -> (f64, f64, f64) {

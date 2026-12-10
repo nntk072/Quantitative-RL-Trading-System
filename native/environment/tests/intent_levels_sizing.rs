@@ -10,7 +10,8 @@ use qrl_environment::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/intent_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/intent_v1.json");
 const RELATIVE_TOLERANCE: f64 = 1e-12;
 
 fn document() -> Value {

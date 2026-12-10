@@ -7,7 +7,8 @@ use qrl_broker_f64::risk_budget::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/risk_budget_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/risk_budget_v1.json");
 
 #[test]
 fn risk_budget_reproduces_every_python_approved_budget() {

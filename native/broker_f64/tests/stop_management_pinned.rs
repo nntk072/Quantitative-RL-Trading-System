@@ -7,7 +7,8 @@ use qrl_broker_f64::stop_management::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/stop_management_f64_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/stop_management_f64_v1.json");
 
 /// A fixture number: null is absent, a JSON number is itself, and the strings `nan`, `inf` and
 /// `-inf` stand for the non-finite values that JSON cannot carry.

@@ -11,7 +11,8 @@ use qrl_decisioning::setup_currency::trade_setup_event_is_current;
 use qrl_decisioning::trade_setup::candidate_id;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/setup_currency_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/setup_currency_v1.json");
 
 fn document() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

@@ -10,7 +10,8 @@
 use qrl_environment::entry_gate::{gate_discrete_action, FillCheck, GateInput, GateState, Reject};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/entry_gate_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/entry_gate_v1.json");
 
 fn reject_from_name(name: &str) -> Reject {
     match name {

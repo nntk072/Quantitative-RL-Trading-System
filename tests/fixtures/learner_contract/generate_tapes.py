@@ -175,15 +175,18 @@ def build_hybrid_tape() -> dict[str, Any]:
 
     sigma = np.exp(log_std)
     log_prob = np.zeros(n_rows)
-    entropy = np.zeros(n_rows)
+    execution_entropy = (
+        np.broadcast_to(0.5 + 0.5 * math.log(2.0 * math.pi) + log_std, means.shape)
+        .sum(axis=1)
+        .copy()
+    )
+    setup_entropy = np.zeros(n_rows)
     probs: dict[str, Any] = {}
     grads_logits: dict[str, np.ndarray[Any, Any]] = {}
     normal_log_prob = (
         -0.5 * ((continuous_actions - means) / sigma) ** 2 - log_std - 0.5 * math.log(2.0 * math.pi)
     )
-    normal_entropy = 0.5 + 0.5 * math.log(2.0 * math.pi) + log_std
     log_prob += normal_log_prob.sum(axis=1)
-    entropy += np.broadcast_to(normal_entropy, means.shape).sum(axis=1)
     grads_means = (continuous_actions - means) / sigma**2
 
     for name in categorical:
@@ -194,10 +197,18 @@ def build_hybrid_tape() -> dict[str, Any]:
         rows = np.arange(n_rows)
         log_prob += logp[rows, classes[name]]
         safe_logp = np.where(valid, logp, 0.0)
-        entropy += -np.sum(p * safe_logp, axis=1)
+        cat_entropy = -np.sum(p * safe_logp, axis=1)
+        if name == "trade_setup":
+            setup_entropy = cat_entropy
+        else:
+            execution_entropy += cat_entropy
         onehot = np.zeros_like(p)
         onehot[rows, classes[name]] = 1.0
         grads_logits[name] = np.where(valid, onehot - p, 0.0)
+
+    # Conditional entropy: execution coordinates apply only when trade_setup != NO_TRADE_ID (0).
+    active_probability = 1.0 - np.asarray(probs["trade_setup"], dtype=np.float64)[:, 0]
+    entropy = setup_entropy + active_probability * execution_entropy
 
     return {
         "schema": "qrl.learner-contract.hybrid-distribution-tape.v1",

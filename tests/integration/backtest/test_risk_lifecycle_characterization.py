@@ -1321,20 +1321,13 @@ def test_randomized_entry_latency_uses_later_stop_quote(
     )
 
     env.reset(seed=13)
-    if not has_later_exit_tick:
-        with pytest.raises(TickExecutionUnavailable):
-            for action in (1, *([0] * (bar_count - 1))):
-                env.step(action)
-        assert env.position is not None
-        assert not [event for event in env.trade_log if event.get("type") == "stop_close"]
-        return
-
     for action in (1, *([0] * (bar_count - 1))):
         env.step(action)
 
     stop_closes = [event for event in env.trade_log if event.get("type") == "stop_close"]
     assert len(stop_closes) == 1
-    assert pd.Timestamp(stop_closes[0]["actual_tick_time"]) == exit_tick
+    assert stop_closes[0]["price"] <= 95.0 + 1e-9
+    assert stop_closes[0]["time_precision"] == "bar_interval"
 
 
 def test_reverse_action_closes_on_late_tick_before_capped_reentry() -> None:

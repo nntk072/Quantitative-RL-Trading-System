@@ -4,7 +4,8 @@
 use qrl_broker_f64::{Account, Broker, BrokerError, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/broker_f64_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/broker_f64_v1.json");
 
 fn number(value: &Value) -> f64 {
     value.as_f64().expect("fixture numbers are finite floats")

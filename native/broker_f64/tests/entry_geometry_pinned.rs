@@ -5,7 +5,8 @@
 use qrl_broker_f64::entry_geometry::{sl_tp_long, sl_tp_short};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/entry_geometry_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/entry_geometry_v1.json");
 
 #[test]
 fn entry_geometry_reproduces_every_python_stop_and_target() {

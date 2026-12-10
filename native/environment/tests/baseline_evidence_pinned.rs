@@ -5,7 +5,8 @@
 use qrl_environment::baseline_evidence::{baseline_flags, BaselineInputs};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/baseline_evidence_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/baseline_evidence_v1.json");
 
 #[test]
 fn baseline_evidence_matches_the_real_build_entry_evidence_on_every_case() {

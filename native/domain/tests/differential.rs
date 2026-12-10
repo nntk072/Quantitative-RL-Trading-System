@@ -11,7 +11,8 @@
 use qrl_domain::{limits, Account, DailyLossGuard, Fill, Price, Quantity, Side};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/domain/daily_loss_differential_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/domain/daily_loss_differential_v1.json");
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the differential fixture parses as JSON")

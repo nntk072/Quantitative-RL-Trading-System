@@ -5,7 +5,8 @@
 use qrl_broker_f64::ny_calendar::ny_session_indices;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/ny_windows_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/ny_windows_v1.json");
 
 fn seconds(hhmm: &str) -> i64 {
     let (h, m) = hhmm.split_once(':').expect("HH:MM");

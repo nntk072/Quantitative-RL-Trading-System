@@ -215,7 +215,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         if report_path:
             write_report(report_path, payload)
-    return 0 if payload.get("status") in {"success", "not_applicable"} else 1
+    passing_statuses = {"success", "not_applicable"}
+    if args.command == "inspect":
+        passing_statuses.add("applicable")
+    return 0 if payload.get("status") in passing_statuses else 1
 
 
 if __name__ == "__main__":

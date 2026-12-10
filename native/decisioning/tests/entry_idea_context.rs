@@ -12,7 +12,8 @@ use qrl_decisioning::entry_ideas::{entry_idea_context, IdeaContext};
 use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/entry_idea_context_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/entry_idea_context_v1.json");
 const CASE_COUNT: usize = 430;
 
 fn document() -> Value {

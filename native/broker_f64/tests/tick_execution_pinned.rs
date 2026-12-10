@@ -6,7 +6,8 @@ use qrl_broker_f64::tick_exit::TickBook;
 use qrl_domain::numpy_random::NumpyGenerator;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/tick_execution_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/tick_execution_v1.json");
 
 fn floats(value: &Value) -> Vec<f64> {
     value

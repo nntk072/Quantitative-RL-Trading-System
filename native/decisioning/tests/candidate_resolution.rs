@@ -12,7 +12,8 @@ use qrl_decisioning::entry_idea_zones::ZoneContext;
 use qrl_decisioning::event_identity::{FeatureCell, FeatureRow};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/candidate_resolution_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/candidate_resolution_v1.json");
 
 fn cell(value: &Value) -> FeatureCell {
     match value {

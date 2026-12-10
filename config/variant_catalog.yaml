@@ -494,6 +494,7 @@ components:
     - strategy
     - strategy_actions
     - trade_setup_actions
+    - direction_only_actions
     - candidate_geometry_actions
     - agent_entry_execution
     - include_pd_context
@@ -507,6 +508,7 @@ components:
     - allow_agent_tp_mode
     - allow_multi_tp
     - agent_direction_control
+    - direction_only_stop_atr_mult
     - arm_requires_retest
     - candidate_max_age_bars
     - peak_trailing_dd_limit
@@ -515,6 +517,9 @@ components:
     - risk_band_max_usd
     - risk_band_hold_below_usd
     - equity_log_growth_scale
+    - equity_log_growth_peak_dd_weight
+    - equity_log_growth_daily_dd_weight
+    - equity_log_growth_breach_penalty
   defaults_fields: [algo, arch, use_vae, strategy, include_pd_context, steps, seeds, train_end, test_start]
   dimensions:
     dataset:

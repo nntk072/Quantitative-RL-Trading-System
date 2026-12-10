@@ -6,7 +6,8 @@ use qrl_broker_f64::legacy_clock::{ftmo_instant, helsinki_instant};
 use qrl_broker_f64::ny_calendar::chicago_time_of_day;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/legacy_session_bars_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/legacy_session_bars_v1.json");
 
 #[test]
 fn legacy_clock_session_bars_reproduce_the_environment_resolver() {

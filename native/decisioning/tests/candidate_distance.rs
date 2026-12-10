@@ -10,7 +10,8 @@ use qrl_decisioning::event_identity::FeatureCell;
 use qrl_decisioning::protective_menus::{MenuRow, SetupRef, StrategySnapshot};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/candidate_distance_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/candidate_distance_v1.json");
 
 fn float(value: &Value) -> f64 {
     match value {

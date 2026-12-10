@@ -4,7 +4,8 @@
 use qrl_environment::po3_direction::{po3_context_direction, Po3Flags, Po3Mode, Po3ModeInputs};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/po3_modes_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/po3_modes_v1.json");
 
 #[test]
 fn po3_mode_context_directions_match_the_real_strategy_on_every_case() {

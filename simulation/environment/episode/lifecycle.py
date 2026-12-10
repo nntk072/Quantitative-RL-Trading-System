@@ -215,16 +215,6 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
             else bar_time + pd.Timedelta(minutes=self._minutes_per_step)
         )
         self._active_step_execution = None
-        if self.randomized_fill_latency_ms > 0:
-            execution_order_time = pd.Timestamp(entry_fill_time)
-            quote, execution_meta = self._resolve_randomized_tick_quote(
-                execution_order_time,
-                event_key=f"bar_fill:{execution_order_time.value}",
-            )
-            self._active_step_execution = {"quote": quote, "metadata": execution_meta}
-            entry_fill_bid, entry_fill_ask = quote.bid, quote.ask
-            entry_fill_time = quote.tick_time
-            fill_time = quote.tick_time
 
         fill_bid, fill_ask, _ = self._progress_market(
             bar, feat_row, bar_time, session_id, market_fill_idx

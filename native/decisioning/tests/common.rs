@@ -7,7 +7,8 @@
 
 use serde_json::Value;
 
-pub const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/decisioning_schema_v1.json");
+pub const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/decisioning/decisioning_schema_v1.json");
 
 pub fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the committed fixture is valid JSON")

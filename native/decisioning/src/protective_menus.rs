@@ -1597,7 +1597,8 @@ mod tests {
     use super::{STANDARD_DEVIATION_LEVELS, TIMEFRAME_ORDER};
     use serde_json::Value;
 
-    const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/decisioning/protective_menus_v1.json");
+    const FIXTURE: &str =
+        include_str!("../../../tests/fixtures/parity/native/decisioning/protective_menus_v1.json");
 
     #[test]
     fn tables_match_the_reference_constants_in_the_fixture() {

@@ -7,7 +7,8 @@ use qrl_broker_f64::guardrails::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/guardrails_f64_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/guardrails_f64_v1.json");
 
 fn optional(value: &Value) -> Option<f64> {
     value.as_f64()

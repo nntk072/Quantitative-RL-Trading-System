@@ -11,7 +11,8 @@ use qrl_broker_f64::tick_exit::{resolve_tick_exit, TickBook};
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/bar_path_composed_f64_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/bar_path_composed_f64_v1.json");
 
 fn numbers(value: &Value) -> Vec<f64> {
     value

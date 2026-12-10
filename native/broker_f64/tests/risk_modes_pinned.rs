@@ -4,7 +4,8 @@
 use qrl_broker_f64::risk_budget::{risk_budget_usd, RiskMode};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/risk_modes_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/risk_modes_v1.json");
 
 #[test]
 fn risk_modes_reproduce_every_python_budget() {

@@ -7,7 +7,8 @@ use qrl_broker_f64::tick_exit::adverse_tick_fill_quote;
 use qrl_broker_f64::{Account, Broker, CostModel, Position, Quote};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/peak_dd_f64_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/peak_dd_f64_v1.json");
 
 /// `trailing_drawdown_pct`: drawdown from the peak as a fraction of the peak, floored at zero.
 fn trailing_drawdown_pct(peak: f64, equity: f64) -> f64 {

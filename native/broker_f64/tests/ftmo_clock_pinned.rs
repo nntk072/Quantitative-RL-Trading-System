@@ -5,7 +5,8 @@
 use qrl_broker_f64::ftmo_clock::ftmo_trading_day;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/ftmo_clock_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/ftmo_clock_v1.json");
 
 #[test]
 fn rust_ftmo_day_reproduces_every_python_prague_date() {

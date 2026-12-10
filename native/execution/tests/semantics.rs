@@ -139,7 +139,10 @@ fn entry_fills_at_next_bar_open_ask_and_stop_gap_fills_at_open() {
     assert_eq!(trades[1].realized_gross_cents, -1_515_000);
     assert_eq!(engine.account().position().realized_pnl_cents(), -1_515_000);
     assert_eq!(engine.account().position().fees_cents(), 20_000);
-    assert_eq!(engine.account().cash_cents(), START_CASH - 1_515_000 - 20_000);
+    assert_eq!(
+        engine.account().cash_cents(),
+        START_CASH - 1_515_000 - 20_000
+    );
 }
 
 #[test]

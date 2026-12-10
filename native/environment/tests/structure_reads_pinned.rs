@@ -6,7 +6,8 @@ use qrl_environment::structure_reads::{
 };
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/environment/structure_reads_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/environment/structure_reads_v1.json");
 
 fn level(value: &Value) -> f64 {
     value.as_f64().unwrap_or(f64::NAN)

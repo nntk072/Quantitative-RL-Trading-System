@@ -1483,7 +1483,8 @@ impl TradingEnvironment {
         let tick = self.spec.tick_size_price;
         let entry_price = entry_ticks as f64 * tick;
         let sl_price = stop_ticks as f64 * tick;
-        let point_value = (execution.cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64) / tick;
+        let point_value =
+            (execution.cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64) / tick;
         let equity = self.equity_cents as f64 / MONEY_UNITS_PER_USD as f64;
         let budget = match self.spec.repeated_payout {
             Some(payout) => self.repeated_payout_budget_usd(payout, &policy, risk_input, equity)?,
@@ -1562,8 +1563,8 @@ impl TradingEnvironment {
         ))?;
         let day = self.spec.day_accounting;
         // Python `remaining_daily_capacity`: the limit is zero when the daily guard is disabled.
-        let daily_limit =
-            day.and_then(|day| day.daily_loss_limit_cents).unwrap_or(0) as f64 / MONEY_UNITS_PER_USD as f64;
+        let daily_limit = day.and_then(|day| day.daily_loss_limit_cents).unwrap_or(0) as f64
+            / MONEY_UNITS_PER_USD as f64;
         let daily_anchor = self.daily_anchor_cents(day) as f64 / MONEY_UNITS_PER_USD as f64;
         let daily_capacity = (equity - (daily_anchor - daily_limit)).max(0.0);
         let floor = self
@@ -2681,7 +2682,8 @@ impl TradingEnvironment {
         if rule.eod_usd > 0.0 {
             // `index` is the bar after the decision bar; the end-of-day check reads the decision bar (`index - 1`).
             if self.dataset.ends_day(index.saturating_sub(1)) {
-                let drawdown_usd = (self.peak_eod_cents - self.equity_cents).max(0) as f64 / MONEY_UNITS_PER_USD as f64;
+                let drawdown_usd = (self.peak_eod_cents - self.equity_cents).max(0) as f64
+                    / MONEY_UNITS_PER_USD as f64;
                 self.peak_eod_locked = drawdown_usd >= rule.eod_usd;
                 eod_bar_locked = self.peak_eod_locked;
                 if eod_bar_locked {
@@ -2778,7 +2780,8 @@ impl TradingEnvironment {
                 .as_ref()
                 .and_then(|bars| bars.get(index).copied()),
             planned_risk_usd: self.planned_risk_usd,
-            realized_close_pnl: realized_close_cents.map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
+            realized_close_pnl: realized_close_cents
+                .map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
             step_pnl: (after_cents - before_cents) as f64 / MONEY_UNITS_PER_USD as f64,
             before: before_cents as f64 / MONEY_UNITS_PER_USD as f64,
             after: equity,
@@ -2806,7 +2809,8 @@ impl TradingEnvironment {
             return;
         }
         if let (Some(trade), Some(stop)) = (ExitLayer::open_trade(&self.engine), self.active_stop) {
-            let usd_per_tick = self.engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
+            let usd_per_tick =
+                self.engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
             self.planned_risk_usd = Some(
                 (trade.entry_price_ticks - stop).abs() as f64
                     * usd_per_tick
@@ -2832,7 +2836,8 @@ impl TradingEnvironment {
         if lots == 0 {
             return None;
         }
-        let usd_per_tick = self.engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
+        let usd_per_tick =
+            self.engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
         Some((entry - stop).abs() as f64 * usd_per_tick * lots as f64)
     }
 

@@ -5,7 +5,8 @@
 use qrl_broker_f64::ny_calendar::{is_session_boundary, ny_session_indices};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("../../../tests/fixtures/parity/native/broker_f64/ny_boundary_v1.json");
+const FIXTURE: &str =
+    include_str!("../../../tests/fixtures/parity/native/broker_f64/ny_boundary_v1.json");
 
 #[test]
 fn ny_calendar_reproduces_the_environment_session_and_boundaries() {

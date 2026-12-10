@@ -11,7 +11,7 @@
 //! first, as the reference does; the strict decoders refuse them instead.
 //!
 //! Boundary policy: observation windows cross the Python boundary only as validated
-//! `qrl_domain::abi` payloads, and their schema identity is the ABI's [`SchemaId`]. Action and
+//! `qrl_domain::abi` payloads, and their schema identity is the ABI's `SchemaId`. Action and
 //! eligibility buffers are typed `f32` slices because ABI version 1 defines no payload for them.
 //! Checkpoints are accepted only with an exact action identity; any migration is refused here.
 
