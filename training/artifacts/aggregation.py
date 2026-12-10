@@ -11,6 +11,7 @@ import numpy as np
 from omegaconf import OmegaConf
 
 from artifacts.atomic import write_text_atomic
+from evaluation.period_role import evaluation_period_role
 from training.artifacts.manifests import entry_funnel_by_split
 
 
@@ -150,6 +151,15 @@ def aggregate_seed_results(
         # environment objective explicit for growth-reward comparisons.
         "environment_reward_mode": str(cfg.env.get("reward_mode", "dsr")),
         "equity_log_growth_scale": float(cfg.env.get("equity_log_growth_scale", 100.0)),
+        "equity_log_growth_peak_dd_weight": float(
+            cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
+        ),
+        "equity_log_growth_daily_dd_weight": float(
+            cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+        ),
+        "equity_log_growth_breach_penalty": float(
+            cfg.env.get("equity_log_growth_breach_penalty", -10.0)
+        ),
         "strategy": strategy,
         "strategy_actions": strategy_actions,
         "mvp": mvp,
@@ -211,11 +221,16 @@ def aggregate_seed_results(
         "development_only"
         if development_only
         else (
-            "selection_acknowledged"
-            if getattr(args, "allow_locked_oos_for_selection", False)
-            else "final_report_only"
+            "development_validation"
+            if evaluation_period_role(cfg) == "development_validation"
+            else (
+                "selection_acknowledged"
+                if getattr(args, "allow_locked_oos_for_selection", False)
+                else "final_report_only"
+            )
         )
     )
+    aggregated["evaluation_period_role"] = evaluation_period_role(cfg)
 
     env_flags = {
         key: bool(cfg.env.get(key, False))

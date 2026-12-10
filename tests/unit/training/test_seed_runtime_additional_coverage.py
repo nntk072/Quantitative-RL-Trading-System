@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from omegaconf import OmegaConf
 
+from evaluation.metrics.performance import PerformanceMetrics
 from training.runner import seed_runtime
 
 
@@ -91,7 +92,9 @@ def _resume_runner_with_model(
         candidate_geometry_observation_schema={"version": "geometry-v1"},
     )
     monkeypatch.setattr(seed_runtime, "_setup_rngs", lambda _seed: None)
-    monkeypatch.setattr(seed_runtime, "_periodic_checkpoint_callback", lambda *_args: object())
+    monkeypatch.setattr(
+        seed_runtime, "_periodic_checkpoint_callback", lambda *_args, **_kwargs: object()
+    )
     monkeypatch.setattr(seed_runtime, "_training_episodic", lambda _cfg: False)
     monkeypatch.setattr(worker, "make_bundle_env", lambda _spec: train_env)
     monkeypatch.setattr(agent, "build_vector_env", lambda *_args: "vec")
@@ -144,7 +147,9 @@ def test_bundle_seed_preparation_wires_optional_training_callbacks(
     calls: dict[str, Any] = {}
 
     monkeypatch.setattr(seed_runtime, "_setup_rngs", lambda seed: calls.setdefault("seed", seed))
-    monkeypatch.setattr(seed_runtime, "_periodic_checkpoint_callback", lambda *_args: checkpoint)
+    monkeypatch.setattr(
+        seed_runtime, "_periodic_checkpoint_callback", lambda *_args, **_kwargs: checkpoint
+    )
     monkeypatch.setattr(seed_runtime, "_training_episodic", lambda _cfg: False)
 
     def make_bundle_env(spec: object) -> object:
@@ -227,7 +232,9 @@ def test_resume_preparation_validates_model_contracts_and_only_learns_remaining_
 
     monkeypatch.setattr(seed_runtime, "_setup_rngs", lambda _seed: None)
     monkeypatch.setattr(
-        seed_runtime, "_periodic_checkpoint_callback", lambda *_args: checkpoint_callback
+        seed_runtime,
+        "_periodic_checkpoint_callback",
+        lambda *_args, **_kwargs: checkpoint_callback,
     )
     monkeypatch.setattr(seed_runtime, "_training_episodic", lambda _cfg: False)
     monkeypatch.setattr(worker, "make_bundle_env", lambda _spec: train_env)
@@ -298,7 +305,12 @@ def test_resume_preparation_validates_model_contracts_and_only_learns_remaining_
         "candidate_geometry",
     ]
     assert calls[1][1] == checkpoint_path
-    assert calls[1][2] == {"env": "vec", "device": "cpu", "algo": "ppo"}
+    assert calls[1][2] == {
+        "env": "vec",
+        "device": "cpu",
+        "algo": "ppo",
+        "require_receipt": False,
+    }
     assert calls[3][3]["allow_legacy_v1"] is True
     assert runner.callbacks == [checkpoint_callback, "episode"]
 
@@ -357,7 +369,7 @@ def test_dashboard_eval_uses_training_prefix_and_reports_metrics(
         "n_steps": 2,
         "reward_sum": 4.0,
     }
-    metrics = SimpleNamespace(
+    metrics = PerformanceMetrics(
         total_return_pct=1.0,
         total_pnl=1.0,
         sharpe=2.0,
@@ -368,6 +380,13 @@ def test_dashboard_eval_uses_training_prefix_and_reports_metrics(
         avg_trade=1.0,
         n_trades=2,
         turnover=4.0,
+        ratio_availability={
+            "sharpe": "available",
+            "sortino": "available",
+            "profit_factor": "available",
+        },
+        ratio_denominators={"sharpe": 1.0, "sortino": 1.0, "profit_factor": 2.0},
+        ratio_sample_counts={"sharpe": 2, "sortino": 2, "profit_factor": 2},
     )
     captured: dict[str, Any] = {}
 
@@ -475,4 +494,7 @@ def test_dashboard_eval_uses_training_prefix_and_reports_metrics(
     assert emitted["evaluation_split"] == "training_prefix_monitor"
     assert emitted["reward_mean"] == 2.0
     assert emitted["account_currency"] == "USD"
+    assert emitted["sharpe_availability"] == "available"
+    assert emitted["sharpe_denominator"] == 1.0
+    assert emitted["sharpe_sample_count"] == 2
     assert emitted["diversity_text"] == "diverse"

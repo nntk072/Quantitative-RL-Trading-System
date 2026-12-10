@@ -572,5 +572,6 @@ class TestBuildFeaturesPipeline:
         )
 
 
-# Structural targets and the PO3 event columns changed the feature matrix.
-_GOLDEN_HASH = "e14dce91d20bfb78efaa68b8bc2712a914e9cee8aa5cde56336ea1050770703c"  # round 14: causal session gate and raw epoch_ns columns (DECISIONS Update 44)
+# Combines main's RSI edge conventions (gain-only and flat-window boundaries) with
+# the PR's causal session gate in detect_session_levels (asian/london levels & sweep_velocity).
+_GOLDEN_HASH = "0c95657465456544a81580875be991d26df3997fe1bbd8e423a11b80266c272d"

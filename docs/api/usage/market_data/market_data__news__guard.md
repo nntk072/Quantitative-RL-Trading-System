@@ -116,7 +116,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_initialize_observation_arrays`](../../../../simulation/environment/observation_arrays_initialization.py#L296)
+2. [production caller: `_initialize_observation_arrays`](../../../../simulation/environment/observation_arrays_initialization.py#L332)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -339,7 +339,7 @@ def test_news_guard_config_is_optional_and_resolves_relative_calendar_path() -> 
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L686)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L713)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

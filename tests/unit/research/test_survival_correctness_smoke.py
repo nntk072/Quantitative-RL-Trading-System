@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
+from research_tools.training.audits.run_survival_correctness_smoke import (
+    _continue_loaded_checkpoint,
+    _restore_continuation_device,
+)
 from scripts.research.audits.run_survival_correctness_smoke import (
     _build_environment,
     _synthetic_inputs,
@@ -12,6 +16,59 @@ from scripts.research.audits.run_survival_correctness_smoke import (
 
 from configuration import load_config
 from decisioning.trade_setup import NO_TRADE_ID
+
+
+def test_reloaded_checkpoint_continues_training_without_resetting_timesteps() -> None:
+    class Model:
+        def __init__(self) -> None:
+            self.num_timesteps = 256
+            self.logger = type(
+                "Logger", (), {"name_to_value": {"train/policy_gradient_loss": -0.25}}
+            )()
+            self.learn_calls: list[tuple[int, bool, bool]] = []
+
+        def learn(
+            self,
+            *,
+            total_timesteps: int,
+            reset_num_timesteps: bool,
+            progress_bar: bool,
+        ) -> None:
+            self.learn_calls.append((total_timesteps, reset_num_timesteps, progress_bar))
+            self.num_timesteps += total_timesteps
+
+    model = Model()
+
+    result = _continue_loaded_checkpoint(model, requested_steps=256)
+
+    assert model.learn_calls == [(256, False, False)]
+    assert result == {
+        "checkpoint_steps_before": 256,
+        "continuation_steps_requested": 256,
+        "checkpoint_steps_after": 512,
+        "finite_policy_gradient_loss": True,
+    }
+
+
+def test_checkpoint_continuation_restores_the_original_training_device() -> None:
+    class Policy:
+        def __init__(self) -> None:
+            self.devices: list[str] = []
+
+        def to(self, device: str) -> None:
+            self.devices.append(device)
+
+    class Model:
+        def __init__(self) -> None:
+            self.policy = Policy()
+            self.device = "cpu"
+
+    model = Model()
+
+    _restore_continuation_device(model, "cuda")
+
+    assert model.policy.devices == ["cuda"]
+    assert str(model.device) == "cuda"
 
 
 def test_smoke_environment_supplies_tick_quotes_for_every_synthetic_bar() -> None:

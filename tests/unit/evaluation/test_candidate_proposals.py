@@ -38,11 +38,31 @@ def test_candidate_proposal_has_stable_identity_and_versioned_record() -> None:
     second = _proposal()
 
     assert first.proposal_id == second.proposal_id
-    assert first.to_record()["schema_version"] == "candidate-proposal-v2"
+    assert first.to_record()["schema_version"] == "candidate-proposal-v3"
     assert first.to_record()["permissible_target_choices"] == (
         ("tp1", 102.0),
         ("tp2", 103.0),
     )
+
+
+def test_candidate_proposal_persists_fixed_management_choices_and_validates_menu_membership() -> (
+    None
+):
+    proposal = _proposal(
+        selected_stop_choice=("atr", 99.5),
+        selected_target_choice=("tp1", 102.0),
+    )
+
+    assert proposal.selected_stop_choice == ("atr", 99.5)
+    assert proposal.selected_target_choice == ("tp1", 102.0)
+    assert proposal.to_record()["selected_stop_choice"] == ("atr", 99.5)
+    assert proposal.to_record()["selected_target_choice"] == ("tp1", 102.0)
+
+    with pytest.raises(ValueError, match="selected stop choice must be in the permissible menu"):
+        _proposal(selected_stop_choice=("missing", 99.5), selected_target_choice=("tp1", 102.0))
+
+    with pytest.raises(ValueError, match="selected target choice must be in the permissible menu"):
+        _proposal(selected_stop_choice=("atr", 99.5), selected_target_choice=("missing", 102.0))
 
 
 @pytest.mark.parametrize(
@@ -173,11 +193,18 @@ def test_decision_proposals_build_market_and_pending_zone_entries_with_fresh_geo
 
     def geometry_for_entry(
         entry: float,
-    ) -> tuple[tuple[tuple[str, float], ...], tuple[tuple[str, float], ...]]:
+    ) -> tuple[
+        tuple[tuple[str, float], ...],
+        tuple[tuple[str, float], ...],
+        tuple[str, float],
+        tuple[str, float],
+    ]:
         geometry_entries.append(entry)
         return (
             (("swing", entry - 1.0), ("atr", entry - 0.5)),
             (("tp1", entry + 2.0), ("tp2", entry + 3.0)),
+            ("atr", entry - 0.5),
+            ("tp2", entry + 3.0),
         )
 
     proposals = build_decision_proposals(
@@ -201,6 +228,14 @@ def test_decision_proposals_build_market_and_pending_zone_entries_with_fresh_geo
     assert [proposal.proposed_entry_price for proposal in proposals] == [100.5, 100.0]
     assert geometry_entries == [100.5, 100.0]
     assert all(proposal.source_event_id == "event-abc" for proposal in proposals)
+    assert [proposal.selected_stop_choice for proposal in proposals] == [
+        ("atr", 100.0),
+        ("atr", 99.5),
+    ]
+    assert [proposal.selected_target_choice for proposal in proposals] == [
+        ("tp2", 103.5),
+        ("tp2", 103.0),
+    ]
 
 
 def test_decision_proposals_omit_already_marketable_zone_limit_and_illegal_geometry() -> None:
@@ -272,9 +307,19 @@ def test_short_proposals_use_bid_market_entry_and_resting_zone_limit_geometry() 
 
     def geometry_for_entry(
         entry: float,
-    ) -> tuple[tuple[tuple[str, float], ...], tuple[tuple[str, float], ...]]:
+    ) -> tuple[
+        tuple[tuple[str, float], ...],
+        tuple[tuple[str, float], ...],
+        tuple[str, float],
+        tuple[str, float],
+    ]:
         geometry_entries.append(entry)
-        return (("swing", entry + 1.0),), (("target", entry - 2.0),)
+        return (
+            (("swing", entry + 1.0),),
+            (("target", entry - 2.0),),
+            ("swing", entry + 1.0),
+            ("target", entry - 2.0),
+        )
 
     proposals = build_decision_proposals(
         short_candidate,
@@ -330,6 +375,8 @@ def test_decision_proposals_reject_non_executable_quote_geometry(
             geometry_for_entry=lambda _entry: (
                 (("stop", 99.0),),
                 (("target", 102.0),),
+                ("stop", 99.0),
+                ("target", 102.0),
             ),
         )
 

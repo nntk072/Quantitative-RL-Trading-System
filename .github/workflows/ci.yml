@@ -18,20 +18,24 @@ jobs:
       UV_PYTHON: "3.12"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/qrl-environment
         with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@v5
-        with:
-          version: "0.12.17"
+          profile: bootstrap
       - run: ./tools/check deps
+      - name: Warm shared dependency cache
+        uses: ./.github/actions/qrl-environment
+        continue-on-error: true
+        with:
+          profile: seed
 
   security-deps:
     needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: bootstrap
       - run: ./tools/check security-deps
 
   security-secrets:
@@ -39,7 +43,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: bootstrap
       - run: ./tools/check security-secrets
 
   quality:
@@ -47,8 +53,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check quality
 
   docs:
@@ -56,8 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev --extra docs
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: docs
       - run: ./tools/check docs
 
   architecture:
@@ -65,8 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check architecture
 
   graph-quality:
@@ -74,8 +83,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - name: Install graph analyzer
         run: |
           uv tool install code-review-graph==2.3.9
@@ -87,70 +97,110 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check contracts
 
-  unit:
-    needs: dependency-lock
+  rust-quality:
+    name: Rust quality (required when applicable)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
-      - run: QRL_COVERAGE_FILE=.coverage.unit ./tools/check unit
+      - name: Validate Rust workspace contract
+        id: rust-scope
+        env:
+          RUST_QUALITY_REPORT_PATH: ${{ runner.temp }}/rust-quality.json
+        run: python3 -m tools.quality.rust_ci inspect --github-output "$GITHUB_OUTPUT"
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        with:
+          components: clippy,rustfmt
+      - name: Install pinned Rust dependency auditors
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo install cargo-deny --version 0.22.2 --locked
+      - name: Run mandatory Rust checks
+        env:
+          RUST_QUALITY_REPORT_PATH: ${{ runner.temp }}/rust-quality.json
+        run: python3 -m tools.quality.rust_ci check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qrl-coverage-unit
-          path: .coverage.unit*
-          include-hidden-files: true
-          if-no-files-found: ignore
+          name: rust-quality-evidence
+          path: ${{ runner.temp }}/rust-quality.json
+          retention-days: 7
+          if-no-files-found: warn
 
   unit-shards:
     needs: dependency-lock
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: a
-            paths: tests/unit/evaluation tests/unit/configuration tests/unit/native_modernization tests/unit/decisioning tests/unit/live tests/unit/research_tools tests/unit/artifacts
-          - name: b
-            paths: tests/unit/simulation tests/unit/features tests/unit/compute tests/unit/integrations
-          - name: c
-            paths: tests/unit/training tests/unit/market_data tests/unit/models tests/unit/research
-          - name: d
-            paths: tests/unit/experiments tests/unit/learning tests/unit/trading tests/unit/native_environment tests/unit/tooling
+          - shard: evaluation
+            paths: tests/unit/evaluation tests/unit/native_modernization
+          - shard: simulation-config
+            paths: tests/unit/simulation tests/unit/configuration
+          - shard: features-and-contracts
+            paths: tests/unit/features tests/unit/decisioning tests/unit/artifacts tests/unit/research_tools tests/unit/tooling
+          - shard: training-data
+            paths: tests/unit/training tests/unit/market_data tests/unit/research
+          - shard: trading-and-experiments
+            paths: tests/unit/trading tests/unit/experiments tests/unit/live tests/unit/native_environment
+          - shard: compute-and-models
+            paths: tests/unit/models tests/unit/compute tests/unit/integrations tests/unit/learning
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
-      - run: QRL_COVERAGE_FILE=.coverage.unit-${{ matrix.name }} ./tools/check unit-shard ${{ matrix.paths }}
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - name: Run unit shard
+        run: QRL_COVERAGE_FILE=.coverage.unit.${{ matrix.shard }} ./tools/check unit-shard ${{ matrix.paths }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qrl-coverage-unit-${{ matrix.name }}
-          path: .coverage.unit-${{ matrix.name }}*
+          name: qrl-coverage-unit-${{ matrix.shard }}
+          path: .coverage.unit.${{ matrix.shard }}
           include-hidden-files: true
           if-no-files-found: ignore
+
+  unit:
+    needs: unit-shards
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every unit shard
+        env:
+          SHARDS: ${{ needs.unit-shards.result }}
+        run: |
+          if [[ "$SHARDS" != "success" ]]; then
+            echo "Unit test shards did not all pass: $SHARDS" >&2
+            exit 1
+          fi
+          echo "All unit test shards passed"
 
   build-smoke:
     needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check build
 
   integration:
-    needs: [architecture, contracts, unit]
+    needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: QRL_COVERAGE_FILE=.coverage.integration ./tools/check integration
       - uses: actions/upload-artifact@v4
         if: always()
@@ -165,14 +215,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - uses: actions/download-artifact@v4
         with:
           pattern: qrl-coverage-*
           path: coverage-data
           merge-multiple: true
       - run: QRL_COVERAGE_DATA_DIR=coverage-data ./tools/check coverage-report
+      - name: Record advisory coverage provenance
+        continue-on-error: true
+        run: |
+          .venv/bin/python - <<'PY'
+          from pathlib import Path
+          from tools.quality.local_checks.coverage_tools import hosted_coverage_identity
+          from tools.quality.local_checks.run_evidence import write_quality_json
+          write_quality_json(Path("coverage-provenance.json"), hosted_coverage_identity(Path("coverage.json")))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -180,15 +240,105 @@ jobs:
           path: |
             coverage.xml
             coverage.json
+            coverage-provenance.json
           if-no-files-found: ignore
 
+  advisory-coverage:
+    name: advisory / coverage
+    needs: coverage-report
+    if: always()
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.coverage-report.result == 'success' }}
+        with:
+          name: qrl-coverage-report
+          path: ${{ runner.temp }}/advisory-coverage-input
+      - name: Reuse required CI coverage evidence
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          COVERAGE_GATE: ${{ needs.coverage-report.result }}
+        shell: bash
+        run: |
+          set +e
+          export QRL_PYTHON="$PWD/.venv/bin/python"
+          base="$BASE_SHA"
+          if [[ ! "$base" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=$(git merge-base HEAD origin/main) || exit 2
+          fi
+          failed=0
+          ./tools/check local-quality exclusions --base "$base" || failed=1
+          if [[ "$COVERAGE_GATE" == success ]]; then
+            ./tools/check local-quality coverage-diff "$RUNNER_TEMP/advisory-coverage-input/coverage.json" --full --base "$base" --ci-provenance "$RUNNER_TEMP/advisory-coverage-input/coverage-provenance.json" || failed=1
+          else
+            echo "::warning::Full coverage evidence unavailable because the required coverage gate did not pass"
+            failed=1
+          fi
+          exit "$failed"
+      - name: Summarize coverage and exclusions
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          COVERAGE_GATE: ${{ needs.coverage-report.result }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          rows = []
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
+              f.write("## Advisory coverage (reused required CI evidence)\n")
+              for p in sorted(Path("outputs/quality-local").glob("*/manifest.json")):
+                  data = json.loads(p.read_text())
+                  f.write(f"\n- {data['action']}: {data['execution_status']}")
+                  result = data.get("result", {})
+                  summary = result.get("summary", {}).get("overall", {})
+                  for metric in ("line_ratio", "branch_ratio"):
+                      if summary.get(metric) is not None:
+                          f.write(f"\n  - {metric}: {summary[metric]:.2%}")
+                  if isinstance(result.get("findings"), list):
+                      f.write(f"\n  - Findings: {len(result['findings'])}")
+                  rows.append({"action": data["action"], "status": data["execution_status"],
+                               "source_commit": data["source_commit"], "metrics": summary,
+                               "provenance_verified": bool(result.get("hosted_provenance")),
+                               "findings": len(result["findings"]) if isinstance(result.get("findings"), list) else None})
+                  f.write("\n")
+          coverage = [r for r in rows if r["action"] == "coverage-diff"]
+          payload = {"group": "coverage", "commit": os.environ["GITHUB_SHA"],
+                     "head_sha": os.environ["HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+                     "required_coverage_gate": os.environ["COVERAGE_GATE"], "manifests": rows,
+                     "status": coverage[0]["status"] if len(coverage) == 1 else "incomplete"}
+          if len(coverage) != 1 or not coverage[0]["provenance_verified"]:
+              payload["status"] = "incomplete"
+          path = Path(os.environ["RUNNER_TEMP"]) / "advisory-coverage-status.json"
+          path.write_text(json.dumps(payload, indent=2) + "\n")
+          print(json.dumps(payload, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: advisory-coverage
+          path: ${{ runner.temp }}/advisory-coverage-status.json
+          retention-days: 7
+          if-no-files-found: warn
+
   parity:
-    needs: [architecture, contracts, unit]
+    needs: dependency-lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check parity
 
   training-smoke:
@@ -196,13 +346,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check training-smoke
 
   ci-success:
     if: always()
-    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, unit, unit-shards, build-smoke, integration, coverage-report, parity, training-smoke]
+    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, rust-quality, unit, build-smoke, integration, coverage-report, parity, training-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Require all semantic gates

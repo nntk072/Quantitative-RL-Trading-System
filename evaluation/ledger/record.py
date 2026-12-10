@@ -59,13 +59,13 @@ class EpisodeMetrics:
         periods_per_year: Annualisation basis used for the ratios.
     """
 
-    sharpe: float
-    sortino: float
-    calmar: float
+    sharpe: float | None
+    sortino: float | None
+    calmar: float | None
     max_drawdown: float
     total_return_pct: float
     total_pnl: float
-    profit_factor: float
+    profit_factor: float | None
     win_rate: float
     expectancy: float
     n_trades: int

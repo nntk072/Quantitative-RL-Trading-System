@@ -1640,13 +1640,19 @@ def run_backtest(
             fill_instant = bar_time
             fill_row = row
 
-        execution_event: tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]] | None = None
+        execution_events: dict[
+            bool, tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]
+        ] = {}
 
         def resolve_bar_execution(
             order_submission_time: pd.Timestamp | None = None,
             *,
             fill_instant: Any = fill_instant,
             fill_row: Any = fill_row,
+            uncapped_wait: bool = False,
+            _execution_events: dict[
+                bool, tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]
+            ] = execution_events,
         ) -> tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]:
             """Resolve and cache the quote using its fill or active order time.
 
@@ -1655,12 +1661,16 @@ def run_backtest(
                     execution or randomized latency controls the fill schedule.
                 fill_instant: Fill instant of the bar, bound when the closure is defined.
                 fill_row: Bar row used for the fill, bound when the closure is defined.
+                uncapped_wait: Whether to omit the quote-wait deadline for forced
+                    hard-risk liquidation.
+                _execution_events: Cache of resolved quotes, separated by wait policy.
 
             Returns:
                 The execution quote, its timestamp, the resolution reason, and
                 execution metadata.
             """
-            nonlocal execution_event
+            cache_key = bool(uncapped_wait)
+            execution_event = _execution_events.get(cache_key)
             if execution_event is None:
                 execution_time = fill_instant
                 if order_submission_time is not None and (
@@ -1680,9 +1690,10 @@ def run_backtest(
                         else execution_rng
                     ),
                     randomized_fill_latency_ms=randomized_fill_latency_ms,
-                    max_tick_quote_wait_ms=max_tick_quote_wait_ms,
+                    max_tick_quote_wait_ms=(None if uncapped_wait else max_tick_quote_wait_ms),
                     tick_execution_required=tick_execution_required,
                 )
+                _execution_events[cache_key] = execution_event
                 state.current_execution_meta = execution_event[3]
             return execution_event
 
@@ -1839,12 +1850,14 @@ def run_backtest(
                         "fill_time": pd.Timestamp(fill_quote.tick_time),
                         "fill_quote_source": "tick",
                     }
-                    execution_event = (
+                    limit_execution_event = (
                         (float(fill_quote.bid), float(fill_quote.ask)),
                         pd.Timestamp(fill_quote.tick_time),
                         "tick",
                         fill_metadata,
                     )
+                    execution_events[False] = limit_execution_event
+                    execution_events[True] = limit_execution_event
                     state.current_execution_meta = fill_metadata
                     limit_fill_event = {
                         "type": "order_fill",

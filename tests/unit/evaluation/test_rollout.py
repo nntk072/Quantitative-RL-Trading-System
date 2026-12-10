@@ -72,6 +72,43 @@ def _make_bars(n: int, session_split: int | None = None) -> pd.DataFrame:
     )
 
 
+def test_evaluate_model_forwards_direction_and_reward_configuration(monkeypatch) -> None:
+    from evaluation.rollout import trained_policy_rollout
+
+    class StopAfterEnvCapture(Exception):
+        pass
+
+    captured: dict[str, Any] = {}
+
+    def capture_environment(**kwargs: Any) -> None:
+        captured.update(kwargs)
+        raise StopAfterEnvCapture
+
+    monkeypatch.setattr(trained_policy_rollout, "TradingEnv", capture_environment)
+    expected = {
+        "direction_only_actions": True,
+        "direction_only_stop_atr_mult": 1.75,
+        "equity_log_growth_peak_dd_weight": 0.25,
+        "equity_log_growth_daily_dd_weight": 1.5,
+        "equity_log_growth_breach_penalty": -8.0,
+    }
+
+    with pytest.raises(StopAfterEnvCapture):
+        evaluate_model(
+            object(),
+            bars=pd.DataFrame(),
+            features=pd.DataFrame(),
+            direction_only_actions=True,
+            direction_only_stop_atr_mult=1.75,
+            equity_log_growth_peak_dd_weight=0.25,
+            equity_log_growth_daily_dd_weight=1.5,
+            equity_log_growth_breach_penalty=-8.0,
+        )
+
+    for key, value in expected.items():
+        assert captured[key] == value
+
+
 def test_setup_probability_summary_records_compact_choice_context() -> None:
     mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
     mask[[NO_TRADE_ID, 5, 37]] = 1.0

@@ -545,9 +545,8 @@ def test_tick_only_mode_fills_ohlc_stop_without_crossing_tick(
     env.position = pos
     bar = BarView(open=100.0, low=99.0, high=100.5, close=100.0)
 
-    # With no tick in the bar, the nearest tick in time (100.0 bid, better than the
+    # With no crossing tick in the bar, the nearest tick (100.0 bid, better than the
     # stop) is not used; the fill is priced at the stop level, not at that gain.
-    # The tape never crossed 99.5 in either case.
     env._check_sl_tp(bar, 100.0, 100.2, env.step_idx)
     assert env.position is None
     closes = [row for row in env.trade_log if row.get("type") == "stop_close"]
@@ -663,3 +662,121 @@ def test_market_entry_without_tick_in_wait_cap_is_rejected_not_raised(monkeypatc
 
     assert env.position is None
     assert env._entry_diag["rejected_entry_execution"] == 1
+
+
+def test_ohlc_stop_nearest_tick_applies_slippage_once_and_matches_backtest() -> None:
+    from simulation.backtest import run_backtest
+
+    times = pd.date_range("2025-03-03T14:30:00Z", periods=7, freq="1min")
+    closes = np.array([100.0, 100.0, 96.8, 96.8, 96.8, 96.8, 96.8], dtype=np.float64)
+    bars = pd.DataFrame(
+        {
+            "open": np.full(7, 100.0),
+            "high": np.array([100.2, 100.2, 100.2, 100.2, 97.0, 97.0, 97.0]),
+            "low": np.array([99.8, 99.8, 99.8, 96.5, 96.5, 96.5, 96.5]),
+            "close": closes,
+            "spread": np.zeros(7),
+            "session_id": np.ones(7, dtype=np.int64),
+            "session": ["ny"] * 7,
+        },
+        index=times,
+    )
+    features = pd.DataFrame(
+        {"last_swing_low": np.full(7, 97.0), "last_swing_high": np.full(7, 103.0)},
+        index=times,
+    )
+    book = TickBook(
+        np.asarray(
+            [
+                (times[2] + pd.Timedelta(milliseconds=100)).value,
+                (times[3] + pd.Timedelta(milliseconds=100)).value,
+            ],
+            dtype=np.int64,
+        ),
+        np.asarray([100.0, 97.5], dtype=np.float64),
+        np.asarray([100.0, 97.5], dtype=np.float64),
+    )
+    cost = CostModel(
+        spread_points=0.0, point_size=0.01, slippage_points=1.0, commission_per_lot=0.0
+    )
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        tickbook=book,
+        tick_execution_required=True,
+        max_tick_quote_wait_ms=5_000,
+        tick_fill_slippage_points=1.0,
+        cost_model=cost,
+        risk_frac_range=(0.005, 0.005),
+        rr_ratio_range=(1.0, 1.0),
+        min_lot=0.01,
+        max_lot=10.0,
+        contract_size=1.0,
+        swing_buffer_pts=0.0,
+        max_loss_per_trade_usd=1_000.0,
+        block_overnight=False,
+        episodic=True,
+    )
+    env.reset(seed=42)
+    for act in (1, 0, 0, 0):
+        _, _, done, truncated, _ = env.step(act)
+        if done or truncated:
+            break
+
+    bt_actions = iter([1, 0, 0, 0, 0, 0])
+    bt = run_backtest(
+        bars,
+        features,
+        lambda _obs: next(bt_actions, 0),
+        obs_window=1,
+        tickbook=book,
+        tick_execution_required=True,
+        max_tick_quote_wait_ms=5_000,
+        tick_fill_slippage_points=1.0,
+        cost_model=cost,
+        risk_frac=0.005,
+        rr_ratio=1.0,
+        min_lot=0.01,
+        max_lot=10.0,
+        contract_size=1.0,
+        swing_buffer_pts=0.0,
+        max_loss_per_trade_usd=1_000.0,
+        hold_on_zero=True,
+        block_overnight=False,
+        use_structure_sl_tp=True,
+    )
+    stop_closes = [row for row in env.trade_log if row.get("type") == "stop_close"]
+    assert len(stop_closes) == 1
+    assert stop_closes[0]["slippage_points_applied_here"] == pytest.approx(1.0)
+    assert stop_closes[0]["slippage_application_mode"] == "quote_level_shift"
+    assert env.account.balance == pytest.approx(bt["account"].balance, abs=1e-6)
+    assert env.account.equity == pytest.approx(bt["account"].equity, abs=1e-6)
+
+    bar_env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        tickbook=None,
+        tick_execution_required=False,
+        tick_fill_slippage_points=1.0,
+        cost_model=cost,
+        risk_frac_range=(0.005, 0.005),
+        rr_ratio_range=(1.0, 1.0),
+        min_lot=0.01,
+        max_lot=10.0,
+        contract_size=1.0,
+        swing_buffer_pts=0.0,
+        max_loss_per_trade_usd=1_000.0,
+        block_overnight=False,
+        episodic=True,
+    )
+    bar_env.reset(seed=42)
+    for act in (1, 0, 0, 0):
+        _, _, done, truncated, _ = bar_env.step(act)
+        if done or truncated:
+            break
+    bar_stops = [row for row in bar_env.trade_log if row.get("type") == "stop_close"]
+    assert len(bar_stops) == 1
+    assert bar_stops[0]["slippage_points_applied_here"] == pytest.approx(1.0)
+    assert bar_stops[0]["slippage_application_mode"] == "quote_level_shift"

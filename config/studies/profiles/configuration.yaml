@@ -19,6 +19,7 @@ caller_paths:
 - experiments/runs/constants.py
 - experiments/runs/named_cache_rebuild.py
 - experiments/runs/status.py
+- experiments/runs/survival_run_dispatcher.py
 - experiments/variants/catalog.py
 - features/pipeline/feature_cache_identity.py
 - features/pipeline/feature_matrix_builder.py
@@ -40,6 +41,7 @@ caller_paths:
 - tests/unit/configuration/test_configuration_helpers.py
 - tests/unit/configuration/test_survival_candidate_geometry_config.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
+- tests/unit/evaluation/test_matched_baseline_validation_contracts.py
 - tests/unit/evaluation/test_plots_export.py
 - tests/integration/parity/result_registry_support.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
@@ -96,6 +98,7 @@ caller_paths:
 - training/runner/baselines.py
 - training/runner/data_stage.py
 - training/runner/seed_runtime.py
+- training/runner/training.py
 - training/runner/walk_forward_validation.py
 - tools/quality/local_checks/product_oracles.py
 source_scopes:

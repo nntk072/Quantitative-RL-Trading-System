@@ -8,6 +8,7 @@ from typing import Any
 
 from artifacts.contracts import ArtifactRef
 from learning.contracts import FitRequest, FitResult, Learner
+from learning.rl.checkpoint_runtime import callbacks_with_restored_runtime
 
 
 def save_sb3_checkpoint(model: Any, path: str | Path) -> None:
@@ -17,7 +18,16 @@ def save_sb3_checkpoint(model: Any, path: str | Path) -> None:
         model: Model used for this operation.
         path: Path to the input file or directory.
     """
-    model.save(path, exclude=["train", "learn", "collect_rollouts"])
+    model.save(
+        path,
+        exclude=[
+            "train",
+            "learn",
+            "collect_rollouts",
+            "_checkpoint_callback_root",
+            "_pending_training_callback_states",
+        ],
+    )
 
 
 class SB3Learner:
@@ -57,9 +67,10 @@ class SB3Learner:
             Result of run the requested remaining steps and return a content-addressed checkpoint.
         """
         if request.requested_steps:
+            callbacks = callbacks_with_restored_runtime(self.callbacks, self.model)
             self.model.learn(
                 total_timesteps=request.requested_steps,
-                callback=self.callbacks,
+                callback=callbacks,
                 log_interval=self.log_interval,
                 reset_num_timesteps=self.reset_num_timesteps,
             )

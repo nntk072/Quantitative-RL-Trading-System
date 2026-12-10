@@ -1,6 +1,6 @@
 # Decisioning · `actions`
 
-This page contains 12 public callable records owned by `decisioning.actions`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 13 public callable records owned by `decisioning.actions`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `ActionSchema`
 
@@ -8,13 +8,13 @@ This page contains 12 public callable records owned by `decisioning.actions`. St
 
 **Purpose:** Ordered continuous and categorical action-coordinate contract.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema` · **Source:** [decisioning/actions.py:94](../../../../decisioning/actions.py#L94)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema` · **Source:** [decisioning/actions.py:107](../../../../decisioning/actions.py#L107)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `build_action_schema`](../../../../decisioning/actions.py#L219)
+1. [production caller: `build_action_schema`](../../../../decisioning/actions.py#L232)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -46,11 +46,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Named categorical actions for the legacy 20-action trading interface.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema` · **Source:** [decisioning/actions.py:22](../../../../decisioning/actions.py#L22)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema` · **Source:** [decisioning/actions.py:23](../../../../decisioning/actions.py#L23)
 
 **Observed usage:**
 
-1. [production caller: `build_discrete_trading_action_schema`](../../../../decisioning/actions.py#L90)
+1. [production caller: `build_discrete_trading_action_schema`](../../../../decisioning/actions.py#L91)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -64,6 +64,18 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return DiscreteActionSchema(tuple(names))
 ```
 
+2. [production caller: `build_direction_action_schema`](../../../../decisioning/actions.py#L100)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def build_direction_action_schema() -> DiscreteActionSchema:
+    return DiscreteActionSchema(
+        ("flat", "long", "short"),
+        version=DIRECTION_ACTION_SCHEMA_VERSION,
+    )
+```
+
 **Workflow context:**
 
 - Semantic domain guide: {doc}`../../domains/trading`
@@ -75,7 +87,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Build the ordered action schema for a selected set of strategy controls.
 
-**Exact API:** {py:obj}`decisioning.actions.build_action_schema` · **Source:** [decisioning/actions.py:185](../../../../decisioning/actions.py#L185)
+**Exact API:** {py:obj}`decisioning.actions.build_action_schema` · **Source:** [decisioning/actions.py:198](../../../../decisioning/actions.py#L198)
 
 **Inputs and outputs:**
 
@@ -146,9 +158,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `decisioning.actions`
 
-**Purpose:** Build the Box action schema shared by training, replay, and reports.
+**Purpose:** Build the configured action schema shared by training, replay, and reports.
 
-**Exact API:** {py:obj}`decisioning.actions.build_action_schema_from_config` · **Source:** [decisioning/actions.py:229](../../../../decisioning/actions.py#L229)
+**Exact API:** {py:obj}`decisioning.actions.build_action_schema_from_config` · **Source:** [decisioning/actions.py:242](../../../../decisioning/actions.py#L242)
 
 **Inputs and outputs:**
 
@@ -161,12 +173,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Scalar or trade-setup action schema matching the configured coordinates.
+  Discrete, continuous-coordinate, or trade-setup schema matching the configuration.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_configured_trade_setup_schema_includes_selected_entry_execution`](../../../../tests/unit/decisioning/test_action_schema_config.py#L10)
+1. [test fixture: `test_configured_trade_setup_schema_includes_selected_entry_execution`](../../../../tests/unit/decisioning/test_action_schema_config.py#L11)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -189,7 +201,7 @@ def test_configured_trade_setup_schema_includes_selected_entry_execution() -> No
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_configured_market_only_trade_setup_omits_execution_controls`](../../../../tests/unit/decisioning/test_action_schema_config.py#L29)
+2. [test fixture: `test_configured_market_only_trade_setup_omits_execution_controls`](../../../../tests/unit/decisioning/test_action_schema_config.py#L30)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -213,13 +225,76 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/decisioning/index`
 
+## `build_direction_action_schema`
+
+**Kind:** function · **Status:** stable · **Owner:** `decisioning.actions`
+
+**Purpose:** Describe the flat/long/short categorical entry contract.
+
+**Exact API:** {py:obj}`decisioning.actions.build_direction_action_schema` · **Source:** [decisioning/actions.py:94](../../../../decisioning/actions.py#L94)
+
+**Inputs and outputs:**
+
+- **Returns:**
+
+  ```text
+  Versioned schema with flat, long, and short categorical actions.
+  ```
+
+**Observed usage:**
+
+1. [production caller: `build_action_schema_from_config`](../../../../decisioning/actions.py#L266)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                "agent_entry_execution",
+                "continuous_actions",
+            )
+        ):
+            raise ValueError("direction_only_actions cannot be combined with other action modes")
+        return build_direction_action_schema()
+    if bool(env_config.get("trade_setup_actions", False)):
+        from decisioning.trade_setup import build_trade_setup_action_schema
+
+        return build_trade_setup_action_schema(
+            has_sl_mode=bool(env_config.get("allow_agent_sl_mode", True)),
+# … caller assertions omitted …
+```
+
+2. [production caller: `_initialize_action_and_episode_contracts`](../../../../simulation/environment/action_episode_initialization.py#L154)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        self.limit_order_require_trade_through = bool(limit_order_require_trade_through)
+        if self.agent_entry_execution and not self.trade_setup_actions:
+            raise ValueError("env.agent_entry_execution requires env.trade_setup_actions=true")
+
+        if self.direction_only_actions:
+            self.action_schema = build_direction_action_schema()
+            self.action_space = spaces.Discrete(self.action_schema.width)
+        elif self.trade_setup_actions:
+            self.action_schema = build_trade_setup_action_schema(
+                has_sl_mode=self.allow_agent_sl_mode,
+                has_tp_mode=self.allow_agent_tp_mode,
+# … caller assertions omitted …
+```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/decisioning/index`
+
 ## `build_discrete_trading_action_schema`
 
 **Kind:** function · **Status:** stable · **Owner:** `decisioning.actions`
 
 **Purpose:** Describe the exact categorical menu used by ``TradingEnv`` Discrete(20).
 
-**Exact API:** {py:obj}`decisioning.actions.build_discrete_trading_action_schema` · **Source:** [decisioning/actions.py:67](../../../../decisioning/actions.py#L67)
+**Exact API:** {py:obj}`decisioning.actions.build_discrete_trading_action_schema` · **Source:** [decisioning/actions.py:68](../../../../decisioning/actions.py#L68)
 
 **Inputs and outputs:**
 
@@ -290,7 +365,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Map every coordinate name to its position in the action vector.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.indices` · **Source:** [decisioning/actions.py:125](../../../../decisioning/actions.py#L125)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.indices` · **Source:** [decisioning/actions.py:138](../../../../decisioning/actions.py#L138)
 
 **Inputs and outputs:**
 
@@ -350,7 +425,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the canonical key describing the enabled coordinate flags.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.key` · **Source:** [decisioning/actions.py:137](../../../../decisioning/actions.py#L137)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.key` · **Source:** [decisioning/actions.py:150](../../../../decisioning/actions.py#L150)
 
 **Inputs and outputs:**
 
@@ -413,7 +488,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the complete JSON-safe coordinate contract.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.to_dict` · **Source:** [decisioning/actions.py:166](../../../../decisioning/actions.py#L166)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.to_dict` · **Source:** [decisioning/actions.py:179](../../../../decisioning/actions.py#L179)
 
 **Inputs and outputs:**
 
@@ -478,7 +553,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the number of action coordinates.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.width` · **Source:** [decisioning/actions.py:116](../../../../decisioning/actions.py#L116)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.width` · **Source:** [decisioning/actions.py:129](../../../../decisioning/actions.py#L129)
 
 **Inputs and outputs:**
 
@@ -543,7 +618,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the stable key for this categorical action menu.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.key` · **Source:** [decisioning/actions.py:38](../../../../decisioning/actions.py#L38)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.key` · **Source:** [decisioning/actions.py:39](../../../../decisioning/actions.py#L39)
 
 **Inputs and outputs:**
 
@@ -605,7 +680,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the complete ordered category contract.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.to_dict` · **Source:** [decisioning/actions.py:46](../../../../decisioning/actions.py#L46)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.to_dict` · **Source:** [decisioning/actions.py:47](../../../../decisioning/actions.py#L47)
 
 **Inputs and outputs:**
 
@@ -630,7 +705,7 @@ def __init__(self, script: dict[int, int], default: int = 0):
     self._action_schema: dict[str, object] = build_discrete_trading_action_schema().to_dict()
 ```
 
-2. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L405)
+2. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L442)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -661,7 +736,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Number of categorical choices in the discrete action space.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.width` · **Source:** [decisioning/actions.py:29](../../../../decisioning/actions.py#L29)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.width` · **Source:** [decisioning/actions.py:30](../../../../decisioning/actions.py#L30)
 
 **Inputs and outputs:**
 

@@ -53,6 +53,7 @@ from artifacts.config_snapshot import write_config_snapshot
 from artifacts.layout import ArtifactLayout
 from decisioning.actions import build_action_schema_from_config
 from evaluation import PerformanceMetrics
+from evaluation.period_role import evaluation_period_role
 from evaluation.reporting.account_state_trace_reconciliation import (
     reconcile_account_state_trace,
 )
@@ -979,6 +980,7 @@ def save_run(
     report = {
         "schema_version": 1,
         "evaluation_scope": "development_only" if development_only else "all_configured_splits",
+        "evaluation_period_role": evaluation_period_role(cfg) if cfg is not None else None,
         "test_evaluation_status": "completed" if test_evaluated else "not_run",
         "action_schema": action_schema_manifest(cfg),
         "profile": report_profile,

@@ -27,6 +27,11 @@ def test_development_macd_uses_aligned_actions_and_exit_semantics(
                 "cache_dir": str(tmp_path / "cache"),
                 "tz": "UTC",
                 "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-12-01",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
             },
             "env": {"obs_window": 2, "eod_risk": {}, "sl_buffer_pts": 0.0},
             "account": {"initial_balance": 100_000.0, "contract_size": 1.0},
@@ -84,7 +89,13 @@ def test_development_macd_uses_aligned_actions_and_exit_semantics(
             feature_frame.iloc[:0],
         ),
     )
-    monkeypatch.setattr(baselines, "build_tick_books", lambda *_args, **_kwargs: {})
+    captured_tick_kwargs: dict[str, Any] = {}
+
+    def fake_tick_books(*_args: Any, **kwargs: Any) -> dict[str, Any]:
+        captured_tick_kwargs.update(kwargs)
+        return {}
+
+    monkeypatch.setattr(baselines, "build_tick_books", fake_tick_books)
 
     def fake_macd(frame: pd.DataFrame) -> pd.Series:
         captured["bars"] = frame
@@ -126,3 +137,51 @@ def test_development_macd_uses_aligned_actions_and_exit_semantics(
     assert captured["backtest"]["hold_on_zero"] is True
     assert captured["backtest"]["exit_action"] == 2
     assert captured["backtest"]["max_loss_per_trade_usd"] is None
+    assert captured_tick_kwargs["end_inclusive"] == "2025-12-01"
+
+
+def test_development_validation_baseline_caps_market_data_before_pipeline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {
+                "period_role": "development_validation",
+                "development_start": "2025-10-27",
+                "development_end": "2025-12-23",
+            },
+            "data": {
+                "primary": "PRIMARY",
+                "secondary": "SECONDARY",
+                "split": {
+                    "train_end": "2025-10-17",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
+            },
+            "trading_policy": {},
+        }
+    )
+    captured: dict[str, Any] = {}
+
+    class PipelineStopped(RuntimeError):
+        pass
+
+    def stop_after_pipeline_call(*_args: Any, **kwargs: Any) -> Any:
+        captured.update(kwargs)
+        raise PipelineStopped
+
+    monkeypatch.setattr(baselines, "load_config", lambda _overrides: cfg)
+    monkeypatch.setattr(
+        baselines,
+        "resolve_trading_policy",
+        lambda _cfg: SimpleNamespace(daily_pnl_basis="utc"),
+    )
+    monkeypatch.setattr(baselines, "run_pipeline", stop_after_pipeline_call)
+    monkeypatch.setattr(np.random, "seed", lambda _seed: None)
+    monkeypatch.setattr(sys, "argv", ["baselines", "--no-save"])
+
+    with pytest.raises(PipelineStopped):
+        baselines.main()
+
+    assert captured["end_inclusive"] == "2025-12-23"

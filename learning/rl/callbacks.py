@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import logging
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from artifacts.checkpoint_resume import write_checkpoint_receipt
 from learning.rl.callback_action_stats import (
     _action_coordinate_names as _action_coordinate_names,
 )
@@ -19,6 +22,11 @@ from learning.rl.callback_action_stats import (
 )
 from learning.rl.callback_action_stats import (
     _summarize_action_coordinates as _summarize_action_coordinates,
+)
+from learning.rl.checkpoint_runtime import (
+    serialize_training_runtime,
+    training_runtime_path,
+    write_training_runtime_payload,
 )
 from learning.rl.learner import save_sb3_checkpoint
 from learning.rl.ppo import clip_policy_log_std
@@ -269,6 +277,8 @@ if _SB3_AVAILABLE:
             viability_eval_env_factory: Any | None = None,
             viability_eval_freq: int = 5_000_000,
             survival_objective: bool = False,
+            allow_no_trade: bool = False,
+            restore_best_model: bool = False,
         ) -> None:
             """Initialize BestCheckpointEvalCallback and its owned state.
 
@@ -281,6 +291,8 @@ if _SB3_AVAILABLE:
                 viability_eval_env_factory: Viability eval env factory used by the operation described above.
                 viability_eval_freq: Numeric value used for the viability eval freq.
                 survival_objective: Whether this callback is used for survival qualification.
+                allow_no_trade: Whether a breach-free no-trade evaluation is eligible.
+                restore_best_model: Whether to restore the selected checkpoint after training.
             """
             super().__init__(verbose=verbose)
             self._eval_env_factory = eval_env_factory
@@ -293,11 +305,16 @@ if _SB3_AVAILABLE:
             self._viability_eval_freq = int(viability_eval_freq)
             self._next_viability_eval_at = self._viability_eval_freq
             self._survival_objective = bool(survival_objective)
+            self._allow_no_trade = bool(allow_no_trade)
+            self._restore_best_model = bool(restore_best_model)
             self.viability_eval_history: list[dict[str, Any]] = []
             self.best_end_equity: float = -np.inf
             # Kept in sync with ``best_end_equity`` so older callers still read a score.
             self.best_mean_reward: float = -np.inf
             self.best_n_trades = 0
+            self.best_checkpoint_timestep: int | None = None
+            self._last_eval_timestep: int | None = None
+            self._has_best_checkpoint = False
             self.best_checkpoint_status = (
                 "SURVIVAL_FINAL_CHECKPOINT" if self._survival_objective else "NO_ACTIVE_CHECKPOINT"
             )
@@ -328,6 +345,7 @@ if _SB3_AVAILABLE:
 
         def _run_eval(self) -> None:
             """Run eval."""
+            self._last_eval_timestep = int(self.num_timesteps)
             end_equities: list[float] = []
             completed_trades = 0
             survival_valid = True
@@ -353,8 +371,13 @@ if _SB3_AVAILABLE:
                 )
                 survival_valid = survival_valid and not bool(getattr(env, "breach_events", ()))
             end_equity = float(np.mean(end_equities))
-            if completed_trades < 1 or not survival_valid or not np.isfinite(end_equity):
-                self.best_checkpoint_status = "NO_ACTIVE_CHECKPOINT"
+            if (
+                (completed_trades < 1 and not self._allow_no_trade)
+                or not survival_valid
+                or not np.isfinite(end_equity)
+            ):
+                if not self._has_best_checkpoint:
+                    self.best_checkpoint_status = "NO_ACTIVE_CHECKPOINT"
                 if self.verbose:
                     print(
                         "[BestCheckpointEval] ineligible "
@@ -367,12 +390,29 @@ if _SB3_AVAILABLE:
                 self.best_end_equity = end_equity
                 self.best_mean_reward = end_equity
                 self.best_n_trades = completed_trades
+                self.best_checkpoint_timestep = int(self.num_timesteps)
                 save_ppo_checkpoint(self.model, self._best_model_path)
+                self._has_best_checkpoint = True
                 if self.verbose:
                     print(
                         f"[BestCheckpointEval] new best end_equity={end_equity:.2f} at "
                         f"timestep={self.num_timesteps} → saved {self._best_model_path}"
                     )
+
+        def _on_training_end(self) -> None:
+            """Select on the final scheduled slice and restore its best policy."""
+            if not self._restore_best_model:
+                return
+            current_timestep = int(getattr(self.model, "num_timesteps", self.num_timesteps))
+            if current_timestep != self._last_eval_timestep:
+                self.num_timesteps = current_timestep
+                self._run_eval()
+            if not self._has_best_checkpoint:
+                return
+            checkpoint_path = Path(f"{self._best_model_path}.zip")
+            if not checkpoint_path.is_file():
+                checkpoint_path = self._best_model_path
+            self.model.set_parameters(str(checkpoint_path), exact_match=True)
 
         def _run_viability_eval(self) -> None:
             """Replay the complete training calendar for deterministic viability."""
@@ -545,6 +585,7 @@ if _SB3_AVAILABLE:
             save_path: str | Path,
             name_prefix: str = "ppo_ckpt",
             latest_name: str = "ppo_latest",
+            checkpoint_identity: Mapping[str, Any] | None = None,
             verbose: int = 1,
         ) -> None:
             """Initialize PeriodicCheckpointCallback and its owned state.
@@ -554,6 +595,7 @@ if _SB3_AVAILABLE:
                 save_path: Path or filename identifying the save.
                 name_prefix: Text or path value identifying the name prefix.
                 latest_name: Text or path value identifying the latest name.
+                checkpoint_identity: Frozen identity required to authorize resumption.
                 verbose: Numeric value used for the verbose.
             """
             super().__init__(verbose=verbose)
@@ -561,7 +603,11 @@ if _SB3_AVAILABLE:
             self.save_path = Path(save_path)
             self.name_prefix = name_prefix
             self.latest_name = latest_name
+            self.checkpoint_identity = (
+                dict(checkpoint_identity) if checkpoint_identity is not None else None
+            )
             self._next_save = self.save_freq if self.save_freq > 0 else None
+            self._save_pending = False
 
         def _init_callback(self) -> None:
             """Process callback."""
@@ -569,12 +615,32 @@ if _SB3_AVAILABLE:
             current = int(getattr(self.model, "num_timesteps", 0))
             if self.save_freq > 0:
                 self._next_save = (current // self.save_freq + 1) * self.save_freq
+            self._save_pending = False
 
         def _save(self) -> None:
             """Save PeriodicCheckpointCallback."""
             ckpt = self.save_path / f"{self.name_prefix}_{self.num_timesteps}_steps"
             save_ppo_checkpoint(self.model, ckpt)
             save_ppo_checkpoint(self.model, self.save_path / self.latest_name)
+            if self.checkpoint_identity is not None:
+                runtime_payload = serialize_training_runtime(
+                    self.model,
+                    getattr(self.model, "_checkpoint_callback_root", self.parent),
+                )
+                runtime_digest = hashlib.sha256(runtime_payload).hexdigest()
+                for checkpoint in (
+                    Path(f"{ckpt}.zip"),
+                    self.save_path / f"{self.latest_name}.zip",
+                ):
+                    write_training_runtime_payload(
+                        training_runtime_path(checkpoint), runtime_payload
+                    )
+                    write_checkpoint_receipt(
+                        checkpoint,
+                        identity=self.checkpoint_identity,
+                        num_timesteps=self.num_timesteps,
+                        training_runtime_sha256=runtime_digest,
+                    )
             if self.verbose:
                 print(f"[PeriodicCheckpoint] timestep={self.num_timesteps} → {ckpt}.zip")
 
@@ -587,10 +653,22 @@ if _SB3_AVAILABLE:
             if self._next_save is None or self.save_freq <= 0:
                 return True
             if self.num_timesteps >= self._next_save:
-                self._save()
+                self._save_pending = True
                 crossed = 1 + (self.num_timesteps - self._next_save) // self.save_freq
                 self._next_save += self.save_freq * crossed
             return True
+
+        def _on_rollout_start(self) -> None:
+            """Save after the prior rollout has received its PPO update."""
+            if self._save_pending:
+                self._save_pending = False
+                self._save()
+
+        def _on_training_end(self) -> None:
+            """Flush a checkpoint boundary crossed in the final PPO rollout."""
+            if self._save_pending:
+                self._save_pending = False
+                self._save()
 
     class EarlyAbortCallback(_Base):
         """Stop ``learn()`` on invalid metrics or configured hard-risk conditions.

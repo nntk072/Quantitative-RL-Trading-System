@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:258](../../../../features/pipeline/feature_matrix_builder.py#L258)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:294](../../../../features/pipeline/feature_matrix_builder.py#L294)
 
 **Inputs and outputs:**
 
@@ -35,6 +35,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
       sweep and higher-timeframe structure blocks: ``"batch"`` (the reference definition) or
       ``"streaming"`` (``features.technical.streaming_swings``). The two are equal row by row,
       so output values do not depend on it.
+  cache_required: Fail unless the exact existing cache and fit state validate.
   ```
 
 - **Returns:**
@@ -116,7 +117,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:258](../../../../features/pipeline/feature_matrix_builder.py#L258)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:294](../../../../features/pipeline/feature_matrix_builder.py#L294)
 
 **Inputs and outputs:**
 
@@ -143,6 +144,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
       sweep and higher-timeframe structure blocks: ``"batch"`` (the reference definition) or
       ``"streaming"`` (``features.technical.streaming_swings``). The two are equal row by row,
       so output values do not depend on it.
+  cache_required: Fail unless the exact existing cache and fit state validate.
   ```
 
 - **Returns:**

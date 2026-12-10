@@ -55,7 +55,28 @@ api_paths:
 - simulation/environment/timebase.py
 - simulation/environment/trading_environment_factory.py
 - simulation/environment/worker.py
+- simulation/backtest/protective_management.py
 caller_paths:
+- tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
+- tests/unit/simulation/test_environment/test_compat_runtime_exports.py
+- tests/unit/simulation/test_policy_action_coverage.py
+- tests/unit/simulation/test_timebase_contract.py
+- tests/unit/simulation/test_entry_evidence_contracts.py
+- tests/unit/simulation/test_take_profit_level_ordering.py
+- tests/unit/simulation/test_backtest_execution_contracts.py
+- tests/unit/simulation/test_protective_events_coverage.py
+- tests/unit/simulation/test_event_driven_backtest_coverage.py
+- tests/unit/simulation/test_environment/test_diagnostics_coverage.py
+- tests/unit/training/test_observation_memmap.py
+- tests/unit/training/test_debug_trace.py
+- tests/unit/training/test_seed_runtime_additional_coverage.py
+- tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
+- tests/integration/backtest/test_market_entry_fill_event_parity.py
+- tests/integration/backtest/test_market_order_quote_wait_contract.py
+- tests/integration/backtest/test_market_order_rejection_parity.py
+- tests/integration/backtest/test_pending_limit_rejection_parity.py
+- tests/unit/simulation/test_backtest_valuation_time.py
+- tests/unit/simulation/test_environment/test_helsinki_bar_time.py
 - evaluation/metrics/trade_setup_policy.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/rollout/matched_setup_baselines.py
@@ -158,6 +179,7 @@ caller_paths:
 - tests/unit/simulation/test_context_cache_isolation.py
 - tests/unit/simulation/test_cross_validation_cli_coverage.py
 - tests/unit/simulation/test_entry_evidence_contracts.py
+- tests/unit/simulation/test_macd_cross_validation_strategy.py
 - tests/unit/simulation/test_environment/_tp_mode_fixtures.py
 - tests/unit/simulation/test_environment/test_account_normalization.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py
@@ -167,8 +189,8 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
-- tests/unit/simulation/test_environment/test_compat_runtime_exports.py
 - tests/unit/simulation/test_environment/test_continuous_actions.py
+- tests/unit/simulation/test_direction_only_actions.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_diagnostics_coverage.py
 - tests/unit/simulation/test_environment/test_distribution_reward.py
@@ -196,6 +218,8 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_po3_reward.py
 - tests/unit/simulation/test_environment/test_protective_level_runtime.py
+- tests/unit/simulation/test_context_cache_isolation.py
+- tests/unit/simulation/test_observation_buffer_aliasing.py
 - tests/unit/simulation/test_environment/test_regime_observation.py
 - tests/unit/simulation/test_environment/test_risk_alignment.py
 - tests/unit/simulation/test_environment/test_semantic_oracle_env_causality.py
@@ -212,6 +236,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_tick_fill_reconciliation.py
 - tests/unit/simulation/test_environment/test_tp_action_decode.py
 - tests/unit/simulation/test_environment/test_tp_execution.py
+- tests/unit/simulation/test_environment/test_market_view_contract.py
 - tests/unit/simulation/test_environment/test_tp_mode_state.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
@@ -262,6 +287,12 @@ caller_paths:
 - training/runner/seed_runtime.py
 - training/setup/environments.py
 - training/setup/observation_memmap.py
+- tests/integration/backtest/test_news_spike_guard_backtest.py
+- tests/unit/learning/test_overlap_collect.py
+- tests/unit/learning/test_update_graph.py
+- tests/unit/simulation/test_environment/test_news_spike_guard_env.py
+- tests/unit/training/test_seed_runtime_bundle_export_contract.py
+- tests/unit/simulation/test_environment/test_checkpoint_state.py
 source_scopes:
   - {path: simulation/environment, study_ids: [simulation.transition_and_episode_contract, simulation.tick_fills_and_protective_orders, simulation.accounting_reward_and_telemetry, simulation.bar_decisions_with_tick_fills, simulation.limit_entry_price_bound_and_expiry, simulation.accounting_reward_and_cost_attribution, simulation.episode_end_and_session_liquidation, simulation.vectorized_environment_parity, simulation.protective_order_priority_and_ties]}
   - {path: simulation/contracts, study_ids: [simulation.transition_and_episode_contract]}

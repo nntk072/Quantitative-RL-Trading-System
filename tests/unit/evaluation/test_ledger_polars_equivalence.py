@@ -15,7 +15,9 @@ from tests.unit.evaluation.ledger_engine_support import lifecycle
 from tests.unit.evaluation.test_ledger_engine_rollout import FakeEnv
 
 
-def _close_match(got: float, want: float) -> bool:
+def _close_match(got: float | None, want: float | None) -> bool:
+    if got is None or want is None:
+        return got is want
     if math.isnan(want):
         return math.isnan(got)
     if math.isinf(want):
@@ -35,13 +37,15 @@ def test_polars_trade_statistics_match_the_engine_convention(seed: int) -> None:
 @pytest.mark.parametrize(
     ("pnls", "expected"),
     [
-        ([], (0.0, 0.0, 0.0)),
+        ([], (None, 0.0, 0.0)),
         ([2.0, 3.0], (math.inf, 1.0, 2.5)),
-        ([0.0, 0.0], (math.nan, 0.0, 0.0)),
+        ([0.0, 0.0], (None, 0.0, 0.0)),
         ([4.0, -2.0], (2.0, 0.5, 1.0)),
     ],
 )
-def test_edge_conventions_match_the_engine(pnls: list[float], expected: tuple[float, ...]) -> None:
+def test_edge_conventions_match_the_engine(
+    pnls: list[float], expected: tuple[float | None, ...]
+) -> None:
     got = trade_statistics(pnls)
     assert all(_close_match(g, w) for g, w in zip(got, expected, strict=True))
     assert all(

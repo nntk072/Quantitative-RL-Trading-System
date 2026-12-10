@@ -52,6 +52,26 @@ and [`.agents/domain_maps/`](.agents/domain_maps/) for task-specific ownership.
 Verify implementation behavior in source and tests; indexes and plans are
 navigation aids, not authoritative behavior.
 
+## Reusable implementation rule
+
+- **Framework first:** before adding a file, find the existing package and
+  extension point that owns the behavior. Integrate reusable orchestration,
+  admission, validation, checkpoint, and reporting behavior there so current
+  and future studies can use the same contract.
+- **No one-plan modules:** do not create a source or test file named for one
+  plan, campaign, task, or run when its behavior can be implemented in a
+  reusable module. A standalone module is acceptable only when it represents a
+  real domain boundary and exposes behavior with meaningful use beyond one
+  study. Keep study-specific identities, configurations, and frozen designs in
+  their registered study artifacts.
+- **Test the behavior:** place tests beside the corresponding package test
+  suite and name them for the module or behavior, not the plan. Cover the
+  reusable contract directly and cover its caller with a focused integration
+  test.
+- **Explain exceptions:** if behavior is inherently specific to one study and
+  cannot use the shared framework, explain that boundary and why in the design
+  or module documentation before adding a study-specific module.
+
 ## Universal safety
 
 - Preserve unrelated dirty work, active jobs, checkpoints, logs, and evidence.

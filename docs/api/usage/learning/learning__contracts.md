@@ -92,7 +92,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         )
 ```
 
-2. [production caller: `fit`](../../../../learning/rl/learner.py#L75)
+2. [production caller: `fit`](../../../../learning/rl/learner.py#L86)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

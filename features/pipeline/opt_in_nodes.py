@@ -563,36 +563,36 @@ def _timeframes(cfg: DictConfig, block: str, default: tuple[str, ...]) -> list[s
 
 
 def smt_nodes(cfg: DictConfig, *, secondary: bool) -> list[FeatureNode]:
-    """Declare the SMT divergence block: M1 whenever a secondary series is given, then the TFs.
+    """Declare the SMT divergence block: M1 plus configured TFs when enabled and secondary is given.
 
     Args:
         cfg: The resolved ``features`` configuration node.
         secondary: Whether the build receives a secondary (correlated) series.
 
     Returns:
-        M1 node first, then one node per enabled timeframe, as the builder appends them.
+        M1 node first, then one node per enabled timeframe, or ``[]`` when
+        ``secondary`` is false or ``smt`` is disabled.
     """
-    if not secondary:
+    if not secondary or not feature_block_enabled(cfg, "smt", False):
         return []
     config = {
         "swing_period": int(_select(cfg, "smt_swing_period", 5)),
         "corr_window": int(_select(cfg, "smt_corr_window", 20)),
     }
     nodes = [_node("smt", PRIMARY, SMT, prefix="", config=config, implementation=(smt_divergence,))]
-    if feature_block_enabled(cfg, "smt", False):
-        for timeframe in configured_feature_timeframes(cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES):
-            if str(timeframe) == PRIMARY:
-                continue
-            nodes.append(
-                _node(
-                    "smt",
-                    str(timeframe),
-                    SMT,
-                    prefix=_tf_prefix(str(timeframe)),
-                    config=config,
-                    implementation=(smt_divergence,),
-                )
+    for timeframe in configured_feature_timeframes(cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES):
+        if str(timeframe) == PRIMARY:
+            continue
+        nodes.append(
+            _node(
+                "smt",
+                str(timeframe),
+                SMT,
+                prefix=_tf_prefix(str(timeframe)),
+                config=config,
+                implementation=(smt_divergence,),
             )
+        )
     return nodes
 
 

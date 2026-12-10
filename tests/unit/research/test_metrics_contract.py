@@ -6,7 +6,7 @@ from scripts.research.audits.verify_metrics_contract import verify_file
 
 def _payload() -> dict[str, object]:
     return {
-        "metric_definition_version": "qrl.performance_metrics.v4",
+        "metric_definition_version": "qrl.performance_metrics.v5",
         "n_trades": 0,
         "total_pnl": 0.0,
         "breach_count": 0,
@@ -23,7 +23,7 @@ def _payload() -> dict[str, object]:
     }
 
 
-def test_metrics_v4_verifier_accepts_typed_current_payload(tmp_path: Path) -> None:
+def test_metrics_v5_verifier_accepts_typed_current_payload(tmp_path: Path) -> None:
     path = tmp_path / "metrics.json"
     path.write_text(
         json.dumps({"metrics": _payload()}),
@@ -32,7 +32,7 @@ def test_metrics_v4_verifier_accepts_typed_current_payload(tmp_path: Path) -> No
     assert verify_file(path)["status"] == "pass"
 
 
-def test_metrics_v4_verifier_rejects_untyped_ruin_flags(tmp_path: Path) -> None:
+def test_metrics_v5_verifier_rejects_untyped_ruin_flags(tmp_path: Path) -> None:
     path = tmp_path / "metrics.json"
     payload = _payload()
     payload["ruin_event_observed"] = 0
@@ -40,3 +40,15 @@ def test_metrics_v4_verifier_rejects_untyped_ruin_flags(tmp_path: Path) -> None:
     report = verify_file(path)
     assert report["status"] == "fail"
     assert any("not a typed boolean" in failure for failure in report["failures"])
+
+
+def test_metrics_v5_verifier_rejects_stale_v4_payload(tmp_path: Path) -> None:
+    path = tmp_path / "metrics.json"
+    payload = _payload()
+    payload["metric_definition_version"] = "qrl.performance_metrics.v4"
+    path.write_text(json.dumps({"metrics": payload}), encoding="utf-8")
+
+    report = verify_file(path)
+
+    assert report["status"] == "fail"
+    assert any("metric version mismatch" in failure for failure in report["failures"])

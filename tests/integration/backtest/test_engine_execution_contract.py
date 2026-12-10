@@ -577,10 +577,11 @@ def test_tick_only_backtest_fills_ohlc_stop_at_level_without_crossing_tick(
     )
 
     stops = result["trades"][result["trades"]["type"].eq("stop_close")]
-    # The bar touched the 99.0 stop and no tick crossed it; the nearest tick (bid 100.0)
-    # is better than the stop, so the fill is at the stop level.
+    # OHLC confirms the 99.0 stop, so the nearest executable tick is the fill,
+    # even when its bid is better than the stop level.
     assert len(stops) == 1
-    assert stops["price"].iloc[0] <= 99.0 + 1e-9
+    assert stops["price"].iloc[0] == pytest.approx(100.0)
+    assert stops["actual_tick_time"].iloc[0] == tick_times[1]
 
 
 def test_randomized_backtest_rejects_order_without_tick_after_arrival() -> None:

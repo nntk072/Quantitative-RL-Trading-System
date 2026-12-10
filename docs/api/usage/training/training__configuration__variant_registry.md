@@ -27,7 +27,7 @@ This page contains 1 public callable records owned by `training.configuration.va
 
 **Observed usage:**
 
-1. [production caller: `resolve_effective_variant`](../../../../training/configuration/variant_resolution.py#L559)
+1. [production caller: `resolve_effective_variant`](../../../../training/configuration/variant_resolution.py#L572)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

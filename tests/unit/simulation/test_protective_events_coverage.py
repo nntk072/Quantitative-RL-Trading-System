@@ -10,10 +10,100 @@ import pytest
 
 from market_data.loading.ticks import TickBook, TickExecutionUnavailable
 from simulation.backtest.protective_events import process_protective_and_account_events
+from simulation.backtest.protective_management import _tick_touch_execution
 from simulation.backtest.runtime import BacktestSettings, BacktestState
 from trading import AccountState
 from trading.execution import Broker, CostModel, Position
 from trading.risk import FTMOGuardrails
+
+
+def test_ohlc_protective_exit_uses_tick_one_hour_after_trigger_window() -> None:
+    bar_time = pd.Timestamp("2026-02-02 14:31", tz="UTC")
+    late_tick = bar_time + pd.Timedelta(hours=1)
+    cost_model = CostModel(spread_points=0.0, point_size=0.01)
+    settings = BacktestSettings(
+        cost_model=cost_model,
+        lots=1.0,
+        max_loss_per_trade_usd=None,
+        take_profit_per_trade_usd=None,
+        tickbook=TickBook(
+            np.asarray([late_tick.value], dtype=np.int64),
+            np.asarray([98.0]),
+            np.asarray([98.1]),
+        ),
+        fill_delay_ms=0,
+        randomized_fill_latency_ms=0.0,
+        max_tick_quote_wait_ms=5_000,
+        tick_execution_required=True,
+        use_structure_sl_tp=True,
+        risk_frac=0.01,
+        policy_risk_frac_range=(0.01, 0.01),
+        rr_ratio=2.0,
+        swing_buffer_pts=0.0,
+        min_lot=0.01,
+        max_lot=100.0,
+        lot_step=0.01,
+        contract_size=1.0,
+        hold_on_zero=False,
+        exit_action=None,
+        block_overnight=False,
+        eod_risk=None,
+    )
+
+    quote, fill_time = _tick_touch_execution(
+        settings,
+        bar_time,
+        direction=1,
+        level=99.0,
+        entry_time=bar_time - pd.Timedelta(minutes=1),
+        bar_duration=pd.Timedelta(minutes=1),
+    )
+
+    assert quote == (98.0, 98.1)
+    assert fill_time == late_tick
+
+
+def test_ohlc_protective_exit_does_not_fill_on_a_pre_trigger_tick() -> None:
+    bar_time = pd.Timestamp("2026-02-02 14:31", tz="UTC")
+    cost_model = CostModel(spread_points=0.0, point_size=0.01)
+    settings = BacktestSettings(
+        cost_model=cost_model,
+        lots=1.0,
+        max_loss_per_trade_usd=None,
+        take_profit_per_trade_usd=None,
+        tickbook=TickBook(
+            np.asarray([(bar_time - pd.Timedelta(seconds=30)).value], dtype=np.int64),
+            np.asarray([100.0]),
+            np.asarray([100.1]),
+        ),
+        fill_delay_ms=0,
+        randomized_fill_latency_ms=0.0,
+        max_tick_quote_wait_ms=5_000,
+        tick_execution_required=True,
+        use_structure_sl_tp=True,
+        risk_frac=0.01,
+        policy_risk_frac_range=(0.01, 0.01),
+        rr_ratio=2.0,
+        swing_buffer_pts=0.0,
+        min_lot=0.01,
+        max_lot=100.0,
+        lot_step=0.01,
+        contract_size=1.0,
+        hold_on_zero=False,
+        exit_action=None,
+        block_overnight=False,
+        eod_risk=None,
+    )
+
+    with pytest.raises(TickExecutionUnavailable, match="no executable tick after protective"):
+        _tick_touch_execution(
+            settings,
+            bar_time,
+            direction=1,
+            level=99.0,
+            entry_time=bar_time - pd.Timedelta(minutes=1),
+            bar_duration=pd.Timedelta(minutes=1),
+        )
 
 
 def test_legacy_per_trade_loss_cap_closes_and_realizes_the_position_loss() -> None:
@@ -94,6 +184,90 @@ def test_legacy_per_trade_loss_cap_closes_and_realizes_the_position_loss() -> No
     assert close["pnl"] == pytest.approx(-2.0)
     assert state.account.balance == pytest.approx(9_998.0)
     assert state.breach_events == []
+
+
+def test_hard_account_risk_breaches_on_adverse_wick_and_liquidates_without_wait_cap() -> None:
+    time = pd.Timestamp("2026-02-02 14:31", tz="UTC")
+    late_tick = time + pd.Timedelta(minutes=1, seconds=7)
+    costs = CostModel(spread_points=0.0, point_size=0.01, point_value=1.0)
+    settings = BacktestSettings(
+        cost_model=costs,
+        lots=1.0,
+        max_loss_per_trade_usd=None,
+        take_profit_per_trade_usd=None,
+        tickbook=None,
+        fill_delay_ms=0,
+        randomized_fill_latency_ms=0.0,
+        max_tick_quote_wait_ms=5_000,
+        tick_execution_required=True,
+        use_structure_sl_tp=False,
+        risk_frac=0.01,
+        policy_risk_frac_range=(0.01, 0.01),
+        rr_ratio=2.0,
+        swing_buffer_pts=0.0,
+        min_lot=0.01,
+        max_lot=100.0,
+        lot_step=0.01,
+        contract_size=1.0,
+        hold_on_zero=False,
+        exit_action=None,
+        block_overnight=False,
+        eod_risk=None,
+    )
+    entry_time = pd.Timestamp(time - pd.Timedelta(minutes=1))
+    position = Position(
+        direction=1,
+        size=20.0,
+        entry_price=100.0,
+        margin_used=0.0,
+        position_id="wick-risk-breach",
+        entry_timestamp=entry_time,
+    )
+    state = BacktestState(account=AccountState(initial_balance=10_000.0), position=position)
+    forced_close_wait_override: list[bool] = []
+
+    def resolve_fill(
+        *_args: object, **kwargs: object
+    ) -> tuple[tuple[float, float], pd.Timestamp, str, dict[str, Any]]:
+        forced_close_wait_override.append(kwargs.get("uncapped_wait") is True)
+        return (99.0, 99.0), late_tick, "tick", {}
+
+    process_protective_and_account_events(
+        state,
+        settings,
+        Broker(cost_model=costs),
+        FTMOGuardrails(
+            max_loss_limit_initial_pct=0.01,
+            daily_loss_limit_pct=0.5,
+            soft_daily_loss_limit_pct=0.5,
+            soft_max_loss_limit_initial_pct=0.01,
+        ),
+        pd.DataFrame(index=[time, time + pd.Timedelta(minutes=1)]),
+        pd.Series({"open": 100.0, "high": 101.0, "low": 80.0, "close": 100.0, "spread": 0.0}),
+        i=0,
+        bar_time=time,
+        bar_duration=pd.Timedelta(minutes=1),
+        session=0,
+        is_ny=False,
+        bar_quote=(100.0, 100.0),
+        entry_time=entry_time,
+        position_active_in_bar=True,
+        full_bar_available_after_entry=True,
+        execution_rng=np.random.default_rng(0),
+        resolve_bar_execution=resolve_fill,
+        fill_quote_event=lambda *_args, **_kwargs: resolve_fill(),
+        sl_tp_fill_quote=lambda *_args: (99.0, 99.0),
+        bar_spread_price_units=lambda *_args: 0.0,
+        is_last_ny_bar=lambda *_args: False,
+        eod_guard_due=False,
+    )
+
+    assert forced_close_wait_override == [True]
+    assert state.position is None
+    assert state.breach_events[0]["reason"] == "max_drawdown"
+    assert state.breach_events[0]["equity"] < 9_900.0
+    close = next(event for event in state.trade_log if event["type"] == "forced_close")
+    assert close["fill_time"] == late_tick
 
 
 def test_eod_risk_loss_cap_closes_without_a_structural_stop() -> None:

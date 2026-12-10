@@ -16,6 +16,7 @@ from trading.execution import COST_US100, CostModel
 from trading.strategies import TradingStrategy
 
 from .actions.decoding import ActionDecodingMixin
+from .checkpoint_state import EnvironmentCheckpointStateMixin
 from .diagnostics.runtime import DiagnosticsRuntimeMixin
 from .entries.execution import EntryExecutionRuntimeMixin
 from .entries.lifecycle import EntryRuntimeMixin
@@ -45,6 +46,7 @@ class TradingEnv(
     EpisodeRuntimeMixin,
     PositionRuntimeMixin,
     ObservationRuntimeMixin,
+    EnvironmentCheckpointStateMixin,
     gym.Env[Any, np.ndarray[Any, Any]],
 ):
     """RL trading environment with structure-aware SL/TP and hybrid action space."""
@@ -116,6 +118,9 @@ class TradingEnv(
         entry_cooldown_bars: int = 0,
         reward_mode: str = "dsr",
         equity_log_growth_scale: float = 100.0,
+        equity_log_growth_peak_dd_weight: float = 0.5,
+        equity_log_growth_daily_dd_weight: float = 1.0,
+        equity_log_growth_breach_penalty: float = -10.0,
         fixed_risk_usd: float = 0.0,
         risk_band_max_usd: float = 0.0,
         risk_band_hold_below_usd: float = 0.0,
@@ -135,6 +140,8 @@ class TradingEnv(
         tick_fill_slippage_points: float = 0.0,
         agent_direction_control: bool = False,
         direction_override_threshold: float = 0.0,
+        direction_only_actions: bool = False,
+        direction_only_stop_atr_mult: float = 1.0,
         risk_floor: float = 0.0005,
         allow_agent_sl_mode: bool = True,
         sl_mode_defer_threshold: float = 0.1,
@@ -168,6 +175,7 @@ class TradingEnv(
         trading_policy: dict[str, Any] | None = None,
         feature_validity_channels: bool = False,
         sequence_columns_override: tuple[str, ...] | None = None,
+        observation_feature_allowlist: tuple[str, ...] | list[str] | None = None,
         agent_entry_execution: bool = False,
         limit_order_max_offset_atr: float = 1.0,
         limit_order_max_ttl_bars: int = 60,
@@ -242,6 +250,9 @@ class TradingEnv(
             entry_cooldown_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
             reward_mode: Text or path value identifying the reward mode.
             equity_log_growth_scale: Numeric value used for the equity log growth scale.
+            equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
+            equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
+            equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
             fixed_risk_usd: Numeric value used for the fixed risk usd.
             risk_band_max_usd: Numeric value used for the risk band max usd.
             risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
@@ -262,6 +273,8 @@ class TradingEnv(
             tick_fill_slippage_points: Numeric value used for the tick fill slippage points.
             agent_direction_control: Whether to enable or require the agent direction control.
             direction_override_threshold: Numeric value used for the direction override threshold.
+            direction_only_actions: Use the reusable flat/long/short categorical entry contract.
+            direction_only_stop_atr_mult: Fixed ATR multiple for direction-only protective stops.
             risk_floor: Numeric value used for the risk floor.
             allow_agent_sl_mode: Whether to enable or require the allow agent sl mode.
             sl_mode_defer_threshold: Numeric value used for the sl mode defer threshold.
@@ -295,6 +308,7 @@ class TradingEnv(
             trading_policy: Key-value data used for the trading policy.
             feature_validity_channels: Whether to append per-feature finite-value masks.
             sequence_columns_override: Exact saved feature order for a bounded replay.
+            observation_feature_allowlist: Exact ordered subset of policy input feature columns.
         """
         self._session_start = str(session_start)
         self._session_end = str(session_end)
@@ -392,6 +406,9 @@ class TradingEnv(
             sweep_weight,
             strategy_weight,
             equity_log_growth_scale,
+            equity_log_growth_peak_dd_weight,
+            equity_log_growth_daily_dd_weight,
+            equity_log_growth_breach_penalty,
         )
         if trade_setup_actions and not resolved_strategy_actions:
             raise ValueError("trade setup actions require strategy_actions=true")
@@ -430,6 +447,9 @@ class TradingEnv(
             bool(completed_htf_history_enabled),
             reachable_r_validity_mask,
             feature_validity_channels,
+            None
+            if observation_feature_allowlist is None
+            else tuple(str(name) for name in observation_feature_allowlist),
         )
         self._initialize_action_and_episode_contracts(
             continuous_actions,
@@ -445,7 +465,14 @@ class TradingEnv(
             limit_order_max_offset_atr,
             limit_order_max_ttl_bars,
             limit_order_require_trade_through,
+            direction_only_actions,
         )
+        self.direction_only_stop_atr_mult = float(direction_only_stop_atr_mult)
+        if (
+            not np.isfinite(self.direction_only_stop_atr_mult)
+            or self.direction_only_stop_atr_mult <= 0.0
+        ):
+            raise ValueError("direction_only_stop_atr_mult must be finite and positive")
         self._initialize_episode_spaces(
             ny_session_start_idx, bars, bundle_data, use_vae, vae, obs_window
         )

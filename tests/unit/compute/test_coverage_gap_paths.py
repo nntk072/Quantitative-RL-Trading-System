@@ -30,6 +30,14 @@ def test_device_sizing_uses_floor_for_large_gpu_with_small_host_ram() -> None:
     assert device.suggest_n_epochs(current=5, has_cuda=True) == 15
 
 
+def test_gpu_n_envs_target_falls_back_when_no_ram_tier_matches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(device, "_N_ENVS_RAM_TIERS", ())
+
+    assert device._gpu_n_envs_target(80 * GiB, 0) == 32
+
+
 def test_meminfo_reader_parses_fields_and_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "builtins.open",

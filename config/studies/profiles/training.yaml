@@ -10,6 +10,7 @@ api_paths:
 - training/callbacks/debug_trace.py
 - training/callbacks/equity.py
 - training/cli.py
+- training/cli_arguments.py
 - training/configuration/__init__.py
 - training/configuration/cli.py
 - training/configuration/quality.py
@@ -141,6 +142,11 @@ caller_paths:
 - tools/documentation/evidence_index/build.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
+- tests/unit/training/test_seed_runtime_rollout_provenance.py
+- experiments/runs/survival_run_dispatcher.py
+- tests/unit/experiments/test_run_validation_coverage.py
+- tests/unit/experiments/test_campaign_dispatcher.py
+- tests/unit/artifacts/test_checkpoint_resume_receipts.py
 source_scopes:
   - {path: training/configuration/variant_registry.py, study_ids: [training.variant_component_registry]}
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}

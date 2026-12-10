@@ -502,7 +502,7 @@ def test_timestamped_run_path_keeps_existing_layout_without_creating_directory(
     assert not run_path.exists()
 ```
 
-2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L902)
+2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L903)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1229,15 +1229,15 @@ def recovery_checkpoint(self, value: str | Path) -> Path:
         ) from None
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L491)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L510)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        train_metrics = _read_json(train_path) if run_dir else None
-        test_metrics = _read_json(test_path) if run_dir else None
-        gate = _read_json(gate_path) if run_dir else None
+                    }
+                except (OSError, csv.Error):
+                    pass
         account_currency, initial_balance = _account_config(run_dir)
         try:
             log_path = artifacts.resolve_recorded_path(str(job.get("log", "")))
@@ -1499,13 +1499,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L493)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L512)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        gate = _read_json(gate_path) if run_dir else None
+                    pass
         account_currency, initial_balance = _account_config(run_dir)
         try:
             log_path = artifacts.resolve_recorded_path(str(job.get("log", "")))

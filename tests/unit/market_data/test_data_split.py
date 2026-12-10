@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
+import pytest
 from omegaconf import OmegaConf
 
+from market_data.splits import ChronologicalRole, RoleSplitCounts, split_chronological_intervals
 from market_data.splits.definitions import (
     get_split_config,
     get_train_start_config,
@@ -206,3 +210,146 @@ def test_split_converts_aware_boundaries_to_index_timezone() -> None:
     assert inclusive_date_exclusive_end("2025-01-01T23:00:00-05:00", "UTC") == pd.Timestamp(
         "2025-01-03 00:00:00", tz="UTC"
     )
+
+
+def test_chronological_interval_split_reports_all_dispositions_and_counts() -> None:
+    roles = (
+        ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z"),
+        ChronologicalRole("validation", "2025-02-10T00:00:00Z", "2025-03-01T00:00:00Z"),
+    )
+    decisions = (
+        "2024-12-31T23:00:00Z",  # causal context
+        "2025-01-01T00:00:00Z",  # included at role start
+        "2025-01-31T23:00:00Z",  # crosses fit boundary
+        "2025-01-15T00:00:00Z",  # unknown outcome end
+        "2025-02-01T00:00:00Z",  # gap is outside every role
+        "2025-02-10T00:00:00Z",  # included at validation start
+        "2025-02-28T23:00:00Z",  # crosses validation boundary
+        "2025-03-01T00:00:00Z",  # half-open end
+    )
+    ends = (
+        None,
+        "2025-01-31T23:59:00Z",
+        "2025-02-02T00:00:00Z",
+        None,
+        None,
+        "2025-02-28T23:59:00Z",
+        "2025-03-02T00:00:00Z",
+        None,
+    )
+
+    result = split_chronological_intervals(decisions, ends, roles)
+
+    assert [item.status for item in result.assignments] == [
+        "pre_context",
+        "included",
+        "purged",
+        "censored_unknown_end",
+        "outside_window",
+        "included",
+        "purged",
+        "outside_window",
+    ]
+    assert result.assignments[1].role == "fit"
+    assert result.assignments[5].role == "validation"
+    assert result.pre_context == 1
+    assert result.outside_window == 2
+    assert result.role_counts == (
+        RoleSplitCounts("fit", included=1, purged=1, censored_unknown_end=1),
+        RoleSplitCounts("validation", included=1, purged=1, censored_unknown_end=0),
+    )
+    manifest: Any = result.to_manifest()
+    assert manifest["roles"][0]["start_utc"] == "2025-01-01T00:00:00+00:00"
+    assert manifest["counts"]["purged"] == 2
+
+
+def test_interval_split_manifest_fingerprints_stable_sample_id_assignments() -> None:
+    result = split_chronological_intervals(
+        ["2025-01-02T00:00:00Z", "2025-02-02T00:00:00Z"],
+        ["2025-01-03T00:00:00Z", "2025-02-03T00:00:00Z"],
+        [ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z")],
+    )
+
+    first: Any = result.to_manifest(sample_ids=["candidate-a", "candidate-b"])
+    repeated = result.to_manifest(sample_ids=["candidate-a", "candidate-b"])
+    reordered_ids = result.to_manifest(sample_ids=["candidate-b", "candidate-a"])
+
+    assert first["assignments"][0]["sample_id"] == "candidate-a"
+    assert first["assignments"][1]["sample_id"] == "candidate-b"
+    assert first["content_sha256"] == repeated["content_sha256"]
+    assert first["content_sha256"] != reordered_ids["content_sha256"]
+
+
+def test_interval_split_rejects_empty_roles_duplicate_names_and_invalid_timestamps() -> None:
+    with pytest.raises(ValueError, match="at least one chronological role is required"):
+        split_chronological_intervals(["2025-01-02T00:00:00Z"], [None], [])
+    with pytest.raises(ValueError, match="role names must be non-empty and unique"):
+        split_chronological_intervals(
+            ["2025-01-02T00:00:00Z"],
+            [None],
+            [
+                ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z"),
+                ChronologicalRole("fit", "2025-02-01T00:00:00Z", "2025-03-01T00:00:00Z"),
+            ],
+        )
+    with pytest.raises(ValueError, match="valid timezone-aware timestamp"):
+        split_chronological_intervals(
+            ["not-a-timestamp"],
+            [None],
+            [ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z")],
+        )
+
+
+def test_interval_split_manifest_rejects_missing_or_duplicate_sample_ids() -> None:
+    result = split_chronological_intervals(
+        ["2025-01-02T00:00:00Z"],
+        ["2025-01-03T00:00:00Z"],
+        [ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z")],
+    )
+
+    with pytest.raises(ValueError, match="one unique non-empty sample ID"):
+        result.to_manifest(sample_ids=[])
+    with pytest.raises(ValueError, match="one unique non-empty sample ID"):
+        result.to_manifest(sample_ids=[""])
+    with pytest.raises(ValueError, match="one unique non-empty sample ID"):
+        result.to_manifest(sample_ids=["candidate-a", "candidate-a"])
+
+
+def test_chronological_interval_split_purges_outcome_at_exclusive_boundary() -> None:
+    roles = (
+        ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z"),
+        ChronologicalRole("report", "2025-02-01T00:00:00Z", "2025-03-01T00:00:00Z"),
+    )
+    result = split_chronological_intervals(
+        ["2025-02-01T02:00:00+02:00"],
+        ["2025-03-01T00:00:00Z"],
+        roles,
+    )
+
+    assert result.assignments[0].role == "report"
+    assert result.assignments[0].status == "purged"
+
+
+def test_chronological_interval_split_rejects_invalid_timestamp_contracts() -> None:
+    role = ChronologicalRole("fit", "2025-01-01T00:00:00Z", "2025-02-01T00:00:00Z")
+    with pytest.raises(ValueError, match="equal lengths"):
+        split_chronological_intervals(["2025-01-02T00:00:00Z"], [], [role])
+    with pytest.raises(ValueError, match="timezone-aware"):
+        split_chronological_intervals(["2025-01-02"], [None], [role])
+    with pytest.raises(ValueError, match="must not precede"):
+        split_chronological_intervals(["2025-01-02T00:00:00Z"], ["2025-01-01T00:00:00Z"], [role])
+    with pytest.raises(ValueError, match="timezone-aware"):
+        split_chronological_intervals(
+            ["2025-01-02T00:00:00Z"],
+            [None],
+            [ChronologicalRole("fit", "2025-01-01", "2025-02-01")],
+        )
+    with pytest.raises(ValueError, match="chronologically non-overlapping"):
+        split_chronological_intervals(
+            [],
+            [],
+            [
+                role,
+                ChronologicalRole("overlap", "2025-01-31T00:00:00Z", "2025-02-02T00:00:00Z"),
+            ],
+        )

@@ -331,6 +331,7 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
     assert manifest["training_protocol"]["requested_steps"] == 100
     assert manifest["feature_cache"]["sha256"] == "cache-identity"
     assert manifest["feature_cache"]["file_sha256"] == file_sha256(cache)
+    assert manifest["feature_cache"]["mode"] == "read_write"
     assert manifest["manifest_version"] == 7
     assert manifest["sequence_feature_schema"]["columns"] == [
         "ema_9",
@@ -340,6 +341,42 @@ def test_manifest_records_config_dataset_checkpoint_and_split_hashes(tmp_path) -
     assert manifest["sequence_feature_schema"]["width"] == 3
     assert manifest["stop_candidate_schema"]["menu"] == "recent_confirmed_unswept_mtf_swings_v1"
     assert manifest["training_architecture"]["physical_worker_count"] == 1
+
+    memory_manifest = build_training_run_manifest(
+        **{
+            **manifest_kwargs,
+            "feature_cache_path": None,
+            "feature_cache_materialized": False,
+        }
+    )
+    assert memory_manifest["feature_cache"] == {
+        "path": None,
+        "identity": "cache-identity",
+        "sha256": "cache-identity",
+        "file_sha256": None,
+        "mode": "memory_only",
+        "materialized": False,
+    }
+    read_only_manifest = build_training_run_manifest(
+        **{
+            **manifest_kwargs,
+            "feature_cache_mode": "read_only",
+            "feature_cache_materialized": False,
+        }
+    )
+    assert read_only_manifest["feature_cache"]["path"] == str(cache.resolve())
+    assert read_only_manifest["feature_cache"]["file_sha256"] == file_sha256(cache)
+    assert read_only_manifest["feature_cache"]["mode"] == "read_only"
+    assert read_only_manifest["feature_cache"]["materialized"] is False
+    with pytest.raises(FileNotFoundError, match="feature cache required by read_only mode"):
+        build_training_run_manifest(
+            **{
+                **manifest_kwargs,
+                "feature_cache_path": None,
+                "feature_cache_mode": "read_only",
+                "feature_cache_materialized": False,
+            }
+        )
     assert manifest["training_architecture"]["encoder_channels"] == 96
 
     manifest_kwargs["sequence_feature_schema"] = build_sequence_feature_schema(

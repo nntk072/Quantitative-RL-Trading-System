@@ -1,6 +1,7 @@
 module_id: decisioning
 source_roots: [decisioning, research_tools/decisioning]
 api_paths:
+- decisioning/__init__.py
 - decisioning/actions.py
 - decisioning/adapters/rule_based.py
 - decisioning/adapters/sb3.py
@@ -10,6 +11,17 @@ api_paths:
 - decisioning/regime_observations.py
 - decisioning/trade_setup.py
 caller_paths:
+- tests/unit/learning/test_hybrid_rollout_contracts.py
+- tests/unit/learning/test_action_schema_validation_contracts.py
+- tests/unit/evaluation/test_matched_baseline_validation_contracts.py
+- tests/unit/evaluation/test_matched_setup_baseline_control_rollout.py
+- tests/unit/simulation/test_policy_action_coverage.py
+- tests/unit/simulation/test_backtest_execution_contracts.py
+- tests/unit/simulation/test_event_driven_backtest_coverage.py
+- tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
+- tests/integration/backtest/test_market_entry_fill_event_parity.py
+- tests/integration/backtest/test_market_order_rejection_parity.py
+- tests/integration/backtest/test_pending_limit_rejection_parity.py
 - evaluation/candidate_proposals.py
 - evaluation/contracts.py
 - evaluation/metrics/trade_setup_policy.py
@@ -27,10 +39,14 @@ caller_paths:
 - features/context/entry_ideas.py
 - features/context/trade_setup_candidates.py
 - learning/rl/agent.py
+- tests/unit/simulation/test_observation_buffer_aliasing.py
 - learning/rl/agent_contracts.py
 - learning/rl/callback_diagnostics.py
 - learning/rl/candidate_geometry.py
 - learning/rl/candidate_geometry_policy.py
+- tests/unit/learning/test_hybrid_agent_boundary_contracts.py
+- tests/unit/learning/test_learning_callbacks_coverage.py
+- tests/unit/learning/test_rl_edge_contracts.py
 - learning/rl/hybrid.py
 - learning/rl/ppo.py
 - learning/supervised/reference.py
@@ -53,6 +69,7 @@ caller_paths:
 - simulation/environment/observations/runtime.py
 - simulation/environment/observations/schema.py
 - simulation/environment/risk_entry_initialization.py
+- simulation/environment/episode/end.py
 - simulation/environment/strategy_initialization.py
 - simulation/environment/trading_environment_factory.py
 - simulation/environment/worker.py
@@ -174,6 +191,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - tools/quality/local_checks/product_oracles.py
+- evaluation/rollout/technical_rule_setup.py
 source_scopes:
   - {path: decisioning/observations.py, study_ids: [decisioning.observation_contract]}
   - {path: decisioning/observation_state.py, study_ids: [decisioning.observation_contract]}

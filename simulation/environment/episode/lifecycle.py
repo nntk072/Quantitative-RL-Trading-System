@@ -182,6 +182,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         feat_row = self._feature_row_at(self.step_idx)
         bar_time = self._bar_time(self.step_idx)
         step_trade_log_start = len(self.trade_log)
+        breach_event_count_before = len(self.breach_events)
         entry_diag_before = dict(self._entry_diag)
         session_id = (
             int(self._session_ids_arr[self.step_idx]) if self._session_ids_arr is not None else 0
@@ -369,7 +370,13 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         if entry_machine is not None and self._opened_this_step:
             entry_machine.mark_position_opened()
         done, valuation_time, _pnl_step, reward, reward_parts = self._record_step_accounting(
-            bar, feat_row, bar_time, step_trade_log_start, done, truncated
+            bar,
+            feat_row,
+            bar_time,
+            step_trade_log_start,
+            done,
+            truncated,
+            hard_breach=len(self.breach_events) > breach_event_count_before,
         )
         entry_funnel = self._update_entry_funnel(feat_row, entry_machine, entry_diag_before)
         obs, close_reason, info = self._build_step_info(
@@ -498,12 +505,12 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
                         f"scheduled_session_close:{pd.Timestamp(bar_time).value}",
                     ),
                     max_latency_ns_exclusive=int(self.randomized_fill_latency_ms * 1_000_000),
-                    max_quote_wait_ns=self.max_tick_quote_wait_ms * 1_000_000,
+                    max_quote_wait_ns=None,
                 )
                 if execution is None:
                     raise TickExecutionUnavailable(
                         "no executable tick between order submission and scheduled session close "
-                        f"{eod_deadline} within {self.max_tick_quote_wait_ms}ms"
+                        f"before deadline {eod_deadline}"
                     )
                 eod_quote = (execution.bid, execution.ask)
                 eod_fill_time = execution.tick_time
@@ -587,6 +594,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         feat_row: FeatureRow | pd.Series,
         done: bool,
         truncated: bool,
+        hard_breach: bool = False,
     ) -> float:
         """Compute the step reward from PnL and market state.
 
@@ -599,6 +607,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
             feat_row: Feature values for the current market bar.
             done: Whether to enable or require the done.
             truncated: Whether to enable or require the truncated.
+            hard_breach: Whether a new hard risk event occurred on this transition.
 
         Returns:
             Numeric result returned by ``_calculate_reward``.
@@ -633,6 +642,18 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         }
         if self.reward_mode == "equity_log_growth":
             reward_kwargs["previous_equity"] = float(self.equity_curve[-2])
+        elif self.reward_mode == "equity_log_growth_drawdown":
+            daily_anchor = float(self.account.session_start_equity)
+            reward_kwargs.update(
+                {
+                    "previous_equity": float(self.equity_curve[-2]),
+                    "peak_drawdown_pct": float(self.account.trailing_drawdown_pct()) * 100.0,
+                    "daily_drawdown_pct": (
+                        daily_loss / daily_anchor * 100.0 if daily_anchor > 0.0 else 0.0
+                    ),
+                    "hard_breach": bool(hard_breach),
+                }
+            )
 
         if self.use_sweep_reward and isinstance(self.reward_fn, CompositeReward):
             position_changed = (

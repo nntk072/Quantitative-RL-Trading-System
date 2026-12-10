@@ -142,16 +142,18 @@ def test_measured_leading_nulls_are_within_the_declared_warmup(
 
 
 @pytest.mark.parametrize("timeframe", TIMEFRAMES)
-def test_rsi_is_null_until_its_first_down_move(
+def test_rsi_leading_null_is_first_bar_only(
     minute_bars: pd.DataFrame, blocks: dict[str, pd.DataFrame], timeframe: str
 ) -> None:
-    # The smoothed loss is zero, so the ratio is undefined, until the first negative change.
+    # The first bar has no close-to-close delta; gain-only prefix bars resolve to 100.0.
     bars = resample(minute_bars, timeframe)  # type: ignore[arg-type]
     delta = bars["close"].diff().to_numpy(dtype=float)
     first_down = int(np.flatnonzero(delta < 0)[0])
     rsi = blocks[timeframe]["rsi"].to_numpy(dtype=float)
-    assert _leading_nulls(blocks[timeframe]["rsi"]) == first_down
-    assert np.isfinite(rsi[first_down:]).all()
+    assert _leading_nulls(blocks[timeframe]["rsi"]) == 1
+    if first_down > 1:
+        assert np.allclose(rsi[1:first_down], 100.0)
+    assert np.isfinite(rsi[1:]).all()
 
 
 @pytest.mark.parametrize("timeframe", TIMEFRAMES)

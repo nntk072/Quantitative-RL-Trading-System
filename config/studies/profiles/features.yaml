@@ -26,6 +26,7 @@ api_paths:
 - features/pipeline/feature_registry.py
 - features/pipeline/normalization.py
 - features/pipeline/opt_in_nodes.py
+- features/pipeline/po3_stage.py
 - features/pipeline/po3_stage_nodes.py
 - features/pipeline/primary_family_nodes.py
 - features/pipeline/schema.py
@@ -33,6 +34,7 @@ api_paths:
 - features/pipeline/structure_stage.py
 - features/pipeline/technical_node_store.py
 - features/pipeline/timeframe_block_nodes.py
+- features/pipeline/session_context_features.py
 - features/po3/__init__.py
 - features/po3/fvg.py
 - features/po3/fvg_detection.py
@@ -62,6 +64,16 @@ caller_paths:
 - evaluation/plotting/orders/geometry.py
 - evaluation/plotting/orders/overlays.py
 - evaluation/plotting/shared/indicators.py
+- tests/unit/simulation/test_policy_action_coverage.py
+- tests/unit/features/test_causal_prefix_invariance.py
+- tests/unit/evaluation/test_baseline_stop_features.py
+- tests/unit/live/test_rl_bridge.py
+- tests/unit/simulation/test_event_driven_backtest_coverage.py
+- tests/unit/training/test_observation_memmap.py
+- tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
+- tests/integration/backtest/test_market_entry_fill_event_parity.py
+- tests/integration/backtest/test_market_order_rejection_parity.py
+- tests/integration/backtest/test_pending_limit_rejection_parity.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
 - evaluation/reanalysis/provenance.py
@@ -93,7 +105,11 @@ caller_paths:
 - simulation/environment/observation_arrays_initialization.py
 - simulation/environment/positions/entry_record.py
 - simulation/environment/step_action_execution.py
+- simulation/environment/episode/constraints.py
+- simulation/environment/episode/end.py
+- simulation/environment/episode/info.py
 - simulation/environment/strategy_initialization.py
+- simulation/environment/positions/entry_record.py
 - tests/architecture/test_functional_filename_contracts.py
 - tests/architecture/test_public_imports.py
 - tests/integration/backtest/test_action_driven_partial_tp_tick_ledger.py
@@ -192,6 +208,7 @@ caller_paths:
 - tests/unit/features/test_streaming_window_kernels.py
 - tests/unit/features/test_structure.py
 - tests/unit/features/test_technical_node_store.py
+- tests/unit/simulation/test_context_cache_isolation.py
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/features/test_trade_setup_event_validity.py
 - tests/unit/features/test_variants.py
@@ -204,6 +221,7 @@ caller_paths:
 - tests/unit/simulation/test_context_cache_isolation.py
 - tests/unit/simulation/test_environment/test_baseline_regression.py
 - tests/unit/simulation/test_environment/test_bundle_worker.py
+- tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
@@ -226,6 +244,13 @@ caller_paths:
 - training/runner/feature_preparation.py
 - training/runner/seed_runtime.py
 - training/runner/walk_forward_validation.py
+- evaluation/plotting/data/exploration.py
+- evaluation/plotting/data/po3.py
+- evaluation/plotting/interactive/po3.py
+- evaluation/plotting/orders/events.py
+- evaluation/plotting/orders/geometry.py
+- evaluation/plotting/orders/overlays.py
+- evaluation/plotting/shared/indicators.py
 source_scopes:
   - {path: features/pipeline, study_ids: [features.family_schema_and_cache, features.causal_availability, features.fit_scope_and_missing_values, features.prefix_causality_and_fit_scope]}
   - {path: features/technical, study_ids: [features.causal_availability, features.technical_indicators_window_and_units, features.confirmed_swings_and_structure, features.higher_timeframe_sweep_confirmation]}

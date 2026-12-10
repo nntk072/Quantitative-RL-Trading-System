@@ -12,7 +12,30 @@ This page contains 23 public callable records owned by `decisioning.trade_setup`
 
 **Observed usage:**
 
-1. [test fixture: `test_tier0_rollout_returns_synthetic_trade_equity_and_seeded_policy_metadata`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L260)
+1. [test fixture: `test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L475)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction() -> None:
+    policy_type = getattr(rollout_package, "TechnicalRuleSetupPolicy", None)
+    assert policy_type is not None, "matched technical-rule policy is missing"
+    schema = TradeSetupActionSchema(
+        names=("trade_setup", "risk"),
+        has_sl_mode=False,
+        has_tp_mode=False,
+        has_multi_tp=False,
+        has_simplex=False,
+    )
+    long_id = trade_setup_candidate_id(TRADE_SETUP_IDEAS[0], TRADE_SETUP_TIMEFRAMES[0], 1)
+    short_id = trade_setup_candidate_id(TRADE_SETUP_IDEAS[0], TRADE_SETUP_TIMEFRAMES[0], -1)
+    policy = policy_type(schema, signals=[0.0, 1.0, -1.0, 1.0], first_bar_index=1)
+    mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
+    mask[NO_TRADE_ID] = 1.0
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_tier0_rollout_returns_synthetic_trade_equity_and_seeded_policy_metadata`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L554)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -38,31 +61,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_trade_setup_action_schema`](../../../../decisioning/trade_setup.py#L323)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    if has_simplex:
-        coordinates.extend(("z1", "z2"))
-    if has_entry_execution:
-        coordinates.extend(("entry_execution", "limit_offset_atr", "limit_ttl_bars"))
-    coordinates.append("exit")
-    return TradeSetupActionSchema(
-        names=tuple(coordinates),
-        has_sl_mode=has_sl_mode,
-        has_tp_mode=has_tp_mode,
-        has_multi_tp=has_multi_tp,
-        has_simplex=has_simplex,
-        has_entry_execution=has_entry_execution,
-        version=(
-            TRADE_SETUP_EXECUTION_ACTION_VERSION
-            if has_entry_execution
-            else TRADE_SETUP_ACTION_VERSION
-        ),
-    )
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -1323,7 +1322,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L322)
+2. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L326)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

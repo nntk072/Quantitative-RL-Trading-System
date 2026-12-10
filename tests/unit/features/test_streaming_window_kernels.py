@@ -88,13 +88,30 @@ def test_streaming_rsi_equals_batch_rsi(bars: pd.DataFrame, cfg: DictConfig) -> 
     _assert_matches(streamed, ind.rsi(bars["close"], int(cfg.rsi_period)))
 
 
-def test_streaming_rsi_is_nan_when_the_smoothed_loss_is_zero() -> None:
-    state = StreamingRsi.start(5)
-    values = []
-    for close in (100.0, 101.0, 102.5, 104.0):  # every change is a gain, so the loss stays zero
-        state = state.update(close)
-        values.append(state.value)
-    assert all(v is not None and math.isnan(v) for v in values)  # NaN from the first close
+def test_streaming_rsi_matches_boundary_conventions() -> None:
+    gain_state = StreamingRsi.start(5)
+    gain_values = []
+    for close in (100.0, 101.0, 102.5, 104.0):  # gain-only after first bar -> 100.0
+        gain_state = gain_state.update(close)
+        gain_values.append(gain_state.value)
+    assert gain_values[0] is not None and math.isnan(gain_values[0])
+    assert gain_values[1:] == [100.0, 100.0, 100.0]
+
+    loss_state = StreamingRsi.start(5)
+    loss_values = []
+    for close in (104.0, 102.5, 101.0):  # loss-only after first bar -> 0.0
+        loss_state = loss_state.update(close)
+        loss_values.append(loss_state.value)
+    assert loss_values[0] is not None and math.isnan(loss_values[0])
+    assert loss_values[1:] == [0.0, 0.0]
+
+    flat_state = StreamingRsi.start(5)
+    flat_values = []
+    for close in (100.0, 100.0, 100.0):  # zero gain & zero loss -> 50.0
+        flat_state = flat_state.update(close)
+        flat_values.append(flat_state.value)
+    assert flat_values[0] is not None and math.isnan(flat_values[0])
+    assert flat_values[1:] == [50.0, 50.0]
 
 
 def test_streaming_macd_equals_batch_macd(bars: pd.DataFrame, cfg: DictConfig) -> None:

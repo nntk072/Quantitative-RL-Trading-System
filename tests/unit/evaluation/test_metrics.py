@@ -193,7 +193,7 @@ class TestMaxDrawdown:
 
 @pytest.mark.unit
 class TestComputeMetrics:
-    def test_flat_equity_gives_zero_sharpe_and_no_trades(self) -> None:
+    def test_flat_equity_marks_zero_variance_ratios_unavailable(self) -> None:
         # Arrange
         equity = [100_000.0] * 10
 
@@ -201,7 +201,27 @@ class TestComputeMetrics:
         metrics = compute_metrics(equity, initial_balance=100_000.0)
 
         # Assert
-        assert metrics.sharpe == 0.0
+        assert metrics.sharpe is None
+        assert metrics.sortino is None
+        assert metrics.calmar is None
+        assert metrics.ratio_availability == {
+            "sharpe": "zero_return_variance",
+            "sortino": "zero_downside_deviation",
+            "calmar": "zero_drawdown_zero_return",
+            "profit_factor": "not_applicable_no_completed_positions",
+        }
+        assert metrics.ratio_denominators == {
+            "sharpe": 0.0,
+            "sortino": 0.0,
+            "calmar": 0.0,
+            "profit_factor": 0.0,
+        }
+        assert metrics.ratio_sample_counts == {
+            "sharpe": 9,
+            "sortino": 9,
+            "calmar": 9,
+            "profit_factor": 0,
+        }
         assert metrics.total_pnl == 0.0
         assert metrics.max_drawdown == 0.0
         assert metrics.n_trades == 0
@@ -211,7 +231,10 @@ class TestComputeMetrics:
             [100.0, 100.0, 100.0], initial_balance=100.0, trade_pnls=[0.0, 0.0]
         )
 
-        assert math.isnan(metrics.profit_factor)
+        assert metrics.profit_factor is None
+        assert metrics.ratio_availability["profit_factor"] == "undefined_no_gains_or_losses"
+        assert metrics.ratio_denominators["profit_factor"] == 0.0
+        assert metrics.ratio_sample_counts["profit_factor"] == 2
         assert metrics.win_rate == 0.0
         assert metrics.expectancy == 0.0
         assert metrics.n_trades == 2
@@ -262,6 +285,24 @@ class TestComputeMetrics:
         assert completed == [2.0, 5.0]
         assert fills == 4
         assert incomplete == 2
+
+    def test_completed_position_pnl_sums_partial_and_final_close_legs(self) -> None:
+        completed, fills, incomplete = completed_position_trade_pnls(
+            [
+                {"position_id": "p1", "type": "open"},
+                {"position_id": "p1", "type": "tp_partial_close", "pnl": 5.0},
+                {
+                    "position_id": "p1",
+                    "type": "close",
+                    "pnl": 3.0,
+                    "position_complete": True,
+                },
+            ]
+        )
+
+        assert completed == [8.0]
+        assert fills == 2
+        assert incomplete == 0
 
     def test_total_pnl_and_return(self) -> None:
         # Arrange
@@ -336,7 +377,7 @@ class TestMetricInputEdges:
         metrics = compute_metrics([1e308, 5e307], initial_balance=1e-308, periods_per_year=2)
 
         assert metrics.max_drawdown == pytest.approx(0.5)
-        assert math.isinf(metrics.calmar)
+        assert metrics.calmar is not None and math.isinf(metrics.calmar)
 
     def test_unrepresentable_trade_pnl_fails_as_a_clear_input_error(self) -> None:
         with pytest.raises(ValueError, match="trade_pnls values must be finite numbers"):
@@ -400,7 +441,40 @@ class TestMetricInputEdges:
         metrics = compute_metrics(equity, initial_balance=100_000.0, trade_pnls=[250.0])
 
         # Assert
-        assert math.isinf(metrics.profit_factor)
+        assert metrics.profit_factor is not None and math.isinf(metrics.profit_factor)
+        assert metrics.ratio_availability["profit_factor"] == (
+            "unbounded_no_losses_with_positive_gains"
+        )
+        assert metrics.ratio_denominators["profit_factor"] == 0.0
+
+    def test_profit_factor_marks_overflowed_gain_denominator_unavailable(self) -> None:
+        metrics = compute_metrics([100.0, 101.0], initial_balance=100.0, trade_pnls=[1e308, 1e308])
+
+        assert metrics.profit_factor is None
+        assert metrics.ratio_availability["profit_factor"] == "non_finite_gain_or_loss_total"
+        assert metrics.ratio_denominators["profit_factor"] == 0.0
+        assert metrics.ratio_sample_counts["profit_factor"] == 2
+
+    def test_single_equity_observation_marks_annualized_ratios_unavailable(self) -> None:
+        metrics = compute_metrics([100.0], initial_balance=100.0)
+
+        assert metrics.sharpe is None
+        assert metrics.sortino is None
+        assert metrics.ratio_availability["sharpe"] == "fewer_than_two_observations"
+        assert metrics.ratio_availability["sortino"] == "fewer_than_two_observations"
+        assert metrics.ratio_denominators["sharpe"] is None
+        assert metrics.ratio_denominators["sortino"] is None
+        assert metrics.ratio_sample_counts["sharpe"] == 0
+
+    def test_positive_return_without_drawdown_preserves_unbounded_ratios(self) -> None:
+        metrics = compute_metrics([100.0, 101.0, 103.0], initial_balance=100.0)
+
+        assert metrics.sortino is not None and math.isinf(metrics.sortino)
+        assert metrics.calmar is not None and math.isinf(metrics.calmar)
+        assert metrics.ratio_availability["sortino"] == "unbounded_no_downside_returns"
+        assert metrics.ratio_availability["calmar"] == "unbounded_positive_return_without_drawdown"
+        assert metrics.ratio_denominators["sortino"] == 0.0
+        assert metrics.ratio_denominators["calmar"] == 0.0
 
     def test_breach_count_is_propagated(self) -> None:
         # Arrange

@@ -138,7 +138,7 @@ def gpu_memory_inventory() -> list[dict[str, Any]]:
         result = subprocess.run(
             [
                 "nvidia-smi",
-                "--query-gpu=index,uuid,memory.total,memory.free",
+                "--query-gpu=index,uuid,name,memory.total,memory.free",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True,
@@ -153,15 +153,16 @@ def gpu_memory_inventory() -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for line in result.stdout.splitlines():
         fields = [field.strip() for field in line.split(",")]
-        if len(fields) != 4:
+        if len(fields) != 5:
             continue
         try:
             records.append(
                 {
                     "index": int(fields[0]),
                     "uuid": fields[1],
-                    "total_bytes": int(fields[2]) * 1024**2,
-                    "free_bytes": int(fields[3]) * 1024**2,
+                    "name": fields[2],
+                    "total_bytes": int(fields[3]) * 1024**2,
+                    "free_bytes": int(fields[4]) * 1024**2,
                 }
             )
         except ValueError:

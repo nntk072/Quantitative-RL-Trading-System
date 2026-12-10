@@ -14,6 +14,15 @@ import pytest
 from experiments.runs import execution
 
 
+def test_worker_capacity_uses_registered_environment_count() -> None:
+    assert execution.resolve_run_n_envs(None, {"env.n_envs": 16}) == 16
+    assert execution.resolve_run_n_envs(16, {"env.n_envs": 16}) == 16
+    assert execution.resolve_run_n_envs(None, {}) == 8
+
+    with pytest.raises(ValueError, match="conflicts with registered env.n_envs"):
+        execution.resolve_run_n_envs(8, {"env.n_envs": 16})
+
+
 @pytest.mark.parametrize(
     ("exit_code", "verified", "expected_status", "expected_return"),
     [
@@ -177,7 +186,11 @@ def test_fake_worker_attempt_records_provenance_and_exit_status(
     assert manifest["jobs"][0]["status"] == expected_status
     assert manifest["jobs"][0]["attempts"] == 1
     assert manifest["source_snapshot"]["path"] == "source_snapshot.zip"
-    assert manifest["config_overrides"] == {"data.cache_dir": "profiled-cache"}
+    assert manifest["config_overrides"] == {
+        "data.cache_dir": "profiled-cache",
+        "data.split.train_end": "2025-12-31",
+        "data.split.test_start": "2026-01-01",
+    }
     assert manifest["data_inputs"] == {"cache_dir": "profiled-cache"}
     assert captured_data_inputs == ["profiled-cache"]
     assert provenance["experiment_run_fingerprint"] == manifest["fingerprint"]

@@ -48,6 +48,60 @@ def test_bundle_key_separates_different_input_slices(tmp_path: Path) -> None:
     assert full != prefix
 
 
+def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: Path) -> None:
+    from simulation.environment.bundles import build_env_bundle
+    from simulation.environment.shared_bundle import load_bundle
+    from trading.strategies import BaselineStrategy
+
+    bars = _make_deterministic_bars(n=64)
+    features = _make_features(bars)
+    features["ema_21"] = np.linspace(19900.0, 20100.0, len(bars))
+    features["M15_rsi"] = np.linspace(0.0, 100.0, len(bars))
+    features["tick_spread_atr"] = 0.25
+    config = OmegaConf.create(
+        {
+            "env": {
+                "strategy_actions": False,
+                "obs_window": 10,
+                "observation_feature_allowlist": ["ema_21"],
+            },
+            "data": {"raw_dir": str(tmp_path)},
+        }
+    )
+    first_path = build_env_bundle(
+        tmp_path,
+        bars,
+        features,
+        config,
+        raw_columns=BaselineStrategy().raw_columns,
+        feature_config_hash="allowlist-v1",
+        tickbook=None,
+        pre_ny_by_date=None,
+    )
+    config.env.observation_feature_allowlist = ["ema_21", "M15_rsi"]
+    second_path = build_env_bundle(
+        tmp_path,
+        bars,
+        features,
+        config,
+        raw_columns=BaselineStrategy().raw_columns,
+        feature_config_hash="allowlist-v1",
+        tickbook=None,
+        pre_ny_by_date=None,
+    )
+
+    first = load_bundle(first_path)
+    second = load_bundle(second_path)
+    assert first_path != second_path
+    assert first.manifest["config"]["env"]["observation_feature_allowlist"] == ["ema_21"]
+    assert first.manifest["column_names"]["obs_features"] == ["ema_21", "reachable_r"]
+    assert second.manifest["column_names"]["obs_features"] == [
+        "ema_21",
+        "M15_rsi",
+        "reachable_r",
+    ]
+
+
 def test_bundle_source_identity_hashes_native_timeframe_files(tmp_path: Path) -> None:
     from simulation.environment.bundles import _bundle_source_fingerprints
 
@@ -155,6 +209,59 @@ def test_bundled_observation_matrix_matches_frames_path(tmp_path: Path) -> None:
     np.testing.assert_array_equal(bundle["tick_ask"], tick_ask)
     np.testing.assert_array_equal(bundle["pre_ny_seq"][0], next(iter(pre_ny.values())))
     assert bundle.manifest["labels"]["session"] == ["ny", "off"]
+
+
+def test_observation_allowlist_rejects_candidate_columns_removed_by_action_mode() -> None:
+    import pytest
+
+    from features.context.trade_setup_candidates import trade_setup_candidate_feature_columns
+    from simulation.environment.bundles import observation_features
+    from trading.strategies import BaselineStrategy
+
+    bars = _make_deterministic_bars(n=64)
+    features = _make_features(bars)
+    candidate_column = trade_setup_candidate_feature_columns()[0][1]
+    features[candidate_column] = 1.0
+
+    with pytest.raises(
+        ValueError, match="allowlist conflicts with trade setup candidate exclusion"
+    ):
+        observation_features(
+            bars,
+            features,
+            BaselineStrategy().raw_columns,
+            observation_feature_allowlist=(candidate_column,),
+            exclude_trade_setup_candidates=True,
+        )
+
+
+def test_explicit_observation_features_ignore_excluded_context_for_reachability() -> None:
+    from simulation.environment.bundles import observation_features
+
+    bars = _make_deterministic_bars(n=2_000)
+    features = _make_features(bars)
+    features["atr_5"] = 1.0
+    features["po3_manipulation_low"] = bars["close"] - 100.0
+    features["po3_manipulation_high"] = bars["close"] + 200.0
+    features["po3_distribution_direction"] = 1.0
+    alternate = features.copy()
+    alternate["po3_distribution_direction"] = -1.0
+
+    first, columns = observation_features(
+        bars,
+        features,
+        (),
+        observation_feature_allowlist=("atr_5",),
+    )
+    second, alternate_columns = observation_features(
+        bars,
+        alternate,
+        (),
+        observation_feature_allowlist=("atr_5",),
+    )
+
+    assert columns == alternate_columns == ["atr_5", "reachable_r"]
+    np.testing.assert_array_equal(first, second)
 
 
 def test_bundle_stores_volume_and_export_includes_it(tmp_path: Path) -> None:

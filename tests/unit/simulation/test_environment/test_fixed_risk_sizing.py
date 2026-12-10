@@ -432,6 +432,31 @@ def test_end_to_end_fixed_risk_trade_realizes_minus_one_r_and_500() -> None:
     env._stamp_exit(env.trade_log[-1], sl)
 
 
+def test_end_to_end_rejects_entry_when_minimum_lot_exceeds_risk_budget() -> None:
+    """The executable order path must reject a size below the minimum lot.
+
+    The fixture's stop is about 91 price units away, so the configured minimum
+    lot risks at least $0.91 at the explicit unit contract/point value. A $0.10
+    all-in budget cannot authorize that order.
+    """
+    env = _eod_env(
+        risk_mode="fixed",
+        fixed_risk_usd=0.10,
+        max_loss_per_trade_usd=900.0,
+        min_lot=0.01,
+        lot_step=0.01,
+    )
+    env.reset()
+
+    for _ in range(len(env.bars) - 20):
+        _, _, done, trunc, _ = env.step(1)
+        assert env.position is None
+        if done or trunc:
+            break
+
+    assert not any(record.get("type") == "open" for record in env.trade_log)
+
+
 def _strategy_env(**kwargs: object):
     """Env with the strategy overlay on, so the exit-mode head is decoded."""
     import pandas as pd

@@ -14,6 +14,55 @@ from omegaconf import OmegaConf
 from training.runner import seed, seed_runtime
 
 
+@pytest.mark.parametrize(
+    ("reward_mode", "gate_required", "resume_checkpoint", "expected"),
+    [
+        ("survival", True, None, "survival_qualification"),
+        ("equity_log_growth", True, "gate/model.zip", "portfolio_after_survival"),
+        ("equity_log_growth", False, None, "direct_economic_optimization"),
+    ],
+)
+def test_training_phase_records_the_authorized_optimization_path(
+    reward_mode: str, gate_required: bool, resume_checkpoint: str | None, expected: str
+) -> None:
+    runner: Any = object.__new__(seed_runtime.SeedRunner)
+    runner.context = SimpleNamespace(
+        preparation=SimpleNamespace(
+            configuration=SimpleNamespace(
+                cfg=OmegaConf.create(
+                    {
+                        "env": {"reward_mode": reward_mode},
+                        "training": {"require_survival_gate_for_portfolio": gate_required},
+                    }
+                ),
+                args=SimpleNamespace(resume_checkpoint=resume_checkpoint),
+            )
+        )
+    )
+
+    assert runner._training_phase() == expected
+
+
+def test_training_phase_rejects_unqualified_portfolio_optimization() -> None:
+    runner: Any = object.__new__(seed_runtime.SeedRunner)
+    runner.context = SimpleNamespace(
+        preparation=SimpleNamespace(
+            configuration=SimpleNamespace(
+                cfg=OmegaConf.create(
+                    {
+                        "env": {"reward_mode": "equity_log_growth"},
+                        "training": {"require_survival_gate_for_portfolio": True},
+                    }
+                ),
+                args=SimpleNamespace(resume_checkpoint=None),
+            )
+        )
+    )
+
+    with pytest.raises(RuntimeError, match="neither a survival gate nor direct authorization"):
+        runner._training_phase()
+
+
 @pytest.mark.parametrize("trades", [None, pd.DataFrame()])
 def test_direction_summary_handles_absent_and_empty_trades(trades: pd.DataFrame | None) -> None:
     assert seed._direction_summary(trades) == {"long": 0, "short": 0, "opens": 0}
@@ -96,7 +145,17 @@ def test_write_artifacts_exports_state_or_fails_when_train_fit_state_is_absent(
     schedule.write_text("session\n", encoding="utf-8")
     cfg = OmegaConf.create(
         {
-            "data": {},
+            "data": {
+                "split": {
+                    "train_end": "2025-06-30",
+                    "test_start": "2025-07-01",
+                    "test_end": "2026-10-16",
+                },
+                "datasets": {
+                    "training": {"start_date": "2025-01-01"},
+                    "testing": {"start_date": "2025-07-01"},
+                },
+            },
             "env": {"reward_mode": "survival", "block_overnight": True},
             "costs": {},
             "execution": {},
@@ -141,10 +200,15 @@ def test_write_artifacts_exports_state_or_fails_when_train_fit_state_is_absent(
                 train_sec=None,
                 test_sec=None,
                 feat_cache=feature_cache,
+                feature_cache_hash="cache-hash",
+                feature_cache_mode="read_write",
+                feature_cache_materialized=True,
+                feature_normalization_state=None,
                 dataset_records={},
                 train_start="2025-01-01",
                 train_end="2025-06-30",
                 test_start="2025-07-01",
+                evaluation_start="2025-07-01",
                 feature_normalization_state_path=normalization_state,
                 primary_ticks=None,
                 primary_sym="ES",
@@ -162,6 +226,17 @@ def test_write_artifacts_exports_state_or_fails_when_train_fit_state_is_absent(
     runner.stop_candidate_schema = {"stops": []}
     runner.model_path = seed_dir / "model"
     runner.fit_result = fit_result
+    runner.best_checkpoint_callback = SimpleNamespace(
+        best_checkpoint_status="NO_ACTIVE_CHECKPOINT",
+        best_checkpoint_timestep=None,
+        best_end_equity=float("-inf"),
+        best_n_trades=0,
+    )
+    runner.checkpoint_selection = {
+        "scope": "training_prefix_diagnostic",
+        "metric": "mean_end_equity",
+        "feasibility": "finite_end_equity_no_breach_and_at_least_one_trade",
+    }
     runner.test_result = None
     runner.test_m = None
     runner.train_result = {"status": "survived"}
@@ -225,11 +300,17 @@ def test_write_artifacts_exports_state_or_fails_when_train_fit_state_is_absent(
     assert persisted.sequence_feature_schema == {"version": 1}
     manifest = captured["manifest"]
     assert manifest["training_protocol"]["training_phase"] == "survival_qualification"
+    assert manifest["training_protocol"]["checkpoint_selection"]["scope"] == (
+        "training_prefix_diagnostic"
+    )
+    assert manifest["training_protocol"]["checkpoint_selection"]["status"] == (
+        "NO_ACTIVE_CHECKPOINT"
+    )
     assert manifest["learning_result"]["dataset_id"] == "dataset-id"
     assert manifest["feature_cache"]["file_sha256"] == "feature-hash"
-    assert (seed_dir / "feature_normalization_state.json").read_text(
-        encoding="utf-8"
-    ) == '{"fit_scope":"train"}\n'
+    assert json.loads(
+        (seed_dir / "feature_normalization_state.json").read_text(encoding="utf-8")
+    ) == {"fit_scope": "train"}
 
 
 def test_test_split_evaluation_requires_a_saved_final_checkpoint() -> None:
@@ -542,7 +623,9 @@ def test_seed_preparation_rejects_missing_resume_checkpoint_before_model_build(
         "make_env",
         lambda *_args, **_kwargs: calls.setdefault("train_env", train_env),
     )
-    monkeypatch.setattr(seed_runtime, "_periodic_checkpoint_callback", lambda *_args: object())
+    monkeypatch.setattr(
+        seed_runtime, "_periodic_checkpoint_callback", lambda *_args, **_kwargs: object()
+    )
     monkeypatch.setattr(
         seed_runtime, "build_agent", lambda *_args, **_kwargs: pytest.fail("must not build a model")
     )
@@ -560,7 +643,14 @@ def test_seed_preparation_builds_multi_seed_frame_environment_and_callbacks(
 
     cfg = OmegaConf.create(
         {
-            "data": {"timestamp_clock": "native"},
+            "data": {
+                "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-10-17",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
+            },
             "ppo": {"total_timesteps": 50},
             "evaluation": {"development_only": False},
             "training": {"total_timesteps_mvp": 10, "progress_log_every": 0},
@@ -616,7 +706,7 @@ def test_seed_preparation_builds_multi_seed_frame_environment_and_callbacks(
     monkeypatch.setattr(seed_runtime, "ticks_covering", lambda *_args, **_kwargs: "ticks")
     monkeypatch.setattr(seed_runtime, "make_env", lambda *_args, **_kwargs: train_env)
 
-    def make_checkpoint(_cfg: Any, path: Path) -> object:
+    def make_checkpoint(_cfg: Any, path: Path, **_kwargs: Any) -> object:
         calls["checkpoint_dir"] = path
         return checkpoint
 
@@ -649,8 +739,12 @@ def test_seed_preparation_builds_multi_seed_frame_environment_and_callbacks(
 
 
 @pytest.mark.parametrize(
-    ("learning_timesteps", "resume_checkpoint", "viability_failure"),
-    [(50, None, None), (0, "resume.zip", "full-split viability failed")],
+    ("learning_timesteps", "resume_checkpoint", "viability_failure", "development_selection"),
+    [
+        (50, None, None, False),
+        (0, "resume.zip", "full-split viability failed", False),
+        (50, None, None, True),
+    ],
 )
 def test_train_model_wires_viability_evaluation_and_persists_fit_result(
     tmp_path: Path,
@@ -658,13 +752,29 @@ def test_train_model_wires_viability_evaluation_and_persists_fit_result(
     learning_timesteps: int,
     resume_checkpoint: str | None,
     viability_failure: str | None,
+    development_selection: bool,
 ) -> None:
     from omegaconf import OmegaConf
 
     cfg = OmegaConf.create(
         {
-            "data": {"timestamp_clock": "native"},
+            "data": {
+                "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-10-17",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
+            },
             "env": {"reward_mode": "dsr"},
+            "evaluation": {
+                "development_only": False,
+                "period_role": (
+                    "development_validation" if development_selection else "final_report_only"
+                ),
+                "development_start": "2025-10-27" if development_selection else None,
+                "development_end": "2025-12-23" if development_selection else None,
+            },
             "ppo": {"log_std_min": -0.7, "log_std_max": 0.0},
             "sac": {"log_interval": 4},
             "training": {"debug": {"enabled": False}},
@@ -672,6 +782,9 @@ def test_train_model_wires_viability_evaluation_and_persists_fit_result(
     )
     bars = pd.DataFrame({"close": [100.0, 101.0]})
     features = pd.DataFrame({"atr": [1.0, 1.0]})
+    validation_bars = pd.DataFrame({"close": [200.0, 201.0]})
+    validation_features = pd.DataFrame({"atr": [2.0, 2.0]})
+    validation_spec = object()
     model = SimpleNamespace(num_timesteps=50, n_steps=5, n_envs=1)
     fit_result = object()
     calls: dict[str, Any] = {}
@@ -696,12 +809,15 @@ def test_train_model_wires_viability_evaluation_and_persists_fit_result(
                 bundle_path=None,
                 train_env_spec=None,
                 train_eval_spec=None,
+                test_eval_spec=validation_spec if development_selection else None,
                 dashboard_bars=None,
                 dashboard_features=None,
             ),
             data=SimpleNamespace(
                 train_bars=bars,
                 train_feat=features,
+                test_bars=validation_bars,
+                test_feat=validation_features,
                 dataset_records={"train_bars": {"source": "fixture"}},
                 primary_sym="US100.cash",
                 cache_dir=tmp_path,
@@ -714,6 +830,7 @@ def test_train_model_wires_viability_evaluation_and_persists_fit_result(
     )
     train_env = SimpleNamespace(_obs_columns=["close", "atr"])
     runner.seed = 11
+    runner.development_only = False
     runner.train_env = train_env
     runner.model = model
     runner.callbacks = []
@@ -743,6 +860,11 @@ def test_train_model_wires_viability_evaluation_and_persists_fit_result(
 
     monkeypatch.setattr(seed_runtime, "ticks_covering", lambda *_args, **_kwargs: "ticks")
     monkeypatch.setattr(seed_runtime, "make_env", lambda *_args, **_kwargs: train_env)
+    monkeypatch.setattr(
+        seed_runtime.SeedRunner,
+        "_bundle_eval_factory",
+        staticmethod(lambda spec: lambda: spec),
+    )
     monkeypatch.setattr(seed_runtime, "BestCheckpointEvalCallback", CheckpointCallback)
     monkeypatch.setattr(seed_runtime, "ProgressLoggerCallback", lambda **_kwargs: "progress")
     monkeypatch.setattr(seed_runtime, "is_sb3_box_model", lambda _model: False)
@@ -776,6 +898,14 @@ def test_train_model_wires_viability_evaluation_and_persists_fit_result(
     assert trained.abort_reason == viability_failure
     assert calls["checkpoint"]["eval_freq"] == 50
     assert calls["checkpoint"]["survival_objective"] is False
+    assert calls["checkpoint"]["allow_no_trade"] is development_selection
+    assert calls["checkpoint"]["restore_best_model"] is development_selection
+    if development_selection:
+        assert calls["checkpoint"]["eval_env_factory"]() is validation_spec
+        assert runner.checkpoint_selection["scope"] == "development_validation"
+        assert runner.checkpoint_selection["tie_break"] == "earliest_checkpoint_with_maximum_score"
+    else:
+        assert runner.checkpoint_selection["scope"] == "training_prefix_diagnostic"
     assert calls["fit_request"] == "fit-request"
     assert runner.provider == "provider"
     assert runner.eval_common == {"observation_schema_version": "v2"}

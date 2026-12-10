@@ -79,14 +79,19 @@ class EmaExitRuntimeMixin(RuntimeMixinBase):
             fill_quote = (quote.bid, quote.ask)
             fill_time = quote.tick_time
             execution_meta = dict(execution["metadata"])
-        elif getattr(self, "tick_execution_required", False):
+        elif (
+            getattr(self, "tick_execution_required", False)
+            or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+        ):
             next_market_idx = idx + 1
             order_time = (
                 self._bar_time(next_market_idx)
                 if next_market_idx < self._n_bars
                 else pd.Timestamp(log_time) + pd.Timedelta(minutes=self._minutes_per_step)
             )
-            quote, execution_meta = self._resolve_randomized_tick_quote(order_time)
+            quote, execution_meta = self._resolve_randomized_tick_quote(
+                order_time, uncapped_wait=True
+            )
             fill_quote = (quote.bid, quote.ask)
             fill_time = quote.tick_time
         else:

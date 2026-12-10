@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 from omegaconf import OmegaConf
 
+from evaluation.metrics import PerformanceMetrics
 from evaluation.reanalysis import checkpoint_reanalysis
 from evaluation.reporting import evaluation_manifest
 
@@ -176,6 +177,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         test_secondary=None,
         train_end="2025-01-02",
         test_start="2025-02-02",
+        evaluation_start="2025-02-02",
         feature_cache=feature_cache,
         feature_cache_disposition="verified_source_cache",
         evaluated_feature_cache_hash="cache-content-hash",
@@ -231,7 +233,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     evaluations: list[dict[str, Any]] = []
     split_evaluations: list[dict[str, Any]] = []
 
-    def evaluate_train(_provider: Any, **kwargs: Any) -> tuple[dict[str, Any], _Metrics]:
+    def evaluate_train(_provider: Any, **kwargs: Any) -> tuple[dict[str, Any], PerformanceMetrics]:
         evaluations.append(kwargs)
         return (
             {
@@ -241,7 +243,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
                 "completed_data_split": True,
                 "episode_end_reason": "data_end",
             },
-            _Metrics(),
+            PerformanceMetrics(sharpe=1.25, max_drawdown=0.1, n_trades=2, total_return_pct=3.5),
         )
 
     monkeypatch.setattr(checkpoint_reanalysis, "evaluate_train_split", evaluate_train)
@@ -263,7 +265,17 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
 
     monkeypatch.setattr(checkpoint_reanalysis, "evaluate_checkpoint_split", evaluate_split)
     monkeypatch.setattr(
-        checkpoint_reanalysis, "calculate_metrics", lambda *_args, **_kwargs: _Metrics()
+        checkpoint_reanalysis,
+        "calculate_metrics",
+        lambda *_args, **_kwargs: PerformanceMetrics(
+            sharpe=None,
+            max_drawdown=0.1,
+            n_trades=2,
+            total_return_pct=3.5,
+            ratio_availability={"sharpe": "zero_return_variance"},
+            ratio_denominators={"sharpe": 0.0},
+            ratio_sample_counts={"sharpe": 10},
+        ),
     )
     monkeypatch.setattr(checkpoint_reanalysis, "account_path_metric_inputs", lambda _result: {})
     monkeypatch.setattr(
@@ -352,6 +364,18 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         training_log = json.loads((output / "training_log.json").read_text(encoding="utf-8"))
         assert training_log["source_training_seed"] == 17
         assert training_log["test_trades"] == 2
+        assert training_log["test_sharpe"] is None
+        assert training_log["test_ratio_availability"]["sharpe"] == "zero_return_variance"
+        assert training_log["test_ratio_denominators"]["sharpe"] == 0.0
+        assert training_log["test_ratio_sample_counts"]["sharpe"] == 10
+        assert training_log["test_sharpe"] is None
+        assert training_log["test_ratio_availability"]["sharpe"] == "zero_return_variance"
+        assert training_log["test_ratio_denominators"]["sharpe"] == 0.0
+        assert training_log["test_ratio_sample_counts"]["sharpe"] == 10
+        assert training_log["test_sharpe"] is None
+        assert training_log["test_ratio_availability"]["sharpe"] == "zero_return_variance"
+        assert training_log["test_ratio_denominators"]["sharpe"] == 0.0
+        assert training_log["test_ratio_sample_counts"]["sharpe"] == 10
         assert training_log["eval_checkpoint"] == checkpoint.name
         manifest = json.loads((output / "reanalysis_manifest.json").read_text(encoding="utf-8"))
         assert manifest["artifact_role"] == "historical_reanalysis"

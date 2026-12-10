@@ -32,6 +32,7 @@ api_paths:
 - market_data/reconciliation.py
 - market_data/schema_migration.py
 - market_data/schema_registry.py
+- market_data/splits/__init__.py
 - market_data/splits/definitions.py
 - market_data/splits/walkforward.py
 - market_data/tick_reconciliation.py
@@ -45,8 +46,21 @@ api_paths:
 - market_data/transforms/session_schedule.py
 - market_data/transforms/sessions.py
 caller_paths:
+- tests/unit/features/test_feature_cache_and_fit_scope.py
+- tests/unit/market_data/test_bars_coverage_contracts.py
+- tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
+- tests/unit/simulation/test_environment/test_risk_alignment.py
+- tests/unit/simulation/test_take_profit_level_ordering.py
+- tests/unit/simulation/test_backtest_execution_contracts.py
+- tests/unit/simulation/test_event_driven_backtest_coverage.py
+- tests/unit/simulation/test_protective_events_coverage.py
+- tests/unit/market_data/test_discover.py
+- tests/unit/market_data/test_arrow_schemas.py
+- tests/unit/market_data/test_mt5_export_to_bars.py
+- tests/unit/features/test_causal_prefix_invariance.py
 - evaluation/__init__.py
 - evaluation/candidate_execution.py
+- evaluation/candidate_outcomes.py
 - evaluation/contracts.py
 - evaluation/plotting/data/defense.py
 - evaluation/plotting/data/exploration.py
@@ -103,8 +117,10 @@ caller_paths:
 - simulation/environment/market_source_initialization.py
 - simulation/environment/observation_arrays_initialization.py
 - simulation/environment/observations/schema.py
-- simulation/environment/quotes/ticks.py
+- simulation/environment/exits/protective_levels.py
+- simulation/environment/accounting/step.py
 - simulation/environment/step_action_execution.py
+- simulation/environment/quotes/ticks.py
 - simulation/environment/trading_environment_factory.py
 - simulation/environment/worker.py
 - tests/architecture/test_functional_filename_contracts.py
@@ -142,6 +158,7 @@ caller_paths:
 - tests/unit/features/test_block_node_store.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py
 - tests/unit/features/test_causal_prefix_invariance.py
+- tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/features/test_feature_cache_and_fit_scope.py
 - tests/unit/features/test_feature_build_inputs.py
 - tests/unit/features/test_feature_build_layout.py
@@ -179,6 +196,9 @@ caller_paths:
 - tests/unit/market_data/test_cache_storage_contract.py
 - tests/unit/market_data/test_data_split.py
 - tests/unit/market_data/test_dataset_quality_views.py
+- tests/unit/market_data/test_bars_coverage_contracts.py
+- tests/unit/market_data/test_cache_storage_contract.py
+- tests/unit/market_data/test_ingestion_selection_contract.py
 - tests/unit/market_data/test_dataset_source_contract.py
 - tests/unit/market_data/test_dataset_sql.py
 - tests/unit/market_data/test_dataset_sql_coverage.py
@@ -200,6 +220,7 @@ caller_paths:
 - tests/unit/market_data/test_mt5_server_protective_fills.py
 - tests/unit/market_data/test_native_abi.py
 - tests/unit/market_data/test_native_abi_coverage.py
+- tests/unit/market_data/test_news_calendar_cli_contract.py
 - tests/unit/market_data/test_news_calendar.py
 - tests/unit/market_data/test_news_calendar_cli_contract.py
 - tests/unit/market_data/test_news_fred.py
@@ -383,6 +404,7 @@ source_scopes:
 config_paths:
 - config/base/default.yaml
 - config/data_modes/normal.yaml
+- config/data_modes/memory_only.yaml
 - config/data_modes/discretion.yaml
 - config/symbols_config.yaml
 - config/ny_session_schedule.csv

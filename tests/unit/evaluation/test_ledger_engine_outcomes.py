@@ -298,7 +298,7 @@ def test_invalid_account_row_only_affects_account_metrics(tmp_path: Path) -> Non
     assert record.metrics is not None
     assert record.metrics.daily_return_availability == "account_state_trace_missing_or_invalid"
     assert record.metrics.daily_return_count is None
-    assert math.isfinite(record.metrics.sharpe)
+    assert record.metrics.sharpe is not None and math.isfinite(record.metrics.sharpe)
 
 
 def test_every_outcome_is_retained_in_a_mixed_batch(tmp_path: Path) -> None:

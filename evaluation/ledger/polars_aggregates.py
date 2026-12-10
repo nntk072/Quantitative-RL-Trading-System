@@ -15,7 +15,7 @@ from collections.abc import Sequence
 import polars as pl
 
 
-def trade_statistics(pnls: Sequence[float]) -> tuple[float, float, float]:
+def trade_statistics(pnls: Sequence[float]) -> tuple[float | None, float, float]:
     """Return profit factor, win rate and expectancy of completed-position PnLs.
 
     Args:
@@ -25,7 +25,7 @@ def trade_statistics(pnls: Sequence[float]) -> tuple[float, float, float]:
         Profit factor, win rate and expectancy.
     """
     if not len(pnls):
-        return 0.0, 0.0, 0.0
+        return None, 0.0, 0.0
     row = (
         pl.DataFrame({"pnl": pl.Series(list(pnls), dtype=pl.Float64)})
         .select(
@@ -37,8 +37,9 @@ def trade_statistics(pnls: Sequence[float]) -> tuple[float, float, float]:
         )
         .row(0, named=True)
     )
+    profit_factor: float | None
     if row["gross_loss"] == 0.0:
-        profit_factor = math.inf if row["gains"] else math.nan
+        profit_factor = math.inf if row["gains"] else None
     else:
         profit_factor = float(row["gross_gain"] / row["gross_loss"])
     return profit_factor, float(row["gains"] / row["count"]), float(row["expectancy"])

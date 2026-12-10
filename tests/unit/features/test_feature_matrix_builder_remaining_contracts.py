@@ -141,3 +141,19 @@ def test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block() 
     assert "smt_corr" in features
     assert "M5_smt_corr" not in features
     assert not any(str(column).startswith("M1_") for column in features.columns)
+
+
+def test_disabled_smt_feature_block_omits_m1_and_higher_timeframe_smt() -> None:
+    primary = _primary_with_daily_sessions()
+    secondary = primary.copy()
+    secondary["close"] = secondary["close"] + np.sin(np.arange(len(secondary)))
+    cfg = load_config(config_path="config/base/default.yaml")
+    cfg.features.htf_timeframes = []
+    cfg.features.structure.enabled = False
+    cfg.features.smt.enabled = False
+    cfg.features.zscore_window = 10
+
+    features = build_features(primary, secondary=secondary, cfg=cfg, force=True)
+
+    assert not any(str(column).startswith("smt_") for column in features.columns)
+    assert not any("_smt_" in str(column) for column in features.columns)

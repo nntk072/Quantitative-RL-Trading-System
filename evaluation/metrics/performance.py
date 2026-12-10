@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 DEFAULT_PERIODS_PER_YEAR = 252 * 24  # hourly bars fallback
-METRIC_DEFINITION_VERSION = "qrl.performance_metrics.v4"
+METRIC_DEFINITION_VERSION = "qrl.performance_metrics.v5"
 _POSITION_CLOSE_TYPES = frozenset(
     {"close", "stop_close", "tp_close", "forced_close", "eod_close", "tp_partial_close"}
 )
@@ -33,6 +33,12 @@ class _AccountPathMetrics(TypedDict):
     ruin_time_censored: bool | None
     daily_return_availability: str | None
     time_to_ruin_availability: str | None
+
+
+class _TradeStats(TypedDict):
+    profit_factor: float | None
+    win_rate: float
+    expectancy: float
 
 
 def _nonnegative_count(value: Any, *, field_name: str) -> int:
@@ -59,13 +65,13 @@ class PerformanceMetrics:
     and ``breach_rate`` have distinct-session semantics.
     """
 
-    sharpe: float = 0.0
-    sortino: float = 0.0
-    calmar: float = 0.0
+    sharpe: float | None = None
+    sortino: float | None = None
+    calmar: float | None = None
     max_drawdown: float = 0.0
     total_return_pct: float = 0.0
     total_pnl: float = 0.0
-    profit_factor: float = 0.0
+    profit_factor: float | None = None
     win_rate: float = 0.0
     expectancy: float = 0.0
     n_trades: int = 0
@@ -91,6 +97,9 @@ class PerformanceMetrics:
     periods_per_year: int = DEFAULT_PERIODS_PER_YEAR
     metric_definition_version: str = METRIC_DEFINITION_VERSION
     extras: dict[str, float] = field(default_factory=dict)
+    ratio_availability: dict[str, str] = field(default_factory=dict)
+    ratio_denominators: dict[str, float | None] = field(default_factory=dict)
+    ratio_sample_counts: dict[str, int | None] = field(default_factory=dict)
 
 
 def completed_position_trade_pnls(
@@ -474,7 +483,9 @@ def max_drawdown(equity: Sequence[float] | NDArray[np.float64]) -> float:
     return float(np.clip(drawdowns.max(), 0.0, 1.0))
 
 
-def _sharpe(returns: NDArray[np.float64], periods_per_year: int) -> float:
+def _sharpe_details(
+    returns: NDArray[np.float64], periods_per_year: int
+) -> tuple[float | None, float | None, str | None]:
     """Process the requested value.
 
     Args:
@@ -485,14 +496,18 @@ def _sharpe(returns: NDArray[np.float64], periods_per_year: int) -> float:
         Numeric result returned by ``_sharpe``.
     """
     if returns.size < 2:
-        return 0.0
-    std = returns.std(ddof=1)
+        return None, None, "fewer_than_two_observations"
+    std = float(returns.std(ddof=1))
+    if not np.isfinite(std):
+        return None, std, "non_finite_return_standard_deviation"
     if std == 0.0:
-        return 0.0
-    return float(returns.mean() / std * np.sqrt(periods_per_year))
+        return None, std, "zero_return_variance"
+    return float(returns.mean() / std * np.sqrt(periods_per_year)), std, None
 
 
-def _sortino(returns: NDArray[np.float64], periods_per_year: int) -> float:
+def _sortino_details(
+    returns: NDArray[np.float64], periods_per_year: int
+) -> tuple[float | None, float | None, str | None]:
     """Process the requested value.
 
     Args:
@@ -503,15 +518,54 @@ def _sortino(returns: NDArray[np.float64], periods_per_year: int) -> float:
         Numeric result returned by ``_sortino``.
     """
     if returns.size < 2:
-        return 0.0
+        return None, None, "fewer_than_two_observations"
     downside = np.minimum(returns, 0.0)
     downside_std = float(np.sqrt((downside**2).mean()))
+    if not np.isfinite(downside_std):
+        return None, downside_std, "non_finite_downside_deviation"
     if downside_std == 0.0:
-        return 0.0
-    return float(returns.mean() / downside_std * np.sqrt(periods_per_year))
+        mean = float(returns.mean())
+        if mean > 0.0:
+            return float("inf"), downside_std, "unbounded_no_downside_returns"
+        return None, downside_std, "zero_downside_deviation"
+    return float(returns.mean() / downside_std * np.sqrt(periods_per_year)), downside_std, None
 
 
-def _trade_stats(trade_pnls: NDArray[np.float64]) -> dict[str, float]:
+def _sharpe(returns: NDArray[np.float64], periods_per_year: int) -> float:
+    """Return the legacy scalar statistic used by bootstrap callers.
+
+    Canonical run metrics use :func:`_sharpe_details` so undefined ratios stay
+    explicit. Bootstrap's scalar callback retains its established zero fallback
+    for an undefined resample.
+
+    Args:
+        returns: Sampled period returns.
+        periods_per_year: Annualization factor for the return frequency.
+
+    Returns:
+        Annualized Sharpe ratio, or zero for an undefined bootstrap resample.
+    """
+    value, _, _ = _sharpe_details(returns, periods_per_year)
+    return 0.0 if value is None else value
+
+
+def _sortino(returns: NDArray[np.float64], periods_per_year: int) -> float:
+    """Return the legacy scalar statistic used by bootstrap callers.
+
+    Args:
+        returns: Sampled period returns.
+        periods_per_year: Annualization factor for the return frequency.
+
+    Returns:
+        Annualized Sortino ratio, or zero for an undefined bootstrap resample.
+    """
+    value, _, _ = _sortino_details(returns, periods_per_year)
+    return 0.0 if value is None else value
+
+
+def _trade_stats(
+    trade_pnls: NDArray[np.float64],
+) -> tuple[_TradeStats, float, str | None]:
     """Profit factor, win rate and expectancy from per-trade PnLs.
 
     Args:
@@ -522,23 +576,46 @@ def _trade_stats(trade_pnls: NDArray[np.float64]) -> dict[str, float]:
     """
     n = int(trade_pnls.size)
     if n == 0:
-        return {"profit_factor": 0.0, "win_rate": 0.0, "expectancy": 0.0}
+        return (
+            _TradeStats(profit_factor=None, win_rate=0.0, expectancy=0.0),
+            0.0,
+            ("not_applicable_no_completed_positions"),
+        )
     gains = trade_pnls[trade_pnls > 0]
     losses = trade_pnls[trade_pnls < 0]
     gross_loss = float(-losses.sum())
+    gross_gain = float(gains.sum())
+    if not np.isfinite(gross_loss) or not np.isfinite(gross_gain):
+        return (
+            _TradeStats(
+                profit_factor=None,
+                win_rate=float(gains.size / n),
+                expectancy=float(trade_pnls.mean()),
+            ),
+            gross_loss,
+            "non_finite_gain_or_loss_total",
+        )
     if gross_loss == 0.0:
         profit_factor = (
-            float("inf")
+            float("inf") if gains.size else None  # Breakevens provide neither gains nor losses.
+        )
+        availability = (
+            "unbounded_no_losses_with_positive_gains"
             if gains.size
-            else float("nan")  # Breakevens provide neither gains nor losses.
+            else "undefined_no_gains_or_losses"
         )
     else:
-        profit_factor = float(gains.sum() / gross_loss)
-    return {
-        "profit_factor": profit_factor,
-        "win_rate": float(gains.size / n),
-        "expectancy": float(trade_pnls.mean()),
-    }
+        profit_factor = float(gross_gain / gross_loss)
+        availability = None
+    return (
+        _TradeStats(
+            profit_factor=profit_factor,
+            win_rate=float(gains.size / n),
+            expectancy=float(trade_pnls.mean()),
+        ),
+        gross_loss,
+        availability,
+    )
 
 
 def _max_consec_loss(pnls: NDArray[np.float64]) -> int:
@@ -720,7 +797,7 @@ def compute_metrics(
         raise ValueError("trade_pnls values must be finite numbers") from exc
     if not np.isfinite(pnls).all():
         raise ValueError("trade_pnls values must be finite numbers")
-    stats = _trade_stats(pnls)
+    stats, profit_factor_denominator, profit_factor_availability = _trade_stats(pnls)
     path_metrics = _account_path_metrics(
         account_state_trace,
         breach_events,
@@ -728,15 +805,30 @@ def compute_metrics(
         completed_data_split=completed_data_split,
     )
 
-    calmar = float(annualised / mdd) if mdd > 0 else 0.0
+    sharpe, sharpe_denominator, sharpe_availability = _sharpe_details(returns, periods_per_year)
+    sortino, sortino_denominator, sortino_availability = _sortino_details(returns, periods_per_year)
+    if mdd > 0.0:
+        calmar = float(annualised / mdd)
+        calmar_availability = None
+    elif annualised > 0.0:
+        calmar = float("inf")
+        calmar_availability = "unbounded_positive_return_without_drawdown"
+    else:
+        calmar = None
+        calmar_availability = "zero_drawdown_zero_return"
+    if calmar is not None and not np.isfinite(calmar):
+        calmar_availability = calmar_availability or "non_finite_calmar_ratio"
+    profit_factor = stats["profit_factor"]
+    if profit_factor is not None and not np.isfinite(profit_factor):
+        profit_factor_availability = profit_factor_availability or "non_finite_profit_factor_ratio"
     return PerformanceMetrics(
-        sharpe=_sharpe(returns, periods_per_year),
-        sortino=_sortino(returns, periods_per_year),
+        sharpe=sharpe,
+        sortino=sortino,
         calmar=calmar,
         max_drawdown=mdd,
         total_return_pct=float(total_pnl / initial_balance * 100.0),
         total_pnl=total_pnl,
-        profit_factor=stats["profit_factor"],
+        profit_factor=profit_factor,
         win_rate=stats["win_rate"],
         expectancy=stats["expectancy"],
         n_trades=int(pnls.size),
@@ -757,6 +849,28 @@ def compute_metrics(
         periods_per_year=periods_per_year,
         metric_definition_version=METRIC_DEFINITION_VERSION,
         extras=dict(extras or {}),
+        ratio_availability={
+            name: reason
+            for name, reason in (
+                ("sharpe", sharpe_availability),
+                ("sortino", sortino_availability),
+                ("calmar", calmar_availability),
+                ("profit_factor", profit_factor_availability),
+            )
+            if reason is not None
+        },
+        ratio_denominators={
+            "sharpe": sharpe_denominator,
+            "sortino": sortino_denominator,
+            "calmar": float(mdd),
+            "profit_factor": profit_factor_denominator,
+        },
+        ratio_sample_counts={
+            "sharpe": int(returns.size),
+            "sortino": int(returns.size),
+            "calmar": int(returns.size),
+            "profit_factor": int(pnls.size),
+        },
     )
 
     # M1 bars per year: kept as the default for the pandas adapter below so the

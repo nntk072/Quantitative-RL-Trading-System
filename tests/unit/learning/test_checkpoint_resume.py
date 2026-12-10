@@ -10,16 +10,16 @@ import learning.rl.checkpoint as checkpoint
 
 
 class _FakePPO:
-    loaded: tuple[Path, object, object] | None = None
+    loaded: tuple[Path, object, object, bool] | None = None
 
     @classmethod
-    def load(cls, path, *, env=None, device):
-        cls.loaded = (path, env, device)
+    def load(cls, path, *, env=None, device, force_reset=True):
+        cls.loaded = (path, env, device, force_reset)
         return cls()
 
 
 class _FakeSAC(_FakePPO):
-    loaded: tuple[Path, object, object] | None = None
+    loaded: tuple[Path, object, object, bool] | None = None
 
 
 @pytest.mark.unit
@@ -32,13 +32,22 @@ def test_training_checkpoint_loader_resumes_selected_sb3_algorithm(
     monkeypatch.setattr(checkpoint, "SAC", _FakeSAC)
     env = object()
     device = object()
+    receipt = tmp_path / "model.zip.json"
+    receipt.write_text('{"identity":{"requested_transitions":100}}', encoding="utf-8")
+    monkeypatch.setattr(
+        checkpoint,
+        "validate_checkpoint_receipt",
+        lambda *_args, **_kwargs: {"training_runtime_sha256": "a" * 64},
+    )
+    monkeypatch.setattr(checkpoint, "load_training_runtime", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(checkpoint, "restore_training_runtime", lambda *_args, **_kwargs: None)
 
     result = checkpoint.load_sb3_training_checkpoint(
         tmp_path / "model.zip", env=env, device=device, algo=algo
     )
 
     assert isinstance(result, algorithm)
-    assert algorithm.loaded == (tmp_path / "model.zip", env, device)
+    assert algorithm.loaded == (tmp_path / "model.zip", env, device, False)
 
 
 @pytest.mark.unit
@@ -62,7 +71,7 @@ def test_inference_checkpoint_loader_resolves_manifest_algorithm(
     result = checkpoint.load_sb3_checkpoint(tmp_path / "model.zip", algo=algo, device="cpu")
 
     assert isinstance(result, algorithm)
-    assert algorithm.loaded == (tmp_path / "model.zip", None, "cpu")
+    assert algorithm.loaded == (tmp_path / "model.zip", None, "cpu", True)
 
 
 def test_legacy_checkpoint_migration_rebinds_archived_tcn_policy_on_cpu(

@@ -27,7 +27,21 @@ This page contains 2 public callable records owned by `features.pipeline.session
 
 **Observed usage:**
 
-1. [production caller: `london_distance_columns`](../../../../features/pipeline/context_stage_nodes.py#L197)
+1. [test fixture: `test_ensure_london_atr_distances_returns_input_when_prereqs_missing`](../../../../tests/unit/features/test_fold_normalize.py#L198)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> None:
+    from features.pipeline.session_context_features import ensure_london_atr_distances
+
+    frame = pd.DataFrame({"other": [1.0, 2.0]})
+    close = pd.Series([100.0, 101.0])
+    out = ensure_london_atr_distances(frame, close)
+    assert out is frame
+```
+
+2. [production caller: `london_distance_columns`](../../../../features/pipeline/context_stage_nodes.py#L197)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -48,6 +62,8 @@ def london_distance_columns(
         compute=lambda: new_columns(ensure_london_atr_distances(levels, close), levels),
     )
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -79,7 +95,21 @@ def london_distance_columns(
 
 **Observed usage:**
 
-1. [production caller: `london_distance_columns`](../../../../features/pipeline/context_stage_nodes.py#L197)
+1. [test fixture: `test_ensure_london_atr_distances_returns_input_when_prereqs_missing`](../../../../tests/unit/features/test_fold_normalize.py#L198)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> None:
+    from features.pipeline.session_context_features import ensure_london_atr_distances
+
+    frame = pd.DataFrame({"other": [1.0, 2.0]})
+    close = pd.Series([100.0, 101.0])
+    out = ensure_london_atr_distances(frame, close)
+    assert out is frame
+```
+
+2. [production caller: `london_distance_columns`](../../../../features/pipeline/context_stage_nodes.py#L197)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -100,6 +130,8 @@ def london_distance_columns(
         compute=lambda: new_columns(ensure_london_atr_distances(levels, close), levels),
     )
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

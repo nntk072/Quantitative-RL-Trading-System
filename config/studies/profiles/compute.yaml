@@ -18,6 +18,7 @@ api_paths:
 - compute/slurm/worker_resources.py
 caller_paths:
 - experiments/runs/dag_bridge.py
+- tests/unit/compute/test_worker_visible_device_tokens.py
 - experiments/runs/execution.py
 - experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py
@@ -64,6 +65,12 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/training.py
 - training/runner/vae.py
+- tests/unit/compute/test_compute_cli.py
+- tests/unit/compute/test_continuation_handoff.py
+- tests/unit/compute/test_device_sizing.py
+- tests/unit/compute/test_worker_dispatch_parsing.py
+- tests/unit/compute/test_coverage_gap_paths.py
+- experiments/runs/survival_run_dispatcher.py
 source_scopes:
   - {path: compute/environment, study_ids: [compute.device_and_precision_selection]}
   - {path: compute/slurm, study_ids: [compute.resource_and_worker_contract]}

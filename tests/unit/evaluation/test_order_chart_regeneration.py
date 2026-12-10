@@ -220,8 +220,18 @@ def test_load_split_bars_partitions_secondary_timeline_with_the_primary_split(
             "data": {
                 "primary": "ES",
                 "secondary": "NQ",
-                "split": {"train_end": "2025-01-03", "test_start": "2025-01-05"},
-            }
+                "split": {
+                    "train_end": "2025-01-03",
+                    "test_start": "2025-01-07",
+                    "test_end": "2026-10-16",
+                },
+            },
+            "evaluation": {
+                "development_only": False,
+                "period_role": "development_validation",
+                "development_start": "2025-01-04",
+                "development_end": "2025-01-06",
+            },
         }
     )
     primary_index = pd.DatetimeIndex(
@@ -229,18 +239,15 @@ def test_load_split_bars_partitions_secondary_timeline_with_the_primary_split(
             "2025-01-02T15:00:00Z",
             "2025-01-03T15:00:00Z",
             "2025-01-04T15:00:00Z",
-            "2025-01-05T15:00:00Z",
         ]
     )
-    secondary_index = pd.DatetimeIndex(
-        ["2025-01-02T16:00:00Z", "2025-01-04T16:00:00Z", "2025-01-05T16:00:00Z"]
-    )
-    primary = pd.DataFrame({"close": [100.0, 101.0, 102.0, 103.0]}, index=primary_index)
-    secondary = pd.DataFrame({"close": [200.0, 202.0, 203.0]}, index=secondary_index)
-    calls: list[bool] = []
+    secondary_index = pd.DatetimeIndex(["2025-01-02T16:00:00Z", "2025-01-04T16:00:00Z"])
+    primary = pd.DataFrame({"close": [100.0, 101.0, 102.0]}, index=primary_index)
+    secondary = pd.DataFrame({"close": [200.0, 202.0]}, index=secondary_index)
+    calls: list[dict[str, Any]] = []
 
-    def load_pipeline(_cfg: Any, *, force: bool) -> dict[str, Any]:
-        calls.append(force)
+    def load_pipeline(_cfg: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs)
         return {
             "ES": {"M1": primary},
             "NQ": {"M1": secondary},
@@ -256,16 +263,19 @@ def test_load_split_bars_partitions_secondary_timeline_with_the_primary_split(
     )
 
     assert train.index.equals(primary_index[:2])
-    assert test.index.equals(primary_index[3:])
+    assert test.index.equals(primary_index[2:])
     assert train_secondary is not None
     assert test_secondary is not None
     assert train_secondary.index.equals(secondary_index[:1])
-    assert test_secondary.index.equals(secondary_index[2:])
+    assert test_secondary.index.equals(secondary_index[1:])
     assert train_secondary["close"].tolist() == [200.0]
-    assert test_secondary["close"].tolist() == [203.0]
+    assert test_secondary["close"].tolist() == [202.0]
     assert full_primary is primary and repeated_primary is primary
     assert full_secondary is secondary and repeated_secondary is secondary
-    assert calls == [True, False]
+    assert calls == [
+        {"force": True, "end_inclusive": "2025-01-06"},
+        {"force": False, "end_inclusive": "2025-01-06"},
+    ]
 
 
 def test_main_applies_cli_render_overrides_and_normalizes_timeframe_selection(

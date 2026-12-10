@@ -274,8 +274,8 @@ class StreamingRsi:
     """Streaming RSI matching ``features.technical.indicators.rsi``.
 
     Gains and losses are smoothed with ``ewm(alpha=1/period, adjust=False)``. The first bar has no
-    change, so the smoothed means start at bar 2, as in the batch definition. A zero smoothed loss
-    gives NaN, as the batch ``replace(0, nan)`` does.
+    change, so the smoothed means start at bar 2, as in the batch definition. Zero-loss and
+    zero-gain boundary cases match ``features.technical.indicators.rsi`` (100, 0, or 50).
 
     Attributes:
         period: Smoothing period; alpha is ``1 / period``.
@@ -343,7 +343,11 @@ class StreamingRsi:
         if self.gain.value is None or self.loss.value is None:
             return math.nan
         if self.loss.value == 0.0:
-            return math.nan
+            if self.gain.value > 0.0:
+                return 100.0
+            return 50.0
+        if self.gain.value == 0.0:
+            return 0.0
         relative_strength = self.gain.value / self.loss.value
         return 100.0 - (100.0 / (1.0 + relative_strength))
 

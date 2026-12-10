@@ -320,9 +320,12 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                         execution_meta = dict(active_execution["metadata"])
                         action_fill_bid, action_fill_ask = quote.bid, quote.ask
                         action_fill_time = quote.tick_time
-                    elif getattr(self, "tick_execution_required", False):
+                    elif (
+                        getattr(self, "tick_execution_required", False)
+                        or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+                    ):
                         quote, execution_meta = self._resolve_randomized_tick_quote(
-                            pd.Timestamp(entry_fill_time)
+                            pd.Timestamp(entry_fill_time), uncapped_wait=True
                         )
                         action_fill_bid, action_fill_ask = quote.bid, quote.ask
                         action_fill_time = quote.tick_time
@@ -584,6 +587,12 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                             actual_fill_time = opened.get(
                                 "fill_time", opened.get("time", entry_fill_time)
                             )
+                            actual_fill_bid = opened.get(
+                                "broker_execution_quote_bid", entry_fill_bid
+                            )
+                            actual_fill_ask = opened.get(
+                                "broker_execution_quote_ask", entry_fill_ask
+                            )
                             self.trade_log.insert(
                                 open_index,
                                 {
@@ -593,8 +602,8 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                                     "decision_id": self._current_decision_id,
                                     "direction": discrete_action,
                                     "price": float(opened["price"]),
-                                    "bid": float(entry_fill_bid),
-                                    "ask": float(entry_fill_ask),
+                                    "bid": float(actual_fill_bid),
+                                    "ask": float(actual_fill_ask),
                                     "time": pd.Timestamp(actual_fill_time),
                                     **market_setup_identity,
                                 },

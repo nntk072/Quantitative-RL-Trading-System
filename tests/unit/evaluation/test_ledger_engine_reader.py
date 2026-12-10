@@ -157,6 +157,7 @@ def test_batch_size_does_not_change_the_metrics(tmp_path: Path) -> None:
 
     assert small.metrics is not None and large.metrics is not None
     assert small.metrics.max_drawdown == large.metrics.max_drawdown
+    assert small.metrics.sharpe is not None and large.metrics.sharpe is not None
     assert math.isclose(small.metrics.sharpe, large.metrics.sharpe, rel_tol=1e-12, abs_tol=1e-12)
 
 

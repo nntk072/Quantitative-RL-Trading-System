@@ -258,6 +258,7 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
 
         Yields:
             Dict observations and PPO targets indexed on the learner device.
+            The value managed within the operation's context.
         """
         assert self.full, ""
         sample_count = self.buffer_size * self.n_envs

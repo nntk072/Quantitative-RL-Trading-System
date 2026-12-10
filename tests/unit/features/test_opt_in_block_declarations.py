@@ -275,8 +275,10 @@ def test_smt_m1_block_needs_a_secondary_series_and_its_timeframes_need_the_flag(
     cfg: DictConfig,
 ) -> None:
     assert not any(node.node_id.endswith(".smt") for node in registry_nodes(cfg.features))
-    m1_only = registry_nodes(cfg.features, with_secondary=True)
-    assert [n.node_id for n in m1_only if n.node_id.endswith(".smt")] == ["M1.smt"]
+    disabled_with_secondary = registry_nodes(cfg.features, with_secondary=True)
+    assert not any(n.node_id.endswith(".smt") for n in disabled_with_secondary)
+    enabled_no_secondary = registry_nodes(_with(cfg, {"smt": {"enabled": True}}).features)
+    assert not any(n.node_id.endswith(".smt") for n in enabled_no_secondary)
     flagged = registry_nodes(_with(cfg, {"smt": {"enabled": True}}).features, with_secondary=True)
     smt_tfs = sorted(n.timeframe for n in flagged if n.node_id.endswith(".smt"))
     assert smt_tfs == sorted(["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"])

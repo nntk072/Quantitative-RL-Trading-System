@@ -483,9 +483,28 @@ def build_summary(experiment_run_dir: Path) -> dict[str, Any]:
         train_path = run_dir / "training" / "metrics.json" if run_dir else Path()
         test_path = run_dir / "testing" / "metrics.json" if run_dir else Path()
         gate_path = run_dir / "train_equity_gate.json" if run_dir else Path()
+        path_outcome_path = run_dir / "train_path_outcome.json" if run_dir else Path()
         train_metrics = _read_json(train_path) if run_dir else None
         test_metrics = _read_json(test_path) if run_dir else None
         gate = _read_json(gate_path) if run_dir else None
+        path_outcome = _read_json(path_outcome_path) if run_dir else None
+        if isinstance(path_outcome, dict) and not isinstance(
+            path_outcome.get("breach_reason_counts"), dict
+        ):
+            breach_csv = run_dir / "training" / "breach_events.csv" if run_dir else Path()
+            if breach_csv.is_file():
+                try:
+                    with breach_csv.open(newline="", encoding="utf-8") as stream:
+                        csv_counts: Counter[str] = Counter(
+                            str(row.get("reason") or "unspecified").strip() or "unspecified"
+                            for row in csv.DictReader(stream)
+                        )
+                    path_outcome = {
+                        **path_outcome,
+                        "breach_reason_counts": dict(sorted(csv_counts.items())),
+                    }
+                except (OSError, csv.Error):
+                    pass
         account_currency, initial_balance = _account_config(run_dir)
         try:
             log_path = artifacts.resolve_recorded_path(str(job.get("log", "")))
@@ -511,6 +530,7 @@ def build_summary(experiment_run_dir: Path) -> dict[str, Any]:
                 run_dir, "testing", test_metrics, initial_balance
             ),
             "train_equity_gate": gate,
+            "train_path_outcome": path_outcome,
             "training_episode_coverage": episode_coverage,
             "train_metrics": _finite_metrics(train_metrics),
             "test_metrics_report_only": _finite_metrics(test_metrics),
@@ -545,12 +565,19 @@ def build_summary(experiment_run_dir: Path) -> dict[str, Any]:
         if isinstance(item.get("train_equity_gate"), dict)
     )
     train_gate_reason_counts: Counter[str] = Counter()
+    train_breach_event_reason_counts: Counter[str] = Counter()
     for item in jobs:
         gate = item.get("train_equity_gate")
-        if not isinstance(gate, dict) or gate.get("ok") is not False:
-            continue
-        reasons = [part.strip() for part in str(gate.get("reason") or "unspecified").split(",")]
-        train_gate_reason_counts.update(reason for reason in reasons if reason)
+        if isinstance(gate, dict) and gate.get("ok") is False:
+            reasons = [part.strip() for part in str(gate.get("reason") or "unspecified").split(",")]
+            train_gate_reason_counts.update(reason for reason in reasons if reason)
+        outcome = item.get("train_path_outcome")
+        if isinstance(outcome, dict) and isinstance(outcome.get("breach_reason_counts"), dict):
+            for reason_key, count_val in outcome["breach_reason_counts"].items():
+                try:
+                    train_breach_event_reason_counts[str(reason_key)] += int(count_val)
+                except (TypeError, ValueError):
+                    continue
     test_not_survived = sum(
         item.get("test_replay_report_only", {}).get("survived_full_period") is False
         for item in jobs
@@ -629,6 +656,7 @@ def build_summary(experiment_run_dir: Path) -> dict[str, Any]:
         "resource_profiles": _resource_profiles(experiment_run_dir),
         "gate_failure_count": train_gate_failures,
         "train_gate_failure_reason_counts": dict(sorted(train_gate_reason_counts.items())),
+        "train_breach_event_reason_counts": dict(sorted(train_breach_event_reason_counts.items())),
         "test_non_survival_count": test_not_survived,
         "test_survived_low_activity_count": test_low_activity,
         "pnl_reconciliation_counts": pnl_reconciliation_counts,

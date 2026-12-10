@@ -228,7 +228,7 @@ def test_profit_factor_and_streaks_match_hand_derivation(tmp_path: Path) -> None
     assert metrics.expectancy == pytest.approx(0.5, rel=1e-12)
     assert metrics.max_consec_loss == 2
     assert metrics.turnover == pytest.approx(6.0 / 2.0, rel=1e-12)
-    assert metrics.sharpe == 0.0
+    assert metrics.sharpe is None
 
 
 def test_drawdown_uses_the_running_peak_across_chunk_boundaries(tmp_path: Path) -> None:
@@ -254,7 +254,7 @@ def test_drawdown_uses_the_running_peak_across_chunk_boundaries(tmp_path: Path) 
 
 
 def test_annualised_ratio_convention_for_no_bar_intervals(tmp_path: Path) -> None:
-    """With no bar intervals the annualised return, Sharpe, and Calmar are all zero.
+    """With no bar intervals Sharpe and Calmar are undefined (None).
 
     A single equity value equal to the opening balance has zero bar intervals.
 
@@ -265,8 +265,8 @@ def test_annualised_ratio_convention_for_no_bar_intervals(tmp_path: Path) -> Non
 
     metrics = _metrics(fixture, tmp_path)
 
-    assert metrics.sharpe == 0.0
-    assert metrics.calmar == 0.0
+    assert metrics.sharpe is None
+    assert metrics.calmar is None
     assert metrics.total_pnl == 0.0
     assert metrics.max_drawdown == 0.0
 

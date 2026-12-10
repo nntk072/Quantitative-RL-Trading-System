@@ -90,6 +90,20 @@ def test_rsi_causal(m1_bars):
     )
 
 
+def test_rsi_defines_zero_gain_loss_and_missing_close_values() -> None:
+    all_gains = rsi(pd.Series([100.0, 101.0, 102.0, 103.0]), period=2)
+    all_losses = rsi(pd.Series([103.0, 102.0, 101.0, 100.0]), period=2)
+    flat = rsi(pd.Series([100.0, 100.0, 100.0, 100.0]), period=2)
+    with_missing = rsi(pd.Series([100.0, 101.0, float("nan"), 99.0, 100.0]), period=2)
+
+    assert pd.isna(all_gains.iloc[0])
+    assert all_gains.iloc[1:].eq(100.0).all()
+    assert all_losses.iloc[1:].eq(0.0).all()
+    assert flat.iloc[1:].eq(50.0).all()
+    assert pd.isna(with_missing.iloc[2:4]).all()
+    assert with_missing.iloc[4] == 100.0
+
+
 def test_macd_causal(m1_bars):
     close = m1_bars["close"]
     m_full = macd(close)["macd"]

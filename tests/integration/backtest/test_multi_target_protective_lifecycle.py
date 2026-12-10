@@ -59,7 +59,10 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
         bar_time = pd.Timestamp("2026-01-05T10:00:00Z")
 
         def resolve_randomized_quote(
-            tick_time: pd.Timestamp, *, event_key: str | None = None
+            tick_time: pd.Timestamp,
+            *,
+            event_key: str | None = None,
+            uncapped_wait: bool = False,
         ) -> tuple[object, dict[str, object]]:
             assert tickbook is not None
             if randomized_fill_latency_ms == 0.0:
@@ -89,7 +92,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
                 pd.Timestamp(tick_time),
                 event_keyed_execution_rng(7, stable_key),
                 max_latency_ns_exclusive=int(randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=1_000_000_000,
+                max_quote_wait_ns=None if uncapped_wait else 1_000_000_000,
             )
             assert quote is not None
             return quote, {
@@ -133,6 +136,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             "_note_close",
             "_record_stop_update",
             "_sl_tp_fill_quote",
+            "_stop_fill_quote",
             "_exit_side_bar_range",
             "_check_multi_tp_ticks",
             "_adverse_tick_fill_quote",
@@ -362,6 +366,27 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
         self.assertEqual(
             [record.get("type") for record in env.trade_log], ["tp_partial_close", "stop_close"]
         )
+        self.assertAlmostEqual(env.trade_log[-1]["price"], 99.0)
+
+    def test_stop_trigger_falls_back_to_level_when_tick_is_beyond_wait_cap(self) -> None:
+        start = pd.Timestamp("2026-01-05T10:00:00Z")
+        tick_time = start + pd.Timedelta(hours=1)
+        book = TickBook(
+            np.array([tick_time.value], dtype=np.int64),
+            np.array([98.8]),
+            np.array([98.9]),
+        )
+
+        env = self._run_environment(
+            tickbook=book,
+            fractions=(1.0,),
+            low=98.9,
+            high=100.0,
+            require_tick_execution=True,
+        )
+
+        self.assertIsNone(env.position)
+        self.assertEqual([record.get("type") for record in env.trade_log], ["stop_close"])
         self.assertAlmostEqual(env.trade_log[-1]["price"], 99.0)
 
     def test_multi_target_replay_does_not_apply_new_stop_to_prior_ohlc_range(self) -> None:

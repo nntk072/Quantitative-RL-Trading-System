@@ -8,7 +8,7 @@ This page contains 9 public callable records owned by `training.artifacts.manife
 
 **Purpose:** Return declared coordinate names and flags, never infer from width.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.action_schema_manifest` · **Source:** [training/artifacts/manifests.py:192](../../../../training/artifacts/manifests.py#L192)
+**Exact API:** {py:obj}`training.artifacts.manifests.action_schema_manifest` · **Source:** [training/artifacts/manifests.py:228](../../../../training/artifacts/manifests.py#L228)
 
 **Inputs and outputs:**
 
@@ -57,7 +57,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the action space width for logging.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.action_space_width` · **Source:** [training/artifacts/manifests.py:172](../../../../training/artifacts/manifests.py#L172)
+**Exact API:** {py:obj}`training.artifacts.manifests.action_space_width` · **Source:** [training/artifacts/manifests.py:208](../../../../training/artifacts/manifests.py#L208)
 
 **Inputs and outputs:**
 
@@ -108,7 +108,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the training_log.json dict from run results.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.build_training_log` · **Source:** [training/artifacts/manifests.py:43](../../../../training/artifacts/manifests.py#L43)
+**Exact API:** {py:obj}`training.artifacts.manifests.build_training_log` · **Source:** [training/artifacts/manifests.py:44](../../../../training/artifacts/manifests.py#L44)
 
 **Inputs and outputs:**
 
@@ -127,6 +127,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   test_result: Report-only result, or ``None`` when it was not evaluated.
   environment_reward_mode: Text or path value identifying the environment reward mode.
   equity_log_growth_scale: Numeric value used for the equity log growth scale.
+  equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
+  equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
+  equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
   train_result: Key-value data used for the train result.
   strategy: Strategy used to select or evaluate trades.
   strategy_actions: Whether to enable or require the strategy actions.
@@ -152,7 +155,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
 
 ```python
-result = build_training_log(seed=..., mvp=..., algo=..., arch=..., reward=..., timesteps=..., train_bars=..., test_bars=..., test_m=..., test_result=..., environment_reward_mode=..., equity_log_growth_scale=..., train_result=..., strategy=..., strategy_actions=..., action_space_width=..., observation_account_dim=..., observation_space_shapes=..., action_schema=..., observation_schema=..., env_flags=..., oos_role=...)
+result = build_training_log(seed=..., mvp=..., algo=..., arch=..., reward=..., timesteps=..., train_bars=..., test_bars=..., test_m=..., test_result=..., environment_reward_mode=..., equity_log_growth_scale=..., equity_log_growth_peak_dd_weight=..., equity_log_growth_daily_dd_weight=..., equity_log_growth_breach_penalty=..., train_result=..., strategy=..., strategy_actions=..., action_space_width=..., observation_account_dim=..., observation_space_shapes=..., action_schema=..., observation_schema=..., env_flags=..., oos_role=...)
 ```
 
 **Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
@@ -170,7 +173,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Build separately labeled train and report-only test entry funnels.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.entry_funnel_by_split` · **Source:** [training/artifacts/manifests.py:18](../../../../training/artifacts/manifests.py#L18)
+**Exact API:** {py:obj}`training.artifacts.manifests.entry_funnel_by_split` · **Source:** [training/artifacts/manifests.py:19](../../../../training/artifacts/manifests.py#L19)
 
 **Inputs and outputs:**
 
@@ -189,7 +192,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [production caller: `aggregate_seed_results`](../../../../training/artifacts/aggregation.py#L200)
+1. [production caller: `aggregate_seed_results`](../../../../training/artifacts/aggregation.py#L210)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -211,7 +214,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_training_log`](../../../../training/artifacts/manifests.py#L155)
+2. [production caller: `build_training_log`](../../../../training/artifacts/manifests.py#L191)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -242,7 +245,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the account observation dimension from the env's observation space.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_account_dim` · **Source:** [training/artifacts/manifests.py:503](../../../../training/artifacts/manifests.py#L503)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_account_dim` · **Source:** [training/artifacts/manifests.py:548](../../../../training/artifacts/manifests.py#L548)
 
 **Inputs and outputs:**
 
@@ -293,7 +296,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return explicit account observation coordinate meanings.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_schema_manifest` · **Source:** [training/artifacts/manifests.py:209](../../../../training/artifacts/manifests.py#L209)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_schema_manifest` · **Source:** [training/artifacts/manifests.py:245](../../../../training/artifacts/manifests.py#L245)
 
 **Inputs and outputs:**
 
@@ -363,7 +366,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return every observation branch shape for the run manifest.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_space_shapes` · **Source:** [training/artifacts/manifests.py:521](../../../../training/artifacts/manifests.py#L521)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_space_shapes` · **Source:** [training/artifacts/manifests.py:566](../../../../training/artifacts/manifests.py#L566)
 
 **Inputs and outputs:**
 
@@ -414,7 +417,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the ordered source-column record retained for sequence compatibility.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.sequence_feature_schema_manifest` · **Source:** [training/artifacts/manifests.py:336](../../../../training/artifacts/manifests.py#L336)
+**Exact API:** {py:obj}`training.artifacts.manifests.sequence_feature_schema_manifest` · **Source:** [training/artifacts/manifests.py:372](../../../../training/artifacts/manifests.py#L372)
 
 **Inputs and outputs:**
 
@@ -455,7 +458,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Persist the effective optimizer/reward/risk protocol for later reproduction.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.training_protocol_manifest` · **Source:** [training/artifacts/manifests.py:358](../../../../training/artifacts/manifests.py#L358)
+**Exact API:** {py:obj}`training.artifacts.manifests.training_protocol_manifest` · **Source:** [training/artifacts/manifests.py:394](../../../../training/artifacts/manifests.py#L394)
 
 **Inputs and outputs:**
 
@@ -478,7 +481,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_training_protocol_records_growth_scale`](../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L159)
+1. [test fixture: `test_training_protocol_records_growth_scale`](../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L191)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -496,15 +499,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         seed=50,
         requested_steps=8,
     )
-    assert manifest["reward"]["mode"] == "equity_log_growth"
+    assert manifest["reward"]["mode"] == "equity_log_growth_drawdown"
     assert manifest["reward"]["selector"] == "sweep"
     assert manifest["reward"]["equity_log_growth_scale"] == 25.0
-    assert manifest["risk"]["eod_peak_trailing_dd_limit_usd"] == 10_000.0
-    assert manifest["mvp_mode"] is True
+    assert manifest["reward"]["equity_log_growth_peak_dd_weight"] == 0.75
+    assert manifest["reward"]["equity_log_growth_daily_dd_weight"] == 1.25
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_sac_training_protocol_uses_sac_fields_without_ppo_geometry`](../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L195)
+2. [test fixture: `test_sac_training_protocol_uses_sac_fields_without_ppo_geometry`](../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L230)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

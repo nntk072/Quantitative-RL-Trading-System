@@ -31,6 +31,18 @@ def test_reconstruction_uses_exact_train_only_feature_snapshot(
                 "secondary": "NQ",
                 "cache_dir": str(tmp_path / "cache"),
                 "session_schedule_file": "schedule.csv",
+                "datasets": {"testing": {"start_date": "2026-01-01"}},
+                "split": {
+                    "train_end": "2025-10-17",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
+            },
+            "evaluation": {
+                "development_only": False,
+                "period_role": "development_validation",
+                "development_start": "2025-10-27",
+                "development_end": "2025-12-23",
             },
             "session": {"start": "09:30", "end": "16:00", "tz": "America/New_York"},
         }
@@ -39,15 +51,25 @@ def test_reconstruction_uses_exact_train_only_feature_snapshot(
 
     monkeypatch.setattr(pd, "read_parquet", lambda _path: feature_frame)
 
-    def load_pipeline(_cfg: Any, *, force: bool, datasets: list[str] | None) -> dict[str, Any]:
-        observed["pipeline_request"] = (force, datasets)
+    def load_pipeline(
+        _cfg: Any,
+        *,
+        force: bool,
+        datasets: list[str] | None,
+        end_inclusive: str,
+    ) -> dict[str, Any]:
+        observed["pipeline_request"] = (force, datasets, end_inclusive)
         return {"ES": {"M1": bars}}
 
     monkeypatch.setattr(datasets, "run_pipeline", load_pipeline)
     monkeypatch.setattr(
         datasets,
         "build_tick_books",
-        lambda _cfg, *, symbols, datasets: {"ES": ticks} if symbols == ["ES"] else {},
+        lambda _cfg, *, symbols, datasets, end_inclusive: (
+            observed.update(tick_horizon=end_inclusive) or {"ES": ticks}
+            if symbols == ["ES"]
+            else {}
+        ),
     )
     monkeypatch.setattr(datasets, "get_split_config", lambda _cfg: ("train-end", "test-start"))
     monkeypatch.setattr(datasets, "get_train_start_config", lambda _cfg: None)
@@ -95,7 +117,9 @@ def test_reconstruction_uses_exact_train_only_feature_snapshot(
         source_manifest={"datasets": {}, "execution_protocol": {}},
     )
 
-    assert observed["pipeline_request"] == (True, ["training"])
+    assert observed["pipeline_request"] == (True, ["training"], "2025-12-23")
+    assert observed["tick_horizon"] == "2025-12-23"
+    assert result.evaluation_start == "2025-10-27"
     pd.testing.assert_frame_equal(observed["features"], feature_frame)
     pd.testing.assert_frame_equal(result.train_features, feature_frame)
     pd.testing.assert_frame_equal(result.test_features, feature_frame.iloc[:0])
@@ -120,22 +144,28 @@ def test_source_cache_replay_rejects_a_changed_saved_run_config(
     )
     cfg = OmegaConf.create(
         {
+            "evaluation": {"period_role": "final_report_only"},
             "data": {
                 "primary": "ES",
                 "secondary": "NQ",
                 "cache_dir": str(tmp_path / "cache"),
-            }
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
+            },
         }
     )
     monkeypatch.setattr(
         datasets,
         "run_pipeline",
-        lambda _cfg, *, force, datasets: {"ES": {"M1": bars}},
+        lambda _cfg, *, force, datasets, end_inclusive: {"ES": {"M1": bars}},
     )
     monkeypatch.setattr(
         datasets,
         "build_tick_books",
-        lambda _cfg, *, symbols, datasets: {"ES": None},
+        lambda _cfg, *, symbols, datasets, end_inclusive: {"ES": None},
     )
 
     with pytest.raises(ValueError, match="does not match its manifest SHA-256"):
@@ -167,11 +197,17 @@ def test_train_only_rebuild_uses_training_partition_and_records_hash(
     features = pd.DataFrame({"atr": [1.0, 1.1, 1.2]}, index=bars.index)
     cfg = OmegaConf.create(
         {
+            "evaluation": {"period_role": "final_report_only"},
             "data": {
                 "primary": "ES",
                 "secondary": "NQ",
                 "cache_dir": str(tmp_path / "cache"),
                 "session_schedule_file": "schedule.csv",
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
             },
             "session": {"start": "09:30", "end": "16:00", "tz": "America/New_York"},
         }
@@ -180,8 +216,10 @@ def test_train_only_rebuild_uses_training_partition_and_records_hash(
     mask = pd.Series([True, True, False], index=bars.index)
     observed: dict[str, Any] = {}
 
-    def load_pipeline(_cfg: Any, *, force: bool, datasets: list[str] | None) -> dict[str, Any]:
-        observed["pipeline"] = (force, datasets)
+    def load_pipeline(
+        _cfg: Any, *, force: bool, datasets: list[str] | None, end_inclusive: str | None
+    ) -> dict[str, Any]:
+        observed["pipeline"] = (force, datasets, end_inclusive)
         return {"ES": {"M1": bars}}
 
     def build_features(
@@ -236,7 +274,7 @@ def test_train_only_rebuild_uses_training_partition_and_records_hash(
         },
     )
 
-    assert observed["pipeline"] == (True, ["training"])
+    assert observed["pipeline"] == (True, ["training"], None)
     pd.testing.assert_series_equal(observed["train_mask"], mask)
     assert result.feature_cache == cache
     assert result.feature_cache_disposition == (

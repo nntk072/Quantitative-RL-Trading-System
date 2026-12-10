@@ -170,23 +170,74 @@ def nearest_exit_tick_quote(
     return float(book._bid[j]), float(book._ask[j])
 
 
+def nearest_exit_tick_quote_with_time(
+    book: TickBook,
+    bar_start: pd.Timestamp,
+    direction: int,
+    level: float,
+    *,
+    bar_minutes: int,
+    earliest_time: pd.Timestamp | None = None,
+    max_gap_ns: int | None = None,
+) -> tuple[float, float, pd.Timestamp] | None:
+    """Return the selected executable quote and its timestamp for an OHLC exit.
+
+    This fallback is for an OHLC-confirmed touch where no tick crossed the level.
+    Since OHLC does not identify the intrabar trigger time, the fill is the first
+    executable tick at or after the window and entry boundary; an in-window or
+    earlier tick is not proven to follow the trigger.
+
+    Args:
+        book: TickBook with sorted timestamps and bid/ask arrays.
+        bar_start: Start of the bar window.
+        direction: +1 for a long exit (bid), -1 for a short exit (ask).
+        level: Protective level that OHLC reached.
+        bar_minutes: Window length in minutes.
+        earliest_time: Optional lower bound, such as the entry time.
+        max_gap_ns: Largest allowed distance after the trigger window; a farther
+            tick is not used. ``None`` means no limit.
+
+    Returns:
+        ``(bid, ask, tick_time)`` of the chosen tick, or ``None`` when no eligible
+        tick is within ``max_gap_ns`` or the book has no eligible tick.
+    """
+    if direction not in (-1, 1):
+        raise ValueError("direction must be -1 or +1")
+    ts = book._ts
+    earliest_ns = None if earliest_time is None else pd.Timestamp(earliest_time).value
+    end_ns = pd.Timestamp(bar_start).value + int(pd.Timedelta(minutes=bar_minutes).value)
+    after_trigger_ns = max(end_ns, earliest_ns if earliest_ns is not None else end_ns)
+    j = int(np.searchsorted(ts, after_trigger_ns, side="left"))
+    if j >= len(ts):
+        return None
+    if max_gap_ns is not None and int(ts[j]) - end_ns > max_gap_ns:
+        return None
+    return (
+        float(book._bid[j]),
+        float(book._ask[j]),
+        pd.Timestamp(int(ts[j]), unit="ns", tz="UTC"),
+    )
+
+
 def nearest_tick_execution(
     book: TickBook,
     order_time: pd.Timestamp,
     *,
-    max_gap_ns: int,
+    max_gap_ns: int | None,
 ) -> TickExecutionQuote | None:
-    """First executable tick at or after an order, within a gap cap.
+    """First executable tick at or after an order, within an optional gap cap.
 
     Used when no tick follows the sampled arrival within the wait. Orders never fill
     on a tick that predates submission, so only ticks at or after the order are
-    eligible; the nearest such tick within ``max_gap_ns`` is the fill.
+    eligible; the nearest such tick within ``max_gap_ns`` is the fill. ``None``
+    means there is no gap limit.
     shortcut: no latency is sampled on this fallback; upgrade if the wait must apply.
 
     Args:
         book: TickBook with sorted timestamps and bid/ask arrays.
         order_time: Order submission time.
-        max_gap_ns: Largest allowed distance from the order to the tick.
+        max_gap_ns: Largest allowed distance from the order to the tick, or
+            ``None`` for no distance limit.
 
     Returns:
         The eligible tick's quote, or ``None`` when no tick is within the cap.
@@ -195,7 +246,7 @@ def nearest_tick_execution(
     t_ns = submitted.value
     ts = book._ts
     i = int(np.searchsorted(ts, t_ns, side="left"))
-    if i >= len(ts) or int(ts[i]) - t_ns > max_gap_ns:
+    if i >= len(ts) or (max_gap_ns is not None and int(ts[i]) - t_ns > max_gap_ns):
         return None
     tick_time = pd.Timestamp(int(ts[i]), unit="ns", tz="UTC")
     return TickExecutionQuote(
@@ -339,14 +390,14 @@ def resolve_tick_execution(
     selected quote is the first tick at or after arrival; a pre-arrival quote
     is never eligible.
     The caller must treat ``None`` as unavailable tick execution, not substitute
-    a candle quote.
+    a candle quote. ``max_quote_wait_ns=None`` waits for any later executable tick.
 
     Args:
         book: Book used by the operation described above.
         order_time: Order time used by the operation described above.
         rng: Rng used by the operation described above.
         max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
-        max_quote_wait_ns: Max quote wait ns used by the operation described above.
+        max_quote_wait_ns: Maximum wait for a later quote, or ``None`` for no time cap.
 
     Returns:
         Result of apply optional sub-30 ms latency and select the first eligible tick.
@@ -390,15 +441,16 @@ def resolve_tick_execution_by_deadline(
     rng: np.random.Generator,
     *,
     max_latency_ns_exclusive: int = 30_000_000,
-    max_quote_wait_ns: int | None = 60_000_000_000,
+    max_quote_wait_ns: int | None = None,
 ) -> TickDeadlineExecutionQuote | None:
     """Resolve a scheduled close using only a quote after sampled arrival.
 
     The close is known in advance, so callers can submit at the start of the
     final interval. The first observed quote at or after sampled arrival must
-    occur by the deadline and within the quote-wait limit. A pre-arrival quote
-    is never an executable substitute when the market stops quoting before
-    the order arrives.
+    occur by the deadline. The quote-wait limit defaults to unbounded because
+    this is an exit path; entry quote caps do not apply to closing a position.
+    A pre-arrival quote is never an executable substitute when the market stops
+    quoting before the order arrives.
 
     Args:
         book: Book used by the operation described above.
@@ -709,8 +761,8 @@ class TickBook:
         """Return the first quote at or after an execution arrival time.
 
         Unlike ``quote_event_at``, this permits an arrival timestamp earlier
-        than the first stored tick. Callers still need a finite quote-wait
-        limit so that a distant first observation cannot masquerade as a fill.
+        than the first stored tick. Callers choose a finite quote-wait limit for
+        entries or ``None`` when a triggered exit waits for the next executable tick.
 
         Args:
             ts: Ts used by the operation described above.
@@ -871,6 +923,7 @@ class TickBook:
 
         Yields:
             Quote nanoseconds (UTC), bid and ask, in the same order as ``bar_quotes``.
+            The value managed within the operation's context.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)
@@ -908,6 +961,7 @@ class TickBook:
 
         Yields:
             Each bar quotes value, yielded in processing order.
+            The value managed within the operation's context.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)

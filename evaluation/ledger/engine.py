@@ -286,16 +286,26 @@ def _episode_metrics(
     else:
         annualised = 0.0
     max_drawdown = equity.finalize_drawdown()
-    calmar = float(annualised / max_drawdown) if max_drawdown > 0 else 0.0
+    if max_drawdown > 0.0:
+        calmar: float | None = float(annualised / max_drawdown)
+    elif annualised > 0.0:
+        calmar = math.inf
+    else:
+        calmar = None
 
-    sharpe = 0.0
-    sortino = 0.0
+    sharpe: float | None = None
+    sortino: float | None = None
     if returns.count >= 2:
         std = math.sqrt(returns.m2 / (returns.count - 1))
-        if std != 0.0:
+        if math.isfinite(std) and std != 0.0:
             sharpe = float(returns.mean / std * math.sqrt(periods_per_year))
         downside_std = math.sqrt(returns.downside_sq_sum / returns.count)
-        if downside_std != 0.0:
+        if not math.isfinite(downside_std):
+            sortino = None
+        elif downside_std == 0.0:
+            if returns.mean > 0.0:
+                sortino = math.inf
+        else:
             sortino = float(returns.mean / downside_std * math.sqrt(periods_per_year))
 
     pnls = np.asarray(trade_pnls, dtype=float)
@@ -348,11 +358,12 @@ def _episode_metrics(
     )
 
 
-def _trade_statistics(pnls: NDArray[np.float64]) -> tuple[float, float, float]:
+def _trade_statistics(pnls: NDArray[np.float64]) -> tuple[float | None, float, float]:
     """Return profit factor, win rate, and expectancy with the existing conventions.
 
-    An empty set of completed positions reports zeros, and a set with no losses
-    reports an infinite profit factor (NaN when there are also no gains).
+    An empty set of completed positions reports ``None`` profit factor and zero
+    win rate/expectancy, and a set with no losses reports an infinite profit factor
+    (``None`` when there are also no gains).
 
     Args:
         pnls: PnLs of completed positions.
@@ -362,12 +373,13 @@ def _trade_statistics(pnls: NDArray[np.float64]) -> tuple[float, float, float]:
     """
     count = int(pnls.size)
     if count == 0:
-        return 0.0, 0.0, 0.0
+        return None, 0.0, 0.0
     gains = pnls[pnls > 0]
     losses = pnls[pnls < 0]
     gross_loss = float(-losses.sum())
+    profit_factor: float | None
     if gross_loss == 0.0:
-        profit_factor = math.inf if gains.size else math.nan
+        profit_factor = math.inf if gains.size else None
     else:
         profit_factor = float(gains.sum() / gross_loss)
     return profit_factor, float(gains.size / count), float(pnls.mean())

@@ -44,6 +44,50 @@ architectures:
     description: Combines M1 temporal features with higher-timeframe snapshots.
 
 families:
+  - id: thesis_v102_core_matrix
+    domain: trading
+    title: Core-6 v102 P/A/B/C candidate matrix
+    question: How do the registered information sets compare under the fixed account and training protocol?
+    comparison_type: descriptive
+    entries:
+      - variant: price_only_m1
+        label: P
+        role: reference
+        description: M1 price history and account state with direction-only actions and fixed protection.
+        changed_factors: []
+      - variant: setup_m1
+        label: A
+        role: candidate
+        description: M1 history with M1 setup metadata and setup actions.
+        changed_factors: [M1 setup information and action interface]
+      - variant: setup_mtf_masked_history
+        label: B
+        role: candidate
+        description: MTF setup metadata and reasoning policy with completed HTF numeric history masked.
+        changed_factors: [MTF setup information and reasoning policy]
+      - variant: setup_mtf_completed_history
+        label: C
+        role: candidate
+        description: Same MTF setup and policy contract as B with completed HTF numeric history available.
+        changed_factors: [completed HTF numeric history]
+
+  - id: thesis_v102_completed_history
+    domain: representation
+    title: Core-6 v102 completed HTF history contrast
+    question: Does completed HTF numeric history change results when the MTF setup, action, risk, and architecture contracts are held fixed?
+    comparison_type: matched
+    entries:
+      - variant: setup_mtf_masked_history
+        label: B
+        role: control
+        description: MTF setup metadata and reasoning policy with completed HTF numeric history masked.
+        changed_factors: []
+      - variant: setup_mtf_completed_history
+        label: C
+        role: treatment
+        description: Matched B policy with completed HTF numeric history available.
+        changed_factors: [completed HTF numeric history]
+
   - id: entry_execution_choice
     domain: environment
     title: Policy-selected entry execution

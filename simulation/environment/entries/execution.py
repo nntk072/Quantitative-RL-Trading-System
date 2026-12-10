@@ -65,8 +65,14 @@ class EntryExecutionRuntimeMixin(
                     fill_time if order_submission_time is None else order_submission_time
                 )
             )
+            event_key = (
+                f"bar_fill:{execution_order_time.value}"
+                if getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+                else None
+            )
             execution_quote, execution_meta = self._resolve_randomized_tick_quote(
-                execution_order_time
+                execution_order_time,
+                event_key=event_key,
             )
             fill_bid, fill_ask = execution_quote.bid, execution_quote.ask
             fill_time = execution_quote.tick_time
@@ -214,6 +220,35 @@ class EntryExecutionRuntimeMixin(
             signal_bar_idx: Signal bar idx used by the operation described above.
             order_id: Pending order identity, when the entry came from a resting order.
         """
+        if (
+            self.position is not None
+            and self.position.direction != discrete_action
+            and (
+                getattr(self, "tick_execution_required", False)
+                or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+            )
+        ):
+            exit_order_time = (
+                pd.Timestamp(fill_time)
+                if self.fill_latency_bars > 0 or order_submission_time is None
+                else pd.Timestamp(order_submission_time)
+            )
+            exit_quote, exit_meta = self._resolve_randomized_tick_quote(
+                exit_order_time,
+                uncapped_wait=True,
+            )
+            self._close_opposing_position(
+                discrete_action,
+                exit_quote.bid,
+                exit_quote.ask,
+                exit_quote.tick_time,
+                bar_time,
+                order_submission_time,
+                session_id,
+                exit_meta,
+            )
+            order_submission_time = pd.Timestamp(exit_quote.tick_time) + pd.Timedelta(1, unit="ns")
+            fill_time = order_submission_time
         try:
             fill_bid, fill_ask, fill_time, execution_meta = self._resolve_entry_execution_quote(
                 fill_bid, fill_ask, fill_time, order_submission_time

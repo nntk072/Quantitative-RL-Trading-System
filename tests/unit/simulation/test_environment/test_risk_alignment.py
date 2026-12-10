@@ -19,7 +19,9 @@ import pandas as pd
 import pytest
 from gymnasium.spaces import Box
 
+from market_data.loading.ticks import TickBook, TickExecutionUnavailable
 from simulation.environment.env import TradingEnv
+from simulation.environment.market_view import BarView
 from trading.execution.broker import Position
 from trading.execution.costs import CostModel
 from trading.strategies import PO3IFVGStrategy
@@ -131,6 +133,60 @@ def _sl(pos: Position) -> float:
     """Current stop level, narrowing the optional stop."""
     assert pos.sl_price is not None
     return float(pos.sl_price)
+
+
+@pytest.mark.parametrize(
+    "quote_delay",
+    [pd.Timedelta(seconds=6), pd.Timedelta(hours=1)],
+    ids=["beyond-entry-cap", "one-hour-gap"],
+)
+def test_hard_account_guardrail_breaches_on_adverse_wick_after_close_recovers(
+    quote_delay: pd.Timedelta,
+) -> None:
+    bar_time = pd.Timestamp("2026-02-02 14:31", tz="UTC")
+    fill_time = bar_time + pd.Timedelta(minutes=1)
+    late_tick = fill_time + quote_delay
+    tickbook = TickBook(np.asarray([late_tick.value]), np.asarray([100.0]), np.asarray([100.1]))
+    env = _make_env(
+        initial_balance=10_000.0,
+        tickbook=tickbook,
+        tick_execution_required=True,
+        max_tick_quote_wait_ms=5_000,
+        guardrail_kwargs={
+            "max_loss_limit_initial_pct": 0.01,
+            "daily_loss_limit_pct": 0.5,
+            "soft_daily_loss_limit_pct": 0.5,
+            "soft_max_loss_limit_initial_pct": 0.01,
+        },
+    )
+    env.reset(seed=0)
+    env.position = Position(
+        direction=1,
+        size=20.0,
+        entry_price=100.0,
+        margin_used=0.0,
+        position_id="wick-risk-breach",
+        entry_timestamp=bar_time - pd.Timedelta(minutes=1),
+    )
+
+    reason, _, _, _ = env._check_guardrails(
+        bar_time,
+        0,
+        100.0,
+        100.0,
+        fill_time=fill_time,
+        bar=BarView(open=100.0, high=101.0, low=80.0, close=100.0, spread=0.0),
+    )
+
+    assert reason == "max_drawdown"
+    assert env.breach_events[0]["equity"] < 9_900.0
+    assert env.position is None
+    assert env.account.balance == pytest.approx(10_000.0)
+    close = next(event for event in env.trade_log if event["type"] == "forced_close")
+    assert close["actual_tick_time"] == late_tick
+    assert close["price"] == pytest.approx(100.0)
+    with pytest.raises(TickExecutionUnavailable, match="within 5000ms"):
+        env._resolve_randomized_tick_quote(fill_time)
 
 
 class TestEodGuardRespectsPlannedRisk:

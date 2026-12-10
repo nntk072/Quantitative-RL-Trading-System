@@ -21,6 +21,7 @@ from market_data.loading.ticks import (
     build_tick_book,
     limit_entry_execution_rng,
     nearest_exit_tick_quote,
+    nearest_exit_tick_quote_with_time,
     nearest_tick_execution,
     resolve_tick_execution,
     resolve_tick_execution_by_deadline,
@@ -1810,6 +1811,56 @@ def test_nearest_exit_tick_quote_rejects_invalid_direction() -> None:
         )
 
 
+def test_nearest_exit_tick_quote_with_time_uses_first_tick_after_trigger_window() -> None:
+    start = pd.Timestamp("2026-01-05T10:00:00Z")
+    after_ns = (start + pd.Timedelta(seconds=75)).value
+    times = np.array(
+        [(start + pd.Timedelta(seconds=s)).value for s in (5, 20, 40)] + [after_ns], dtype=np.int64
+    )
+    book = TickBook(
+        times,
+        np.array([99.4, 99.8, 99.6, 101.0]),
+        np.array([99.5, 99.9, 99.7, 101.1]),
+    )
+    assert nearest_exit_tick_quote_with_time(book, start, 1, 99.6, bar_minutes=1) == (
+        101.0,
+        101.1,
+        pd.Timestamp(after_ns, unit="ns", tz="UTC"),
+    )
+
+
+def test_nearest_exit_tick_quote_with_time_empty_window_and_cap() -> None:
+    start = pd.Timestamp("2026-01-05T10:00:00Z")
+    before = (start - pd.Timedelta(seconds=30)).value
+    after = (start + pd.Timedelta(minutes=2)).value
+    book = TickBook(
+        np.array([before, after], dtype=np.int64),
+        np.array([100.0, 101.0]),
+        np.array([100.1, 101.1]),
+    )
+    assert nearest_exit_tick_quote_with_time(book, start, 1, 99.0, bar_minutes=1) == (
+        101.0,
+        101.1,
+        pd.Timestamp(after, unit="ns", tz="UTC"),
+    )
+    assert (
+        nearest_exit_tick_quote_with_time(
+            book, start, 1, 99.0, bar_minutes=1, max_gap_ns=30_000_000_000
+        )
+        is None
+    )
+    assert (
+        nearest_exit_tick_quote_with_time(
+            TickBook(np.array([before], dtype=np.int64), np.array([100.0]), np.array([100.1])),
+            start,
+            1,
+            99.0,
+            bar_minutes=1,
+        )
+        is None
+    )
+
+
 def test_nearest_tick_execution_is_first_tick_after_order_within_cap() -> None:
     order = pd.Timestamp("2026-01-05T10:00:00Z")
     before = (order - pd.Timedelta(seconds=20)).value
@@ -1902,6 +1953,22 @@ def test_tickbook_interval_helpers_use_half_open_bar_windows() -> None:
     empty = TickBook(np.array([], dtype=np.int64), np.array([]), np.array([]))
     assert not empty.has_ticks_between(start, end)
     assert list(empty.bar_quote_ns(start)) == []
+
+
+def test_tickbook_arrays_exposes_owned_source_order_buffers() -> None:
+    timestamps = np.array([10, 20], dtype=np.int64)
+    bid = np.array([100.0, 101.0])
+    ask = np.array([100.5, 101.5])
+    book = TickBook(timestamps, bid, ask)
+
+    actual_timestamps, actual_bid, actual_ask = book.arrays()
+
+    np.testing.assert_array_equal(actual_timestamps, timestamps)
+    np.testing.assert_array_equal(actual_bid, bid)
+    np.testing.assert_array_equal(actual_ask, ask)
+    assert np.shares_memory(actual_timestamps, timestamps)
+    assert np.shares_memory(actual_bid, bid)
+    assert np.shares_memory(actual_ask, ask)
 
 
 def test_delayed_exit_uses_trigger_then_delayed_observed_quote() -> None:

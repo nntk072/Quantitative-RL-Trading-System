@@ -40,6 +40,10 @@ def strategy_risk_ranges(cfg: Any) -> tuple[tuple[float, float], tuple[float, fl
         )
         rr = list(rr_block.get("rr_range", [1.5, 5.0]))
         return (0.0, policy.max_agent_risk_frac), (float(rr[0]), float(rr[1]))
+    if bool(cfg.env.get("direction_only_actions", False)):
+        risk = float(cfg.risk.default_risk_frac)
+        rr_ratio = float(cfg.risk.rr_ratio_default)
+        return (risk, risk), (rr_ratio, rr_ratio)
     if bool(cfg.env.get("strategy_actions", False)):
         risk_cfg = getattr(cfg, "strategy", None)
         risk_block = risk_cfg.get("risk", {}) if risk_cfg is not None else {}
@@ -279,6 +283,8 @@ def build_eval_common(
         "vae": env_vae,
         "strategy": strategy,
         "strategy_actions": strategy_actions,
+        "direction_only_actions": bool(cfg.env.get("direction_only_actions", False)),
+        "direction_only_stop_atr_mult": float(cfg.env.get("direction_only_stop_atr_mult", 1.0)),
         "trade_setup_actions": bool(cfg.env.get("trade_setup_actions", False)),
         "trade_setup_candidate_timeframes": tuple(
             cfg.env.get(
@@ -305,6 +311,15 @@ def build_eval_common(
         "entry_cooldown_bars": int(cfg.env.get("entry_cooldown_bars", 0)),
         "reward_mode": str(cfg.env.get("reward_mode", "dsr")),
         "equity_log_growth_scale": float(cfg.env.get("equity_log_growth_scale", 100.0)),
+        "equity_log_growth_peak_dd_weight": float(
+            cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
+        ),
+        "equity_log_growth_daily_dd_weight": float(
+            cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+        ),
+        "equity_log_growth_breach_penalty": float(
+            cfg.env.get("equity_log_growth_breach_penalty", -10.0)
+        ),
         "fixed_risk_usd": float(cfg.env.get("fixed_risk_usd", 0.0)),
         "risk_band_max_usd": float(cfg.env.get("risk_band_max_usd", 0.0)),
         "risk_band_hold_below_usd": float(cfg.env.get("risk_band_hold_below_usd", 0.0)),
@@ -646,6 +661,7 @@ def make_env(
         observation_age_scale_bars=float(cfg.env.get("observation_age_scale_bars", 60.0)),
         reachable_r_validity_mask=bool(cfg.env.get("reachable_r_validity_mask", False)),
         feature_validity_channels=bool(cfg.env.get("feature_validity_channels", False)),
+        observation_feature_allowlist=cfg.env.get("observation_feature_allowlist"),
         strict_research_eligibility=bool(cfg.env.get("strict_research_eligibility", False)),
         sl_buffer_pts=float(cfg.env.get("sl_buffer_pts", 0.0)),
         strategy_reward=strategy_reward,
@@ -660,6 +676,15 @@ def make_env(
         entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
         reward_mode=str(cfg.env.get("reward_mode", "dsr")),
         equity_log_growth_scale=float(cfg.env.get("equity_log_growth_scale", 100.0)),
+        equity_log_growth_peak_dd_weight=float(
+            cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
+        ),
+        equity_log_growth_daily_dd_weight=float(
+            cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+        ),
+        equity_log_growth_breach_penalty=float(
+            cfg.env.get("equity_log_growth_breach_penalty", -10.0)
+        ),
         fixed_risk_usd=float(cfg.env.get("fixed_risk_usd", 0.0)),
         risk_band_max_usd=float(cfg.env.get("risk_band_max_usd", 0.0)),
         risk_band_hold_below_usd=float(cfg.env.get("risk_band_hold_below_usd", 0.0)),
@@ -668,6 +693,8 @@ def make_env(
         peak_trailing_dd_limit=float(cfg.env.get("peak_trailing_dd_limit", 0.0)),
         agent_direction_control=bool(cfg.env.get("agent_direction_control", False)),
         direction_override_threshold=float(cfg.env.get("direction_override_threshold", 0.0)),
+        direction_only_actions=bool(cfg.env.get("direction_only_actions", False)),
+        direction_only_stop_atr_mult=float(cfg.env.get("direction_only_stop_atr_mult", 1.0)),
         allow_agent_sl_mode=bool(cfg.env.get("allow_agent_sl_mode", True)),
         sl_mode_defer_threshold=float(cfg.env.get("sl_mode_defer_threshold", 0.1)),
         allow_agent_tp_mode=bool(cfg.env.get("allow_agent_tp_mode", False)),

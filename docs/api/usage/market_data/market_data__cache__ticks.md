@@ -35,7 +35,7 @@ This page contains 5 public callable records owned by `market_data.cache.ticks`.
 
 **Observed usage:**
 
-1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1251)
+1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1305)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -96,7 +96,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1263)
+1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1317)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -145,7 +145,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_tick_cache_requires_complete_manifest_and_quote_columns`](../../../../tests/unit/market_data/test_ticks.py#L1747)
+1. [test fixture: `test_tick_cache_requires_complete_manifest_and_quote_columns`](../../../../tests/unit/market_data/test_ticks.py#L1748)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -253,7 +253,7 @@ def tick_cache_is_complete(cache_path: str | Path) -> bool:
 
 **Observed usage:**
 
-1. [test fixture: `test_tick_cache_writer_rejects_empty_cache`](../../../../tests/unit/market_data/test_ticks.py#L1739)
+1. [test fixture: `test_tick_cache_writer_rejects_empty_cache`](../../../../tests/unit/market_data/test_ticks.py#L1740)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -274,7 +274,7 @@ def test_tick_cache_writer_rejects_empty_cache(tmp_path: Path) -> None:
     assert not cache_path.exists()
 ```
 
-2. [test fixture: `test_tick_cache_requires_complete_manifest_and_quote_columns`](../../../../tests/unit/market_data/test_ticks.py#L1749)
+2. [test fixture: `test_tick_cache_requires_complete_manifest_and_quote_columns`](../../../../tests/unit/market_data/test_ticks.py#L1750)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

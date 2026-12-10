@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import time
 from dataclasses import dataclass
 from functools import partial
@@ -13,10 +14,12 @@ from typing import Any, cast
 import pandas as pd
 from omegaconf import OmegaConf
 
-from artifacts.atomic import write_bytes_atomic, write_text_atomic
+from artifacts.atomic import write_json_atomic, write_text_atomic
+from artifacts.checkpoint_resume import build_checkpoint_identity
 from configuration.paths import repository_root
 from decisioning.contracts import DecisionProvider
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
+from evaluation.period_role import evaluation_input_end, evaluation_period_role
 from evaluation.reporting.run_artifact_writer import save_run
 from evaluation.reporting.run_manifest import (
     build_stop_candidate_schema,
@@ -24,6 +27,7 @@ from evaluation.reporting.run_manifest import (
     file_sha256,
     write_run_manifest,
 )
+from evaluation.reporting.run_summary import ratio_metric_display
 from evaluation.rollout.trained_policy_rollout import BAR_CLOSE_EXPOSURE_MEASURE, evaluate_provider
 from features.context.policy_market import (
     POLICY_MARKET_CONTEXT_VERSION,
@@ -44,6 +48,7 @@ from learning.rl.callbacks import (
 )
 from learning.rl.checkpoint import is_sb3_box_model, load_sb3_training_checkpoint
 from learning.rl.ppo import install_post_update_std_clip
+from learning.rl.rollout_geometry import ppo_rollout_geometry_manifest
 from market_data.loading.ticks import ticks_covering
 from trading.policy import resolve_trading_policy
 from training.artifacts import (
@@ -199,6 +204,8 @@ class SeedRunner:
         self.context = context
         self.seed = int(seed)
         self.fit_result: FitResult | None = None
+        self.initial_timesteps = 0
+        self.optimizer_updates_before = 0
         self.model_path: Path | None = None
         self.provider: DecisionProvider | None = None
         self.development_only = (
@@ -208,6 +215,50 @@ class SeedRunner:
         self.test_m: Any | None = None
         self.final_eval_deterministic = final_evaluation_deterministic(
             context.preparation.configuration.cfg
+        )
+
+    def _ppo_rollout_geometry(self) -> dict[str, Any] | None:
+        """Return effective PPO geometry and observed transition accounting.
+
+        Returns:
+            PPO rollout and transition counts, or ``None`` for non-PPO fits.
+        """
+        cfg = self.context.preparation.configuration.cfg
+        args = self.context.preparation.configuration.args
+        if str(args.algo).lower() != "ppo" or self.fit_result is None:
+            return None
+        ppo_config = cfg.get("ppo")
+        if ppo_config is None:
+            return None
+        model = self.model
+        return ppo_rollout_geometry_manifest(
+            model,
+            configured_n_steps=int(ppo_config.n_steps),
+            requested_fit_steps=int(self.fit_result.requested_steps),
+            initial_timesteps=int(getattr(self, "initial_timesteps", 0)),
+            optimizer_updates_before=int(getattr(self, "optimizer_updates_before", 0)),
+        )
+
+    def _training_phase(self) -> str:
+        """Return the explicitly authorized phase represented by this fit.
+
+        Returns:
+            The survival, post-survival portfolio, or authorized direct phase.
+
+        Raises:
+            RuntimeError: If the fit is neither survival-qualified nor directly authorized.
+        """
+        configuration = self.context.preparation.configuration
+        cfg = configuration.cfg
+        if str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival":
+            return "survival_qualification"
+        args = getattr(configuration, "args", None)
+        if getattr(args, "resume_checkpoint", None):
+            return "portfolio_after_survival"
+        if cfg.training.get("require_survival_gate_for_portfolio", True) is False:
+            return "direct_economic_optimization"
+        raise RuntimeError(
+            "non-survival training has neither a survival gate nor direct authorization"
         )
 
     @staticmethod
@@ -304,9 +355,26 @@ class SeedRunner:
                 arch=args.arch,
             )
 
-        checkpoint_callback = _periodic_checkpoint_callback(cfg, seed_model_dir)
-
         timesteps = cfg.ppo.total_timesteps if not args.mvp else cfg.training.total_timesteps_mvp
+        checkpoint_identity = None
+        if getattr(args, "survival_campaign_phase", None) == "train_seed":
+            checkpoint_identity = build_checkpoint_identity(
+                campaign_id=str(args.survival_campaign_id),
+                arm=str(args.confirmatory_arm),
+                source_commit=str(args.expected_source_commit),
+                config_sha256=str(args.expected_config_sha256),
+                data_manifest_sha256=str(args.expected_data_manifest_sha256),
+                phase="train_seed",
+                seed=int(seed),
+                fold=None,
+                requested_transitions=int(timesteps),
+            )
+        checkpoint_callback = _periodic_checkpoint_callback(
+            cfg,
+            seed_model_dir,
+            checkpoint_identity=checkpoint_identity,
+        )
+
         log.info("Training %s for %d timesteps...", args.algo.upper(), timesteps)
 
         if args.resume_checkpoint:
@@ -321,6 +389,7 @@ class SeedRunner:
                 env=resume_env,
                 device=device,
                 algo=str(args.algo),
+                require_receipt=(checkpoint_identity is not None),
             )
             validate_model_architecture(model, args.arch, use_vae=args.use_vae)
             from learning.rl.agent import (
@@ -368,6 +437,8 @@ class SeedRunner:
                 seed=int(seed),
             )
             learning_timesteps = int(timesteps)
+        self.initial_timesteps = int(getattr(model, "num_timesteps", 0))
+        self.optimizer_updates_before = int(getattr(model, "_n_updates", 0))
         stop_candidate_schema = build_stop_candidate_schema(cfg)
         checkpoint_stop_schema = getattr(model, "stop_candidate_schema", None)
         if args.resume_checkpoint and checkpoint_stop_schema != stop_candidate_schema:
@@ -473,6 +544,8 @@ class SeedRunner:
         best_features = ctx.preparation.run_assets.best_features
         train_bars = ctx.preparation.data.train_bars
         train_feat = ctx.preparation.data.train_feat
+        test_bars = getattr(ctx.preparation.data, "test_bars", None)
+        test_feat = getattr(ctx.preparation.data, "test_feat", None)
         obs_mmap = ctx.preparation.run_assets.obs_mmap
         bundle_path = ctx.preparation.run_assets.bundle_path
         train_env_spec = ctx.preparation.run_assets.train_env_spec
@@ -484,64 +557,108 @@ class SeedRunner:
         pre_ny_by_date = ctx.preparation.data.pre_ny_by_date
         dashboard_bars = ctx.preparation.run_assets.dashboard_bars
         dashboard_features = ctx.preparation.run_assets.dashboard_features
-        # Best checkpoint: one short prefix of the train calendar, scored by
-        # end equity. Full replay risk checks run after training; PnL and trade
-        # counts are reported as metrics and do not stop this callback.
-        short_n = min(20_000, train_bar_count)
-        short_bars = best_bars if best_bars is not None else train_bars.iloc[:short_n]
-        short_feat = best_features if best_features is not None else train_feat.iloc[:short_n]
-        if bundle_path is not None and train_env_spec is not None:
-            from simulation.environment.bundles import build_env_bundle
-            from simulation.environment.spec import EnvSpec
-            from simulation.environment.worker import make_bundle_env
-
-            short_bundle = build_env_bundle(
-                cache_dir,
-                short_bars,
-                short_feat,
-                cfg,
-                raw_columns=list(strategy_from_cfg(cfg)[0].raw_columns),
-                feature_config_hash=feat_cache.stem,
-                tickbook=ticks_covering(
-                    primary_ticks,
-                    short_bars,
-                    source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
-                ),
-                pre_ny_by_date=None,
-            )
-            best_eval_spec = EnvSpec.from_cfg(
-                cfg,
-                algo=args.algo,
-                reward=args.reward,
-                arch=args.arch,
-                bundle_dir=str(short_bundle),
-                episodic=False,
-                evaluation=True,
-            )
-            best_eval_factory = partial(make_bundle_env, best_eval_spec)
+        period_role = evaluation_period_role(cfg)
+        development_checkpoint_selection = (
+            period_role == "development_validation" and not self.development_only
+        )
+        survival_objective = str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival"
+        if development_checkpoint_selection:
+            test_eval_spec = getattr(ctx.preparation.run_assets, "test_eval_spec", None)
+            if test_eval_spec is not None:
+                best_eval_factory = self._bundle_eval_factory(test_eval_spec)
+            else:
+                if test_bars is None or test_feat is None:
+                    raise RuntimeError(
+                        "development checkpoint selection requires a bounded validation environment"
+                    )
+                best_eval_factory = partial(
+                    make_env,
+                    test_bars,
+                    test_feat,
+                    cfg,
+                    algo=args.algo,
+                    reward=args.reward,
+                    episodic=False,
+                    use_vae=args.use_vae,
+                    vae=env_vae,
+                    pre_ny_by_date=pre_ny_by_date,
+                    tickbook=ticks_covering(
+                        primary_ticks,
+                        test_bars,
+                        source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
+                    ),
+                    arch=args.arch,
+                )
+            self.checkpoint_selection = {
+                "scope": "development_validation",
+                "metric": "mean_end_equity",
+                "feasibility": "finite_end_equity_and_no_breach_events",
+                "no_trade_eligible": not survival_objective,
+                "tie_break": "earliest_checkpoint_with_maximum_score",
+                "restores_selected_checkpoint": not survival_objective,
+            }
         else:
-            best_eval_factory = partial(
-                make_env,
-                short_bars,
-                short_feat,
-                cfg,
-                algo=args.algo,
-                reward=args.reward,
-                episodic=False,
-                use_vae=args.use_vae,
-                vae=env_vae,
-                pre_ny_by_date=pre_ny_by_date,
-                tickbook=ticks_covering(
-                    primary_ticks,
-                    short_bars,
-                    source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
-                ),
-                arch=args.arch,
-            )
+            # Keep legacy training-prefix diagnostics for runs without an
+            # explicitly bounded development role. They never read report rows.
+            short_n = min(20_000, train_bar_count)
+            short_bars = best_bars if best_bars is not None else train_bars.iloc[:short_n]
+            short_feat = best_features if best_features is not None else train_feat.iloc[:short_n]
+            if bundle_path is not None and train_env_spec is not None:
+                from simulation.environment.bundles import build_env_bundle
+                from simulation.environment.spec import EnvSpec
+                from simulation.environment.worker import make_bundle_env
 
-            # Deterministic viability checks cover the complete chronological
-            # training split. Keep the short prefix above for inexpensive checkpoint
-            # ranking and the existing dashboard for frequent stochastic feedback.
+                short_bundle = build_env_bundle(
+                    cache_dir,
+                    short_bars,
+                    short_feat,
+                    cfg,
+                    raw_columns=list(strategy_from_cfg(cfg)[0].raw_columns),
+                    feature_config_hash=feat_cache.stem,
+                    tickbook=ticks_covering(
+                        primary_ticks,
+                        short_bars,
+                        source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
+                    ),
+                    pre_ny_by_date=None,
+                )
+                best_eval_spec = EnvSpec.from_cfg(
+                    cfg,
+                    algo=args.algo,
+                    reward=args.reward,
+                    arch=args.arch,
+                    bundle_dir=str(short_bundle),
+                    episodic=False,
+                    evaluation=True,
+                )
+                best_eval_factory = partial(make_bundle_env, best_eval_spec)
+            else:
+                best_eval_factory = partial(
+                    make_env,
+                    short_bars,
+                    short_feat,
+                    cfg,
+                    algo=args.algo,
+                    reward=args.reward,
+                    episodic=False,
+                    use_vae=args.use_vae,
+                    vae=env_vae,
+                    pre_ny_by_date=pre_ny_by_date,
+                    tickbook=ticks_covering(
+                        primary_ticks,
+                        short_bars,
+                        source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
+                    ),
+                    arch=args.arch,
+                )
+            self.checkpoint_selection = {
+                "scope": "training_prefix_diagnostic",
+                "metric": "mean_end_equity",
+                "feasibility": "finite_end_equity_no_breach_and_at_least_one_trade",
+                "no_trade_eligible": False,
+                "tie_break": "earliest_checkpoint_with_maximum_score",
+                "restores_selected_checkpoint": False,
+            }
         if train_eval_spec is not None:
             viability_eval_factory = self._bundle_eval_factory(train_eval_spec)
         else:
@@ -569,16 +686,17 @@ class SeedRunner:
                 arch=args.arch,
             )
 
-        best_eval_freq = max(1, min(5_000_000, timesteps))
+        configured_eval_freq = int(cfg.ppo.get("checkpoint_freq", timesteps))
+        best_eval_freq = max(1, min(max(1, configured_eval_freq), timesteps))
         best_cb = BestCheckpointEvalCallback(
             eval_env_factory=best_eval_factory,
             eval_freq=best_eval_freq,
             best_model_path=seed_model_dir / "ppo_best",
             viability_eval_env_factory=viability_eval_factory,
             viability_eval_freq=5_000_000,
-            survival_objective=(
-                str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival"
-            ),
+            survival_objective=survival_objective,
+            allow_no_trade=development_checkpoint_selection and not survival_objective,
+            restore_best_model=development_checkpoint_selection and not survival_objective,
         )
         self.best_checkpoint_callback = best_cb
         callbacks.append(best_cb)
@@ -651,10 +769,19 @@ class SeedRunner:
                     "return_pct": float(metrics.total_return_pct),
                     "total_pnl": float(metrics.total_pnl),
                     "account_currency": str(cfg.account.currency),
-                    "sharpe": float(metrics.sharpe),
-                    "sortino": float(metrics.sortino),
+                    "sharpe": metrics.sharpe,
+                    "sharpe_availability": metrics.ratio_availability.get("sharpe"),
+                    "sharpe_denominator": metrics.ratio_denominators.get("sharpe"),
+                    "sharpe_sample_count": metrics.ratio_sample_counts.get("sharpe"),
+                    "sortino": metrics.sortino,
+                    "sortino_availability": metrics.ratio_availability.get("sortino"),
+                    "sortino_denominator": metrics.ratio_denominators.get("sortino"),
+                    "sortino_sample_count": metrics.ratio_sample_counts.get("sortino"),
                     "max_drawdown": float(metrics.max_drawdown),
-                    "profit_factor": float(metrics.profit_factor),
+                    "profit_factor": metrics.profit_factor,
+                    "profit_factor_availability": metrics.ratio_availability.get("profit_factor"),
+                    "profit_factor_denominator": metrics.ratio_denominators.get("profit_factor"),
+                    "profit_factor_sample_count": metrics.ratio_sample_counts.get("profit_factor"),
                     "win_rate": float(metrics.win_rate),
                     "avg_trade": float(metrics.avg_trade),
                     "n_trades": float(metrics.n_trades),
@@ -858,14 +985,14 @@ class SeedRunner:
         test_dir_sum = _direction_summary(test_result["trades"])
         log.info(
             "[test/report-only] NetPnL=%.2f %s  Return=%.2f%%  "
-            "MaxDD=%.2f%%  Sharpe=%.3f  ProfitFactor=%.3f  WinRate=%.1f%%  Trades=%d  "
+            "MaxDD=%.2f%%  Sharpe=%s  ProfitFactor=%s  WinRate=%.1f%%  Trades=%d  "
             "survived=%s  days=%d/%d  fail_time=%s  max_trailing_dd=%.2f%%  direction=%s  entry_diag=%s",
             test_m.total_pnl,
             str(cfg.account.currency),
             test_m.total_return_pct,
             test_m.max_drawdown * 100,
-            test_m.sharpe,
-            test_m.profit_factor,
+            ratio_metric_display(test_m, "sharpe"),
+            ratio_metric_display(test_m, "profit_factor"),
             test_m.win_rate * 100,
             test_m.n_trades,
             test_result.get("survived_full_year"),
@@ -960,6 +1087,11 @@ class SeedRunner:
         )
         train_activity_gate = assess_train_activity(int(train_m.n_trades))
         write_text_atomic(seed_dir / "train_equity_gate.json", json.dumps(train_gate, indent=2))
+        breach_reason_counts: dict[str, int] = {}
+        for event in train_result.get("breach_events") or ():
+            if isinstance(event, dict):
+                reason_key = str(event.get("reason") or "unspecified").strip() or "unspecified"
+                breach_reason_counts[reason_key] = breach_reason_counts.get(reason_key, 0) + 1
         write_text_atomic(
             seed_dir / "train_path_outcome.json",
             json.dumps(
@@ -969,6 +1101,7 @@ class SeedRunner:
                     "n_breach_sessions": strict_nonnegative_int(
                         train_result.get("n_breach_sessions")
                     ),
+                    "breach_reason_counts": dict(sorted(breach_reason_counts.items())),
                     "episode_end_reason": str(train_result.get("episode_end_reason", "")),
                     "fail_time": train_result.get("fail_time"),
                     "n_sessions": int(train_result.get("n_sessions", 0)),
@@ -993,14 +1126,14 @@ class SeedRunner:
         )
         log.info(
             "[train/in-sample] NetPnL=%.2f %s  Return=%.2f%%  "
-            "MaxDD=%.2f%%  Sharpe=%.3f  ProfitFactor=%.3f  WinRate=%.1f%%  Trades=%d  "
+            "MaxDD=%.2f%%  Sharpe=%s  ProfitFactor=%s  WinRate=%.1f%%  Trades=%d  "
             "survived=%s  days=%d/%d  fail_time=%s  max_trailing_dd=%.2f%%  direction=%s  entry_diag=%s",
             train_m.total_pnl,
             str(cfg.account.currency),
             train_m.total_return_pct,
             train_m.max_drawdown * 100,
-            train_m.sharpe,
-            train_m.profit_factor,
+            ratio_metric_display(train_m, "sharpe"),
+            ratio_metric_display(train_m, "profit_factor"),
             train_m.win_rate * 100,
             train_m.n_trades,
             train_result.get("survived_full_year"),
@@ -1027,6 +1160,8 @@ class SeedRunner:
             train_gate=train_gate,
             train_activity_gate=train_activity_gate,
             account_currency=str(cfg.account.currency),
+            training_phase=self._training_phase(),
+            evaluation_period_role=evaluation_period_role(cfg),
             survival_objective=(
                 str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival"
             ),
@@ -1058,6 +1193,7 @@ class SeedRunner:
         ctx = self.context
         args = ctx.preparation.configuration.args
         cfg = ctx.preparation.configuration.cfg
+        period_role = evaluation_period_role(cfg)
         seed = self.seed
         model = self.model
         seed_dir = self.seed_dir
@@ -1091,7 +1227,8 @@ class SeedRunner:
         fit_result = self.fit_result
         if fit_result is None:
             raise RuntimeError("seed workflow has no learner fit result")
-            # Export both splits for this seed
+        best_checkpoint_callback = self.best_checkpoint_callback
+        # Export both splits for this seed
         phase_started = time.perf_counter()
         if bundle_path is not None:
             from simulation.environment.bundles import bars_for_export
@@ -1123,16 +1260,20 @@ class SeedRunner:
             del train_export_bars, test_export_bars
 
         write_run_config_snapshot(seed_dir, cfg)
-        per_run_cache_hash = Path(str(feat_cache) + ".hash")
-        cache_hash = per_run_cache_hash.read_text(encoding="utf-8").strip()
+        cache_hash = ctx.preparation.data.feature_cache_hash
+        normalization_state = ctx.preparation.data.feature_normalization_state
         normalization_state_source = ctx.preparation.data.feature_normalization_state_path
-        if not normalization_state_source.is_file():
-            raise FileNotFoundError(
-                "training feature cache has no train-fitted normalization state: "
-                f"{normalization_state_source}"
-            )
+        if not normalization_state and normalization_state_source is not None:
+            if not normalization_state_source.is_file():
+                raise FileNotFoundError(
+                    "training feature build has no train-fitted normalization state: "
+                    f"{normalization_state_source}"
+                )
+            normalization_state = json.loads(normalization_state_source.read_text(encoding="utf-8"))
+        if not normalization_state:
+            raise ValueError("training feature build has no train-fitted normalization state")
         normalization_state_path = seed_dir / "feature_normalization_state.json"
-        write_bytes_atomic(normalization_state_path, normalization_state_source.read_bytes())
+        write_json_atomic(normalization_state_path, normalization_state, default=None)
         checkpoint_path = Path(f"{model_path}.zip")
         if not checkpoint_path.is_file():
             checkpoint_path = model_path
@@ -1149,9 +1290,37 @@ class SeedRunner:
             requested_steps=int(timesteps),
             algo=args.algo,
         )
-        if str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival":
-            training_protocol["training_phase"] = "survival_qualification"
-        elif args.resume_checkpoint:
+        checkpoint_score = float(best_checkpoint_callback.best_end_equity)
+        training_protocol["checkpoint_selection"] = {
+            **getattr(self, "checkpoint_selection", {}),
+            "status": best_checkpoint_callback.best_checkpoint_status,
+            "selected_timestep": best_checkpoint_callback.best_checkpoint_timestep,
+            "selected_mean_end_equity": (
+                checkpoint_score if math.isfinite(checkpoint_score) else None
+            ),
+            "selected_completed_trades": best_checkpoint_callback.best_n_trades,
+            "development_end": (
+                str(cfg.evaluation.development_end)
+                if evaluation_period_role(cfg) == "development_validation"
+                and not self.development_only
+                else None
+            ),
+        }
+        if getattr(args, "survival_campaign_phase", None) == "train_seed":
+            training_protocol["plan2_campaign_identity"] = build_checkpoint_identity(
+                campaign_id=str(args.survival_campaign_id),
+                arm=str(args.confirmatory_arm),
+                source_commit=str(args.expected_source_commit),
+                config_sha256=str(args.expected_config_sha256),
+                data_manifest_sha256=str(args.expected_data_manifest_sha256),
+                phase="train_seed",
+                seed=int(seed),
+                fold=None,
+                requested_transitions=int(timesteps),
+            )
+        training_phase = self._training_phase()
+        training_protocol["training_phase"] = training_phase
+        if training_phase == "portfolio_after_survival":
             gate_path = (
                 Path(str(cfg.training.survival_gate_manifest)).expanduser().resolve(strict=True)
             )
@@ -1171,11 +1340,11 @@ class SeedRunner:
                     else "SB3 model and optimizer state resumed"
                 ),
             }
-        else:
-            training_protocol["training_phase"] = "unqualified_portfolio_blocked"
-            raise RuntimeError(
-                "non-survival training reached artifact writing without a gated resume checkpoint"
-            )
+        elif training_phase == "direct_economic_optimization":
+            training_protocol["survival_gate"] = {
+                "status": "not_required_by_registered_protocol",
+                "require_survival_gate_for_portfolio": False,
+            }
 
         manifest = build_training_run_manifest(
             repository=repository_root(__file__),
@@ -1186,6 +1355,13 @@ class SeedRunner:
                 "train_start": str(train_start or ""),
                 "train_end": str(train_end),
                 "test_start": str(test_start),
+                "test_end": str(cfg.data.split.test_end),
+                "evaluation_start": str(ctx.preparation.data.evaluation_start),
+                "evaluation_end": str(
+                    cfg.evaluation.development_end
+                    if period_role == "development_validation" and not self.development_only
+                    else cfg.data.split.test_end
+                ),
             },
             seed=int(seed),
             completed_steps=int(model.num_timesteps),
@@ -1193,8 +1369,14 @@ class SeedRunner:
             observation_schema=observation_schema_manifest(train_env),
             sequence_feature_schema=sequence_feature_schema,
             stop_candidate_schema=stop_candidate_schema,
-            feature_cache_path=feat_cache,
+            feature_cache_path=(
+                feat_cache
+                if ctx.preparation.data.feature_cache_mode in {"read_write", "read_only"}
+                else None
+            ),
             feature_cache_hash=cache_hash,
+            feature_cache_mode=ctx.preparation.data.feature_cache_mode,
+            feature_cache_materialized=ctx.preparation.data.feature_cache_materialized,
             checkpoint_path=checkpoint_path,
             checkpoint_kind="full_resume" if str(args.algo) == "ppo" else "inference_only",
             execution_protocol={
@@ -1233,17 +1415,48 @@ class SeedRunner:
             training_protocol=training_protocol,
             feature_normalization_state_path=normalization_state_path,
             metrics_protocol={
-                "evaluation_scope": "development_only"
-                if self.development_only
-                else "all_configured_splits",
-                "report_only_test_evaluation": "not_run" if self.development_only else "completed",
+                "evaluation_scope": (
+                    "development_only"
+                    if self.development_only
+                    else "development_validation"
+                    if period_role == "development_validation"
+                    else "all_configured_splits"
+                ),
+                "evaluation_period_role": period_role,
+                "source_context": {
+                    "training_source_start": str(cfg.data.datasets.training.start_date),
+                    "validation_source_start": str(cfg.data.datasets.testing.start_date),
+                    "loaded_data_end_inclusive": evaluation_input_end(cfg),
+                    "validation_decision_start": str(ctx.preparation.data.evaluation_start),
+                    "development_validation_end": (
+                        str(cfg.evaluation.development_end)
+                        if period_role == "development_validation" and not self.development_only
+                        else None
+                    ),
+                },
+                "report_only_test_evaluation": (
+                    "not_run"
+                    if self.development_only
+                    else "not_applicable"
+                    if period_role == "development_validation"
+                    else "completed"
+                ),
+                "development_validation_evaluation": (
+                    "completed"
+                    if period_role == "development_validation" and not self.development_only
+                    else "not_run"
+                ),
                 "annualization": {
                     "periods_per_year": evaluation_periods_per_year(cfg),
                     "convention": str(cfg.evaluation.annualization_convention),
                 },
                 "initial_balance": float(cfg.account.initial_balance),
                 "execution_seed": int(seed),
-                "historical_test_role": "previously_inspected_holdout",
+                "historical_test_role": (
+                    period_role
+                    if period_role == "development_validation"
+                    else "previously_inspected_holdout"
+                ),
                 "frequency": "bar_close_equity",
                 "exposure_measure": BAR_CLOSE_EXPOSURE_MEASURE,
             },
@@ -1274,6 +1487,9 @@ class SeedRunner:
                 "sha256": fit_result.artifact.sha256,
             },
         }
+        rollout_geometry = self._ppo_rollout_geometry()
+        if rollout_geometry is not None:
+            manifest["learning_result"]["rollout_geometry"] = rollout_geometry
         manifest_path = seed_dir / "run_manifest.json"
         write_run_manifest(manifest_path, manifest)
         from evaluation.reporting.evaluation_manifest import write_evaluation_manifest

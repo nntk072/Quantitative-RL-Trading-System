@@ -31,6 +31,11 @@ def test_override_rejects_a_non_mapping_root_config() -> None:
         configuration_loader.apply_overrides(OmegaConf.create(["not", "a", "mapping"]), [])  # type: ignore[arg-type]
 
 
+def test_override_rejects_mapping_value_for_scalar_key() -> None:
+    with pytest.raises(ValueError, match="must match an existing mapping"):
+        load_config(["ppo.learning_rate={nested: 1}"])
+
+
 def test_missing_section_raises() -> None:
     """A key under a non-existent section must also be rejected."""
     with pytest.raises(ValueError, match="does not exist"):
@@ -188,6 +193,12 @@ def test_default_strategy_is_po3_ifvg_with_actions_off() -> None:
     cfg = load_config()
     assert cfg.env.strategy_actions is False
     assert cfg.features.include_strategy_state is False
+
+
+def test_default_config_declares_the_feature_cache_mode() -> None:
+    cfg = load_config()
+
+    assert cfg.data.feature_cache_mode == "read_write"
 
 
 def test_unknown_nested_key_in_config_file_is_rejected(tmp_path) -> None:

@@ -137,6 +137,9 @@ def evaluate_model(
     entry_cooldown_bars: int = 0,
     reward_mode: str = "dsr",
     equity_log_growth_scale: float = 100.0,
+    equity_log_growth_peak_dd_weight: float = 0.5,
+    equity_log_growth_daily_dd_weight: float = 1.0,
+    equity_log_growth_breach_penalty: float = -10.0,
     fixed_risk_usd: float = 0.0,
     risk_band_max_usd: float = 0.0,
     risk_band_hold_below_usd: float = 0.0,
@@ -155,6 +158,8 @@ def evaluate_model(
     execution_seed: int | None = None,
     agent_direction_control: bool = False,
     direction_override_threshold: float = 0.0,
+    direction_only_actions: bool = False,
+    direction_only_stop_atr_mult: float = 1.0,
     sl_mode: str = "fixed",
     tp_mode: str = "fixed",
     tp_reference: str = "structural",
@@ -256,6 +261,9 @@ def evaluate_model(
         entry_cooldown_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
         reward_mode: Text or path value identifying the reward mode.
         equity_log_growth_scale: Numeric value used for the equity log growth scale.
+        equity_log_growth_peak_dd_weight: Penalty weight for peak drawdown under R1 reward.
+        equity_log_growth_daily_dd_weight: Penalty weight for daily drawdown under R1 reward.
+        equity_log_growth_breach_penalty: Penalty for breaching risk limits under R1 reward.
         fixed_risk_usd: Numeric value used for the fixed risk usd.
         risk_band_max_usd: Numeric value used for the risk band max usd.
         risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
@@ -276,6 +284,8 @@ def evaluate_model(
         execution_seed: Execution seed used by the operation described above.
         agent_direction_control: Whether to enable or require the agent direction control.
         direction_override_threshold: Numeric value used for the direction override threshold.
+        direction_only_actions: Whether the policy uses flat/long/short actions.
+        direction_only_stop_atr_mult: ATR multiplier for the direction-only stop.
         sl_mode: Text or path value identifying the sl mode.
         tp_mode: Text or path value identifying the tp mode.
         tp_reference: Text or path value identifying the tp reference.
@@ -368,6 +378,8 @@ def evaluate_model(
             vae=vae,
             strategy=strategy,
             strategy_actions=strategy_actions,
+            direction_only_actions=direction_only_actions,
+            direction_only_stop_atr_mult=direction_only_stop_atr_mult,
             trade_setup_actions=trade_setup_actions,
             trade_setup_candidate_timeframes=trade_setup_candidate_timeframes,
             completed_htf_history_enabled=completed_htf_history_enabled,
@@ -394,6 +406,9 @@ def evaluate_model(
             entry_cooldown_bars=entry_cooldown_bars,
             reward_mode=reward_mode,
             equity_log_growth_scale=equity_log_growth_scale,
+            equity_log_growth_peak_dd_weight=equity_log_growth_peak_dd_weight,
+            equity_log_growth_daily_dd_weight=equity_log_growth_daily_dd_weight,
+            equity_log_growth_breach_penalty=equity_log_growth_breach_penalty,
             fixed_risk_usd=fixed_risk_usd,
             risk_band_max_usd=risk_band_max_usd,
             risk_band_hold_below_usd=risk_band_hold_below_usd,

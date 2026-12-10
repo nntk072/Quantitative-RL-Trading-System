@@ -51,6 +51,11 @@ def _true_range(df: pd.DataFrame) -> pd.Series:
 def rsi(close: pd.Series, period: int = 14) -> pd.Series:
     """Compute relative strength from exponentially smoothed gains and losses.
 
+    Returns 100 when smoothed loss is zero and gain is positive, 0 when
+    smoothed gain is zero and loss is positive, and 50 when both are zero.
+    Missing close/delta rows remain missing; EWM warm-up starts at the first
+    valid delta.
+
     Args:
         close: Closing prices in chronological order.
         period: Number of bars used to smooth gains and losses.
@@ -62,7 +67,11 @@ def rsi(close: pd.Series, period: int = 14) -> pd.Series:
     gain = delta.clip(lower=0).ewm(alpha=1 / period, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, adjust=False).mean()
     rs = gain / loss.replace(0, np.nan)
-    return 100 - (100 / (1 + rs))
+    value = 100 - (100 / (1 + rs))
+    value = value.mask(gain.gt(0) & loss.eq(0), 100.0)
+    value = value.mask(gain.eq(0) & loss.gt(0), 0.0)
+    value = value.mask(gain.eq(0) & loss.eq(0), 50.0)
+    return value.where(close.notna() & delta.notna())
 
 
 def macd(close: pd.Series, fast: int = 12, slow: int = 26, signal: int = 9) -> pd.DataFrame:

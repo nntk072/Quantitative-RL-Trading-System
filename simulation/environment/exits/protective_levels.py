@@ -217,8 +217,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
 
         if sl_hit:
             assert self.position.sl_price is not None
-            pnl, fill_price = self.broker.close_position(
-                self.account,
+            pnl, fill_price = self._close_at_quote(
                 self.position,
                 self._untriggered_level_quote(
                     log_time, int(self.position.direction), float(self.position.sl_price)
@@ -226,6 +225,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                 or self._stop_fill_quote(
                     bar, int(self.position.direction), float(self.position.sl_price)
                 ),
+                tick_fill=False,
             )
             record = {
                 "type": "stop_close",

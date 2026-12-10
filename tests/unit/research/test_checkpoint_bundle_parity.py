@@ -136,6 +136,24 @@ def test_select_split_keeps_in_sample_and_report_only_roles_distinct() -> None:
     assert selected_test[2] == "previously_inspected_selection_acknowledged_test"
 
 
+def test_select_split_labels_development_validation_without_report_only_status() -> None:
+    test_bars = pd.DataFrame({"close": [2.0]})
+    test_features = pd.DataFrame({"x": [4.0]})
+
+    selected = select_split(
+        "test",
+        pd.DataFrame(),
+        test_bars,
+        pd.DataFrame(),
+        test_features,
+        evaluation_role="development_validation",
+    )
+
+    assert selected[0] is test_bars
+    assert selected[1] is test_features
+    assert selected[2] == "development_validation"
+
+
 def test_resolve_audit_targets_creates_distinct_train_and_test_paths(tmp_path) -> None:
     targets = parity._resolve_audit_targets(
         "both", tmp_path / "reports", tmp_path / "bundles", cwd=tmp_path

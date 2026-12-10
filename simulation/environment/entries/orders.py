@@ -46,12 +46,15 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
 
         last_swing_low = (
             float(feat_row["last_swing_low"])
-            if "last_swing_low" in feat_row.index and np.isfinite(float(feat_row["last_swing_low"]))
+            if not self.direction_only_actions
+            and "last_swing_low" in feat_row.index
+            and np.isfinite(float(feat_row["last_swing_low"]))
             else np.nan
         )
         last_swing_high = (
             float(feat_row["last_swing_high"])
-            if "last_swing_high" in feat_row.index
+            if not self.direction_only_actions
+            and "last_swing_high" in feat_row.index
             and np.isfinite(float(feat_row["last_swing_high"]))
             else np.nan
         )
@@ -130,6 +133,28 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
                     self._reject("no_ema_exit")
                 else:
                     self._reject("no_valid_sl")
+        elif self.direction_only_actions:
+            atr = (
+                float(feat_row["atr_5"])
+                if "atr_5" in feat_row.index and np.isfinite(float(feat_row["atr_5"]))
+                else np.nan
+            )
+            if np.isfinite(atr) and atr > 0.0:
+                stop_distance = atr * self.direction_only_stop_atr_mult
+                stop_reference = entry_price - discrete_action * stop_distance
+                if discrete_action == 1:
+                    sl_price, tp_price = compute_sl_tp_long(
+                        entry_price, stop_reference, buffer_pts=0.0, rr_ratio=rr_ratio
+                    )
+                else:
+                    sl_price, tp_price = compute_sl_tp_short(
+                        entry_price, stop_reference, buffer_pts=0.0, rr_ratio=rr_ratio
+                    )
+                lots = self._compute_lots_for(risk_frac, entry_price, sl_price)
+                has_levels = True
+            else:
+                lots = 0.0
+                self._reject("no_valid_atr")
         elif discrete_action == 1 and not np.isnan(last_swing_low) and last_swing_low < entry_price:
             sl_price, tp_price = compute_sl_tp_long(
                 entry_price,

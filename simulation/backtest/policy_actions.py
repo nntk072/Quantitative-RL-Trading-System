@@ -194,7 +194,9 @@ def apply_policy_action(
             **trade_setup_event_identity_record(trade_setup_event_identity),
         }
     if action == settings.exit_action and state.position is not None:
-        fq, execution_time, fill_source, _ = resolve_bar_execution(order_submission_time)
+        fq, execution_time, fill_source, _ = resolve_bar_execution(
+            order_submission_time, uncapped_wait=True
+        )
         _record_close(
             state,
             settings,
@@ -217,7 +219,10 @@ def apply_policy_action(
 
     if action in (1, -1):
         if state.position is not None and state.position.direction != action:
-            fq, execution_time, fill_source, _ = resolve_bar_execution(order_submission_time)
+            fq, execution_time, fill_source, _ = resolve_bar_execution(
+                order_submission_time,
+                uncapped_wait=True,
+            )
             _record_close(
                 state,
                 settings,
@@ -236,6 +241,7 @@ def apply_policy_action(
                 },
                 session,
             )
+            order_submission_time = pd.Timestamp(execution_time) + pd.Timedelta(1, unit="ns")
 
         if state.position is not None:
             return

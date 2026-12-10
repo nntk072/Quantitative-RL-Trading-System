@@ -11,6 +11,7 @@ from typing import Any, cast
 import pytest
 
 from experiments.runs import artifact_validation, variant_worker
+from training.cli_arguments import build_train_parser
 
 
 def test_worker_value_parsers_keep_order_and_discard_empty_entries() -> None:
@@ -56,14 +57,26 @@ def test_worker_command_supports_fast_report_profile_and_frames_data(
     monkeypatch.setenv("QUANT_RL_FAST_REPORTS", "1")
     monkeypatch.setenv("QUANT_RL_DATA_SOURCE", "frames")
     monkeypatch.setenv("QUANT_RL_ALLOW_OOS_SELECTION", "0")
-    monkeypatch.setattr(variant_worker, "train_args", lambda _config, _seed: [])
+    resolved: dict[str, Any] = {
+        "base_config": "config/base/default.yaml",
+        "strategy": "baseline",
+        "algo": "ppo",
+        "arch": "tcn",
+        "use_vae": False,
+        "overrides": ["env.example=1"],
+    }
 
-    command = variant_worker._worker_command(1, Path("output"), {})
+    command = variant_worker._worker_command(1, Path("output"), resolved)
+    parsed = build_train_parser().parse_args(command[4:])
 
-    assert "output.report_profile=experiment_run_fast" in command
-    assert "output.max_order_charts=0" in command
-    assert "output.save_html=false" in command
-    assert "env.data_source=frames" in command
+    assert parsed.out == "output"
+    assert parsed.overrides == [
+        "env.example=1",
+        "output.report_profile=experiment_run_fast",
+        "output.max_order_charts=0",
+        "output.save_html=false",
+        "env.data_source=frames",
+    ]
     assert "--allow-locked-oos-for-selection" not in command
 
 

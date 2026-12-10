@@ -12,7 +12,7 @@ This page contains 2 public callable records owned by `models.encoders.mtf`. Sta
 
 **Observed usage:**
 
-1. [test fixture: `test_mtf_encoder_rejects_invalid_observation_spaces`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L395)
+1. [test fixture: `test_mtf_encoder_rejects_invalid_observation_spaces`](../../../../tests/unit/models/test_mtf_efficient_encoders.py#L491)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

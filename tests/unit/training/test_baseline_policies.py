@@ -91,7 +91,9 @@ def test_make_indexed_policy_ignores_obs_argument() -> None:
 
 @pytest.mark.parametrize("development_only", [True, False])
 def test_main_ema_flow_uses_only_configured_splits_and_forwards_cli_settings(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, development_only: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    development_only: bool,
 ) -> None:
     cfg = OmegaConf.create(
         {
@@ -102,6 +104,11 @@ def test_main_ema_flow_uses_only_configured_splits_and_forwards_cli_settings(
                 "cache_dir": str(tmp_path / "cache"),
                 "tz": "UTC",
                 "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-01-03",
+                    "test_start": "2025-01-04",
+                    "test_end": "2025-12-31",
+                },
             },
             "env": {"obs_window": 2, "eod_risk": {}, "sl_buffer_pts": 0.0},
             "account": {"initial_balance": 100_000.0, "contract_size": 1.0},
@@ -132,6 +139,7 @@ def test_main_ema_flow_uses_only_configured_splits_and_forwards_cli_settings(
     report_features = features.iloc[-2:]
     actions = pd.Series([0, 0, -1, 1, 0, 0], index=bars.index, dtype=int)
     captured: dict[str, Any] = {"backtests": []}
+    logged: list[tuple[str, tuple[Any, ...]]] = []
 
     def fake_load_config(overrides: list[str]) -> Any:
         captured["overrides"] = overrides
@@ -189,10 +197,21 @@ def test_main_ema_flow_uses_only_configured_splits_and_forwards_cli_settings(
         baselines,
         "calculate_metrics",
         lambda *args, **kwargs: SimpleNamespace(
-            sharpe=1.0, max_drawdown=0.1, n_trades=1, total_return_pct=2.0
+            sharpe=None,
+            ratio_availability={"sharpe": "zero_return_variance"},
+            ratio_denominators={"sharpe": 0.0},
+            ratio_sample_counts={"sharpe": 1},
+            max_drawdown=0.1,
+            n_trades=1,
+            total_return_pct=2.0,
         ),
     )
     monkeypatch.setattr(baselines, "account_path_metric_inputs", lambda result: {})
+    monkeypatch.setattr(
+        baselines.log,
+        "info",
+        lambda message, *args, **_kwargs: logged.append((message, args)),
+    )
     monkeypatch.setattr(
         baselines, "save_run", lambda **kwargs: pytest.fail("--no-save must skip save_run")
     )
@@ -217,6 +236,10 @@ def test_main_ema_flow_uses_only_configured_splits_and_forwards_cli_settings(
 
     baselines.main()
 
+    assert any(
+        "Sharpe=%s" in message and "N/A (zero_return_variance; denominator=0.0; n=1)" in args
+        for message, args in logged
+    )
     assert seeded == [19]
     assert captured["overrides"] == ["sentinel.override=true"]
     assert captured["pipeline"] == (
@@ -241,7 +264,18 @@ def test_main_ema_flow_uses_only_configured_splits_and_forwards_cli_settings(
 def test_main_rejects_policy_without_daily_pnl_basis_before_loading_market_data(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    cfg = OmegaConf.create({"evaluation": {"development_only": False}})
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {"development_only": False},
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+        }
+    )
     called = False
 
     def fail_pipeline(*args: object, **kwargs: object) -> object:
@@ -274,6 +308,11 @@ def test_main_uses_registered_policy_and_defaults_when_optional_inputs_are_missi
                 "cache_dir": str(tmp_path / "cache"),
                 "tz": "UTC",
                 "timestamp_clock": "native",
+                "split": {
+                    "train_end": "2025-01-03",
+                    "test_start": "2025-01-04",
+                    "test_end": "2025-12-31",
+                },
             },
             "env": {"eod_risk": {}, "sl_buffer_pts": 0.0, "obs_window": 1},
             "ppo": {"ent_coef": 0.0},

@@ -38,6 +38,7 @@ api_paths:
 - experiments/variants/run_graph.py
 - experiments/variants/variant_ablation_runner.py
 - experiments/runs/artifact_validation.py
+- experiments/runs/run_admission.py
 caller_paths:
 - tests/unit/experiments/test_baseline_cache_rebuild_contracts.py
 - tests/unit/experiments/test_execution_checkpoint_map_dry_run.py
@@ -102,6 +103,8 @@ caller_paths:
 - tools/documentation/evidence_index/build.py
 - tools/documentation/evidence_index/model.py
 - tools/documentation/evidence_index/render.py
+- tests/unit/experiments/test_run_admission.py
+- tests/unit/experiments/test_campaign_dispatcher.py
 source_scopes:
   - {path: experiments/runs, study_ids: [experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion]}
   - {path: experiments/variants, study_ids: [experiments.registered_families_and_variants]}

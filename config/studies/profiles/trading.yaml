@@ -244,6 +244,7 @@ caller_paths:
 - tests/unit/evaluation/test_account_state_trace_reconciliation_remaining_contracts.py
 - tools/quality/local_checks/property_campaign.py
 - tools/quality/local_checks/product_oracles.py
+- tests/unit/simulation/test_environment/test_checkpoint_state.py
 source_scopes:
 - path: trading/account
   study_ids:

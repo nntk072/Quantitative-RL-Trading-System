@@ -14,7 +14,7 @@ import os
 import tempfile
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -250,6 +250,42 @@ def _normalization_configuration_sha256(cfg: DictConfig | None, *, mode: str, wi
     ).hexdigest()
 
 
+def _normalization_state_respects_training_mask(
+    state: dict[str, Any], train_mask: pd.Series | None
+) -> bool:
+    """Reject cached scaler fits whose recorded availability exceeds training data.
+
+    Args:
+        state: Cached feature-normalization state with per-stage availability.
+        train_mask: Chronological mask identifying rows permitted for fitting.
+
+    Returns:
+        Whether every recorded normalization stage ends within the training rows.
+    """
+    if train_mask is None or not bool(train_mask.any()):
+        return False
+    stages = state.get("stages")
+    if not isinstance(stages, dict) or not stages:
+        return False
+    last_train = pd.Timestamp(train_mask.index[train_mask][-1])
+    for stage in stages.values():
+        if not isinstance(stage, dict) or not isinstance(stage.get("as_of"), str):
+            return False
+        try:
+            as_of = pd.Timestamp(stage["as_of"])
+        except (TypeError, ValueError):
+            return False
+        if (as_of.tzinfo is None) != (last_train.tzinfo is None):
+            return False
+        comparable_last_train = last_train
+        if as_of.tzinfo is not None and comparable_last_train.tzinfo is not None:
+            as_of = as_of.tz_convert("UTC")
+            comparable_last_train = comparable_last_train.tz_convert("UTC")
+        if as_of > comparable_last_train:
+            return False
+    return True
+
+
 # Default MTF subset for SMT divergence, structure, and liquidity sweeps. Each
 # block accepts an explicit list of standard resampled timeframes; the bounded
 # default keeps column growth predictable.
@@ -270,6 +306,7 @@ def build_features(
     node_store_dir: Path | None = None,
     build_workers: int = 1,
     swing_engine: str = "batch",
+    cache_required: bool = False,
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
@@ -294,6 +331,7 @@ def build_features(
             sweep and higher-timeframe structure blocks: ``"batch"`` (the reference definition) or
             ``"streaming"`` (``features.technical.streaming_swings``). The two are equal row by row,
             so output values do not depend on it.
+        cache_required: Fail unless the exact existing cache and fit state validate.
 
     Returns:
         DataFrame returned by ``build_features``.
@@ -337,6 +375,10 @@ def build_features(
     )
     if fit_state_path is not None and fitted_normalization_state is not None:
         raise ValueError("fit_state_path and fitted_normalization_state are mutually exclusive")
+    if cache_required and (force or cache_path is None):
+        raise ValueError("a required feature cache needs a cache path and cannot be forced")
+    if cache_required and cache_path is not None and not cache_path.is_file():
+        raise FileNotFoundError(f"required feature cache is missing: {cache_path}")
     if fit_state_path is not None and train_mask is None:
         raise ValueError("persisting a feature normalization state requires a training mask")
     if fitted_normalization_state is not None:
@@ -401,6 +443,7 @@ def build_features(
                     and cached_state.get("configuration_sha256") == normalization_config_sha256
                     and isinstance(matrix_fit, dict)
                     and (not source_fit_required or isinstance(source_fit, dict))
+                    and _normalization_state_respects_training_mask(cached_state, train_mask)
                 )
             except (OSError, json.JSONDecodeError, TypeError, ValueError):
                 state_ready = False
@@ -424,6 +467,11 @@ def build_features(
                 cached
             ):
                 return cached
+
+    if cache_required:
+        raise ValueError(
+            "required feature cache is missing or fails its identity and fit-state checks"
+        )
 
     feat_cfg = cfg.features if cfg is not None else None
     captured_stages: dict[str, dict[str, Any]] = {}
@@ -617,10 +665,12 @@ def build_features(
         if secondary is not None:
             smt_swing = int(getattr(feat_cfg, "smt_swing_period", 5))
             smt_window = int(getattr(feat_cfg, "smt_corr_window", 20))
-            block_jobs.append(
-                smt_job("M1", primary, secondary, swing_period=smt_swing, corr_window=smt_window)
-            )
             if feature_block_enabled(feat_cfg, "smt", False):
+                block_jobs.append(
+                    smt_job(
+                        "M1", primary, secondary, swing_period=smt_swing, corr_window=smt_window
+                    )
+                )
                 for tf in configured_feature_timeframes(
                     feat_cfg, "smt", DEFAULT_MTF_CONTEXT_TIMEFRAMES
                 ):
@@ -818,18 +868,19 @@ def build_features(
         # M1 block is z-scored with the rest; per-TF blocks join before
         # normalisation for the same treatment. Secondary is resampled from its
         # own M1 bars so each TF compares like-for-like bars.
-    if secondary is not None and feat_cfg is not None:
+    if (
+        secondary is not None
+        and feat_cfg is not None
+        and feature_block_enabled(feat_cfg, "smt", False)
+    ):
         feat = pd.concat([feat, block_frames["M1.smt"]], axis=1)
-        if feature_block_enabled(feat_cfg, "smt", False):
-            smt_blocks: dict[str, pd.DataFrame] = {
-                tf: block_frames[f"{tf}.smt"] for tf in smt_tfs_used
-            }
-            if smt_blocks:
-                feat = align_blocks(feat, smt_blocks)
+        smt_blocks: dict[str, pd.DataFrame] = {tf: block_frames[f"{tf}.smt"] for tf in smt_tfs_used}
+        if smt_blocks:
+            feat = align_blocks(feat, smt_blocks)
 
-                # Run the same indicator build on each HTF's own bars, then causally
-                # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
-                # columns are z-scored like the M1 ones.
+        # Run the same indicator build on each HTF's own bars, then causally
+        # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
+        # columns are z-scored like the M1 ones.
     d1_source_normalized_columns: list[str] = []
     if feat_cfg is not None:
         window = int(feat_cfg.zscore_window)
@@ -858,17 +909,9 @@ def build_features(
                         block = apply_rolling_zscore_state(block, source_state)
                     else:
                         if fit_state_path is not None:
-                            if train_mask is None:
-                                raise ValueError(
-                                    "persisting a feature normalization state requires a training mask"
-                                )
-                            if daily_train_mask is None:
-                                raise ValueError(
-                                    "persisting D1 source normalization requires a training mask"
-                                )
                             captured_stages["source:D1"] = fit_rolling_zscore_state(
                                 block,
-                                train_mask=daily_train_mask,
+                                train_mask=cast(pd.Series, daily_train_mask),
                                 window=window,
                                 mode=normalization_mode,
                             )
@@ -931,13 +974,9 @@ def build_features(
             feat = apply_rolling_zscore_state(matrix_to_normalize, matrix_state)
         else:
             if fit_state_path is not None:
-                if train_mask is None:
-                    raise ValueError(
-                        "persisting a feature normalization state requires a training mask"
-                    )
                 captured_stages["matrix"] = fit_rolling_zscore_state(
                     matrix_to_normalize,
-                    train_mask=train_mask,
+                    train_mask=cast(pd.Series, train_mask),
                     window=window,
                     mode=normalization_mode,
                 )
@@ -958,13 +997,9 @@ def build_features(
             feat = apply_rolling_zscore_state(feat, matrix_state)
         else:
             if fit_state_path is not None:
-                if train_mask is None:
-                    raise ValueError(
-                        "persisting a feature normalization state requires a training mask"
-                    )
                 captured_stages["matrix"] = fit_rolling_zscore_state(
                     feat,
-                    train_mask=train_mask,
+                    train_mask=cast(pd.Series, train_mask),
                     window=window,
                     mode=normalization_mode,
                 )
@@ -1253,7 +1288,7 @@ def build_features(
             "window": normalization_window,
             "stages": captured_stages,
         }
-        if "matrix" not in captured_stages:
+        if "matrix" not in captured_stages:  # pragma: no cover - valid persistence paths capture it
             raise RuntimeError("feature builder did not capture its matrix normalization fit")
         write_json_atomic(fit_state_path, final_state, default=None)
 

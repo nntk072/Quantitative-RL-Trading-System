@@ -137,5 +137,9 @@ def test_evaluate_model_output_satisfies_metrics_contract() -> None:
     )
     # PerformanceMetrics is a frozen dataclass; basic shape checks.
     assert metrics.n_trades >= 0
-    assert metrics.sharpe is not None
-    assert np.isfinite(metrics.sharpe) or metrics.n_trades == 0
+    if metrics.sharpe is None:
+        assert metrics.ratio_availability["sharpe"]
+        assert "sharpe" in metrics.ratio_denominators
+        assert "sharpe" in metrics.ratio_sample_counts
+    else:
+        assert np.isfinite(metrics.sharpe)
