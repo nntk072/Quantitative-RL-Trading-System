@@ -229,6 +229,9 @@ def _static_commands(out: Path) -> dict[str, tuple[list[str], tuple[int, ...], P
                 "outputs",
                 "--skip-path",
                 ".venv",
+                # A JSON list of run states that checkov's terraform-plan parser rejects as a parsing error.
+                "--skip-path",
+                "tests/fixtures/result_registry_reports/status.json",
                 "-o",
                 "json",
             ],
