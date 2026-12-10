@@ -1,0 +1,3 @@
+profile: memory_only
+data:
+  feature_cache_mode: memory_only

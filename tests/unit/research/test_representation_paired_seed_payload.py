@@ -25,9 +25,9 @@ from decisioning.actions import build_action_schema_from_config
 from training.artifacts.manifests import build_effective_policy_input_schema
 from training.configuration.research_protocol import EXPECTED_TIMEFRAMES
 
-DEV_START = "2024-12-30T00:00:00+03:00"
-DEV_END = "2025-12-31T23:59:00+03:00"
-EXPOSED_START = "2026-01-01T00:00:00+03:00"
+DEV_START = "2024-12-30T00:00:00+02:00"
+DEV_END = "2025-12-31T23:59:00+02:00"
+EXPOSED_START = "2026-01-01T00:00:00+02:00"
 EXPOSED_END = "2026-10-16T23:59:00+03:00"
 
 
@@ -51,12 +51,13 @@ def _write_run(
     payouts: float = 0.0,
 ) -> None:
     calendar_start, calendar_end = (EXPOSED_START, EXPOSED_END) if exposed else (DEV_START, DEV_END)
-    start = calendar_start[:10] + "T01:05:00+03:00"
-    first_decision = calendar_start[:10] + "T02:05:00+03:00"
-    end = calendar_end[:10] + "T23:49:00+03:00"
-    equity_end = calendar_end[:10] + "T23:50:00+03:00"
-    decision_middle = calendar_start[:10] + "T02:06:00+03:00"
-    equity_middle = calendar_start[:10] + "T02:07:00+03:00"
+    start_offset, end_offset = calendar_start[-6:], calendar_end[-6:]
+    start = calendar_start[:10] + f"T01:05:00{start_offset}"
+    first_decision = calendar_start[:10] + f"T02:05:00{start_offset}"
+    end = calendar_end[:10] + f"T23:49:00{end_offset}"
+    equity_end = calendar_end[:10] + f"T23:50:00{end_offset}"
+    decision_middle = calendar_start[:10] + f"T02:06:00{start_offset}"
+    equity_middle = calendar_start[:10] + f"T02:07:00{start_offset}"
     history = arm == "C"
     initial = 100_000.0
     breached = seed == 42 and arm == "C"
@@ -307,9 +308,9 @@ def test_builder_derives_source_backed_contract_and_outcomes(tmp_path: Path) -> 
     )
     assert first["C"]["outcome"] == "completed_after_hard_breach"
     assert first["C"]["hard_risk_gate_passed"] is False
-    assert first["B"]["observed_evaluation_start"] == "2024-12-30T02:05:00+03:00"
-    assert first["B"]["observed_evaluation_end"] == "2025-12-31T23:50:00+03:00"
-    assert first["B"]["provenance"]["evaluation_start"] == "2024-12-30T01:05:00+03:00"
+    assert first["B"]["observed_evaluation_start"] == "2024-12-30T02:05:00+02:00"
+    assert first["B"]["observed_evaluation_end"] == "2025-12-31T23:50:00+02:00"
+    assert first["B"]["provenance"]["evaluation_start"] == "2024-12-30T01:05:00+02:00"
     assert first["B"]["source_identity_sha256"] == first["source_identity_sha256"]
 
 
@@ -408,12 +409,12 @@ def test_equity_bounds_and_policy_cohort_must_match_declared_period(tmp_path: Pa
     equity_path = root / "training/equity.csv"
     equity_path.write_text(
         equity_path.read_text(encoding="utf-8").replace(
-            "2024-12-30 02:05:00+03:00", "2024-12-29 23:05:00+00:00"
+            "2024-12-30 02:05:00+02:00", "2024-12-29 23:05:00+00:00"
         ),
         encoding="utf-8",
     )
     _rehash_manifest(root, "equity.csv")
-    with pytest.raises(ValueError, match="canonical Etc/GMT-3"):
+    with pytest.raises(ValueError, match="canonical Europe/Helsinki"):
         build_payload(spec)
 
 
@@ -424,7 +425,7 @@ def test_b_c_evaluated_row_cohort_is_computed_from_persisted_indexes(tmp_path: P
         path = root / "training" / filename
         path.write_text(
             path.read_text(encoding="utf-8").replace(
-                "2024-12-30 02:06:00+03:00", "2024-12-30 02:08:00+03:00"
+                "2024-12-30 02:06:00+02:00", "2024-12-30 02:08:00+02:00"
             ),
             encoding="utf-8",
         )
@@ -438,9 +439,9 @@ def test_middle_row_omission_is_rejected_with_original_endpoints(tmp_path: Path)
     spec = _source_spec(tmp_path)
     root = Path(spec["pairs"][0]["B"]["run_dir"])
     targets = {
-        "equity.csv": "2024-12-30 02:07:00+03:00",
-        "policy_decisions.csv": "2024-12-30 02:06:00+03:00",
-        "trade_setup_decisions.csv": "2024-12-30 02:06:00+03:00",
+        "equity.csv": "2024-12-30 02:07:00+02:00",
+        "policy_decisions.csv": "2024-12-30 02:06:00+02:00",
+        "trade_setup_decisions.csv": "2024-12-30 02:06:00+02:00",
         "account_state_trace.csv": "2",
     }
     for filename, timestamp in targets.items():
@@ -653,7 +654,7 @@ def test_incomplete_nobreach_run_is_visible_and_blocks_inference(tmp_path: Path)
         path = root / "training" / filename
         path.write_text(
             path.read_text(encoding="utf-8").replace(
-                "2025-12-31 23:49:00+03:00", "2025-12-31 20:00:00+03:00"
+                "2025-12-31 23:49:00+02:00", "2025-12-31 20:00:00+02:00"
             ),
             encoding="utf-8",
         )
@@ -661,7 +662,7 @@ def test_incomplete_nobreach_run_is_visible_and_blocks_inference(tmp_path: Path)
     equity_path = root / "training/equity.csv"
     equity_path.write_text(
         equity_path.read_text(encoding="utf-8").replace(
-            "2025-12-31 23:50:00+03:00", "2025-12-31 20:01:00+03:00"
+            "2025-12-31 23:50:00+02:00", "2025-12-31 20:01:00+02:00"
         ),
         encoding="utf-8",
     )

@@ -14,7 +14,7 @@ from omegaconf import DictConfig, OmegaConf
 from configuration.paths import repository_root
 
 # Increment when feature output or cache-key semantics change.
-FEATURE_CACHE_VERSION = "v48-session-clock-dst"
+FEATURE_CACHE_VERSION = "v50-smt-rsi-edge-semantics"
 
 
 def feature_cache_content_hash(
@@ -44,7 +44,9 @@ def feature_cache_content_hash(
     Returns:
         Text returned by ``feature_cache_content_hash``.
     """
-    from features.registry import code_identity  # lazy: the registry imports feature modules
+    from features.pipeline.feature_registry import (
+        code_identity,  # lazy: the registry imports feature modules
+    )
 
     h = hashlib.sha256()
     h.update(FEATURE_CACHE_VERSION.encode())
@@ -153,6 +155,78 @@ def feature_cache_content_hash(
         h.update(str(int(mask_arr.sum())).encode())
         h.update(mask_arr.tobytes())
     return h.hexdigest()[:16]
+
+
+def feature_matrix_logical_hash(frame: pd.DataFrame) -> str:
+    """Digest of the matrix content: index, column names and order, dtypes and values.
+
+    This is the logical content hash. It does not depend on the storage identity (code identity,
+    configuration, cache version or path), so two builds with equal content share it even when their
+    storage keys differ. NaN and negative zero are canonicalized, so equal values hash equally.
+
+    Args:
+        frame: Feature matrix to digest.
+
+    Returns:
+        Hex sha256 digest.
+    """
+    h = hashlib.sha256()
+    h.update(str(len(frame)).encode())
+    if isinstance(frame.index, pd.DatetimeIndex):
+        index_ns = pd.DatetimeIndex(frame.index).to_numpy(dtype="datetime64[ns]").view(np.int64)
+        h.update(b"index:datetime64[ns]")
+        h.update(np.ascontiguousarray(index_ns).tobytes())
+    else:
+        h.update(f"index:{frame.index.dtype}".encode())
+        h.update(pd.util.hash_pandas_object(frame.index, index=False).to_numpy().tobytes())
+    h.update("\0".join(str(column) for column in frame.columns).encode())
+    for column in frame.columns:
+        raw = frame[column].to_numpy(dtype=np.float64, copy=True)
+        values = np.where(np.isnan(raw), np.nan, raw + 0.0)
+        h.update(f"{column}:{frame[column].dtype}".encode())
+        h.update(np.ascontiguousarray(values).tobytes())
+    return h.hexdigest()
+
+
+def table_logical_hash(frame: pd.DataFrame) -> str:
+    """Digest of a row table: its length, index, column names and order, dtypes and values.
+
+    The sweep audit sidecar is a row table with its own length and mixed column types, so it cannot be
+    digested as a float matrix. Each column keeps its own dtype and its values are digested with
+    ``pandas.util.hash_pandas_object``. Float values are canonicalized as in
+    :func:`feature_matrix_logical_hash`, so negative zero hashes as zero.
+
+    Args:
+        frame: Row table to digest.
+
+    Returns:
+        Hex sha256 digest.
+    """
+    h = hashlib.sha256()
+    h.update(f"rows:{len(frame)}".encode())
+    h.update(f"index:{frame.index.dtype}".encode())
+    h.update(pd.util.hash_pandas_object(frame.index, index=False).to_numpy().tobytes())
+    h.update("\0".join(str(column) for column in frame.columns).encode())
+    for column in frame.columns:
+        series = frame[column]
+        if pd.api.types.is_float_dtype(series.dtype):
+            series = series + 0.0
+        h.update(f"{column}:{series.dtype}".encode())
+        h.update(pd.util.hash_pandas_object(series, index=False).to_numpy().tobytes())
+    return h.hexdigest()
+
+
+def feature_cache_logical_path(cache_path: Path | str) -> Path:
+    """Return the sidecar path that records the logical content hash of a cached matrix.
+
+    Args:
+        cache_path: Cached feature parquet path.
+
+    Returns:
+        Path of the ``.logical`` sidecar beside it.
+    """
+    path = Path(cache_path)
+    return path.with_name(path.name + ".logical")
 
 
 def feature_cache_path(

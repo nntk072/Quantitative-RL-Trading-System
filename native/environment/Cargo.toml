@@ -1,0 +1,20 @@
+[package]
+name = "qrl-environment"
+version = "0.1.0"
+description = "Deterministic single-instrument trading environment kernel over the native execution engine (no Python, no I/O)"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+qrl-domain = { path = "../domain" }
+qrl-decisioning = { path = "../decisioning" }
+qrl-execution = { path = "../execution" }
+rayon = "1.12.0"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest = "1.12.0"
+serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from features.po3.fvg import build_fvg_zone_features_with_event_ledger
 from features.po3.fvg_detection import FVGConfig, detect_fvg
 from features.po3.ifvg_detection import (
     IFVGConfig,
@@ -107,11 +108,11 @@ class TestDetectIFVGConfirmation:
     def test_optional_buffer_can_be_enabled_or_disabled(self) -> None:
         bars = pd.DataFrame(
             {
-                "high": [10.0, 11.0, 12.05, 12.1],
-                "low": [9.0, 10.5, 12.01, 12.04],
-                "close": [9.5, 10.8, 12.02, 12.06],
+                "high": [10.0, 11.0, 12.05, 12.1, 12.2],
+                "low": [9.0, 10.5, 12.01, 9.0, 12.0],
+                "close": [9.5, 10.8, 12.02, 9.5, 12.15],
             },
-            index=pd.date_range("2025-01-01", periods=4, freq="min"),
+            index=pd.date_range("2025-01-01", periods=5, freq="min"),
         )
         fvg = detect_fvg(bars)
 
@@ -132,13 +133,42 @@ class TestDetectIFVGConfirmation:
         )
 
         assert enabled["ifvg_bullish_confirmed"].sum() == 0
-        assert disabled["ifvg_bullish_confirmed"].iloc[3] == 1
-        assert lower["ifvg_bullish_confirmed"].iloc[3] == 1
+        assert disabled["ifvg_bullish_confirmed"].iloc[4] == 1
+        assert lower["ifvg_bullish_confirmed"].iloc[4] == 1
 
     def test_fvg_buffer_fraction_is_not_forced_to_ten_percent(self) -> None:
         config = FVGConfig(reaction_buffer_fraction=0.0)
 
         assert config.reaction_buffer_fraction == 0.0
+
+    def test_fvg_zone_builder_returns_typed_empty_outputs_for_empty_history(self) -> None:
+        index = pd.DatetimeIndex([], tz="UTC")
+        bars = pd.DataFrame(columns=["open", "high", "low", "close"], index=index)
+
+        features, events = build_fvg_zone_features_with_event_ledger(bars)
+
+        assert features.empty
+        assert features.index.equals(index)
+        assert "fvg_bull_active" in features.columns
+        assert events.empty
+
+    def test_fvg_zone_builder_rejects_negative_reaction_buffer(self) -> None:
+        bars = pd.DataFrame(
+            {
+                "open": [1.0, 2.0, 3.0],
+                "high": [2.0, 3.0, 4.0],
+                "low": [0.0, 1.0, 2.0],
+                "close": [1.0, 2.0, 3.0],
+            },
+            index=pd.date_range("2025-01-01", periods=3, freq="min"),
+        )
+
+        with pytest.raises(
+            ValueError, match="reaction_buffer_fraction must be finite and nonnegative"
+        ):
+            build_fvg_zone_features_with_event_ledger(
+                bars, FVGConfig(reaction_buffer_fraction=-0.1)
+            )
 
     def test_ifvg_binary_values(self, sample_bars: pd.DataFrame) -> None:
         """Test that IFVG signals are binary (0 or 1)."""
@@ -159,8 +189,8 @@ class TestDetectEntryTrigger:
             {
                 "open": [9, 10, 11, 12, 13.2, 13.6, 12.5, 13.5, 13, 12],
                 "high": [10, 11, 13, 13.5, 14, 14.5, 13, 14.2, 14, 13],
-                "low": [9, 10, 12.1, 11, 13, 12.5, 11.8, 13.2, 12, 11],
-                "close": [9, 10, 12.5, 12, 13.6, 13.5, 12, 14, 13, 12],
+                "low": [9, 10, 12.1, 9.8, 13, 12.5, 11.8, 13.2, 12, 11],
+                "close": [9, 10, 12.5, 9.9, 13.6, 13.5, 12, 14, 13, 12],
             },
             index=idx,
         )
@@ -441,8 +471,8 @@ class TestIFVGConfirmationBehavior:
             {
                 "open": [9, 10, 11, 12, 13.2, 13.6, 12.5, 13.5, 13, 12],
                 "high": [10, 11, 13, 13.5, 14, 14.5, 13, 14.2, 14, 13],
-                "low": [9, 10, 12.1, 11, 13, 12.5, 11.8, 13.2, 12, 11],
-                "close": [9, 10, 12.5, 12, 13.6, 13.5, 12, 14, 13, 12],
+                "low": [9, 10, 12.1, 9.8, 13, 12.5, 11.8, 13.2, 12, 11],
+                "close": [9, 10, 12.5, 9.9, 13.6, 13.5, 12, 14, 13, 12],
             },
             index=idx,
         )
@@ -531,6 +561,98 @@ class TestIFVGConfirmationBehavior:
         assert confirmed["ifvg_bearish_low"] == 11.9
         assert confirmed["ifvg_bearish_high"] == 12.0
 
+    @pytest.mark.parametrize(
+        ("rows", "fvg_column", "confirmation_column"),
+        [
+            (
+                [
+                    (10.0, 9.0, 9.5),
+                    (10.5, 10.0, 10.2),
+                    (12.0, 11.0, 11.5),
+                    (13.5, 12.5, 13.0),
+                    (12.4, 10.8, 11.0),
+                    (12.8, 12.2, 12.6),
+                    (12.6, 10.8, 11.0),
+                    (10.8, 9.9, 10.2),
+                    (13.0, 12.0, 12.7),
+                ],
+                "fvg_bullish",
+                "ifvg_bullish_confirmed",
+            ),
+            (
+                [
+                    (11.0, 10.0, 10.5),
+                    (10.0, 9.5, 9.8),
+                    (9.0, 8.0, 8.5),
+                    (7.5, 7.0, 7.2),
+                    (9.2, 7.0, 9.0),
+                    (8.0, 6.5, 6.8),
+                    (9.2, 7.5, 9.0),
+                    (10.2, 7.5, 9.5),
+                    (8.0, 7.0, 7.3),
+                ],
+                "fvg_bearish",
+                "ifvg_bearish_confirmed",
+            ),
+        ],
+        ids=["bullish", "bearish"],
+    )
+    def test_ifvg_confirmation_requires_a_post_formation_far_edge_pass(
+        self,
+        rows: list[tuple[float, float, float]],
+        fvg_column: str,
+        confirmation_column: str,
+    ) -> None:
+        bars = pd.DataFrame(
+            rows,
+            columns=["high", "low", "close"],
+            index=pd.date_range("2025-01-01", periods=len(rows), freq="min"),
+        )
+        fvg = detect_fvg(bars)
+
+        assert fvg[fvg_column].iloc[2] == 1
+        confirmation = detect_ifvg_confirmation(bars, fvg)[confirmation_column]
+
+        # Neither the formation candle nor a later partial poke through the
+        # zone is a full pass. Confirmation follows the later complete pass.
+        assert confirmation.iloc[3] == 0
+        assert confirmation.iloc[5] == 0
+        assert confirmation.iloc[8] == 1
+
+    def test_unconfirmed_gap_expires_before_a_late_full_pass(self) -> None:
+        rows = [
+            (10.0, 9.0, 9.5),
+            (10.5, 9.5, 10.0),
+            (12.0, 11.0, 11.5),
+        ]
+        rows.extend([(13.0, 12.5, 12.8)] * 50)
+        rows.extend([(13.5, 9.0, 9.5), (14.0, 13.0, 13.6)])
+        bars = pd.DataFrame(
+            rows,
+            columns=["high", "low", "close"],
+            index=pd.date_range("2025-01-01", periods=len(rows), freq="min"),
+        )
+        fvg = pd.DataFrame(
+            {
+                "fvg_bullish": np.zeros(len(rows), dtype=int),
+                "fvg_bearish": np.zeros(len(rows), dtype=int),
+                "fvg_bullish_low": np.full(len(rows), np.nan),
+                "fvg_bullish_high": np.full(len(rows), np.nan),
+                "fvg_bearish_low": np.full(len(rows), np.nan),
+                "fvg_bearish_high": np.full(len(rows), np.nan),
+            },
+            index=bars.index,
+        )
+        fvg.loc[bars.index[2], ["fvg_bullish", "fvg_bullish_low", "fvg_bullish_high"]] = (
+            1,
+            10.0,
+            11.0,
+        )
+
+        result = detect_ifvg_confirmation(bars, fvg)
+
+        assert result["ifvg_bullish_confirmed"].sum() == 0
+
     def test_zero_threshold_still_requires_strictly_beyond_far_edge(self) -> None:
         bars = pd.DataFrame(
             {
@@ -549,11 +671,11 @@ class TestIFVGConfirmationBehavior:
     def test_bullish_ifvg_inverts_a_bearish_fvg(self) -> None:
         bars = pd.DataFrame(
             {
-                "high": [10.0, 9.5, 8.8, 9.5],
-                "low": [9.0, 8.5, 8.0, 8.7],
-                "close": [9.5, 9.0, 8.9, 9.1],
+                "high": [10.0, 9.5, 8.8, 9.2, 9.4],
+                "low": [9.0, 8.5, 8.0, 8.7, 8.9],
+                "close": [9.5, 9.0, 8.9, 8.75, 9.3],
             },
-            index=pd.date_range("2025-01-01", periods=4, freq="min"),
+            index=pd.date_range("2025-01-01", periods=5, freq="min"),
         )
         result = detect_ifvg_confirmation(
             bars,
@@ -561,19 +683,19 @@ class TestIFVGConfirmationBehavior:
             IFVGConfig(close_through_threshold=0.0, inverse_opposing_fvg=True),
         )
 
-        assert result["ifvg_bullish_confirmed"].iloc[3] == 1
-        assert result["ifvg_bullish_low"].iloc[3] == 8.8
-        assert result["ifvg_bullish_high"].iloc[3] == 9.0
-        assert result["ifvg_bullish_origin_bar"].iloc[3] == 2
+        assert result["ifvg_bullish_confirmed"].iloc[4] == 1
+        assert result["ifvg_bullish_low"].iloc[4] == 8.8
+        assert result["ifvg_bullish_high"].iloc[4] == 9.0
+        assert result["ifvg_bullish_origin_bar"].iloc[4] == 2
 
     def test_bearish_ifvg_inverts_a_bullish_fvg(self) -> None:
         bars = pd.DataFrame(
             {
-                "high": [10.0, 10.5, 11.0, 10.5],
-                "low": [9.0, 9.5, 10.2, 9.8],
-                "close": [9.5, 10.0, 10.1, 9.9],
+                "high": [10.0, 10.5, 11.0, 10.5, 10.2],
+                "low": [9.0, 9.5, 10.2, 9.8, 9.7],
+                "close": [9.5, 10.0, 10.1, 9.9, 9.7],
             },
-            index=pd.date_range("2025-01-01", periods=4, freq="min"),
+            index=pd.date_range("2025-01-01", periods=5, freq="min"),
         )
         result = detect_ifvg_confirmation(
             bars,
@@ -581,10 +703,10 @@ class TestIFVGConfirmationBehavior:
             IFVGConfig(close_through_threshold=0.0, inverse_opposing_fvg=True),
         )
 
-        assert result["ifvg_bearish_confirmed"].iloc[3] == 1
-        assert result["ifvg_bearish_low"].iloc[3] == 10.0
-        assert result["ifvg_bearish_high"].iloc[3] == 10.2
-        assert result["ifvg_bearish_origin_bar"].iloc[3] == 2
+        assert result["ifvg_bearish_confirmed"].iloc[4] == 1
+        assert result["ifvg_bearish_low"].iloc[4] == 10.0
+        assert result["ifvg_bearish_high"].iloc[4] == 10.2
+        assert result["ifvg_bearish_origin_bar"].iloc[4] == 2
 
 
 class TestBuildFVGZones:
@@ -725,7 +847,7 @@ class TestBuildFVGZones:
                 "close": [99.5, 100.5, 102.5, 103.5, 103.0, 101.5],
             },
             index=idx,
-        )
+        ).astype(float)
         signals = pd.DataFrame(
             {
                 "htf_fvg_bullish": [0, 0, 1, 1, 0, 0],
@@ -829,16 +951,17 @@ class TestMTFCausality:
 
     @pytest.fixture()
     def causal_m5_bars(self) -> pd.DataFrame:
-        """25 M1 bars -> 5 M5 periods; bullish FVG forms in M5[2], IFVG at M5[3].
+        """27 M1 bars -> 5 complete M5 periods; bullish IFVG follows a full pass.
 
         M5[0] (00:00, bars 0-4):  high 11, low 9
         M5[1] (00:05, bars 5-9):  high 11, low 9
         M5[2] (00:10, bars 10-14): low 12   -> FVG [11, 12] forms here
-        M5[3] (00:15, bars 15-19): close 15 -> IFVG confirms beyond prior pass wick
-        M5[4] (00:20, bars 20-24): close 13 (zone stays unfilled)
+        M5[3] (00:15, bars 15-19): full pass, with high 16
+        M5[4] (00:20, bars 20-24): close 17 confirms beyond that wick
+        The confirmation is visible at 00:25; 00:26 retests the zone.
         """
-        idx = pd.date_range("2025-01-01", periods=25, freq="1min")
-        return pd.DataFrame(
+        idx = pd.date_range("2025-01-01", periods=27, freq="1min")
+        bars = pd.DataFrame(
             {
                 "open": [
                     9,
@@ -856,6 +979,8 @@ class TestMTFCausality:
                     12,
                     12,
                     12,
+                    17,
+                    17,
                     13,
                     13,
                     12,
@@ -883,7 +1008,9 @@ class TestMTFCausality:
                     13,
                     14,
                     13,
-                    14,
+                    18,
+                    17.5,
+                    17.5,
                     13,
                     14,
                     13,
@@ -910,6 +1037,8 @@ class TestMTFCausality:
                     12,
                     12,
                     12,
+                    16,
+                    11.5,
                     12,
                     12,
                     12,
@@ -937,7 +1066,9 @@ class TestMTFCausality:
                     12,
                     13,
                     12,
-                    13,
+                    17,
+                    17,
+                    11.8,
                     12,
                     13,
                     12,
@@ -950,7 +1081,31 @@ class TestMTFCausality:
                 ],
             },
             index=idx,
+        ).astype(float)
+        # M5[3] fully traverses the gap and M5[4] later closes beyond its wick.
+        bars.iloc[15:20, :4] = np.asarray(
+            [
+                [13, 14, 12, 13],
+                [13, 13, 12, 12],
+                [12, 14, 12, 13],
+                [12, 13, 12, 12],
+                [12, 16, 10.5, 15],
+            ],
+            dtype=np.float64,
         )
+        bars.iloc[20:25, :4] = np.asarray(
+            [
+                [13, 14, 12, 13],
+                [13, 13, 12, 12],
+                [12, 14, 12, 13],
+                [12, 13, 12, 12],
+                [12, 18, 12, 17],
+            ],
+            dtype=np.float64,
+        )
+        bars.loc[idx[25], ["open", "high", "low", "close"]] = [17, 17.5, 16, 17]
+        bars.loc[idx[26], ["open", "high", "low", "close"]] = [12.5, 13.5, 11.5, 12]
+        return bars
 
     def test_htf_fvg_not_visible_within_own_period(self, causal_m5_bars) -> None:
         """The FVG forming at 00:10 must not be visible to M1 bars of that period."""
@@ -964,22 +1119,21 @@ class TestMTFCausality:
         assert sig.loc[pd.Timestamp("2025-01-01 00:16"), "htf_fvg_bullish_high"] == 12.0
 
     def test_ltf_ifvg_confirmation_not_visible_within_own_period(self, causal_m5_bars) -> None:
-        """The IFVG confirming at 00:15 must only be visible from 00:20 onward."""
+        """The IFVG confirms at 00:25 after its pass wick, then becomes visible."""
         sig = detect_ltf_ifvg(causal_m5_bars, primary_tf="M5")
         conf = sig["ltf_ifvg_bullish_confirmed"]
-        # bars 15-19: confirmation happens in this M5 period -> still hidden
-        assert (conf.iloc[15:20] == 0).all(), "IFVG confirmation leaked into its own period"
-        # bar 00:20 is the first M1 bar of the period after confirmation -> visible
-        assert sig.loc[pd.Timestamp("2025-01-01 00:20"), "ltf_ifvg_bullish_confirmed"] == 1
+        # The full pass occurs in bars 15-19. Its later close is M5[4],
+        # which is not visible until the next period starts at 00:25.
+        assert (conf.iloc[15:25] == 0).all(), "IFVG confirmation leaked before its close"
+        assert sig.loc[pd.Timestamp("2025-01-01 00:25"), "ltf_ifvg_bullish_confirmed"] == 1
 
     def test_po3_entries_no_entry_before_confirmation_visible(self, causal_m5_bars) -> None:
         """detect_po3_entries must not fire retest entries before the confirmation is observable."""
         res = detect_po3_entries(causal_m5_bars, htf="M5", primary_tf="M5")
-        pre = res.loc[: pd.Timestamp("2025-01-01 00:19"), "entry_long"]
+        pre = res.loc[: pd.Timestamp("2025-01-01 00:24"), "entry_long"]
         assert (pre == 0).all(), "entry fired before IFVG confirmation was observable"
-        # once the confirmation (00:20) is visible, a close at 00:21 retests the
-        # zone [11, 12] -> long entry fires
-        assert res.loc[pd.Timestamp("2025-01-01 00:21"), "entry_long"] == 1
+        # Once the confirmation (00:25) is visible, 00:26 retests zone [11, 12].
+        assert res.loc[pd.Timestamp("2025-01-01 00:26"), "entry_long"] == 1
 
     def test_explicit_close_alignment_does_not_add_a_second_delay(self, causal_m5_bars) -> None:
         """Native timeframe signals first appear at their explicit close time."""
@@ -1005,9 +1159,9 @@ class TestMTFCausality:
             availability_times=m5_closes,
         )
         assert (
-            ltf.loc["2025-01-01 00:15":"2025-01-01 00:19", "ltf_ifvg_bullish_confirmed"] == 0
+            ltf.loc["2025-01-01 00:15":"2025-01-01 00:24", "ltf_ifvg_bullish_confirmed"] == 0
         ).all()
-        assert ltf.loc[pd.Timestamp("2025-01-01 00:20"), "ltf_ifvg_bullish_confirmed"] == 1
+        assert ltf.loc[pd.Timestamp("2025-01-01 00:25"), "ltf_ifvg_bullish_confirmed"] == 1
 
 
 class TestBuildFVGZonesForPlot:
@@ -1050,21 +1204,25 @@ class TestBuildFVGZonesForPlot:
 
     def test_ltf_plot_zone_starts_two_candles_before_confirmation(self) -> None:
         """LTF box starts two candles left of the close-through bar."""
-        idx = pd.date_range("2025-01-02 10:00", periods=25, freq="1min", tz="Etc/GMT-3")
-        open_ = np.full(25, 105.0)
-        high = np.full(25, 106.0)
-        low = np.full(25, 104.0)
-        close = np.full(25, 105.0)
+        idx = pd.date_range("2025-01-02 10:00", periods=30, freq="1min", tz="Etc/GMT-3")
+        open_ = np.full(30, 105.0)
+        high = np.full(30, 106.0)
+        low = np.full(30, 104.0)
+        close = np.full(30, 105.0)
         high[0:5] = 100.0
         low[0:5] = 95.0
         close[0:5] = 98.0
         high[10:15] = 115.0
         low[10:15] = 110.0
         close[10:15] = 112.0
-        close[15:20] = 120.0
+        close[15:20] = 99.5
         high[15:20] = 121.0
-        low[15:20] = 118.0
+        low[15:20] = 99.0
         open_[15:20] = 112.0
+        close[20:25] = 123.0
+        high[20:25] = 125.0
+        low[20:25] = 115.0
+        open_[20:25] = 121.0
         bars = pd.DataFrame(
             {"open": open_, "high": high, "low": low, "close": close},
             index=idx,
@@ -1072,7 +1230,7 @@ class TestBuildFVGZonesForPlot:
         zones = build_fvg_zones_for_plot(bars, htf="M15", ltf="M5")
         bull = [z for z in zones if z.kind == "ltf_ifvg" and z.side == "bullish"]
         assert bull, "expected an LTF bullish IFVG"
-        assert bull[0].start_ts == pd.Timestamp("2025-01-02 10:05", tz="Etc/GMT-3")
+        assert bull[0].start_ts == pd.Timestamp("2025-01-02 10:10", tz="Etc/GMT-3")
 
     def test_plot_zone_starts_at_bar2_open(self) -> None:
         bars = self._m15_bullish_gap_m1()
@@ -1103,3 +1261,39 @@ class TestBuildFVGZonesForPlot:
         assert bull
         # Causal start is after the forming HTF closes + shift → 16:45.
         assert bull[0].start_ts == pd.Timestamp("2025-01-02 16:45", tz="Etc/GMT-3")
+
+
+def test_ifvg_config_rejects_negative_or_nonfinite_confirmation_buffer() -> None:
+    with pytest.raises(ValueError, match="must be nonnegative"):
+        IFVGConfig(close_through_threshold=-0.1)
+    with pytest.raises(ValueError, match="must be finite"):
+        IFVGConfig(close_through_threshold=float("nan"))
+
+
+def test_ifvg_event_ledger_requires_timestamped_source_bars() -> None:
+    bars = pd.DataFrame({"high": [2.0], "low": [1.0], "close": [1.5]})
+    fvg = pd.DataFrame(index=bars.index)
+
+    with pytest.raises(TypeError, match="requires a DatetimeIndex"):
+        detect_ifvg_confirmation_events(bars, fvg)
+
+
+def test_bearish_ltf_fvg_trigger_waits_until_after_confirmation() -> None:
+    index = pd.date_range("2025-01-01", periods=2, freq="min")
+    bars = pd.DataFrame(
+        {"high": [12.0, 12.0], "low": [9.0, 9.0], "close": [8.0, 11.0]},
+        index=index,
+    )
+    ifvg = pd.DataFrame(
+        {
+            "ifvg_bearish_confirmed": [1, 1],
+            "ifvg_bearish_low": [10.0, 10.0],
+            "ifvg_bearish_high": [12.0, 12.0],
+        },
+        index=index,
+    )
+
+    entries = detect_entry_trigger(bars, ifvg, entry_type="ltf_fvg")
+
+    assert entries["entry_short"].tolist() == [0, 1]
+    assert entries["entry_trigger_type"].tolist() == ["", "ltf_fvg"]

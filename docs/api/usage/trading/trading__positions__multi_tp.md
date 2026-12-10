@@ -65,7 +65,27 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L176)
+1. [test fixture: `_case`](../../../../tests/integration/parity/target_close_fixture.py#L58)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        tp_lot_fractions=tuple(fractions),
+        tp_hit_mask=hit_mask,
+        ema_runner_fraction=runner,
+        **prices,
+    )
+    leg = target_close_size(pos, slot, is_final=is_final)
+    return {
+        "name": f"target_close_{index}",
+        "size": size,
+        "initial_size": initial,
+        "tp_initial_size": pos.tp_initial_size,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `_run_sizing_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L176)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

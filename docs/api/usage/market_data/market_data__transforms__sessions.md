@@ -162,7 +162,25 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_trading_mask_separate_from_features`](../../../../tests/unit/features/test_session_filter.py#L59)
+1. [test fixture: `_run_misc_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L186)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    if op == "ftmo_trading_day":
+        return str(ftmo_trading_day(args["timestamp"]))
+    if op == "ny_session_mask_default":
+        index = pd.DatetimeIndex(args["index"])
+        return [bool(v) for v in ny_session_mask(index).to_numpy()]
+    if op == "ny_session_mask":
+        index = pd.DatetimeIndex(args["index"])
+        mask = ny_session_mask(index, start=args["start"], end=args["end"])
+        return [bool(v) for v in mask.to_numpy()]
+    if op == "event_keyed_draws":
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_trading_mask_separate_from_features`](../../../../tests/unit/features/test_session_filter.py#L59)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -173,27 +191,6 @@ def test_trading_mask_separate_from_features(sample_bars):
     assert len(labeled) == len(sample_bars)
     assert mask.sum() < len(labeled)
     assert labeled.loc[mask, "session"].eq("ny").all()
-```
-
-2. [test fixture: `test_ny_mask_converts_helsinki_wall_time_before_classifying`](../../../../tests/unit/market_data/test_helsinki_ny_sessions.py#L36)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_ny_mask_converts_helsinki_wall_time_before_classifying(
-    date: str, labels: list[str], expected: list[bool]
-) -> None:
-    index = pd.DatetimeIndex([f"{date} {label}" for label in labels]).tz_localize("Etc/GMT-3")
-
-    actual = ny_session_mask(
-        index,
-        start="09:30",
-        end="16:00",
-        session_tz="America/New_York",
-        source_clock_model="europe_helsinki",
-    )
-
-    assert actual.tolist() == expected
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

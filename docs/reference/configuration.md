@@ -135,7 +135,10 @@ is read by every listed package.
 | `data.datasets.training.timeframe_files.M5.US100.cash` | `string` | `"US100.cash_M5_202412300105_202610162345.csv"` | `market_data/configuration` |
 | `data.datasets.training.timeframe_files.M5.US500.cash` | `string` | `"US500.cash_M5_202412300105_202610162345.csv"` | `market_data/configuration` |
 | `data.derived_timeframes.US100.cash` | `array` | `["D1"]` | `market_data/configuration` |
+| `data.feature_cache_mode` | `string` | `"read_write"` | `market_data/configuration` |
 | `data.prebuilt_feature_cache` | `null` | `null` | `market_data/configuration` |
+| `data.prebuilt_feature_cache_sha256` | `null` | `null` | `market_data/configuration` |
+| `data.prebuilt_feature_normalization_sha256` | `null` | `null` | `market_data/configuration` |
 | `data.price_discretization.enabled` | `boolean` | `false` | `market_data/configuration` |
 | `data.price_discretization.increment` | `number` | `0.25` | `market_data/configuration` |
 | `data.price_discretization.rounding` | `string` | `"nearest_half_away_from_zero"` | `market_data/configuration` |
@@ -151,7 +154,7 @@ is read by every listed package.
 | `data.symbols` | `array` | `["US100.cash","US500.cash"]` | `market_data/configuration` |
 | `data.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `market_data/configuration` |
 | `data.timestamp_clock` | `string` | `"europe_helsinki"` | `market_data/configuration` |
-| `data.tz` | `string` | `"Etc/GMT-3"` | `market_data/configuration` |
+| `data.tz` | `string` | `"Europe/Helsinki"` | `market_data/configuration` |
 | `device` | `string` | `"auto"` | `compute/environment` |
 | `encoder.windows.d1` | `integer` | `5` | `models/encoders` |
 | `encoder.windows.h1` | `integer` | `12` | `models/encoders` |
@@ -175,6 +178,8 @@ is read by every listed package.
 | `env.candidate_max_age_bars` | `integer` | `5` | `simulation/environment and decisioning` |
 | `env.completed_htf_history_enabled` | `boolean` | `true` | `simulation/environment and decisioning` |
 | `env.data_source` | `string` | `"frames"` | `simulation/environment and decisioning` |
+| `env.direction_only_actions` | `boolean` | `false` | `simulation/environment and decisioning` |
+| `env.direction_only_stop_atr_mult` | `number` | `1.0` | `simulation/environment and decisioning` |
 | `env.direction_override_threshold` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.ema_runner_fraction` | `number` | `0.25` | `simulation/environment and decisioning` |
 | `env.entry_cooldown_bars` | `integer` | `0` | `simulation/environment and decisioning` |
@@ -190,15 +195,21 @@ is read by every listed package.
 | `env.eod_risk.progress_threshold_atr` | `number` | `0.25` | `simulation/environment and decisioning` |
 | `env.eod_risk.respect_planned_risk` | `boolean` | `true` | `simulation/environment and decisioning` |
 | `env.eod_risk.stale_bars` | `integer` | `60` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_breach_penalty` | `number` | `-10.0` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_daily_dd_weight` | `number` | `1.0` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_peak_dd_weight` | `number` | `0.5` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_scale` | `number` | `100.0` | `simulation/environment and decisioning` |
 | `env.feature_validity_channels` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.fixed_risk_usd` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.max_entries_per_session` | `integer` | `0` | `simulation/environment and decisioning` |
 | `env.max_episode_steps` | `null` | `null` | `simulation/environment and decisioning` |
 | `env.n_envs` | `integer` | `8` | `simulation/environment and decisioning` |
+| `env.native_candidate_observation` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.native_data_abi.enabled` | `boolean` | `false` | `simulation/environment and decisioning` |
+| `env.native_environment` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.obs_window` | `integer` | `60` | `simulation/environment and decisioning` |
 | `env.observation_age_scale_bars` | `integer` | `60` | `simulation/environment and decisioning` |
+| `env.observation_feature_allowlist` | `null` | `null` | `simulation/environment and decisioning` |
 | `env.observation_schema_version` | `string` | `"account-state-v2"` | `simulation/environment and decisioning` |
 | `env.open_manipulation_bars` | `integer` | `10` | `simulation/environment and decisioning` |
 | `env.peak_trailing_dd_limit` | `number` | `0.0` | `simulation/environment and decisioning` |
@@ -222,7 +233,10 @@ is read by every listed package.
 | `env.vector_shards` | `integer` | `0` | `simulation/environment and decisioning` |
 | `evaluation.annualization_convention` | `string` | `"252 sessions/year x 390 NY-session M1 bars/session"` | `evaluation` |
 | `evaluation.deterministic` | `boolean` | `false` | `evaluation` |
+| `evaluation.development_end` | `null` | `null` | `evaluation` |
 | `evaluation.development_only` | `boolean` | `false` | `evaluation` |
+| `evaluation.development_start` | `null` | `null` | `evaluation` |
+| `evaluation.period_role` | `string` | `"final_report_only"` | `evaluation` |
 | `evaluation.periods_per_year` | `integer` | `98280` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.enabled` | `boolean` | `true` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.show_fvg` | `boolean` | `true` | `evaluation` |
@@ -382,6 +396,7 @@ is read by every listed package.
 | `ppo.rollout_host_mask_check` | `boolean` | `false` | `learning/rl` |
 | `ppo.rollout_policy_graph` | `boolean` | `false` | `learning/rl` |
 | `ppo.semantic_head_width` | `integer` | `64` | `learning/rl` |
+| `ppo.target_kl` | `null` | `null` | `learning/rl` |
 | `ppo.torch_compile_features` | `boolean` | `false` | `learning/rl` |
 | `ppo.total_timesteps` | `integer` | `20000000` | `learning/rl` |
 | `ppo.trade_setup_conditioned.embedding_dim` | `integer` | `32` | `learning/rl` |
@@ -510,6 +525,7 @@ is read by every listed package.
 | `training.mode` | `string` | `"full"` | `training` |
 | `training.primary_only` | `boolean` | `false` | `training` |
 | `training.progress_log_every` | `integer` | `0` | `training` |
+| `training.require_survival_gate_for_portfolio` | `boolean` | `true` | `training` |
 | `training.survival_gate_manifest` | `null` | `null` | `training` |
 | `training.total_timesteps_mvp` | `integer` | `8192` | `training` |
 | `training.use_m1_only` | `boolean` | `false` | `training` |

@@ -6,6 +6,7 @@ import subprocess
 import sys
 from argparse import Namespace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from omegaconf import OmegaConf
@@ -177,6 +178,34 @@ def test_walk_forward_progress_resumes_exact_completed_folds(tmp_path: Path) -> 
     assert complete["status"] == "complete"
 
 
+def test_walk_forward_summary_keeps_sharpe_unavailability_across_folds() -> None:
+    identity = {"wf_steps": 2000}
+    folds: dict[int, dict[str, Any]] = {
+        0: {"fold": 0, "sharpe": 0.5, "sharpe_sample_count": 20},
+        1: {
+            "fold": 1,
+            "sharpe": None,
+            "sharpe_availability": "zero_return_variance",
+            "sharpe_denominator": 0.0,
+            "sharpe_sample_count": 20,
+        },
+    }
+
+    summary = build_walk_forward_progress(
+        identity=identity,
+        expected_fold_ids={0, 1},
+        purge_bars=60,
+        embargo_bars=20,
+        folds=folds,
+    )
+
+    assert summary["mean_sharpe"] is None
+    assert summary["std_sharpe"] is None
+    assert summary["mean_sharpe_availability"] == "one_or_more_folds_unavailable"
+    assert summary["mean_sharpe_sample_count"] == 1
+    assert summary["mean_sharpe_fold_count"] == 2
+
+
 def test_walk_forward_receipts_validate_and_recover_aggregate_write_gap(tmp_path: Path) -> None:
     identity = {
         "schema_version": "walk-forward-progress-v1",
@@ -273,6 +302,9 @@ def test_campaign_identity_requires_clean_source(
 
 
 def test_campaign_cli_selects_one_walk_forward_fold(monkeypatch: pytest.MonkeyPatch) -> None:
+    import training.configuration.cli as cli
+
+    monkeypatch.setattr(cli, "_validate_confirmatory_args", lambda *_args: None)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -285,11 +317,16 @@ def test_campaign_cli_selects_one_walk_forward_fold(monkeypatch: pytest.MonkeyPa
             "45",
             "46",
             "47",
+            "--confirmatory",
             "--walk-forward",
             "--survival-campaign-dir",
             "/tmp/survival-campaign",
             "--survival-campaign-phase",
             "walk_forward_fold",
+            "--survival-campaign-id",
+            "test-campaign",
+            "--expected-data-manifest-sha256",
+            "a" * 64,
             "--survival-campaign-seed",
             "42",
             "--survival-campaign-fold",
@@ -305,6 +342,9 @@ def test_campaign_cli_selects_one_walk_forward_fold(monkeypatch: pytest.MonkeyPa
 
 
 def test_campaign_cli_rejects_non_protocol_seed_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    import training.configuration.cli as cli
+
+    monkeypatch.setattr(cli, "_validate_confirmatory_args", lambda *_args: None)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -322,6 +362,10 @@ def test_campaign_cli_rejects_non_protocol_seed_set(monkeypatch: pytest.MonkeyPa
             "/tmp/survival-campaign",
             "--survival-campaign-phase",
             "walk_forward_fold",
+            "--survival-campaign-id",
+            "test-campaign",
+            "--expected-data-manifest-sha256",
+            "a" * 64,
             "--survival-campaign-seed",
             "42",
             "--survival-campaign-fold",
@@ -391,3 +435,31 @@ def test_confirmatory_cli_rejects_protocol_budget_override(
 
     with pytest.raises(SystemExit):
         parse_train_args()
+
+
+def test_fold_receipt_is_immutable_and_requires_integer_identity(tmp_path: Path) -> None:
+    identity = {
+        "schema_version": "walk-forward-progress-v1",
+        "seed": 42,
+        "run_manifest_sha256": "a" * 64,
+        "wf_splits": 2,
+        "purge_bars": 60,
+        "embargo_bars": 20,
+        "wf_steps": 2000,
+    }
+    receipts = tmp_path / "receipts"
+    record = {"fold": 0, "split_sha256": "b" * 64, "sharpe": 0.1}
+
+    receipt_path = _write_walk_forward_fold_receipt(receipts, identity=identity, record=record)
+    assert receipt_path.is_file()
+    assert (
+        _write_walk_forward_fold_receipt(receipts, identity=identity, record=record) == receipt_path
+    )
+    with pytest.raises(ValueError, match="integer fold ID"):
+        _write_walk_forward_fold_receipt(
+            receipts, identity=identity, record={**record, "fold": True}
+        )
+    with pytest.raises(ValueError, match="receipt differs"):
+        _write_walk_forward_fold_receipt(
+            receipts, identity=identity, record={**record, "sharpe": -1.0}
+        )

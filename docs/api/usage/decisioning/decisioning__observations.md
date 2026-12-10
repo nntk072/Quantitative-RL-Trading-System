@@ -8,11 +8,11 @@ This page contains 7 public callable records owned by `decisioning.observations`
 
 **Purpose:** Explicit coordinate names and version for the account branch.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema` · **Source:** [decisioning/observations.py:155](../../../../decisioning/observations.py#L155)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema` · **Source:** [decisioning/observations.py:157](../../../../decisioning/observations.py#L157)
 
 **Observed usage:**
 
-1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L208)
+1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L210)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -45,7 +45,7 @@ def build_observation_schema(
 
 **Purpose:** Return a named schema; never infer semantics from a vector width.
 
-**Exact API:** {py:obj}`decisioning.observations.build_observation_schema` · **Source:** [decisioning/observations.py:185](../../../../decisioning/observations.py#L185)
+**Exact API:** {py:obj}`decisioning.observations.build_observation_schema` · **Source:** [decisioning/observations.py:187](../../../../decisioning/observations.py#L187)
 
 **Inputs and outputs:**
 
@@ -119,7 +119,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the legacy normalized account input coordinates.
 
-**Exact API:** {py:obj}`decisioning.observations.normalized_account_vector` · **Source:** [decisioning/observations.py:51](../../../../decisioning/observations.py#L51)
+**Exact API:** {py:obj}`decisioning.observations.normalized_account_vector` · **Source:** [decisioning/observations.py:53](../../../../decisioning/observations.py#L53)
 
 **Inputs and outputs:**
 
@@ -144,7 +144,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_normalized_account_vector_preserves_valid_legacy_coordinates`](../../../../tests/unit/decisioning/test_observations.py#L42)
+1. [test fixture: `test_normalized_account_vector_preserves_valid_legacy_coordinates`](../../../../tests/unit/decisioning/test_observations.py#L44)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -168,7 +168,7 @@ def test_normalized_account_vector_preserves_valid_legacy_coordinates() -> None:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_normalized_account_vector_rejects_nonfinite_inputs`](../../../../tests/unit/decisioning/test_observations.py#L78)
+2. [test fixture: `test_normalized_account_vector_rejects_nonfinite_inputs`](../../../../tests/unit/decisioning/test_observations.py#L80)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -204,7 +204,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Left-pad a sequence window and mark which rows contain real events.
 
-**Exact API:** {py:obj}`decisioning.observations.pad_observation_window` · **Source:** [decisioning/observations.py:17](../../../../decisioning/observations.py#L17)
+**Exact API:** {py:obj}`decisioning.observations.pad_observation_window` · **Source:** [decisioning/observations.py:18](../../../../decisioning/observations.py#L18)
 
 **Inputs and outputs:**
 
@@ -223,7 +223,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_pad_observation_window_left_pads_two_dimensional_values_and_mask`](../../../../tests/unit/decisioning/test_observations.py#L117)
+1. [test fixture: `test_pad_observation_window_left_pads_two_dimensional_values_and_mask`](../../../../tests/unit/decisioning/test_observations.py#L119)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -236,7 +236,7 @@ def test_pad_observation_window_left_pads_two_dimensional_values_and_mask() -> N
     assert values.dtype == np.float32
 ```
 
-2. [test fixture: `test_pad_observation_window_keeps_only_the_latest_rows_when_sequence_is_long`](../../../../tests/unit/decisioning/test_observations.py#L125)
+2. [test fixture: `test_pad_observation_window_keeps_only_the_latest_rows_when_sequence_is_long`](../../../../tests/unit/decisioning/test_observations.py#L127)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -261,7 +261,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Whether an account observation schema requires normalized account values.
 
-**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:228](../../../../decisioning/observations.py#L228)
+**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:230](../../../../decisioning/observations.py#L230)
 
 **Inputs and outputs:**
 
@@ -279,7 +279,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_repeated_payout_schema_uses_domain_name_and_accepts_legacy_checkpoint`](../../../../tests/unit/decisioning/test_observations.py#L33)
+1. [test fixture: `test_repeated_payout_schema_uses_domain_name_and_accepts_legacy_checkpoint`](../../../../tests/unit/decisioning/test_observations.py#L35)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -329,7 +329,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the ordered observation contract as JSON-compatible data.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.to_dict` · **Source:** [decisioning/observations.py:171](../../../../decisioning/observations.py#L171)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.to_dict` · **Source:** [decisioning/observations.py:173](../../../../decisioning/observations.py#L173)
 
 **Inputs and outputs:**
 
@@ -361,7 +361,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_repeated_payout_schema_uses_domain_name_and_accepts_legacy_checkpoint`](../../../../tests/unit/decisioning/test_observations.py#L22)
+2. [test fixture: `test_repeated_payout_schema_uses_domain_name_and_accepts_legacy_checkpoint`](../../../../tests/unit/decisioning/test_observations.py#L24)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -390,7 +390,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the total number of flattened observation coordinates.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.width` · **Source:** [decisioning/observations.py:163](../../../../decisioning/observations.py#L163)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.width` · **Source:** [decisioning/observations.py:165](../../../../decisioning/observations.py#L165)
 
 **Inputs and outputs:**
 
@@ -402,7 +402,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_repeated_payout_schema_uses_domain_name_and_accepts_legacy_checkpoint`](../../../../tests/unit/decisioning/test_observations.py#L32)
+1. [test fixture: `test_repeated_payout_schema_uses_domain_name_and_accepts_legacy_checkpoint`](../../../../tests/unit/decisioning/test_observations.py#L34)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -422,7 +422,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_v2_schema_has_exact_named_width`](../../../../tests/unit/simulation/test_environment/test_observation_schema.py#L61)
+2. [test fixture: `test_v2_schema_has_exact_named_width`](../../../../tests/unit/simulation/test_environment/test_observation_schema.py#L62)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

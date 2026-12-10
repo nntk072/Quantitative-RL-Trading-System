@@ -1,0 +1,50 @@
+{
+ "zone": "America/New_York",
+ "source": "IANA tzdata via zoneinfo (system /usr/share/zoneinfo)",
+ "years": [
+  2024,
+  2027
+ ],
+ "transitions": [
+  {
+   "utc": "2024-03-10T07:00:00Z",
+   "offset_seconds": -14400,
+   "local_after": "2024-03-10T03:00:00"
+  },
+  {
+   "utc": "2024-11-03T06:00:00Z",
+   "offset_seconds": -18000,
+   "local_after": "2024-11-03T01:00:00"
+  },
+  {
+   "utc": "2025-03-09T07:00:00Z",
+   "offset_seconds": -14400,
+   "local_after": "2025-03-09T03:00:00"
+  },
+  {
+   "utc": "2025-11-02T06:00:00Z",
+   "offset_seconds": -18000,
+   "local_after": "2025-11-02T01:00:00"
+  },
+  {
+   "utc": "2026-03-08T07:00:00Z",
+   "offset_seconds": -14400,
+   "local_after": "2026-03-08T03:00:00"
+  },
+  {
+   "utc": "2026-11-01T06:00:00Z",
+   "offset_seconds": -18000,
+   "local_after": "2026-11-01T01:00:00"
+  },
+  {
+   "utc": "2027-03-14T07:00:00Z",
+   "offset_seconds": -14400,
+   "local_after": "2027-03-14T03:00:00"
+  },
+  {
+   "utc": "2027-11-07T06:00:00Z",
+   "offset_seconds": -18000,
+   "local_after": "2027-11-07T01:00:00"
+  }
+ ]
+}

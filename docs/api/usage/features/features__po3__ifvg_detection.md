@@ -8,13 +8,13 @@ This page contains 2 public callable records owned by `features.po3.ifvg_detecti
 
 **Purpose:** Configuration for IFVG confirmation.
 
-**Exact API:** {py:obj}`features.po3.ifvg_detection.IFVGConfig` · **Source:** [features/po3/ifvg_detection.py:19](../../../../features/po3/ifvg_detection.py#L19)
+**Exact API:** {py:obj}`features.po3.ifvg_detection.IFVGConfig` · **Source:** [features/po3/ifvg_detection.py:20](../../../../features/po3/ifvg_detection.py#L20)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [test fixture: `test_ifvg_with_custom_config`](../../../../tests/unit/features/test_po3_config.py#L103)
+1. [test fixture: `test_ifvg_with_custom_config`](../../../../tests/unit/features/test_po3_config.py#L104)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -26,7 +26,7 @@ def test_ifvg_with_custom_config(self, sample_bars: pd.DataFrame) -> None:
     assert isinstance(ifvg_result, pd.DataFrame)
 ```
 
-2. [test fixture: `test_optional_buffer_can_be_enabled_or_disabled`](../../../../tests/unit/features/test_po3_config.py#L121)
+2. [test fixture: `test_optional_buffer_can_be_enabled_or_disabled`](../../../../tests/unit/features/test_po3_config.py#L122)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -59,7 +59,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the existing scalar newest-confirmation-per-side feature view.
 
-**Exact API:** {py:obj}`features.po3.ifvg_detection.detect_ifvg_confirmation` · **Source:** [features/po3/ifvg_detection.py:251](../../../../features/po3/ifvg_detection.py#L251)
+**Exact API:** {py:obj}`features.po3.ifvg_detection.detect_ifvg_confirmation` · **Source:** [features/po3/ifvg_detection.py:270](../../../../features/po3/ifvg_detection.py#L270)
 
 **Inputs and outputs:**
 
@@ -96,7 +96,7 @@ def test_zone_ledger_reconciles_scalar_selection_and_monthly_suppression() -> No
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_ifvg_returns_expected_columns`](../../../../tests/unit/features/test_po3_config.py#L84)
+2. [test fixture: `test_ifvg_returns_expected_columns`](../../../../tests/unit/features/test_po3_config.py#L85)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

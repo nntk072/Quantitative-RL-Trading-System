@@ -27,25 +27,43 @@ This page contains 2 public callable records owned by `features.pipeline.session
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L801)
+1. [test fixture: `test_ensure_london_atr_distances_returns_input_when_prereqs_missing`](../../../../tests/unit/features/test_fold_normalize.py#L198)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-    if need_trader_ctx:
-        trader_ctx = build_trader_context_features(feat)
-        for col in trader_ctx.columns:
-            feat[col] = trader_ctx[col]
+def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> None:
+    from features.pipeline.session_context_features import ensure_london_atr_distances
 
-    feat = ensure_london_atr_distances(feat, primary["close"])
-    # Retain decision price for opt-in setup-entry gating but exclude it from
-    # the model observation sequence.
-    if feat_cfg is not None and bool(getattr(feat_cfg, "include_previous_session_pd", False)):
-        feat["decision_close"] = primary["close"].reindex(feat.index)
-    session = OmegaConf.select(cfg, "session") if cfg is not None else None
-# … caller assertions omitted …
+    frame = pd.DataFrame({"other": [1.0, 2.0]})
+    close = pd.Series([100.0, 101.0])
+    out = ensure_london_atr_distances(frame, close)
+    assert out is frame
 ```
+
+2. [production caller: `london_distance_columns`](../../../../features/pipeline/context_stage_nodes.py#L197)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def london_distance_columns(
+    feat: pd.DataFrame, close: pd.Series, stages: StageRunner
+) -> pd.DataFrame:
+    if all(column in feat.columns for column in LONDON_PD_PAIR) or any(
+        column not in feat.columns for column in LONDON_INPUTS
+    ):
+        return pd.DataFrame(index=feat.index)
+    levels = select_columns(feat, LONDON_INPUTS)
+    return stages.run(
+        "M1.london_distance",
+        index=feat.index,
+        sources={"levels": levels, "close": close.to_frame("close")},
+        params={},
+        compute=lambda: new_columns(ensure_london_atr_distances(levels, close), levels),
+    )
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -77,25 +95,43 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L801)
+1. [test fixture: `test_ensure_london_atr_distances_returns_input_when_prereqs_missing`](../../../../tests/unit/features/test_fold_normalize.py#L198)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-    if need_trader_ctx:
-        trader_ctx = build_trader_context_features(feat)
-        for col in trader_ctx.columns:
-            feat[col] = trader_ctx[col]
+def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> None:
+    from features.pipeline.session_context_features import ensure_london_atr_distances
 
-    feat = ensure_london_atr_distances(feat, primary["close"])
-    # Retain decision price for opt-in setup-entry gating but exclude it from
-    # the model observation sequence.
-    if feat_cfg is not None and bool(getattr(feat_cfg, "include_previous_session_pd", False)):
-        feat["decision_close"] = primary["close"].reindex(feat.index)
-    session = OmegaConf.select(cfg, "session") if cfg is not None else None
-# … caller assertions omitted …
+    frame = pd.DataFrame({"other": [1.0, 2.0]})
+    close = pd.Series([100.0, 101.0])
+    out = ensure_london_atr_distances(frame, close)
+    assert out is frame
 ```
+
+2. [production caller: `london_distance_columns`](../../../../features/pipeline/context_stage_nodes.py#L197)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def london_distance_columns(
+    feat: pd.DataFrame, close: pd.Series, stages: StageRunner
+) -> pd.DataFrame:
+    if all(column in feat.columns for column in LONDON_PD_PAIR) or any(
+        column not in feat.columns for column in LONDON_INPUTS
+    ):
+        return pd.DataFrame(index=feat.index)
+    levels = select_columns(feat, LONDON_INPUTS)
+    return stages.run(
+        "M1.london_distance",
+        index=feat.index,
+        sources={"levels": levels, "close": close.to_frame("close")},
+        params={},
+        compute=lambda: new_columns(ensure_london_atr_distances(levels, close), levels),
+    )
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

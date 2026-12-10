@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -78,11 +79,26 @@ def _source_zone(
             matching = ifvg
     if not matching:
         return None
+
+    def _sort_value(zone: dict[str, Any], key: str, default: float) -> float:
+        """Return a sortable value, using a fallback for malformed zone fields.
+
+        Args:
+            zone: Candidate source zone being ordered.
+            key: Numeric zone field used in the sort key.
+            default: Fallback value when the zone field is invalid.
+
+        Returns:
+            Parsed finite value or the supplied fallback.
+        """
+        value = _finite(zone.get(key))
+        return default if value is None else value
+
     matching.sort(
         key=lambda zone: (
-            int(zone.get("start_time_ns") or 0),
-            float(zone.get("low", np.inf)),
-            float(zone.get("high", np.inf)),
+            _sort_value(zone, "start_time_ns", 0.0),
+            _sort_value(zone, "low", np.inf),
+            _sort_value(zone, "high", np.inf),
         ),
         reverse=True,
     )
@@ -106,11 +122,9 @@ def _reference_quote(env: Any, index: int) -> tuple[float, float] | None:
     bar = env._bar_at(index)
     if getattr(env, "_tickbook", None) is not None:
         bar_time = pd.Timestamp(env._bar_time(index))
-        last_quote = None
-        for quote in env._tickbook.bar_quotes(
+        last_quote = env._tickbook.last_bar_quote_ns(
             bar_time, bar_minutes=max(1, int(round(float(env._minutes_per_step))))
-        ):
-            last_quote = quote
+        )
         if last_quote is not None:
             _quote_time, bid, ask = last_quote
             return float(bid), float(ask)
@@ -120,6 +134,61 @@ def _reference_quote(env: Any, index: int) -> tuple[float, float] | None:
     if not (np.isfinite(bid) and np.isfinite(ask) and 0.0 < bid <= ask):
         return None
     return float(bid), float(ask)
+
+
+_NATIVE_SESSION_FALLBACK = object()
+
+
+def _native_session_remaining(env: Any, now: pd.Timestamp, source_date: str) -> Any:
+    """Scheduled-close New York case through ``qrl_native`` (NATIVE-DECISIONING B6, flag ``_native_session_clock``).
+
+    Returns the native result, ``None`` (closed or invalid, as the Python path does), or the fallback sentinel when
+    the case is outside the native scope: another timezone, another source clock model, or no scheduled close for
+    the date. The extension must be importable when the flag is on; a missing module raises (fails closed).
+
+    Args:
+        env: Environment providing the session settings.
+        now: Decision timestamp.
+        source_date: Source-clock date of the decision, as ISO text.
+
+    Returns:
+        The native result, None when closed or invalid, or the fallback sentinel outside the native scope.
+    """
+    if str(getattr(env, "_source_clock_model", "native")) != "native":
+        return _NATIVE_SESSION_FALLBACK
+    if getattr(env, "_session_timezone", None) != "America/New_York":
+        return _NATIVE_SESSION_FALLBACK
+    closes = getattr(env, "_scheduled_session_closes", {})
+    close_text = closes.get(source_date) if isinstance(closes, dict) else None
+    if not (isinstance(close_text, str) and close_text.strip()):
+        return _NATIVE_SESSION_FALLBACK
+    # raises ImportError when the extension is absent
+    from qrl_native import (  # type: ignore[import-not-found, import-untyped, unused-ignore]
+        ny_session_remaining,
+    )
+
+    def hhmm(text: str) -> tuple[int, int]:
+        """Parses an ``HH:MM`` clock string into its hour and minute.
+
+        Args:
+            text: Clock string in HH:MM form.
+
+        Returns:
+            Hour and minute as integers.
+        """
+        hour, minute = str(text).strip().split(":")
+        return int(hour), int(minute)
+
+    try:
+        close_hhmm = hhmm(close_text)
+        start_hhmm = hhmm(getattr(env, "_session_start", ""))
+    except ValueError:
+        return None
+    if now.tz is None:
+        return _NATIVE_SESSION_FALLBACK
+    utc_seconds = int(now.tz_convert("UTC").timestamp())
+    result = ny_session_remaining(utc_seconds, close_hhmm, start_hhmm, float(env._minutes_per_step))
+    return None if result is None else (int(result[0]), float(result[1]))
 
 
 def _session_remaining(env: Any, index: int) -> tuple[int, float] | None:
@@ -136,6 +205,10 @@ def _session_remaining(env: Any, index: int) -> tuple[int, float] | None:
     source_date = now.date().isoformat()
     session_timezone = getattr(env, "_session_timezone", None)
     source_clock_model = str(getattr(env, "_source_clock_model", "native"))
+    if getattr(env, "_native_session_clock", False):
+        native = _native_session_remaining(env, now, source_date)
+        if native is not _NATIVE_SESSION_FALLBACK:
+            return cast(tuple[int, float] | None, native)
 
     def source_clock_time(wall_time: str) -> pd.Timestamp:
         """Convert a scheduled close to the configured session timezone.
@@ -204,6 +277,21 @@ def _session_remaining(env: Any, index: int) -> tuple[int, float] | None:
     return bars_remaining, float(np.clip(seconds_remaining / session_duration, 0.0, 1.0))
 
 
+def _resolve_atr(row: Any) -> float | None:
+    """Read the decision ATR, preferring ``atr_5`` and refusing a present but invalid value.
+
+    Args:
+        row: Causal feature row with ``atr_5`` and optionally ``atr``.
+
+    Returns:
+        Positive finite ATR, or ``None`` when the value is absent, non-finite or not positive.
+    """
+    atr = _finite(row.get("atr_5", row.get("atr", np.nan)))
+    if atr is None or atr <= 0.0:
+        return None
+    return atr
+
+
 def _candidate_age_fraction(env: Any, row: Any, candidate_id: int, index: int) -> float | None:
     """Measure candidate age from its latest identified source event.
 
@@ -234,12 +322,35 @@ def _candidate_age_fraction(env: Any, row: Any, candidate_id: int, index: int) -
     return float(np.clip(age_bars / max_age, 0.0, 1.0))
 
 
+def _max_tp_at(env: Any, index: int) -> float:
+    """Reachable take-profit distance at the decision ``index``, or NaN when none.
+
+    ``env._max_tp_here`` reads the environment's current step, which is not the index the candidate observation is
+    built for (a native episode builds it at its own index), so the per-bar array is read at ``index`` directly.
+
+    Args:
+        env: Environment holding the per-bar reachable take-profit array.
+        index: Decision bar index.
+
+    Returns:
+        The reachable take-profit distance, or NaN when the array is absent or out of range.
+    """
+    if not hasattr(env, "_max_tp_dist"):
+        reader = getattr(env, "_max_tp_here", None)
+        return float(reader()) if reader is not None else float("nan")
+    distances = env._max_tp_dist
+    if distances is None or not 0 <= index < len(distances):
+        return float("nan")
+    return float(distances[index])
+
+
 def _geometry_distances(
     env: Any,
     row: Any,
     candidate: Any,
     entry_price: float,
     atr: float,
+    max_tp_distance: float | None = None,
 ) -> tuple[float, float, float, float] | None:
     """Calculate executable stop and target distance ranges in ATR units.
 
@@ -249,6 +360,8 @@ def _geometry_distances(
         candidate: Stable setup proposal whose geometry is being measured.
         entry_price: Proposed executable entry price.
         atr: Positive average true range used for normalization.
+        max_tp_distance: Reachable take-profit distance at the decision bar; read from the environment's current step
+            when omitted.
 
     Returns:
         Minimum and maximum stop and target distances, or ``None`` if unavailable.
@@ -263,7 +376,7 @@ def _geometry_distances(
         tp_fraction=0.5,
         exit_mode="structural",
         buffer_pts=float(env.sl_buffer_pts),
-        max_tp_distance=float(env._max_tp_here()),
+        max_tp_distance=float(env._max_tp_here() if max_tp_distance is None else max_tp_distance),
         rr_bounds=(float(env.rr_ratio_range[0]), float(env.rr_ratio_range[1])),
         htf=tuple(str(value) for value in env._target_timeframes),
         entry_timeframe_floor=str(candidate.setup_timeframe),
@@ -465,7 +578,9 @@ def build_candidate_geometry_observation(
         # Geometry v2 uses the measured source-zone width instead.
 
         market_entry = ask if int(candidate.direction) == 1 else bid
-        market_distances = _geometry_distances(env, row, candidate, market_entry, atr)
+        market_distances = _geometry_distances(
+            env, row, candidate, market_entry, atr, _max_tp_at(env, index)
+        )
         if market_distances is not None:
             slot = candidate_geometry_slot(int(candidate_id), "market")
             values = _feature_vector(
@@ -509,7 +624,9 @@ def build_candidate_geometry_observation(
             continue
         if not float(zone[0]) <= limit_entry <= float(zone[1]):
             continue
-        limit_distances = _geometry_distances(env, row, candidate, limit_entry, atr)
+        limit_distances = _geometry_distances(
+            env, row, candidate, limit_entry, atr, _max_tp_at(env, index)
+        )
         if limit_distances is None:
             continue
         slot = candidate_geometry_slot(int(candidate_id), "limit")
@@ -540,3 +657,148 @@ def build_candidate_geometry_observation(
 
 
 __all__ = ["build_candidate_geometry_observation"]
+
+
+def _standard_deviation_zone(low_value: Any, high_value: Any) -> tuple[float, float] | None:
+    """Accept a standard-deviation band only when both edges are finite and ordered.
+
+    Args:
+        low_value: Raw lower band edge from the causal feature row.
+        high_value: Raw upper band edge from the causal feature row.
+
+    Returns:
+        Low and high bounds, or ``None`` when either edge is invalid or inverted.
+    """
+    low = _finite(low_value)
+    high = _finite(high_value)
+    if low is not None and high is not None and low <= high:
+        return low, high
+    return None
+
+
+def _select_zone(
+    zones: Sequence[Mapping[str, Any]], idea: str, timeframe: str
+) -> tuple[float, float] | None:
+    """Pick the latest zone of one idea and timeframe, preferring IFVG for PO3.
+
+    Args:
+        zones: Entry-idea zones of the decision row, each with idea, timeframe and bounds.
+        idea: Setup idea whose zone is required.
+        timeframe: Setup timeframe of the zone.
+
+    Returns:
+        Low and high bounds of the selected zone, or ``None`` when none is valid.
+    """
+    matching = [
+        zone
+        for zone in zones
+        if str(zone.get("idea", "")) == idea
+        and str(zone.get("timeframe", "")).upper() == timeframe.upper()
+    ]
+    if idea == "po3":
+        ifvg = [zone for zone in matching if str(zone.get("family", "")).lower() == "ifvg"]
+        if ifvg:
+            matching = ifvg
+    if not matching:
+        return None
+    matching.sort(
+        key=lambda zone: (
+            int(zone.get("start_time_ns") or 0),
+            float(zone.get("low", np.inf)),
+            float(zone.get("high", np.inf)),
+        ),
+        reverse=True,
+    )
+    low = _finite(matching[0].get("low"))
+    high = _finite(matching[0].get("high"))
+    if low is None or high is None or low > high:
+        return None
+    return low, high
+
+
+def _select_reference_quote(
+    *,
+    tickbook_present: bool,
+    last_quote: tuple[float, float] | None,
+    tick_execution_required: bool,
+    bar_quote: Callable[[], tuple[float, float]],
+) -> tuple[float, float] | None:
+    """Choose the decision quote: last causal tick, else the bar quote when ticks are optional.
+
+    Args:
+        tickbook_present: Whether the environment has a tick book.
+        last_quote: Bid and ask of the last tick in the decision bar, when one exists.
+        tick_execution_required: Whether a tick quote is mandatory for the decision.
+        bar_quote: Lazily reads the bar-price bid and ask fallback.
+
+    Returns:
+        Valid bid and ask values, or ``None`` when a required quote is absent or invalid.
+    """
+    if tickbook_present:
+        if last_quote is not None:
+            return last_quote
+        if tick_execution_required:
+            return None
+    bid, ask = bar_quote()
+    if not (np.isfinite(bid) and np.isfinite(ask) and 0.0 < bid <= ask):
+        return None
+    return float(bid), float(ask)
+
+
+def _age_fraction_from_sources(
+    source_times_ns: Sequence[int],
+    decision_ns: int,
+    minutes_per_step: float,
+    max_age_bars: int,
+) -> float | None:
+    """Measure age from the latest source event against the decision time.
+
+    Args:
+        source_times_ns: UTC nanosecond times of the candidate's source events.
+        decision_ns: UTC nanosecond decision time, one bar after the completed bar.
+        minutes_per_step: Bar length in minutes.
+        max_age_bars: Configured candidate lifetime in bars, floored at one.
+
+    Returns:
+        Age as a fraction of the lifetime, or ``None`` without sources or outside the lifetime.
+    """
+    if not source_times_ns:
+        return None
+    age_bars = (decision_ns - max(source_times_ns)) / max(
+        float(minutes_per_step) * 60.0 * 1_000_000_000, 1.0
+    )
+    max_age = max(1, int(max_age_bars))
+    if age_bars < 0.0 or age_bars > max_age:
+        return None
+    return float(np.clip(age_bars / max_age, 0.0, 1.0))
+
+
+def _distance_bounds(
+    entry_price: float,
+    atr: float,
+    stop_prices: Sequence[float],
+    target_prices: Sequence[float],
+) -> tuple[float, float, float, float] | None:
+    """Reduce protective menus to stop and target distance bounds in ATR units.
+
+    Args:
+        entry_price: Proposed executable entry price.
+        atr: Positive average true range used for normalization.
+        stop_prices: Stop prices of the protective menu.
+        target_prices: Target prices of the protective menu.
+
+    Returns:
+        Minimum and maximum stop and target distances, or ``None`` when a menu is empty or a
+        bound is not finite and positive.
+    """
+    stop_distances = [abs(float(entry_price) - float(price)) / atr for price in stop_prices]
+    target_distances = [abs(float(price) - float(entry_price)) / atr for price in target_prices]
+    if not stop_distances or not target_distances:
+        return None
+    values = (
+        min(stop_distances),
+        max(stop_distances),
+        min(target_distances),
+        max(target_distances),
+    )
+    return values if all(np.isfinite(value) and value > 0.0 for value in values) else None

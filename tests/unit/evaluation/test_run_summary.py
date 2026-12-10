@@ -14,6 +14,7 @@ from evaluation.reporting.run_summary import (
     build_comparison_table,
     build_run_report,
     build_summary_table,
+    print_report,
     save_metrics_json,
 )
 
@@ -38,6 +39,10 @@ class TestAggregateSeeds:
         assert list(df["seed"]) == [0, 1, 2]
         assert list(df["activity_status"]) == ["ACTIVE", "ACTIVE", "INACTIVE"]
         assert {"sharpe", "max_drawdown", "n_trades", "breach_rate"} <= set(df.columns)
+        assert df.loc[2, "sharpe"] is None
+        assert df.loc[2, "sharpe_availability"] == "fewer_than_two_observations"
+        assert df.loc[2, "sharpe_denominator"] is None
+        assert df.loc[2, "sharpe_sample_count"] == 1
 
     def test_rejects_non_metrics(self) -> None:
         with pytest.raises(ValueError, match="PerformanceMetrics"):
@@ -46,6 +51,18 @@ class TestAggregateSeeds:
     def test_rejects_empty(self) -> None:
         with pytest.raises(ValueError, match="at least one"):
             aggregate_seeds([])
+
+    def test_multi_seed_report_keeps_ratio_availability_evidence(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        print_report(
+            aggregate_seeds([compute_metrics([100.0, 100.0, 100.0], initial_balance=100.0)])
+        )
+
+        output = capsys.readouterr().out
+        assert "=== Ratio Availability ===" in output
+        assert "zero_return_variance" in output
+        assert "denominator" in output
 
 
 @pytest.mark.unit
@@ -98,7 +115,7 @@ class TestReportTables:
         # Assert
         assert data["n_trades"] == 2
         assert data["periods_per_year"] == 6048
-        assert data["metric_definition_version"] == "qrl.performance_metrics.v4"
+        assert data["metric_definition_version"] == "qrl.performance_metrics.v5"
         assert "breach_rate" in data
         assert data["breach_event_count"] == 0
         assert "turnover" in data
@@ -144,6 +161,10 @@ class TestReportTables:
             "not_applicable_no_completed_positions"
         )
         assert saved_metrics["profit_factor"] is None
+        assert saved_metrics["metric_availability"]["sharpe"] == ("fewer_than_two_observations")
+        assert saved_metrics["metric_denominators"]["sharpe"] is None
+        assert saved_metrics["metric_sample_counts"]["sharpe"] == 1
+        assert saved_metrics["metric_availability"]["calmar"] == "zero_drawdown_zero_return"
         assert saved_metrics["win_rate"] is None
         assert saved_metrics["daily_return_mean_pct"] is None
         assert saved_metrics["metric_availability"]["daily_return_mean_pct"] == (
@@ -154,6 +175,53 @@ class TestReportTables:
             "account_state_trace_missing_or_invalid"
         )
         json.dumps(report, allow_nan=False)
+
+    def test_summary_displays_n_a_reason_and_zero_ratio_denominator(self) -> None:
+        table = build_summary_table(compute_metrics([100.0, 100.0, 100.0], initial_balance=100.0))
+
+        assert "Sharpe" in table
+        assert "N/A" in table
+        assert "zero_return_variance" in table
+        assert "denominator=0.0" in table
+
+    def test_unbounded_ratios_are_json_null_with_denominator_evidence(self, tmp_path: Path) -> None:
+        metrics = compute_metrics([100.0, 101.0, 103.0], initial_balance=100.0)
+        path = tmp_path / "unbounded_path_ratios.json"
+
+        save_metrics_json(metrics, path)
+        saved = json.loads(path.read_text())
+
+        assert metrics.sortino is not None and math.isinf(metrics.sortino)
+        assert metrics.calmar is not None and math.isinf(metrics.calmar)
+        assert saved["sortino"] is None
+        assert saved["calmar"] is None
+        assert saved["metric_availability"]["sortino"] == "unbounded_no_downside_returns"
+        assert saved["metric_availability"]["calmar"] == (
+            "unbounded_positive_return_without_drawdown"
+        )
+        assert saved["metric_denominators"]["sortino"] == 0.0
+        assert saved["metric_denominators"]["calmar"] == 0.0
+        json.dumps(saved, allow_nan=False)
+
+    def test_unavailable_ratio_with_invalid_denominator_serializes_as_json_null(
+        self, tmp_path: Path
+    ) -> None:
+        metrics = PerformanceMetrics(
+            sharpe=None,
+            ratio_availability={"sharpe": "non_finite_return_standard_deviation"},
+            ratio_denominators={"sharpe": math.inf},
+            ratio_sample_counts={"sharpe": 3},
+        )
+        path = tmp_path / "invalid_denominator_metrics.json"
+
+        save_metrics_json(metrics, path)
+        saved = json.loads(path.read_text())
+
+        assert saved["sharpe"] is None
+        assert saved["metric_availability"]["sharpe"] == ("non_finite_return_standard_deviation")
+        assert saved["metric_denominators"]["sharpe"] is None
+        assert saved["metric_sample_counts"]["sharpe"] == 3
+        json.dumps(saved, allow_nan=False)
 
     def test_unbounded_profit_factor_uses_json_null_and_reason(self, tmp_path: Path) -> None:
         metrics = _metrics(100.0, 1)
@@ -201,9 +269,10 @@ class TestReportTables:
         save_metrics_json(metrics, path)
         saved = json.loads(path.read_text())
 
-        assert math.isinf(metrics.calmar)
+        assert metrics.calmar is not None and math.isinf(metrics.calmar)
         assert saved["calmar"] is None
-        assert saved["metric_availability"]["calmar"] == "non_finite_metric_result"
+        assert saved["metric_availability"]["calmar"] == "non_finite_calmar_ratio"
+        assert saved["metric_denominators"]["calmar"] == pytest.approx(metrics.max_drawdown)
         assert "N/A" in build_summary_table(metrics)
         json.dumps(build_run_report(metrics), allow_nan=False)
 
@@ -219,7 +288,7 @@ class TestBuildRunReport:
 
         # Assert
         assert report["run_name"] == "r1"
-        assert report["metric_definition_version"] == "qrl.performance_metrics.v4"
+        assert report["metric_definition_version"] == "qrl.performance_metrics.v5"
         assert report["total_pnl"] == pytest.approx(80.0)
         assert report["sweep_delay"]["sweep_delay_mean_s"] == pytest.approx(5.0)
         assert report["sweep_delay"]["n_entries"] == 1

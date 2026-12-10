@@ -7,7 +7,7 @@ qrl_native = pytest.importorskip("qrl_native")
 
 def test_schema_version_matches_the_rust_contract() -> None:
     # Version 2 added the Position cost basis and tick value (see native/domain/src/lib.rs).
-    assert qrl_native.domain_schema_version() == 2
+    assert qrl_native.domain_schema_version() == 3  # money units (1/100 cent)
 
 
 def test_checked_add_returns_the_sum() -> None:

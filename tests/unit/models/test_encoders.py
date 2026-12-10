@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from contextlib import nullcontext
+from typing import Any, cast
 
 import numpy as np
 import pytest
 import torch
 from gymnasium import spaces
+from torch import nn
 
 from models.encoders import (
     GRUEncoder,
@@ -18,7 +20,10 @@ from models.encoders import (
     TCNEncoder,
     TransformerEncoder,
 )
+from models.encoders.mtf_efficiency_components import observation_streams
+from models.encoders.sequence_encoder_components import _resolve_account_dim, _valid_lengths
 from models.factory import encoder_for
+from models.runtime import precision as encoder_precision
 
 
 @pytest.mark.parametrize(
@@ -775,6 +780,92 @@ def test_mtf_reasoning_encoder_ignores_payloads_for_empty_htf_windows() -> None:
     torch.testing.assert_close(actual, expected, rtol=0.0, atol=0.0)
 
 
+def test_mtf_reasoning_encoder_handles_all_invalid_streams_with_finite_gradients() -> None:
+    torch.manual_seed(29)
+    encoder = MTFReasoningEncoder(
+        _mtf_space(), latent_dim=16, channels=(8, 8), dropout=0.0, attention_heads=4
+    ).eval()
+    observations = {
+        "seq": torch.randn(2, 8, 3),
+        "seq_mask": torch.zeros(2, 8),
+        "seq_m5": torch.randn(2, 6, 2),
+        "mask_m5": torch.zeros(2, 6),
+        "seq_m15": torch.randn(2, 4, 1),
+        "mask_m15": torch.zeros(2, 4),
+        "seq_h1": torch.randn(2, 4, 1),
+        "mask_h1": torch.zeros(2, 4),
+        "account": torch.randn(2, 6),
+    }
+    observations["seq_mask"][1, -3:] = 1.0
+    observations["mask_m5"][1, -2:] = 1.0
+
+    output = encoder(observations)
+    output.square().mean().backward()
+
+    assert output.shape == (2, 48)
+    assert torch.isfinite(output).all()
+    assert all(
+        parameter.grad is None or torch.isfinite(parameter.grad).all()
+        for parameter in encoder.parameters()
+    )
+
+    changed_payload = {key: value.clone() for key, value in observations.items()}
+    changed_payload["seq"][0] *= 100.0
+    changed_payload["seq_m5"][0] *= -100.0
+    changed_payload["seq_m15"][0] *= 50.0
+    changed_payload["seq_h1"][0] *= -50.0
+    with torch.no_grad():
+        original_invalid_row = encoder(observations)[0]
+        changed_invalid_row = encoder(changed_payload)[0]
+    torch.testing.assert_close(original_invalid_row, changed_invalid_row, rtol=0.0, atol=0.0)
+
+
+@pytest.mark.gpu
+@pytest.mark.skipif(
+    not torch.cuda.is_available() or not torch.cuda.is_bf16_supported(),
+    reason="requires a CUDA or ROCm device with BF16 support",
+)
+def test_mtf_reasoning_cuda_bf16_all_invalid_and_mixed_masks_are_finite() -> None:
+    torch.manual_seed(20261206)
+    encoder = (
+        MTFReasoningEncoder(
+            _mtf_space(), latent_dim=16, channels=(8, 8), dropout=0.0, attention_heads=4
+        )
+        .cuda()
+        .eval()
+    )
+    observations = {
+        "seq": torch.randn(2, 8, 3, device="cuda"),
+        "seq_mask": torch.tensor([[0] * 8, [1] * 8], device="cuda", dtype=torch.float32),
+        "seq_m5": torch.randn(2, 6, 2, device="cuda"),
+        "mask_m5": torch.tensor([[0] * 6, [1] * 6], device="cuda", dtype=torch.float32),
+        "seq_m15": torch.randn(2, 4, 1, device="cuda"),
+        "mask_m15": torch.zeros(2, 4, device="cuda"),
+        "seq_h1": torch.randn(2, 4, 1, device="cuda"),
+        "mask_h1": torch.tensor([[0] * 4, [1] * 4], device="cuda", dtype=torch.float32),
+        "account": torch.randn(2, 6, device="cuda"),
+    }
+    poisoned = {key: value.clone() for key, value in observations.items()}
+    for key in ("seq", "seq_m5", "seq_m15", "seq_h1"):
+        poisoned[key][0] = torch.randn_like(poisoned[key][0]) * 100.0
+    poisoned["seq_m15"][1] = torch.randn_like(poisoned["seq_m15"][1]) * 100.0
+
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        expected = encoder(observations)
+        actual = encoder(poisoned)
+        loss = actual.float().square().mean()
+    torch.testing.assert_close(actual, expected, rtol=0.0, atol=0.0)
+    assert torch.isfinite(expected).all()
+    assert torch.isfinite(actual).all()
+    assert torch.isfinite(loss)
+
+    loss.backward()
+    assert all(
+        parameter.grad is None or torch.isfinite(parameter.grad).all()
+        for parameter in encoder.parameters()
+    )
+
+
 def test_mtf_reasoning_encoder_uses_earlier_history_with_latest_candle_fixed() -> None:
     """The configured encoder responds to prior path information, not only final rows."""
     torch.manual_seed(19)
@@ -823,3 +914,181 @@ def test_tcn_arch_is_the_single_sequence_extractor() -> None:
     assert encoder_for("mtf_reasoning") is MTFReasoningEncoder
     assert encoder_for("gru") is GRUEncoder
     assert encoder_for("transformer") is TransformerEncoder
+
+
+def test_transformer_builds_a_causal_mask_when_runtime_window_exceeds_saved_size() -> None:
+    observation_space = spaces.Dict(
+        {
+            "seq": spaces.Box(-1.0, 1.0, shape=(4, 2), dtype=np.float32),
+            "account": spaces.Box(-1.0, 1.0, shape=(6,), dtype=np.float32),
+        }
+    )
+    encoder = TransformerEncoder(
+        observation_space=observation_space,
+        seq_len=4,
+        n_features=2,
+        latent_dim=8,
+        d_model=8,
+        nhead=2,
+    )
+
+    mask = encoder._get_mask(6, torch.device("cpu"))
+
+    assert mask.shape == (6, 6)
+    assert torch.isneginf(mask[0, 1])
+    assert mask[1, 0] == 0.0
+
+
+def test_extractor_precision_wrapper_skips_transformers_and_existing_wrappers() -> None:
+    observation_space = spaces.Dict(
+        {
+            "seq": spaces.Box(-1.0, 1.0, shape=(4, 2), dtype=np.float32),
+            "account": spaces.Box(-1.0, 1.0, shape=(6,), dtype=np.float32),
+        }
+    )
+    transformer = TransformerEncoder(
+        observation_space=observation_space,
+        seq_len=4,
+        n_features=2,
+        latent_dim=8,
+    )
+    original_transformer_forward = cast(Any, transformer.forward).__func__
+    encoder_precision.enable_extractor_autocast(transformer, torch.float16)
+    assert cast(Any, transformer.forward).__func__ is original_transformer_forward
+
+    identity = nn.Identity()
+    original_identity_forward = cast(Any, identity.forward).__func__
+    encoder_precision.enable_extractor_autocast(identity, None)
+    assert cast(Any, identity.forward).__func__ is original_identity_forward
+    cast(Any, identity)._amp_wrapped = True
+    encoder_precision.enable_extractor_autocast(identity, torch.float16)
+    assert cast(Any, identity.forward).__func__ is original_identity_forward
+
+
+def test_fp16_autocast_falls_back_to_fp32_for_nonfinite_inference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    outputs = iter([torch.tensor([float("inf")]), torch.tensor([1.0])])
+
+    class RecordingExtractor(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.calls = 0
+
+        def forward(self, *_args: Any, **_kwargs: Any) -> torch.Tensor:
+            self.calls += 1
+            return next(outputs)
+
+    monkeypatch.setattr(
+        cast(Any, encoder_precision).torch, "autocast", lambda **_kwargs: nullcontext()
+    )
+    extractor = RecordingExtractor()
+    encoder_precision.enable_extractor_autocast(extractor, torch.float16)
+
+    with torch.no_grad():
+        result = extractor()
+
+    assert result.dtype == torch.float32
+    assert torch.isfinite(result).all()
+    assert extractor.calls == 2
+
+
+def test_autocast_wrapper_rejects_non_tensor_feature_output() -> None:
+    class InvalidExtractor(nn.Module):
+        def forward(self, *_args: Any, **_kwargs: Any) -> str:
+            return "invalid"
+
+    extractor = InvalidExtractor()
+    encoder_precision.enable_extractor_autocast(extractor, torch.float16)
+
+    with pytest.raises(TypeError, match="must return a torch.Tensor"):
+        extractor()
+
+
+def test_autocast_inference_rejects_non_tensor_after_autocast(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class InvalidExtractor(nn.Module):
+        def forward(self, *_args: Any, **_kwargs: Any) -> str:
+            return "invalid"
+
+    monkeypatch.setattr(
+        cast(Any, encoder_precision).torch, "autocast", lambda **_kwargs: nullcontext()
+    )
+    extractor = InvalidExtractor()
+    encoder_precision.enable_extractor_autocast(extractor, torch.bfloat16)
+
+    with torch.no_grad(), pytest.raises(TypeError, match="must return a torch.Tensor"):
+        extractor()
+
+
+@pytest.mark.parametrize(
+    ("retry_output", "exception", "message"),
+    [
+        ("invalid", TypeError, "must return a torch.Tensor"),
+        (torch.tensor([float("nan")]), FloatingPointError, "non-finite features"),
+    ],
+)
+def test_fp16_autocast_retry_rejects_invalid_fp32_output(
+    monkeypatch: pytest.MonkeyPatch, retry_output: object, exception: type[Exception], message: str
+) -> None:
+    outputs = iter([torch.tensor([float("inf")]), retry_output])
+
+    class RecordingExtractor(nn.Module):
+        def forward(self, *_args: Any, **_kwargs: Any) -> object:
+            return next(outputs)
+
+    monkeypatch.setattr(
+        cast(Any, encoder_precision).torch, "autocast", lambda **_kwargs: nullcontext()
+    )
+    extractor = RecordingExtractor()
+    encoder_precision.enable_extractor_autocast(extractor, torch.float16)
+
+    with torch.no_grad(), pytest.raises(exception, match=message):
+        extractor()
+
+
+def test_sequence_encoder_account_contract_rejects_missing_or_mismatched_box() -> None:
+    with pytest.raises(TypeError, match="Dict observation space"):
+        _resolve_account_dim(object(), None)
+    with pytest.raises(TypeError, match="Box account vector"):
+        _resolve_account_dim(spaces.Dict({"seq": spaces.Box(-1, 1, shape=(4, 2))}), None)
+    with pytest.raises(TypeError, match="Box account vector"):
+        _resolve_account_dim(spaces.Dict({"account": spaces.Box(-1, 1, shape=(2, 3))}), None)
+    account_space = spaces.Dict({"account": spaces.Box(-1, 1, shape=(6,))})
+    with pytest.raises(ValueError, match="does not match observation space width 6"):
+        _resolve_account_dim(account_space, 5)
+    assert _resolve_account_dim(account_space, 6) == 6
+
+
+def test_valid_lengths_expands_one_dimensional_mask_and_clamps_empty_rows() -> None:
+    seq = torch.zeros(3, 4, 2)
+
+    lengths = _valid_lengths(seq, {"seq_mask": torch.tensor([1.0, 1.0, 0.0, 0.0])})
+    empty_lengths = _valid_lengths(seq, {"seq_mask": torch.zeros(4)})
+
+    assert lengths.tolist() == [2, 2, 2]
+    assert empty_lengths.tolist() == [1, 1, 1]
+
+
+def test_efficient_mtf_stream_contract_reports_missing_required_streams() -> None:
+    observation_space = spaces.Dict(
+        {
+            "seq": spaces.Box(-1, 1, shape=(4, 2)),
+            "seq_mask": spaces.Box(0, 1, shape=(4,)),
+        }
+    )
+
+    with pytest.raises(ValueError, match="seq_m3 and mask_m3"):
+        observation_streams(observation_space)
+
+
+def test_autocast_precision_remains_inactive_for_none_dtype() -> None:
+    extractor = nn.Identity()
+    sample = torch.ones((2, 3))
+    expected = extractor(sample)
+
+    encoder_precision.enable_extractor_autocast(extractor, None)
+
+    assert torch.equal(extractor(sample), expected)
+    assert not getattr(extractor, "_amp_wrapped", False)

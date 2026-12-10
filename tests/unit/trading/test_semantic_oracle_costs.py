@@ -6,15 +6,16 @@ module defines no rounding, lot or tick step, and no fill ordering, so those are
 covered here. Every expected value is worked out in the comment above its assertion and
 does not reuse the production formula.
 
-Former candidate defect C1 (invalid fill side) is fixed and asserted as a positive case.
-Former candidate defect C2 is resolved as documented semantics: fill_price selects the side
-of the quote and does not apply slippage_points (see semantic_contracts.md section 5).
+Candidate source defects are strict xfail tests that state the documented intent. They
+fail on purpose. A fix must remove the marker, and a silent change to the expected value
+is not allowed.
 """
 
 from __future__ import annotations
 
 import pytest
 
+from trading.execution import adverse_tick_fill_quote
 from trading.execution.costs import CostModel, TradingCostModel
 
 # --- commission (total_cost = commission_per_lot * lots) ------------------------------
@@ -93,20 +94,14 @@ def test_zero_slippage_leaves_bar_fill_at_quote_side() -> None:
     assert model.fill_price(bid=99.5, ask=100.5, direction=-1) == pytest.approx(99.5)
 
 
-def test_fill_price_does_not_apply_slippage_points_double_count_guard() -> None:
-    """Documented semantics (former candidate C2), pinned at the current value.
-
-    fill_price returns the quote side only. Slippage is applied to the quote before
-    fill_price (tick path, protective path). If fill_price also applied slippage_points,
-    configured slippage (config/base/default.yaml, 5.0) would be charged twice on market
-    and protective fills. Any change here must be reviewed against that double-count
-    risk and re-frozen with a new fixture version.
-    """
-    # Current value: fill_price selects the quote side, so long = ask 100.5 and short = bid 99.5
-    # regardless of slippage_points = 0.5. Adverse slippage belongs to the quote paths.
+def test_nonzero_slippage_is_applied_before_fill_side_selection() -> None:
+    # Execution worsens only the transacted side, then fill_price selects it.
     model = CostModel(slippage_points=0.5)
-    assert model.fill_price(bid=99.5, ask=100.5, direction=1) == pytest.approx(100.5)
-    assert model.fill_price(bid=99.5, ask=100.5, direction=-1) == pytest.approx(99.5)
+    long_quote = adverse_tick_fill_quote((99.5, 100.5), 1, model.slippage_points, opening=True)
+    short_quote = adverse_tick_fill_quote((99.5, 100.5), -1, model.slippage_points, opening=True)
+
+    assert model.fill_price(*long_quote, direction=1) == pytest.approx(101.0)
+    assert model.fill_price(*short_quote, direction=-1) == pytest.approx(99.0)
 
 
 # --- TradingCostModel (unused in the repository; covered as defined in the module) ----

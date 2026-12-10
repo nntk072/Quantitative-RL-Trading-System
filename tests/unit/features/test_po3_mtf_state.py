@@ -8,7 +8,7 @@ import pytest
 from pandas.testing import assert_frame_equal
 
 from features.context.entry_ideas import build_entry_idea_features
-from features.pipeline.po3_stage import _build_po3_timeframe_state
+from features.pipeline.po3_stage_nodes import build_po3_timeframe_state
 from market_data.transforms.align import align_timeframes, timeframe_close_times
 
 
@@ -57,7 +57,7 @@ def _aligned_candidate(
     primary_bars: pd.DataFrame,
     phase_mode: str,
 ) -> pd.DataFrame:
-    state = _build_po3_timeframe_state(
+    state = build_po3_timeframe_state(
         source_bars,
         source_sweeps,
         pd.DataFrame(index=source_bars.index),
@@ -90,7 +90,7 @@ def test_mtf_po3_candidate_waits_for_matching_ifvg_and_source_close(phase_mode: 
     assert candidate.loc["2025-01-06 16:54:00+00:00"] == 0.0  # post-confirmation source bar open
     assert candidate.loc["2025-01-06 16:55:00+00:00"] == 1.0  # next completed M5 bar
 
-    source_state = _build_po3_timeframe_state(
+    source_state = build_po3_timeframe_state(
         source_bars,
         sweeps,
         pd.DataFrame(index=source_bars.index),
@@ -98,7 +98,7 @@ def test_mtf_po3_candidate_waits_for_matching_ifvg_and_source_close(phase_mode: 
         phase_mode=phase_mode,
         max_ifvg_age_bars=50,
     )
-    source_prefix = _build_po3_timeframe_state(
+    source_prefix = build_po3_timeframe_state(
         source_bars.iloc[:4],
         sweeps.iloc[:4],
         pd.DataFrame(index=source_bars.index[:4]),

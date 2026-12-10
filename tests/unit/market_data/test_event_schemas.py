@@ -58,6 +58,11 @@ def _bar_table() -> pa.Table:
     )
 
 
+def _replace_column(table: pa.Table, name: str, values: pa.Array) -> pa.Table:
+    """Replace one column and keep its declared field, so the table keeps the canonical layout."""
+    return table.set_column(table.schema.get_field_index(name), table.schema.field(name), values)
+
+
 def test_builders_produce_the_declared_schema_and_null_non_applicable_fields() -> None:
     quotes = _quote_table()
     assert quotes.schema.equals(NORMALIZED_EVENT_SCHEMA)
@@ -84,9 +89,7 @@ def test_valid_quotes_trades_and_bars_have_no_problems() -> None:
 
 def test_unknown_event_type_is_flagged_and_not_checked_further() -> None:
     table = _events("quote", value_a=np.array([100.0, 100.1]), value_b=np.array([100.2, 100.3]))
-    bad = table.set_column(
-        table.schema.get_field_index("event_type"), "event_type", pa.array(["tick", "quote"])
-    )
+    bad = _replace_column(table, "event_type", pa.array(["tick", "quote"]))
     assert [(p.row, p.reason) for p in validate_normalized_events(bad)] == [
         (0, "unknown event_type 'tick'")
     ]
@@ -204,7 +207,7 @@ def test_duplicate_decision_clock_row_is_flagged_on_every_occurrence() -> None:
     times = pa.array(
         np.array([T0_NS, T0_NS], dtype="datetime64[ns]"), type=pa.timestamp("ns", tz="UTC")
     )
-    table = table.set_column(table.schema.get_field_index("event_time"), "event_time", times)
+    table = _replace_column(table, "event_time", times)
     assert sorted(
         p.row for p in validate_feature_rows(table, ["a"]) if "duplicate" in p.reason
     ) == [0, 1]
@@ -212,10 +215,8 @@ def test_duplicate_decision_clock_row_is_flagged_on_every_occurrence() -> None:
 
 def test_mixed_feature_sets_are_refused() -> None:
     table = _feature_table([[1.0], [2.0]])
-    mixed = table.set_column(
-        table.schema.get_field_index("feature_set_id"),
-        "feature_set_id",
-        pa.array(["m1-core", "m5-core"], type=pa.string()),
+    mixed = _replace_column(
+        table, "feature_set_id", pa.array(["m1-core", "m5-core"], type=pa.string())
     )
     with pytest.raises(ValueError, match="one feature_set_id"):
         validate_feature_rows(mixed, ["a"])
@@ -238,3 +239,45 @@ def test_normalized_and_feature_tables_round_trip_through_parquet_and_polars(
     polars_values = pl.read_parquet(tmp_path / "features.parquet")["values"].to_list()
     assert polars_values == [[None, 1.5], [2.0, 2.5]]
     assert pl.read_parquet(tmp_path / "events.parquet")["value_d"].to_list() == [100.5, 100.5]
+
+
+def test_a_normalized_row_carrying_another_schema_id_is_flagged() -> None:
+    table = _quote_table()
+    foreign = _replace_column(
+        table,
+        "schema_id",
+        pa.array(["market-event.v1", NORMALIZED_EVENT_SCHEMA_ID], type=pa.string()),
+    )
+    assert [(p.row, p.reason) for p in validate_normalized_events(foreign)] == [
+        (0, f"schema_id must be {NORMALIZED_EVENT_SCHEMA_ID!r}")
+    ]
+
+
+def test_a_quote_carrying_a_size_is_flagged_because_size_is_unused_for_quotes() -> None:
+    table = _quote_table()
+    sized = _replace_column(table, "size", pa.array([5.0, None], type=pa.float64()))
+    reasons = [(p.row, p.reason) for p in validate_normalized_events(sized)]
+    assert reasons == [(0, "quote must leave size null")]
+
+
+def test_a_table_with_another_layout_is_refused_not_misread() -> None:
+    with pytest.raises(ValueError, match="does not match normalized-event.v1"):
+        validate_normalized_events(_bar_table().select(["event_time"]))
+    with pytest.raises(ValueError, match="does not match normalized-event.v1"):
+        validate_normalized_events(_feature_table([[1.0]]))
+    with pytest.raises(ValueError, match="does not match feature-row.v1"):
+        validate_feature_rows(_bar_table(), ["a"])
+
+
+def test_a_feature_table_written_with_an_element_list_child_name_is_accepted() -> None:
+    table = _feature_table([[None, 1.5], [2.0, 2.5]])
+    element_type = pa.list_(pa.field("element", pa.float64(), nullable=True))
+    renamed_schema = pa.schema(
+        [
+            field.with_type(element_type) if field.name == "values" else field
+            for field in FEATURE_ROW_SCHEMA
+        ]
+    )
+    renamed = pa.Table.from_pylist(table.to_pylist(), schema=renamed_schema)
+    assert renamed.schema.field("values").type == element_type
+    assert validate_feature_rows(renamed, ["a", "b"]) == []

@@ -1,0 +1,57 @@
+# Registered P/A/B/C candidate matrix. Registration is not launch authorization.
+experiment_run_id: thesis_v102_core6_candidate
+comparison_families: [thesis_v102_core_matrix, thesis_v102_completed_history]
+seeds: [42, 43, 44, 45, 46, 47]
+timesteps: 2000000
+data_source: bundle
+split:
+  train_start: "2025-01-02"
+  train_end: "2025-10-17"
+  test_start: "2026-01-02"
+  test_end: "2026-10-16"
+evaluation:
+  locked_oos_role: final_report_only
+  deterministic: true
+  selection_allowed: false
+config_overrides:
+  account.initial_balance: 100000.0
+  data.datasets.training.start_date: "2024-12-30"
+  data.datasets.testing.start_date: "2025-10-18"
+  env.data_source: bundle
+  env.n_envs: 16
+  env.reward_mode: equity_log_growth
+  env.strict_research_eligibility: true
+  execution.max_tick_quote_wait_ms: 5000
+  evaluation.period_role: development_validation
+  evaluation.development_start: "2025-10-27"
+  evaluation.development_end: "2025-12-23"
+  ppo.n_steps: 16384
+  ppo.batch_size: 512
+  ppo.n_epochs: 6
+  ppo.target_kl: 0.02
+  ppo.learning_rate: 0.0003
+  ppo.gamma: 0.995
+  ppo.gae_lambda: 0.95
+  ppo.clip_range: 0.2
+  ppo.ent_coef: 0.01
+  ppo.ent_coef_continuous: 0.002
+  execution.approved_no_fill_quote_anchors:
+    US100.cash:
+      - "2025-02-07T15:00:00+00:00"
+      - "2025-02-13T15:57:00+00:00"
+      - "2025-02-17T17:40:00+00:00"
+      - "2025-02-21T15:00:00+00:00"
+      - "2025-03-05T15:00:00+00:00"
+      - "2025-04-09T17:21:00+00:00"
+      - "2025-05-01T14:00:00+00:00"
+      - "2025-05-26T16:19:00+00:00"
+      - "2025-05-26T16:54:00+00:00"
+      - "2025-06-19T16:32:00+00:00"
+      - "2025-07-04T15:07:00+00:00"
+      - "2025-07-04T16:27:00+00:00"
+      - "2025-08-01T15:21:00+00:00"
+      - "2025-08-01T15:23:00+00:00"
+      - "2025-09-01T16:01:00+00:00"
+      - "2025-09-01T16:58:00+00:00"
+  quality_execution.exact_n_envs: true
+  training.require_survival_gate_for_portfolio: false

@@ -30,7 +30,31 @@ This page contains 1 public callable records owned by `trading.risk.execution_re
 
 **Observed usage:**
 
-1. [test fixture: `_run_sizing_case`](../../../../tests/unit/trading/test_semantic_oracle_fixture_replay.py#L154)
+1. [test fixture: `reserve_per_lot_cases`](../../../../tests/integration/parity/intent_cases.py#L272)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    cases: list[dict[str, Any]] = []
+    for slippage, commission, contract, point in itertools.product(
+        (0.0, 2.0), (0.0, 3.5), (1.0, 0.5), (1.0, 0.25)
+    ):
+        value = modeled_execution_reserve_usd(
+            lots=1.0,
+            slippage_points=slippage,
+            commission_per_lot=commission,
+            contract_size=contract,
+            point_value=point,
+        )
+        cases.append(
+            {
+                "input": {
+                    "lots": 1.0,
+                    "slippage_points": slippage,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `_run_sizing_case`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L154)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

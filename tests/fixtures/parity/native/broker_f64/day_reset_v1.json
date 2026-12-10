@@ -1,0 +1,6506 @@
+{
+ "cases": [
+  {
+   "before": {
+    "balance": 97575.71435118624,
+    "daily_loss": 2637.568884657357,
+    "equity": 102592.7333475723
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 97575.71435118624,
+    "session_start_equity": 102592.7333475723
+   },
+   "name": "day_reset_0"
+  },
+  {
+   "before": {
+    "balance": 11404.011114733115,
+    "daily_loss": 125.26943557656173,
+    "equity": 10720.646926317242
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11404.011114733115,
+    "session_start_equity": 10720.646926317242
+   },
+   "name": "day_reset_1"
+  },
+  {
+   "before": {
+    "balance": 98549.7115562089,
+    "daily_loss": 3885.522223941798,
+    "equity": 105642.55719109214
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 98549.7115562089,
+    "session_start_equity": 105642.55719109214
+   },
+   "name": "day_reset_2"
+  },
+  {
+   "before": {
+    "balance": 10900.068488960134,
+    "daily_loss": 321.1579533578294,
+    "equity": 10528.010395899044
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10900.068488960134,
+    "session_start_equity": 10528.010395899044
+   },
+   "name": "day_reset_3"
+  },
+  {
+   "before": {
+    "balance": 10307.931644812259,
+    "daily_loss": 415.0121309129276,
+    "equity": 11280.73091821661
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10307.931644812259,
+    "session_start_equity": 11280.73091821661
+   },
+   "name": "day_reset_4"
+  },
+  {
+   "before": {
+    "balance": 8527.23360501234,
+    "daily_loss": 96.63597697924631,
+    "equity": 8403.267648514857
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8527.23360501234,
+    "session_start_equity": 8403.267648514857
+   },
+   "name": "day_reset_5"
+  },
+  {
+   "before": {
+    "balance": 8215.343269985771,
+    "daily_loss": 115.22944124302643,
+    "equity": 7423.3694625696635
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8215.343269985771,
+    "session_start_equity": 7423.3694625696635
+   },
+   "name": "day_reset_6"
+  },
+  {
+   "before": {
+    "balance": 118659.88925661152,
+    "daily_loss": 1922.2722985435544,
+    "equity": 123317.65336440444
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118659.88925661152,
+    "session_start_equity": 123317.65336440444
+   },
+   "name": "day_reset_7"
+  },
+  {
+   "before": {
+    "balance": 11287.10758808674,
+    "daily_loss": 25.476793805485954,
+    "equity": 10376.75263954506
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11287.10758808674,
+    "session_start_equity": 10376.75263954506
+   },
+   "name": "day_reset_8"
+  },
+  {
+   "before": {
+    "balance": 10442.557459188693,
+    "daily_loss": 372.70177871710814,
+    "equity": 10029.446678780827
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10442.557459188693,
+    "session_start_equity": 10029.446678780827
+   },
+   "name": "day_reset_9"
+  },
+  {
+   "before": {
+    "balance": 8555.382960071263,
+    "daily_loss": 81.37522320765379,
+    "equity": 7589.4322974568795
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8555.382960071263,
+    "session_start_equity": 7589.4322974568795
+   },
+   "name": "day_reset_10"
+  },
+  {
+   "before": {
+    "balance": 9780.292158632,
+    "daily_loss": 414.3176665981755,
+    "equity": 9670.271623281584
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9780.292158632,
+    "session_start_equity": 9670.271623281584
+   },
+   "name": "day_reset_11"
+  },
+  {
+   "before": {
+    "balance": 9784.978043662517,
+    "daily_loss": 468.65109925685096,
+    "equity": 9852.520167701252
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9784.978043662517,
+    "session_start_equity": 9852.520167701252
+   },
+   "name": "day_reset_12"
+  },
+  {
+   "before": {
+    "balance": 82515.06221139447,
+    "daily_loss": 917.1274939245194,
+    "equity": 75735.82924464742
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82515.06221139447,
+    "session_start_equity": 75735.82924464742
+   },
+   "name": "day_reset_13"
+  },
+  {
+   "before": {
+    "balance": 91714.51015601591,
+    "daily_loss": 999.7629669696972,
+    "equity": 84554.2085544061
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91714.51015601591,
+    "session_start_equity": 84554.2085544061
+   },
+   "name": "day_reset_14"
+  },
+  {
+   "before": {
+    "balance": 11706.801482114588,
+    "daily_loss": 258.0183843256417,
+    "equity": 10726.20059959625
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11706.801482114588,
+    "session_start_equity": 10726.20059959625
+   },
+   "name": "day_reset_15"
+  },
+  {
+   "before": {
+    "balance": 87276.0423255299,
+    "daily_loss": 35.96055525597386,
+    "equity": 93692.9338670514
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87276.0423255299,
+    "session_start_equity": 93692.9338670514
+   },
+   "name": "day_reset_16"
+  },
+  {
+   "before": {
+    "balance": 8894.185480511209,
+    "daily_loss": 243.27555964786674,
+    "equity": 9065.227296197274
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8894.185480511209,
+    "session_start_equity": 9065.227296197274
+   },
+   "name": "day_reset_17"
+  },
+  {
+   "before": {
+    "balance": 8266.626872254286,
+    "daily_loss": 100.95164135863956,
+    "equity": 7540.552905265345
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8266.626872254286,
+    "session_start_equity": 7540.552905265345
+   },
+   "name": "day_reset_18"
+  },
+  {
+   "before": {
+    "balance": 10019.557073535743,
+    "daily_loss": 232.08712035973852,
+    "equity": 10952.581538088241
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10019.557073535743,
+    "session_start_equity": 10952.581538088241
+   },
+   "name": "day_reset_19"
+  },
+  {
+   "before": {
+    "balance": 81108.55496725124,
+    "daily_loss": 594.8386696109937,
+    "equity": 82833.29566185728
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 81108.55496725124,
+    "session_start_equity": 82833.29566185728
+   },
+   "name": "day_reset_20"
+  },
+  {
+   "before": {
+    "balance": 87206.61657212113,
+    "daily_loss": 1311.5305448191416,
+    "equity": 90372.77281130837
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87206.61657212113,
+    "session_start_equity": 90372.77281130837
+   },
+   "name": "day_reset_21"
+  },
+  {
+   "before": {
+    "balance": 98159.59709311131,
+    "daily_loss": 2053.9869887799073,
+    "equity": 108080.13668195237
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 98159.59709311131,
+    "session_start_equity": 108080.13668195237
+   },
+   "name": "day_reset_22"
+  },
+  {
+   "before": {
+    "balance": 103746.75842316134,
+    "daily_loss": 3068.2703917418853,
+    "equity": 102060.76508490663
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103746.75842316134,
+    "session_start_equity": 102060.76508490663
+   },
+   "name": "day_reset_23"
+  },
+  {
+   "before": {
+    "balance": 8791.829801088528,
+    "daily_loss": 98.74883546501464,
+    "equity": 9625.125421844252
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8791.829801088528,
+    "session_start_equity": 9625.125421844252
+   },
+   "name": "day_reset_24"
+  },
+  {
+   "before": {
+    "balance": 10799.36263466434,
+    "daily_loss": 366.4784788279806,
+    "equity": 9933.987884424203
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10799.36263466434,
+    "session_start_equity": 9933.987884424203
+   },
+   "name": "day_reset_25"
+  },
+  {
+   "before": {
+    "balance": 10488.543012557586,
+    "daily_loss": 86.28312025743907,
+    "equity": 10699.367515050553
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10488.543012557586,
+    "session_start_equity": 10699.367515050553
+   },
+   "name": "day_reset_26"
+  },
+  {
+   "before": {
+    "balance": 108844.27650209183,
+    "daily_loss": 1065.4460735239136,
+    "equity": 116494.96079498538
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108844.27650209183,
+    "session_start_equity": 116494.96079498538
+   },
+   "name": "day_reset_27"
+  },
+  {
+   "before": {
+    "balance": 10610.717636674,
+    "daily_loss": 234.69666745519424,
+    "equity": 9690.429973288808
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10610.717636674,
+    "session_start_equity": 9690.429973288808
+   },
+   "name": "day_reset_28"
+  },
+  {
+   "before": {
+    "balance": 8041.801595202067,
+    "daily_loss": 137.28436826304443,
+    "equity": 7748.018504741307
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8041.801595202067,
+    "session_start_equity": 7748.018504741307
+   },
+   "name": "day_reset_29"
+  },
+  {
+   "before": {
+    "balance": 10906.332826767106,
+    "daily_loss": 411.6710679932864,
+    "equity": 10997.56188765075
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10906.332826767106,
+    "session_start_equity": 10997.56188765075
+   },
+   "name": "day_reset_30"
+  },
+  {
+   "before": {
+    "balance": 10186.484858421727,
+    "daily_loss": 351.0841478164682,
+    "equity": 11073.981049708806
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10186.484858421727,
+    "session_start_equity": 11073.981049708806
+   },
+   "name": "day_reset_31"
+  },
+  {
+   "before": {
+    "balance": 86795.18214914201,
+    "daily_loss": 4510.258528281731,
+    "equity": 85453.82961484742
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 86795.18214914201,
+    "session_start_equity": 85453.82961484742
+   },
+   "name": "day_reset_32"
+  },
+  {
+   "before": {
+    "balance": 113042.32022392999,
+    "daily_loss": 2284.0535764329397,
+    "equity": 110930.80922869114
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 113042.32022392999,
+    "session_start_equity": 110930.80922869114
+   },
+   "name": "day_reset_33"
+  },
+  {
+   "before": {
+    "balance": 9226.954688844458,
+    "daily_loss": 54.31614751574332,
+    "equity": 9225.669480852723
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9226.954688844458,
+    "session_start_equity": 9225.669480852723
+   },
+   "name": "day_reset_34"
+  },
+  {
+   "before": {
+    "balance": 95644.90053168792,
+    "daily_loss": 4819.652338546154,
+    "equity": 103814.45069194859
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95644.90053168792,
+    "session_start_equity": 103814.45069194859
+   },
+   "name": "day_reset_35"
+  },
+  {
+   "before": {
+    "balance": 82112.76740170871,
+    "daily_loss": 4787.683715231357,
+    "equity": 90920.3850234909
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82112.76740170871,
+    "session_start_equity": 90920.3850234909
+   },
+   "name": "day_reset_36"
+  },
+  {
+   "before": {
+    "balance": 93247.96455003123,
+    "daily_loss": 3570.032986602805,
+    "equity": 91548.3643034006
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93247.96455003123,
+    "session_start_equity": 91548.3643034006
+   },
+   "name": "day_reset_37"
+  },
+  {
+   "before": {
+    "balance": 11514.407198994033,
+    "daily_loss": 139.04845984658155,
+    "equity": 10919.321826811412
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11514.407198994033,
+    "session_start_equity": 10919.321826811412
+   },
+   "name": "day_reset_38"
+  },
+  {
+   "before": {
+    "balance": 108331.55182930693,
+    "daily_loss": 4557.763578514547,
+    "equity": 101775.00251730971
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108331.55182930693,
+    "session_start_equity": 101775.00251730971
+   },
+   "name": "day_reset_39"
+  },
+  {
+   "before": {
+    "balance": 93114.6693200335,
+    "daily_loss": 4954.399057120667,
+    "equity": 98926.14974867021
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93114.6693200335,
+    "session_start_equity": 98926.14974867021
+   },
+   "name": "day_reset_40"
+  },
+  {
+   "before": {
+    "balance": 96865.07612799606,
+    "daily_loss": 3937.673245345879,
+    "equity": 99651.6374740321
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 96865.07612799606,
+    "session_start_equity": 99651.6374740321
+   },
+   "name": "day_reset_41"
+  },
+  {
+   "before": {
+    "balance": 82010.21576726265,
+    "daily_loss": 1076.3177204719777,
+    "equity": 91897.31304496831
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82010.21576726265,
+    "session_start_equity": 91897.31304496831
+   },
+   "name": "day_reset_42"
+  },
+  {
+   "before": {
+    "balance": 90104.88180595727,
+    "daily_loss": 2177.2526929638034,
+    "equity": 94534.50816934163
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90104.88180595727,
+    "session_start_equity": 94534.50816934163
+   },
+   "name": "day_reset_43"
+  },
+  {
+   "before": {
+    "balance": 115369.01426050361,
+    "daily_loss": 4328.696518914506,
+    "equity": 113677.62402748046
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115369.01426050361,
+    "session_start_equity": 113677.62402748046
+   },
+   "name": "day_reset_44"
+  },
+  {
+   "before": {
+    "balance": 11248.138191541788,
+    "daily_loss": 238.38799475680085,
+    "equity": 10793.425919560224
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11248.138191541788,
+    "session_start_equity": 10793.425919560224
+   },
+   "name": "day_reset_45"
+  },
+  {
+   "before": {
+    "balance": 99245.4442525724,
+    "daily_loss": 3408.508089632115,
+    "equity": 92547.91979122932
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99245.4442525724,
+    "session_start_equity": 92547.91979122932
+   },
+   "name": "day_reset_46"
+  },
+  {
+   "before": {
+    "balance": 116589.36594191864,
+    "daily_loss": 1661.8035866851035,
+    "equity": 124586.07919136039
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 116589.36594191864,
+    "session_start_equity": 124586.07919136039
+   },
+   "name": "day_reset_47"
+  },
+  {
+   "before": {
+    "balance": 8646.514143712091,
+    "daily_loss": 309.0786758814885,
+    "equity": 7679.13989092567
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8646.514143712091,
+    "session_start_equity": 7679.13989092567
+   },
+   "name": "day_reset_48"
+  },
+  {
+   "before": {
+    "balance": 80728.48440881007,
+    "daily_loss": 39.75308298335256,
+    "equity": 88279.04491961522
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80728.48440881007,
+    "session_start_equity": 88279.04491961522
+   },
+   "name": "day_reset_49"
+  },
+  {
+   "before": {
+    "balance": 10780.439708321295,
+    "daily_loss": 296.1336197339042,
+    "equity": 10456.771556722228
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10780.439708321295,
+    "session_start_equity": 10456.771556722228
+   },
+   "name": "day_reset_50"
+  },
+  {
+   "before": {
+    "balance": 11770.606156181804,
+    "daily_loss": 23.22925798603076,
+    "equity": 11360.759104232247
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11770.606156181804,
+    "session_start_equity": 11360.759104232247
+   },
+   "name": "day_reset_51"
+  },
+  {
+   "before": {
+    "balance": 88077.00994270193,
+    "daily_loss": 4118.338731838055,
+    "equity": 94177.71234730084
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88077.00994270193,
+    "session_start_equity": 94177.71234730084
+   },
+   "name": "day_reset_52"
+  },
+  {
+   "before": {
+    "balance": 8087.122526839863,
+    "daily_loss": 34.1303692757447,
+    "equity": 8116.942402272706
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8087.122526839863,
+    "session_start_equity": 8116.942402272706
+   },
+   "name": "day_reset_53"
+  },
+  {
+   "before": {
+    "balance": 90848.30230846627,
+    "daily_loss": 4946.819171547881,
+    "equity": 86814.24582761653
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90848.30230846627,
+    "session_start_equity": 86814.24582761653
+   },
+   "name": "day_reset_54"
+  },
+  {
+   "before": {
+    "balance": 9847.263222741434,
+    "daily_loss": 405.67679657421974,
+    "equity": 10363.488648455768
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9847.263222741434,
+    "session_start_equity": 10363.488648455768
+   },
+   "name": "day_reset_55"
+  },
+  {
+   "before": {
+    "balance": 110873.17696562591,
+    "daily_loss": 4790.74586466879,
+    "equity": 112672.37415856741
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110873.17696562591,
+    "session_start_equity": 112672.37415856741
+   },
+   "name": "day_reset_56"
+  },
+  {
+   "before": {
+    "balance": 82990.84841848764,
+    "daily_loss": 3327.558332512794,
+    "equity": 82675.61140457957
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82990.84841848764,
+    "session_start_equity": 82675.61140457957
+   },
+   "name": "day_reset_57"
+  },
+  {
+   "before": {
+    "balance": 8989.950747116023,
+    "daily_loss": 173.80394055971135,
+    "equity": 8767.641168305661
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8989.950747116023,
+    "session_start_equity": 8767.641168305661
+   },
+   "name": "day_reset_58"
+  },
+  {
+   "before": {
+    "balance": 90241.75702835011,
+    "daily_loss": 410.19641909505526,
+    "equity": 89506.95795693544
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90241.75702835011,
+    "session_start_equity": 89506.95795693544
+   },
+   "name": "day_reset_59"
+  },
+  {
+   "before": {
+    "balance": 110664.66279635351,
+    "daily_loss": 3854.1202089671706,
+    "equity": 114071.2809922631
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110664.66279635351,
+    "session_start_equity": 114071.2809922631
+   },
+   "name": "day_reset_60"
+  },
+  {
+   "before": {
+    "balance": 101568.49837925896,
+    "daily_loss": 4415.2617361379125,
+    "equity": 109532.55501175807
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 101568.49837925896,
+    "session_start_equity": 109532.55501175807
+   },
+   "name": "day_reset_61"
+  },
+  {
+   "before": {
+    "balance": 93148.58028456474,
+    "daily_loss": 2053.1680452052724,
+    "equity": 94360.72411776832
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93148.58028456474,
+    "session_start_equity": 94360.72411776832
+   },
+   "name": "day_reset_62"
+  },
+  {
+   "before": {
+    "balance": 8887.500011719692,
+    "daily_loss": 421.9042706293704,
+    "equity": 9770.936232203978
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8887.500011719692,
+    "session_start_equity": 9770.936232203978
+   },
+   "name": "day_reset_63"
+  },
+  {
+   "before": {
+    "balance": 105685.25522918974,
+    "daily_loss": 3801.2149744633252,
+    "equity": 113508.94464413368
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 105685.25522918974,
+    "session_start_equity": 113508.94464413368
+   },
+   "name": "day_reset_64"
+  },
+  {
+   "before": {
+    "balance": 81796.95770706657,
+    "daily_loss": 1251.605518691728,
+    "equity": 91714.86185384786
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 81796.95770706657,
+    "session_start_equity": 91714.86185384786
+   },
+   "name": "day_reset_65"
+  },
+  {
+   "before": {
+    "balance": 103188.24127720114,
+    "daily_loss": 1644.0443720036374,
+    "equity": 108146.30908869406
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103188.24127720114,
+    "session_start_equity": 108146.30908869406
+   },
+   "name": "day_reset_66"
+  },
+  {
+   "before": {
+    "balance": 118266.481756416,
+    "daily_loss": 2257.4641451927437,
+    "equity": 108461.3743459084
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118266.481756416,
+    "session_start_equity": 108461.3743459084
+   },
+   "name": "day_reset_67"
+  },
+  {
+   "before": {
+    "balance": 11722.433884359172,
+    "daily_loss": 492.6966726395587,
+    "equity": 11251.139674356027
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11722.433884359172,
+    "session_start_equity": 11251.139674356027
+   },
+   "name": "day_reset_68"
+  },
+  {
+   "before": {
+    "balance": 11866.874966786434,
+    "daily_loss": 495.34553173517855,
+    "equity": 12106.114821579436
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11866.874966786434,
+    "session_start_equity": 12106.114821579436
+   },
+   "name": "day_reset_69"
+  },
+  {
+   "before": {
+    "balance": 11204.679076173788,
+    "daily_loss": 246.1032880356555,
+    "equity": 12134.066902960472
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11204.679076173788,
+    "session_start_equity": 12134.066902960472
+   },
+   "name": "day_reset_70"
+  },
+  {
+   "before": {
+    "balance": 9418.991495228795,
+    "daily_loss": 425.70962144316553,
+    "equity": 8849.389375401017
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9418.991495228795,
+    "session_start_equity": 8849.389375401017
+   },
+   "name": "day_reset_71"
+  },
+  {
+   "before": {
+    "balance": 99377.03623508701,
+    "daily_loss": 1318.4518611777912,
+    "equity": 103104.3830812711
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99377.03623508701,
+    "session_start_equity": 103104.3830812711
+   },
+   "name": "day_reset_72"
+  },
+  {
+   "before": {
+    "balance": 10577.853952059613,
+    "daily_loss": 104.34892605585944,
+    "equity": 9709.743845300784
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10577.853952059613,
+    "session_start_equity": 9709.743845300784
+   },
+   "name": "day_reset_73"
+  },
+  {
+   "before": {
+    "balance": 108427.46661853236,
+    "daily_loss": 3098.0752287081023,
+    "equity": 117010.87483176372
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108427.46661853236,
+    "session_start_equity": 117010.87483176372
+   },
+   "name": "day_reset_74"
+  },
+  {
+   "before": {
+    "balance": 108613.43532172385,
+    "daily_loss": 4594.283650469194,
+    "equity": 116536.06907471636
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108613.43532172385,
+    "session_start_equity": 116536.06907471636
+   },
+   "name": "day_reset_75"
+  },
+  {
+   "before": {
+    "balance": 9443.636800580636,
+    "daily_loss": 247.32560199204778,
+    "equity": 9903.885289936248
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9443.636800580636,
+    "session_start_equity": 9903.885289936248
+   },
+   "name": "day_reset_76"
+  },
+  {
+   "before": {
+    "balance": 110672.80495844202,
+    "daily_loss": 3396.390278816977,
+    "equity": 115575.65517543214
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110672.80495844202,
+    "session_start_equity": 115575.65517543214
+   },
+   "name": "day_reset_77"
+  },
+  {
+   "before": {
+    "balance": 8672.615196590607,
+    "daily_loss": 212.5023988540949,
+    "equity": 8514.26067632334
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8672.615196590607,
+    "session_start_equity": 8514.26067632334
+   },
+   "name": "day_reset_78"
+  },
+  {
+   "before": {
+    "balance": 88590.07788935614,
+    "daily_loss": 695.1206264739674,
+    "equity": 82501.32197911221
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88590.07788935614,
+    "session_start_equity": 82501.32197911221
+   },
+   "name": "day_reset_79"
+  },
+  {
+   "before": {
+    "balance": 11906.4236416928,
+    "daily_loss": 351.62711744715824,
+    "equity": 11929.531425849531
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11906.4236416928,
+    "session_start_equity": 11929.531425849531
+   },
+   "name": "day_reset_80"
+  },
+  {
+   "before": {
+    "balance": 11353.269616880843,
+    "daily_loss": 296.25879393895923,
+    "equity": 12180.186578352976
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11353.269616880843,
+    "session_start_equity": 12180.186578352976
+   },
+   "name": "day_reset_81"
+  },
+  {
+   "before": {
+    "balance": 11115.575200900214,
+    "daily_loss": 478.3933865773738,
+    "equity": 10402.779888136743
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11115.575200900214,
+    "session_start_equity": 10402.779888136743
+   },
+   "name": "day_reset_82"
+  },
+  {
+   "before": {
+    "balance": 103679.92281469573,
+    "daily_loss": 2488.422967675363,
+    "equity": 97009.12663811863
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103679.92281469573,
+    "session_start_equity": 97009.12663811863
+   },
+   "name": "day_reset_83"
+  },
+  {
+   "before": {
+    "balance": 111142.01540684442,
+    "daily_loss": 2096.6943310124975,
+    "equity": 107060.60806802603
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 111142.01540684442,
+    "session_start_equity": 107060.60806802603
+   },
+   "name": "day_reset_84"
+  },
+  {
+   "before": {
+    "balance": 113671.38846033547,
+    "daily_loss": 2139.3688428725345,
+    "equity": 110156.26759471215
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 113671.38846033547,
+    "session_start_equity": 110156.26759471215
+   },
+   "name": "day_reset_85"
+  },
+  {
+   "before": {
+    "balance": 10915.745745635217,
+    "daily_loss": 143.82068900911213,
+    "equity": 10940.337050332542
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10915.745745635217,
+    "session_start_equity": 10940.337050332542
+   },
+   "name": "day_reset_86"
+  },
+  {
+   "before": {
+    "balance": 84640.41492187431,
+    "daily_loss": 2698.529161611864,
+    "equity": 93112.69091835059
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84640.41492187431,
+    "session_start_equity": 93112.69091835059
+   },
+   "name": "day_reset_87"
+  },
+  {
+   "before": {
+    "balance": 11702.49098681404,
+    "daily_loss": 185.51674314218204,
+    "equity": 11177.18263376143
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11702.49098681404,
+    "session_start_equity": 11177.18263376143
+   },
+   "name": "day_reset_88"
+  },
+  {
+   "before": {
+    "balance": 10051.977771271697,
+    "daily_loss": 474.71708953997967,
+    "equity": 10122.548003465197
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10051.977771271697,
+    "session_start_equity": 10122.548003465197
+   },
+   "name": "day_reset_89"
+  },
+  {
+   "before": {
+    "balance": 110071.72975817086,
+    "daily_loss": 3786.024525214674,
+    "equity": 102276.99730428257
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110071.72975817086,
+    "session_start_equity": 102276.99730428257
+   },
+   "name": "day_reset_90"
+  },
+  {
+   "before": {
+    "balance": 11022.36685894591,
+    "daily_loss": 335.7159378719527,
+    "equity": 10907.05482327471
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11022.36685894591,
+    "session_start_equity": 10907.05482327471
+   },
+   "name": "day_reset_91"
+  },
+  {
+   "before": {
+    "balance": 80002.55060307277,
+    "daily_loss": 1412.7563561807644,
+    "equity": 87359.82678427621
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80002.55060307277,
+    "session_start_equity": 87359.82678427621
+   },
+   "name": "day_reset_92"
+  },
+  {
+   "before": {
+    "balance": 81477.45864446524,
+    "daily_loss": 222.38524684991324,
+    "equity": 77590.5437046165
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 81477.45864446524,
+    "session_start_equity": 77590.5437046165
+   },
+   "name": "day_reset_93"
+  },
+  {
+   "before": {
+    "balance": 104208.71648226824,
+    "daily_loss": 3022.6415182661194,
+    "equity": 109316.23926221735
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 104208.71648226824,
+    "session_start_equity": 109316.23926221735
+   },
+   "name": "day_reset_94"
+  },
+  {
+   "before": {
+    "balance": 95693.17258916041,
+    "daily_loss": 1773.5670773727074,
+    "equity": 97296.00641949527
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95693.17258916041,
+    "session_start_equity": 97296.00641949527
+   },
+   "name": "day_reset_95"
+  },
+  {
+   "before": {
+    "balance": 10723.614603618653,
+    "daily_loss": 152.23729716514575,
+    "equity": 10704.172259852101
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10723.614603618653,
+    "session_start_equity": 10704.172259852101
+   },
+   "name": "day_reset_96"
+  },
+  {
+   "before": {
+    "balance": 109893.67470407973,
+    "daily_loss": 3079.3761007412118,
+    "equity": 111938.36655806596
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109893.67470407973,
+    "session_start_equity": 111938.36655806596
+   },
+   "name": "day_reset_97"
+  },
+  {
+   "before": {
+    "balance": 101857.42954186328,
+    "daily_loss": 3744.1750003477373,
+    "equity": 101414.7201347812
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 101857.42954186328,
+    "session_start_equity": 101414.7201347812
+   },
+   "name": "day_reset_98"
+  },
+  {
+   "before": {
+    "balance": 112210.60227038561,
+    "daily_loss": 1136.1694470620894,
+    "equity": 111866.137347449
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112210.60227038561,
+    "session_start_equity": 111866.137347449
+   },
+   "name": "day_reset_99"
+  },
+  {
+   "before": {
+    "balance": 8825.221395649458,
+    "daily_loss": 406.889173006233,
+    "equity": 7973.3794770500535
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8825.221395649458,
+    "session_start_equity": 7973.3794770500535
+   },
+   "name": "day_reset_100"
+  },
+  {
+   "before": {
+    "balance": 115187.01494808061,
+    "daily_loss": 1682.298095617766,
+    "equity": 124454.50435890362
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115187.01494808061,
+    "session_start_equity": 124454.50435890362
+   },
+   "name": "day_reset_101"
+  },
+  {
+   "before": {
+    "balance": 117809.3560175839,
+    "daily_loss": 809.9037901195755,
+    "equity": 125602.87437185405
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117809.3560175839,
+    "session_start_equity": 125602.87437185405
+   },
+   "name": "day_reset_102"
+  },
+  {
+   "before": {
+    "balance": 113845.37398917321,
+    "daily_loss": 1718.5975760296103,
+    "equity": 116345.51194637278
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 113845.37398917321,
+    "session_start_equity": 116345.51194637278
+   },
+   "name": "day_reset_103"
+  },
+  {
+   "before": {
+    "balance": 10196.576339766032,
+    "daily_loss": 408.5803015396021,
+    "equity": 9434.896921673077
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10196.576339766032,
+    "session_start_equity": 9434.896921673077
+   },
+   "name": "day_reset_104"
+  },
+  {
+   "before": {
+    "balance": 84892.07975264659,
+    "daily_loss": 2692.3179009347277,
+    "equity": 81567.97282194323
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84892.07975264659,
+    "session_start_equity": 81567.97282194323
+   },
+   "name": "day_reset_105"
+  },
+  {
+   "before": {
+    "balance": 107796.25543917644,
+    "daily_loss": 653.3294157867359,
+    "equity": 108198.8335369158
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107796.25543917644,
+    "session_start_equity": 108198.8335369158
+   },
+   "name": "day_reset_106"
+  },
+  {
+   "before": {
+    "balance": 87021.91588871546,
+    "daily_loss": 825.0310771038633,
+    "equity": 80514.9957519954
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87021.91588871546,
+    "session_start_equity": 80514.9957519954
+   },
+   "name": "day_reset_107"
+  },
+  {
+   "before": {
+    "balance": 11160.952297215954,
+    "daily_loss": 42.82197381203251,
+    "equity": 10210.672299001228
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11160.952297215954,
+    "session_start_equity": 10210.672299001228
+   },
+   "name": "day_reset_108"
+  },
+  {
+   "before": {
+    "balance": 9260.830314171633,
+    "daily_loss": 183.0865152345114,
+    "equity": 9849.676752627112
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9260.830314171633,
+    "session_start_equity": 9849.676752627112
+   },
+   "name": "day_reset_109"
+  },
+  {
+   "before": {
+    "balance": 10458.617244198836,
+    "daily_loss": 177.62032616169753,
+    "equity": 9784.370569900218
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10458.617244198836,
+    "session_start_equity": 9784.370569900218
+   },
+   "name": "day_reset_110"
+  },
+  {
+   "before": {
+    "balance": 84507.79953727858,
+    "daily_loss": 144.54627300376944,
+    "equity": 89619.58006228674
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84507.79953727858,
+    "session_start_equity": 89619.58006228674
+   },
+   "name": "day_reset_111"
+  },
+  {
+   "before": {
+    "balance": 87501.292274566,
+    "daily_loss": 4844.285691986362,
+    "equity": 94435.1691187715
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87501.292274566,
+    "session_start_equity": 94435.1691187715
+   },
+   "name": "day_reset_112"
+  },
+  {
+   "before": {
+    "balance": 8965.522906686982,
+    "daily_loss": 159.3409659514214,
+    "equity": 9456.552220173658
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8965.522906686982,
+    "session_start_equity": 9456.552220173658
+   },
+   "name": "day_reset_113"
+  },
+  {
+   "before": {
+    "balance": 90344.79959534935,
+    "daily_loss": 4611.673627332395,
+    "equity": 98507.71725561711
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90344.79959534935,
+    "session_start_equity": 98507.71725561711
+   },
+   "name": "day_reset_114"
+  },
+  {
+   "before": {
+    "balance": 8216.946561293575,
+    "daily_loss": 437.86010806276954,
+    "equity": 8561.937300711199
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8216.946561293575,
+    "session_start_equity": 8561.937300711199
+   },
+   "name": "day_reset_115"
+  },
+  {
+   "before": {
+    "balance": 9216.898126085262,
+    "daily_loss": 277.0865217150459,
+    "equity": 9028.82488931298
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9216.898126085262,
+    "session_start_equity": 9028.82488931298
+   },
+   "name": "day_reset_116"
+  },
+  {
+   "before": {
+    "balance": 118486.63337488427,
+    "daily_loss": 1812.6927917385838,
+    "equity": 120530.79019843419
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118486.63337488427,
+    "session_start_equity": 120530.79019843419
+   },
+   "name": "day_reset_117"
+  },
+  {
+   "before": {
+    "balance": 11585.494735109094,
+    "daily_loss": 5.876677252399987,
+    "equity": 11477.267970106554
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11585.494735109094,
+    "session_start_equity": 11477.267970106554
+   },
+   "name": "day_reset_118"
+  },
+  {
+   "before": {
+    "balance": 8435.201630122887,
+    "daily_loss": 12.587415004459091,
+    "equity": 9318.83577946704
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8435.201630122887,
+    "session_start_equity": 9318.83577946704
+   },
+   "name": "day_reset_119"
+  },
+  {
+   "before": {
+    "balance": 105921.18172440115,
+    "daily_loss": 1398.984225086255,
+    "equity": 101796.0993223909
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 105921.18172440115,
+    "session_start_equity": 101796.0993223909
+   },
+   "name": "day_reset_120"
+  },
+  {
+   "before": {
+    "balance": 9913.478164808206,
+    "daily_loss": 493.7095374336564,
+    "equity": 9728.256702792887
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9913.478164808206,
+    "session_start_equity": 9728.256702792887
+   },
+   "name": "day_reset_121"
+  },
+  {
+   "before": {
+    "balance": 84038.48857440184,
+    "daily_loss": 2091.366020886132,
+    "equity": 81433.52103710813
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84038.48857440184,
+    "session_start_equity": 81433.52103710813
+   },
+   "name": "day_reset_122"
+  },
+  {
+   "before": {
+    "balance": 11445.12604673449,
+    "daily_loss": 254.4351651994375,
+    "equity": 10607.900431152642
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11445.12604673449,
+    "session_start_equity": 10607.900431152642
+   },
+   "name": "day_reset_123"
+  },
+  {
+   "before": {
+    "balance": 81662.14616233775,
+    "daily_loss": 4890.674108519777,
+    "equity": 90617.50038826879
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 81662.14616233775,
+    "session_start_equity": 90617.50038826879
+   },
+   "name": "day_reset_124"
+  },
+  {
+   "before": {
+    "balance": 88580.52194104393,
+    "daily_loss": 3707.4140397733117,
+    "equity": 93124.6303254965
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88580.52194104393,
+    "session_start_equity": 93124.6303254965
+   },
+   "name": "day_reset_125"
+  },
+  {
+   "before": {
+    "balance": 10725.859692029337,
+    "daily_loss": 309.5410085953394,
+    "equity": 11146.9474273374
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10725.859692029337,
+    "session_start_equity": 11146.9474273374
+   },
+   "name": "day_reset_126"
+  },
+  {
+   "before": {
+    "balance": 114839.94713624941,
+    "daily_loss": 460.0457937867653,
+    "equity": 106000.04637739211
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 114839.94713624941,
+    "session_start_equity": 106000.04637739211
+   },
+   "name": "day_reset_127"
+  },
+  {
+   "before": {
+    "balance": 10171.691703883685,
+    "daily_loss": 102.17465943528804,
+    "equity": 9902.769866780625
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10171.691703883685,
+    "session_start_equity": 9902.769866780625
+   },
+   "name": "day_reset_128"
+  },
+  {
+   "before": {
+    "balance": 103823.63627746067,
+    "daily_loss": 1860.3021676087885,
+    "equity": 111109.49289443696
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103823.63627746067,
+    "session_start_equity": 111109.49289443696
+   },
+   "name": "day_reset_129"
+  },
+  {
+   "before": {
+    "balance": 9565.46513791575,
+    "daily_loss": 380.74209658152614,
+    "equity": 10012.214548376804
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9565.46513791575,
+    "session_start_equity": 10012.214548376804
+   },
+   "name": "day_reset_130"
+  },
+  {
+   "before": {
+    "balance": 113776.56892364156,
+    "daily_loss": 1370.3769244635469,
+    "equity": 112817.62463818061
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 113776.56892364156,
+    "session_start_equity": 112817.62463818061
+   },
+   "name": "day_reset_131"
+  },
+  {
+   "before": {
+    "balance": 94291.39143692562,
+    "daily_loss": 579.2908546313054,
+    "equity": 85688.32792106913
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 94291.39143692562,
+    "session_start_equity": 85688.32792106913
+   },
+   "name": "day_reset_132"
+  },
+  {
+   "before": {
+    "balance": 100663.4224286252,
+    "daily_loss": 3784.888133241805,
+    "equity": 93391.48165355343
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100663.4224286252,
+    "session_start_equity": 93391.48165355343
+   },
+   "name": "day_reset_133"
+  },
+  {
+   "before": {
+    "balance": 88436.92819904003,
+    "daily_loss": 2196.8831171768543,
+    "equity": 94497.52044113139
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88436.92819904003,
+    "session_start_equity": 94497.52044113139
+   },
+   "name": "day_reset_134"
+  },
+  {
+   "before": {
+    "balance": 90194.77042763135,
+    "daily_loss": 1864.098676622029,
+    "equity": 96806.65763128879
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90194.77042763135,
+    "session_start_equity": 96806.65763128879
+   },
+   "name": "day_reset_135"
+  },
+  {
+   "before": {
+    "balance": 117270.136072455,
+    "daily_loss": 4118.638639929407,
+    "equity": 123990.2397680603
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117270.136072455,
+    "session_start_equity": 123990.2397680603
+   },
+   "name": "day_reset_136"
+  },
+  {
+   "before": {
+    "balance": 100416.36852165489,
+    "daily_loss": 2840.1335549934784,
+    "equity": 98562.07439672839
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100416.36852165489,
+    "session_start_equity": 98562.07439672839
+   },
+   "name": "day_reset_137"
+  },
+  {
+   "before": {
+    "balance": 11325.071533298265,
+    "daily_loss": 228.94257843494577,
+    "equity": 11839.642689965998
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11325.071533298265,
+    "session_start_equity": 11839.642689965998
+   },
+   "name": "day_reset_138"
+  },
+  {
+   "before": {
+    "balance": 106157.75361608888,
+    "daily_loss": 1451.0909414335572,
+    "equity": 102130.87183221302
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106157.75361608888,
+    "session_start_equity": 102130.87183221302
+   },
+   "name": "day_reset_139"
+  },
+  {
+   "before": {
+    "balance": 11327.066932178617,
+    "daily_loss": 389.2622056176144,
+    "equity": 11491.632812947091
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11327.066932178617,
+    "session_start_equity": 11491.632812947091
+   },
+   "name": "day_reset_140"
+  },
+  {
+   "before": {
+    "balance": 91238.35342315462,
+    "daily_loss": 59.34211516870736,
+    "equity": 82234.19980836097
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91238.35342315462,
+    "session_start_equity": 82234.19980836097
+   },
+   "name": "day_reset_141"
+  },
+  {
+   "before": {
+    "balance": 91418.44096556802,
+    "daily_loss": 3363.1489779392878,
+    "equity": 84452.62023087632
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91418.44096556802,
+    "session_start_equity": 84452.62023087632
+   },
+   "name": "day_reset_142"
+  },
+  {
+   "before": {
+    "balance": 9312.025413815481,
+    "daily_loss": 181.96497138872382,
+    "equity": 10254.947058485688
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9312.025413815481,
+    "session_start_equity": 10254.947058485688
+   },
+   "name": "day_reset_143"
+  },
+  {
+   "before": {
+    "balance": 107205.52308947656,
+    "daily_loss": 843.3849523211584,
+    "equity": 110836.58405219935
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107205.52308947656,
+    "session_start_equity": 110836.58405219935
+   },
+   "name": "day_reset_144"
+  },
+  {
+   "before": {
+    "balance": 100269.2452394552,
+    "daily_loss": 3279.2511003941404,
+    "equity": 93827.73396887425
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100269.2452394552,
+    "session_start_equity": 93827.73396887425
+   },
+   "name": "day_reset_145"
+  },
+  {
+   "before": {
+    "balance": 95471.18441056146,
+    "daily_loss": 702.8545863362334,
+    "equity": 95285.9041730821
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95471.18441056146,
+    "session_start_equity": 95285.9041730821
+   },
+   "name": "day_reset_146"
+  },
+  {
+   "before": {
+    "balance": 10318.17484724219,
+    "daily_loss": 282.85206316031054,
+    "equity": 11128.96578745512
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10318.17484724219,
+    "session_start_equity": 11128.96578745512
+   },
+   "name": "day_reset_147"
+  },
+  {
+   "before": {
+    "balance": 98252.94091187598,
+    "daily_loss": 1638.8654856668263,
+    "equity": 105663.84223909656
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 98252.94091187598,
+    "session_start_equity": 105663.84223909656
+   },
+   "name": "day_reset_148"
+  },
+  {
+   "before": {
+    "balance": 119765.59422671715,
+    "daily_loss": 4195.970630928942,
+    "equity": 128415.45450585448
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 119765.59422671715,
+    "session_start_equity": 128415.45450585448
+   },
+   "name": "day_reset_149"
+  },
+  {
+   "before": {
+    "balance": 98757.23701050633,
+    "daily_loss": 1269.4651370108102,
+    "equity": 94633.71518931455
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 98757.23701050633,
+    "session_start_equity": 94633.71518931455
+   },
+   "name": "day_reset_150"
+  },
+  {
+   "before": {
+    "balance": 8375.811821344963,
+    "daily_loss": 10.510864495275552,
+    "equity": 9295.408165795783
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8375.811821344963,
+    "session_start_equity": 9295.408165795783
+   },
+   "name": "day_reset_151"
+  },
+  {
+   "before": {
+    "balance": 103854.49226779051,
+    "daily_loss": 3645.0360095413,
+    "equity": 100933.62372534742
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103854.49226779051,
+    "session_start_equity": 100933.62372534742
+   },
+   "name": "day_reset_152"
+  },
+  {
+   "before": {
+    "balance": 8162.742455169172,
+    "daily_loss": 258.14798593179864,
+    "equity": 7584.8940033640865
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8162.742455169172,
+    "session_start_equity": 7584.8940033640865
+   },
+   "name": "day_reset_153"
+  },
+  {
+   "before": {
+    "balance": 100787.29350892748,
+    "daily_loss": 1237.3215445826154,
+    "equity": 98294.0955304485
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100787.29350892748,
+    "session_start_equity": 98294.0955304485
+   },
+   "name": "day_reset_154"
+  },
+  {
+   "before": {
+    "balance": 10314.590462675587,
+    "daily_loss": 245.09891008929048,
+    "equity": 9557.559467115132
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10314.590462675587,
+    "session_start_equity": 9557.559467115132
+   },
+   "name": "day_reset_155"
+  },
+  {
+   "before": {
+    "balance": 81456.25162889544,
+    "daily_loss": 2687.7065079014023,
+    "equity": 88625.53410626567
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 81456.25162889544,
+    "session_start_equity": 88625.53410626567
+   },
+   "name": "day_reset_156"
+  },
+  {
+   "before": {
+    "balance": 9390.90650370983,
+    "daily_loss": 451.2702967956625,
+    "equity": 10208.88039122714
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9390.90650370983,
+    "session_start_equity": 10208.88039122714
+   },
+   "name": "day_reset_157"
+  },
+  {
+   "before": {
+    "balance": 8503.186064714073,
+    "daily_loss": 13.52548050474689,
+    "equity": 9195.866313925082
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8503.186064714073,
+    "session_start_equity": 9195.866313925082
+   },
+   "name": "day_reset_158"
+  },
+  {
+   "before": {
+    "balance": 11326.797213621403,
+    "daily_loss": 16.182169462782117,
+    "equity": 10382.529005130687
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11326.797213621403,
+    "session_start_equity": 10382.529005130687
+   },
+   "name": "day_reset_159"
+  },
+  {
+   "before": {
+    "balance": 9906.658707616565,
+    "daily_loss": 314.8653126894283,
+    "equity": 10534.647752547235
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9906.658707616565,
+    "session_start_equity": 10534.647752547235
+   },
+   "name": "day_reset_160"
+  },
+  {
+   "before": {
+    "balance": 11057.269542970686,
+    "daily_loss": 100.33750307149182,
+    "equity": 11668.937618313443
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11057.269542970686,
+    "session_start_equity": 11668.937618313443
+   },
+   "name": "day_reset_161"
+  },
+  {
+   "before": {
+    "balance": 9067.067801960642,
+    "daily_loss": 95.90145823918317,
+    "equity": 9151.251012976783
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9067.067801960642,
+    "session_start_equity": 9151.251012976783
+   },
+   "name": "day_reset_162"
+  },
+  {
+   "before": {
+    "balance": 118041.62419818078,
+    "daily_loss": 601.4011733611452,
+    "equity": 116330.72044203102
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118041.62419818078,
+    "session_start_equity": 116330.72044203102
+   },
+   "name": "day_reset_163"
+  },
+  {
+   "before": {
+    "balance": 95336.93957832878,
+    "daily_loss": 4386.857719836965,
+    "equity": 95061.8289448511
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95336.93957832878,
+    "session_start_equity": 95061.8289448511
+   },
+   "name": "day_reset_164"
+  },
+  {
+   "before": {
+    "balance": 99851.8768901526,
+    "daily_loss": 4617.658794602913,
+    "equity": 107307.78334754141
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99851.8768901526,
+    "session_start_equity": 107307.78334754141
+   },
+   "name": "day_reset_165"
+  },
+  {
+   "before": {
+    "balance": 81632.99325282076,
+    "daily_loss": 3838.460338832101,
+    "equity": 79014.0496200192
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 81632.99325282076,
+    "session_start_equity": 79014.0496200192
+   },
+   "name": "day_reset_166"
+  },
+  {
+   "before": {
+    "balance": 118246.82124167104,
+    "daily_loss": 3303.0518133287082,
+    "equity": 111406.69532456226
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118246.82124167104,
+    "session_start_equity": 111406.69532456226
+   },
+   "name": "day_reset_167"
+  },
+  {
+   "before": {
+    "balance": 11472.90128611369,
+    "daily_loss": 378.14926780529834,
+    "equity": 12221.979443888722
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11472.90128611369,
+    "session_start_equity": 12221.979443888722
+   },
+   "name": "day_reset_168"
+  },
+  {
+   "before": {
+    "balance": 96708.71336438968,
+    "daily_loss": 2467.4868848720025,
+    "equity": 102346.91189080979
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 96708.71336438968,
+    "session_start_equity": 102346.91189080979
+   },
+   "name": "day_reset_169"
+  },
+  {
+   "before": {
+    "balance": 117603.65476306842,
+    "daily_loss": 2575.9096340348387,
+    "equity": 119347.0578687121
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117603.65476306842,
+    "session_start_equity": 119347.0578687121
+   },
+   "name": "day_reset_170"
+  },
+  {
+   "before": {
+    "balance": 9590.543090696789,
+    "daily_loss": 428.3020000697256,
+    "equity": 10091.62128737603
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9590.543090696789,
+    "session_start_equity": 10091.62128737603
+   },
+   "name": "day_reset_171"
+  },
+  {
+   "before": {
+    "balance": 82641.99875322457,
+    "daily_loss": 860.1608073030587,
+    "equity": 84742.06474153967
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82641.99875322457,
+    "session_start_equity": 84742.06474153967
+   },
+   "name": "day_reset_172"
+  },
+  {
+   "before": {
+    "balance": 112967.98945437139,
+    "daily_loss": 603.0587050416914,
+    "equity": 119476.17199974394
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112967.98945437139,
+    "session_start_equity": 119476.17199974394
+   },
+   "name": "day_reset_173"
+  },
+  {
+   "before": {
+    "balance": 80719.14796874617,
+    "daily_loss": 676.5253976117997,
+    "equity": 71357.961581318
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80719.14796874617,
+    "session_start_equity": 71357.961581318
+   },
+   "name": "day_reset_174"
+  },
+  {
+   "before": {
+    "balance": 8831.361243158355,
+    "daily_loss": 238.63111122650548,
+    "equity": 8584.313520470074
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8831.361243158355,
+    "session_start_equity": 8584.313520470074
+   },
+   "name": "day_reset_175"
+  },
+  {
+   "before": {
+    "balance": 99780.54844086304,
+    "daily_loss": 3097.0893526010295,
+    "equity": 109209.24976402396
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99780.54844086304,
+    "session_start_equity": 109209.24976402396
+   },
+   "name": "day_reset_176"
+  },
+  {
+   "before": {
+    "balance": 110645.29724210605,
+    "daily_loss": 1929.2164214845639,
+    "equity": 108929.83830659844
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110645.29724210605,
+    "session_start_equity": 108929.83830659844
+   },
+   "name": "day_reset_177"
+  },
+  {
+   "before": {
+    "balance": 9168.659433442026,
+    "daily_loss": 383.1580081838561,
+    "equity": 9988.931348880844
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9168.659433442026,
+    "session_start_equity": 9988.931348880844
+   },
+   "name": "day_reset_178"
+  },
+  {
+   "before": {
+    "balance": 10319.360076301165,
+    "daily_loss": 318.89584538143475,
+    "equity": 10499.042349572363
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10319.360076301165,
+    "session_start_equity": 10499.042349572363
+   },
+   "name": "day_reset_179"
+  },
+  {
+   "before": {
+    "balance": 110319.52040137214,
+    "daily_loss": 4916.684744013524,
+    "equity": 106030.0397155703
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110319.52040137214,
+    "session_start_equity": 106030.0397155703
+   },
+   "name": "day_reset_180"
+  },
+  {
+   "before": {
+    "balance": 11251.102617185925,
+    "daily_loss": 90.17489729507712,
+    "equity": 11603.939025301874
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11251.102617185925,
+    "session_start_equity": 11603.939025301874
+   },
+   "name": "day_reset_181"
+  },
+  {
+   "before": {
+    "balance": 110729.9008176291,
+    "daily_loss": 4553.240700658222,
+    "equity": 115580.93798796464
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110729.9008176291,
+    "session_start_equity": 115580.93798796464
+   },
+   "name": "day_reset_182"
+  },
+  {
+   "before": {
+    "balance": 9327.151757038608,
+    "daily_loss": 55.67703062634039,
+    "equity": 8574.67676385343
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9327.151757038608,
+    "session_start_equity": 8574.67676385343
+   },
+   "name": "day_reset_183"
+  },
+  {
+   "before": {
+    "balance": 106758.15256250414,
+    "daily_loss": 3318.9490782042626,
+    "equity": 106767.75940798828
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106758.15256250414,
+    "session_start_equity": 106767.75940798828
+   },
+   "name": "day_reset_184"
+  },
+  {
+   "before": {
+    "balance": 8539.154787172423,
+    "daily_loss": 204.7703872932656,
+    "equity": 7829.105398551108
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8539.154787172423,
+    "session_start_equity": 7829.105398551108
+   },
+   "name": "day_reset_185"
+  },
+  {
+   "before": {
+    "balance": 118674.3348836093,
+    "daily_loss": 567.1722981080984,
+    "equity": 109873.64663927787
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118674.3348836093,
+    "session_start_equity": 109873.64663927787
+   },
+   "name": "day_reset_186"
+  },
+  {
+   "before": {
+    "balance": 92098.43811763488,
+    "daily_loss": 635.1826478495337,
+    "equity": 93818.79913977926
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 92098.43811763488,
+    "session_start_equity": 93818.79913977926
+   },
+   "name": "day_reset_187"
+  },
+  {
+   "before": {
+    "balance": 109869.53554310025,
+    "daily_loss": 3002.9147026686055,
+    "equity": 110902.05992725387
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109869.53554310025,
+    "session_start_equity": 110902.05992725387
+   },
+   "name": "day_reset_188"
+  },
+  {
+   "before": {
+    "balance": 9966.012620434878,
+    "daily_loss": 465.75372562613967,
+    "equity": 10656.893685454686
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9966.012620434878,
+    "session_start_equity": 10656.893685454686
+   },
+   "name": "day_reset_189"
+  },
+  {
+   "before": {
+    "balance": 91051.92749586048,
+    "daily_loss": 1869.684473985151,
+    "equity": 93124.35749315408
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91051.92749586048,
+    "session_start_equity": 93124.35749315408
+   },
+   "name": "day_reset_190"
+  },
+  {
+   "before": {
+    "balance": 10715.136720475775,
+    "daily_loss": 43.579586490753606,
+    "equity": 10960.44024131745
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10715.136720475775,
+    "session_start_equity": 10960.44024131745
+   },
+   "name": "day_reset_191"
+  },
+  {
+   "before": {
+    "balance": 11821.310066682132,
+    "daily_loss": 485.6517897345035,
+    "equity": 10965.807129324005
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11821.310066682132,
+    "session_start_equity": 10965.807129324005
+   },
+   "name": "day_reset_192"
+  },
+  {
+   "before": {
+    "balance": 91148.75714990858,
+    "daily_loss": 2400.6947851339564,
+    "equity": 93372.00334287953
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91148.75714990858,
+    "session_start_equity": 93372.00334287953
+   },
+   "name": "day_reset_193"
+  },
+  {
+   "before": {
+    "balance": 84867.0534222479,
+    "daily_loss": 3600.4059794038276,
+    "equity": 75280.58105556341
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84867.0534222479,
+    "session_start_equity": 75280.58105556341
+   },
+   "name": "day_reset_194"
+  },
+  {
+   "before": {
+    "balance": 10037.661062825126,
+    "daily_loss": 472.98755213156824,
+    "equity": 9391.635804090301
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10037.661062825126,
+    "session_start_equity": 9391.635804090301
+   },
+   "name": "day_reset_195"
+  },
+  {
+   "before": {
+    "balance": 102316.00564268774,
+    "daily_loss": 2522.934206605465,
+    "equity": 108667.94477849321
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 102316.00564268774,
+    "session_start_equity": 108667.94477849321
+   },
+   "name": "day_reset_196"
+  },
+  {
+   "before": {
+    "balance": 11638.093987128295,
+    "daily_loss": 69.9862472761207,
+    "equity": 12481.87361348349
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11638.093987128295,
+    "session_start_equity": 12481.87361348349
+   },
+   "name": "day_reset_197"
+  },
+  {
+   "before": {
+    "balance": 82434.93047813317,
+    "daily_loss": 2068.349794794603,
+    "equity": 79990.10645878842
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82434.93047813317,
+    "session_start_equity": 79990.10645878842
+   },
+   "name": "day_reset_198"
+  },
+  {
+   "before": {
+    "balance": 100546.91389713291,
+    "daily_loss": 582.1560498812529,
+    "equity": 100955.79249130316
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100546.91389713291,
+    "session_start_equity": 100955.79249130316
+   },
+   "name": "day_reset_199"
+  },
+  {
+   "before": {
+    "balance": 97575.74241193639,
+    "daily_loss": 1453.4457394515832,
+    "equity": 92293.59667330065
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 97575.74241193639,
+    "session_start_equity": 92293.59667330065
+   },
+   "name": "day_reset_200"
+  },
+  {
+   "before": {
+    "balance": 8433.48709934772,
+    "daily_loss": 38.83692619733209,
+    "equity": 7813.318147281692
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8433.48709934772,
+    "session_start_equity": 7813.318147281692
+   },
+   "name": "day_reset_201"
+  },
+  {
+   "before": {
+    "balance": 95757.35587847354,
+    "daily_loss": 1352.530724857899,
+    "equity": 98578.06990035197
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95757.35587847354,
+    "session_start_equity": 98578.06990035197
+   },
+   "name": "day_reset_202"
+  },
+  {
+   "before": {
+    "balance": 10154.191235693328,
+    "daily_loss": 263.7067506300138,
+    "equity": 9441.05645998723
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10154.191235693328,
+    "session_start_equity": 9441.05645998723
+   },
+   "name": "day_reset_203"
+  },
+  {
+   "before": {
+    "balance": 11996.443057508093,
+    "daily_loss": 63.898557995244246,
+    "equity": 12826.579201893734
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11996.443057508093,
+    "session_start_equity": 12826.579201893734
+   },
+   "name": "day_reset_204"
+  },
+  {
+   "before": {
+    "balance": 111222.6394855669,
+    "daily_loss": 2399.4738521182035,
+    "equity": 115696.76588932531
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 111222.6394855669,
+    "session_start_equity": 115696.76588932531
+   },
+   "name": "day_reset_205"
+  },
+  {
+   "before": {
+    "balance": 85666.92850494335,
+    "daily_loss": 2071.7527194681293,
+    "equity": 75769.78668933563
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 85666.92850494335,
+    "session_start_equity": 75769.78668933563
+   },
+   "name": "day_reset_206"
+  },
+  {
+   "before": {
+    "balance": 9890.127258007547,
+    "daily_loss": 36.96917106770087,
+    "equity": 9236.378302225916
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9890.127258007547,
+    "session_start_equity": 9236.378302225916
+   },
+   "name": "day_reset_207"
+  },
+  {
+   "before": {
+    "balance": 108334.56738194425,
+    "daily_loss": 4254.888226047731,
+    "equity": 118300.81422775923
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108334.56738194425,
+    "session_start_equity": 118300.81422775923
+   },
+   "name": "day_reset_208"
+  },
+  {
+   "before": {
+    "balance": 82744.71600507536,
+    "daily_loss": 2478.7899007791334,
+    "equity": 87723.15667673603
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82744.71600507536,
+    "session_start_equity": 87723.15667673603
+   },
+   "name": "day_reset_209"
+  },
+  {
+   "before": {
+    "balance": 116358.11679743086,
+    "daily_loss": 2221.7255997261764,
+    "equity": 122271.02581158467
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 116358.11679743086,
+    "session_start_equity": 122271.02581158467
+   },
+   "name": "day_reset_210"
+  },
+  {
+   "before": {
+    "balance": 88281.19469117907,
+    "daily_loss": 4589.250146839839,
+    "equity": 90996.47721510612
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88281.19469117907,
+    "session_start_equity": 90996.47721510612
+   },
+   "name": "day_reset_211"
+  },
+  {
+   "before": {
+    "balance": 87429.42929305395,
+    "daily_loss": 1937.4951518946773,
+    "equity": 84599.99943673683
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87429.42929305395,
+    "session_start_equity": 84599.99943673683
+   },
+   "name": "day_reset_212"
+  },
+  {
+   "before": {
+    "balance": 98663.42774266354,
+    "daily_loss": 1517.3677388156123,
+    "equity": 101052.0078758109
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 98663.42774266354,
+    "session_start_equity": 101052.0078758109
+   },
+   "name": "day_reset_213"
+  },
+  {
+   "before": {
+    "balance": 9064.315744354391,
+    "daily_loss": 40.212054748637655,
+    "equity": 8684.22601050437
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9064.315744354391,
+    "session_start_equity": 8684.22601050437
+   },
+   "name": "day_reset_214"
+  },
+  {
+   "before": {
+    "balance": 86327.47834745573,
+    "daily_loss": 3460.7209085053355,
+    "equity": 80652.24326821337
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 86327.47834745573,
+    "session_start_equity": 80652.24326821337
+   },
+   "name": "day_reset_215"
+  },
+  {
+   "before": {
+    "balance": 8051.679482117514,
+    "daily_loss": 227.74102034612707,
+    "equity": 8218.347768571033
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8051.679482117514,
+    "session_start_equity": 8218.347768571033
+   },
+   "name": "day_reset_216"
+  },
+  {
+   "before": {
+    "balance": 119567.16336327333,
+    "daily_loss": 2290.173497572917,
+    "equity": 117587.00598116538
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 119567.16336327333,
+    "session_start_equity": 117587.00598116538
+   },
+   "name": "day_reset_217"
+  },
+  {
+   "before": {
+    "balance": 112016.48316800641,
+    "daily_loss": 1952.3387665818316,
+    "equity": 121034.54511023538
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112016.48316800641,
+    "session_start_equity": 121034.54511023538
+   },
+   "name": "day_reset_218"
+  },
+  {
+   "before": {
+    "balance": 8858.935522516867,
+    "daily_loss": 361.11120122291845,
+    "equity": 8990.889032533189
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8858.935522516867,
+    "session_start_equity": 8990.889032533189
+   },
+   "name": "day_reset_219"
+  },
+  {
+   "before": {
+    "balance": 11443.171043871871,
+    "daily_loss": 348.138887578105,
+    "equity": 11322.679934232488
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11443.171043871871,
+    "session_start_equity": 11322.679934232488
+   },
+   "name": "day_reset_220"
+  },
+  {
+   "before": {
+    "balance": 8504.44629940998,
+    "daily_loss": 55.36928360484084,
+    "equity": 7623.02900917015
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8504.44629940998,
+    "session_start_equity": 7623.02900917015
+   },
+   "name": "day_reset_221"
+  },
+  {
+   "before": {
+    "balance": 9699.967117162641,
+    "daily_loss": 459.10196642088016,
+    "equity": 9844.487063074988
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9699.967117162641,
+    "session_start_equity": 9844.487063074988
+   },
+   "name": "day_reset_222"
+  },
+  {
+   "before": {
+    "balance": 8674.52404461756,
+    "daily_loss": 384.340897360589,
+    "equity": 8205.407120829981
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8674.52404461756,
+    "session_start_equity": 8205.407120829981
+   },
+   "name": "day_reset_223"
+  },
+  {
+   "before": {
+    "balance": 86599.96779276161,
+    "daily_loss": 1489.9393970279361,
+    "equity": 94514.30304709714
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 86599.96779276161,
+    "session_start_equity": 94514.30304709714
+   },
+   "name": "day_reset_224"
+  },
+  {
+   "before": {
+    "balance": 10852.9640707806,
+    "daily_loss": 266.1709211413849,
+    "equity": 10552.679822237666
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10852.9640707806,
+    "session_start_equity": 10552.679822237666
+   },
+   "name": "day_reset_225"
+  },
+  {
+   "before": {
+    "balance": 115687.78001379076,
+    "daily_loss": 4951.365057100917,
+    "equity": 124295.76094470202
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115687.78001379076,
+    "session_start_equity": 124295.76094470202
+   },
+   "name": "day_reset_226"
+  },
+  {
+   "before": {
+    "balance": 11162.227219691335,
+    "daily_loss": 316.7577906615501,
+    "equity": 11483.102627903758
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11162.227219691335,
+    "session_start_equity": 11483.102627903758
+   },
+   "name": "day_reset_227"
+  },
+  {
+   "before": {
+    "balance": 9019.917247498943,
+    "daily_loss": 126.63672073647186,
+    "equity": 9878.046103028639
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9019.917247498943,
+    "session_start_equity": 9878.046103028639
+   },
+   "name": "day_reset_228"
+  },
+  {
+   "before": {
+    "balance": 91568.31366544619,
+    "daily_loss": 2029.0642357705785,
+    "equity": 99824.67321352081
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91568.31366544619,
+    "session_start_equity": 99824.67321352081
+   },
+   "name": "day_reset_229"
+  },
+  {
+   "before": {
+    "balance": 115164.98000301827,
+    "daily_loss": 433.7660162489615,
+    "equity": 109906.59357522485
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115164.98000301827,
+    "session_start_equity": 109906.59357522485
+   },
+   "name": "day_reset_230"
+  },
+  {
+   "before": {
+    "balance": 10991.247860764475,
+    "daily_loss": 342.12698709521044,
+    "equity": 11695.729246073259
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10991.247860764475,
+    "session_start_equity": 11695.729246073259
+   },
+   "name": "day_reset_231"
+  },
+  {
+   "before": {
+    "balance": 118478.39788097017,
+    "daily_loss": 1257.014118939663,
+    "equity": 125123.07302242923
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 118478.39788097017,
+    "session_start_equity": 125123.07302242923
+   },
+   "name": "day_reset_232"
+  },
+  {
+   "before": {
+    "balance": 10740.496058284776,
+    "daily_loss": 291.35409379506024,
+    "equity": 10106.78932738539
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10740.496058284776,
+    "session_start_equity": 10106.78932738539
+   },
+   "name": "day_reset_233"
+  },
+  {
+   "before": {
+    "balance": 11452.367064667245,
+    "daily_loss": 466.6832349581673,
+    "equity": 11015.302469369117
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11452.367064667245,
+    "session_start_equity": 11015.302469369117
+   },
+   "name": "day_reset_234"
+  },
+  {
+   "before": {
+    "balance": 8687.330718440575,
+    "daily_loss": 81.64247920587037,
+    "equity": 9179.78932530213
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8687.330718440575,
+    "session_start_equity": 9179.78932530213
+   },
+   "name": "day_reset_235"
+  },
+  {
+   "before": {
+    "balance": 80745.90385712107,
+    "daily_loss": 2177.367527257427,
+    "equity": 78040.2653402824
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80745.90385712107,
+    "session_start_equity": 78040.2653402824
+   },
+   "name": "day_reset_236"
+  },
+  {
+   "before": {
+    "balance": 8574.20346480268,
+    "daily_loss": 190.10285313989016,
+    "equity": 8881.62956639847
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8574.20346480268,
+    "session_start_equity": 8881.62956639847
+   },
+   "name": "day_reset_237"
+  },
+  {
+   "before": {
+    "balance": 107387.91092142521,
+    "daily_loss": 2626.3530794418034,
+    "equity": 114787.30879403274
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107387.91092142521,
+    "session_start_equity": 114787.30879403274
+   },
+   "name": "day_reset_238"
+  },
+  {
+   "before": {
+    "balance": 8938.228163704154,
+    "daily_loss": 8.594371175439987,
+    "equity": 9434.0456829174
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8938.228163704154,
+    "session_start_equity": 9434.0456829174
+   },
+   "name": "day_reset_239"
+  },
+  {
+   "before": {
+    "balance": 113347.92687733613,
+    "daily_loss": 1688.8362084713265,
+    "equity": 119652.99666232905
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 113347.92687733613,
+    "session_start_equity": 119652.99666232905
+   },
+   "name": "day_reset_240"
+  },
+  {
+   "before": {
+    "balance": 9942.12419886483,
+    "daily_loss": 346.7934240578872,
+    "equity": 10199.544840494751
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9942.12419886483,
+    "session_start_equity": 10199.544840494751
+   },
+   "name": "day_reset_241"
+  },
+  {
+   "before": {
+    "balance": 112993.65168578838,
+    "daily_loss": 3618.5821595985094,
+    "equity": 105097.32949262587
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112993.65168578838,
+    "session_start_equity": 105097.32949262587
+   },
+   "name": "day_reset_242"
+  },
+  {
+   "before": {
+    "balance": 83389.98554626052,
+    "daily_loss": 2472.820146755855,
+    "equity": 88280.6242199078
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 83389.98554626052,
+    "session_start_equity": 88280.6242199078
+   },
+   "name": "day_reset_243"
+  },
+  {
+   "before": {
+    "balance": 8095.17402161704,
+    "daily_loss": 355.1101444812107,
+    "equity": 7662.4696856030605
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8095.17402161704,
+    "session_start_equity": 7662.4696856030605
+   },
+   "name": "day_reset_244"
+  },
+  {
+   "before": {
+    "balance": 104304.44147411195,
+    "daily_loss": 901.5912992945014,
+    "equity": 104529.16158496842
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 104304.44147411195,
+    "session_start_equity": 104529.16158496842
+   },
+   "name": "day_reset_245"
+  },
+  {
+   "before": {
+    "balance": 10308.929058712143,
+    "daily_loss": 106.98524953052058,
+    "equity": 10334.607081683842
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10308.929058712143,
+    "session_start_equity": 10334.607081683842
+   },
+   "name": "day_reset_246"
+  },
+  {
+   "before": {
+    "balance": 10182.152811188736,
+    "daily_loss": 159.42644305483262,
+    "equity": 9603.416978203319
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10182.152811188736,
+    "session_start_equity": 9603.416978203319
+   },
+   "name": "day_reset_247"
+  },
+  {
+   "before": {
+    "balance": 106201.66767897128,
+    "daily_loss": 3287.491477417278,
+    "equity": 106626.44931607947
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106201.66767897128,
+    "session_start_equity": 106626.44931607947
+   },
+   "name": "day_reset_248"
+  },
+  {
+   "before": {
+    "balance": 112670.01095936951,
+    "daily_loss": 777.2752985790776,
+    "equity": 111865.05225697607
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112670.01095936951,
+    "session_start_equity": 111865.05225697607
+   },
+   "name": "day_reset_249"
+  },
+  {
+   "before": {
+    "balance": 87470.27399809027,
+    "daily_loss": 2328.4868425804984,
+    "equity": 82058.72150592745
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87470.27399809027,
+    "session_start_equity": 82058.72150592745
+   },
+   "name": "day_reset_250"
+  },
+  {
+   "before": {
+    "balance": 93427.88997295183,
+    "daily_loss": 2791.562080207941,
+    "equity": 95832.84734791986
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93427.88997295183,
+    "session_start_equity": 95832.84734791986
+   },
+   "name": "day_reset_251"
+  },
+  {
+   "before": {
+    "balance": 9732.382325924424,
+    "daily_loss": 58.29161121187393,
+    "equity": 10468.57073770039
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9732.382325924424,
+    "session_start_equity": 10468.57073770039
+   },
+   "name": "day_reset_252"
+  },
+  {
+   "before": {
+    "balance": 11929.094131335389,
+    "daily_loss": 390.22913435979393,
+    "equity": 12315.096995169853
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11929.094131335389,
+    "session_start_equity": 12315.096995169853
+   },
+   "name": "day_reset_253"
+  },
+  {
+   "before": {
+    "balance": 9928.033715697706,
+    "daily_loss": 172.21141393765134,
+    "equity": 10065.167822902082
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9928.033715697706,
+    "session_start_equity": 10065.167822902082
+   },
+   "name": "day_reset_254"
+  },
+  {
+   "before": {
+    "balance": 9097.529339515868,
+    "daily_loss": 471.3667658136376,
+    "equity": 9437.149327972767
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9097.529339515868,
+    "session_start_equity": 9437.149327972767
+   },
+   "name": "day_reset_255"
+  },
+  {
+   "before": {
+    "balance": 97010.28810417544,
+    "daily_loss": 4901.647712073387,
+    "equity": 88707.68611234076
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 97010.28810417544,
+    "session_start_equity": 88707.68611234076
+   },
+   "name": "day_reset_256"
+  },
+  {
+   "before": {
+    "balance": 86862.7016071838,
+    "daily_loss": 2339.0217317809315,
+    "equity": 82095.49478123293
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 86862.7016071838,
+    "session_start_equity": 82095.49478123293
+   },
+   "name": "day_reset_257"
+  },
+  {
+   "before": {
+    "balance": 8921.105041769313,
+    "daily_loss": 245.77663142625983,
+    "equity": 9632.832722194496
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8921.105041769313,
+    "session_start_equity": 9632.832722194496
+   },
+   "name": "day_reset_258"
+  },
+  {
+   "before": {
+    "balance": 80788.23062708709,
+    "daily_loss": 3545.108715492391,
+    "equity": 87328.24751511157
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80788.23062708709,
+    "session_start_equity": 87328.24751511157
+   },
+   "name": "day_reset_259"
+  },
+  {
+   "before": {
+    "balance": 103026.80828363329,
+    "daily_loss": 2526.6755384204134,
+    "equity": 107857.68354666441
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103026.80828363329,
+    "session_start_equity": 107857.68354666441
+   },
+   "name": "day_reset_260"
+  },
+  {
+   "before": {
+    "balance": 10201.905937421974,
+    "daily_loss": 495.3724949523114,
+    "equity": 9838.049309899117
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10201.905937421974,
+    "session_start_equity": 9838.049309899117
+   },
+   "name": "day_reset_261"
+  },
+  {
+   "before": {
+    "balance": 9977.846773460407,
+    "daily_loss": 254.0595196783846,
+    "equity": 10412.424705725594
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9977.846773460407,
+    "session_start_equity": 10412.424705725594
+   },
+   "name": "day_reset_262"
+  },
+  {
+   "before": {
+    "balance": 11253.094538232557,
+    "daily_loss": 231.20471459676125,
+    "equity": 11494.15025898673
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11253.094538232557,
+    "session_start_equity": 11494.15025898673
+   },
+   "name": "day_reset_263"
+  },
+  {
+   "before": {
+    "balance": 10137.661882337798,
+    "daily_loss": 258.9486733350387,
+    "equity": 10054.602871308221
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10137.661882337798,
+    "session_start_equity": 10054.602871308221
+   },
+   "name": "day_reset_264"
+  },
+  {
+   "before": {
+    "balance": 9006.515048721414,
+    "daily_loss": 418.4927384950596,
+    "equity": 9297.731368662207
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9006.515048721414,
+    "session_start_equity": 9297.731368662207
+   },
+   "name": "day_reset_265"
+  },
+  {
+   "before": {
+    "balance": 86430.1757195665,
+    "daily_loss": 4853.245236551873,
+    "equity": 91669.97015447955
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 86430.1757195665,
+    "session_start_equity": 91669.97015447955
+   },
+   "name": "day_reset_266"
+  },
+  {
+   "before": {
+    "balance": 115710.58198933455,
+    "daily_loss": 1022.5026151629785,
+    "equity": 123975.97405814659
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115710.58198933455,
+    "session_start_equity": 123975.97405814659
+   },
+   "name": "day_reset_267"
+  },
+  {
+   "before": {
+    "balance": 110706.25184327709,
+    "daily_loss": 2425.62809858269,
+    "equity": 119158.37635808563
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110706.25184327709,
+    "session_start_equity": 119158.37635808563
+   },
+   "name": "day_reset_268"
+  },
+  {
+   "before": {
+    "balance": 10997.368358366726,
+    "daily_loss": 148.2535858024488,
+    "equity": 11157.91961005411
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10997.368358366726,
+    "session_start_equity": 11157.91961005411
+   },
+   "name": "day_reset_269"
+  },
+  {
+   "before": {
+    "balance": 89412.39437574487,
+    "daily_loss": 815.3141084572114,
+    "equity": 96800.30312215205
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89412.39437574487,
+    "session_start_equity": 96800.30312215205
+   },
+   "name": "day_reset_270"
+  },
+  {
+   "before": {
+    "balance": 9954.858193804981,
+    "daily_loss": 388.1711003843677,
+    "equity": 10098.165962108109
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9954.858193804981,
+    "session_start_equity": 10098.165962108109
+   },
+   "name": "day_reset_271"
+  },
+  {
+   "before": {
+    "balance": 9419.368447898069,
+    "daily_loss": 100.7261041229301,
+    "equity": 9076.645324514886
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9419.368447898069,
+    "session_start_equity": 9076.645324514886
+   },
+   "name": "day_reset_272"
+  },
+  {
+   "before": {
+    "balance": 101247.32673093211,
+    "daily_loss": 3259.6917621928364,
+    "equity": 110961.9402470816
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 101247.32673093211,
+    "session_start_equity": 110961.9402470816
+   },
+   "name": "day_reset_273"
+  },
+  {
+   "before": {
+    "balance": 112744.28801163477,
+    "daily_loss": 1162.2016020720146,
+    "equity": 103432.40891626394
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112744.28801163477,
+    "session_start_equity": 103432.40891626394
+   },
+   "name": "day_reset_274"
+  },
+  {
+   "before": {
+    "balance": 10975.14127616967,
+    "daily_loss": 315.8574673687041,
+    "equity": 10704.570173384873
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10975.14127616967,
+    "session_start_equity": 10704.570173384873
+   },
+   "name": "day_reset_275"
+  },
+  {
+   "before": {
+    "balance": 8317.738136515216,
+    "daily_loss": 63.87741660039481,
+    "equity": 7707.4189084474765
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8317.738136515216,
+    "session_start_equity": 7707.4189084474765
+   },
+   "name": "day_reset_276"
+  },
+  {
+   "before": {
+    "balance": 97443.32197044147,
+    "daily_loss": 3240.85274195556,
+    "equity": 105402.7858110773
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 97443.32197044147,
+    "session_start_equity": 105402.7858110773
+   },
+   "name": "day_reset_277"
+  },
+  {
+   "before": {
+    "balance": 104756.71499057201,
+    "daily_loss": 905.51680628649,
+    "equity": 109636.44002422599
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 104756.71499057201,
+    "session_start_equity": 109636.44002422599
+   },
+   "name": "day_reset_278"
+  },
+  {
+   "before": {
+    "balance": 119934.10000619745,
+    "daily_loss": 97.92463379368012,
+    "equity": 114746.14569330166
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 119934.10000619745,
+    "session_start_equity": 114746.14569330166
+   },
+   "name": "day_reset_279"
+  },
+  {
+   "before": {
+    "balance": 117410.19481048678,
+    "daily_loss": 443.09122540971197,
+    "equity": 126067.78472622074
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117410.19481048678,
+    "session_start_equity": 126067.78472622074
+   },
+   "name": "day_reset_280"
+  },
+  {
+   "before": {
+    "balance": 92451.746132613,
+    "daily_loss": 1242.6023217947593,
+    "equity": 99809.18445428998
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 92451.746132613,
+    "session_start_equity": 99809.18445428998
+   },
+   "name": "day_reset_281"
+  },
+  {
+   "before": {
+    "balance": 10193.838882371994,
+    "daily_loss": 423.51079588831726,
+    "equity": 10427.5827149032
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10193.838882371994,
+    "session_start_equity": 10427.5827149032
+   },
+   "name": "day_reset_282"
+  },
+  {
+   "before": {
+    "balance": 103661.70235903023,
+    "daily_loss": 2628.0302057424533,
+    "equity": 113383.13827541319
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103661.70235903023,
+    "session_start_equity": 113383.13827541319
+   },
+   "name": "day_reset_283"
+  },
+  {
+   "before": {
+    "balance": 119048.78884416248,
+    "daily_loss": 4942.307586036566,
+    "equity": 110518.41608172526
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 119048.78884416248,
+    "session_start_equity": 110518.41608172526
+   },
+   "name": "day_reset_284"
+  },
+  {
+   "before": {
+    "balance": 10582.32799280197,
+    "daily_loss": 433.02330326070035,
+    "equity": 11069.204640949043
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10582.32799280197,
+    "session_start_equity": 11069.204640949043
+   },
+   "name": "day_reset_285"
+  },
+  {
+   "before": {
+    "balance": 8919.97708202305,
+    "daily_loss": 337.3745877282872,
+    "equity": 9500.358203183596
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8919.97708202305,
+    "session_start_equity": 9500.358203183596
+   },
+   "name": "day_reset_286"
+  },
+  {
+   "before": {
+    "balance": 109839.19638802674,
+    "daily_loss": 295.6705510568452,
+    "equity": 116406.76940525441
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109839.19638802674,
+    "session_start_equity": 116406.76940525441
+   },
+   "name": "day_reset_287"
+  },
+  {
+   "before": {
+    "balance": 8570.39700245812,
+    "daily_loss": 359.76875035986444,
+    "equity": 9364.925082691312
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8570.39700245812,
+    "session_start_equity": 9364.925082691312
+   },
+   "name": "day_reset_288"
+  },
+  {
+   "before": {
+    "balance": 117624.85968619345,
+    "daily_loss": 4621.151868322923,
+    "equity": 124997.33616779408
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117624.85968619345,
+    "session_start_equity": 124997.33616779408
+   },
+   "name": "day_reset_289"
+  },
+  {
+   "before": {
+    "balance": 115756.21021850091,
+    "daily_loss": 544.5791071636758,
+    "equity": 110547.2338319885
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115756.21021850091,
+    "session_start_equity": 110547.2338319885
+   },
+   "name": "day_reset_290"
+  },
+  {
+   "before": {
+    "balance": 87265.51221719968,
+    "daily_loss": 2412.435841920836,
+    "equity": 93780.84499157895
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87265.51221719968,
+    "session_start_equity": 93780.84499157895
+   },
+   "name": "day_reset_291"
+  },
+  {
+   "before": {
+    "balance": 114431.89141662222,
+    "daily_loss": 1240.9296526527057,
+    "equity": 104645.62201801086
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 114431.89141662222,
+    "session_start_equity": 104645.62201801086
+   },
+   "name": "day_reset_292"
+  },
+  {
+   "before": {
+    "balance": 9432.501713973683,
+    "daily_loss": 231.49320173778202,
+    "equity": 9456.454001200329
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9432.501713973683,
+    "session_start_equity": 9456.454001200329
+   },
+   "name": "day_reset_293"
+  },
+  {
+   "before": {
+    "balance": 8519.930190593652,
+    "daily_loss": 181.43784209078953,
+    "equity": 9056.850751127848
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8519.930190593652,
+    "session_start_equity": 9056.850751127848
+   },
+   "name": "day_reset_294"
+  },
+  {
+   "before": {
+    "balance": 9772.171210446022,
+    "daily_loss": 455.55807008126607,
+    "equity": 10597.357743988083
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9772.171210446022,
+    "session_start_equity": 10597.357743988083
+   },
+   "name": "day_reset_295"
+  },
+  {
+   "before": {
+    "balance": 91621.46632134242,
+    "daily_loss": 2558.6043211732417,
+    "equity": 92589.73573589201
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91621.46632134242,
+    "session_start_equity": 92589.73573589201
+   },
+   "name": "day_reset_296"
+  },
+  {
+   "before": {
+    "balance": 11735.64945500715,
+    "daily_loss": 275.09190614738117,
+    "equity": 11709.238512045282
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11735.64945500715,
+    "session_start_equity": 11709.238512045282
+   },
+   "name": "day_reset_297"
+  },
+  {
+   "before": {
+    "balance": 9354.474195799183,
+    "daily_loss": 347.86566329213827,
+    "equity": 9687.463807491451
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9354.474195799183,
+    "session_start_equity": 9687.463807491451
+   },
+   "name": "day_reset_298"
+  },
+  {
+   "before": {
+    "balance": 115893.32316512484,
+    "daily_loss": 4964.461206941736,
+    "equity": 111844.36783055415
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 115893.32316512484,
+    "session_start_equity": 111844.36783055415
+   },
+   "name": "day_reset_299"
+  },
+  {
+   "before": {
+    "balance": 83102.54054846498,
+    "daily_loss": 2406.3535276021867,
+    "equity": 83738.33285198594
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 83102.54054846498,
+    "session_start_equity": 83738.33285198594
+   },
+   "name": "day_reset_300"
+  },
+  {
+   "before": {
+    "balance": 100827.08429140957,
+    "daily_loss": 3231.5246207845644,
+    "equity": 103213.28380333152
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100827.08429140957,
+    "session_start_equity": 103213.28380333152
+   },
+   "name": "day_reset_301"
+  },
+  {
+   "before": {
+    "balance": 9367.634674334038,
+    "daily_loss": 350.63974194530965,
+    "equity": 10364.48933507253
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9367.634674334038,
+    "session_start_equity": 10364.48933507253
+   },
+   "name": "day_reset_302"
+  },
+  {
+   "before": {
+    "balance": 10687.086248880049,
+    "daily_loss": 234.0913038485007,
+    "equity": 10839.330048521637
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10687.086248880049,
+    "session_start_equity": 10839.330048521637
+   },
+   "name": "day_reset_303"
+  },
+  {
+   "before": {
+    "balance": 116888.93078751692,
+    "daily_loss": 2400.193539707626,
+    "equity": 111586.61407633321
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 116888.93078751692,
+    "session_start_equity": 111586.61407633321
+   },
+   "name": "day_reset_304"
+  },
+  {
+   "before": {
+    "balance": 106294.99227952422,
+    "daily_loss": 1317.2881115841578,
+    "equity": 115997.33507835133
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106294.99227952422,
+    "session_start_equity": 115997.33507835133
+   },
+   "name": "day_reset_305"
+  },
+  {
+   "before": {
+    "balance": 82759.49228979545,
+    "daily_loss": 4882.745885729421,
+    "equity": 92124.26510382166
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82759.49228979545,
+    "session_start_equity": 92124.26510382166
+   },
+   "name": "day_reset_306"
+  },
+  {
+   "before": {
+    "balance": 112547.28870985575,
+    "daily_loss": 3174.728085485701,
+    "equity": 118315.72462061056
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112547.28870985575,
+    "session_start_equity": 118315.72462061056
+   },
+   "name": "day_reset_307"
+  },
+  {
+   "before": {
+    "balance": 103042.41475872458,
+    "daily_loss": 779.0105365130984,
+    "equity": 110756.77527209802
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103042.41475872458,
+    "session_start_equity": 110756.77527209802
+   },
+   "name": "day_reset_308"
+  },
+  {
+   "before": {
+    "balance": 9045.921587590206,
+    "daily_loss": 449.25478876511306,
+    "equity": 8237.98353947693
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9045.921587590206,
+    "session_start_equity": 8237.98353947693
+   },
+   "name": "day_reset_309"
+  },
+  {
+   "before": {
+    "balance": 89685.64243924177,
+    "daily_loss": 2458.8266396558133,
+    "equity": 84035.88043562685
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89685.64243924177,
+    "session_start_equity": 84035.88043562685
+   },
+   "name": "day_reset_310"
+  },
+  {
+   "before": {
+    "balance": 108828.44739632498,
+    "daily_loss": 1025.502723631107,
+    "equity": 103627.36969573144
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108828.44739632498,
+    "session_start_equity": 103627.36969573144
+   },
+   "name": "day_reset_311"
+  },
+  {
+   "before": {
+    "balance": 8118.7411808819425,
+    "daily_loss": 172.53995899602802,
+    "equity": 7441.004340545851
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8118.7411808819425,
+    "session_start_equity": 7441.004340545851
+   },
+   "name": "day_reset_312"
+  },
+  {
+   "before": {
+    "balance": 106271.4537797087,
+    "daily_loss": 2216.4651401121396,
+    "equity": 109264.66661257429
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106271.4537797087,
+    "session_start_equity": 109264.66661257429
+   },
+   "name": "day_reset_313"
+  },
+  {
+   "before": {
+    "balance": 103682.58212071631,
+    "daily_loss": 2545.574243650268,
+    "equity": 99801.75790258907
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 103682.58212071631,
+    "session_start_equity": 99801.75790258907
+   },
+   "name": "day_reset_314"
+  },
+  {
+   "before": {
+    "balance": 8283.09776103693,
+    "daily_loss": 428.81254095222954,
+    "equity": 9199.541967887844
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8283.09776103693,
+    "session_start_equity": 9199.541967887844
+   },
+   "name": "day_reset_315"
+  },
+  {
+   "before": {
+    "balance": 10875.17663974657,
+    "daily_loss": 398.2016527230063,
+    "equity": 10603.09864361867
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10875.17663974657,
+    "session_start_equity": 10603.09864361867
+   },
+   "name": "day_reset_316"
+  },
+  {
+   "before": {
+    "balance": 85232.56619413078,
+    "daily_loss": 3365.2865443666733,
+    "equity": 87945.96139110361
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 85232.56619413078,
+    "session_start_equity": 87945.96139110361
+   },
+   "name": "day_reset_317"
+  },
+  {
+   "before": {
+    "balance": 9736.22084949684,
+    "daily_loss": 248.85839130815904,
+    "equity": 9411.81378541335
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9736.22084949684,
+    "session_start_equity": 9411.81378541335
+   },
+   "name": "day_reset_318"
+  },
+  {
+   "before": {
+    "balance": 111575.97912557793,
+    "daily_loss": 4122.027866046658,
+    "equity": 108391.26365538176
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 111575.97912557793,
+    "session_start_equity": 108391.26365538176
+   },
+   "name": "day_reset_319"
+  },
+  {
+   "before": {
+    "balance": 114181.799899203,
+    "daily_loss": 1390.6112757872247,
+    "equity": 122773.25898118436
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 114181.799899203,
+    "session_start_equity": 122773.25898118436
+   },
+   "name": "day_reset_320"
+  },
+  {
+   "before": {
+    "balance": 11742.186533854076,
+    "daily_loss": 256.8810905700506,
+    "equity": 12608.71428483466
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11742.186533854076,
+    "session_start_equity": 12608.71428483466
+   },
+   "name": "day_reset_321"
+  },
+  {
+   "before": {
+    "balance": 9769.399190994622,
+    "daily_loss": 330.93884971916907,
+    "equity": 9381.098996802764
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9769.399190994622,
+    "session_start_equity": 9381.098996802764
+   },
+   "name": "day_reset_322"
+  },
+  {
+   "before": {
+    "balance": 93616.2997518263,
+    "daily_loss": 524.6750481148488,
+    "equity": 98952.35240877508
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93616.2997518263,
+    "session_start_equity": 98952.35240877508
+   },
+   "name": "day_reset_323"
+  },
+  {
+   "before": {
+    "balance": 11189.111647034413,
+    "daily_loss": 260.0111432369676,
+    "equity": 10499.902288635565
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11189.111647034413,
+    "session_start_equity": 10499.902288635565
+   },
+   "name": "day_reset_324"
+  },
+  {
+   "before": {
+    "balance": 8917.400097870766,
+    "daily_loss": 396.03140347721626,
+    "equity": 9642.703164996414
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8917.400097870766,
+    "session_start_equity": 9642.703164996414
+   },
+   "name": "day_reset_325"
+  },
+  {
+   "before": {
+    "balance": 9625.992708506961,
+    "daily_loss": 60.49463176553982,
+    "equity": 9221.531515361698
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9625.992708506961,
+    "session_start_equity": 9221.531515361698
+   },
+   "name": "day_reset_326"
+  },
+  {
+   "before": {
+    "balance": 8204.568414883488,
+    "daily_loss": 436.26325575629465,
+    "equity": 7206.894963841587
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8204.568414883488,
+    "session_start_equity": 7206.894963841587
+   },
+   "name": "day_reset_327"
+  },
+  {
+   "before": {
+    "balance": 10326.19542940824,
+    "daily_loss": 262.3098778412923,
+    "equity": 9779.065995446332
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10326.19542940824,
+    "session_start_equity": 9779.065995446332
+   },
+   "name": "day_reset_328"
+  },
+  {
+   "before": {
+    "balance": 11145.942941711362,
+    "daily_loss": 293.6822196498348,
+    "equity": 10852.582491198085
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11145.942941711362,
+    "session_start_equity": 10852.582491198085
+   },
+   "name": "day_reset_329"
+  },
+  {
+   "before": {
+    "balance": 110476.87141342917,
+    "daily_loss": 1750.1543042752123,
+    "equity": 104452.89196197981
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110476.87141342917,
+    "session_start_equity": 104452.89196197981
+   },
+   "name": "day_reset_330"
+  },
+  {
+   "before": {
+    "balance": 10135.229520190122,
+    "daily_loss": 280.26451277419204,
+    "equity": 10191.237948640615
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10135.229520190122,
+    "session_start_equity": 10191.237948640615
+   },
+   "name": "day_reset_331"
+  },
+  {
+   "before": {
+    "balance": 101526.09745193565,
+    "daily_loss": 3423.0610872199272,
+    "equity": 109122.13068772112
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 101526.09745193565,
+    "session_start_equity": 109122.13068772112
+   },
+   "name": "day_reset_332"
+  },
+  {
+   "before": {
+    "balance": 9168.21756002671,
+    "daily_loss": 232.06077730578076,
+    "equity": 9880.706030540056
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9168.21756002671,
+    "session_start_equity": 9880.706030540056
+   },
+   "name": "day_reset_333"
+  },
+  {
+   "before": {
+    "balance": 8235.432320295535,
+    "daily_loss": 468.3017535218213,
+    "equity": 7276.209702768609
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8235.432320295535,
+    "session_start_equity": 7276.209702768609
+   },
+   "name": "day_reset_334"
+  },
+  {
+   "before": {
+    "balance": 106043.92830226182,
+    "daily_loss": 1017.5044888624635,
+    "equity": 97670.69488133927
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106043.92830226182,
+    "session_start_equity": 97670.69488133927
+   },
+   "name": "day_reset_335"
+  },
+  {
+   "before": {
+    "balance": 96898.46871629736,
+    "daily_loss": 563.7395443346916,
+    "equity": 97601.06397387515
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 96898.46871629736,
+    "session_start_equity": 97601.06397387515
+   },
+   "name": "day_reset_336"
+  },
+  {
+   "before": {
+    "balance": 109726.76536124377,
+    "daily_loss": 1635.1423048574648,
+    "equity": 119194.77873502094
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109726.76536124377,
+    "session_start_equity": 119194.77873502094
+   },
+   "name": "day_reset_337"
+  },
+  {
+   "before": {
+    "balance": 92939.56777268062,
+    "daily_loss": 967.6264036111487,
+    "equity": 94730.89087038192
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 92939.56777268062,
+    "session_start_equity": 94730.89087038192
+   },
+   "name": "day_reset_338"
+  },
+  {
+   "before": {
+    "balance": 9999.21356484873,
+    "daily_loss": 487.7386034426456,
+    "equity": 9715.449612020586
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9999.21356484873,
+    "session_start_equity": 9715.449612020586
+   },
+   "name": "day_reset_339"
+  },
+  {
+   "before": {
+    "balance": 105357.13862181354,
+    "daily_loss": 1571.1178585034957,
+    "equity": 99597.46637437327
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 105357.13862181354,
+    "session_start_equity": 99597.46637437327
+   },
+   "name": "day_reset_340"
+  },
+  {
+   "before": {
+    "balance": 11142.73020603733,
+    "daily_loss": 148.3238373993389,
+    "equity": 11365.947213741449
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11142.73020603733,
+    "session_start_equity": 11365.947213741449
+   },
+   "name": "day_reset_341"
+  },
+  {
+   "before": {
+    "balance": 92850.21163951112,
+    "daily_loss": 4632.167909373713,
+    "equity": 97861.82507416177
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 92850.21163951112,
+    "session_start_equity": 97861.82507416177
+   },
+   "name": "day_reset_342"
+  },
+  {
+   "before": {
+    "balance": 93491.58576900091,
+    "daily_loss": 2064.7410149005636,
+    "equity": 93656.8339007399
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93491.58576900091,
+    "session_start_equity": 93656.8339007399
+   },
+   "name": "day_reset_343"
+  },
+  {
+   "before": {
+    "balance": 8595.007803271506,
+    "daily_loss": 95.41647431075545,
+    "equity": 8565.054959334153
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8595.007803271506,
+    "session_start_equity": 8565.054959334153
+   },
+   "name": "day_reset_344"
+  },
+  {
+   "before": {
+    "balance": 8230.733139629723,
+    "daily_loss": 27.942090259254318,
+    "equity": 8875.563002851399
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8230.733139629723,
+    "session_start_equity": 8875.563002851399
+   },
+   "name": "day_reset_345"
+  },
+  {
+   "before": {
+    "balance": 10700.296984227169,
+    "daily_loss": 368.0206888056878,
+    "equity": 9878.26898941589
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10700.296984227169,
+    "session_start_equity": 9878.26898941589
+   },
+   "name": "day_reset_346"
+  },
+  {
+   "before": {
+    "balance": 11006.399894653368,
+    "daily_loss": 446.2160159441261,
+    "equity": 11267.885065992446
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11006.399894653368,
+    "session_start_equity": 11267.885065992446
+   },
+   "name": "day_reset_347"
+  },
+  {
+   "before": {
+    "balance": 11039.940074502449,
+    "daily_loss": 211.82207805618125,
+    "equity": 10827.683410945097
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11039.940074502449,
+    "session_start_equity": 10827.683410945097
+   },
+   "name": "day_reset_348"
+  },
+  {
+   "before": {
+    "balance": 10734.809957926585,
+    "daily_loss": 38.55176949617717,
+    "equity": 10192.531002780432
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10734.809957926585,
+    "session_start_equity": 10192.531002780432
+   },
+   "name": "day_reset_349"
+  },
+  {
+   "before": {
+    "balance": 107190.64906889739,
+    "daily_loss": 4088.0117034692007,
+    "equity": 102717.0375307334
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107190.64906889739,
+    "session_start_equity": 102717.0375307334
+   },
+   "name": "day_reset_350"
+  },
+  {
+   "before": {
+    "balance": 11571.801752574233,
+    "daily_loss": 125.04570831266237,
+    "equity": 10908.149049921927
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11571.801752574233,
+    "session_start_equity": 10908.149049921927
+   },
+   "name": "day_reset_351"
+  },
+  {
+   "before": {
+    "balance": 10020.610301211345,
+    "daily_loss": 348.7992518990469,
+    "equity": 10643.768897558002
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10020.610301211345,
+    "session_start_equity": 10643.768897558002
+   },
+   "name": "day_reset_352"
+  },
+  {
+   "before": {
+    "balance": 8774.707773751345,
+    "daily_loss": 128.74926969528266,
+    "equity": 8934.603880928984
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8774.707773751345,
+    "session_start_equity": 8934.603880928984
+   },
+   "name": "day_reset_353"
+  },
+  {
+   "before": {
+    "balance": 105974.27987325496,
+    "daily_loss": 2181.2914784748837,
+    "equity": 106936.98584913673
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 105974.27987325496,
+    "session_start_equity": 106936.98584913673
+   },
+   "name": "day_reset_354"
+  },
+  {
+   "before": {
+    "balance": 8068.093274553276,
+    "daily_loss": 219.15886310686057,
+    "equity": 8129.331112843493
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8068.093274553276,
+    "session_start_equity": 8129.331112843493
+   },
+   "name": "day_reset_355"
+  },
+  {
+   "before": {
+    "balance": 10082.449926725758,
+    "daily_loss": 215.26609673786547,
+    "equity": 9591.313601768616
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10082.449926725758,
+    "session_start_equity": 9591.313601768616
+   },
+   "name": "day_reset_356"
+  },
+  {
+   "before": {
+    "balance": 8176.558946873416,
+    "daily_loss": 377.6759746994859,
+    "equity": 8770.43138832026
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8176.558946873416,
+    "session_start_equity": 8770.43138832026
+   },
+   "name": "day_reset_357"
+  },
+  {
+   "before": {
+    "balance": 8230.135756682057,
+    "daily_loss": 68.27938681994506,
+    "equity": 7235.420040353205
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8230.135756682057,
+    "session_start_equity": 7235.420040353205
+   },
+   "name": "day_reset_358"
+  },
+  {
+   "before": {
+    "balance": 10425.120205979916,
+    "daily_loss": 11.478228586686178,
+    "equity": 10975.644824635678
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10425.120205979916,
+    "session_start_equity": 10975.644824635678
+   },
+   "name": "day_reset_359"
+  },
+  {
+   "before": {
+    "balance": 9058.300944442157,
+    "daily_loss": 176.7514587186902,
+    "equity": 9568.156514079685
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9058.300944442157,
+    "session_start_equity": 9568.156514079685
+   },
+   "name": "day_reset_360"
+  },
+  {
+   "before": {
+    "balance": 8697.507032746511,
+    "daily_loss": 354.77637017684293,
+    "equity": 9277.453730113157
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8697.507032746511,
+    "session_start_equity": 9277.453730113157
+   },
+   "name": "day_reset_361"
+  },
+  {
+   "before": {
+    "balance": 89101.39521976128,
+    "daily_loss": 602.947127756604,
+    "equity": 84753.35426350796
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89101.39521976128,
+    "session_start_equity": 84753.35426350796
+   },
+   "name": "day_reset_362"
+  },
+  {
+   "before": {
+    "balance": 106968.45002895153,
+    "daily_loss": 782.9575860528038,
+    "equity": 114336.35920365505
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106968.45002895153,
+    "session_start_equity": 114336.35920365505
+   },
+   "name": "day_reset_363"
+  },
+  {
+   "before": {
+    "balance": 87124.3061674476,
+    "daily_loss": 1283.9217878995314,
+    "equity": 86868.84491956941
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87124.3061674476,
+    "session_start_equity": 86868.84491956941
+   },
+   "name": "day_reset_364"
+  },
+  {
+   "before": {
+    "balance": 87067.34899945442,
+    "daily_loss": 1589.5619472256244,
+    "equity": 77098.4787763568
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87067.34899945442,
+    "session_start_equity": 77098.4787763568
+   },
+   "name": "day_reset_365"
+  },
+  {
+   "before": {
+    "balance": 11193.713041494058,
+    "daily_loss": 399.36900852330064,
+    "equity": 12013.928779490121
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11193.713041494058,
+    "session_start_equity": 12013.928779490121
+   },
+   "name": "day_reset_366"
+  },
+  {
+   "before": {
+    "balance": 109130.14364733966,
+    "daily_loss": 4569.6515917553525,
+    "equity": 102050.68850648249
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109130.14364733966,
+    "session_start_equity": 102050.68850648249
+   },
+   "name": "day_reset_367"
+  },
+  {
+   "before": {
+    "balance": 89394.88106036509,
+    "daily_loss": 1077.7890723323908,
+    "equity": 94441.50955474742
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89394.88106036509,
+    "session_start_equity": 94441.50955474742
+   },
+   "name": "day_reset_368"
+  },
+  {
+   "before": {
+    "balance": 10441.279465488815,
+    "daily_loss": 239.50265166434676,
+    "equity": 10168.26034449126
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10441.279465488815,
+    "session_start_equity": 10168.26034449126
+   },
+   "name": "day_reset_369"
+  },
+  {
+   "before": {
+    "balance": 9267.598279054384,
+    "daily_loss": 331.5409203582081,
+    "equity": 9563.64551358877
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9267.598279054384,
+    "session_start_equity": 9563.64551358877
+   },
+   "name": "day_reset_370"
+  },
+  {
+   "before": {
+    "balance": 8975.989286768605,
+    "daily_loss": 391.36944284900443,
+    "equity": 9518.612715461357
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8975.989286768605,
+    "session_start_equity": 9518.612715461357
+   },
+   "name": "day_reset_371"
+  },
+  {
+   "before": {
+    "balance": 8031.683158699197,
+    "daily_loss": 283.0945450654376,
+    "equity": 7262.909900391652
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8031.683158699197,
+    "session_start_equity": 7262.909900391652
+   },
+   "name": "day_reset_372"
+  },
+  {
+   "before": {
+    "balance": 108845.58687713169,
+    "daily_loss": 3858.084931728828,
+    "equity": 108035.61480717835
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 108845.58687713169,
+    "session_start_equity": 108035.61480717835
+   },
+   "name": "day_reset_373"
+  },
+  {
+   "before": {
+    "balance": 93765.43475415837,
+    "daily_loss": 132.53778226973768,
+    "equity": 98946.81583534912
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93765.43475415837,
+    "session_start_equity": 98946.81583534912
+   },
+   "name": "day_reset_374"
+  },
+  {
+   "before": {
+    "balance": 89011.42006781342,
+    "daily_loss": 759.5375648713681,
+    "equity": 93249.89921870192
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89011.42006781342,
+    "session_start_equity": 93249.89921870192
+   },
+   "name": "day_reset_375"
+  },
+  {
+   "before": {
+    "balance": 8296.7897718027,
+    "daily_loss": 457.6507840868991,
+    "equity": 9188.267780791408
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8296.7897718027,
+    "session_start_equity": 9188.267780791408
+   },
+   "name": "day_reset_376"
+  },
+  {
+   "before": {
+    "balance": 9600.851656871719,
+    "daily_loss": 255.36681809779637,
+    "equity": 8964.875513339193
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9600.851656871719,
+    "session_start_equity": 8964.875513339193
+   },
+   "name": "day_reset_377"
+  },
+  {
+   "before": {
+    "balance": 109065.77115001211,
+    "daily_loss": 570.1289598676578,
+    "equity": 109789.85280673466
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109065.77115001211,
+    "session_start_equity": 109789.85280673466
+   },
+   "name": "day_reset_378"
+  },
+  {
+   "before": {
+    "balance": 11980.450786217167,
+    "daily_loss": 344.1756496745443,
+    "equity": 11067.95353720176
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11980.450786217167,
+    "session_start_equity": 11067.95353720176
+   },
+   "name": "day_reset_379"
+  },
+  {
+   "before": {
+    "balance": 88810.1969109756,
+    "daily_loss": 3443.9566293618545,
+    "equity": 88764.40841839874
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88810.1969109756,
+    "session_start_equity": 88764.40841839874
+   },
+   "name": "day_reset_380"
+  },
+  {
+   "before": {
+    "balance": 96472.27521999365,
+    "daily_loss": 906.6437657619658,
+    "equity": 93964.25107377036
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 96472.27521999365,
+    "session_start_equity": 93964.25107377036
+   },
+   "name": "day_reset_381"
+  },
+  {
+   "before": {
+    "balance": 84234.59345317482,
+    "daily_loss": 4566.0694132827175,
+    "equity": 76048.23165409196
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84234.59345317482,
+    "session_start_equity": 76048.23165409196
+   },
+   "name": "day_reset_382"
+  },
+  {
+   "before": {
+    "balance": 9304.61031549911,
+    "daily_loss": 403.19459120159854,
+    "equity": 9987.149910900365
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9304.61031549911,
+    "session_start_equity": 9987.149910900365
+   },
+   "name": "day_reset_383"
+  },
+  {
+   "before": {
+    "balance": 80464.88074891247,
+    "daily_loss": 652.6615022497662,
+    "equity": 74916.9869528343
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80464.88074891247,
+    "session_start_equity": 74916.9869528343
+   },
+   "name": "day_reset_384"
+  },
+  {
+   "before": {
+    "balance": 10687.986562321097,
+    "daily_loss": 494.5182867418671,
+    "equity": 11583.087336858398
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10687.986562321097,
+    "session_start_equity": 11583.087336858398
+   },
+   "name": "day_reset_385"
+  },
+  {
+   "before": {
+    "balance": 8109.985870597852,
+    "daily_loss": 335.56079305281634,
+    "equity": 8346.054284713335
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8109.985870597852,
+    "session_start_equity": 8346.054284713335
+   },
+   "name": "day_reset_386"
+  },
+  {
+   "before": {
+    "balance": 95442.21082244226,
+    "daily_loss": 562.4365542626686,
+    "equity": 87131.0025268303
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95442.21082244226,
+    "session_start_equity": 87131.0025268303
+   },
+   "name": "day_reset_387"
+  },
+  {
+   "before": {
+    "balance": 89101.38045128614,
+    "daily_loss": 4822.733192107819,
+    "equity": 89739.38620083143
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89101.38045128614,
+    "session_start_equity": 89739.38620083143
+   },
+   "name": "day_reset_388"
+  },
+  {
+   "before": {
+    "balance": 109573.73767493656,
+    "daily_loss": 2437.5629539172687,
+    "equity": 100974.27546557393
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109573.73767493656,
+    "session_start_equity": 100974.27546557393
+   },
+   "name": "day_reset_389"
+  },
+  {
+   "before": {
+    "balance": 95375.23619927112,
+    "daily_loss": 781.8599645462193,
+    "equity": 98230.92936956232
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 95375.23619927112,
+    "session_start_equity": 98230.92936956232
+   },
+   "name": "day_reset_390"
+  },
+  {
+   "before": {
+    "balance": 10257.483728654444,
+    "daily_loss": 90.71922972483233,
+    "equity": 10532.172373599837
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10257.483728654444,
+    "session_start_equity": 10532.172373599837
+   },
+   "name": "day_reset_391"
+  },
+  {
+   "before": {
+    "balance": 102452.14183417197,
+    "daily_loss": 3157.1779743846805,
+    "equity": 102343.13291675775
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 102452.14183417197,
+    "session_start_equity": 102343.13291675775
+   },
+   "name": "day_reset_392"
+  },
+  {
+   "before": {
+    "balance": 84773.59929143994,
+    "daily_loss": 2328.751547932021,
+    "equity": 91898.88132791745
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84773.59929143994,
+    "session_start_equity": 91898.88132791745
+   },
+   "name": "day_reset_393"
+  },
+  {
+   "before": {
+    "balance": 94199.4029040938,
+    "daily_loss": 2768.5868004513295,
+    "equity": 90666.5581424521
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 94199.4029040938,
+    "session_start_equity": 90666.5581424521
+   },
+   "name": "day_reset_394"
+  },
+  {
+   "before": {
+    "balance": 9906.229039916967,
+    "daily_loss": 392.4152570586749,
+    "equity": 9321.429952061386
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9906.229039916967,
+    "session_start_equity": 9321.429952061386
+   },
+   "name": "day_reset_395"
+  },
+  {
+   "before": {
+    "balance": 10212.849894687413,
+    "daily_loss": 130.75213865499774,
+    "equity": 11081.207811858323
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10212.849894687413,
+    "session_start_equity": 11081.207811858323
+   },
+   "name": "day_reset_396"
+  },
+  {
+   "before": {
+    "balance": 10403.884647822273,
+    "daily_loss": 191.0394147843369,
+    "equity": 11278.082811598219
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10403.884647822273,
+    "session_start_equity": 11278.082811598219
+   },
+   "name": "day_reset_397"
+  },
+  {
+   "before": {
+    "balance": 114640.47324055721,
+    "daily_loss": 2698.288129657022,
+    "equity": 108488.56303363216
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 114640.47324055721,
+    "session_start_equity": 108488.56303363216
+   },
+   "name": "day_reset_398"
+  },
+  {
+   "before": {
+    "balance": 107778.01184943112,
+    "daily_loss": 3427.225579060233,
+    "equity": 112399.95213167483
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107778.01184943112,
+    "session_start_equity": 112399.95213167483
+   },
+   "name": "day_reset_399"
+  },
+  {
+   "before": {
+    "balance": 106488.28451973967,
+    "daily_loss": 4681.105225431754,
+    "equity": 96619.67107062358
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106488.28451973967,
+    "session_start_equity": 96619.67107062358
+   },
+   "name": "day_reset_400"
+  },
+  {
+   "before": {
+    "balance": 96517.3580279089,
+    "daily_loss": 3445.716867689812,
+    "equity": 101941.25685205107
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 96517.3580279089,
+    "session_start_equity": 101941.25685205107
+   },
+   "name": "day_reset_401"
+  },
+  {
+   "before": {
+    "balance": 9942.98075139581,
+    "daily_loss": 422.6825252857078,
+    "equity": 9198.122200610926
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9942.98075139581,
+    "session_start_equity": 9198.122200610926
+   },
+   "name": "day_reset_402"
+  },
+  {
+   "before": {
+    "balance": 85072.82449544941,
+    "daily_loss": 279.03612331374677,
+    "equity": 86051.67844990166
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 85072.82449544941,
+    "session_start_equity": 86051.67844990166
+   },
+   "name": "day_reset_403"
+  },
+  {
+   "before": {
+    "balance": 86404.01961866218,
+    "daily_loss": 4403.643454706909,
+    "equity": 81279.58567990168
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 86404.01961866218,
+    "session_start_equity": 81279.58567990168
+   },
+   "name": "day_reset_404"
+  },
+  {
+   "before": {
+    "balance": 93394.58400528488,
+    "daily_loss": 840.4678311162335,
+    "equity": 86162.5919332931
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93394.58400528488,
+    "session_start_equity": 86162.5919332931
+   },
+   "name": "day_reset_405"
+  },
+  {
+   "before": {
+    "balance": 88492.82848581533,
+    "daily_loss": 4149.229082002724,
+    "equity": 95111.20562967678
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88492.82848581533,
+    "session_start_equity": 95111.20562967678
+   },
+   "name": "day_reset_406"
+  },
+  {
+   "before": {
+    "balance": 9814.446058191288,
+    "daily_loss": 203.93138742316182,
+    "equity": 10614.48229881425
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9814.446058191288,
+    "session_start_equity": 10614.48229881425
+   },
+   "name": "day_reset_407"
+  },
+  {
+   "before": {
+    "balance": 11811.332955124724,
+    "daily_loss": 455.19498716629283,
+    "equity": 10984.088687168376
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11811.332955124724,
+    "session_start_equity": 10984.088687168376
+   },
+   "name": "day_reset_408"
+  },
+  {
+   "before": {
+    "balance": 107196.90717969212,
+    "daily_loss": 1979.671229841598,
+    "equity": 116481.76055565124
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107196.90717969212,
+    "session_start_equity": 116481.76055565124
+   },
+   "name": "day_reset_409"
+  },
+  {
+   "before": {
+    "balance": 91537.5661117136,
+    "daily_loss": 4199.596674615546,
+    "equity": 86078.32747693546
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91537.5661117136,
+    "session_start_equity": 86078.32747693546
+   },
+   "name": "day_reset_410"
+  },
+  {
+   "before": {
+    "balance": 10940.668870227128,
+    "daily_loss": 407.932553480084,
+    "equity": 11404.351947401834
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10940.668870227128,
+    "session_start_equity": 11404.351947401834
+   },
+   "name": "day_reset_411"
+  },
+  {
+   "before": {
+    "balance": 9009.99438654029,
+    "daily_loss": 37.993782683239495,
+    "equity": 8725.21149489231
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9009.99438654029,
+    "session_start_equity": 8725.21149489231
+   },
+   "name": "day_reset_412"
+  },
+  {
+   "before": {
+    "balance": 117850.86879344263,
+    "daily_loss": 2014.422267506995,
+    "equity": 111865.52262544533
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117850.86879344263,
+    "session_start_equity": 111865.52262544533
+   },
+   "name": "day_reset_413"
+  },
+  {
+   "before": {
+    "balance": 9618.541975757016,
+    "daily_loss": 88.9497896536321,
+    "equity": 9459.261268079465
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9618.541975757016,
+    "session_start_equity": 9459.261268079465
+   },
+   "name": "day_reset_414"
+  },
+  {
+   "before": {
+    "balance": 9732.053532297088,
+    "daily_loss": 225.34388008351897,
+    "equity": 10158.126367337427
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9732.053532297088,
+    "session_start_equity": 10158.126367337427
+   },
+   "name": "day_reset_415"
+  },
+  {
+   "before": {
+    "balance": 102132.62063512435,
+    "daily_loss": 3688.606311405279,
+    "equity": 105145.93340927268
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 102132.62063512435,
+    "session_start_equity": 105145.93340927268
+   },
+   "name": "day_reset_416"
+  },
+  {
+   "before": {
+    "balance": 87175.16210035118,
+    "daily_loss": 2993.2359454577977,
+    "equity": 88149.44192342489
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87175.16210035118,
+    "session_start_equity": 88149.44192342489
+   },
+   "name": "day_reset_417"
+  },
+  {
+   "before": {
+    "balance": 11018.063781065703,
+    "daily_loss": 480.4441347287372,
+    "equity": 11064.627903057375
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11018.063781065703,
+    "session_start_equity": 11064.627903057375
+   },
+   "name": "day_reset_418"
+  },
+  {
+   "before": {
+    "balance": 99427.86547890492,
+    "daily_loss": 3480.1627296353477,
+    "equity": 107936.43421313664
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99427.86547890492,
+    "session_start_equity": 107936.43421313664
+   },
+   "name": "day_reset_419"
+  },
+  {
+   "before": {
+    "balance": 99710.72762527586,
+    "daily_loss": 3516.1429942353743,
+    "equity": 95704.35872601412
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99710.72762527586,
+    "session_start_equity": 95704.35872601412
+   },
+   "name": "day_reset_420"
+  },
+  {
+   "before": {
+    "balance": 10831.626813732642,
+    "daily_loss": 61.96348703955923,
+    "equity": 10095.845929742545
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10831.626813732642,
+    "session_start_equity": 10095.845929742545
+   },
+   "name": "day_reset_421"
+  },
+  {
+   "before": {
+    "balance": 93233.18942472037,
+    "daily_loss": 3021.0180502747207,
+    "equity": 103136.08887432801
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93233.18942472037,
+    "session_start_equity": 103136.08887432801
+   },
+   "name": "day_reset_422"
+  },
+  {
+   "before": {
+    "balance": 8159.590937432809,
+    "daily_loss": 303.50669282699073,
+    "equity": 8945.744424912044
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8159.590937432809,
+    "session_start_equity": 8945.744424912044
+   },
+   "name": "day_reset_423"
+  },
+  {
+   "before": {
+    "balance": 102110.8742035846,
+    "daily_loss": 1123.9527950089303,
+    "equity": 106929.97078355594
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 102110.8742035846,
+    "session_start_equity": 106929.97078355594
+   },
+   "name": "day_reset_424"
+  },
+  {
+   "before": {
+    "balance": 8489.857133757525,
+    "daily_loss": 40.57344793978695,
+    "equity": 8976.685347793762
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8489.857133757525,
+    "session_start_equity": 8976.685347793762
+   },
+   "name": "day_reset_425"
+  },
+  {
+   "before": {
+    "balance": 92555.30152708902,
+    "daily_loss": 1335.0895706458305,
+    "equity": 94356.43248515471
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 92555.30152708902,
+    "session_start_equity": 94356.43248515471
+   },
+   "name": "day_reset_426"
+  },
+  {
+   "before": {
+    "balance": 101057.4811052541,
+    "daily_loss": 1334.1064969634242,
+    "equity": 97959.51428025008
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 101057.4811052541,
+    "session_start_equity": 97959.51428025008
+   },
+   "name": "day_reset_427"
+  },
+  {
+   "before": {
+    "balance": 10260.592436751103,
+    "daily_loss": 54.9115861470163,
+    "equity": 10038.143551364028
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10260.592436751103,
+    "session_start_equity": 10038.143551364028
+   },
+   "name": "day_reset_428"
+  },
+  {
+   "before": {
+    "balance": 9794.000584965026,
+    "daily_loss": 492.24987455759197,
+    "equity": 9526.43167212118
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9794.000584965026,
+    "session_start_equity": 9526.43167212118
+   },
+   "name": "day_reset_429"
+  },
+  {
+   "before": {
+    "balance": 11662.27484449425,
+    "daily_loss": 165.08631717141137,
+    "equity": 10892.810116197406
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11662.27484449425,
+    "session_start_equity": 10892.810116197406
+   },
+   "name": "day_reset_430"
+  },
+  {
+   "before": {
+    "balance": 8740.256144459834,
+    "daily_loss": 383.5188227587994,
+    "equity": 9356.355218157443
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8740.256144459834,
+    "session_start_equity": 9356.355218157443
+   },
+   "name": "day_reset_431"
+  },
+  {
+   "before": {
+    "balance": 88775.86916235319,
+    "daily_loss": 1004.8422593038409,
+    "equity": 95052.30162517598
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88775.86916235319,
+    "session_start_equity": 95052.30162517598
+   },
+   "name": "day_reset_432"
+  },
+  {
+   "before": {
+    "balance": 94404.25260219793,
+    "daily_loss": 827.1735922042051,
+    "equity": 86244.34217560952
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 94404.25260219793,
+    "session_start_equity": 86244.34217560952
+   },
+   "name": "day_reset_433"
+  },
+  {
+   "before": {
+    "balance": 90819.70444282373,
+    "daily_loss": 4107.499037823896,
+    "equity": 99659.17795885763
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90819.70444282373,
+    "session_start_equity": 99659.17795885763
+   },
+   "name": "day_reset_434"
+  },
+  {
+   "before": {
+    "balance": 8304.491569187112,
+    "daily_loss": 476.4107546079534,
+    "equity": 9218.050990021406
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8304.491569187112,
+    "session_start_equity": 9218.050990021406
+   },
+   "name": "day_reset_435"
+  },
+  {
+   "before": {
+    "balance": 100090.38561951049,
+    "daily_loss": 2433.297746059054,
+    "equity": 109980.69677364091
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100090.38561951049,
+    "session_start_equity": 109980.69677364091
+   },
+   "name": "day_reset_436"
+  },
+  {
+   "before": {
+    "balance": 90623.88843561886,
+    "daily_loss": 1235.408733410688,
+    "equity": 94597.62650550345
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 90623.88843561886,
+    "session_start_equity": 94597.62650550345
+   },
+   "name": "day_reset_437"
+  },
+  {
+   "before": {
+    "balance": 10756.081243373776,
+    "daily_loss": 73.49561991040466,
+    "equity": 10590.361855056302
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10756.081243373776,
+    "session_start_equity": 10590.361855056302
+   },
+   "name": "day_reset_438"
+  },
+  {
+   "before": {
+    "balance": 8437.66965200542,
+    "daily_loss": 225.52699803563343,
+    "equity": 7447.2080203702935
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8437.66965200542,
+    "session_start_equity": 7447.2080203702935
+   },
+   "name": "day_reset_439"
+  },
+  {
+   "before": {
+    "balance": 8945.034586548525,
+    "daily_loss": 33.10411964349452,
+    "equity": 9667.737628160763
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8945.034586548525,
+    "session_start_equity": 9667.737628160763
+   },
+   "name": "day_reset_440"
+  },
+  {
+   "before": {
+    "balance": 105890.20593192162,
+    "daily_loss": 3545.043459178551,
+    "equity": 115285.25928989747
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 105890.20593192162,
+    "session_start_equity": 115285.25928989747
+   },
+   "name": "day_reset_441"
+  },
+  {
+   "before": {
+    "balance": 106317.41216519257,
+    "daily_loss": 2484.3712742651132,
+    "equity": 107248.40218586884
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 106317.41216519257,
+    "session_start_equity": 107248.40218586884
+   },
+   "name": "day_reset_442"
+  },
+  {
+   "before": {
+    "balance": 110770.4865368531,
+    "daily_loss": 1153.502826777083,
+    "equity": 116987.60260946362
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 110770.4865368531,
+    "session_start_equity": 116987.60260946362
+   },
+   "name": "day_reset_443"
+  },
+  {
+   "before": {
+    "balance": 101060.54500122982,
+    "daily_loss": 4847.087273406931,
+    "equity": 103283.50917567736
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 101060.54500122982,
+    "session_start_equity": 103283.50917567736
+   },
+   "name": "day_reset_444"
+  },
+  {
+   "before": {
+    "balance": 10641.457367670871,
+    "daily_loss": 147.52256283600042,
+    "equity": 11525.092265218365
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10641.457367670871,
+    "session_start_equity": 11525.092265218365
+   },
+   "name": "day_reset_445"
+  },
+  {
+   "before": {
+    "balance": 9949.516330504757,
+    "daily_loss": 236.38883500694698,
+    "equity": 9310.141439816187
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9949.516330504757,
+    "session_start_equity": 9310.141439816187
+   },
+   "name": "day_reset_446"
+  },
+  {
+   "before": {
+    "balance": 9628.010879990436,
+    "daily_loss": 207.98038345347325,
+    "equity": 9215.228388907222
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9628.010879990436,
+    "session_start_equity": 9215.228388907222
+   },
+   "name": "day_reset_447"
+  },
+  {
+   "before": {
+    "balance": 93011.62665755079,
+    "daily_loss": 4771.1261347265245,
+    "equity": 84559.85642078283
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 93011.62665755079,
+    "session_start_equity": 84559.85642078283
+   },
+   "name": "day_reset_448"
+  },
+  {
+   "before": {
+    "balance": 91780.58392936163,
+    "daily_loss": 1816.8172082048156,
+    "equity": 97976.97898384625
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91780.58392936163,
+    "session_start_equity": 97976.97898384625
+   },
+   "name": "day_reset_449"
+  },
+  {
+   "before": {
+    "balance": 99965.96162129244,
+    "daily_loss": 4536.556356760909,
+    "equity": 105820.90597580184
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 99965.96162129244,
+    "session_start_equity": 105820.90597580184
+   },
+   "name": "day_reset_450"
+  },
+  {
+   "before": {
+    "balance": 9556.519292271067,
+    "daily_loss": 348.4481854341519,
+    "equity": 10395.116171152498
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9556.519292271067,
+    "session_start_equity": 10395.116171152498
+   },
+   "name": "day_reset_451"
+  },
+  {
+   "before": {
+    "balance": 8940.517874163928,
+    "daily_loss": 80.55543961316593,
+    "equity": 9246.760131001061
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8940.517874163928,
+    "session_start_equity": 9246.760131001061
+   },
+   "name": "day_reset_452"
+  },
+  {
+   "before": {
+    "balance": 83626.31565003179,
+    "daily_loss": 475.1292062319262,
+    "equity": 88974.0551265387
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 83626.31565003179,
+    "session_start_equity": 88974.0551265387
+   },
+   "name": "day_reset_453"
+  },
+  {
+   "before": {
+    "balance": 8769.54316585774,
+    "daily_loss": 280.9298578380264,
+    "equity": 8053.987215606539
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8769.54316585774,
+    "session_start_equity": 8053.987215606539
+   },
+   "name": "day_reset_454"
+  },
+  {
+   "before": {
+    "balance": 88644.7290044976,
+    "daily_loss": 1397.6356322248203,
+    "equity": 97103.26354176144
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 88644.7290044976,
+    "session_start_equity": 97103.26354176144
+   },
+   "name": "day_reset_455"
+  },
+  {
+   "before": {
+    "balance": 89656.66692428535,
+    "daily_loss": 575.6783985504267,
+    "equity": 87300.21184651613
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 89656.66692428535,
+    "session_start_equity": 87300.21184651613
+   },
+   "name": "day_reset_456"
+  },
+  {
+   "before": {
+    "balance": 11914.014425959798,
+    "daily_loss": 121.51418135298476,
+    "equity": 12306.613585297493
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11914.014425959798,
+    "session_start_equity": 12306.613585297493
+   },
+   "name": "day_reset_457"
+  },
+  {
+   "before": {
+    "balance": 9124.126151404118,
+    "daily_loss": 319.3611024636457,
+    "equity": 8710.108842739597
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9124.126151404118,
+    "session_start_equity": 8710.108842739597
+   },
+   "name": "day_reset_458"
+  },
+  {
+   "before": {
+    "balance": 111321.44351781372,
+    "daily_loss": 3622.2980566336555,
+    "equity": 102332.68663780244
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 111321.44351781372,
+    "session_start_equity": 102332.68663780244
+   },
+   "name": "day_reset_459"
+  },
+  {
+   "before": {
+    "balance": 82547.2283165743,
+    "daily_loss": 2705.128676151107,
+    "equity": 84960.98189039863
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 82547.2283165743,
+    "session_start_equity": 84960.98189039863
+   },
+   "name": "day_reset_460"
+  },
+  {
+   "before": {
+    "balance": 8685.050804396313,
+    "daily_loss": 61.41673216249028,
+    "equity": 7825.73537627527
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8685.050804396313,
+    "session_start_equity": 7825.73537627527
+   },
+   "name": "day_reset_461"
+  },
+  {
+   "before": {
+    "balance": 10943.136862770269,
+    "daily_loss": 92.58026316836204,
+    "equity": 10206.385770719215
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10943.136862770269,
+    "session_start_equity": 10206.385770719215
+   },
+   "name": "day_reset_462"
+  },
+  {
+   "before": {
+    "balance": 11156.644831040272,
+    "daily_loss": 318.19454514346825,
+    "equity": 12095.854507607513
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11156.644831040272,
+    "session_start_equity": 12095.854507607513
+   },
+   "name": "day_reset_463"
+  },
+  {
+   "before": {
+    "balance": 10924.748990000675,
+    "daily_loss": 83.0206001624098,
+    "equity": 10855.251214330323
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10924.748990000675,
+    "session_start_equity": 10855.251214330323
+   },
+   "name": "day_reset_464"
+  },
+  {
+   "before": {
+    "balance": 83761.93006804789,
+    "daily_loss": 731.6122735856112,
+    "equity": 75610.57724592362
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 83761.93006804789,
+    "session_start_equity": 75610.57724592362
+   },
+   "name": "day_reset_465"
+  },
+  {
+   "before": {
+    "balance": 10965.929834121705,
+    "daily_loss": 149.65580869692658,
+    "equity": 11942.522131297148
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10965.929834121705,
+    "session_start_equity": 11942.522131297148
+   },
+   "name": "day_reset_466"
+  },
+  {
+   "before": {
+    "balance": 94174.78988564789,
+    "daily_loss": 1225.0543207391174,
+    "equity": 87143.35116081467
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 94174.78988564789,
+    "session_start_equity": 87143.35116081467
+   },
+   "name": "day_reset_467"
+  },
+  {
+   "before": {
+    "balance": 11559.61448413274,
+    "daily_loss": 42.99416687874347,
+    "equity": 10626.939236235285
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11559.61448413274,
+    "session_start_equity": 10626.939236235285
+   },
+   "name": "day_reset_468"
+  },
+  {
+   "before": {
+    "balance": 8155.720881338958,
+    "daily_loss": 376.8495643239264,
+    "equity": 8610.02757081067
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8155.720881338958,
+    "session_start_equity": 8610.02757081067
+   },
+   "name": "day_reset_469"
+  },
+  {
+   "before": {
+    "balance": 10513.902665356261,
+    "daily_loss": 200.26009539979663,
+    "equity": 9733.63253605762
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10513.902665356261,
+    "session_start_equity": 9733.63253605762
+   },
+   "name": "day_reset_470"
+  },
+  {
+   "before": {
+    "balance": 91721.82569694537,
+    "daily_loss": 379.0478072407805,
+    "equity": 90325.36719478415
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 91721.82569694537,
+    "session_start_equity": 90325.36719478415
+   },
+   "name": "day_reset_471"
+  },
+  {
+   "before": {
+    "balance": 119736.23619323493,
+    "daily_loss": 780.780085587362,
+    "equity": 121499.70813467691
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 119736.23619323493,
+    "session_start_equity": 121499.70813467691
+   },
+   "name": "day_reset_472"
+  },
+  {
+   "before": {
+    "balance": 97135.8587462376,
+    "daily_loss": 2012.224017104827,
+    "equity": 92983.46649316035
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 97135.8587462376,
+    "session_start_equity": 92983.46649316035
+   },
+   "name": "day_reset_473"
+  },
+  {
+   "before": {
+    "balance": 117278.60971961112,
+    "daily_loss": 4964.152247224858,
+    "equity": 121578.00088083012
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117278.60971961112,
+    "session_start_equity": 121578.00088083012
+   },
+   "name": "day_reset_474"
+  },
+  {
+   "before": {
+    "balance": 84260.59503291537,
+    "daily_loss": 642.1554229813842,
+    "equity": 91560.08253866603
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 84260.59503291537,
+    "session_start_equity": 91560.08253866603
+   },
+   "name": "day_reset_475"
+  },
+  {
+   "before": {
+    "balance": 11936.851868836555,
+    "daily_loss": 76.03294150458878,
+    "equity": 11110.429464019402
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11936.851868836555,
+    "session_start_equity": 11110.429464019402
+   },
+   "name": "day_reset_476"
+  },
+  {
+   "before": {
+    "balance": 9688.743046196638,
+    "daily_loss": 326.43095549938823,
+    "equity": 9281.86750297647
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9688.743046196638,
+    "session_start_equity": 9281.86750297647
+   },
+   "name": "day_reset_477"
+  },
+  {
+   "before": {
+    "balance": 9597.570611196485,
+    "daily_loss": 308.7838039263054,
+    "equity": 9310.0072442733
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9597.570611196485,
+    "session_start_equity": 9310.0072442733
+   },
+   "name": "day_reset_478"
+  },
+  {
+   "before": {
+    "balance": 10009.708562632108,
+    "daily_loss": 363.41043497203594,
+    "equity": 9744.101606110218
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10009.708562632108,
+    "session_start_equity": 9744.101606110218
+   },
+   "name": "day_reset_479"
+  },
+  {
+   "before": {
+    "balance": 80112.18241888535,
+    "daily_loss": 4207.470339955584,
+    "equity": 88529.4273802579
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80112.18241888535,
+    "session_start_equity": 88529.4273802579
+   },
+   "name": "day_reset_480"
+  },
+  {
+   "before": {
+    "balance": 107386.05962098848,
+    "daily_loss": 4696.859823619625,
+    "equity": 109691.22258462389
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 107386.05962098848,
+    "session_start_equity": 109691.22258462389
+   },
+   "name": "day_reset_481"
+  },
+  {
+   "before": {
+    "balance": 8488.807230847748,
+    "daily_loss": 179.3938975968015,
+    "equity": 7884.344760792825
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8488.807230847748,
+    "session_start_equity": 7884.344760792825
+   },
+   "name": "day_reset_482"
+  },
+  {
+   "before": {
+    "balance": 8201.544231298685,
+    "daily_loss": 1.7509104758207106,
+    "equity": 8512.50809117992
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 8201.544231298685,
+    "session_start_equity": 8512.50809117992
+   },
+   "name": "day_reset_483"
+  },
+  {
+   "before": {
+    "balance": 98037.02663120572,
+    "daily_loss": 950.4513363056723,
+    "equity": 100586.98415297977
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 98037.02663120572,
+    "session_start_equity": 100586.98415297977
+   },
+   "name": "day_reset_484"
+  },
+  {
+   "before": {
+    "balance": 11949.987606867426,
+    "daily_loss": 163.2098979076943,
+    "equity": 12184.680663674779
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 11949.987606867426,
+    "session_start_equity": 12184.680663674779
+   },
+   "name": "day_reset_485"
+  },
+  {
+   "before": {
+    "balance": 10524.371605361413,
+    "daily_loss": 105.59204188063488,
+    "equity": 9577.253057160062
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10524.371605361413,
+    "session_start_equity": 9577.253057160062
+   },
+   "name": "day_reset_486"
+  },
+  {
+   "before": {
+    "balance": 9124.713580746915,
+    "daily_loss": 290.4595242728651,
+    "equity": 9573.391249633485
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9124.713580746915,
+    "session_start_equity": 9573.391249633485
+   },
+   "name": "day_reset_487"
+  },
+  {
+   "before": {
+    "balance": 9567.234009946062,
+    "daily_loss": 209.29238385362905,
+    "equity": 9351.09199819666
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9567.234009946062,
+    "session_start_equity": 9351.09199819666
+   },
+   "name": "day_reset_488"
+  },
+  {
+   "before": {
+    "balance": 109913.46874096655,
+    "daily_loss": 4799.125118767866,
+    "equity": 109995.34774410208
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 109913.46874096655,
+    "session_start_equity": 109995.34774410208
+   },
+   "name": "day_reset_489"
+  },
+  {
+   "before": {
+    "balance": 94326.04521249456,
+    "daily_loss": 4958.143893627956,
+    "equity": 89004.57872564628
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 94326.04521249456,
+    "session_start_equity": 89004.57872564628
+   },
+   "name": "day_reset_490"
+  },
+  {
+   "before": {
+    "balance": 9037.773866203393,
+    "daily_loss": 323.97433594747224,
+    "equity": 8306.186891356992
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9037.773866203393,
+    "session_start_equity": 8306.186891356992
+   },
+   "name": "day_reset_491"
+  },
+  {
+   "before": {
+    "balance": 92074.44642547489,
+    "daily_loss": 3899.022227567178,
+    "equity": 100556.01336061297
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 92074.44642547489,
+    "session_start_equity": 100556.01336061297
+   },
+   "name": "day_reset_492"
+  },
+  {
+   "before": {
+    "balance": 100860.83055578003,
+    "daily_loss": 986.520283977211,
+    "equity": 102451.89006894802
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 100860.83055578003,
+    "session_start_equity": 102451.89006894802
+   },
+   "name": "day_reset_493"
+  },
+  {
+   "before": {
+    "balance": 10670.651638429563,
+    "daily_loss": 76.34212609363651,
+    "equity": 9920.014871333584
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 10670.651638429563,
+    "session_start_equity": 9920.014871333584
+   },
+   "name": "day_reset_494"
+  },
+  {
+   "before": {
+    "balance": 80323.73004684328,
+    "daily_loss": 720.0320706025703,
+    "equity": 73071.11311721988
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 80323.73004684328,
+    "session_start_equity": 73071.11311721988
+   },
+   "name": "day_reset_495"
+  },
+  {
+   "before": {
+    "balance": 112457.95169679337,
+    "daily_loss": 614.9185208872832,
+    "equity": 103059.84663035862
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 112457.95169679337,
+    "session_start_equity": 103059.84663035862
+   },
+   "name": "day_reset_496"
+  },
+  {
+   "before": {
+    "balance": 9666.922377022765,
+    "daily_loss": 325.53998230626985,
+    "equity": 10555.790841823724
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 9666.922377022765,
+    "session_start_equity": 10555.790841823724
+   },
+   "name": "day_reset_497"
+  },
+  {
+   "before": {
+    "balance": 117986.1394569442,
+    "daily_loss": 896.1571772101223,
+    "equity": 123142.03879074816
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 117986.1394569442,
+    "session_start_equity": 123142.03879074816
+   },
+   "name": "day_reset_498"
+  },
+  {
+   "before": {
+    "balance": 87031.50115675901,
+    "daily_loss": 1522.4457283596794,
+    "equity": 80968.06729834144
+   },
+   "expected": {
+    "daily_loss": 0.0,
+    "session_start_balance": 87031.50115675901,
+    "session_start_equity": 80968.06729834144
+   },
+   "name": "day_reset_499"
+  }
+ ],
+ "source": "trading.account.account_state.AccountState.reset_daily",
+ "version": 1
+}

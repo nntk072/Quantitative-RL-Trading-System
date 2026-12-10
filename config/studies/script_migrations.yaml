@@ -668,6 +668,21 @@ scripts:
   entrypoint: cli
   tests: *id002
   migration_state: complete
+- path: scripts/research/analysis/market_data/query_partitioned_bars.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.query_partitioned_bars
+  entrypoint: cli
+  tests:
+  - tests/unit/research_tools/test_query_partitioned_bars.py
+  - tests/unit/market_data/test_partitioned_bars_resolution.py
+  migration_state: complete
+- path: scripts/research/analysis/market_data/query_episode_ledger.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.query_episode_ledger
+  entrypoint: cli
+  tests:
+  - tests/unit/research_tools/test_query_episode_ledger.py
+  migration_state: complete
 - path: scripts/research/analysis/market_data/build_reconstructed_quote_coverage.py
   owner_module: market_data
   target: research_tools.market_data.market_data.build_reconstructed_quote_coverage
@@ -856,12 +871,11 @@ scripts:
   tests: *id010
   migration_state: complete
 - path: scripts/research/audits/pretraining_readiness_task_runner.py
-  owner_module: orchestra
-  target: research_tools.orchestra.audits.pretraining_readiness_task_runner
+  owner_module: compute
+  target: research_tools.compute.audits.pretraining_readiness_task_runner
   entrypoint: module
   tests:
-  - tests/unit/orchestra/test_handoff.py
-  - tests/unit/orchestra/test_pipeline.py
+  - tests/unit/research/test_pretraining_parallel_readiness.py
   migration_state: complete
 - path: scripts/research/audits/pretraining_scientific_readiness.py
   owner_module: training
@@ -1010,4 +1024,31 @@ scripts:
   target: research_tools.experiments.experiment_runs.audit_variant_spaces
   entrypoint: cli
   tests: *id008
+  migration_state: complete
+- path: scripts/research/analysis/evaluation/run_supervised_candidate_controls.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evaluation.run_supervised_candidate_controls
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_supervised_controls.py
+  migration_state: complete
+- path: scripts/research/analysis/evidence/synthesize_campaign_results.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evidence.synthesize_campaign_results
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_candidate_outcomes.py
+  migration_state: complete
+- path: scripts/research/analysis/evidence/export_campaign_artifacts.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evidence.export_campaign_artifacts
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_candidate_outcomes.py
+  migration_state: complete
+- path: scripts/research/audits/run_account_execution_parity_oracle.py
+  owner_module: simulation
+  target: research_tools.simulation.audits.run_account_execution_parity_oracle
+  entrypoint: cli
+  tests: *id005
   migration_state: complete

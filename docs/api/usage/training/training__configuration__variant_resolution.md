@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Purpose:** Resolve one variant into a fully explicit, validated configuration.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:140](../../../../training/configuration/variant_resolution.py#L140)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:214](../../../../training/configuration/variant_resolution.py#L214)
 
 **Inputs and outputs:**
 
@@ -31,7 +31,23 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Observed usage:**
 
-1. [test fixture: `test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract`](../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L194)
+1. [test fixture: `test_legacy_resolution_output_is_unchanged_by_the_registry`](../../../../tests/integration/parity/test_variant_registry_catalog.py#L43)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_legacy_resolution_output_is_unchanged_by_the_registry() -> None:
+    expected = json.loads(LEGACY_HASHES.read_text(encoding="utf-8"))["resolved_sha256"]
+    observed = {}
+    for name in VARIANT_NAMES:
+        resolved = resolve_variant(name, vae_path="probe.pth")
+        observed[name] = hashlib.sha256(
+            json.dumps(resolved, sort_keys=True, default=str).encode()
+        ).hexdigest()
+    assert observed == expected
+```
+
+2. [test fixture: `test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract`](../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L211)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -44,22 +60,6 @@ def test_resolved_reasoning_treatment_uses_canonical_trade_setup_contract() -> N
     overrides = set(resolved["overrides"])
     assert "env.trade_setup_actions=true" in overrides
     assert "ppo.policy_distribution=trade_setup_hybrid_v1" in overrides
-```
-
-2. [test fixture: `test_equity_log_growth_is_a_resolvable_variant_reward`](../../../../tests/unit/training/test_sustainable_growth_variant_resolution.py#L31)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    resolved = resolve_variant("growth_probe", experiments_path=path)
-    assert resolved["reward_mode"] == "equity_log_growth"
-    assert "env.reward_mode=equity_log_growth" in resolved["overrides"]
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -75,7 +75,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Arguments for ``python -m training.runner.training`` for one seed.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:356](../../../../training/configuration/variant_resolution.py#L356)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:608](../../../../training/configuration/variant_resolution.py#L608)
 
 **Inputs and outputs:**
 
@@ -94,7 +94,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_strategy_rungs_use_strategy_flag_not_name_override`](../../../../tests/unit/training/test_variant_resolver.py#L246)
+1. [test fixture: `test_resolution_formats_booleans_and_applies_data_grid_and_run_overrides`](../../../../tests/unit/training/test_variant_resolution.py#L78)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        "probe",
+        experiments_path=path,
+        vae_path="/tmp/model.pth",
+        config_overrides=[" env.seed = 9 "],
+    )
+    args = train_args(resolved, 7)
+
+    assert _fmt(True) == "true"
+    assert _fmt(False) == "false"
+    assert resolved["steps"] == 50
+    assert resolved["seeds"] == [5, 7]
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_strategy_rungs_use_strategy_flag_not_name_override`](../../../../tests/unit/training/test_variant_resolver.py#L246)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -105,21 +125,6 @@ def test_strategy_rungs_use_strategy_flag_not_name_override() -> None:
     assert "strategy.name" not in _overrides_by_key(resolved)
     args = train_args(resolved, 42)
     assert args[args.index("--strategy") + 1] == "distribution"
-```
-
-2. [test fixture: `test_controls_run_declared_algo_and_arch`](../../../../tests/unit/training/test_variant_resolver.py#L255)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_controls_run_declared_algo_and_arch() -> None:
-    sac = resolve_variant("ablation_sac_agent")
-    assert (sac["algo"], sac["arch"]) == ("sac", "gru")
-    transformer = resolve_variant("ablation_transformer_encoder")
-    assert transformer["arch"] == "transformer"
-    args = train_args(sac, 42)
-    assert args[args.index("--algo") + 1] == "sac"
-    assert args[args.index("--arch") + 1] == "gru"
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

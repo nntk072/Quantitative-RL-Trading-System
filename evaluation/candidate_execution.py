@@ -427,7 +427,7 @@ def replay_candidate_proposal(
             bar_minutes=bar_minutes,
             earliest_time=fill_time,
             max_latency_ns_exclusive=int(randomized_fill_latency_ms * 1_000_000),
-            max_quote_wait_ns=int(max_quote_wait_ms * 1_000_000),
+            max_quote_wait_ns=None,
             event_seed=execution_seed,
             server_side_protective=True,
         )

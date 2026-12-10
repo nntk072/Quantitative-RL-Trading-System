@@ -8,6 +8,7 @@ from .mixin_base import RuntimeMixinBase
 from .rewards import (
     DSRReward,
     EquityDeltaReward,
+    EquityLogGrowthDrawdownReward,
     EquityLogGrowthReward,
     PnLReward,
     RMultipleReward,
@@ -33,6 +34,9 @@ class RewardInitializationMixin(RuntimeMixinBase):
         sweep_weight: float,
         strategy_weight: float,
         equity_log_growth_scale: float,
+        equity_log_growth_peak_dd_weight: float,
+        equity_log_growth_daily_dd_weight: float,
+        equity_log_growth_breach_penalty: float,
     ) -> bool:
         # Resolve trader/strategy action flag early (needed for reward + spaces).
         """Initialize reward runtime.
@@ -50,6 +54,9 @@ class RewardInitializationMixin(RuntimeMixinBase):
             sweep_weight: Numeric value used for the sweep weight.
             strategy_weight: Numeric value used for the strategy weight.
             equity_log_growth_scale: Numeric value used for the equity log growth scale.
+            equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
+            equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
+            equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
 
         Returns:
             Whether initialize reward runtime meets the requested condition.
@@ -77,6 +84,7 @@ class RewardInitializationMixin(RuntimeMixinBase):
             | PnLReward
             | RMultipleReward
             | EquityDeltaReward
+            | EquityLogGrowthDrawdownReward
             | EquityLogGrowthReward
             | SurvivalReward
         )
@@ -87,9 +95,11 @@ class RewardInitializationMixin(RuntimeMixinBase):
             self.reward_fn = SurvivalReward()
             return _strategy_actions
 
-        if self.reward_mode in ("equity_delta_r", "equity_log_growth") and (
-            use_sweep_reward or strategy_reward is not None
-        ):
+        if self.reward_mode in (
+            "equity_delta_r",
+            "equity_log_growth",
+            "equity_log_growth_drawdown",
+        ) and (use_sweep_reward or strategy_reward is not None):
             raise ValueError(
                 f"reward_mode={self.reward_mode!r} cannot be combined with sweep or "
                 "strategy reward shaping"
@@ -106,6 +116,14 @@ class RewardInitializationMixin(RuntimeMixinBase):
                 scale=equity_log_growth_scale, breach_penalty=breach_penalty
             )
             self.dsr_reward = DSRReward(eta=dsr_eta, breach_penalty=breach_penalty)
+        elif self.reward_mode == "equity_log_growth_drawdown":
+            self.reward_fn = EquityLogGrowthDrawdownReward(
+                scale=equity_log_growth_scale,
+                peak_drawdown_weight=equity_log_growth_peak_dd_weight,
+                daily_drawdown_weight=equity_log_growth_daily_dd_weight,
+                breach_penalty=equity_log_growth_breach_penalty,
+            )
+            self.dsr_reward = DSRReward(eta=dsr_eta, breach_penalty=breach_penalty)
         else:
             self.reward_fn = DSRReward(eta=dsr_eta, breach_penalty=breach_penalty)
         base_pnl = (
@@ -113,7 +131,11 @@ class RewardInitializationMixin(RuntimeMixinBase):
             if self.reward_mode in ("pnl", "rr")
             else None
         )
-        if self.reward_mode in ("equity_delta_r", "equity_log_growth"):
+        if self.reward_mode in (
+            "equity_delta_r",
+            "equity_log_growth",
+            "equity_log_growth_drawdown",
+        ):
             pass
         elif (
             use_sweep_reward

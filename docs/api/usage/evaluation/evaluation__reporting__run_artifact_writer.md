@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
 
 **Purpose:** Persist a complete train + test run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_artifact_writer.save_run` · **Source:** [evaluation/reporting/run_artifact_writer.py:850](../../../../evaluation/reporting/run_artifact_writer.py#L850)
+**Exact API:** {py:obj}`evaluation.reporting.run_artifact_writer.save_run` · **Source:** [evaluation/reporting/run_artifact_writer.py:851](../../../../evaluation/reporting/run_artifact_writer.py#L851)
 
 **Inputs and outputs:**
 
@@ -80,7 +80,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_save_run_creates_files`](../../../../tests/unit/evaluation/test_plots_export.py#L689)
+2. [test fixture: `test_save_run_creates_files`](../../../../tests/unit/evaluation/test_plots_export.py#L985)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

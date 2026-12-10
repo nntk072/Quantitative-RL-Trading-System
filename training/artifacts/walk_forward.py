@@ -263,7 +263,28 @@ def build_walk_forward_progress(
         Aggregate progress payload ready for atomic persistence.
     """
     ordered = [folds[index] for index in sorted(folds)]
-    sharpes = [float(record["sharpe"]) for record in ordered]
+    sharpes: list[float] = []
+    unavailable_sharpes = 0
+    for record in ordered:
+        value = record.get("sharpe")
+        reason = record.get("sharpe_availability")
+        if (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and np.isfinite(value)
+            and not reason
+        ):
+            sharpes.append(float(value))
+        else:
+            unavailable_sharpes += 1
+    sharpe_is_complete = bool(ordered) and unavailable_sharpes == 0
+    aggregate_sharpe_availability = (
+        None
+        if sharpe_is_complete
+        else "no_completed_folds"
+        if not ordered
+        else "one_or_more_folds_unavailable"
+    )
     return {
         "schema_version": "walk-forward-progress-v1",
         "identity": identity,
@@ -273,6 +294,10 @@ def build_walk_forward_progress(
         "embargo_bars": int(embargo_bars),
         "wf_steps": int(identity["wf_steps"]),
         "folds": ordered,
-        "mean_sharpe": float(np.mean(sharpes)) if sharpes else None,
-        "std_sharpe": float(np.std(sharpes)) if sharpes else None,
+        "mean_sharpe": float(np.mean(sharpes)) if sharpe_is_complete and sharpes else None,
+        "std_sharpe": float(np.std(sharpes)) if sharpe_is_complete and sharpes else None,
+        "mean_sharpe_availability": aggregate_sharpe_availability,
+        "std_sharpe_availability": aggregate_sharpe_availability,
+        "mean_sharpe_sample_count": len(sharpes),
+        "mean_sharpe_fold_count": len(ordered),
     }

@@ -1,0 +1,408 @@
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/01_introduction.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/01_introduction.tex
+@@ -29,13 +29,13 @@
+ 
+ \paragraph{Measurement validity (V1 and V2).} V1 asks which market-data, feature-timing and candidate-availability assumptions are supported by the observed records. V2 asks where simulation and independent evaluation agree on orders, fills, position changes and account transitions. These questions establish the conditions under which P-RQ and Q0 can be interpreted; agreement within tested cases does not establish exchange-clock accuracy or live-broker parity.
+ 
+-The 2M screening study examines trading-control and learning mechanisms before the A--D comparison. Its results can inform a common stop/target and execution interface, but they do not themselves estimate the C--B effect. In particular, choosing controls on preliminary performance creates a selection step that must be kept separate from the final evaluation. The screening outcomes are \TBD.
++A reduced G0--G5 screen is planned as a development-only diagnostic in one Generic context, using three seeds (42--44) and 500,000 requested transitions per fit (9,000,000 nominal transitions across six stages). It is intended to expose implementation and learning diagnostics, not to qualify survival, establish context-general rankings, or estimate the C--B effect. The screen has not been run; its outcomes are \TBD. The common control configuration must be frozen prospectively under the required data, execution and account gates, without outcome-ranked selection.
+ 
+ \subsection{Contributions and evidence status}\label{sec:contrib}
+ 
+ The research design combines an information comparison with tests of whether the resulting trading outcomes can be measured. The data analysis checks native-bar aggregation, feature timing, candidate availability and quote coverage. The environment analysis examines selected order, fill and account transitions under explicit risk and cost rules. Together they identify where an account outcome can be measured and where source evidence is insufficient. They do not establish the predictive value of the structural features.
+ 
+-The experimental design then separates two questions that would otherwise be confounded. The 18-arm benchmark is designed to examine how additional stop-loss, take-profit and lifecycle controls affect learning and realized trading. The four-model study evaluates market-information and policy-design differences with independently trained seeds. The primary C--B effect is intended to measure additional completed higher-timeframe history; the B--A and D--C contrasts answer different questions. The relevant benchmark and policy outcomes remain \TBD.
++The experimental design separates a reduced six-rung G0--G5 diagnostic from the four-model study of market information and policy design. The diagnostic uses one Generic context, three seeds and 500,000 requested transitions per fit; it is descriptive and cannot qualify survival or support context-general rankings. The principal C--B effect is intended to measure additional completed higher-timeframe history; the B--A and D--C contrasts answer different questions. All policy outcomes remain \TBD.
+ 
+ \subsection{Scope and boundaries}\label{sec:scope}
+ 
+@@ -43,4 +43,4 @@
+ 
+ \subsection{Organization}\label{sec:structure}
+ 
+-Chapter~\ref{ch:background} critically compares earlier finance/RL and evaluation research, then defines the required trading and ML concepts. Chapter~\ref{ch:problem} formulates the scientific estimand and the decision process. Chapters~\ref{ch:data} and~\ref{ch:env} specify information availability, execution and account semantics. Chapter~\ref{ch:agent} defines the execution-control benchmarks and four comparison models, separating screening choices from the primary representation contrast. Chapter~\ref{ch:evaluation} defines evidence gates, baselines and inference. Chapter~\ref{ch:results} reports the validated data and execution observations, the 2M control benchmark, and the four-model economic study. Chapters~\ref{ch:discussion} and~\ref{ch:conclusion} assess what can and cannot be concluded. The appendices contain supplementary model and measurement definitions.
++Chapter~\ref{ch:background} critically compares earlier finance/RL and evaluation research, then defines the required trading and ML concepts. Chapter~\ref{ch:problem} formulates the scientific estimand and the decision process. Chapters~\ref{ch:data} and~\ref{ch:env} specify information availability, execution and account semantics. Chapter~\ref{ch:agent} defines the execution-control benchmarks and four comparison models, separating screening choices from the primary representation contrast. Chapter~\ref{ch:evaluation} defines evidence gates, baselines and inference. Chapter~\ref{ch:results} reports the validated data and execution observations, the reduced G0--G5 diagnostic screen, and the four-model economic study. Chapters~\ref{ch:discussion} and~\ref{ch:conclusion} assess what can and cannot be concluded. The appendices contain supplementary model and measurement definitions.
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/02_background.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/02_background.tex
+@@ -435,7 +435,7 @@
+ 
+ \subsubsection{Seed uncertainty and reproducible deep RL}\label{sec:seeduncertainty}
+ 
+-Deep RL outcomes vary with initialization, exploration and sampled trajectories. Henderson et al.~\cite{henderson2018} showed that implementation details and stochasticity can make reported RL improvements difficult to reproduce; Agarwal et al.~\cite{agarwal2021rliable} later advocated interval estimates and aggregate performance statistics rather than conclusions from a few seeds. The thesis therefore separates quick 2M-step screening from qualified multi-seed full training.
++Deep RL outcomes vary with initialization, exploration and sampled trajectories. Henderson et al.~\cite{henderson2018} showed that implementation details and stochasticity can make reported RL improvements difficult to reproduce; Agarwal et al.~\cite{agarwal2021rliable} later advocated interval estimates and aggregate performance statistics rather than conclusions from a few seeds. The thesis separates the approved three-seed, 500,000-requested-transition-per-fit G0--G5 development diagnostic from qualified multi-seed full training; the diagnostic cannot qualify survival or support context-general rankings.
+ 
+ Matched seeds are particularly useful for ablations because both arms experience the same nominal random seeds and data partition. Pairing reduces nuisance variance but does not eliminate the need to report the individual seed outcomes and uncertainty intervals.
+ 
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/06_agent.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/06_agent.tex
+@@ -1,7 +1,7 @@
+ \clearpage
+ \section{Agent architectures, training configuration and model variants}\label{ch:agent}
+ 
+-The agent study has two stages. An 18-arm screening benchmark examines the consequences of stop-loss, target and entry-lifecycle controls under three structural contexts. After the controls are selected and held fixed, the A--D study compares market-information and decision interfaces. PPO learning diagnostics describe optimization; executed positions and account paths determine trading outcomes. Additional reward, execution and encoder comparisons are sensitivity studies, not additional primary models.
++The agent study separates a reduced G0--G5 diagnostic screen from the A--D comparison of market-information and decision interfaces. The screen covers one Generic context and uses three seeds with 500,000 requested transitions per fit; it is not a survival qualification or a context-general ranking. PPO diagnostics describe optimization, while executed positions and account paths determine trading outcomes. Reward, execution and encoder comparisons remain deferred sensitivity studies.
+ 
+ 
+ \subsection{Primary comparison and treatment isolation}\label{sec:primary_arch}
+@@ -44,13 +44,13 @@
+ The critic estimates $V_\phi(h_t)$ for PPO-style advantage estimation; the actor parameterizes the action distribution appropriate to the selected policy family. Account state is deliberately not hidden inside the market encoder because remaining risk budget and current position are consequences of past actions, not market features.
+ 
+ 
+-\subsection{Provisional 2M-step PPO screening configuration}\label{sec:commonppo}
++\subsection{Reduced diagnostic PPO configuration}\label{sec:commonppo}
+ 
+-The prospective screening stage proposes 2,000,000 environment transitions per compatible arm; the budget and its feasibility must be revalidated before registration. This budget is retained as the future matched screening contract, but it is \PendingInline{not yet executed or interpreted as a thesis result}. New policy training is downstream of the causal-data, action, execution and account gates defined later in the thesis.
++The approved diagnostic screen requests 500,000 aggregate environment transitions for each stage/seed fit (18 fits total), using seeds 42, 43 and 44 in one Generic context. The nominal budget is 9,000,000 transitions (6 stages $\times$ 3 seeds $\times$ 500,000 across 18 model-seed fits); completed vectorized rollouts may make realized counts differ, so both requested and realized transitions must be reported. This screen has not been run and cannot qualify survival or support context-general rankings. Training remains downstream of the causal-data, action, execution and account gates defined later in the thesis.
+ 
+-Table~\ref{tab:benchmarkconfig} records the current prospective benchmark settings. The configured PPO horizon is 2,048 transitions \emph{per environment}. With eight parallel environments, one complete rollout therefore contains 16,384 aggregate environment transitions before optimization. The requested two-million-transition budget is an aggregate budget; because training completes vectorized rollouts, the realized transition count must be reported rather than assumed to equal the request exactly.
++Table~\ref{tab:benchmarkconfig} records the prospective diagnostic settings. The configured PPO horizon is 2,048 transitions \emph{per environment}. With eight parallel environments, one complete rollout contains 16,384 aggregate transitions before optimization. Because training completes vectorized rollouts, realized counts must be reported rather than assumed to equal the 500,000-transition request.
+ \begin{table}[H]\centering\small
+-\caption{Proposed PPO settings for the two-million-transition benchmark.}\label{tab:benchmarkconfig}
++\caption{Prospective PPO settings for the reduced G0--G5 diagnostic screen.}\label{tab:benchmarkconfig}
+ \begin{tabular}{@{}p{.29\linewidth}p{.20\linewidth}p{.42\linewidth}@{}}\toprule
+ Quantity & Value & Interpretation\\\midrule
+ Parallel environments & 8 & Matched across the prospective benchmark\\
+@@ -66,7 +66,7 @@
+ Continuous entropy coefficient & 0.001 & Lower entropy pressure for hybrid continuous coordinates\\
+ Initial $\log\sigma$ & 0.0 & Initial continuous standard deviation $\sigma=1$ before clamping\\
+ $\log\sigma$ bounds & $[-0.7,0.0]$ & Continuous exploration constrained to $\sigma\in[e^{-0.7},1]$\\
+-Requested benchmark budget & 2,000,000 aggregate transitions & Realized count must be recorded after full-rollout completion\\
++Requested diagnostic budget & 500,000 aggregate transitions per fit & Six stages and three seeds; 9,000,000 nominal total\\
+ Checkpoint interval & 250,000 requested transitions & Intermediate diagnostic snapshots\\\bottomrule
+ \end{tabular}
+ \end{table}
+@@ -85,7 +85,7 @@
+ \end{equation}
+ Here $\widehat G_t$ is the return target for value fitting, $c_V$ weights critic regression, and $c_H$ weights exploration. Hybrid categorical and continuous branches may have separate entropy coefficients, so this equation states the conceptual objective; the effective loss and its coefficients must be verified for each final experimental release. Table~\ref{tab:benchmarkconfig} describes the prospective survival-reward benchmark, for which $\gamma=1$ and GAE $\lambda=1$. Other reward-sensitivity experiments, if retained, require their own declared discount and trace settings rather than inheriting these values. The learning behavior of the prospective configuration remains to be measured. With sparse end-of-path survival rewards, short rollout windows may provide little nonzero advantage information. Comparability therefore requires objective-specific configurations, logged reward distributions and a measured full-path exposure before training results can be interpreted.
+ 
+-\paragraph{Rollout and account-path exposure.} One prospective rollout spans 2,048 transitions in each of eight parallel environments, for 16,384 aggregate transitions before the PPO update. This geometry must be confirmed from the realized optimization logs. A two-million-transition campaign can revisit short windows many times without covering every economically distinct state. Training reports must therefore state both total transitions and full chronological path equivalents. \pending{Observed update sizes and full-account-path exposure for the final evaluation.}
++\paragraph{Rollout and account-path exposure.} One prospective rollout spans 2,048 transitions in each of eight parallel environments, for 16,384 aggregate transitions before the PPO update. This geometry must be confirmed from the realized optimization logs. A 500,000-transition diagnostic fit can revisit short windows many times without covering every economically distinct state. Training reports must therefore state both total transitions and full chronological path equivalents. \pending{Observed update sizes and full-account-path exposure for the final evaluation.}
+ 
+ 
+ \subsection{Optimization stability and hyperparameter sensitivity}\label{sec:hyperaudit}
+@@ -131,12 +131,12 @@
+ 
+ For C--B to measure an incremental history effect, B must retain the same higher-timeframe-derived candidate information as C while excluding the additional numerical history streams. Input width, model capacity, validity masks and optimizer behavior may nevertheless differ. Those differences are recorded and examined as alternative explanations, not treated as proof of causal isolation. Other temporal encoders and compressed-history variants are secondary sensitivity treatments; their individual catalog entries are retained outside the main manuscript.
+ 
+-\subsection{Eighteen-arm trading-control benchmark}\label{sec:laddergeneric}
++\subsection{Reduced six-rung G0--G5 diagnostic screen}\label{sec:laddergeneric}
+ 
+-The proposed benchmark crosses three structural contexts---generic, PO3/inverse-gap, and distribution-oriented---with six trading-control stages. The three contexts are input treatments, not three of the six setup families used in the broader candidate catalog. Table~\ref{tab:genericladder} defines the stages independently of the structural context.
++The approved diagnostic crosses six trading-control stages with a single Generic context selected before outcomes are inspected. PO3/inverse-gap and distribution-oriented contexts are deferred. The Generic context is not one of the six setup families in the broader candidate catalog. Table~\ref{tab:genericladder} defines the stages.
+ 
+ 
+-The six stages are denoted G0--G5. G0 (Participation under the given context), G1 (Stop-loss selection added), G2 (Take-profit selection added) and G3 (Partial target exits added). G4 explicitly exposes the entry lifecycle state. G5 uses the same lifecycle transitions as G4 but hides the state from the policy. Hence G5 versus G4 tests observability rather than an additional trading control. All six stages are repeated under three structural contexts. Within-context stage comparisons and same-stage cross-context comparisons answer different questions.
++The six stages are denoted G0--G5. G0 (Participation under the given context), G1 (Stop-loss selection added), G2 (Take-profit selection added) and G3 (Partial target exits added). G4 explicitly exposes the entry lifecycle state. G5 uses the same lifecycle transitions as G4 but hides the state from the policy. Hence G5 versus G4 tests observability rather than an additional trading control. Each stage is fit with seeds 42, 43 and 44 at 500,000 requested aggregate transitions. This diagnostic supports within-context software and learning checks only; it does not support cross-context comparisons, survival qualification, or a context-general control ranking.
+ 
+ \begin{table}[H]\centering\small
+ \caption{Six trading-control capability stages in the benchmark.}\label{tab:genericladder}
+@@ -151,7 +151,7 @@
+ \end{tabular}
+ \end{table}
+ 
+-The generic ladder supplies the least restrictive structural reference. The PO3/inverse-gap ladder conditions the same capabilities on the historical session narrative. The distribution ladder uses the narrower directional-expansion context. All eighteen arms remain separately identified so that within-context stage effects are distinguished from differences between structural contexts.
++The Generic ladder supplies the only context in the approved screen. Any later PO3/inverse-gap or distribution-context study requires a separate prospective scope decision and must not be inferred from these fits.
+ 
+ 
+ \subsection{Entry-execution treatments}\label{sec:executionmodels}
+@@ -168,6 +168,6 @@
+ 
+ \subsection{Scope of supplementary experiments}\label{sec:supportingstudies}
+ 
+-Additional screens may vary price discretization, candidate lifetime, risk sizing, reward objective or history compression. Each alters a different part of the experiment: executable prices, available opportunities, account exposure, learning signals or the information encoder. Their results are interpreted as factor-specific sensitivity analyses rather than pooled with the 18-arm trading-control ladder or the four principal models. Each treatment therefore requires its own matched control and a common definition of the outcome being compared.
++Additional screens may vary price discretization, candidate lifetime, risk sizing, reward objective or history compression. Each alters a different part of the experiment: executable prices, available opportunities, account exposure, learning signals or the information encoder. Their results are interpreted as factor-specific sensitivity analyses rather than pooled with the reduced G0--G5 diagnostic or the four principal models. Each treatment therefore requires its own matched control and a common definition of the outcome being compared.
+ 
+ These supplementary treatments cannot be used to infer the primary C--B information effect. The next chapter defines the validation conditions and evaluation rules for the principal comparisons.
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/07_evaluation.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/07_evaluation.tex
+@@ -101,7 +101,7 @@
+ 
+ \subsection{Policy-evaluation study}\label{sec:2mprotocol}
+ 
+-After validating the data, decision and execution definitions, the study evaluates trading-control choices in a matched 2M-transition benchmark. Each arm uses the prespecified data and account rules, with the permitted treatment differences stated explicitly. The screen compares feasibility, learning dynamics and trading-control mechanisms under the same exposure convention. A single-seed return ranking is insufficient to justify a final control configuration.
++After validating data, decision and execution definitions, a reduced diagnostic screen is planned for G0--G5 in one Generic context, with seeds 42--44 and 500,000 requested transitions per fit (9,000,000 nominal total). It can expose software, learning and activity diagnostics under a common exposure convention. It is not a survival qualification, a context-general ranking, or evidence for selecting controls by return. The main Q0 and P-RQ gates remain separate and unchanged.
+ 
+ Policy comparison must be matched on source data, feature information, eligible decision rows, execution and quote rules, costs, risk limits, starting equity, evaluation dates and environment seeds. Any mismatch is reported as a different experiment rather than hidden inside a global leaderboard.
+ 
+@@ -183,4 +183,4 @@
+ \end{tabular}
+ \end{table}
+ 
+-The 2M screen uses these measures to study the consequences of controllable stop-loss, take-profit, order and lifecycle decisions \emph{before} choosing shared final-model controls. The A--D study repeats compatible learning measurements and reports complete account paths with independent training seeds. The primary treatment effect is C minus B; development-only screening results cannot be used to select a favorable final-test checkpoint. Undefined economic statistics such as the win rate of a zero-trade policy remain unavailable rather than being coerced to zero. \PendingInline{Learning and economic reports: \TBD.}
++The reduced G0--G5 diagnostic uses these measures to inspect controllable stop-loss, take-profit and lifecycle behavior in one development-only Generic context. It cannot establish survival, support context-general rankings, or select controls by outcome. The A--D study reports complete account paths with independent training seeds. The primary treatment effect is C minus B; diagnostic results cannot be used to select a favorable final-test checkpoint. Undefined economic statistics such as the win rate of a zero-trade policy remain unavailable rather than being coerced to zero. \PendingInline{Learning and economic reports: \TBD.}
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/08_results.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/08_results.tex
+@@ -1,7 +1,7 @@
+ \clearpage
+ \section{Results}\label{ch:results}
+ 
+-The results follow the order in which the trading-policy comparison can be interpreted. Data analysis establishes which historical information is available; environment analysis examines whether intended actions can be valued as executed positions and account changes. The 2M benchmark then compares trading-control mechanisms, and the A--D study tests differences in market information and policy design. The first two analyses report validation measurements within their specified data and test conditions. Policy-training outcomes in Sections~\ref{sec:results_agents_benchmark} and~\ref{sec:results_selected_models} remain \TBD.
++The results follow the order in which the trading-policy comparison can be interpreted. Data analysis establishes which historical information is available; environment analysis examines whether intended actions can be valued as executed positions and account changes. A reduced G0--G5 diagnostic is planned before the A--D study of market information and policy design. The first two analyses report validation measurements within their specified data and test conditions. The diagnostic and policy-training outcomes in Sections~\ref{sec:results_agents_benchmark} and~\ref{sec:results_selected_models} remain \TBD.
+ 
+ \subsection{Data: quality, causal availability and trading opportunities}\label{sec:results_data}
+ 
+@@ -165,14 +165,14 @@
+ 
+ A sensitivity analysis could distinguish source-complete from incomplete quote intervals, exact-touch from trade-through limit fills, and account-equity from incompatible gross-loss bookkeeping. The two execution conventions encode different measurement assumptions, and their effect on policy outcomes remains \TBD. The current data and execution checks support internal consistency in selected cases but leave external timing authority, complete quote paths, broker-level account parity and current-source model matching unresolved. These limitations apply to all four RL models.
+ 
+-\subsection{Agents: 2M reinforcement-learning and trading-control benchmark}\label{sec:results_agents_benchmark}\label{sec:2mresults}
++\subsection{Agents: reduced G0--G5 diagnostic screen}\label{sec:results_agents_benchmark}\label{sec:2mresults}
+ 
+ 
+ \subsubsection{Benchmark design and comparison basis}
+ 
+-The 2M benchmark compares how different levels of trading control affect policy learning and executed account behavior, conditional on common data and execution assumptions. Here, \emph{2M} means approximately two million aggregate environment transitions per arm; it does not count independent trades or guarantee two full historical paths per environment. The comparisons require matched market periods, quote-side execution rules, costs, account constraints and measured training exposure. Outcomes of interest include legal action rates, trading participation, hard-risk breaches, optimization stability and realized trade distributions. A fixed-budget screen is not a substitute for the subsequent full-training evaluation.
++The approved screen covers G0--G5 in one Generic context, with three seeds (42--44) and 500,000 requested aggregate environment transitions per stage/seed fit (18 fits; 9,000,000 nominal transitions). Realized rollout-rounded counts and completed account paths must be reported. The comparisons require matched market periods, quote-side execution rules, costs, account constraints and measured training exposure. Outcomes of interest include legal action rates, trading participation, hard-risk breaches, optimization stability and realized trade distributions. This development-only diagnostic is not a survival qualification, a context-general ranking, or a substitute for Q0 or the full-training evaluation.
+ 
+-The benchmark is organized around specific changes in stop, target and lifecycle control. Each change can affect fill frequency, position size, exit distribution and account risk, so preliminary net return cannot identify the mechanism by itself. All valid arms, including those with unfavorable outcomes, belong in the comparison. The measured effects remain \TBD.
++The diagnostic is organized around changes in stop, target and lifecycle control in one Generic context. Each change can affect fill frequency, position size, exit distribution and account risk, so preliminary net return cannot identify the mechanism by itself. All valid fits, including unfavorable or incomplete runs, remain visible. The diagnostic has not been run and its results remain \TBD.
+ 
+ 
+ 
+@@ -185,70 +185,46 @@
+ Value loss is a reward-scale-dependent regression error, and a small loss does not by itself imply that the learned value estimates are calibrated or useful. Explained variance describes agreement between critic predictions and observed return targets on the measured rollouts, but an apparently well-fitted critic can still support an economically poor policy. PPO policy loss, approximate KL and clipping fraction diagnose the behavior of updates; a more negative actor loss or higher entropy is not an economic ranking. In particular, raw entropy values are not compared across policies with different numbers of legal actions without accounting for the available-action set. Report reward curves alongside the \emph{eligible-conditional} no-trade rate and executable order rate to distinguish a stable trading policy from stable abstention.
+ 
+ \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+-\caption{PPO learning and trading activity across the 18-arm 2M benchmark (\TBD).}\label{tab:benchmark_learning_diagnostics}
+-\begin{tabular}{@{}p{.17\linewidth}p{.07\linewidth}p{.14\linewidth}p{.18\linewidth}p{.19\linewidth}p{.17\linewidth}@{}}\toprule
+-Context & Stage & Episode reward & Policy loss / KL & Value loss / explained variance & Entropy / eligible trade rate \\ \midrule
+-Generic & G0 & \TBD & \TBD & \TBD & \TBD \\
+-Generic & G1 & \TBD & \TBD & \TBD & \TBD \\
+-Generic & G2 & \TBD & \TBD & \TBD & \TBD \\
+-Generic & G3 & \TBD & \TBD & \TBD & \TBD \\
+-Generic & G4 & \TBD & \TBD & \TBD & \TBD \\
+-Generic & G5 & \TBD & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G0 & \TBD & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G1 & \TBD & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G2 & \TBD & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G3 & \TBD & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G4 & \TBD & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G5 & \TBD & \TBD & \TBD & \TBD \\
+-Distribution & G0 & \TBD & \TBD & \TBD & \TBD \\
+-Distribution & G1 & \TBD & \TBD & \TBD & \TBD \\
+-Distribution & G2 & \TBD & \TBD & \TBD & \TBD \\
+-Distribution & G3 & \TBD & \TBD & \TBD & \TBD \\
+-Distribution & G4 & \TBD & \TBD & \TBD & \TBD \\
+-Distribution & G5 & \TBD & \TBD & \TBD & \TBD \\
++\caption{PPO learning and trading activity across the reduced G0--G5 diagnostic (\TBD).}\label{tab:benchmark_learning_diagnostics}
++\begin{tabular}{@{}p{.10\linewidth}p{.16\linewidth}p{.20\linewidth}p{.22\linewidth}p{.22\linewidth}@{}}\toprule
++Stage & Episode reward & Policy loss / KL & Value loss / explained variance & Entropy / eligible trade rate \\midrule
++G0 & \TBD & \TBD & \TBD & \TBD \\
++G1 & \TBD & \TBD & \TBD & \TBD \\
++G2 & \TBD & \TBD & \TBD & \TBD \\
++G3 & \TBD & \TBD & \TBD & \TBD \\
++G4 & \TBD & \TBD & \TBD & \TBD \\
++G5 & \TBD & \TBD & \TBD & \TBD \\
+ \bottomrule
+ \end{tabular}
+ \end{table}
+ 
+-Table~\ref{tab:benchmark_learning_diagnostics} preserves the separate results for all eighteen arms. The comparison uses a predefined summary period and reports variation across independently trained seeds. Learning curves can then show when differences arise, but improvements in critic fit, entropy or update stability can explain trading outcomes only when examined together with order validity, position exposure and realized returns.
++Table~\ref{tab:benchmark_learning_diagnostics} reports each stage across the three prespecified seeds. Learning curves can show when differences arise, but improvements in critic fit, entropy or update stability can explain trading outcomes only when examined together with order validity, position exposure and realized returns.
+ 
+-\EvidenceFigurePending{fig:v66_benchmark_learning}{Two-million-transition PPO learning behavior across trading-control stages}{For each information context, compare learning progress, value explained variance, approximate KL or clipping, and eligible-conditional trading. Show seed variation and all unstable or interrupted runs; do not use a shared raw loss scale when reward definitions differ.}{Matched per-update training diagnostics and decision eligibility by context, stage and seed.}{Establish whether adding SL/TP and lifecycle controls improves the agent's learning behavior or instead increases instability or inactivity.}
++\EvidenceFigurePending{fig:v66_benchmark_learning}{Reduced-screen PPO learning behavior across G0--G5}{For the single Generic context, compare learning progress, value explained variance, approximate KL or clipping, and eligible-conditional trading across seeds 42--44. Show all unstable or interrupted runs; do not use a shared raw loss scale when reward definitions differ.}{Matched per-update training diagnostics and decision eligibility by stage and seed.}{Establish whether adding SL/TP and lifecycle controls improves the agent's learning behavior or instead increases instability or inactivity.}
+ 
+ 
+ \subsubsection{Trading outcomes: stop-loss, take-profit and lifecycle controls}\label{sec:2m_risk_ladder}
+ 
+-The execution-control benchmark compares six trading-control configurations in each of three information contexts. Its final configuration hides lifecycle state rather than adding a sixth increment of trading flexibility. The contexts are an unconstrained generic reference, a PO3/IFVG-informed setup representation, and a distribution-context representation. Within each context, adjacent comparisons examine stop placement, target placement and partial profit-taking, while G4 versus G5 tests observed versus hidden lifecycle state. The latter is a visibility contrast, not another cumulative control addition. A later level should not be credited with an isolated causal effect if its action space, eligible opportunities or reward also change; any such additional difference must be disclosed.
++The execution-control diagnostic compares six trading-control configurations in one Generic context. Its final configuration hides lifecycle state rather than adding a sixth increment of trading flexibility. Adjacent comparisons examine stop placement, target placement and partial profit-taking, while G4 versus G5 tests observed versus hidden lifecycle state. The latter is a visibility contrast, not another cumulative control addition. A later level should not be credited with an isolated causal effect if its action space, eligible opportunities or reward also change; any such additional difference must be disclosed.
+ 
+ \begin{table}[htbp]\centering\scriptsize
+-\caption{Net performance and risk across the 18-arm 2M benchmark (\TBD).}\label{tab:benchmark18}
++\caption{Net performance and risk across the reduced G0--G5 diagnostic (\TBD).}\label{tab:benchmark18}
+ \begin{tabular}{@{}p{.16\linewidth}p{.29\linewidth}p{.14\linewidth}p{.12\linewidth}p{.13\linewidth}@{}}\toprule
+-Context & Trading-control capability & Net return & Max. equity drawdown & Hard-risk outcome \\ \midrule
+-Generic & G0: base participation & \TBD & \TBD & \TBD \\
+-Generic & G1: learned stop-loss & \TBD & \TBD & \TBD \\
+-Generic & G2: learned take-profit & \TBD & \TBD & \TBD \\
+-Generic & G3: staged/multiple targets & \TBD & \TBD & \TBD \\
+-Generic & G4: observable lifecycle state & \TBD & \TBD & \TBD \\
+-Generic & G5: hidden lifecycle state & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G0: base participation & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G1: learned stop-loss & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G2: learned take-profit & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G3: staged/multiple targets & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G4: observable lifecycle state & \TBD & \TBD & \TBD \\
+-PO3/IFVG & G5: hidden lifecycle state & \TBD & \TBD & \TBD \\
+-Distribution & G0: base participation & \TBD & \TBD & \TBD \\
+-Distribution & G1: learned stop-loss & \TBD & \TBD & \TBD \\
+-Distribution & G2: learned take-profit & \TBD & \TBD & \TBD \\
+-Distribution & G3: staged/multiple targets & \TBD & \TBD & \TBD \\
+-Distribution & G4: observable lifecycle state & \TBD & \TBD & \TBD \\
+-Distribution & G5: hidden lifecycle state & \TBD & \TBD & \TBD \\ \bottomrule
++Stage & Trading-control capability & Net return & Max. equity drawdown & Hard-risk outcome \\midrule
++G0 & Base participation & \TBD & \TBD & \TBD \\
++G1 & Learned stop-loss & \TBD & \TBD & \TBD \\
++G2 & Learned take-profit & \TBD & \TBD & \TBD \\
++G3 & Staged/multiple targets & \TBD & \TBD & \TBD \\
++G4 & Observable lifecycle state & \TBD & \TBD & \TBD \\
++G5 & Hidden lifecycle state & \TBD & \TBD & \TBD \\
+ \end{tabular}
+ \end{table}
+ 
+ Stop-loss placement can change both the loss incurred at an exit and the quantity permitted by risk-based position sizing. The analysis therefore separates requested risk, approved risk, stop distance and loss after slippage. Learned targets and staged exits can also alter holding time, winning-trade size and execution costs without changing entry selection. These mechanisms must be examined before attributing a change in net return to better decisions.
+ 
+-For each matched stage, the relevant comparison is the \emph{incremental change within the same context}, rather than the maximum value among unrelated contexts. The corresponding outcome measures are executed position counts, stop/target exit proportions, net expectancy per position, average initial risk, realized R-multiples, unfilled limit orders and hard-risk events. These metrics distinguish a true change in payoff distribution from a policy that simply requests fewer orders or experiences less market exposure. A fixed exogenous SL/TP reference provides a particularly useful control when evaluating learned geometry. \PendingInline{Matched 2M stop/target results: \TBD.}
++For each matched stage, the relevant comparison is the \emph{incremental change within the single Generic context}. The corresponding outcome measures are executed position counts, stop/target exit proportions, net expectancy per position, average initial risk, realized R-multiples, unfilled limit orders and hard-risk events. These metrics distinguish a true change in payoff distribution from a policy that simply requests fewer orders or experiences less market exposure. A fixed exogenous SL/TP reference provides a particularly useful control when evaluating learned geometry. \PendingInline{Reduced diagnostic stop/target results: \TBD.}
+ 
+-\EvidenceFigurePending{fig:v65_sl_tp_ladder}{Net executed return and hard-risk incidence across G0--G5 within each of the three setup contexts}{Per-arm account trajectories, exit events, stop/target choices and realized risk, reported for the same development interval}{Execution-control benchmark: identify whether an apparent benefit comes from risk sizing, exit distribution or altered exposure.}
++\EvidenceFigurePending{fig:v65_sl_tp_ladder}{Net executed return and hard-risk incidence across G0--G5 in the single Generic context}{Per-arm account trajectories, exit events, stop/target choices and realized risk, reported for the same development interval and seeds 42--44}{Reduced diagnostic: identify whether an apparent benefit comes from risk sizing, exit distribution or altered exposure.}
+ 
+ 
+ 
+@@ -256,7 +232,7 @@
+ The mechanism analysis compares approved risk, initial stop and target distances, unfilled orders, exit reasons, realized risk multiples, partial exits, holding times and costs. A better critic fit without an improvement in executed outcomes is a learning result, not evidence of better trading. Conversely, lower drawdown may reflect reduced market exposure rather than more accurate stop or target choices.
+ 
+ \begin{table}[htbp]\centering\footnotesize
+-\caption{Stop-loss, take-profit and lifecycle behavior in the 2M benchmark (\TBD).}\label{tab:benchmark_trade_mechanisms}
++\caption{Stop-loss, take-profit and lifecycle behavior in the reduced diagnostic (\TBD).}\label{tab:benchmark_trade_mechanisms}
+ \begin{tabular}{@{}p{.24\linewidth}p{.19\linewidth}p{.19\linewidth}p{.25\linewidth}@{}}\toprule
+ Treatment contrast & Changes in requested/approved risk & Filled/closed trade effects & Net payoff and hard-risk effects \\ \midrule
+ G1 $-$ G0: learned SL & \TBD & \TBD & \TBD \\
+@@ -267,16 +243,16 @@
+ \end{tabular}
+ \end{table}
+ 
+-Every reported contrast in Table~\ref{tab:benchmark_trade_mechanisms} must be evaluated \emph{within each information context}; a difference is not automatically attributable to one capability if the eligible actions, rewards or position-sizing relation also change. Net-return and drawdown measurements therefore accompany distributions of realized risk multiples and the count of stopped, targeted, manually closed, expired and forcibly liquidated positions. Models that place orders but rarely obtain a fill should not be described as effective traders.
++Every reported contrast in Table~\ref{tab:benchmark_trade_mechanisms} is evaluated \emph{within the single Generic context}; a difference is not automatically attributable to one capability if the eligible actions, rewards or position-sizing relation also change. Net-return and drawdown measurements therefore accompany distributions of realized risk multiples and the count of stopped, targeted, manually closed, expired and forcibly liquidated positions. Models that place orders but rarely obtain a fill should not be described as effective traders.
+ 
+ \EvidenceFigurePending{fig:v66_benchmark_exit_geometry}{Effect of learned exit controls on realized trade outcomes}{A compact comparison of SL/TP exit composition, realized risk multiples and risk-approved exposure for matched benchmark stages. Unfilled and hard-risk terminated paths remain visible.}{Matched event-level order decisions, fills, stop/target geometry, monetary risk approvals and completed position cashflows.}{Show whether additional stop and target control changes the economic distribution of trades rather than only the amount of time the agent participates.}
+ 
+-\subsubsection{Execution, reward and representation sensitivity}\label{sec:2m_treatment_families}
++\subsubsection{Deferred execution, reward and representation sensitivity}\label{sec:2m_treatment_families}
+ 
+ The trading-control ladder is complemented by narrower comparisons of order placement, geometry resolution, opportunity lifetime, optimization reward and representation. The following study families clarify which choices should be shared across A--D and which represent the intended treatment differences.
+ 
+ \begin{table}[htbp]\centering\footnotesize
+-\caption{Execution, risk, reward and representation sensitivity in the 2M screen (\TBD).}\label{tab:v65_secondary_benchmarks}
++\caption{Deferred execution, risk, reward and representation sensitivity (not part of the reduced screen).}\label{tab:v65_secondary_benchmarks}
+ \begin{tabular}{@{}p{.23\linewidth}p{.37\linewidth}p{.29\linewidth}@{}}\toprule
+ Intervention & Controlled contrast & Diagnostic and decision relevance \\ \midrule
+ Entry execution & Market-only vs optional resting limit & Fill/expiry, adverse selection, missed opportunity and net costs \\
+@@ -293,7 +269,7 @@
+ 
+ \subsubsection{Benchmark findings and the choice of common trading controls}\label{sec:2m_selection}
+ 
+-The benchmark informs selection through a hierarchy of evidence rather than a single performance rank. A candidate must first produce valid observations, admissible actions and reconcilable executable account paths. It must then demonstrate usable policy activity and numerical stability; an always-inactive survivor is not a successful learned trading strategy. Risk-breach incidence, full-path coverage and cost-adjusted outcomes are considered together. Only then may preliminary net performance and across-seed consistency inform a short list. Any pilot-specific rule, threshold or choice must be frozen before final evaluation; a high-return screen cannot justify retrospective changes to the primary research question.
++The reduced screen is diagnostic only. It may reveal software, activity or optimization issues, but it cannot qualify survival, support context-general rankings, or select shared controls by preliminary returns. Common controls must be frozen prospectively from the required data, action, execution and account evidence before the primary study; all failed, breached, inactive and incomplete paths remain visible.
+ 
+ \begin{table}[htbp]\centering\footnotesize
+ \caption{Criteria for selecting common trading controls (\TBD).}\label{tab:v65_shortlist}
+@@ -308,13 +284,13 @@
+ \end{tabular}
+ \end{table}
+ 
+-Models A--D have predefined information and policy-design roles; their definitions are not chosen by ranking exploratory benchmark returns. The benchmark can motivate a common stop/target management choice for all four models, but it must not give C a more favorable exit rule than B while claiming that their difference isolates MTF history. When D uses additional execution freedom, D--C remains a bundled design comparison. Other reward, encoder and execution variants remain exploratory and are not part of the required eighteen-arm comparison. They warrant inclusion only when a measured, controlled comparison addresses a distinct question.
++Models A--D have predefined information and policy-design roles; their definitions are not chosen by ranking exploratory benchmark returns. The diagnostic screen does not select a common stop/target management choice for the four models; but it must not give C a more favorable exit rule than B while claiming that their difference isolates MTF history. When D uses additional execution freedom, D--C remains a bundled design comparison. Other reward, encoder and execution variants remain exploratory and are deferred and are not part of the approved six-rung diagnostic. They warrant inclusion only when a measured, controlled comparison addresses a distinct question.
+ 
+ \subsection{Selected models: full-training RL and executed trading results}\label{sec:results_selected_models}
+ 
+ \subsubsection{Model definitions and final experimental comparisons}\label{sec:fulltrainingresults}
+ 
+-The principal experimental outcome is the difference in net executed account return between C and B under the same legal candidate opportunities and execution rules. The auxiliary models answer different questions: A describes what is achievable with M1-derived information alone; B shows the effect of exposing MTF setup information without its underlying histories; D tests a more expressive candidate-proposal execution design on completed MTF history. D changes the action/geometry design and its comparison with C cannot be interpreted as an isolated MTF-history effect. The shared execution and stop/target design is chosen from the development-only screening logic in Section~\ref{sec:2m_selection}; it must not be tuned separately for B and C after their final returns are observed. All results below remain \TBD\ until independent seeds and complete executed account paths pass the common validity criteria.
++The principal experimental outcome is the difference in net executed account return between C and B under the same legal candidate opportunities and execution rules. The auxiliary models answer different questions: A describes what is achievable with M1-derived information alone; B shows the effect of exposing MTF setup information without its underlying histories; D tests a more expressive candidate-proposal execution design on completed MTF history. D changes the action/geometry design and its comparison with C cannot be interpreted as an isolated MTF-history effect. The shared execution and stop/target design must be frozen prospectively from validated common evidence, not selected by outcome ranking in the reduced diagnostic; it must not be tuned separately for B and C after their final returns are observed. All results below remain \TBD\ until independent seeds and complete executed account paths pass the common validity criteria.
+ 
+ \begin{table}[htbp]\centering\footnotesize
+ \caption{Account outcomes of full-training models A--D (\TBD).}\label{tab:fulltrainingtemplate}
+@@ -348,7 +324,7 @@
+ 
+ \subsubsection{Full-training PPO dynamics and value estimation}\label{sec:rlanalysisresults}
+ 
+-The final A--D evaluation considers learning dynamics alongside executed trading returns. The training curves include episodic learning reward, policy loss, value loss, critic explained variance, approximate KL divergence, clipping fraction, valid update fraction and both categorical and continuous entropy where these are defined. The analysis separates variability across independent training seeds from variation across optimization steps within one run. All four models use the fixed training/checkpoint selection rule established after the 2M benchmark; the most favorable point on a future evaluation curve is not selected after seeing the account result.
++The final A--D evaluation considers learning dynamics alongside executed trading returns. The training curves include episodic learning reward, policy loss, value loss, critic explained variance, approximate KL divergence, clipping fraction, valid update fraction and both categorical and continuous entropy where these are defined. The analysis separates variability across independent training seeds from variation across optimization steps within one run. All four models use the prospectively frozen training/checkpoint selection rule; the diagnostic screen does not select checkpoints; the most favorable point on a future evaluation curve is not selected after seeing the account result.
+ 
+ \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+ \caption{PPO learning diagnostics for full-training models A--D (\TBD).}\label{tab:final_rl_diagnostics}
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/09_discussion.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/09_discussion.tex
+@@ -24,11 +24,11 @@
+ 
+ Temporal encoders such as TCNs, GRUs and Transformers provide architectural possibilities~\cite{bai2018tcn,cho2014gru,vaswani2017attention}. None of these prior results proves that a particular architecture or structural setup helps this trading task. The principal new question is the incremental availability and usefulness of multi-timeframe context when the executable opportunity set is held comparable, not the novelty of a newly invented sequence model.
+ 
+-\subsection{What the 2M control benchmark can establish}\label{sec:discussion_2m}
++\subsection{What the reduced control diagnostic can establish}\label{sec:discussion_2m}
+ 
+ The control ladder provides a bridge between a high-level model comparison and the economics of actual trading decisions. If learned stop placement increases apparent performance, the relevant question is whether it improved realized risk management, altered permitted position size, or changed the number and duration of positions. If adding learned targets changes the outcome, the decomposition must distinguish hit probability, average gain/loss, fill and cost effects. Multiple take-profit levels could reduce the severity of reversals while also reducing the gain from sustained moves; neither effect can be inferred from aggregate return alone.
+ 
+-The informative benchmark comparisons are matched changes in action validity, executed participation, realized risk multiples, costs and hard-risk events. Selecting the largest preliminary return alone would not identify which mechanism changed. These findings can justify using a common management interface in the A--C representation comparison. They must not be used to confer different exit advantages on B and C, nor to treat D's additional proposal flexibility as pure MTF information. \pending{These benchmark mechanisms require completed matched 2M measurements.}
++The informative benchmark comparisons are matched changes in action validity, executed participation, realized risk multiples, costs and hard-risk events. Selecting the largest preliminary return alone would not identify which mechanism changed. If completed under the approved development-only G0--G5 scope, these diagnostics can inform implementation review; they cannot establish survival or context-general control rankings. A common management interface for the A--C representation comparison must be frozen prospectively under the required data, execution and account gates. They must not be used to confer different exit advantages on B and C, nor to treat D's additional proposal flexibility as pure MTF information. \pending{These benchmark mechanisms remain unmeasured; the approved diagnostic has not been run.}
+ 
+ \subsection{Interpretation of a positive, negative or blocked policy result}\label{sec:discussion_inference}
+ 
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/10_conclusions.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/10_conclusions.tex
+@@ -5,4 +5,4 @@
+ 
+ The available data analysis establishes agreement between native and M1-reconstructed OHLCV bars in the tested streams and reports where feature and executable-quote information is incomplete. Selected order and account transitions agree across the two simulation implementations under their tested conditions. Neither finding establishes that every historical decision was causally observable or that simulated orders would have been executed identically by a live broker. Historical candidate-outcome summaries are also source-version dependent and remain unreconciled; they describe hypothetical execution paths, not policy returns.
+ 
+-The 2M benchmark addresses how stop-loss, take-profit, execution and lifecycle choices affect learning, participation and executed trading outcomes. The selection of common trading controls from this benchmark is \TBD; the choice must be held fixed before interpreting the B--C comparison. The decisive economic evidence remains the paired C--B net account effect, together with hard-risk survival, non-learning references and uncertainty across independent seeds. Until these outcomes are measured under a verified common protocol, the thesis supports conclusions about selected measurement and simulation properties, not a positive or negative effect of higher-timeframe history on trading performance.
++The approved reduced G0--G5 screen is a three-seed, 500,000-requested-transition-per-fit diagnostic in one Generic context. It cannot qualify survival, support context-general rankings, or select common controls by outcome ranking. Common controls must be frozen prospectively before interpreting the B--C comparison. The decisive economic evidence remains the paired C--B net account effect, together with hard-risk survival, non-learning references and uncertainty across independent seeds. Until these outcomes are measured under a verified common protocol, the thesis supports conclusions about selected measurement and simulation properties, not a positive or negative effect of higher-timeframe history on trading performance.
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/app_evidence_ledger.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/app_evidence_ledger.tex
+@@ -34,7 +34,7 @@
+ EVAL-01 / \PendingGate{} & Train/validation/exposed split roles & Frozen split dates, purge/embargo derivation and locked holdout inventory \\
+ EVAL-02 / \TBD & Predeclared primary statistics & Primary outcome, effect threshold, paired seed count, CIs and multiplicity plan \\
+ EVAL-03 / \TBD & Non-learning controls & Always-flat, random, rules and compatible supervised control if label-valid \\
+-EVAL-04 / \TBD & 2M screening and full training & Registered run IDs, seeds, failures, checkpoint selection and executed ledgers \\
++EVAL-04 / \TBD & Reduced G0--G5 diagnostic and full training & One Generic context; seeds 42--44; 500,000 requested transitions per fit (9,000,000 nominal total); record run IDs, failures, realized counts, checkpoints and executed ledgers. Diagnostic is not survival qualification or a context-general ranking \\
+ EVAL-05 / \TBD & Learning/trading/account robustness & Algorithm-specific diagnostics, cost stress, setup use, fold/seed effects and invalid-run counts \\
+ FIG-01 / \TBD & Empirical Results chapter figures & Quote coverage, feature validity, parity residuals and model economic effect after measurement \\
+ REF-01 / \PartialEvidence{} & Citation consistency and published figure rights & Verify original bibliography entries, permission, adaptation and license by file \\
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/chapters/app_settings.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/chapters/app_settings.tex
+@@ -1,7 +1,7 @@
+ \clearpage
+ \section{Experimental configuration reference}\label{app:settings}
+ 
+-This appendix collects reader-facing settings that are shared by the planned benchmark. Values are reported because they affect the learning problem, not because they are implementation details. Any model that changes one of these settings must state the change in its comparison table.
++This appendix collects reader-facing settings for the approved diagnostic and planned primary study. Values are reported because they affect the learning problem, not because they are implementation details. Any model that changes one of these settings must state the change in its comparison table.
+ 
+ \begin{longtable}{@{}p{.30\textwidth}p{.22\textwidth}p{.38\textwidth}@{}}
+ \caption{Experimental parameter ranges and matched-design controls.}\label{tab:settings}\\
+@@ -12,7 +12,8 @@
+ Primary instrument & US100.cash & Traded market\\
+ Secondary context & US500.cash & Cross-index context where enabled\\
+ Training calendar & 2024-12-30--2025-12-31 & Development/training interval\\
+-2026 interval & Exposed development evidence & Not an untouched final holdout\\
++2026 interval & Exposed report-only evidence & Not an untouched final holdout\\
++Local timezone & Europe/Helsinki, DST-aware & Registered dates unchanged; winter endpoints +02:00 and summer endpoints +03:00\\
+ Market timeframes & M1, M3, M5, M10, M15, M30, H1, H4, D1 & Multi-scale market state\\
+ Decision clock & M1 & Environment action frequency\\
+ Observation window & 60 M1 bars for the primary sequence & Short-horizon temporal state\\
+@@ -23,19 +24,19 @@
+ Maximum loss limit & 10\% of initial equity & Hard account feasibility\\
+ Hard per-trade risk ceiling & \$1,000 & Upper bound on requested trade risk\\
+ Working sizing cap & \$900 & Leaves reserve beneath hard ceiling\\
+-Parallel environments & 8 & Prospective matched 2M policy benchmark\\
++Parallel environments & 8 & Prospective reduced G0--G5 diagnostic and matched PPO configurations\\
+ PPO rollout horizon & 2,048 per environment & Per-environment horizon before each update\\
+ Aggregate rollout size & 16,384 transitions & Eight environments times 2,048 transitions\\
+ Minibatch size & 512 & 32 minibatches per rollout and epoch\\
+ PPO epochs & 15 & Reuse of each fresh rollout\\
+ Learning rate & $3\times10^{-4}$ & Optimizer step scale\\
+-Prospective 2M discount / GAE & $1.0 / 1.0$ & Survival-reward benchmark settings\\
++Prospective diagnostic discount / GAE & $1.0 / 1.0$ & Survival-reward benchmark settings\\
+ PPO clipping & 0.20 & Probability-ratio trust-region proxy\\
+ Categorical entropy coefficient & 0.01 & Exploration for categorical modes\\
+ Continuous entropy coefficient & 0.001 & Exploration for hybrid continuous coordinates\\
+ Initial $\log\sigma$ & 0.0 & Initial Gaussian exploration\\
+ $\log\sigma$ bounds & $[-0.7,0.0]$ & Limits continuous exploration scale\\
+-2M benchmark budget & 2,000,000 transitions & Common screening budget\\
++Reduced diagnostic budget & 500,000 requested transitions per fit & Six stages $\times$ three seeds = 18 fits and 9,000,000 nominal transitions; not a survival qualification\\
+ Illustrative longer-run budget & 20,000,000 transitions & Provisional; replace with measured full-path coverage\\
+ Survival qualification & Full split & Terminal path-feasibility objective\\
+ Survival seed/fold minimum & at least 6 seeds / 5 folds & Robust feasibility gate\\
+
+--- a/LongNguyen_Thesis_v76_LaTeX_Source/main.tex
++++ b/LongNguyen_Thesis_v76_LaTeX_Source/main.tex
+@@ -73,7 +73,7 @@
+ 
+ \keywords{reinforcement learning\spc multi-timeframe information\spc causal observability\spc intraday trading\spc execution evidence\spc risk constraints\spc reproducibility}
+ 
+-\newcommand{\ThesisAbstractText}{This thesis investigates the incremental value of completed higher-timeframe market history for reinforcement-learning policies in intraday index trading. Its primary comparison holds candidate eligibility, available trading actions and simulated execution rules constant while varying the historical information supplied to the policy. An 18-arm screening benchmark proposes two million aggregate environment transitions per arm to examine stop-loss, take-profit, partial-exit and order-lifecycle controls before the four-model comparison: an M1-only baseline (A), M1 history with higher-timeframe-derived opportunities (B), the same opportunities with completed higher-timeframe history (C), and a proposal-level geometry policy (D). The C--B contrast is the primary information comparison, conditional on verified equality of the shared decision interface. Audits of the available historical data show agreement between native and reconstructed bars in the tested streams, alongside incomplete executable-quote coverage and feature-availability limitations. Selected simulated order and account transitions agree across two evaluation implementations, but these checks do not establish broker equivalence. Earlier feature-prefix and conditional-candidate diagnostics were produced under prior processing states and are not used as current-release evidence; the corresponding checks must be repeated on the release used for the final experiments. Results from the screening benchmark and the full A--D training study have not yet been measured. The present findings concern the scope and reliability of the available measurements; no economic benefit from additional higher-timeframe history is claimed.}
++\newcommand{\ThesisAbstractText}{This thesis investigates the incremental value of completed higher-timeframe market history for reinforcement-learning policies in intraday index trading. Its primary comparison holds candidate eligibility, available trading actions and simulated execution rules constant while varying the historical information supplied to the policy. An approved reduced G0--G5 screen is planned as a development-only diagnostic in one Generic context, with three seeds (42--44) and 500,000 requested aggregate transitions per fit (9,000,000 nominal transitions). It cannot qualify survival, support context-general rankings or estimate the primary C--B effect. The planned four-model comparison includes an M1-only baseline (A), M1 history with higher-timeframe-derived opportunities (B), the same opportunities with completed higher-timeframe history (C), and a proposal-level geometry policy (D). The C--B contrast is the primary information comparison, conditional on verified equality of the shared decision interface. Audits of the available historical data show agreement between native and reconstructed bars in the tested streams, alongside incomplete executable-quote coverage and feature-availability limitations. Selected simulated order and account transitions agree across two evaluation implementations, but these checks do not establish broker equivalence. Earlier feature-prefix and conditional-candidate diagnostics were produced under prior processing states and are not used as current-release evidence; the corresponding checks must be repeated on the release used for the final experiments. Results from the screening benchmark and the full A--D training study have not yet been measured. The present findings concern the scope and reliability of the available measurements; no economic benefit from additional higher-timeframe history is claimed.}
+ \thesisabstract{\ThesisAbstractText}
+ 
+ \floatstyle{plain}

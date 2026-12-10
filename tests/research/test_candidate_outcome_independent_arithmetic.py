@@ -47,8 +47,11 @@ def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
                 "eligible_action_fill_time": times[0].isoformat(),
                 "expires_at": times[2].isoformat(),
                 "session_close_time": times[3].isoformat(),
-                "permissible_stop_choices": '[["s", 99.0]]',
-                "permissible_target_choices": '[["t", 101.0]]',
+                "schema_version": "candidate-proposal-v3",
+                "permissible_stop_choices": '[["s", 99.0], ["s2", 98.0]]',
+                "permissible_target_choices": '[["t", 101.0], ["t2", 102.0]]',
+                "selected_stop_choice": '["s", 99.0]',
+                "selected_target_choice": '["t", 101.0]',
             },
             {
                 "proposal_id": "limit",
@@ -59,8 +62,11 @@ def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
                 "eligible_action_fill_time": times[0].isoformat(),
                 "expires_at": times[2].isoformat(),
                 "session_close_time": times[3].isoformat(),
-                "permissible_stop_choices": '[["s", 99.0]]',
-                "permissible_target_choices": '[["t", 101.0]]',
+                "schema_version": "candidate-proposal-v3",
+                "permissible_stop_choices": '[["s", 99.0], ["s2", 98.0]]',
+                "permissible_target_choices": '[["t", 101.0], ["t2", 102.0]]',
+                "selected_stop_choice": '["s", 99.0]',
+                "selected_target_choice": '["t", 101.0]',
             },
         ]
     )

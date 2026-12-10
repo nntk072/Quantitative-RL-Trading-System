@@ -32,6 +32,8 @@ def publish_observation_memmap(
     Returns:
         Result of write one model-observation array so workers can mmap it read-only.
     """
+    if str(cfg.data.get("feature_cache_mode", "read_write")) == "memory_only":
+        return None
     if int(cfg.env.get("n_envs", 1)) <= 1:
         return None
     strategy, _, _ = strategy_from_cfg(cfg)
@@ -43,6 +45,7 @@ def publish_observation_memmap(
         strategy.raw_columns,
         reachable_r_validity_mask=bool(cfg.env.get("reachable_r_validity_mask", False)),
         exclude_trade_setup_candidates=bool(cfg.env.get("trade_setup_actions", False)),
+        observation_feature_allowlist=cfg.env.get("observation_feature_allowlist"),
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     np.save(path, array)

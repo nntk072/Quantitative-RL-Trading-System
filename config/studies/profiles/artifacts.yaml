@@ -1,21 +1,43 @@
 module_id: artifacts
 source_roots: [artifacts, research_tools/artifacts]
 api_paths:
-- artifacts/integrity.py
+- artifacts/promotion.py
+- artifacts/retention.py
 - artifacts/__init__.py
 - artifacts/atomic.py
+- artifacts/backend.py
+- artifacts/blobs.py
+- artifacts/checkpoint_durability.py
+- artifacts/checkpoint_export.py
 - artifacts/config_snapshot.py
 - artifacts/contracts.py
+- artifacts/dataset_fingerprint.py
 - artifacts/identity.py
+- artifacts/integrity.py
+- artifacts/inventory.py
 - artifacts/layout.py
 - artifacts/manifest.py
+- artifacts/promotion.py
+- artifacts/retention.py
+- artifacts/retention.py
+- artifacts/safetensors_format.py
+- artifacts/stage_verify.py
+- artifacts/typed_manifests.py
+- artifacts/checkpoint_resume.py
 caller_paths:
-- market_data/partitioned_bars.py
-- tests/unit/artifacts/test_artifact_store_offline.py
+- tests/unit/evaluation/test_reanalysis_validation.py
+- tests/unit/evaluation/test_reanalysis_provenance_contracts.py
+- tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
 - compute/slurm/continuation.py
 - compute/slurm/worker_dispatch.py
+- evaluation/ledger/blobs.py
+- evaluation/ledger/chunks.py
+- evaluation/ledger/fingerprint.py
+- evaluation/ledger/reader.py
+- evaluation/ledger/writer.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
+- evaluation/reanalysis/ledger_reanalysis.py
 - evaluation/reanalysis/provenance.py
 - evaluation/reanalysis/validation.py
 - evaluation/reporting/diagnostics.py
@@ -25,6 +47,15 @@ caller_paths:
 - evaluation/reporting/run_manifest.py
 - evaluation/reporting/run_summary.py
 - experiments/orchestration/weekly.py
+- experiments/registry/checkpoint_completion.py
+- experiments/registry/cli.py
+- experiments/registry/findings_completion.py
+- experiments/registry/projection.py
+- experiments/registry/publish.py
+- experiments/registry/queries.py
+- experiments/registry/records.py
+- experiments/registry/reports.py
+- experiments/registry/run_completion.py
 - experiments/runs/baseline_cache_rebuild.py
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
@@ -33,8 +64,12 @@ caller_paths:
 - experiments/runs/reporting.py
 - experiments/runs/state_store.py
 - experiments/runs/status.py
+- experiments/runs/task_commit.py
+- experiments/runs/task_graph.py
+- experiments/runs/task_state.py
 - experiments/runs/variant_worker.py
 - features/pipeline/feature_matrix_builder.py
+- features/pipeline/technical_node_store.py
 - learning/contracts.py
 - learning/rl/learner.py
 - learning/supervised/reference.py
@@ -43,50 +78,113 @@ caller_paths:
 - market_data/cache/storage.py
 - market_data/loading/market_data_ingestion.py
 - market_data/loading/ticks.py
+- market_data/partitioned_bars.py
 - market_data/quality_audit.py
-- orchestra/cost.py
-- orchestra/health.py
-- orchestra/router.py
-- orchestra/task_state_store.py
 - scripts/maintenance/artifacts/inventory_checkpoint_serialized_classes.py
 - tests/integration/backtest/test_local_trace_source_clock.py
+- tests/unit/artifacts/test_artifact_blobs.py
+- tests/unit/artifacts/test_artifact_dataset_fingerprint.py
+- tests/unit/artifacts/test_artifact_durability.py
+- tests/unit/artifacts/test_artifact_inventory.py
+- tests/unit/artifacts/test_artifact_ledger_storage.py
 - tests/unit/artifacts/test_artifact_lifecycle.py
-- tests/unit/compute/test_worker_dispatch_parsing.py
+- tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/artifacts/test_artifact_promotion.py
+- tests/unit/artifacts/test_artifact_store_offline.py
+- tests/unit/artifacts/test_checkpoint_durability_coverage.py
+- tests/unit/artifacts/test_checkpoint_export.py
+- tests/unit/artifacts/test_integrity_coverage.py
+- tests/unit/artifacts/test_inventory_coverage.py
+- tests/unit/artifacts/test_run_manifest_typed.py
+- tests/unit/artifacts/test_safetensors_format.py
+- tests/unit/artifacts/test_safetensors_format_coverage.py
+- tests/unit/artifacts/test_safetensors_library_interop.py
+- tests/unit/artifacts/test_stage_verify_coverage.py
+- tests/unit/artifacts/test_storage_backend_retention_durability.py
+- tests/unit/artifacts/test_typed_manifests.py
+- tests/unit/artifacts/test_typed_manifests_coverage.py
+- tests/unit/compute/test_worker_dispatch_parsing.py
+- tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
+- tests/unit/artifacts/test_checkpoint_resume_receipts.py
 - tests/unit/evaluation/test_evaluation_manifest.py
+- tests/unit/evaluation/test_ledger_engine_blobs.py
+- tests/unit/evaluation/test_ledger_engine_reader.py
+- tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
+- tests/unit/evaluation/test_reanalysis_provenance_contracts.py
+- tests/unit/evaluation/test_reanalysis_validation.py
+- tests/integration/parity/result_registry_support.py
+- tests/integration/parity/test_experiment_run_resume_identity.py
+- tests/integration/parity/test_result_registry_checkpoint.py
+- tests/unit/experiments/test_result_registry_feature_sets.py
+- tests/integration/parity/test_result_registry_findings.py
+- tests/integration/parity/test_result_registry_guards.py
+- tests/integration/parity/test_result_registry_identity.py
+- tests/integration/parity/test_result_registry_projection.py
+- tests/integration/parity/test_result_registry_queries.py
+- tests/integration/parity/test_result_registry_reports.py
+- tests/integration/parity/test_result_registry_resource_samples.py
+- tests/integration/parity/test_result_registry_run_completion.py
+- tests/integration/parity/test_result_registry_run_metrics.py
 - tests/unit/learning/test_learning_contracts.py
+- tests/integration/parity/test_manifest_persistence.py
 - tests/unit/research/test_representation_paired_seed_payload.py
+- tests/integration/parity/test_evidence_index_registry_figures.py
+- tools/documentation/evidence_index/build.py
 - training/artifacts/aggregation.py
 - training/artifacts/evaluation_result_writer.py
 - training/artifacts/snapshots.py
 - training/artifacts/walk_forward.py
+- training/configuration/study_design_gate.py
 - training/configuration/survival_gate.py
+- training/configuration/variant_registry.py
 - training/configuration/variant_resolution.py
 - training/runner/reporting_runtime.py
 - training/runner/run_assets_stage.py
 - training/runner/seed_runtime.py
 - training/runner/survival_campaign.py
 - training/runner/walk_forward_validation.py
+- tools/quality/local_checks/product_oracles.py
+- experiments/runs/survival_run_dispatcher.py
+- learning/rl/callbacks.py
+- learning/rl/checkpoint.py
+- learning/rl/checkpoint_runtime.py
+- tests/unit/experiments/test_campaign_dispatcher.py
+- tests/unit/learning/test_ppo_training_resume.py
+- tests/unit/training/test_training_main.py
+- tests/unit/training/test_data_stage_remaining_contracts.py
+- training/runner/training.py
+- training/runner/data_stage.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/dataset_fingerprint.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/layout.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/checkpoint_resume.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/retention.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/contracts.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/manifest.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/promotion.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/config_snapshot.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/__init__.py, study_ids: [artifacts.identity_and_atomic_storage, artifacts.manifest_and_promotion]}
+  - {path: artifacts/blobs.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/mirror.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/inventory.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: research_tools/artifacts, study_ids: [artifacts.identity_and_atomic_storage, artifacts.manifest_and_promotion]}
+  - {path: artifacts/backend.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/checkpoint_durability.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/checkpoint_export.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/safetensors_format.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/typed_manifests.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/stage_verify.py, study_ids: [artifacts.identity_and_atomic_storage]}
 config_paths: []
 test_paths: [tests/unit/artifacts]
 studies:
   - id: artifacts.identity_and_atomic_storage
     type: code_check
     question: Do logical identities, content hashes, and atomic writes preserve the artifact contract?
-    source_paths: [artifacts/identity.py, artifacts/atomic.py, artifacts/layout.py]
-    checks: [tests/unit/artifacts/test_artifact_lifecycle.py]
+    source_paths: [artifacts/identity.py, artifacts/atomic.py, artifacts/layout.py, artifacts/checkpoint_resume.py]
+    checks: [tests/unit/artifacts/test_artifact_lifecycle.py, tests/unit/artifacts/test_artifact_dataset_fingerprint.py, tests/unit/evaluation/test_ledger_fingerprint_identity.py, tests/unit/artifacts/test_checkpoint_resume_receipts.py]
     outputs: [identity_and_atomic_storage_check]
   - id: artifacts.manifest_and_promotion
     type: code_check

@@ -1,0 +1,6714 @@
+{
+ "scenarios": [
+  {
+   "ask": 19983.856020635172,
+   "before": {
+    "balance": 102278.20664513462,
+    "entry_price": null,
+    "equity": 102278.20664513462,
+    "open": false,
+    "peak": 100722.80018638757,
+    "size": null
+   },
+   "bid": 19983.256020635174,
+   "expected": {
+    "balance_after": 102278.20664513462,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_0",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20005.248443079992,
+   "before": {
+    "balance": 108324.78549042335,
+    "entry_price": 20001.679001487006,
+    "equity": 108324.78549042335,
+    "open": true,
+    "peak": 106515.7742461966,
+    "size": 5.91
+   },
+   "bid": 20004.648443079994,
+   "expected": {
+    "balance_after": 108324.78549042335,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_1",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19988.07911692577,
+   "before": {
+    "balance": 104954.06651065299,
+    "entry_price": 20001.679001487006,
+    "equity": 104954.06651065299,
+    "open": true,
+    "peak": 105175.76652816514,
+    "size": 5.91
+   },
+   "bid": 19987.479116925773,
+   "expected": {
+    "balance_after": 104954.06651065299,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_2",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19993.16273581178,
+   "before": {
+    "balance": 103521.14990008448,
+    "entry_price": 20001.679001487006,
+    "equity": 97493.17532476956,
+    "open": true,
+    "peak": 107573.94745757864,
+    "size": 5.91
+   },
+   "bid": 19992.56273581178,
+   "expected": {
+    "balance_after": 103521.14990008448,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_3",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20018.92902874592,
+   "before": {
+    "balance": 99889.8833305121,
+    "entry_price": 20001.679001487006,
+    "equity": 99889.8833305121,
+    "open": true,
+    "peak": 108657.74722289779,
+    "size": 5.91
+   },
+   "bid": 20018.32902874592,
+   "expected": {
+    "balance_after": 99958.73499161228,
+    "close_pnl": 68.85166110018548,
+    "close_price": 20013.32902874592,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_4",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20010.99905303452,
+   "before": {
+    "balance": 102631.39900607569,
+    "entry_price": 20001.679001487006,
+    "equity": 106119.25473878233,
+    "open": true,
+    "peak": 106203.85424596444,
+    "size": 5.91
+   },
+   "bid": 20010.39905303452,
+   "expected": {
+    "balance_after": 102631.39900607569,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_5",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20005.73452710446,
+   "before": {
+    "balance": 97327.40099649537,
+    "entry_price": null,
+    "equity": 97327.40099649537,
+    "open": false,
+    "peak": 107349.1387919183,
+    "size": null
+   },
+   "bid": 20005.134527104463,
+   "expected": {
+    "balance_after": 97327.40099649537,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_6",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19993.57427247893,
+   "before": {
+    "balance": 95822.23812508662,
+    "entry_price": 20001.679001487006,
+    "equity": 95822.23812508662,
+    "open": true,
+    "peak": 101742.82411951167,
+    "size": 5.91
+   },
+   "bid": 19992.974272478932,
+   "expected": {
+    "balance_after": 95767.8381766489,
+    "close_pnl": -54.39994843771514,
+    "close_price": 19992.474272478932,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_7",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19984.224574349613,
+   "before": {
+    "balance": 98584.38306928538,
+    "entry_price": 20001.679001487006,
+    "equity": 102308.50827628908,
+    "open": true,
+    "peak": 103995.11920133064,
+    "size": 5.91
+   },
+   "bid": 19983.624574349615,
+   "expected": {
+    "balance_after": 98584.38306928538,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_8",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20017.65174583801,
+   "before": {
+    "balance": 94288.4739032746,
+    "entry_price": 20001.679001487006,
+    "equity": 94288.4739032746,
+    "open": true,
+    "peak": 102542.21853681713,
+    "size": 5.91
+   },
+   "bid": 20017.051745838013,
+   "expected": {
+    "balance_after": 94376.37182238905,
+    "close_pnl": 87.89791911445128,
+    "close_price": 20016.551745838013,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_9",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20017.32381231262,
+   "before": {
+    "balance": 100999.76396910724,
+    "entry_price": 20001.679001487006,
+    "equity": 100999.76396910724,
+    "open": true,
+    "peak": 104742.27965699426,
+    "size": 5.91
+   },
+   "bid": 20016.723812312623,
+   "expected": {
+    "balance_after": 101059.12880108664,
+    "close_pnl": 59.36483197939575,
+    "close_price": 20011.723812312623,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_10",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20004.35458853697,
+   "before": {
+    "balance": 108400.34927546691,
+    "entry_price": 20001.679001487006,
+    "equity": 108400.34927546691,
+    "open": true,
+    "peak": 109847.97240509246,
+    "size": 5.91
+   },
+   "bid": 20003.754588536973,
+   "expected": {
+    "balance_after": 108383.06599493221,
+    "close_pnl": -17.28328053469504,
+    "close_price": 19998.754588536973,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_11",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19994.256369551866,
+   "before": {
+    "balance": 106819.01713981504,
+    "entry_price": 20001.679001487006,
+    "equity": 106819.01713981504,
+    "open": true,
+    "peak": 109425.63669803926,
+    "size": 5.91
+   },
+   "bid": 19993.656369551867,
+   "expected": {
+    "balance_after": 106819.01713981504,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_12",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20007.53978369115,
+   "before": {
+    "balance": 95352.06269613691,
+    "entry_price": null,
+    "equity": 104451.76631256692,
+    "open": false,
+    "peak": 105426.92140997438,
+    "size": null
+   },
+   "bid": 20006.939783691152,
+   "expected": {
+    "balance_after": 95352.06269613691,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_13",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20015.92886302151,
+   "before": {
+    "balance": 97676.32340865234,
+    "entry_price": 20001.679001487006,
+    "equity": 97676.32340865234,
+    "open": true,
+    "peak": 102490.7137252795,
+    "size": 5.91
+   },
+   "bid": 20015.32886302151,
+   "expected": {
+    "balance_after": 97756.99409032127,
+    "close_pnl": 80.67068166892132,
+    "close_price": 20015.32886302151,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_14",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20002.08688729388,
+   "before": {
+    "balance": 105975.97206942923,
+    "entry_price": 20001.679001487006,
+    "equity": 105975.97206942923,
+    "open": true,
+    "peak": 109327.82755486137,
+    "size": 5.91
+   },
+   "bid": 20001.486887293882,
+   "expected": {
+    "balance_after": 105971.88167454787,
+    "close_pnl": -4.090394881359389,
+    "close_price": 20000.986887293882,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_15",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20006.4955642648,
+   "before": {
+    "balance": 102292.60999672605,
+    "entry_price": 20001.679001487006,
+    "equity": 97370.89744640612,
+    "open": true,
+    "peak": 101879.17638255439,
+    "size": 5.91
+   },
+   "bid": 20005.8955642648,
+   "expected": {
+    "balance_after": 102314.57488274282,
+    "close_pnl": 21.964886016762684,
+    "close_price": 20005.3955642648,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_16",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19994.38662008923,
+   "before": {
+    "balance": 96030.91429447544,
+    "entry_price": 20001.679001487006,
+    "equity": 95469.63708981448,
+    "open": true,
+    "peak": 100140.54153034695,
+    "size": 5.91
+   },
+   "bid": 19993.78662008923,
+   "expected": {
+    "balance_after": 96030.91429447544,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_17",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20006.44205464203,
+   "before": {
+    "balance": 96792.39114574388,
+    "entry_price": 20001.679001487006,
+    "equity": 96792.39114574388,
+    "open": true,
+    "peak": 105292.96229422167,
+    "size": 5.91
+   },
+   "bid": 20005.84205464203,
+   "expected": {
+    "balance_after": 96814.03978989008,
+    "close_pnl": 21.64864414620017,
+    "close_price": 20005.34205464203,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_18",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20016.58597830133,
+   "before": {
+    "balance": 92972.37758042348,
+    "entry_price": 20001.679001487006,
+    "equity": 92972.37758042348,
+    "open": true,
+    "peak": 103129.36874580798,
+    "size": 5.91
+   },
+   "bid": 20015.98597830133,
+   "expected": {
+    "balance_after": 93056.93181339614,
+    "close_pnl": 84.5542329726609,
+    "close_price": 20015.98597830133,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_19",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20010.679368595098,
+   "before": {
+    "balance": 98588.39010450935,
+    "entry_price": 20001.679001487006,
+    "equity": 97023.55088710853,
+    "open": true,
+    "peak": 101640.9113837979,
+    "size": 5.91
+   },
+   "bid": 20010.0793685951,
+   "expected": {
+    "balance_after": 98588.39010450935,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_20",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20019.512208399014,
+   "before": {
+    "balance": 103658.7418264436,
+    "entry_price": 20001.679001487006,
+    "equity": 103658.7418264436,
+    "open": true,
+    "peak": 106102.2712301819,
+    "size": 5.91
+   },
+   "bid": 20018.912208399015,
+   "expected": {
+    "balance_after": 103658.7418264436,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_21",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20007.398613503512,
+   "before": {
+    "balance": 95172.51704544366,
+    "entry_price": null,
+    "equity": 95172.51704544366,
+    "open": false,
+    "peak": 101732.90120552239,
+    "size": null
+   },
+   "bid": 20006.798613503513,
+   "expected": {
+    "balance_after": 95172.51704544366,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_22",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19999.96865355808,
+   "before": {
+    "balance": 91381.13251165823,
+    "entry_price": null,
+    "equity": 91381.13251165823,
+    "open": false,
+    "peak": 100939.82047606116,
+    "size": null
+   },
+   "bid": 19999.368653558082,
+   "expected": {
+    "balance_after": 91381.13251165823,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_23",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20014.159640513564,
+   "before": {
+    "balance": 101333.16305379842,
+    "entry_price": 20001.679001487006,
+    "equity": 101333.16305379842,
+    "open": true,
+    "peak": 100085.97202962718,
+    "size": 5.91
+   },
+   "bid": 20013.559640513566,
+   "expected": {
+    "balance_after": 101333.16305379842,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_24",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19991.67197644822,
+   "before": {
+    "balance": 100136.80643354628,
+    "entry_price": 20001.679001487006,
+    "equity": 100136.80643354628,
+    "open": true,
+    "peak": 108397.85562000163,
+    "size": 5.91
+   },
+   "bid": 19991.07197644822,
+   "expected": {
+    "balance_after": 100071.16391556706,
+    "close_pnl": -65.6425179792232,
+    "close_price": 19990.57197644822,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_25",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20016.264686065173,
+   "before": {
+    "balance": 103321.87702915267,
+    "entry_price": null,
+    "equity": 103321.87702915267,
+    "open": false,
+    "peak": 105865.4459662522,
+    "size": null
+   },
+   "bid": 20015.664686065174,
+   "expected": {
+    "balance_after": 103321.87702915267,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_26",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19984.61271023646,
+   "before": {
+    "balance": 108726.09466686427,
+    "entry_price": 20001.679001487006,
+    "equity": 108726.09466686427,
+    "open": true,
+    "peak": 109208.32275679553,
+    "size": 5.91
+   },
+   "bid": 19984.01271023646,
+   "expected": {
+    "balance_after": 108726.09466686427,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_27",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20007.519059530423,
+   "before": {
+    "balance": 99416.70529681345,
+    "entry_price": 20001.679001487006,
+    "equity": 99416.70529681345,
+    "open": true,
+    "peak": 106741.23350420594,
+    "size": 5.91
+   },
+   "bid": 20006.919059530424,
+   "expected": {
+    "balance_after": 99416.70529681345,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_28",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19994.44587077075,
+   "before": {
+    "balance": 101192.89017291994,
+    "entry_price": null,
+    "equity": 101192.89017291994,
+    "open": false,
+    "peak": 100618.06400862889,
+    "size": null
+   },
+   "bid": 19993.84587077075,
+   "expected": {
+    "balance_after": 101192.89017291994,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_29",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19989.541702737057,
+   "before": {
+    "balance": 103591.32117604525,
+    "entry_price": null,
+    "equity": 99749.1997569628,
+    "open": false,
+    "peak": 108169.21440612306,
+    "size": null
+   },
+   "bid": 19988.94170273706,
+   "expected": {
+    "balance_after": 103591.32117604525,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_30",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19981.132742314046,
+   "before": {
+    "balance": 95833.26824725865,
+    "entry_price": null,
+    "equity": 97502.41912647765,
+    "open": false,
+    "peak": 103663.91271375374,
+    "size": null
+   },
+   "bid": 19980.532742314048,
+   "expected": {
+    "balance_after": 95833.26824725865,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_31",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19992.053733152163,
+   "before": {
+    "balance": 108243.40040111613,
+    "entry_price": null,
+    "equity": 108243.40040111613,
+    "open": false,
+    "peak": 108631.36474806911,
+    "size": null
+   },
+   "bid": 19991.453733152164,
+   "expected": {
+    "balance_after": 108243.40040111613,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_32",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19994.920199132524,
+   "before": {
+    "balance": 109568.55417738027,
+    "entry_price": null,
+    "equity": 107200.62534549131,
+    "open": false,
+    "peak": 105152.19668250077,
+    "size": null
+   },
+   "bid": 19994.320199132526,
+   "expected": {
+    "balance_after": 109568.55417738027,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_33",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19988.368237133313,
+   "before": {
+    "balance": 96989.06746690761,
+    "entry_price": 20001.679001487006,
+    "equity": 96989.06746690761,
+    "open": true,
+    "peak": 100711.88223121448,
+    "size": 5.91
+   },
+   "bid": 19987.768237133314,
+   "expected": {
+    "balance_after": 96989.06746690761,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_34",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20000.16522548238,
+   "before": {
+    "balance": 96437.77045892713,
+    "entry_price": 20001.679001487006,
+    "equity": 96437.77045892713,
+    "open": true,
+    "peak": 104992.60382216198,
+    "size": 5.91
+   },
+   "bid": 19999.56522548238,
+   "expected": {
+    "balance_after": 96425.2780427398,
+    "close_pnl": -12.492416187338677,
+    "close_price": 19999.56522548238,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_35",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20013.073885103102,
+   "before": {
+    "balance": 101584.8168994051,
+    "entry_price": 20001.679001487006,
+    "equity": 101584.8168994051,
+    "open": true,
+    "peak": 104438.41617802485,
+    "size": 5.91
+   },
+   "bid": 20012.473885103103,
+   "expected": {
+    "balance_after": 101619.06466157624,
+    "close_pnl": 34.24776217113711,
+    "close_price": 20007.473885103103,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_36",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20014.907333826122,
+   "before": {
+    "balance": 99435.4475703188,
+    "entry_price": 20001.679001487006,
+    "equity": 99435.4475703188,
+    "open": true,
+    "peak": 108849.42925658572,
+    "size": 5.91
+   },
+   "bid": 20014.307333826124,
+   "expected": {
+    "balance_after": 99435.4475703188,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_37",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20007.207380478572,
+   "before": {
+    "balance": 110050.65764261367,
+    "entry_price": null,
+    "equity": 110050.65764261367,
+    "open": false,
+    "peak": 108361.08822561901,
+    "size": null
+   },
+   "bid": 20006.607380478574,
+   "expected": {
+    "balance_after": 110050.65764261367,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_38",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20017.942484056894,
+   "before": {
+    "balance": 105649.18422200014,
+    "entry_price": 20001.679001487006,
+    "equity": 105695.7302589283,
+    "open": true,
+    "peak": 104004.72924786586,
+    "size": 5.91
+   },
+   "bid": 20017.342484056895,
+   "expected": {
+    "balance_after": 105649.18422200014,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_39",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20006.01175072389,
+   "before": {
+    "balance": 99524.65235565361,
+    "entry_price": 20001.679001487006,
+    "equity": 103375.3864072188,
+    "open": true,
+    "peak": 102814.87621994165,
+    "size": 5.91
+   },
+   "bid": 20005.41175072389,
+   "expected": {
+    "balance_after": 99524.65235565361,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_40",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19990.133961072028,
+   "before": {
+    "balance": 98358.86619532929,
+    "entry_price": 20001.679001487006,
+    "equity": 106946.40990956179,
+    "open": true,
+    "peak": 104938.56394514228,
+    "size": 5.91
+   },
+   "bid": 19989.53396107203,
+   "expected": {
+    "balance_after": 98358.86619532929,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_41",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20017.966616543326,
+   "before": {
+    "balance": 106643.67925756527,
+    "entry_price": null,
+    "equity": 104664.61526774656,
+    "open": false,
+    "peak": 108964.36659795317,
+    "size": null
+   },
+   "bid": 20017.366616543328,
+   "expected": {
+    "balance_after": 106643.67925756527,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_42",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20001.040995461422,
+   "before": {
+    "balance": 95274.08245722954,
+    "entry_price": 20001.679001487006,
+    "equity": 95274.08245722954,
+    "open": true,
+    "peak": 101451.40093740537,
+    "size": 5.91
+   },
+   "bid": 20000.440995461424,
+   "expected": {
+    "balance_after": 95237.21584161835,
+    "close_pnl": -36.866615611188756,
+    "close_price": 19995.440995461424,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_43",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19990.29470481844,
+   "before": {
+    "balance": 97043.93787294658,
+    "entry_price": null,
+    "equity": 97043.93787294658,
+    "open": false,
+    "peak": 100535.31522233365,
+    "size": null
+   },
+   "bid": 19989.69470481844,
+   "expected": {
+    "balance_after": 97043.93787294658,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_44",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19984.89063073195,
+   "before": {
+    "balance": 92609.0201636429,
+    "entry_price": 20001.679001487006,
+    "equity": 92609.0201636429,
+    "open": true,
+    "peak": 101855.44486396965,
+    "size": 5.91
+   },
+   "bid": 19984.29063073195,
+   "expected": {
+    "balance_after": 92476.70489248051,
+    "close_pnl": -132.3152711623798,
+    "close_price": 19979.29063073195,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_45",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20011.666702997434,
+   "before": {
+    "balance": 102343.03455076185,
+    "entry_price": 20001.679001487006,
+    "equity": 102343.03455076185,
+    "open": true,
+    "peak": 101296.0145314662,
+    "size": 5.91
+   },
+   "bid": 20011.066702997436,
+   "expected": {
+    "balance_after": 102343.03455076185,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_46",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19981.789178741248,
+   "before": {
+    "balance": 96679.609034796,
+    "entry_price": null,
+    "equity": 96451.85521223221,
+    "open": false,
+    "peak": 103381.00588941765,
+    "size": null
+   },
+   "bid": 19981.18917874125,
+   "expected": {
+    "balance_after": 96679.609034796,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_47",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19986.185018094522,
+   "before": {
+    "balance": 99053.8567787235,
+    "entry_price": 20001.679001487006,
+    "equity": 99053.8567787235,
+    "open": true,
+    "peak": 106292.84076797248,
+    "size": 5.91
+   },
+   "bid": 19985.585018094524,
+   "expected": {
+    "balance_after": 98929.19133687392,
+    "close_pnl": -124.66544184956973,
+    "close_price": 19980.585018094524,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_48",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19997.197373735067,
+   "before": {
+    "balance": 96841.14181204884,
+    "entry_price": 20001.679001487006,
+    "equity": 105540.17594481935,
+    "open": true,
+    "peak": 105116.02781640852,
+    "size": 5.91
+   },
+   "bid": 19996.59737373507,
+   "expected": {
+    "balance_after": 96841.14181204884,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_49",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19996.4867781556,
+   "before": {
+    "balance": 107554.46024300346,
+    "entry_price": 20001.679001487006,
+    "equity": 91893.81860369067,
+    "open": true,
+    "peak": 101228.65562847248,
+    "size": 5.91
+   },
+   "bid": 19995.8867781556,
+   "expected": {
+    "balance_after": 107517.27320311485,
+    "close_pnl": -37.18703988860765,
+    "close_price": 19995.3867781556,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_50",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19994.176411220058,
+   "before": {
+    "balance": 102337.52947921272,
+    "entry_price": 20001.679001487006,
+    "equity": 105585.96864891598,
+    "open": true,
+    "peak": 105905.81444781502,
+    "size": 5.91
+   },
+   "bid": 19993.57641122006,
+   "expected": {
+    "balance_after": 102337.52947921272,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_51",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.391795969972,
+   "before": {
+    "balance": 105832.93912681195,
+    "entry_price": 20001.679001487006,
+    "equity": 105832.93912681195,
+    "open": true,
+    "peak": 107153.72551905416,
+    "size": 5.91
+   },
+   "bid": 20013.791795969973,
+   "expected": {
+    "balance_after": 105904.52574220629,
+    "close_pnl": 71.58661539433928,
+    "close_price": 20013.791795969973,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_52",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.546207263364,
+   "before": {
+    "balance": 98090.96445647636,
+    "entry_price": null,
+    "equity": 101244.66968066002,
+    "open": false,
+    "peak": 109385.92121625265,
+    "size": null
+   },
+   "bid": 20013.946207263365,
+   "expected": {
+    "balance_after": 98090.96445647636,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_53",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19987.465871128723,
+   "before": {
+    "balance": 107152.29604792625,
+    "entry_price": 20001.679001487006,
+    "equity": 107152.29604792625,
+    "open": true,
+    "peak": 107808.16418399685,
+    "size": 5.91
+   },
+   "bid": 19986.865871128724,
+   "expected": {
+    "balance_after": 107152.29604792625,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_54",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19988.62063382333,
+   "before": {
+    "balance": 103555.56588525354,
+    "entry_price": 20001.679001487006,
+    "equity": 103555.56588525354,
+    "open": true,
+    "peak": 104552.41079090329,
+    "size": 5.91
+   },
+   "bid": 19988.020633823333,
+   "expected": {
+    "balance_after": 103555.56588525354,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_55",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20019.298699825133,
+   "before": {
+    "balance": 95129.43924636641,
+    "entry_price": null,
+    "equity": 100009.61694707231,
+    "open": false,
+    "peak": 104246.9845625676,
+    "size": null
+   },
+   "bid": 20018.698699825134,
+   "expected": {
+    "balance_after": 95129.43924636641,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_56",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20013.56544784727,
+   "before": {
+    "balance": 99471.15465706114,
+    "entry_price": 20001.679001487006,
+    "equity": 104594.01180283025,
+    "open": true,
+    "peak": 109845.25901505369,
+    "size": 5.91
+   },
+   "bid": 20012.965447847273,
+   "expected": {
+    "balance_after": 99537.85755505032,
+    "close_pnl": 66.70289798917969,
+    "close_price": 20012.965447847273,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_57",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20018.481378701064,
+   "before": {
+    "balance": 106028.31945628524,
+    "entry_price": null,
+    "equity": 106028.31945628524,
+    "open": false,
+    "peak": 109886.23118236671,
+    "size": null
+   },
+   "bid": 20017.881378701066,
+   "expected": {
+    "balance_after": 106028.31945628524,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_58",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20005.823327087364,
+   "before": {
+    "balance": 95826.37676490519,
+    "entry_price": 20001.679001487006,
+    "equity": 95826.37676490519,
+    "open": true,
+    "peak": 106300.99125459004,
+    "size": 5.91
+   },
+   "bid": 20005.223327087366,
+   "expected": {
+    "balance_after": 95844.36872920331,
+    "close_pnl": 17.99196429812775,
+    "close_price": 20004.723327087366,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_59",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20018.186743814713,
+   "before": {
+    "balance": 103587.02351497415,
+    "entry_price": null,
+    "equity": 100674.02866260178,
+    "open": false,
+    "peak": 102956.6683418585,
+    "size": null
+   },
+   "bid": 20017.586743814714,
+   "expected": {
+    "balance_after": 103587.02351497415,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_60",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19998.278087194947,
+   "before": {
+    "balance": 101343.91652560151,
+    "entry_price": 20001.679001487006,
+    "equity": 109623.78007313443,
+    "open": true,
+    "peak": 108410.82065012815,
+    "size": 5.91
+   },
+   "bid": 19997.67808719495,
+   "expected": {
+    "balance_after": 101343.91652560151,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_61",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20015.49597017259,
+   "before": {
+    "balance": 98152.71173806448,
+    "entry_price": 20001.679001487006,
+    "equity": 98152.71173806448,
+    "open": true,
+    "peak": 101063.7998740719,
+    "size": 5.91
+   },
+   "bid": 20014.89597017259,
+   "expected": {
+    "balance_after": 98201.27402299628,
+    "close_pnl": 48.56228493180745,
+    "close_price": 20009.89597017259,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_62",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20014.01955779974,
+   "before": {
+    "balance": 107551.78829762462,
+    "entry_price": null,
+    "equity": 100297.83856296253,
+    "open": false,
+    "peak": 105253.73018774377,
+    "size": null
+   },
+   "bid": 20013.41955779974,
+   "expected": {
+    "balance_after": 107551.78829762462,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_63",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19997.260455970627,
+   "before": {
+    "balance": 101016.06617869991,
+    "entry_price": 20001.679001487006,
+    "equity": 101016.06617869991,
+    "open": true,
+    "peak": 101696.11176543425,
+    "size": 5.91
+   },
+   "bid": 19996.66045597063,
+   "expected": {
+    "balance_after": 101016.06617869991,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_64",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20003.036015755184,
+   "before": {
+    "balance": 94698.2730617469,
+    "entry_price": null,
+    "equity": 94698.2730617469,
+    "open": false,
+    "peak": 102339.01003034711,
+    "size": null
+   },
+   "bid": 20002.436015755186,
+   "expected": {
+    "balance_after": 94698.2730617469,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_65",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19986.115276639077,
+   "before": {
+    "balance": 101982.15830808709,
+    "entry_price": 20001.679001487006,
+    "equity": 101982.15830808709,
+    "open": true,
+    "peak": 104168.64796816936,
+    "size": 5.91
+   },
+   "bid": 19985.51527663908,
+   "expected": {
+    "balance_after": 101982.15830808709,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_66",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19981.25571940344,
+   "before": {
+    "balance": 103774.87868001433,
+    "entry_price": null,
+    "equity": 103774.87868001433,
+    "open": false,
+    "peak": 104261.82142143458,
+    "size": null
+   },
+   "bid": 19980.655719403443,
+   "expected": {
+    "balance_after": 103774.87868001433,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_67",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19999.210829706506,
+   "before": {
+    "balance": 96659.96854036667,
+    "entry_price": 20001.679001487006,
+    "equity": 109868.11002357287,
+    "open": true,
+    "peak": 108940.9803290215,
+    "size": 5.91
+   },
+   "bid": 19998.610829706508,
+   "expected": {
+    "balance_after": 96659.96854036667,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_68",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20016.78565936374,
+   "before": {
+    "balance": 104677.05176235862,
+    "entry_price": null,
+    "equity": 104677.05176235862,
+    "open": false,
+    "peak": 106921.73551472693,
+    "size": null
+   },
+   "bid": 20016.185659363742,
+   "expected": {
+    "balance_after": 104677.05176235862,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_69",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20002.314006670935,
+   "before": {
+    "balance": 106848.5822340803,
+    "entry_price": null,
+    "equity": 106848.5822340803,
+    "open": false,
+    "peak": 108423.15075196643,
+    "size": null
+   },
+   "bid": 20001.714006670936,
+   "expected": {
+    "balance_after": 106848.5822340803,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_70",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20000.342273413553,
+   "before": {
+    "balance": 106975.00433464503,
+    "entry_price": 20001.679001487006,
+    "equity": 106975.00433464503,
+    "open": true,
+    "peak": 105919.15297481047,
+    "size": 5.91
+   },
+   "bid": 19999.742273413554,
+   "expected": {
+    "balance_after": 106975.00433464503,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_71",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19998.58067217019,
+   "before": {
+    "balance": 90764.00709545724,
+    "entry_price": 20001.679001487006,
+    "equity": 90764.00709545724,
+    "open": true,
+    "peak": 100760.3194107418,
+    "size": 5.91
+   },
+   "bid": 19997.98067217019,
+   "expected": {
+    "balance_after": 90739.19496919487,
+    "close_pnl": -24.812126262382225,
+    "close_price": 19997.48067217019,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_72",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19999.513813782025,
+   "before": {
+    "balance": 103302.72054728262,
+    "entry_price": 20001.679001487006,
+    "equity": 100666.7744433352,
+    "open": true,
+    "peak": 100909.83194245902,
+    "size": 5.91
+   },
+   "bid": 19998.913813782026,
+   "expected": {
+    "balance_after": 103302.72054728262,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_73",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20014.643660805228,
+   "before": {
+    "balance": 105228.48684486916,
+    "entry_price": 20001.679001487006,
+    "equity": 94382.75970979079,
+    "open": true,
+    "peak": 103292.61129618472,
+    "size": 5.91
+   },
+   "bid": 20014.04366080523,
+   "expected": {
+    "balance_after": 105301.56198143985,
+    "close_pnl": 73.075136570703,
+    "close_price": 20014.04366080523,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_74",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19986.18290654443,
+   "before": {
+    "balance": 106434.23356217597,
+    "entry_price": 20001.679001487006,
+    "equity": 106434.23356217597,
+    "open": true,
+    "peak": 109422.58676935306,
+    "size": 5.91
+   },
+   "bid": 19985.58290654443,
+   "expected": {
+    "balance_after": 106434.23356217597,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_75",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20008.083928476364,
+   "before": {
+    "balance": 95610.13115768206,
+    "entry_price": 20001.679001487006,
+    "equity": 95610.13115768206,
+    "open": true,
+    "peak": 105053.66468672352,
+    "size": 5.91
+   },
+   "bid": 20007.483928476366,
+   "expected": {
+    "balance_after": 95641.48327618917,
+    "close_pnl": 31.35211850711734,
+    "close_price": 20006.983928476366,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_76",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20008.234652049654,
+   "before": {
+    "balance": 95889.10805931392,
+    "entry_price": 20001.679001487006,
+    "equity": 92314.80487444466,
+    "open": true,
+    "peak": 101765.19994806164,
+    "size": 5.91
+   },
+   "bid": 20007.634652049655,
+   "expected": {
+    "balance_after": 95889.10805931392,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_77",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19988.26177739653,
+   "before": {
+    "balance": 98252.83265605211,
+    "entry_price": null,
+    "equity": 98252.83265605211,
+    "open": false,
+    "peak": 106042.45871554325,
+    "size": null
+   },
+   "bid": 19987.66177739653,
+   "expected": {
+    "balance_after": 98252.83265605211,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_78",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20006.247525863688,
+   "before": {
+    "balance": 100497.96037721416,
+    "entry_price": 20001.679001487006,
+    "equity": 100497.96037721416,
+    "open": true,
+    "peak": 102472.4835915425,
+    "size": 5.91
+   },
+   "bid": 20005.64752586369,
+   "expected": {
+    "balance_after": 100497.96037721416,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_79",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19985.547219929686,
+   "before": {
+    "balance": 106291.60118596468,
+    "entry_price": 20001.679001487006,
+    "equity": 106759.86127580733,
+    "open": true,
+    "peak": 107502.31436583883,
+    "size": 5.91
+   },
+   "bid": 19984.947219929687,
+   "expected": {
+    "balance_after": 106291.60118596468,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_80",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20013.639633384722,
+   "before": {
+    "balance": 98505.26533542732,
+    "entry_price": 20001.679001487006,
+    "equity": 98585.05697060308,
+    "open": true,
+    "peak": 109254.07708227448,
+    "size": 5.91
+   },
+   "bid": 20013.039633384724,
+   "expected": {
+    "balance_after": 98569.45166994283,
+    "close_pnl": 64.1863345155141,
+    "close_price": 20012.539633384724,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_81",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20007.329376633625,
+   "before": {
+    "balance": 104145.10120195987,
+    "entry_price": 20001.679001487006,
+    "equity": 98812.89027147627,
+    "open": true,
+    "peak": 104450.77984736733,
+    "size": 5.91
+   },
+   "bid": 20006.729376633626,
+   "expected": {
+    "balance_after": 104171.9939190764,
+    "close_pnl": 26.892717116526292,
+    "close_price": 20006.229376633626,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_82",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20001.39430051178,
+   "before": {
+    "balance": 98722.5988626581,
+    "entry_price": 20001.679001487006,
+    "equity": 97449.30369751425,
+    "open": true,
+    "peak": 107334.17621718913,
+    "size": 5.91
+   },
+   "bid": 20000.79430051178,
+   "expected": {
+    "balance_after": 98717.37027989452,
+    "close_pnl": -5.228582763576233,
+    "close_price": 20000.79430051178,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_83",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19981.761817247425,
+   "before": {
+    "balance": 104550.11818447043,
+    "entry_price": null,
+    "equity": 98376.59692636902,
+    "open": false,
+    "peak": 104938.98798012457,
+    "size": null
+   },
+   "bid": 19981.161817247426,
+   "expected": {
+    "balance_after": 104550.11818447043,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_84",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19995.892540061403,
+   "before": {
+    "balance": 100578.28758452847,
+    "entry_price": 20001.679001487006,
+    "equity": 100578.28758452847,
+    "open": true,
+    "peak": 108206.13806752412,
+    "size": 5.91
+   },
+   "bid": 19995.292540061404,
+   "expected": {
+    "balance_after": 100540.54359750317,
+    "close_pnl": -37.74398702530627,
+    "close_price": 19995.292540061404,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_85",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20008.256843940726,
+   "before": {
+    "balance": 98385.80919160772,
+    "entry_price": 20001.679001487006,
+    "equity": 98385.80919160772,
+    "open": true,
+    "peak": 107463.98946313695,
+    "size": 5.91
+   },
+   "bid": 20007.656843940727,
+   "expected": {
+    "balance_after": 98391.58824050921,
+    "close_pnl": 5.779048901495116,
+    "close_price": 20002.656843940727,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_86",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19993.74154265929,
+   "before": {
+    "balance": 99243.0343421687,
+    "entry_price": 20001.679001487006,
+    "equity": 99243.0343421687,
+    "open": true,
+    "peak": 107542.00168736123,
+    "size": 5.91
+   },
+   "bid": 19993.14154265929,
+   "expected": {
+    "balance_after": 99163.0279604969,
+    "close_pnl": -80.00638167179834,
+    "close_price": 19988.14154265929,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_87",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20017.003829265836,
+   "before": {
+    "balance": 103997.2086000256,
+    "entry_price": null,
+    "equity": 104727.23864631275,
+    "open": false,
+    "peak": 109359.99259882917,
+    "size": null
+   },
+   "bid": 20016.403829265837,
+   "expected": {
+    "balance_after": 103997.2086000256,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_88",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20001.991874320924,
+   "before": {
+    "balance": 103284.9103576661,
+    "entry_price": 20001.679001487006,
+    "equity": 101098.13475531426,
+    "open": true,
+    "peak": 109303.86899150364,
+    "size": 5.91
+   },
+   "bid": 20001.391874320925,
+   "expected": {
+    "balance_after": 103253.66343611457,
+    "close_pnl": -31.2469215515364,
+    "close_price": 19996.391874320925,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_89",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19985.256490838554,
+   "before": {
+    "balance": 107045.49085123611,
+    "entry_price": 20001.679001487006,
+    "equity": 96311.62739458164,
+    "open": true,
+    "peak": 102369.67416639821,
+    "size": 5.91
+   },
+   "bid": 19984.656490838555,
+   "expected": {
+    "balance_after": 107045.49085123611,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_90",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20013.84402917392,
+   "before": {
+    "balance": 99564.68613583157,
+    "entry_price": 20001.679001487006,
+    "equity": 108847.544258341,
+    "open": true,
+    "peak": 107519.41723447428,
+    "size": 5.91
+   },
+   "bid": 20013.244029173922,
+   "expected": {
+    "balance_after": 99564.68613583157,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_91",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.848690128303,
+   "before": {
+    "balance": 98397.73198097944,
+    "entry_price": 20001.679001487006,
+    "equity": 98397.73198097944,
+    "open": true,
+    "peak": 107348.62520901911,
+    "size": 5.91
+   },
+   "bid": 20014.248690128305,
+   "expected": {
+    "balance_after": 98469.06384084951,
+    "close_pnl": 71.33185987007623,
+    "close_price": 20013.748690128305,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_92",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20004.080085598598,
+   "before": {
+    "balance": 107213.33723485656,
+    "entry_price": 20001.679001487006,
+    "equity": 100636.21512672075,
+    "open": true,
+    "peak": 101189.23664422538,
+    "size": 5.91
+   },
+   "bid": 20003.4800855986,
+   "expected": {
+    "balance_after": 107213.33723485656,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_93",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20008.494710111303,
+   "before": {
+    "balance": 92288.36169910549,
+    "entry_price": 20001.679001487006,
+    "equity": 92288.36169910549,
+    "open": true,
+    "peak": 101593.60774164667,
+    "size": 5.91
+   },
+   "bid": 20007.894710111304,
+   "expected": {
+    "balance_after": 92295.54653707509,
+    "close_pnl": 7.184837969605397,
+    "close_price": 20002.894710111304,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_94",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19983.086274606005,
+   "before": {
+    "balance": 107453.68858624855,
+    "entry_price": 20001.679001487006,
+    "equity": 97712.98918800888,
+    "open": true,
+    "peak": 100670.2479842488,
+    "size": 5.91
+   },
+   "bid": 19982.486274606006,
+   "expected": {
+    "balance_after": 107453.68858624855,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_95",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20013.74781365131,
+   "before": {
+    "balance": 99372.14625686896,
+    "entry_price": null,
+    "equity": 99372.14625686896,
+    "open": false,
+    "peak": 103778.18230160973,
+    "size": null
+   },
+   "bid": 20013.14781365131,
+   "expected": {
+    "balance_after": 99372.14625686896,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_96",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20010.031142672906,
+   "before": {
+    "balance": 96165.63266773394,
+    "entry_price": null,
+    "equity": 102400.6575703661,
+    "open": false,
+    "peak": 101438.20234065475,
+    "size": null
+   },
+   "bid": 20009.431142672907,
+   "expected": {
+    "balance_after": 96165.63266773394,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_97",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19990.304627167436,
+   "before": {
+    "balance": 99895.74466568841,
+    "entry_price": 20001.679001487006,
+    "equity": 99895.74466568841,
+    "open": true,
+    "peak": 101009.89302330714,
+    "size": 5.91
+   },
+   "bid": 19989.704627167437,
+   "expected": {
+    "balance_after": 99795.42611345976,
+    "close_pnl": -100.3185522286504,
+    "close_price": 19984.704627167437,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_98",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20017.53297566316,
+   "before": {
+    "balance": 97265.66695646572,
+    "entry_price": 20001.679001487006,
+    "equity": 92794.4271611514,
+    "open": true,
+    "peak": 100344.7645668379,
+    "size": 5.91
+   },
+   "bid": 20016.932975663163,
+   "expected": {
+    "balance_after": 97326.26794384682,
+    "close_pnl": 60.60098738109082,
+    "close_price": 20011.932975663163,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_99",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19997.44150721726,
+   "before": {
+    "balance": 104870.69531453679,
+    "entry_price": 20001.679001487006,
+    "equity": 100876.8415506388,
+    "open": true,
+    "peak": 107685.58175532732,
+    "size": 5.91
+   },
+   "bid": 19996.84150721726,
+   "expected": {
+    "balance_after": 104839.15072340259,
+    "close_pnl": -31.544591134190814,
+    "close_price": 19996.34150721726,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_100",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20017.594492680284,
+   "before": {
+    "balance": 103834.37355578809,
+    "entry_price": 20001.679001487006,
+    "equity": 103834.37355578809,
+    "open": true,
+    "peak": 102833.43185806721,
+    "size": 5.91
+   },
+   "bid": 20016.994492680285,
+   "expected": {
+    "balance_after": 103834.37355578809,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_101",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20003.002477475355,
+   "before": {
+    "balance": 105788.6408175277,
+    "entry_price": 20001.679001487006,
+    "equity": 103626.08833083967,
+    "open": true,
+    "peak": 103662.75345992106,
+    "size": 5.91
+   },
+   "bid": 20002.402477475356,
+   "expected": {
+    "balance_after": 105788.6408175277,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_102",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19988.901490073833,
+   "before": {
+    "balance": 98828.99751531395,
+    "entry_price": 20001.679001487006,
+    "equity": 98828.99751531395,
+    "open": true,
+    "peak": 102281.57019392034,
+    "size": 5.91
+   },
+   "bid": 19988.301490073834,
+   "expected": {
+    "balance_after": 98720.38642286211,
+    "close_pnl": -108.61109245184242,
+    "close_price": 19983.301490073834,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_103",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19997.58168833558,
+   "before": {
+    "balance": 100085.5435045049,
+    "entry_price": 20001.679001487006,
+    "equity": 100085.5435045049,
+    "open": true,
+    "peak": 109304.68213425728,
+    "size": 5.91
+   },
+   "bid": 19996.98168833558,
+   "expected": {
+    "balance_after": 100028.23238377998,
+    "close_pnl": -57.31112072491684,
+    "close_price": 19991.98168833558,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_104",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19988.869983337157,
+   "before": {
+    "balance": 104166.99690276409,
+    "entry_price": 20001.679001487006,
+    "equity": 104166.99690276409,
+    "open": true,
+    "peak": 105643.4761598258,
+    "size": 5.91
+   },
+   "bid": 19988.26998333716,
+   "expected": {
+    "balance_after": 104166.99690276409,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_105",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20015.240367008613,
+   "before": {
+    "balance": 105733.69113094089,
+    "entry_price": 20001.679001487006,
+    "equity": 111920.57098022144,
+    "open": true,
+    "peak": 109782.46688592425,
+    "size": 5.91
+   },
+   "bid": 20014.640367008615,
+   "expected": {
+    "balance_after": 105733.69113094089,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_106",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19987.57472858754,
+   "before": {
+    "balance": 95434.94353348266,
+    "entry_price": 20001.679001487006,
+    "equity": 100114.795098676,
+    "open": true,
+    "peak": 104838.9079714821,
+    "size": 5.91
+   },
+   "bid": 19986.974728587542,
+   "expected": {
+    "balance_after": 95434.94353348266,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_107",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20000.37983781402,
+   "before": {
+    "balance": 106973.84167658724,
+    "entry_price": 20001.679001487006,
+    "equity": 105675.58068014438,
+    "open": true,
+    "peak": 103846.28088234276,
+    "size": 5.91
+   },
+   "bid": 19999.77983781402,
+   "expected": {
+    "balance_after": 106973.84167658724,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_108",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19983.407102943456,
+   "before": {
+    "balance": 105329.08196869341,
+    "entry_price": null,
+    "equity": 99204.7917029762,
+    "open": false,
+    "peak": 102989.27112275903,
+    "size": null
+   },
+   "bid": 19982.807102943458,
+   "expected": {
+    "balance_after": 105329.08196869341,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_109",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19989.972315325234,
+   "before": {
+    "balance": 98139.91894478646,
+    "entry_price": 20001.679001487006,
+    "equity": 98139.91894478646,
+    "open": true,
+    "peak": 102704.0687580328,
+    "size": 5.91
+   },
+   "bid": 19989.372315325236,
+   "expected": {
+    "balance_after": 98139.91894478646,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_110",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20002.280176679662,
+   "before": {
+    "balance": 102238.56212905151,
+    "entry_price": null,
+    "equity": 102238.56212905151,
+    "open": false,
+    "peak": 101657.12876020823,
+    "size": null
+   },
+   "bid": 20001.680176679663,
+   "expected": {
+    "balance_after": 102238.56212905151,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_111",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20007.693397934716,
+   "before": {
+    "balance": 105518.34262995268,
+    "entry_price": 20001.679001487006,
+    "equity": 105518.34262995268,
+    "open": true,
+    "peak": 104763.0120454301,
+    "size": 5.91
+   },
+   "bid": 20007.093397934717,
+   "expected": {
+    "balance_after": 105518.34262995268,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_112",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20019.368792913032,
+   "before": {
+    "balance": 99267.79274333737,
+    "entry_price": 20001.679001487006,
+    "equity": 99267.79274333737,
+    "open": true,
+    "peak": 103796.38154023774,
+    "size": 5.91
+   },
+   "bid": 20018.768792913033,
+   "expected": {
+    "balance_after": 99267.79274333737,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_113",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19999.817369650074,
+   "before": {
+    "balance": 100520.58835674755,
+    "entry_price": 20001.679001487006,
+    "equity": 99727.57265702791,
+    "open": true,
+    "peak": 101144.07202359971,
+    "size": 5.91
+   },
+   "bid": 19999.217369650076,
+   "expected": {
+    "balance_after": 100520.58835674755,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_114",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20005.908138143375,
+   "before": {
+    "balance": 103757.42600701516,
+    "entry_price": 20001.679001487006,
+    "equity": 103757.42600701516,
+    "open": true,
+    "peak": 108558.06300723625,
+    "size": 5.91
+   },
+   "bid": 20005.308138143377,
+   "expected": {
+    "balance_after": 103757.42600701516,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_115",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20017.05256055873,
+   "before": {
+    "balance": 103314.82473581412,
+    "entry_price": 20001.679001487006,
+    "equity": 93123.20058633348,
+    "open": true,
+    "peak": 100121.91764202874,
+    "size": 5.91
+   },
+   "bid": 20016.452560558733,
+   "expected": {
+    "balance_after": 103314.82473581412,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_116",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19984.645012755525,
+   "before": {
+    "balance": 103173.28657050434,
+    "entry_price": 20001.679001487006,
+    "equity": 96630.36196506246,
+    "open": true,
+    "peak": 104429.74548047656,
+    "size": 5.91
+   },
+   "bid": 19984.045012755527,
+   "expected": {
+    "balance_after": 103173.28657050434,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_117",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19994.695900942832,
+   "before": {
+    "balance": 101191.72474423537,
+    "entry_price": 20001.679001487006,
+    "equity": 108204.5491570276,
+    "open": true,
+    "peak": 109903.36933604177,
+    "size": 5.91
+   },
+   "bid": 19994.095900942833,
+   "expected": {
+    "balance_after": 101191.72474423537,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_118",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20005.736116880893,
+   "before": {
+    "balance": 105943.34777387009,
+    "entry_price": 20001.679001487006,
+    "equity": 105943.34777387009,
+    "open": true,
+    "peak": 107990.80434269381,
+    "size": 5.91
+   },
+   "bid": 20005.136116880894,
+   "expected": {
+    "balance_after": 105943.34777387009,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_119",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20012.44420892714,
+   "before": {
+    "balance": 95333.91584579418,
+    "entry_price": 20001.679001487006,
+    "equity": 95333.91584579418,
+    "open": true,
+    "peak": 101213.7790810521,
+    "size": 5.91
+   },
+   "bid": 20011.84420892714,
+   "expected": {
+    "balance_after": 95333.91584579418,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_120",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19999.33410368082,
+   "before": {
+    "balance": 109789.50842003281,
+    "entry_price": 20001.679001487006,
+    "equity": 105633.20961395792,
+    "open": true,
+    "peak": 109279.68153266587,
+    "size": 5.91
+   },
+   "bid": 19998.73410368082,
+   "expected": {
+    "balance_after": 109742.55407399827,
+    "close_pnl": -46.95434603455098,
+    "close_price": 19993.73410368082,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_121",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19999.91029955239,
+   "before": {
+    "balance": 105054.0505860409,
+    "entry_price": null,
+    "equity": 105054.0505860409,
+    "open": false,
+    "peak": 105965.05210252188,
+    "size": null
+   },
+   "bid": 19999.31029955239,
+   "expected": {
+    "balance_after": 105054.0505860409,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_122",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19990.2853712756,
+   "before": {
+    "balance": 97698.76334192378,
+    "entry_price": 20001.679001487006,
+    "equity": 97698.76334192378,
+    "open": true,
+    "peak": 102441.73506939484,
+    "size": 5.91
+   },
+   "bid": 19989.685371275602,
+   "expected": {
+    "balance_after": 97598.33098737439,
+    "close_pnl": -100.43235454939645,
+    "close_price": 19984.685371275602,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_123",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20005.30597015977,
+   "before": {
+    "balance": 97148.6071922457,
+    "entry_price": 20001.679001487006,
+    "equity": 107314.44873247363,
+    "open": true,
+    "peak": 109899.73560557976,
+    "size": 5.91
+   },
+   "bid": 20004.705970159772,
+   "expected": {
+    "balance_after": 97148.6071922457,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_124",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20018.446768591526,
+   "before": {
+    "balance": 107164.5404393305,
+    "entry_price": 20001.679001487006,
+    "equity": 105075.33163609117,
+    "open": true,
+    "peak": 105789.5840740471,
+    "size": 5.91
+   },
+   "bid": 20017.846768591528,
+   "expected": {
+    "balance_after": 107164.5404393305,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_125",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20020.52190951363,
+   "before": {
+    "balance": 107803.81627712863,
+    "entry_price": 20001.679001487006,
+    "equity": 107803.81627712863,
+    "open": true,
+    "peak": 106557.22699818153,
+    "size": 5.91
+   },
+   "bid": 20019.921909513632,
+   "expected": {
+    "balance_after": 107803.81627712863,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_126",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19988.739664615674,
+   "before": {
+    "balance": 99460.63503107187,
+    "entry_price": 20001.679001487006,
+    "equity": 106316.46185306323,
+    "open": true,
+    "peak": 104658.73870999063,
+    "size": 5.91
+   },
+   "bid": 19988.139664615675,
+   "expected": {
+    "balance_after": 99460.63503107187,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_127",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20005.558230658226,
+   "before": {
+    "balance": 97396.56916995652,
+    "entry_price": null,
+    "equity": 103232.34083502235,
+    "open": false,
+    "peak": 101925.07778784112,
+    "size": null
+   },
+   "bid": 20004.958230658227,
+   "expected": {
+    "balance_after": 97396.56916995652,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_128",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19991.869997622383,
+   "before": {
+    "balance": 99890.43765198972,
+    "entry_price": null,
+    "equity": 99890.43765198972,
+    "open": false,
+    "peak": 100919.2671563837,
+    "size": null
+   },
+   "bid": 19991.269997622385,
+   "expected": {
+    "balance_after": 99890.43765198972,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_129",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19980.78307811223,
+   "before": {
+    "balance": 108435.02091232456,
+    "entry_price": 20001.679001487006,
+    "equity": 106530.73396153782,
+    "open": true,
+    "peak": 104858.26658602378,
+    "size": 5.91
+   },
+   "bid": 19980.18307811223,
+   "expected": {
+    "balance_after": 108435.02091232456,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_130",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19981.02160181927,
+   "before": {
+    "balance": 95249.17875621915,
+    "entry_price": 20001.679001487006,
+    "equity": 92859.17443888714,
+    "open": true,
+    "peak": 101536.07874890034,
+    "size": 5.91
+   },
+   "bid": 19980.42160181927,
+   "expected": {
+    "balance_after": 95120.59252418284,
+    "close_pnl": -128.58623203631217,
+    "close_price": 19979.92160181927,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_131",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20016.528639031007,
+   "before": {
+    "balance": 96222.85534356887,
+    "entry_price": 20001.679001487006,
+    "equity": 96222.85534356887,
+    "open": true,
+    "peak": 104972.57198902221,
+    "size": 5.91
+   },
+   "bid": 20015.928639031008,
+   "expected": {
+    "balance_after": 96222.85534356887,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_132",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19983.741002069433,
+   "before": {
+    "balance": 105903.69492727838,
+    "entry_price": 20001.679001487006,
+    "equity": 105481.52598175764,
+    "open": true,
+    "peak": 106159.78985163881,
+    "size": 5.91
+   },
+   "bid": 19983.141002069435,
+   "expected": {
+    "balance_after": 105903.69492727838,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_133",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19999.383904744576,
+   "before": {
+    "balance": 99699.51525110456,
+    "entry_price": null,
+    "equity": 97474.52565815691,
+    "open": false,
+    "peak": 106899.79943722043,
+    "size": null
+   },
+   "bid": 19998.783904744578,
+   "expected": {
+    "balance_after": 99699.51525110456,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_134",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20013.420170686575,
+   "before": {
+    "balance": 103498.97506167252,
+    "entry_price": 20001.679001487006,
+    "equity": 103498.97506167252,
+    "open": true,
+    "peak": 106589.49321739124,
+    "size": 5.91
+   },
+   "bid": 20012.820170686577,
+   "expected": {
+    "balance_after": 103564.81937164199,
+    "close_pnl": 65.84430996946384,
+    "close_price": 20012.820170686577,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_135",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19988.650668988368,
+   "before": {
+    "balance": 107893.89811989517,
+    "entry_price": 20001.679001487006,
+    "equity": 102366.04748357172,
+    "open": true,
+    "peak": 103211.90235173621,
+    "size": 5.91
+   },
+   "bid": 19988.05066898837,
+   "expected": {
+    "balance_after": 107893.89811989517,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_136",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19982.306491940162,
+   "before": {
+    "balance": 105657.91144463822,
+    "entry_price": 20001.679001487006,
+    "equity": 94143.34624312646,
+    "open": true,
+    "peak": 100737.54041338785,
+    "size": 5.91
+   },
+   "bid": 19981.706491940164,
+   "expected": {
+    "balance_after": 105657.91144463822,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_137",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20013.177369280784,
+   "before": {
+    "balance": 105448.37190065849,
+    "entry_price": 20001.679001487006,
+    "equity": 105448.37190065849,
+    "open": true,
+    "peak": 104481.2351403109,
+    "size": 5.91
+   },
+   "bid": 20012.577369280785,
+   "expected": {
+    "balance_after": 105448.37190065849,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_138",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19987.536794827207,
+   "before": {
+    "balance": 107907.07200817771,
+    "entry_price": 20001.679001487006,
+    "equity": 102628.76745646246,
+    "open": true,
+    "peak": 105161.64998607986,
+    "size": 5.91
+   },
+   "bid": 19986.93679482721,
+   "expected": {
+    "balance_after": 107819.9455668183,
+    "close_pnl": -87.12644135940249,
+    "close_price": 19986.93679482721,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_139",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19981.380909922318,
+   "before": {
+    "balance": 109598.30470047439,
+    "entry_price": null,
+    "equity": 101508.00575686591,
+    "open": false,
+    "peak": 106500.96105178184,
+    "size": null
+   },
+   "bid": 19980.78090992232,
+   "expected": {
+    "balance_after": 109598.30470047439,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_140",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19981.762444108237,
+   "before": {
+    "balance": 92235.58902011413,
+    "entry_price": 20001.679001487006,
+    "equity": 92235.58902011413,
+    "open": true,
+    "peak": 101035.69453658185,
+    "size": 5.91
+   },
+   "bid": 19981.16244410824,
+   "expected": {
+    "balance_after": 92084.78616600562,
+    "close_pnl": -150.802854108514,
+    "close_price": 19976.16244410824,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_141",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19985.11270034077,
+   "before": {
+    "balance": 102442.10799325736,
+    "entry_price": 20001.679001487006,
+    "equity": 102442.10799325736,
+    "open": true,
+    "peak": 108215.83365493765,
+    "size": 5.91
+   },
+   "bid": 19984.512700340772,
+   "expected": {
+    "balance_after": 102442.10799325736,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_142",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20011.17859105186,
+   "before": {
+    "balance": 106836.24745006635,
+    "entry_price": 20001.679001487006,
+    "equity": 101519.79065270629,
+    "open": true,
+    "peak": 106027.09637625539,
+    "size": 5.91
+   },
+   "bid": 20010.57859105186,
+   "expected": {
+    "balance_after": 106859.29402439465,
+    "close_pnl": 23.04657432829292,
+    "close_price": 20005.57859105186,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_143",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20020.157655326795,
+   "before": {
+    "balance": 100358.22818637654,
+    "entry_price": null,
+    "equity": 100358.22818637654,
+    "open": false,
+    "peak": 104470.60806873294,
+    "size": null
+   },
+   "bid": 20019.557655326797,
+   "expected": {
+    "balance_after": 100358.22818637654,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_144",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19982.41450393472,
+   "before": {
+    "balance": 109259.98651956336,
+    "entry_price": null,
+    "equity": 99891.49076019922,
+    "open": false,
+    "peak": 105305.89122519946,
+    "size": null
+   },
+   "bid": 19981.814503934722,
+   "expected": {
+    "balance_after": 109259.98651956336,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_145",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20001.815407144153,
+   "before": {
+    "balance": 102236.31515715153,
+    "entry_price": 20001.679001487006,
+    "equity": 102236.31515715153,
+    "open": true,
+    "peak": 104885.50434467796,
+    "size": 5.91
+   },
+   "bid": 20001.215407144155,
+   "expected": {
+    "balance_after": 102230.62031458528,
+    "close_pnl": -5.694842566250227,
+    "close_price": 20000.715407144155,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_146",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19981.17548711172,
+   "before": {
+    "balance": 96902.61314473099,
+    "entry_price": null,
+    "equity": 96902.61314473099,
+    "open": false,
+    "peak": 103221.36118975587,
+    "size": null
+   },
+   "bid": 19980.57548711172,
+   "expected": {
+    "balance_after": 96902.61314473099,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_147",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20005.370575623514,
+   "before": {
+    "balance": 101210.74169436235,
+    "entry_price": 20001.679001487006,
+    "equity": 107511.1173727538,
+    "open": true,
+    "peak": 109963.08913031436,
+    "size": 5.91
+   },
+   "bid": 20004.770575623515,
+   "expected": {
+    "balance_after": 101210.74169436235,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_148",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19991.80669466933,
+   "before": {
+    "balance": 98076.7552482252,
+    "entry_price": 20001.679001487006,
+    "equity": 98076.7552482252,
+    "open": true,
+    "peak": 101655.77167855226,
+    "size": 5.91
+   },
+   "bid": 19991.20669466933,
+   "expected": {
+    "balance_after": 98076.7552482252,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_149",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19980.697163270084,
+   "before": {
+    "balance": 100531.73659633563,
+    "entry_price": 20001.679001487006,
+    "equity": 102686.13815535931,
+    "open": true,
+    "peak": 108311.24659129579,
+    "size": 5.91
+   },
+   "bid": 19980.097163270086,
+   "expected": {
+    "balance_after": 100531.73659633563,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_150",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20014.075372371834,
+   "before": {
+    "balance": 107762.18191031137,
+    "entry_price": 20001.679001487006,
+    "equity": 97492.60698428546,
+    "open": true,
+    "peak": 108286.59281345007,
+    "size": 5.91
+   },
+   "bid": 20013.475372371835,
+   "expected": {
+    "balance_after": 107828.94346224071,
+    "close_pnl": 66.76155192934075,
+    "close_price": 20012.975372371835,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_151",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20011.019974441417,
+   "before": {
+    "balance": 105514.90608895983,
+    "entry_price": 20001.679001487006,
+    "equity": 97477.77617804028,
+    "open": true,
+    "peak": 107800.13955654102,
+    "size": 5.91
+   },
+   "bid": 20010.419974441418,
+   "expected": {
+    "balance_after": 105566.5652391204,
+    "close_pnl": 51.65915016057745,
+    "close_price": 20010.419974441418,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_152",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19989.686524713554,
+   "before": {
+    "balance": 96878.28950253752,
+    "entry_price": 20001.679001487006,
+    "equity": 96878.28950253752,
+    "open": true,
+    "peak": 101462.3030455647,
+    "size": 5.91
+   },
+   "bid": 19989.086524713555,
+   "expected": {
+    "balance_after": 96878.28950253752,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_153",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19990.274431828428,
+   "before": {
+    "balance": 103809.49389235541,
+    "entry_price": null,
+    "equity": 103809.49389235541,
+    "open": false,
+    "peak": 107487.14566359187,
+    "size": null
+   },
+   "bid": 19989.67443182843,
+   "expected": {
+    "balance_after": 103809.49389235541,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_154",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19982.29560743179,
+   "before": {
+    "balance": 98739.90060402777,
+    "entry_price": null,
+    "equity": 101706.25286996545,
+    "open": false,
+    "peak": 107585.63056257479,
+    "size": null
+   },
+   "bid": 19981.695607431793,
+   "expected": {
+    "balance_after": 98739.90060402777,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_155",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19993.365587389468,
+   "before": {
+    "balance": 100253.03874788937,
+    "entry_price": 20001.679001487006,
+    "equity": 100253.03874788937,
+    "open": true,
+    "peak": 105892.14631239194,
+    "size": 5.91
+   },
+   "bid": 19992.76558738947,
+   "expected": {
+    "balance_after": 100197.40547057292,
+    "close_pnl": -55.63327731644124,
+    "close_price": 19992.26558738947,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_156",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19998.053892100423,
+   "before": {
+    "balance": 97357.01648101844,
+    "entry_price": null,
+    "equity": 97357.01648101844,
+    "open": false,
+    "peak": 100138.76646545377,
+    "size": null
+   },
+   "bid": 19997.453892100424,
+   "expected": {
+    "balance_after": 97357.01648101844,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_157",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19992.741844522887,
+   "before": {
+    "balance": 99884.86778020592,
+    "entry_price": 20001.679001487006,
+    "equity": 99884.86778020592,
+    "open": true,
+    "peak": 107901.69439205817,
+    "size": 5.91
+   },
+   "bid": 19992.14184452289,
+   "expected": {
+    "balance_after": 99828.503182548,
+    "close_pnl": -56.364597657934176,
+    "close_price": 19992.14184452289,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_158",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20010.489250520444,
+   "before": {
+    "balance": 108579.81988443583,
+    "entry_price": 20001.679001487006,
+    "equity": 108579.81988443583,
+    "open": true,
+    "peak": 109731.07237748589,
+    "size": 5.91
+   },
+   "bid": 20009.889250520446,
+   "expected": {
+    "balance_after": 108579.81988443583,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_159",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20007.930842039746,
+   "before": {
+    "balance": 99766.80813734197,
+    "entry_price": 20001.679001487006,
+    "equity": 99766.80813734197,
+    "open": true,
+    "peak": 107545.56308850282,
+    "size": 5.91
+   },
+   "bid": 20007.330842039748,
+   "expected": {
+    "balance_after": 99766.80813734197,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_160",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20005.129330261145,
+   "before": {
+    "balance": 102831.4998667696,
+    "entry_price": 20001.679001487006,
+    "equity": 102831.4998667696,
+    "open": true,
+    "peak": 104498.97399235642,
+    "size": 5.91
+   },
+   "bid": 20004.529330261146,
+   "expected": {
+    "balance_after": 102831.4998667696,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_161",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20019.736493664397,
+   "before": {
+    "balance": 100272.08734107311,
+    "entry_price": 20001.679001487006,
+    "equity": 100272.08734107311,
+    "open": true,
+    "peak": 101817.52152984407,
+    "size": 5.91
+   },
+   "bid": 20019.1364936644,
+   "expected": {
+    "balance_after": 100372.30611984151,
+    "close_pnl": 100.21877876839176,
+    "close_price": 20018.6364936644,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_162",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19990.225801582204,
+   "before": {
+    "balance": 101335.85054333723,
+    "entry_price": 20001.679001487006,
+    "equity": 101335.85054333723,
+    "open": true,
+    "peak": 106610.75040775185,
+    "size": 5.91
+   },
+   "bid": 19989.625801582206,
+   "expected": {
+    "balance_after": 101261.66113189986,
+    "close_pnl": -74.18941143736706,
+    "close_price": 19989.125801582206,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_163",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19985.33004989514,
+   "before": {
+    "balance": 97043.90161819983,
+    "entry_price": 20001.679001487006,
+    "equity": 96877.9116089706,
+    "open": true,
+    "peak": 106892.93774333569,
+    "size": 5.91
+   },
+   "bid": 19984.73004989514,
+   "expected": {
+    "balance_after": 96940.7783142919,
+    "close_pnl": -103.12330390792155,
+    "close_price": 19984.23004989514,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_164",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19987.821268919404,
+   "before": {
+    "balance": 95216.14957144545,
+    "entry_price": 20001.679001487006,
+    "equity": 96093.33520477355,
+    "open": true,
+    "peak": 105655.76942295709,
+    "size": 5.91
+   },
+   "bid": 19987.221268919406,
+   "expected": {
+    "balance_after": 95127.74937197093,
+    "close_pnl": -88.4001994745162,
+    "close_price": 19986.721268919406,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_165",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19989.31353462084,
+   "before": {
+    "balance": 92744.8890935661,
+    "entry_price": 20001.679001487006,
+    "equity": 92744.8890935661,
+    "open": true,
+    "peak": 100688.81268799392,
+    "size": 5.91
+   },
+   "bid": 19988.71353462084,
+   "expected": {
+    "balance_after": 92638.71318438707,
+    "close_pnl": -106.17590917903046,
+    "close_price": 19983.71353462084,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_166",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19992.817635518095,
+   "before": {
+    "balance": 97224.68148050364,
+    "entry_price": null,
+    "equity": 97224.68148050364,
+    "open": false,
+    "peak": 107268.8702994316,
+    "size": null
+   },
+   "bid": 19992.217635518096,
+   "expected": {
+    "balance_after": 97224.68148050364,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_167",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20001.60579614747,
+   "before": {
+    "balance": 98106.16839431315,
+    "entry_price": 20001.679001487006,
+    "equity": 98709.44813642079,
+    "open": true,
+    "peak": 100891.43823854651,
+    "size": 5.91
+   },
+   "bid": 20001.00579614747,
+   "expected": {
+    "balance_after": 98106.16839431315,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_168",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20008.808251847826,
+   "before": {
+    "balance": 108276.3142238001,
+    "entry_price": 20001.679001487006,
+    "equity": 108276.3142238001,
+    "open": true,
+    "peak": 109050.13254864905,
+    "size": 5.91
+   },
+   "bid": 20008.208251847827,
+   "expected": {
+    "balance_after": 108276.3142238001,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_169",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20004.35623533619,
+   "before": {
+    "balance": 99759.6208548544,
+    "entry_price": 20001.679001487006,
+    "equity": 91400.61606922298,
+    "open": true,
+    "peak": 101300.37318645722,
+    "size": 5.91
+   },
+   "bid": 20003.75623533619,
+   "expected": {
+    "balance_after": 99771.89730690308,
+    "close_pnl": 12.27645204867902,
+    "close_price": 20003.75623533619,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_170",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20001.77262479556,
+   "before": {
+    "balance": 105361.39949527285,
+    "entry_price": 20001.679001487006,
+    "equity": 102322.42089490463,
+    "open": true,
+    "peak": 108929.91452635553,
+    "size": 5.91
+   },
+   "bid": 20001.172624795563,
+   "expected": {
+    "balance_after": 105328.85680902643,
+    "close_pnl": -32.54268624642642,
+    "close_price": 19996.172624795563,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_171",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19985.738558931742,
+   "before": {
+    "balance": 94688.03333051644,
+    "entry_price": null,
+    "equity": 94688.03333051644,
+    "open": false,
+    "peak": 104854.19624781582,
+    "size": null
+   },
+   "bid": 19985.138558931743,
+   "expected": {
+    "balance_after": 94688.03333051644,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_172",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19994.966090478778,
+   "before": {
+    "balance": 99987.22989387019,
+    "entry_price": 20001.679001487006,
+    "equity": 100424.30240790278,
+    "open": true,
+    "peak": 102295.43859898794,
+    "size": 5.91
+   },
+   "bid": 19994.36609047878,
+   "expected": {
+    "balance_after": 99987.22989387019,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_173",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20016.432780475407,
+   "before": {
+    "balance": 106576.4506304764,
+    "entry_price": 20001.679001487006,
+    "equity": 97089.00230612302,
+    "open": true,
+    "peak": 101957.80016000333,
+    "size": 5.91
+   },
+   "bid": 20015.832780475408,
+   "expected": {
+    "balance_after": 106660.09946429786,
+    "close_pnl": 83.64883382145781,
+    "close_price": 20015.832780475408,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_174",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19999.174190058915,
+   "before": {
+    "balance": 99589.14132066477,
+    "entry_price": 20001.679001487006,
+    "equity": 99589.14132066477,
+    "open": true,
+    "peak": 107040.36603898648,
+    "size": 5.91
+   },
+   "bid": 19998.574190058916,
+   "expected": {
+    "balance_after": 99589.14132066477,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_175",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20008.750610143652,
+   "before": {
+    "balance": 97373.37069182307,
+    "entry_price": 20001.679001487006,
+    "equity": 95909.84856750949,
+    "open": true,
+    "peak": 100903.96604891233,
+    "size": 5.91
+   },
+   "bid": 20008.150610143653,
+   "expected": {
+    "balance_after": 97373.37069182307,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_176",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20018.061927583552,
+   "before": {
+    "balance": 110308.0973215151,
+    "entry_price": null,
+    "equity": 110308.0973215151,
+    "open": false,
+    "peak": 109921.07594756309,
+    "size": null
+   },
+   "bid": 20017.461927583554,
+   "expected": {
+    "balance_after": 110308.0973215151,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_177",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19994.296009666337,
+   "before": {
+    "balance": 103686.11773835207,
+    "entry_price": null,
+    "equity": 103686.11773835207,
+    "open": false,
+    "peak": 107253.04942276773,
+    "size": null
+   },
+   "bid": 19993.69600966634,
+   "expected": {
+    "balance_after": 103686.11773835207,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_178",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20014.16707552459,
+   "before": {
+    "balance": 101949.89953917972,
+    "entry_price": 20001.679001487006,
+    "equity": 101949.89953917972,
+    "open": true,
+    "peak": 108415.04017362442,
+    "size": 5.91
+   },
+   "bid": 20013.567075524592,
+   "expected": {
+    "balance_after": 102020.15805674186,
+    "close_pnl": 70.2585175621344,
+    "close_price": 20013.567075524592,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_179",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19990.355615472155,
+   "before": {
+    "balance": 104706.70880692491,
+    "entry_price": 20001.679001487006,
+    "equity": 95716.30195369461,
+    "open": true,
+    "peak": 100026.97939573033,
+    "size": 5.91
+   },
+   "bid": 19989.755615472157,
+   "expected": {
+    "balance_after": 104706.70880692491,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_180",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19999.010955001922,
+   "before": {
+    "balance": 97786.7045445178,
+    "entry_price": null,
+    "equity": 97786.7045445178,
+    "open": false,
+    "peak": 108154.02842377599,
+    "size": null
+   },
+   "bid": 19998.410955001924,
+   "expected": {
+    "balance_after": 97786.7045445178,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_181",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19980.757972699223,
+   "before": {
+    "balance": 95112.36841203502,
+    "entry_price": null,
+    "equity": 95112.36841203502,
+    "open": false,
+    "peak": 102664.8641116704,
+    "size": null
+   },
+   "bid": 19980.157972699224,
+   "expected": {
+    "balance_after": 95112.36841203502,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_182",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20010.346475090235,
+   "before": {
+    "balance": 96561.37467816661,
+    "entry_price": 20001.679001487006,
+    "equity": 96561.37467816661,
+    "open": true,
+    "peak": 104266.15934095293,
+    "size": 5.91
+   },
+   "bid": 20009.746475090236,
+   "expected": {
+    "balance_after": 96609.0534471617,
+    "close_pnl": 47.67876899509291,
+    "close_price": 20009.746475090236,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_183",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19990.474355522056,
+   "before": {
+    "balance": 104360.94602012711,
+    "entry_price": 20001.679001487006,
+    "equity": 104360.94602012711,
+    "open": true,
+    "peak": 106460.42113855259,
+    "size": 5.91
+   },
+   "bid": 19989.874355522057,
+   "expected": {
+    "balance_after": 104261.63056247427,
+    "close_pnl": -99.31545765284609,
+    "close_price": 19984.874355522057,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_184",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20006.76711386939,
+   "before": {
+    "balance": 99910.17759082245,
+    "entry_price": 20001.679001487006,
+    "equity": 99910.17759082245,
+    "open": true,
+    "peak": 104419.96642747022,
+    "size": 5.91
+   },
+   "bid": 20006.167113869393,
+   "expected": {
+    "balance_after": 99936.70233500237,
+    "close_pnl": 26.52474417990743,
+    "close_price": 20006.167113869393,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_185",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20002.169370119314,
+   "before": {
+    "balance": 96501.64483130383,
+    "entry_price": 20001.679001487006,
+    "equity": 96501.64483130383,
+    "open": true,
+    "peak": 100167.69754951575,
+    "size": 5.91
+   },
+   "bid": 20001.569370119316,
+   "expected": {
+    "balance_after": 96501.64483130383,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_186",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19996.725933446498,
+   "before": {
+    "balance": 99905.33399117459,
+    "entry_price": 20001.679001487006,
+    "equity": 107995.15457789427,
+    "open": true,
+    "peak": 109493.214334823,
+    "size": 5.91
+   },
+   "bid": 19996.1259334465,
+   "expected": {
+    "balance_after": 99905.33399117459,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_187",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19983.248232489288,
+   "before": {
+    "balance": 109135.916310675,
+    "entry_price": 20001.679001487006,
+    "equity": 98166.07648352365,
+    "open": true,
+    "peak": 103096.15748144287,
+    "size": 5.91
+   },
+   "bid": 19982.64823248929,
+   "expected": {
+    "balance_after": 108993.8944658985,
+    "close_pnl": -142.0218447765029,
+    "close_price": 19977.64823248929,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_188",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19986.65340802084,
+   "before": {
+    "balance": 105677.79518167044,
+    "entry_price": null,
+    "equity": 96283.23937765442,
+    "open": false,
+    "peak": 102499.46896742366,
+    "size": null
+   },
+   "bid": 19986.05340802084,
+   "expected": {
+    "balance_after": 105677.79518167044,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_189",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20003.90464116818,
+   "before": {
+    "balance": 102189.17623459153,
+    "entry_price": 20001.679001487006,
+    "equity": 99668.15654677128,
+    "open": true,
+    "peak": 105262.2329175301,
+    "size": 5.91
+   },
+   "bid": 20003.304641168183,
+   "expected": {
+    "balance_after": 102189.17623459153,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_190",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20004.799445672477,
+   "before": {
+    "balance": 98719.21038502878,
+    "entry_price": 20001.679001487006,
+    "equity": 96223.15772933017,
+    "open": true,
+    "peak": 102699.58283573843,
+    "size": 5.91
+   },
+   "bid": 20004.19944567248,
+   "expected": {
+    "balance_after": 98704.55621016493,
+    "close_pnl": -14.654174863854424,
+    "close_price": 19999.19944567248,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_191",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20011.18716343815,
+   "before": {
+    "balance": 106825.28635935014,
+    "entry_price": null,
+    "equity": 99879.94481003012,
+    "open": false,
+    "peak": 104766.23870411182,
+    "size": null
+   },
+   "bid": 20010.58716343815,
+   "expected": {
+    "balance_after": 106825.28635935014,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_192",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20011.630430358946,
+   "before": {
+    "balance": 96587.687642883,
+    "entry_price": 20001.679001487006,
+    "equity": 94977.64823039157,
+    "open": true,
+    "peak": 103683.73408081544,
+    "size": 5.91
+   },
+   "bid": 20011.030430358947,
+   "expected": {
+    "balance_after": 96613.40458751617,
+    "close_pnl": 25.7169446331749,
+    "close_price": 20006.030430358947,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_193",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19991.421997990026,
+   "before": {
+    "balance": 106635.8605786106,
+    "entry_price": 20001.679001487006,
+    "equity": 101743.71510644969,
+    "open": true,
+    "peak": 108355.48584620804,
+    "size": 5.91
+   },
+   "bid": 19990.821997990028,
+   "expected": {
+    "balance_after": 106542.14568794347,
+    "close_pnl": -93.71489066713995,
+    "close_price": 19985.821997990028,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_194",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19980.823414082828,
+   "before": {
+    "balance": 94787.20739686355,
+    "entry_price": 20001.679001487006,
+    "equity": 94787.20739686355,
+    "open": true,
+    "peak": 100525.40391535911,
+    "size": 5.91
+   },
+   "bid": 19980.22341408283,
+   "expected": {
+    "balance_after": 94787.20739686355,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_195",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.311372991506,
+   "before": {
+    "balance": 108443.7259399797,
+    "entry_price": null,
+    "equity": 93166.71724153013,
+    "open": false,
+    "peak": 102799.08621276832,
+    "size": null
+   },
+   "bid": 20013.711372991507,
+   "expected": {
+    "balance_after": 108443.7259399797,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_196",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20001.923571194486,
+   "before": {
+    "balance": 97272.87698861661,
+    "entry_price": 20001.679001487006,
+    "equity": 105163.55371058588,
+    "open": true,
+    "peak": 104154.10881666036,
+    "size": 5.91
+   },
+   "bid": 20001.323571194487,
+   "expected": {
+    "balance_after": 97272.87698861661,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_197",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20009.293965270434,
+   "before": {
+    "balance": 102379.47827508373,
+    "entry_price": 20001.679001487006,
+    "equity": 96918.70023452508,
+    "open": true,
+    "peak": 107087.34668693229,
+    "size": 5.91
+   },
+   "bid": 20008.693965270435,
+   "expected": {
+    "balance_after": 102391.3867110438,
+    "close_pnl": 11.908435960066964,
+    "close_price": 20003.693965270435,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_198",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19994.96163056242,
+   "before": {
+    "balance": 106727.93020255651,
+    "entry_price": 20001.679001487006,
+    "equity": 106727.93020255651,
+    "open": true,
+    "peak": 104835.67608745408,
+    "size": 5.91
+   },
+   "bid": 19994.36163056242,
+   "expected": {
+    "balance_after": 106727.93020255651,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_199",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20010.367196571977,
+   "before": {
+    "balance": 97096.46886735987,
+    "entry_price": 20001.679001487006,
+    "equity": 97096.46886735987,
+    "open": true,
+    "peak": 101114.66871826565,
+    "size": 5.91
+   },
+   "bid": 20009.76719657198,
+   "expected": {
+    "balance_after": 97141.31510031206,
+    "close_pnl": 44.84623295218771,
+    "close_price": 20009.26719657198,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_200",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20013.906313264673,
+   "before": {
+    "balance": 108636.37208290778,
+    "entry_price": 20001.679001487006,
+    "equity": 108919.79651364838,
+    "open": true,
+    "peak": 109763.10606077377,
+    "size": 5.91
+   },
+   "bid": 20013.306313264675,
+   "expected": {
+    "balance_after": 108636.37208290778,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_201",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20004.202551013226,
+   "before": {
+    "balance": 101175.80006188754,
+    "entry_price": null,
+    "equity": 101233.02463164354,
+    "open": false,
+    "peak": 102434.81532048571,
+    "size": null
+   },
+   "bid": 20003.602551013228,
+   "expected": {
+    "balance_after": 101175.80006188754,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_202",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20020.118234711637,
+   "before": {
+    "balance": 99007.07146754247,
+    "entry_price": 20001.679001487006,
+    "equity": 101009.96331503562,
+    "open": true,
+    "peak": 109087.79947033305,
+    "size": 5.91
+   },
+   "bid": 20019.51823471164,
+   "expected": {
+    "balance_after": 99112.50133590004,
+    "close_pnl": 105.4298683575814,
+    "close_price": 20019.51823471164,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_203",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19987.583702050528,
+   "before": {
+    "balance": 98120.62297828513,
+    "entry_price": 20001.679001487006,
+    "equity": 105706.01629301839,
+    "open": true,
+    "peak": 104269.59731139221,
+    "size": 5.91
+   },
+   "bid": 19986.98370205053,
+   "expected": {
+    "balance_after": 98120.62297828513,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_204",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20016.72848099227,
+   "before": {
+    "balance": 98041.42827037393,
+    "entry_price": 20001.679001487006,
+    "equity": 107547.75684033263,
+    "open": true,
+    "peak": 108832.79542923078,
+    "size": 5.91
+   },
+   "bid": 20016.128480992273,
+   "expected": {
+    "balance_after": 98041.42827037393,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_205",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20012.38091682094,
+   "before": {
+    "balance": 97616.55764890245,
+    "entry_price": 20001.679001487006,
+    "equity": 99969.47384066696,
+    "open": true,
+    "peak": 107070.85988239908,
+    "size": 5.91
+   },
+   "bid": 20011.780916820942,
+   "expected": {
+    "balance_after": 97646.70996852602,
+    "close_pnl": 30.152319623565493,
+    "close_price": 20006.780916820942,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_206",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19984.069890686198,
+   "before": {
+    "balance": 107625.53203508275,
+    "entry_price": 20001.679001487006,
+    "equity": 99854.46138502238,
+    "open": true,
+    "peak": 101793.2873424542,
+    "size": 5.91
+   },
+   "bid": 19983.4698906862,
+   "expected": {
+    "balance_after": 107514.96119024999,
+    "close_pnl": -110.57084483276482,
+    "close_price": 19982.9698906862,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_207",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20005.368191795314,
+   "before": {
+    "balance": 100059.53246309719,
+    "entry_price": 20001.679001487006,
+    "equity": 100059.53246309719,
+    "open": true,
+    "peak": 103754.49023627641,
+    "size": 5.91
+   },
+   "bid": 20004.768191795316,
+   "expected": {
+    "balance_after": 100059.53246309719,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_208",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20003.55469268558,
+   "before": {
+    "balance": 107728.46814495999,
+    "entry_price": null,
+    "equity": 107728.46814495999,
+    "open": false,
+    "peak": 109023.47083002164,
+    "size": null
+   },
+   "bid": 20002.95469268558,
+   "expected": {
+    "balance_after": 107728.46814495999,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_209",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20009.453993713752,
+   "before": {
+    "balance": 92951.20902084201,
+    "entry_price": 20001.679001487006,
+    "equity": 92951.20902084201,
+    "open": true,
+    "peak": 100856.04923706908,
+    "size": 5.91
+   },
+   "bid": 20008.853993713754,
+   "expected": {
+    "balance_after": 92951.20902084201,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_210",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20016.679258956752,
+   "before": {
+    "balance": 104453.28434078285,
+    "entry_price": null,
+    "equity": 104453.28434078285,
+    "open": false,
+    "peak": 108186.06650561848,
+    "size": null
+   },
+   "bid": 20016.079258956754,
+   "expected": {
+    "balance_after": 104453.28434078285,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_211",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20012.484542611965,
+   "before": {
+    "balance": 96319.58409891497,
+    "entry_price": null,
+    "equity": 101362.28328101477,
+    "open": false,
+    "peak": 100086.89091173644,
+    "size": null
+   },
+   "bid": 20011.884542611966,
+   "expected": {
+    "balance_after": 96319.58409891497,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_212",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20016.155385478094,
+   "before": {
+    "balance": 99052.01996968065,
+    "entry_price": 20001.679001487006,
+    "equity": 100536.37570210872,
+    "open": true,
+    "peak": 106858.62547918943,
+    "size": 5.91
+   },
+   "bid": 20015.555385478096,
+   "expected": {
+    "balance_after": 99104.47939906799,
+    "close_pnl": 52.45942938734086,
+    "close_price": 20010.555385478096,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_213",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19984.51163471147,
+   "before": {
+    "balance": 100882.44289109737,
+    "entry_price": 20001.679001487006,
+    "equity": 100882.44289109737,
+    "open": true,
+    "peak": 101102.5542770379,
+    "size": 5.91
+   },
+   "bid": 19983.911634711472,
+   "expected": {
+    "balance_after": 100882.44289109737,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_214",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20019.243503220358,
+   "before": {
+    "balance": 100309.38543247167,
+    "entry_price": null,
+    "equity": 100309.38543247167,
+    "open": false,
+    "peak": 104092.60127498355,
+    "size": null
+   },
+   "bid": 20018.64350322036,
+   "expected": {
+    "balance_after": 100309.38543247167,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_215",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19984.730959695742,
+   "before": {
+    "balance": 106894.09342593708,
+    "entry_price": null,
+    "equity": 106894.09342593708,
+    "open": false,
+    "peak": 106748.90748375536,
+    "size": null
+   },
+   "bid": 19984.130959695744,
+   "expected": {
+    "balance_after": 106894.09342593708,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_216",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19986.39854895413,
+   "before": {
+    "balance": 101796.0840485121,
+    "entry_price": 20001.679001487006,
+    "equity": 101796.0840485121,
+    "open": true,
+    "peak": 109879.28236200038,
+    "size": 5.91
+   },
+   "bid": 19985.79854895413,
+   "expected": {
+    "balance_after": 101796.0840485121,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_217",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20020.265186753288,
+   "before": {
+    "balance": 109223.22190964628,
+    "entry_price": 20001.679001487006,
+    "equity": 101501.88898879681,
+    "open": true,
+    "peak": 101313.65661305016,
+    "size": 5.91
+   },
+   "bid": 20019.66518675329,
+   "expected": {
+    "balance_after": 109223.22190964628,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_218",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20005.631248377813,
+   "before": {
+    "balance": 104098.32403420068,
+    "entry_price": 20001.679001487006,
+    "equity": 104098.32403420068,
+    "open": true,
+    "peak": 103112.86051164712,
+    "size": 5.91
+   },
+   "bid": 20005.031248377814,
+   "expected": {
+    "balance_after": 104098.32403420068,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_219",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19983.476008666406,
+   "before": {
+    "balance": 98608.57544971352,
+    "entry_price": 20001.679001487006,
+    "equity": 98608.57544971352,
+    "open": true,
+    "peak": 103644.96717790565,
+    "size": 5.91
+   },
+   "bid": 19982.876008666408,
+   "expected": {
+    "balance_after": 98494.49476214379,
+    "close_pnl": -114.08068756973339,
+    "close_price": 19982.376008666408,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_220",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19989.967601641736,
+   "before": {
+    "balance": 107077.50217869674,
+    "entry_price": 20001.679001487006,
+    "equity": 95007.13740100742,
+    "open": true,
+    "peak": 104777.2967633557,
+    "size": 5.91
+   },
+   "bid": 19989.367601641738,
+   "expected": {
+    "balance_after": 107004.74180561121,
+    "close_pnl": -72.76037308553488,
+    "close_price": 19989.367601641738,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_221",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19987.156952251276,
+   "before": {
+    "balance": 102108.57315685558,
+    "entry_price": 20001.679001487006,
+    "equity": 101913.73456192994,
+    "open": true,
+    "peak": 105133.53392001119,
+    "size": 5.91
+   },
+   "bid": 19986.556952251278,
+   "expected": {
+    "balance_after": 102016.24684587243,
+    "close_pnl": -92.32631098315188,
+    "close_price": 19986.056952251278,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_222",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19995.627611800606,
+   "before": {
+    "balance": 95351.29143358013,
+    "entry_price": 20001.679001487006,
+    "equity": 95351.29143358013,
+    "open": true,
+    "peak": 103579.50600109147,
+    "size": 5.91
+   },
+   "bid": 19995.027611800608,
+   "expected": {
+    "balance_after": 95311.98172053351,
+    "close_pnl": -39.30971304661238,
+    "close_price": 19995.027611800608,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_223",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.246217959466,
+   "before": {
+    "balance": 102411.87291653326,
+    "entry_price": 20001.679001487006,
+    "equity": 104177.10146881551,
+    "open": true,
+    "peak": 109731.45354900767,
+    "size": 5.91
+   },
+   "bid": 20013.646217959467,
+   "expected": {
+    "balance_after": 102411.87291653326,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_224",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19995.228902672923,
+   "before": {
+    "balance": 96305.67702566565,
+    "entry_price": 20001.679001487006,
+    "equity": 96305.67702566565,
+    "open": true,
+    "peak": 103889.72084229888,
+    "size": 5.91
+   },
+   "bid": 19994.628902672925,
+   "expected": {
+    "balance_after": 96305.67702566565,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_225",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20009.807555999927,
+   "before": {
+    "balance": 98991.11644025872,
+    "entry_price": null,
+    "equity": 95080.21895630972,
+    "open": false,
+    "peak": 103264.27658875022,
+    "size": null
+   },
+   "bid": 20009.20755599993,
+   "expected": {
+    "balance_after": 98991.11644025872,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_226",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20015.21923317555,
+   "before": {
+    "balance": 100564.58933030274,
+    "entry_price": 20001.679001487006,
+    "equity": 99217.40023115506,
+    "open": true,
+    "peak": 105131.12978232128,
+    "size": 5.91
+   },
+   "bid": 20014.619233175552,
+   "expected": {
+    "balance_after": 100564.58933030274,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_227",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20009.931322909015,
+   "before": {
+    "balance": 105930.51546410084,
+    "entry_price": null,
+    "equity": 106987.09242712648,
+    "open": false,
+    "peak": 106436.7047532764,
+    "size": null
+   },
+   "bid": 20009.331322909016,
+   "expected": {
+    "balance_after": 105930.51546410084,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_228",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20009.77897345954,
+   "before": {
+    "balance": 104522.41461337086,
+    "entry_price": null,
+    "equity": 104522.41461337086,
+    "open": false,
+    "peak": 103156.48804445099,
+    "size": null
+   },
+   "bid": 20009.17897345954,
+   "expected": {
+    "balance_after": 104522.41461337086,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_229",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19992.068132921155,
+   "before": {
+    "balance": 104213.39603923145,
+    "entry_price": 20001.679001487006,
+    "equity": 103187.56108175032,
+    "open": true,
+    "peak": 106315.26057904659,
+    "size": 5.91
+   },
+   "bid": 19991.468132921156,
+   "expected": {
+    "balance_after": 104213.39603923145,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_230",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19996.382690227234,
+   "before": {
+    "balance": 109410.3095664313,
+    "entry_price": 20001.679001487006,
+    "equity": 97854.17496886491,
+    "open": true,
+    "peak": 105845.63749856185,
+    "size": 5.91
+   },
+   "bid": 19995.782690227235,
+   "expected": {
+    "balance_after": 109372.50736688606,
+    "close_pnl": -37.80219954524247,
+    "close_price": 19995.282690227235,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_231",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20011.206533871366,
+   "before": {
+    "balance": 103232.46451503214,
+    "entry_price": 20001.679001487006,
+    "equity": 95642.31783719467,
+    "open": true,
+    "peak": 102714.59634788893,
+    "size": 5.91
+   },
+   "bid": 20010.606533871367,
+   "expected": {
+    "balance_after": 103255.67623142371,
+    "close_pnl": 23.211716391575028,
+    "close_price": 20005.606533871367,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_232",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19993.321361522158,
+   "before": {
+    "balance": 93468.50485375852,
+    "entry_price": 20001.679001487006,
+    "equity": 93468.50485375852,
+    "open": true,
+    "peak": 102438.53937722134,
+    "size": 5.91
+   },
+   "bid": 19992.72136152216,
+   "expected": {
+    "balance_after": 93386.01520156628,
+    "close_pnl": -82.4896521922443,
+    "close_price": 19987.72136152216,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_233",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19990.22603277717,
+   "before": {
+    "balance": 107173.6429337619,
+    "entry_price": 20001.679001487006,
+    "equity": 93882.42386030035,
+    "open": true,
+    "peak": 100274.70846059377,
+    "size": 5.91
+   },
+   "bid": 19989.62603277717,
+   "expected": {
+    "balance_after": 107102.40988868677,
+    "close_pnl": -71.23304507512552,
+    "close_price": 19989.62603277717,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_234",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20008.164422653193,
+   "before": {
+    "balance": 102390.57810650051,
+    "entry_price": null,
+    "equity": 102390.57810650051,
+    "open": false,
+    "peak": 103152.97391481395,
+    "size": null
+   },
+   "bid": 20007.564422653195,
+   "expected": {
+    "balance_after": 102390.57810650051,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_235",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20003.00377599273,
+   "before": {
+    "balance": 105300.07577890845,
+    "entry_price": 20001.679001487006,
+    "equity": 105300.07577890845,
+    "open": true,
+    "peak": 107227.70930594519,
+    "size": 5.91
+   },
+   "bid": 20002.40377599273,
+   "expected": {
+    "balance_after": 105301.40419623727,
+    "close_pnl": 1.3284173288334569,
+    "close_price": 20001.90377599273,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_236",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19986.979517991687,
+   "before": {
+    "balance": 92027.0176170186,
+    "entry_price": null,
+    "equity": 92027.0176170186,
+    "open": false,
+    "peak": 101252.68045423405,
+    "size": null
+   },
+   "bid": 19986.37951799169,
+   "expected": {
+    "balance_after": 92027.0176170186,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_237",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19999.16808003797,
+   "before": {
+    "balance": 104701.18608607157,
+    "entry_price": 20001.679001487006,
+    "equity": 110783.05377196231,
+    "open": true,
+    "peak": 108719.42447845919,
+    "size": 5.91
+   },
+   "bid": 19998.56808003797,
+   "expected": {
+    "balance_after": 104701.18608607157,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_238",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20000.1380852889,
+   "before": {
+    "balance": 98088.7676835188,
+    "entry_price": 20001.679001487006,
+    "equity": 98088.7676835188,
+    "open": true,
+    "peak": 100155.4983315554,
+    "size": 5.91
+   },
+   "bid": 19999.538085288903,
+   "expected": {
+    "balance_after": 98076.11486878802,
+    "close_pnl": -12.652814730787469,
+    "close_price": 19999.538085288903,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_239",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20004.369578464662,
+   "before": {
+    "balance": 98147.04109081543,
+    "entry_price": 20001.679001487006,
+    "equity": 98147.04109081543,
+    "open": true,
+    "peak": 104580.23246516341,
+    "size": 5.91
+   },
+   "bid": 20003.769578464664,
+   "expected": {
+    "balance_after": 98147.04109081543,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_240",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20001.928883317945,
+   "before": {
+    "balance": 102444.46015472819,
+    "entry_price": 20001.679001487006,
+    "equity": 102444.46015472819,
+    "open": true,
+    "peak": 101309.50891641986,
+    "size": 5.91
+   },
+   "bid": 20001.328883317947,
+   "expected": {
+    "balance_after": 102444.46015472819,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_241",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20016.298960341333,
+   "before": {
+    "balance": 98406.0822447242,
+    "entry_price": null,
+    "equity": 98406.0822447242,
+    "open": false,
+    "peak": 104028.59470952384,
+    "size": null
+   },
+   "bid": 20015.698960341335,
+   "expected": {
+    "balance_after": 98406.0822447242,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_242",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20018.32574477692,
+   "before": {
+    "balance": 102635.517807493,
+    "entry_price": 20001.679001487006,
+    "equity": 102408.2127999441,
+    "open": true,
+    "peak": 105080.95917177024,
+    "size": 5.91
+   },
+   "bid": 20017.725744776923,
+   "expected": {
+    "balance_after": 102635.517807493,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_243",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20020.06547256273,
+   "before": {
+    "balance": 106125.08814724235,
+    "entry_price": null,
+    "equity": 96430.53328277399,
+    "open": false,
+    "peak": 106902.6652818849,
+    "size": null
+   },
+   "bid": 20019.46547256273,
+   "expected": {
+    "balance_after": 106125.08814724235,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_244",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19986.201337427654,
+   "before": {
+    "balance": 94016.97192345963,
+    "entry_price": 20001.679001487006,
+    "equity": 94016.97192345963,
+    "open": true,
+    "peak": 100425.0401162249,
+    "size": 5.91
+   },
+   "bid": 19985.601337427655,
+   "expected": {
+    "balance_after": 93921.95292886886,
+    "close_pnl": -95.0189945907606,
+    "close_price": 19985.601337427655,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_245",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19991.663634398286,
+   "before": {
+    "balance": 104703.87595779452,
+    "entry_price": null,
+    "equity": 95154.5778559595,
+    "open": false,
+    "peak": 101395.82050855529,
+    "size": null
+   },
+   "bid": 19991.063634398288,
+   "expected": {
+    "balance_after": 104703.87595779452,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_246",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19994.60255743062,
+   "before": {
+    "balance": 103317.25069713157,
+    "entry_price": 20001.679001487006,
+    "equity": 99511.4119331062,
+    "open": true,
+    "peak": 102477.04112829016,
+    "size": 5.91
+   },
+   "bid": 19994.00255743062,
+   "expected": {
+    "balance_after": 103317.25069713157,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_247",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20007.633479681164,
+   "before": {
+    "balance": 103131.04071399638,
+    "entry_price": 20001.679001487006,
+    "equity": 103131.04071399638,
+    "open": true,
+    "peak": 109388.24010901569,
+    "size": 5.91
+   },
+   "bid": 20007.033479681166,
+   "expected": {
+    "balance_after": 103133.13568012386,
+    "close_pnl": 2.0949661274858227,
+    "close_price": 20002.033479681166,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_248",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20009.87360000549,
+   "before": {
+    "balance": 98470.20680812885,
+    "entry_price": 20001.679001487006,
+    "equity": 104894.82043458112,
+    "open": true,
+    "peak": 106036.0579317643,
+    "size": 5.91
+   },
+   "bid": 20009.27360000549,
+   "expected": {
+    "balance_after": 98515.0908853731,
+    "close_pnl": 44.88407724424291,
+    "close_price": 20009.27360000549,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_249",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20015.59309875361,
+   "before": {
+    "balance": 106174.1879804462,
+    "entry_price": 20001.679001487006,
+    "equity": 110332.81166795174,
+    "open": true,
+    "peak": 108758.49719912924,
+    "size": 5.91
+   },
+   "bid": 20014.99309875361,
+   "expected": {
+    "balance_after": 106174.1879804462,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_250",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.586253508165,
+   "before": {
+    "balance": 102031.69441378942,
+    "entry_price": 20001.679001487006,
+    "equity": 102031.69441378942,
+    "open": true,
+    "peak": 109536.08371350296,
+    "size": 5.91
+   },
+   "bid": 20013.986253508167,
+   "expected": {
+    "balance_after": 102031.69441378942,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_251",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19985.986699685178,
+   "before": {
+    "balance": 108307.76331715002,
+    "entry_price": null,
+    "equity": 103450.99626460967,
+    "open": false,
+    "peak": 109670.43451917109,
+    "size": null
+   },
+   "bid": 19985.38669968518,
+   "expected": {
+    "balance_after": 108307.76331715002,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_252",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20011.57104336995,
+   "before": {
+    "balance": 105098.73262882592,
+    "entry_price": 20001.679001487006,
+    "equity": 100125.97971398092,
+    "open": true,
+    "peak": 108160.24715131962,
+    "size": 5.91
+   },
+   "bid": 20010.97104336995,
+   "expected": {
+    "balance_after": 105150.69359635413,
+    "close_pnl": 51.960967528206965,
+    "close_price": 20010.47104336995,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_253",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19982.609060095943,
+   "before": {
+    "balance": 99335.93576843066,
+    "entry_price": 20001.679001487006,
+    "equity": 100163.49756536333,
+    "open": true,
+    "peak": 100797.95770894655,
+    "size": 5.91
+   },
+   "bid": 19982.009060095945,
+   "expected": {
+    "balance_after": 99335.93576843066,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_254",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19989.296160197246,
+   "before": {
+    "balance": 99237.41360672918,
+    "entry_price": 20001.679001487006,
+    "equity": 98521.46276266652,
+    "open": true,
+    "peak": 106005.06510071774,
+    "size": 5.91
+   },
+   "bid": 19988.696160197247,
+   "expected": {
+    "balance_after": 99131.13501470671,
+    "close_pnl": -106.27859202247365,
+    "close_price": 19983.696160197247,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_255",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20006.473969451523,
+   "before": {
+    "balance": 100903.6048891679,
+    "entry_price": 20001.679001487006,
+    "equity": 98339.50707900205,
+    "open": true,
+    "peak": 105367.59617352867,
+    "size": 5.91
+   },
+   "bid": 20005.873969451524,
+   "expected": {
+    "balance_after": 100898.8471498382,
+    "close_pnl": -4.757739329695178,
+    "close_price": 20000.873969451524,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_256",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19983.63400390164,
+   "before": {
+    "balance": 104592.4208778636,
+    "entry_price": null,
+    "equity": 104592.4208778636,
+    "open": false,
+    "peak": 106967.24048935462,
+    "size": null
+   },
+   "bid": 19983.03400390164,
+   "expected": {
+    "balance_after": 104592.4208778636,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_257",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20019.28948373965,
+   "before": {
+    "balance": 103859.90032112358,
+    "entry_price": 20001.679001487006,
+    "equity": 103859.90032112358,
+    "open": true,
+    "peak": 102409.77100448679,
+    "size": 5.91
+   },
+   "bid": 20018.68948373965,
+   "expected": {
+    "balance_after": 103859.90032112358,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_258",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20002.153133804743,
+   "before": {
+    "balance": 100893.34452417541,
+    "entry_price": 20001.679001487006,
+    "equity": 100893.34452417541,
+    "open": true,
+    "peak": 100524.60228195412,
+    "size": 5.91
+   },
+   "bid": 20001.553133804744,
+   "expected": {
+    "balance_after": 100893.34452417541,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_259",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19996.73398288295,
+   "before": {
+    "balance": 101983.73783025806,
+    "entry_price": 20001.679001487006,
+    "equity": 101983.73783025806,
+    "open": true,
+    "peak": 101327.11087777033,
+    "size": 5.91
+   },
+   "bid": 19996.13398288295,
+   "expected": {
+    "balance_after": 101983.73783025806,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_260",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20001.791640276533,
+   "before": {
+    "balance": 96461.17821537991,
+    "entry_price": null,
+    "equity": 96461.17821537991,
+    "open": false,
+    "peak": 103281.07893985165,
+    "size": null
+   },
+   "bid": 20001.191640276535,
+   "expected": {
+    "balance_after": 96461.17821537991,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_261",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20015.107251004712,
+   "before": {
+    "balance": 97299.33583196145,
+    "entry_price": 20001.679001487006,
+    "equity": 97299.33583196145,
+    "open": true,
+    "peak": 102864.76914124658,
+    "size": 5.91
+   },
+   "bid": 20014.507251004714,
+   "expected": {
+    "balance_after": 97375.1507866111,
+    "close_pnl": 75.8149546496553,
+    "close_price": 20014.507251004714,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_262",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19991.21110073145,
+   "before": {
+    "balance": 96071.68416811046,
+    "entry_price": 20001.679001487006,
+    "equity": 97697.97048822347,
+    "open": true,
+    "peak": 105344.33108426677,
+    "size": 5.91
+   },
+   "bid": 19990.61110073145,
+   "expected": {
+    "balance_after": 96003.31787464513,
+    "close_pnl": -68.36629346533275,
+    "close_price": 19990.11110073145,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_263",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19988.186678458824,
+   "before": {
+    "balance": 107551.56898843854,
+    "entry_price": null,
+    "equity": 97107.40559830533,
+    "open": false,
+    "peak": 104392.42620215905,
+    "size": null
+   },
+   "bid": 19987.586678458825,
+   "expected": {
+    "balance_after": 107551.56898843854,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_264",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20000.56381705131,
+   "before": {
+    "balance": 103297.41118354385,
+    "entry_price": 20001.679001487006,
+    "equity": 103297.41118354385,
+    "open": true,
+    "peak": 103675.93058259223,
+    "size": 5.91
+   },
+   "bid": 19999.96381705131,
+   "expected": {
+    "balance_after": 103297.41118354385,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_265",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19991.38824185598,
+   "before": {
+    "balance": 96186.22741674268,
+    "entry_price": null,
+    "equity": 98216.02597315729,
+    "open": false,
+    "peak": 102801.70515498573,
+    "size": null
+   },
+   "bid": 19990.788241855982,
+   "expected": {
+    "balance_after": 96186.22741674268,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_266",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20010.458086458526,
+   "before": {
+    "balance": 97806.39007068209,
+    "entry_price": 20001.679001487006,
+    "equity": 97806.39007068209,
+    "open": true,
+    "peak": 108641.84808299581,
+    "size": 5.91
+   },
+   "bid": 20009.858086458527,
+   "expected": {
+    "balance_after": 97851.77346286378,
+    "close_pnl": 45.38339218169302,
+    "close_price": 20009.358086458527,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_267",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20014.120982228735,
+   "before": {
+    "balance": 95787.25825469663,
+    "entry_price": 20001.679001487006,
+    "equity": 96514.03610400995,
+    "open": true,
+    "peak": 101381.2034511552,
+    "size": 5.91
+   },
+   "bid": 20013.520982228736,
+   "expected": {
+    "balance_after": 95787.25825469663,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_268",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19991.037571897734,
+   "before": {
+    "balance": 97271.85997102511,
+    "entry_price": 20001.679001487006,
+    "equity": 97271.85997102511,
+    "open": true,
+    "peak": 106404.8666095357,
+    "size": 5.91
+   },
+   "bid": 19990.437571897735,
+   "expected": {
+    "balance_after": 97271.85997102511,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_269",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19998.554650247454,
+   "before": {
+    "balance": 106560.0351752853,
+    "entry_price": null,
+    "equity": 106560.0351752853,
+    "open": false,
+    "peak": 106206.09689308345,
+    "size": null
+   },
+   "bid": 19997.954650247455,
+   "expected": {
+    "balance_after": 106560.0351752853,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_270",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20018.260845077224,
+   "before": {
+    "balance": 101192.79078910277,
+    "entry_price": 20001.679001487006,
+    "equity": 105375.16152158241,
+    "open": true,
+    "peak": 109649.75851265069,
+    "size": 5.91
+   },
+   "bid": 20017.660845077226,
+   "expected": {
+    "balance_after": 101287.24348472097,
+    "close_pnl": 94.452695618199,
+    "close_price": 20017.660845077226,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_271",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19992.67963731953,
+   "before": {
+    "balance": 96804.9631102822,
+    "entry_price": 20001.679001487006,
+    "equity": 98586.31125068487,
+    "open": true,
+    "peak": 108948.59221421271,
+    "size": 5.91
+   },
+   "bid": 19992.07963731953,
+   "expected": {
+    "balance_after": 96748.23086805241,
+    "close_pnl": -56.732242229782386,
+    "close_price": 19992.07963731953,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_272",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19985.268919305985,
+   "before": {
+    "balance": 98783.31286185732,
+    "entry_price": 20001.679001487006,
+    "equity": 98783.31286185732,
+    "open": true,
+    "peak": 101378.05446089941,
+    "size": 5.91
+   },
+   "bid": 19984.668919305986,
+   "expected": {
+    "balance_after": 98679.82827616751,
+    "close_pnl": -103.48458568982373,
+    "close_price": 19984.168919305986,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_273",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19984.21688295676,
+   "before": {
+    "balance": 99455.00978099582,
+    "entry_price": 20001.679001487006,
+    "equity": 99455.00978099582,
+    "open": true,
+    "peak": 102751.02109850103,
+    "size": 5.91
+   },
+   "bid": 19983.61688295676,
+   "expected": {
+    "balance_after": 99455.00978099582,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_274",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20016.179699268072,
+   "before": {
+    "balance": 102167.86939091077,
+    "entry_price": null,
+    "equity": 102167.86939091077,
+    "open": false,
+    "peak": 109673.88486116989,
+    "size": null
+   },
+   "bid": 20015.579699268073,
+   "expected": {
+    "balance_after": 102167.86939091077,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_275",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20010.434481419947,
+   "before": {
+    "balance": 97434.63254309246,
+    "entry_price": 20001.679001487006,
+    "equity": 97434.63254309246,
+    "open": true,
+    "peak": 102129.69540304529,
+    "size": 5.91
+   },
+   "bid": 20009.834481419948,
+   "expected": {
+    "balance_after": 97434.63254309246,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_276",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19996.504257776956,
+   "before": {
+    "balance": 93797.74068076916,
+    "entry_price": 20001.679001487006,
+    "equity": 93797.74068076916,
+    "open": true,
+    "peak": 102559.84748636045,
+    "size": 5.91
+   },
+   "bid": 19995.904257776958,
+   "expected": {
+    "balance_after": 93760.65694544278,
+    "close_pnl": -37.08373532638318,
+    "close_price": 19995.404257776958,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_277",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19981.577022698097,
+   "before": {
+    "balance": 99128.41302464642,
+    "entry_price": null,
+    "equity": 104451.5200799056,
+    "open": false,
+    "peak": 102944.23533458821,
+    "size": null
+   },
+   "bid": 19980.977022698098,
+   "expected": {
+    "balance_after": 99128.41302464642,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_278",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19987.154313169296,
+   "before": {
+    "balance": 105367.21298823383,
+    "entry_price": 20001.679001487006,
+    "equity": 98661.38150394085,
+    "open": true,
+    "peak": 101627.3155383419,
+    "size": 5.91
+   },
+   "bid": 19986.554313169298,
+   "expected": {
+    "balance_after": 105367.21298823383,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_279",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20001.384890657646,
+   "before": {
+    "balance": 105141.25362346585,
+    "entry_price": 20001.679001487006,
+    "equity": 105141.25362346585,
+    "open": true,
+    "peak": 104193.23868624812,
+    "size": 5.91
+   },
+   "bid": 20000.784890657647,
+   "expected": {
+    "balance_after": 105141.25362346585,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_280",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19981.73185226346,
+   "before": {
+    "balance": 96086.48973629545,
+    "entry_price": 20001.679001487006,
+    "equity": 99972.7933300162,
+    "open": true,
+    "peak": 106823.0141806855,
+    "size": 5.91
+   },
+   "bid": 19981.13185226346,
+   "expected": {
+    "balance_after": 95962.1010843843,
+    "close_pnl": -124.38865191114914,
+    "close_price": 19980.63185226346,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_281",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20020.557728195337,
+   "before": {
+    "balance": 99340.5820221609,
+    "entry_price": 20001.679001487006,
+    "equity": 99340.5820221609,
+    "open": true,
+    "peak": 100098.88128009142,
+    "size": 5.91
+   },
+   "bid": 20019.95772819534,
+   "expected": {
+    "balance_after": 99340.5820221609,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_282",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19981.442852902725,
+   "before": {
+    "balance": 101292.1805893547,
+    "entry_price": 20001.679001487006,
+    "equity": 101292.1805893547,
+    "open": true,
+    "peak": 103503.23330541933,
+    "size": 5.91
+   },
+   "bid": 19980.842852902726,
+   "expected": {
+    "balance_after": 101292.1805893547,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_283",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19981.561553931224,
+   "before": {
+    "balance": 93673.44302980721,
+    "entry_price": 20001.679001487006,
+    "equity": 93673.44302980721,
+    "open": true,
+    "peak": 101145.37077312046,
+    "size": 5.91
+   },
+   "bid": 19980.961553931225,
+   "expected": {
+    "balance_after": 93551.00291475255,
+    "close_pnl": -122.44011505466206,
+    "close_price": 19980.961553931225,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_284",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20014.62331796699,
+   "before": {
+    "balance": 108942.59176498462,
+    "entry_price": 20001.679001487006,
+    "equity": 96596.48626258523,
+    "open": true,
+    "peak": 103063.43073492554,
+    "size": 5.91
+   },
+   "bid": 20014.023317966992,
+   "expected": {
+    "balance_after": 108942.59176498462,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_285",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20018.299252511788,
+   "before": {
+    "balance": 106227.86350541744,
+    "entry_price": 20001.679001487006,
+    "equity": 98244.34326636599,
+    "open": true,
+    "peak": 100124.58974803086,
+    "size": 5.91
+   },
+   "bid": 20017.69925251179,
+   "expected": {
+    "balance_after": 106227.86350541744,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_286",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20014.985417717253,
+   "before": {
+    "balance": 96633.60787249902,
+    "entry_price": null,
+    "equity": 106618.8818817048,
+    "open": false,
+    "peak": 106954.10500911422,
+    "size": null
+   },
+   "bid": 20014.385417717254,
+   "expected": {
+    "balance_after": 96633.60787249902,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.01,
+   "name": "peak_dd_287",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20000.32173722004,
+   "before": {
+    "balance": 108236.40530994025,
+    "entry_price": null,
+    "equity": 97020.55663628642,
+    "open": false,
+    "peak": 107315.56235884696,
+    "size": null
+   },
+   "bid": 19999.721737220043,
+   "expected": {
+    "balance_after": 108236.40530994025,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_288",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19999.042621549106,
+   "before": {
+    "balance": 99312.40319095145,
+    "entry_price": 20001.679001487006,
+    "equity": 99312.40319095145,
+    "open": true,
+    "peak": 109809.18525560667,
+    "size": 5.91
+   },
+   "bid": 19998.442621549108,
+   "expected": {
+    "balance_after": 99293.27618551847,
+    "close_pnl": -19.127005432978148,
+    "close_price": 19998.442621549108,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_289",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19986.102773524624,
+   "before": {
+    "balance": 104470.58752175096,
+    "entry_price": 20001.679001487006,
+    "equity": 96869.29932650315,
+    "open": true,
+    "peak": 106993.32107291055,
+    "size": 5.91
+   },
+   "bid": 19985.502773524626,
+   "expected": {
+    "balance_after": 104374.98601449329,
+    "close_pnl": -95.60150725766536,
+    "close_price": 19985.502773524626,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.03,
+   "name": "peak_dd_290",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19985.756897285046,
+   "before": {
+    "balance": 105871.44015344637,
+    "entry_price": 20001.679001487006,
+    "equity": 105871.44015344637,
+    "open": true,
+    "peak": 107534.24534547135,
+    "size": 5.91
+   },
+   "bid": 19985.156897285047,
+   "expected": {
+    "balance_after": 105871.44015344637,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.06,
+   "name": "peak_dd_291",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 20012.57266864011,
+   "before": {
+    "balance": 108805.26393280225,
+    "entry_price": 20001.679001487006,
+    "equity": 103184.82253154335,
+    "open": true,
+    "peak": 106895.5092862362,
+    "size": 5.91
+   },
+   "bid": 20011.97266864011,
+   "expected": {
+    "balance_after": 108805.26393280225,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_292",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20019.16679024089,
+   "before": {
+    "balance": 99412.42916816904,
+    "entry_price": 20001.679001487006,
+    "equity": 99270.37084035366,
+    "open": true,
+    "peak": 101885.63544738165,
+    "size": 5.91
+   },
+   "bid": 20018.566790240893,
+   "expected": {
+    "balance_after": 99412.42916816904,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.03,
+   "name": "peak_dd_293",
+   "tick_fill_slippage_points": 0.0
+  },
+  {
+   "ask": 19994.142971505837,
+   "before": {
+    "balance": 97798.40123163494,
+    "entry_price": null,
+    "equity": 97798.40123163494,
+    "open": false,
+    "peak": 106594.68408962218,
+    "size": null
+   },
+   "bid": 19993.542971505838,
+   "expected": {
+    "balance_after": 97798.40123163494,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_294",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 19981.694843812318,
+   "before": {
+    "balance": 96452.7194523255,
+    "entry_price": 20001.679001487006,
+    "equity": 96452.7194523255,
+    "open": true,
+    "peak": 106754.07319092222,
+    "size": 5.91
+   },
+   "bid": 19981.09484381232,
+   "expected": {
+    "balance_after": 96301.51708046811,
+    "close_pnl": -151.2023718573951,
+    "close_price": 19976.09484381232,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_295",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19986.916481758286,
+   "before": {
+    "balance": 100020.52314768992,
+    "entry_price": null,
+    "equity": 99695.0045985482,
+    "open": false,
+    "peak": 105558.85008809267,
+    "size": null
+   },
+   "bid": 19986.316481758287,
+   "expected": {
+    "balance_after": 100020.52314768992,
+    "closed": false,
+    "fired": false,
+    "peak_dd_fired_flag": false
+   },
+   "limit": 0.0,
+   "name": "peak_dd_296",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 19986.201845485644,
+   "before": {
+    "balance": 97148.36253069672,
+    "entry_price": 20001.679001487006,
+    "equity": 97148.36253069672,
+    "open": true,
+    "peak": 107070.30954256553,
+    "size": 5.91
+   },
+   "bid": 19985.601845485646,
+   "expected": {
+    "balance_after": 97050.39153872868,
+    "close_pnl": -97.9709919680375,
+    "close_price": 19985.101845485646,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_297",
+   "tick_fill_slippage_points": 0.5
+  },
+  {
+   "ask": 20007.053877531616,
+   "before": {
+    "balance": 97907.0321153195,
+    "entry_price": null,
+    "equity": 97907.0321153195,
+    "open": false,
+    "peak": 106267.17152651548,
+    "size": null
+   },
+   "bid": 20006.453877531618,
+   "expected": {
+    "balance_after": 97907.0321153195,
+    "closed": false,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.01,
+   "name": "peak_dd_298",
+   "tick_fill_slippage_points": 5.0
+  },
+  {
+   "ask": 20007.87372012932,
+   "before": {
+    "balance": 109028.09440270625,
+    "entry_price": 20001.679001487006,
+    "equity": 96727.44999666669,
+    "open": true,
+    "peak": 104645.38044027345,
+    "size": 5.91
+   },
+   "bid": 20007.27372012932,
+   "expected": {
+    "balance_after": 109061.15918988232,
+    "close_pnl": 33.06478717607897,
+    "close_price": 20007.27372012932,
+    "close_reason": "peak_dd_behavior",
+    "close_type": "close",
+    "closed": true,
+    "fired": true,
+    "peak_dd_fired_flag": true
+   },
+   "limit": 0.06,
+   "name": "peak_dd_299",
+   "tick_fill_slippage_points": 0.0
+  }
+ ],
+ "source": "simulation.environment.env.TradingEnv._apply_peak_trailing_dd on a golden-trace position",
+ "version": 1
+}

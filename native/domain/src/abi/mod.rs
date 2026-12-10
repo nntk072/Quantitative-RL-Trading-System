@@ -2,7 +2,7 @@
 //!
 //! The ABI is an in-memory contract, not a file format. Every payload is a set of named columns
 //! with a fixed dtype, rank, nullability and unit (see [`layout`]). The Python binding copies
-//! each array into an owned [`Column`], and the constructors in [`batches`] validate it before a
+//! each array into an owned [`Column`], and the constructors in `batches` validate it before a
 //! batch exists. A batch that was constructed successfully satisfies every rule of its payload;
 //! there is no partial success.
 //!

@@ -30,6 +30,8 @@ from evaluation import (  # noqa: E402
     account_path_metric_inputs,
     build_comparison_table,
     calculate_metrics,
+    evaluation_input_end,
+    evaluation_period_start,
     save_metrics_json,
 )
 from evaluation.rollout.trained_policy_rollout import evaluate_model  # noqa: E402
@@ -225,10 +227,16 @@ def rescore_one(name: str, source: Path, out_root: Path) -> dict:
     model = PPO.load(ckpt, device=device)
     log.info("%s device=%s", name, device)
 
-    data = run_pipeline(cfg, force=False)
+    input_end = evaluation_input_end(cfg)
+    data = run_pipeline(
+        cfg,
+        force=False,
+        **({"end_inclusive": input_end} if input_end is not None else {}),
+    )
     primary = data[cfg.data.primary]["M1"]
     secondary = data.get(cfg.data.secondary, {}).get("M1")
     train_end, test_start = get_split_config(cfg)
+    evaluation_start = evaluation_period_start(cfg) or str(test_start)
     train_start = get_train_start_config(cfg)
     train_mask = make_train_mask(primary.index, train_end, train_start)
     cache = feature_cache_path(
@@ -247,7 +255,7 @@ def rescore_one(name: str, source: Path, out_root: Path) -> dict:
         cache_path=cache,
     )
     train_bars, test_bars, train_feat, test_feat = split_train_test(
-        primary, features, train_end, test_start, train_start
+        primary, features, train_end, evaluation_start, train_start
     )
     common = _eval_common(cfg)
 

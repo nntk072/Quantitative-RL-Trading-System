@@ -1,0 +1,456 @@
+name: Advisory quality
+
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1"
+  QRL_CHECK_NO_SYNC: "1"
+  SEMGREP_SEND_METRICS: "off"
+  QRL_OSV_UPDATE: "1"
+  QRL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  prepare-dependencies:
+    name: advisory / prepare-dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: seed
+
+  groups:
+    needs: prepare-dependencies
+    if: ${{ !cancelled() }}
+    name: advisory / ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - infrastructure
+          - static-analysis
+          - technical-debt
+          - security
+          - scientific-parity
+          - property-testing
+          - fuzzing
+          - mutation
+          - native
+          - environment
+          - performance-evidence
+          - coverity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: ${{ matrix.group == 'mutation' && 'mutation' || matrix.group == 'coverity' && 'minimal' || 'dev' }}
+      - name: Select analyzer Python
+        shell: bash
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          if [[ "$GROUP" == coverity ]]; then
+            echo "QRL_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+          else
+            echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+          fi
+      - name: Restore optional analyzer package cache
+        if: contains(fromJSON('["static-analysis","technical-debt","security","infrastructure","fuzzing","native"]'), matrix.group)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/qrl-analyzer-cache
+          key: qrl-analyzer-wheels-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.group }}-${{ hashFiles('.github/workflows/advisory-quality.yml') }}
+      - name: Install pinned Rust formatting toolchain
+        if: matrix.group == 'native'
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+        with:
+          components: rustfmt
+      - name: Install group-specific tools
+        shell: bash
+        env:
+          GROUP: ${{ matrix.group }}
+          UV_CACHE_DIR: ${{ runner.temp }}/qrl-analyzer-cache
+        run: |
+          set +e
+          failed=0
+          install_tool() {
+            uv tool install --python 3.12 "$1" || failed=1
+          }
+          install_binary() {
+            local url="$1" digest="$2" name="$3" archive="$4"
+            local tmp
+            tmp=$(mktemp -d)
+            curl --fail --silent --show-error --location --retry 2 "$url" -o "$tmp/download" &&
+              echo "$digest  $tmp/download" | sha256sum -c - || { failed=1; return; }
+            if [[ "$archive" == tar ]]; then
+              tar -xzf "$tmp/download" -C "$tmp" "$name" || { failed=1; return; }
+              install -m 755 "$tmp/$name" "$RUNNER_TEMP/advisory-bin/$name" || failed=1
+            else
+              install -m 755 "$tmp/download" "$RUNNER_TEMP/advisory-bin/$name" || failed=1
+            fi
+          }
+          mkdir -p "$RUNNER_TEMP/advisory-bin"
+          echo "$RUNNER_TEMP/advisory-bin" >> "$GITHUB_PATH"
+          uv tool dir --bin >> "$GITHUB_PATH"
+          case "$GROUP" in
+            static-analysis)
+              install_tool semgrep==1.187.0
+              install_tool bandit==1.9.4
+              ;;
+            technical-debt)
+              install_tool vulture==2.16
+              install_tool radon==6.0.1
+              install_tool xenon==0.9.3
+              ;;
+            security)
+              install_tool pip-audit==2.9.0
+              install_tool checkov==3.2.495
+              install_binary https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb gitleaks tar
+              install_binary https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 osv-scanner binary
+              install_binary https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf trivy tar
+              if [[ -x "$RUNNER_TEMP/advisory-bin/trivy" ]]; then
+                "$RUNNER_TEMP/advisory-bin/trivy" image --download-db-only || failed=1
+              fi
+              ;;
+            infrastructure)
+              install_tool sqlfluff==3.4.2
+              GOBIN="$RUNNER_TEMP/advisory-bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 || failed=1
+              install_binary https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64 c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507 hadolint binary
+              ;;
+            fuzzing)
+              uv pip install --python "$QRL_PYTHON" atheris==3.1.0 || failed=1
+              ;;
+            native)
+              install_tool sqlfluff==3.4.2
+              ;;
+          esac
+          exit "$failed"
+      - name: Execute independent advisory checks
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set +e
+          failed=0
+          receipts="$RUNNER_TEMP/advisory-checks.tsv"
+          : > "$receipts"
+          run_check() {
+            local label="$1" code=0
+            printf 'Running advisory check: %s\n' "$label"
+            shift
+            "$@" || code=$?
+            printf '%s\t%s\n' "$label" "$code" >> "$receipts"
+            if [[ "$code" != 0 ]]; then failed=1; fi
+          }
+          quality() {
+            ./tools/check local-quality "$@"
+          }
+          case "$GROUP" in
+            infrastructure)
+              run_check quality-format "$QRL_PYTHON" -m ruff format --check --diff tools/quality/local_checks tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py tests/unit/tooling/test_local_quality_product_oracles.py tests/unit/tooling/test_local_quality_detector_controls.py
+              run_check infrastructure-tests "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_impact.py tests/unit/tooling/test_local_quality_normalization.py
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'actionlint or shellcheck'
+              run_check workflow-and-shell quality --timeout 120 static actionlint shellcheck hadolint sqlfluff
+              ;;
+            static-analysis)
+              run_check python-static quality --timeout 180 static semgrep bandit
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'bandit or semgrep'
+              ;;
+            technical-debt)
+              run_check debt quality debt
+              run_check complexity quality --timeout 120 static vulture radon xenon
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'vulture or radon'
+              ;;
+            security)
+              run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'gitleaks or checkov'
+              run_check security quality --timeout 180 static pip-audit gitleaks osv-scanner trivy checkov
+              ;;
+            scientific-parity)
+              run_check product-oracles "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_product_oracles.py
+              run_check semantic-registry quality semantic
+              run_check semantic-cpu quality --timeout 300 semantic --run --include-slow
+              for pair in frame-bundle gym-transition backtest rollout-buffer ppo-math; do
+                run_check "$pair" quality --timeout 180 product-parity "$pair"
+              done
+              ;;
+            property-testing)
+              run_check properties quality --timeout 180 properties --target all --profile dev
+              ;;
+            fuzzing)
+              for target in risk actions ticks chronology accounting provenance; do
+                run_check "$target" quality --timeout 90 fuzz --target "$target" --seconds 10
+              done
+              ;;
+            mutation)
+              run_check bounded-mutation quality --timeout 240 mutation --scope account-limits --test tests/unit/trading/test_semantic_oracle_limits_sizing.py --children 2
+              ;;
+            native)
+              run_check native-inventory quality native
+              run_check rust-format quality --timeout 120 native rust fmt
+              run_check cpp-analysis quality --timeout 120 native cpp cppcheck
+              run_check sql-lint quality --timeout 120 native sql lint
+              run_check web-lint quality --timeout 120 native web lint
+              ;;
+            environment)
+              run_check tool-inventory quality doctor
+              for profile in cpu gpu analyzers; do
+                run_check "$profile" quality environment "$profile" plan
+              done
+              run_check cache quality cache --profile gpu
+              run_check repository-inventory quality inventory
+              run_check dashboard quality dashboard
+              ;;
+            performance-evidence)
+              run_check performance-comparator "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_normalization.py::test_performance_comparison_detects_regression_and_rejects_other_workloads
+              ;;
+            coverity)
+              # Do not download a licensed kit, expose secrets or use a persistent
+              # self-hosted runner for arbitrary pull-request code.
+              if command -v coverity >/dev/null; then
+                run_check coverity quality --timeout 300 coverity
+              else
+                echo "::notice::Coverity unavailable on the hosted runner (licensed kit required)"
+                code=0
+                quality --timeout 30 coverity || code=$?
+                printf 'coverity\t%s\n' "$code" >> "$receipts"
+                if [[ "$code" != 2 ]]; then failed=1; fi
+              fi
+              ;;
+          esac
+          exit "$failed"
+      - name: Publish advisory status summary
+        if: always()
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          from tools.quality.local_checks.run_evidence import verify_quality_manifest
+          rows = []
+          for path in sorted(Path("outputs/quality-local").glob("*/manifest.json")):
+              verify_quality_manifest(path)
+              data = json.loads(path.read_text())
+              result = data.get("result", {})
+              rows.append({
+                  "action": data["action"],
+                  "status": data["execution_status"],
+                  "source_commit": data["source_commit"],
+                  "tools": {k: {"status": v.get("status"), "findings": v.get("findings_count"),
+                                 "skipped": v.get("skipped_count"), "returncode": v.get("returncode"),
+                                 "error_type": v.get("error_type"),
+                                 "scope": {key: v.get("scope", {}).get(key)
+                                           for key in ("kind", "inventory_status", "intended_count",
+                                                       "assessed_count", "unassessed_count")},
+                                 "version_sha256": v.get("version_sha256"),
+                                 "scope_exclusions": v.get("skipped", []) if k == "pip-audit" else []}
+                            for k, v in result.get("tools", {}).items()},
+                  "stages": {k: {"status": v.get("status"), "returncode": v.get("returncode")}
+                             for k, v in result.get("stages", {}).items()},
+                  "mutation_counts": result.get("summary", {}).get("counts") if data["action"] == "mutation" else None,
+                  "findings_count": result.get("findings_count"),
+                  "scenario_counts": result.get("counts") if data["action"] == "semantic" else None,
+                  "scenarios": [
+                      {k: s.get(k) for k in ("id", "domain", "platform", "status",
+                                            "expected_count", "unexecuted_count", "platform_excluded_count")}
+                      for s in result.get("scenarios", [])
+                  ] if data["action"] == "semantic" else [],
+                  "duration_seconds": (datetime.fromisoformat(data["finished_at"]) -
+                                       datetime.fromisoformat(data["started_at"])).total_seconds(),
+                  "tree_sha256": data["tree_sha256"],
+                  "hardware": result.get("hardware_evidence", result.get("accelerator")),
+                  "diagnostic": result.get("error") if result.get("error") in {
+                      "Unexpected test or phase", "Duplicate or invalid receipt",
+                      "Invalid test duration", "Collected tests are missing execution evidence",
+                      "Shard did not collect its assigned test inventory",
+                      "No inventory files", "Empty or duplicate inventory",
+                      "Workers collected different tests", "Invalid inventory or shard count",
+                  } else None,
+                  "error_type": result.get("error_type"),
+              })
+          directory = Path(os.environ["RUNNER_TEMP"]) / "advisory-report"
+          directory.mkdir(exist_ok=True)
+          receipts = Path(os.environ["RUNNER_TEMP"]) / "advisory-checks.tsv"
+          checks = [{"check": line.split("\t")[0], "exit": int(line.split("\t")[1])}
+                    for line in receipts.read_text().splitlines()] if receipts.is_file() else []
+          payload = {"group": os.environ["GROUP"], "commit": os.environ["GITHUB_SHA"],
+                     "head_sha": os.environ["QRL_HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+                     "checks": checks, "manifests": rows}
+          (directory / "status.json").write_text(json.dumps(payload, indent=2) + "\n")
+          print(json.dumps(payload, indent=2))
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
+              f.write("## Advisory: " + os.environ["GROUP"] + "\n\n")
+              f.write("| Check | Status |\n|---|---|\n")
+              for check in checks:
+                  f.write(f"| {check['check']} | exit {check['exit']} |\n")
+              for row in rows:
+                  f.write(f"| {row['action']} | {row['status']} |\n")
+                  for name, tool in row["tools"].items():
+                      f.write(f"| {name} | {tool['status']} |\n")
+              if not rows and os.environ["GROUP"] == "performance-evidence" and checks:
+                  f.write("\nControlled performance comparator fixture; no actual benchmark measured.\n")
+              elif not rows:
+                  f.write("\nNo local manifests produced; inspect the job steps.\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: advisory-${{ matrix.group }}
+          path: ${{ runner.temp }}/advisory-report/status.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  codeql:
+    name: advisory / codeql
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Detect Rust workspace for CodeQL
+        id: codeql-rust-scope
+        run: python3 -m tools.quality.rust_ci inspect --github-output "$GITHUB_OUTPUT"
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
+        if: steps.codeql-rust-scope.outputs.has_rust == 'true'
+        with:
+          components: clippy,rustfmt
+      - uses: github/codeql-action/init@v4
+        if: steps.codeql-rust-scope.outputs.has_rust != 'true'
+        with:
+          languages: python
+          build-mode: none
+      - uses: github/codeql-action/init@v4
+        if: steps.codeql-rust-scope.outputs.has_rust == 'true'
+        with:
+          languages: python, rust
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        id: codeql-analysis
+        with:
+          upload: never
+          upload-database: false
+          output: ${{ runner.temp }}/codeql-results
+      - name: Report finding count without publishing source snippets
+        if: always()
+        env:
+          ANALYSIS_OUTCOME: ${{ steps.codeql-analysis.outcome }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          reports = list((Path(os.environ["RUNNER_TEMP"]) / "codeql-results").glob("*.sarif"))
+          documents = [json.loads(path.read_text()) for path in reports]
+          valid = bool(documents) and all(
+              doc.get("version") == "2.1.0" and doc.get("runs")
+              and all(inv.get("executionSuccessful") is not False
+                      for run in doc["runs"] for inv in run.get("invocations", []))
+              for doc in documents)
+          count = sum(len(run.get("results", [])) for doc in documents for run in doc["runs"])
+          status = ("incomplete" if os.environ["ANALYSIS_OUTCOME"] != "success" or not valid
+                    else "findings" if count else "ok")
+          directory = Path(os.environ["RUNNER_TEMP"]) / "advisory-codeql"
+          directory.mkdir(exist_ok=True)
+          payload = {"group": "codeql", "commit": os.environ["GITHUB_SHA"],
+                     "head_sha": os.environ["QRL_HEAD_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+                     "checks": [{"check": "codeql-analysis", "exit": 2 if status == "incomplete" else 0}],
+                     "manifests": [{"action": "codeql", "status": status,
+                                    "source_commit": os.environ["GITHUB_SHA"],
+                                    "findings_count": count if valid else None}]}
+          (directory / "status.json").write_text(json.dumps(payload, indent=2) + "\n")
+          print(json.dumps(payload, indent=2))
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
+              f.write(f"## CodeQL: {status}\n\nFindings: {count if reports else 'unavailable'}\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: advisory-codeql
+          path: ${{ runner.temp }}/advisory-codeql/status.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  report:
+    name: advisory / consolidated-report
+    needs: [prepare-dependencies, groups, codeql]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: advisory-*
+          path: ${{ runner.temp }}/advisory-reports
+      - name: Consolidate independent advisory evidence
+        if: always()
+        env:
+          DEPENDENCY_PREPARATION: ${{ needs.prepare-dependencies.result }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "advisory-reports"
+          from tools.quality.local_checks.hosted_reporting import EXPECTED_CHECKS, consolidate_hosted_reports
+          expected = set(EXPECTED_CHECKS)
+          rows = [json.loads(path.read_text()) for path in sorted(root.glob("advisory-*/status.json"))]
+          identity = {"commit": os.environ["GITHUB_SHA"], "head_sha": os.environ["QRL_HEAD_SHA"],
+                      "run_id": os.environ["GITHUB_RUN_ID"]}
+          payload = consolidate_hosted_reports(rows, identity)
+          reports = payload["groups"]
+          payload["coverage"] = "See advisory / coverage in the required CI workflow"
+          payload["campaign_profile"] = "bounded hosted; exhaustive execution remains local"
+          payload["dependency_preparation"] = os.environ["DEPENDENCY_PREPARATION"]
+          payload["performance_scope"] = "synthetic comparator fixture, not actual throughput benchmark"
+          destination = Path(os.environ["RUNNER_TEMP"]) / "advisory-consolidated.json"
+          destination.write_text(json.dumps(payload, indent=2) + "\n")
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as f:
+              f.write("## Consolidated advisory evidence\n\n")
+              f.write("| Group | Reported outcomes |\n|---|---|\n")
+              for group in sorted(expected):
+                  row = reports.get(group)
+                  outcomes = sorted({m["status"] for m in row["manifests"]}) if row else []
+                  if group == "performance-evidence" and row and row["checks"]:
+                      outcomes.append("fixture failed" if any(c["exit"] for c in row["checks"]) else "fixture passed (not benchmarked)")
+                  if row and any(c["exit"] for c in row["checks"]):
+                      outcomes.append("nonzero check")
+                  if group in payload["invalid_groups"]:
+                      outcomes.append("invalid evidence")
+                  if group in payload["incomplete_groups"]:
+                      outcomes.append("incomplete execution")
+                  f.write(f"| {group} | {', '.join(outcomes) or 'unavailable'} |\n")
+              f.write("\nCoverage reuses the required CI artifact in advisory / coverage.\n")
+              f.write("\nBounded hosted profile; full campaigns remain local. Performance uses a synthetic comparator fixture, not a throughput benchmark.\n")
+          if payload["status"] != "ok":
+              raise SystemExit("Missing, invalid or incomplete advisory evidence")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: advisory-consolidated
+          path: ${{ runner.temp }}/advisory-consolidated.json
+          retention-days: 7
+          if-no-files-found: warn

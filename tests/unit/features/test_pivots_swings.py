@@ -79,12 +79,170 @@ def test_pivot_confirmation_has_no_lookahead() -> None:
     assert piv["pivot_high_extreme"].iloc[6] == pytest.approx(102.0)
 
 
+def test_pivots_reject_equal_wick_ties() -> None:
+    index = pd.date_range("2025-01-06 16:30", periods=5, freq="1min")
+    bars = pd.DataFrame(
+        {
+            "high": [1.0, 3.0, 3.0, 2.0, 1.0],
+            "low": [2.0, 0.0, 0.0, 1.0, 2.0],
+        },
+        index=index,
+    )
+
+    result = detect_pivots(bars, left=1, right=1)
+
+    assert not result["pivot_high_event"].any()
+    assert not result["pivot_low_event"].any()
+
+
 def test_swings_only_visible_after_confirmation() -> None:
     bars = _pivot_bars()
     piv = detect_pivots(bars, left=2, right=2)
     swings = detect_swings(bars, piv, atr_mult=0.0)
     assert np.isnan(swings["swing_high_extreme"].iloc[4])
     assert swings["swing_high_extreme"].iloc[6] == pytest.approx(102.0)
+
+
+def test_detect_swings_uses_supplied_atr_aligned_by_index() -> None:
+    index = pd.date_range("2025-01-06 16:30", periods=3, freq="1min", tz="UTC")
+    bars = pd.DataFrame(
+        {
+            "high": [101.0, 111.0, 105.0],
+            "low": [99.0, 107.0, 103.0],
+            "close": [100.0, 108.0, 104.0],
+        },
+        index=index,
+    )
+    pivots = pd.DataFrame(
+        {
+            "pivot_high_event": [False, True, False],
+            "pivot_low_event": [False, False, False],
+            "pivot_high_price": [np.nan, 110.0, np.nan],
+            "pivot_low_price": [np.nan, np.nan, np.nan],
+            "pivot_high_extreme": [np.nan, 111.0, np.nan],
+            "pivot_low_extreme": [np.nan, np.nan, np.nan],
+            "pivot_high_location": [np.nan, 0.0, np.nan],
+            "pivot_low_location": [np.nan, np.nan, np.nan],
+        },
+        index=index,
+    )
+    supplied_atr = pd.Series([1.0, 10.0, 1.0], index=index[::-1])
+
+    result = detect_swings(bars, pivots, atr=supplied_atr, atr_mult=0.5)
+
+    assert result["swing_high_event"].tolist() == [False, False, True]
+    assert result["swing_high_extreme"].iloc[2] == pytest.approx(111.0)
+
+
+def test_detect_swings_alternates_accepted_high_and_low_events() -> None:
+    bars = _pivot_bars().iloc[:4]
+    pivots = pd.DataFrame(
+        {
+            "pivot_high_event": [False, True, False, True],
+            "pivot_low_event": [False, False, True, False],
+            "pivot_high_price": [np.nan, 10.0, np.nan, 12.0],
+            "pivot_low_price": [np.nan, np.nan, 5.0, np.nan],
+            "pivot_high_extreme": [np.nan, 10.0, np.nan, 12.0],
+            "pivot_low_extreme": [np.nan, np.nan, 5.0, np.nan],
+            "pivot_high_location": [np.nan, 0.0, np.nan, 2.0],
+            "pivot_low_location": [np.nan, np.nan, 1.0, np.nan],
+        },
+        index=bars.index,
+    )
+
+    result = detect_swings(bars, pivots, atr=pd.Series(1.0, index=bars.index), atr_mult=0.0)
+
+    assert result["swing_high_event"].tolist() == [False, True, False, True]
+    assert result["swing_low_event"].tolist() == [False, False, True, False]
+    assert result["swing_high_extreme"].iloc[3] == pytest.approx(12.0)
+
+
+def test_detect_swings_freezes_atr_at_candidate_confirmation() -> None:
+    index = pd.date_range("2025-01-06 16:30", periods=3, freq="1min")
+    bars = pd.DataFrame(
+        {"high": [10.0, 10.0, 10.0], "low": [8.0, 8.0, 8.0], "close": [10.0, 9.5, 9.0]},
+        index=index,
+    )
+    pivots = pd.DataFrame(
+        {
+            "pivot_high_event": [True, False, False],
+            "pivot_low_event": [False, False, False],
+            "pivot_high_price": [10.0, np.nan, np.nan],
+            "pivot_low_price": [np.nan, np.nan, np.nan],
+            "pivot_high_extreme": [10.0, np.nan, np.nan],
+            "pivot_low_extreme": [np.nan, np.nan, np.nan],
+            "pivot_high_location": [0.0, np.nan, np.nan],
+            "pivot_low_location": [np.nan, np.nan, np.nan],
+        },
+        index=index,
+    )
+    atr = pd.Series([2.0, 100.0, 100.0], index=index)
+
+    result = detect_swings(bars, pivots, atr=atr, atr_mult=0.5)
+
+    assert result["swing_high_event"].tolist() == [False, False, True]
+
+
+def test_detect_swings_replaces_only_with_a_more_extreme_unaccepted_candidate() -> None:
+    index = pd.date_range("2025-01-06 16:30", periods=3, freq="1min")
+    bars = pd.DataFrame(
+        {"high": [10.0, 9.0, 11.0], "low": [8.0, 8.0, 8.0], "close": [10.0, 9.6, 10.4]},
+        index=index,
+    )
+    pivots = pd.DataFrame(
+        {
+            "pivot_high_event": [True, True, True],
+            "pivot_low_event": [False, False, False],
+            "pivot_high_price": [10.0, 9.0, 11.0],
+            "pivot_low_price": [np.nan, np.nan, np.nan],
+            "pivot_high_extreme": [10.0, 9.0, 11.0],
+            "pivot_low_extreme": [np.nan, np.nan, np.nan],
+            "pivot_high_location": [0.0, 1.0, 2.0],
+            "pivot_low_location": [np.nan, np.nan, np.nan],
+        },
+        index=index,
+    )
+
+    result = detect_swings(bars, pivots, atr=pd.Series(1.0, index=index), atr_mult=0.5)
+
+    assert result["swing_high_event"].tolist() == [False, False, True]
+    assert result["swing_high_extreme"].iloc[2] == pytest.approx(11.0)
+
+
+@pytest.mark.parametrize(
+    ("count", "price_increment", "confirmation_delay_ms", "message"),
+    (
+        (0, None, 0, "count must be at least one"),
+        (1, 0.0, 0, "price_increment must be finite and positive"),
+        (1, float("inf"), 0, "price_increment must be finite and positive"),
+        (1, None, -1, "confirmation_delay_ms must be nonnegative"),
+    ),
+)
+def test_recent_swing_candidates_reject_invalid_limits(
+    count: int,
+    price_increment: float | None,
+    confirmation_delay_ms: int,
+    message: str,
+) -> None:
+    bars = _pivot_bars()
+    swings = pd.DataFrame(index=bars.index)
+
+    with pytest.raises(ValueError, match=message):
+        recent_unswept_swing_candidates(
+            swings,
+            bars,
+            count=count,
+            price_increment=price_increment,
+            confirmation_delay_ms=confirmation_delay_ms,
+        )
+
+
+def test_recent_swing_candidates_reject_different_bar_indexes() -> None:
+    bars = _pivot_bars()
+    swings = pd.DataFrame(index=bars.index[1:])
+
+    with pytest.raises(ValueError, match="identical indexes"):
+        recent_unswept_swing_candidates(swings, bars)
 
 
 def test_structure_levels_wrapper_columns() -> None:

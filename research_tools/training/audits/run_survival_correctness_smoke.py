@@ -8,6 +8,7 @@ economic performance and its output cannot authorize model selection.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -18,6 +19,11 @@ import pandas as pd
 import torch
 from omegaconf import OmegaConf
 
+from artifacts.checkpoint_resume import (
+    build_checkpoint_identity,
+    validate_checkpoint_receipt,
+    write_checkpoint_receipt,
+)
 from configuration import load_config
 from configuration.paths import repository_root
 from decisioning.observations import OBSERVATION_SCHEMA_V2
@@ -119,6 +125,87 @@ def _assert_finite_observation(observation: dict[str, np.ndarray[Any, Any]]) -> 
             raise RuntimeError(f"smoke observation contains nonfinite values in {key}")
 
 
+def _save_checkpoint(model: Any, path: Path) -> None:
+    """Save a policy without serializing runtime-only training hooks."""
+    from learning.rl.learner import save_sb3_checkpoint
+
+    save_sb3_checkpoint(model, path)
+
+
+def _disable_torch_compile_for_smoke(cfg: Any) -> None:
+    """Keep the tiny synthetic smoke independent of a host C++ compiler."""
+    cfg.ppo.torch_compile_features = False
+
+
+def _checkpoint_actions_match(before: Any, after: Any) -> bool:
+    """Compare checkpoint actions with a tight tolerance for float32 roundoff."""
+    before_array = np.asarray(before)
+    after_array = np.asarray(after)
+    return before_array.shape == after_array.shape and bool(
+        np.allclose(before_array, after_array, rtol=1e-6, atol=1e-8)
+    )
+
+
+def _continue_loaded_checkpoint(model: Any, *, requested_steps: int) -> dict[str, Any]:
+    """Continue PPO from its saved timestep and require finite update output."""
+    if requested_steps <= 0:
+        raise ValueError("checkpoint continuation budget must be positive")
+    steps_before = int(model.num_timesteps)
+    model.learn(
+        total_timesteps=requested_steps,
+        reset_num_timesteps=False,
+        progress_bar=False,
+    )
+    steps_after = int(model.num_timesteps)
+    if steps_after != steps_before + requested_steps:
+        raise RuntimeError(
+            "checkpoint continuation did not preserve and advance the training timestep: "
+            f"before={steps_before}, requested={requested_steps}, after={steps_after}"
+        )
+    losses = getattr(getattr(model, "logger", None), "name_to_value", {})
+    try:
+        policy_loss = float(losses["train/policy_gradient_loss"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RuntimeError("checkpoint continuation omitted its PPO policy loss") from exc
+    if not np.isfinite(policy_loss):
+        raise RuntimeError("checkpoint continuation produced a nonfinite policy loss")
+    return {
+        "checkpoint_steps_before": steps_before,
+        "continuation_steps_requested": int(requested_steps),
+        "checkpoint_steps_after": steps_after,
+        "finite_policy_gradient_loss": True,
+    }
+
+
+def _restore_continuation_device(model: Any, training_device: str) -> None:
+    """Return a reloaded model to the device used for the initial CUDA fit."""
+    model.policy.to(training_device)
+    model.device = torch.device(training_device)
+
+
+def _synthetic_data_manifest_sha256(bars: pd.DataFrame, features: pd.DataFrame) -> str:
+    """Bind smoke-only checkpoint receipts to the generated fixture contents."""
+    digest = hashlib.sha256()
+    for frame in (bars, features):
+        digest.update("\x1f".join(str(column) for column in frame.columns).encode("utf-8"))
+        digest.update(pd.util.hash_pandas_object(frame, index=True).to_numpy().tobytes())
+    return digest.hexdigest()
+
+
+def _source_commit(*, require_clean: bool) -> str:
+    """Read the source identity and optionally require its frozen clean checkout."""
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if require_clean:
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=ROOT,
+            text=True,
+        ).strip()
+        if dirty:
+            raise RuntimeError("CUDA continuation smoke requires a clean frozen source tree")
+    return commit
+
+
 def _validate_replay_action_mask(replay: dict[str, Any]) -> int:
     """Require every replay choice to be eligible under its observed mask."""
     decisions = replay.get("trade_setup_decisions")
@@ -166,10 +253,13 @@ def _terminal_reward_check(bars: pd.DataFrame, features: pd.DataFrame, cfg: Any)
     return total_reward
 
 
-def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
+def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False) -> dict[str, Any]:
     """Run bounded policy learning, checkpoint reload, and evaluator replay."""
     if output_dir.exists():
         raise FileExistsError(f"smoke output directory must be fresh: {output_dir}")
+    if require_cuda and not torch.cuda.is_available():
+        raise RuntimeError("CUDA continuation smoke requires an available CUDA device")
+    source_sha = _source_commit(require_clean=require_cuda)
     cfg = load_config(config_path=config_path)
     if str(cfg.env.reward_mode).lower() != "survival":
         raise ValueError("correctness smoke requires a survival-objective config")
@@ -183,8 +273,10 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
     cfg.ppo.n_steps = 64
     cfg.ppo.batch_size = 32
     cfg.ppo.n_epochs = 1
+    _disable_torch_compile_for_smoke(cfg)
 
     bars, features = _synthetic_inputs()
+    synthetic_manifest_sha256 = _synthetic_data_manifest_sha256(bars, features)
     env = _build_environment(bars, features, cfg)
     observation, _ = env.reset(seed=42)
     if not env.observation_space.contains(observation):
@@ -194,9 +286,12 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
     if not isinstance(schema, dict):
         raise RuntimeError("full trade-setup observation schema was not constructed")
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = build_agent(env, cfg, arch=str(cfg.agent.arch), device=device, seed=42)
+    training_device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = build_agent(env, cfg, arch=str(cfg.agent.arch), device=training_device, seed=42)
     model.learn(total_timesteps=256, progress_bar=False)
+    checkpoint_steps = int(model.num_timesteps)
+    if checkpoint_steps != 256:
+        raise RuntimeError(f"initial smoke fit completed {checkpoint_steps} steps; expected 256")
     losses = model.logger.name_to_value
     policy_loss = float(losses["train/policy_gradient_loss"])
     if not np.isfinite(policy_loss):
@@ -204,25 +299,63 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
 
     output_dir.mkdir(parents=True)
     checkpoint = output_dir / "policy_checkpoint.zip"
-    model.save(checkpoint)
-    loaded = load_sb3_training_checkpoint(checkpoint, env=env, device=device, algo="ppo")
+    _save_checkpoint(model, checkpoint)
+    checkpoint_identity = build_checkpoint_identity(
+        campaign_id="plan2-h07-cuda-continuation-smoke",
+        arm="q0_canonical",
+        source_commit=source_sha,
+        config_sha256=_sha256(config_path),
+        data_manifest_sha256=synthetic_manifest_sha256,
+        phase="train_seed",
+        seed=42,
+        fold=None,
+        requested_transitions=512,
+    )
+    write_checkpoint_receipt(
+        checkpoint,
+        identity=checkpoint_identity,
+        num_timesteps=checkpoint_steps,
+    )
+    initial_receipt = validate_checkpoint_receipt(
+        checkpoint,
+        expected_identity=checkpoint_identity,
+        maximum_timesteps=512,
+    )
+    loaded = load_sb3_training_checkpoint(checkpoint, env=env, device=training_device, algo="ppo")
+    if int(loaded.num_timesteps) != checkpoint_steps:
+        raise RuntimeError("reloaded PPO checkpoint changed its recorded training timestep")
     validate_model_trade_setup_observation_schema(loaded, schema)
     # Compare the same checkpoint weights on CPU so accelerator kernel
     # roundoff does not obscure save/load inference parity.
-    device = "cpu"
-    model.policy.to(device)
-    loaded.policy.to(device)
-    model.device = torch.device(device)
-    loaded.device = torch.device(device)
+    inference_device = "cpu"
+    model.policy.to(inference_device)
+    loaded.policy.to(inference_device)
+    model.device = torch.device(inference_device)
+    loaded.device = torch.device(inference_device)
     before, _ = model.predict(observation, deterministic=True)
     after, _ = loaded.predict(observation, deterministic=True)
     max_action_delta = float(np.max(np.abs(np.asarray(before) - np.asarray(after))))
-    if not np.array_equal(before, after):
+    if not _checkpoint_actions_match(before, after):
         raise RuntimeError(
             "deterministic policy output changed after checkpoint reload: "
             f"before={np.asarray(before).tolist()}, after={np.asarray(after).tolist()}, "
             f"max_delta={max_action_delta:.9g}"
         )
+
+    _restore_continuation_device(loaded, training_device)
+    continuation = _continue_loaded_checkpoint(loaded, requested_steps=256)
+    continued_checkpoint = output_dir / "policy_checkpoint_continued.zip"
+    _save_checkpoint(loaded, continued_checkpoint)
+    continued_receipt = write_checkpoint_receipt(
+        continued_checkpoint,
+        identity=checkpoint_identity,
+        num_timesteps=int(loaded.num_timesteps),
+    )
+    validate_checkpoint_receipt(
+        continued_checkpoint,
+        expected_identity=checkpoint_identity,
+        maximum_timesteps=512,
+    )
 
     evaluation_env = _build_environment(bars, features, cfg)
     replay = evaluate_model(
@@ -242,7 +375,6 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
         raise RuntimeError("evaluator did not complete the synthetic data split")
     terminal_reward = _terminal_reward_check(bars, features, cfg)
 
-    source_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     output = {
         "schema_version": "survival-correctness-smoke-v1",
         "source_commit": source_sha,
@@ -265,6 +397,14 @@ def run_smoke(config_path: Path, output_dir: Path) -> dict[str, Any]:
         "finite_policy_gradient_loss": policy_loss,
         "checkpoint_sha256": _sha256(checkpoint),
         "checkpoint_reload_action_parity": True,
+        "checkpoint_receipt_sha256": str(initial_receipt["checkpoint_sha256"]),
+        "synthetic_data_manifest_sha256": synthetic_manifest_sha256,
+        "checkpoint_continuation": continuation,
+        "continued_checkpoint_sha256": str(continued_receipt["checkpoint_sha256"]),
+        "continued_checkpoint_timesteps": int(loaded.num_timesteps),
+        "continued_update_finite": True,
+        "device_exercised": training_device,
+        "cuda_device_name": (torch.cuda.get_device_name(0) if training_device == "cuda" else None),
         "evaluator_completed_split": True,
         "evaluator_steps": int(replay["n_steps"]),
         "evaluator_equity_finite": True,
@@ -301,9 +441,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--require-cuda",
+        action="store_true",
+        help="require CUDA and a clean frozen source tree for the H07 admission smoke",
+    )
     args = parser.parse_args()
     config_path = args.config if args.config.is_absolute() else ROOT / args.config
-    output = run_smoke(config_path.resolve(), args.output_dir.expanduser().resolve())
+    output = run_smoke(
+        config_path.resolve(),
+        args.output_dir.expanduser().resolve(),
+        require_cuda=args.require_cuda,
+    )
     print(json.dumps(output, indent=2, sort_keys=True))
     return 0
 

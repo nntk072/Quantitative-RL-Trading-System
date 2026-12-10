@@ -25,6 +25,7 @@ import pandas as pd
 from omegaconf import OmegaConf
 
 from configuration import load_config
+from evaluation.period_role import evaluation_input_end, evaluation_period_start
 from evaluation.plotting import plots as _plt
 from evaluation.plotting import plots_interactive as _pi
 from evaluation.reporting.run_artifact_writer import (
@@ -118,14 +119,22 @@ def _load_split_bars(
         Split bars and the full primary/secondary timelines used for causal
         context and train-scoped feature normalization.
     """
-    data = run_pipeline(cfg, force=force)
+    input_end = evaluation_input_end(cfg)
+    data = run_pipeline(
+        cfg,
+        force=force,
+        **({"end_inclusive": input_end} if input_end is not None else {}),
+    )
     primary_m1 = data[cfg.data.primary]["M1"]
     secondary_m1 = data.get(cfg.data.secondary, {}).get("M1")
     train_end, test_start = get_split_config(cfg)
-    train_bars, test_bars, _, _ = split_train_test(primary_m1, primary_m1, train_end, test_start)
+    evaluation_start = evaluation_period_start(cfg) or test_start
+    train_bars, test_bars, _, _ = split_train_test(
+        primary_m1, primary_m1, train_end, evaluation_start
+    )
     train_sec = test_sec = None
     if secondary_m1 is not None and not secondary_m1.empty:
-        train_sec, test_sec = split_bars(secondary_m1, train_end, test_start)
+        train_sec, test_sec = split_bars(secondary_m1, train_end, evaluation_start)
     if split == "training":
         return train_bars, train_sec, primary_m1, secondary_m1
     return test_bars, test_sec, primary_m1, secondary_m1
@@ -528,7 +537,7 @@ def _replot_split(
             swing_timeframes=swing_timeframes,
             **chart_cfg,
         )
-    from evaluation.plotting.trade_plots import write_trade_diagnostics
+    from evaluation.plotting.diagnostics.trade import write_trade_diagnostics
 
     log.info("Re-plotting trade diagnostics → %s", split_dir)
     write_trade_diagnostics(

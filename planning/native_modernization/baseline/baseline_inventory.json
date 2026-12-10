@@ -2350,7 +2350,7 @@
         "tests/unit/features/test_stage_a_observation.py",
         "tests/unit/features/test_streaming_indicators.py",
         "tests/unit/features/test_structure.py",
-        "tests/unit/features/test_synthetic_entry_timing_examples.py",
+        "tests/integration/parity/test_synthetic_entry_timing_examples.py",
         "tests/unit/features/test_trade_setup_candidate_events.py",
         "tests/unit/features/test_trade_setup_event_validity.py",
         "tests/unit/features/test_train_walkforward_contract.py",
