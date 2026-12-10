@@ -2,6 +2,20 @@
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Third-party virtual environments created by the CI environment action"
 paths = ['''(^|/)\.venv[^/]*/''']
+
+# Reviewed false positives: schema/checkpoint test fixtures and constants that match the generic key heuristic.
+[[allowlists]]
+description = "Reviewed generic-api-key false positives (fixture hashes and identifiers)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''learning/rl/agent_contracts\.py''',
+  '''research_tools/compute/benchmarks/run_fps_probe\.sh''',
+  '''tests/unit/evaluation/test_reanalysis_remaining_coverage\.py''',
+  '''tests/unit/learning/test_action_schema_validation_contracts\.py''',
+  '''tests/unit/learning/test_checkpoint_resume\.py''',
+  '''tests/unit/models/test_legacy_checkpoint_migration\.py''',
+  '''tests/unit/models/test_action_schema_checkpoint\.py''',
+]

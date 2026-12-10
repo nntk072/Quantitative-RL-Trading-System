@@ -42,6 +42,7 @@ api_paths:
 - simulation/environment/native_environment_builder.py
 - simulation/environment/native_facade.py
 - simulation/environment/native_feature_block.py
+- simulation/environment/native_trade_setup_bridge.py
 - simulation/environment/entries/__init__.py
 - simulation/environment/entries/lifecycle.py
 - simulation/environment/observations/__init__.py
