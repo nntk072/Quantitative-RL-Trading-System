@@ -1,0 +1,7 @@
+# Extend the default ruleset; skip the CI-created virtual environments, which are third-party code.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Third-party virtual environments created by the CI environment action"
+paths = ['''(^|/)\.venv[^/]*/''']
