@@ -26,6 +26,8 @@ allow = [
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Workspace crates are path dependencies; their wildcard versions are not registry requirements.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"
