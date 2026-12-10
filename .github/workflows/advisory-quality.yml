@@ -70,11 +70,16 @@ jobs:
             echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
           fi
       - name: Restore optional analyzer package cache
-        if: contains(fromJSON('["static-analysis","technical-debt","security","infrastructure","fuzzing"]'), matrix.group)
+        if: contains(fromJSON('["static-analysis","technical-debt","security","infrastructure","fuzzing","native"]'), matrix.group)
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/qrl-analyzer-cache
           key: qrl-analyzer-wheels-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.group }}-${{ hashFiles('.github/workflows/advisory-quality.yml') }}
+      - name: Install pinned Rust formatting toolchain
+        if: matrix.group == 'native'
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+        with:
+          components: rustfmt
       - name: Install group-specific tools
         shell: bash
         env:
@@ -129,6 +134,9 @@ jobs:
               ;;
             fuzzing)
               uv pip install --python "$QRL_PYTHON" atheris==3.1.0 || failed=1
+              ;;
+            native)
+              install_tool sqlfluff==3.4.2
               ;;
           esac
           exit "$failed"
@@ -334,7 +342,7 @@ jobs:
         if: steps.codeql-rust-scope.outputs.has_rust == 'true'
         with:
           languages: python, rust
-          build-mode: autobuild
+          build-mode: none
       - uses: github/codeql-action/analyze@v4
         id: codeql-analysis
         with:
