@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
+import numpy as np
 import pandas as pd
 
 # Raw price-level suffixes the environment must exclude from the model
@@ -124,6 +126,52 @@ OBSERVATION_METADATA_SUFFIXES = (
 OBS_RAW_PRICE_COLUMNS = MTF_RAW_SUFFIXES
 
 
+# Absolute price levels (about 21,000 to 26,000 on US100) that are not
+# normalized, or whose z-score drifts with the price level. They stay in the
+# feature frame because stops, entries and exits read them, but are not model
+# inputs: the observation keeps the scale-free ``*_dist``, ATR-distance and
+# ratio columns. Matched with an optional timeframe prefix (``H1_ema_50``).
+# ``select_legacy_obs_columns`` does not use this, so old checkpoints replay.
+OBSERVATION_PRICE_LEVEL_PATTERN = re.compile(
+    r"^(?:[A-Z]+\d+_)?(?:"
+    r"swing_(?:high|low)_[123]"
+    r"|(?:asian|london|ny)_ct_(?:open|high|low|close)"
+    r"|(?:yesterday|lastweek|prev_ny)_(?:high|low)"
+    r"|(?:yesterday|lastweek)_q_(?:upper|lower)_(?:inner|outer)"
+    r"|ema_\d+"
+    r"|bb_mid"
+    r")$"
+)
+
+# Unbounded magnitudes: price distances in M1 ATR(5) units (a higher-timeframe
+# swing can be thousands away) and ``atr_5`` itself, in points. The observation
+# takes ``sign(x) * log1p(|x|)``; the feature frame keeps the raw value.
+OBSERVATION_HEAVY_TAIL_PATTERN = re.compile(
+    r"^(?:[A-Z]+\d+_)?(?:\w+_atr|atr_5|sweep_velocity_\w+)$"
+)
+
+
+def _compress_heavy_tails(observation: pd.DataFrame) -> pd.DataFrame:
+    """Apply the signed log to the heavy-tailed columns of an observation.
+
+    Args:
+        observation: Selected model columns.
+
+    Returns:
+        The columns with heavy-tailed ones compressed; the input is not changed.
+    """
+    columns = [
+        column
+        for column in observation.columns
+        if OBSERVATION_HEAVY_TAIL_PATTERN.match(str(column))
+    ]
+    if not columns:
+        return observation
+    values = observation[columns].astype(float)
+    compressed = np.sign(values) * np.log1p(values.abs())
+    return observation.assign(**{str(column): compressed[column] for column in columns})
+
+
 def select_legacy_obs_columns(
     features: pd.DataFrame,
     raw_columns: tuple[str, ...] | list[str] = (),
@@ -156,7 +204,7 @@ def select_obs_columns(
     raw_columns: tuple[str, ...] | list[str] = (),
     observation_feature_allowlist: Sequence[str] | None = None,
 ) -> pd.DataFrame:
-    """Select model columns, excluding raw prices and absolute metadata.
+    """Select model columns, excluding raw prices, price levels and absolute metadata.
 
     Args:
         features: Feature values supplied to the operation.
@@ -172,7 +220,12 @@ def select_obs_columns(
         for column in legacy.columns
         if str(column).endswith(OBSERVATION_METADATA_SUFFIXES)
     ]
-    selected = legacy.drop(columns=metadata_cols)
+    price_level_cols = [
+        str(column)
+        for column in legacy.columns
+        if OBSERVATION_PRICE_LEVEL_PATTERN.match(str(column))
+    ]
+    selected = _compress_heavy_tails(legacy.drop(columns=metadata_cols + price_level_cols))
     if observation_feature_allowlist is None:
         return selected
     requested = tuple(str(name) for name in observation_feature_allowlist)

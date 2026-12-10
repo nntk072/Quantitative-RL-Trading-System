@@ -66,7 +66,11 @@ from training.artifacts import (
     action_space_width as get_action_space_width,
 )
 from training.artifacts.flags import strict_nonnegative_int
-from training.callbacks.activity import assess_train_activity
+from training.callbacks.activity import (
+    assess_dead_rollouts,
+    assess_train_activity,
+    dead_rollout_limit,
+)
 from training.callbacks.dashboard import TrainingDashboardCallback, ppo_log_interval
 from training.callbacks.debug_trace import install_flight_recorder
 from training.callbacks.equity import assess_train_equity
@@ -207,6 +211,7 @@ class SeedRunner:
         self.initial_timesteps = 0
         self.optimizer_updates_before = 0
         self.model_path: Path | None = None
+        self.dead_rollouts: dict[str, Any] | None = None
         self.provider: DecisionProvider | None = None
         self.development_only = (
             context.preparation.configuration.cfg.evaluation.get("development_only", False) is True
@@ -490,7 +495,12 @@ class SeedRunner:
 
         callbacks.append(EpisodeEquityCallback(log_path=seed_model_dir / "episode_equity.csv"))
         trade_setup_diagnostics_enabled = bool(cfg.env.get("trade_setup_actions", False))
-        if _learning_diagnostics_enabled(
+        # A configured dead-rollout limit needs PPO diagnostics: attach them, and
+        # reject other learners now instead of after the whole fit.
+        dead_limit = dead_rollout_limit(cfg.training.get("max_dead_rollout_fraction"))
+        if dead_limit is not None and str(args.algo) != "ppo":
+            raise ValueError("training.max_dead_rollout_fraction requires algo=ppo")
+        if dead_limit is not None or _learning_diagnostics_enabled(
             str(args.algo),
             bool(cfg.get("quality_diagnostics", {}).get("enabled", False)),
             trade_setup_diagnostics_enabled,
@@ -855,6 +865,13 @@ class SeedRunner:
             best_cb.model = model
             best_cb._run_eval()
         phase_timings_seconds["ppo_learn"] = time.perf_counter() - phase_started
+        diagnostics_path = seed_model_dir / "learning_diagnostics.csv"
+        self.dead_rollouts = assess_dead_rollouts(
+            pd.read_csv(diagnostics_path) if diagnostics_path.is_file() else None,
+            max_fraction=cfg.training.get("max_dead_rollout_fraction"),
+        )
+        if not self.dead_rollouts["ok"]:
+            log.error("TRAIN_DEAD_ROLLOUT_GATE FAIL %s", self.dead_rollouts["reason"])
         log.info("PHASE_TIMING ppo_learn_seconds=%.3f", phase_timings_seconds["ppo_learn"])
         abort_reason = abort_cb.reason if abort_cb is not None else None
         if best_cb.viability_failure_reason is not None:
@@ -1574,6 +1591,7 @@ class SeedRunner:
             "test_result": test_result,
             "train_gate": train_gate,
             "train_activity_gate": train_activity_gate,
+            "dead_rollouts": self.dead_rollouts,
             "best_checkpoint_status": best_checkpoint_callback.best_checkpoint_status,
             "best_checkpoint_n_trades": best_checkpoint_callback.best_n_trades,
             "deterministic_viability_evaluations": (

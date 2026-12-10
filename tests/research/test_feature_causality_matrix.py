@@ -99,11 +99,11 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     flag_rows = [row for row in rows if row["record_type"] == "setup_entry_idea_flag"]
 
     assert summary["schema_version"] == 2
-    assert summary["public_feature_function_count"] == 99
+    assert summary["public_feature_function_count"] == 100
     assert summary["upstream_time_session_function_count"] == 12
     assert summary["setup_entry_idea_flag_count"] == 108
     assert summary["supported_setup_entry_idea_flag_count"] == 24
-    assert len(function_rows) == 99
+    assert len(function_rows) == 100
     assert len(upstream_rows) == 12
     assert any(
         row["source_path"] == "market_data/transforms/sessions.py"
@@ -193,6 +193,7 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("features/context/policy_market.py", "build_policy_market_context"),
         ("features/context/policy_market.py", "attach_policy_market_context"),
         ("features/pipeline/feature_build_inputs.py", "split_raw_fvg_features"),
+        ("features/pipeline/feature_build_inputs.py", "split_raw_price_levels"),
         ("features/pipeline/feature_build_inputs.py", "configured_feature_timeframes"),
         ("features/pipeline/feature_build_inputs.py", "feature_block_enabled"),
         ("features/pipeline/feature_build_inputs.py", "resample_market_pair"),
@@ -240,7 +241,7 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("market_data/transforms/resample.py", "resample"),
         ("market_data/transforms/resample.py", "build_all_timeframes"),
     }
-    assert summary["reviewed_function_metadata_count"] == 111
+    assert summary["reviewed_function_metadata_count"] == 112
     assert summary["unassessed_function_metadata_count"] == 0
     reachability_adapter = reviewed[("features/context/reachability.py", "attach_reachable_r")]
     assert "optional reachable_r_valid" in reachability_adapter["output_features"]

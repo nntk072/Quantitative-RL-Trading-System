@@ -1003,6 +1003,13 @@ scripts:
   entrypoint: cli
   tests: *id008
   migration_state: complete
+- path: scripts/research/analysis/evaluation/run_candidate_expectancy.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evaluation.run_candidate_expectancy
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_candidate_expectancy.py
+  migration_state: complete
 - path: scripts/research/analysis/evaluation/run_supervised_candidate_controls.py
   owner_module: evaluation
   target: research_tools.evaluation.evaluation.run_supervised_candidate_controls

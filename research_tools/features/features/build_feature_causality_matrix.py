@@ -1337,6 +1337,26 @@ REVIEWED_FUNCTION_METADATA: dict[tuple[str, str], dict[str, str]] = {
     },
     (
         "features/pipeline/feature_build_inputs.py",
+        "split_raw_price_levels",
+    ): {
+        "output_features": "normalized/model feature frame and separate copy of the raw EMA price levels",
+        "source_timeframe": "primary",
+        "source_event_timestamp": "none added; existing source columns are partitioned without recomputation",
+        "effective_availability_timestamp": "unchanged from the supplied feature frame",
+        "units": "price points for ema_9, ema_21, ema_50 and ema_200",
+        "lookback_or_state_lifetime": "none; column selection only",
+        "warmup_missingness": "missing values remain unchanged; if no columns match, returns the input frame and an empty aligned frame",
+        "fit_scope": "not fitted",
+        "masked_cases": "matches the four exact primary column names only",
+        "deterministic_fixture": "tests/unit/features/test_feature_build_inputs.py::test_split_raw_price_levels_keeps_ema_levels_out_of_zscore",
+        "prefix_invariance_test": "not applicable to column partitioning",
+        "test_path_candidates": "tests/unit/features/test_feature_build_inputs.py",
+        "evidence_artifact": "evidence/research/feature_causality/feature_causality_matrix.csv",
+        "evidence_status": "source_and_fixture_reviewed; upstream_feature_timing_inherited",
+        "evidence_note": "Keeps price levels in raw units for exit comparisons; does not validate the timing of the EMA columns.",
+    },
+    (
+        "features/pipeline/feature_build_inputs.py",
         "split_raw_fvg_features",
     ): {
         "output_features": "normalized/model feature frame and separate copy of matching raw FVG price/flag/origin columns",

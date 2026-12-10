@@ -24,6 +24,25 @@ RAW_FVG_FEATURE_SUFFIXES = (
     "fvg_bull_retest_origin_time_ns",
     "fvg_bear_retest_origin_time_ns",
 )
+RAW_PRICE_LEVEL_COLUMNS = ("ema_9", "ema_21", "ema_50", "ema_200")
+
+
+def split_raw_price_levels(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Separate raw EMA price levels from the normalized feature matrix.
+
+    Only exact column names match; slope and distance columns stay in the
+    model features.
+
+    Args:
+        features: Feature values supplied to the operation.
+
+    Returns:
+        DataFrame returned by ``split_raw_price_levels``.
+    """
+    columns = [column for column in features.columns if str(column) in RAW_PRICE_LEVEL_COLUMNS]
+    if not columns:
+        return features, pd.DataFrame(index=features.index)
+    return features.drop(columns=columns), features.loc[:, columns].copy()
 
 
 def split_raw_fvg_features(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:

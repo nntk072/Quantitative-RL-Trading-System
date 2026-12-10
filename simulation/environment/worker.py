@@ -16,6 +16,7 @@ from .distribution_reward import DistributionReward
 from .env import TradingEnv
 from .po3_reward import PO3Reward
 from .spec import EnvSpec
+from .trading_environment_factory import reset_start_mode
 
 
 def _block(config: dict[str, Any], name: str) -> dict[str, Any]:
@@ -257,6 +258,7 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         dsr_eta=float(env.get("reward_dsr_eta", 0.01)),
         max_episode_steps=max_episode_steps(cfg),
         episodic=spec.episodic,
+        reset_start_mode=reset_start_mode(cfg, episodic=spec.episodic and not spec.evaluation),
         continuous_actions=spec.algo == "sac",
         use_sweep_reward=spec.reward == "sweep",
         strategy=strategy,

@@ -45,6 +45,7 @@ api_paths:
 - simulation/environment/worker.py
 - simulation/backtest/protective_management.py
 caller_paths:
+- tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_policy_action_coverage.py
 - tests/unit/simulation/test_timebase_contract.py

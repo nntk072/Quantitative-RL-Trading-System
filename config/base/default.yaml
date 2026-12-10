@@ -130,6 +130,13 @@ evaluation:
   development_end: null
   periods_per_year: 98280
   annualization_convention: "252 sessions/year x 390 NY-session M1 bars/session"
+  # Setup-catalog expectancy gate on train data. A cell (family x timeframe x exit mode x
+  # entry type) passes with mean net R > 0 at 1.0x cost, >= 0 at stress_multiplier, and
+  # at least min_cell_n resolved orders.
+  candidate_expectancy:
+    cost_multipliers: [1.0, 1.5, 2.0]
+    stress_multiplier: 1.5
+    min_cell_n: 200
   # Per-entry-idea chart controls. Each idea can independently select source
   # timeframes and context overlays; overlapping ideas honor every enabled
   # block. `standard_deviation` is the Fib-like swing-retracement idea.
@@ -293,13 +300,16 @@ features:
   bb_std: 2.0
   stoch_k: 14
   stoch_d: 3
-  vwap_session: true                   # tick-count VWAP (CFD <VOL> is unused)
+  vwap_session: false                  # VWAP is unreliable on this data; keep off
   return_horizons: [1, 5, 15, 30]
   realized_vol_period: 20
   smt_swing_period: 5                  # bars for swing high/low detection
   smt_corr_window: 20
   zscore_window: 252                   # rolling train-only normalisation window
-  normalize_d1_technical_on_source: false # experimental: normalize D1 technical features before M1 alignment
+  # Z-score each higher-timeframe block on its own bars. A window of M1 rows
+  # holds only copies of one H4/D1 value, so its std is near zero.
+  normalize_htf_on_source: true
+  normalize_d1_technical_on_source: false # D1 only; implied by normalize_htf_on_source
   # Higher timeframes whose own indicator blocks are causally aligned onto
   # the M1 spine (Chain A). Each listed TF gets the same build_indicators()
   # call as M1, forward-filled with {TF}_{indicator} column names.
@@ -387,6 +397,9 @@ env:
   action_type: "discrete"              # "discrete" | "continuous"
   # null = full train-split year (last NY bar truncates; FTMO fail terminates).
   max_episode_steps: null
+  # first_bar | random_session. random_session = seeded random NY session start per episode,
+  # episodic training only; evaluation always starts at the first bar.
+  reset_start_mode: first_bar
   reward_dsr_eta: 0.01                 # differential Sharpe damping
   strategy_actions: false              # Strategy-specific continuous action interface.
   direction_only_actions: false        # Categorical flat/long/short interface with generic ATR protection.
@@ -495,6 +508,9 @@ ppo:
   rollout_buffer_on_device: true  # stage each completed PPO rollout on the learner device
   rollout_feature_graph: false  # CUDA-graph replay of the shared feature extractor during rollouts
   update_graph: false  # CUDA-graph replay of each PPO minibatch step (forward, loss, backward, clip)
+  # Skip the PPO update when every reward in the rollout is zero. Normalized advantages would
+  # otherwise turn critic residuals into full-size actor steps. Rejected for reward_mode=survival.
+  skip_zero_reward_updates: false
   torch_compile_features: false  # torch.compile the features extractor forward on CUDA (needs a C compiler)
   overlap_collect: false  # collect rollout k+1 on a policy snapshot while the learner updates on rollout k (one-update data lag)
   rollout_host_mask_check: false  # check trade_setup masks on the host in the vector env, not per call on the device
@@ -666,8 +682,12 @@ training:
   # Cheap step/FPS heartbeat, independent of dashboard and policy cadence.
   progress_log_every: 0
   # Traverse each training split chronologically through its end after a risk
-  # breach; risk_terminated is available only for an explicit legacy replay.
+  # breach; risk_terminated ends the episode on breach and pairs with
+  # env.reset_start_mode: random_session.
   episode_mode: "full_split"
+  # Admission limit on the share of PPO rollouts with exactly zero reward std (dead
+  # rollouts). null = report only; a value in [0, 1] fails the run when exceeded.
+  max_dead_rollout_fraction: null
   use_m1_only: false     # true = skip SMT/secondary features (M1 primary only)
   primary_only: false    # true = ignore secondary symbol entirely
   max_days: null         # null = all data; integer = last N calendar days for training

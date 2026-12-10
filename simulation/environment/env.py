@@ -21,7 +21,7 @@ from .diagnostics.runtime import DiagnosticsRuntimeMixin
 from .entries.execution import EntryExecutionRuntimeMixin
 from .entries.lifecycle import EntryRuntimeMixin
 from .episode.initialization import InitializationRuntimeMixin
-from .episode.lifecycle import EpisodeRuntimeMixin
+from .episode.lifecycle import RESET_START_MODES, EpisodeRuntimeMixin
 from .episode.step import StepRuntimeMixin
 from .exits.execution import ExecutionRuntimeMixin
 from .market_access import MarketAccessMixin
@@ -178,6 +178,7 @@ class TradingEnv(
         limit_order_max_ttl_bars: int = 60,
         limit_order_require_trade_through: bool = False,
         lot_step: float = 0.01,
+        reset_start_mode: str = "first_bar",
     ):
         """Initialize the trading environment through semantic runtime stages.
 
@@ -221,6 +222,9 @@ class TradingEnv(
             limit_order_max_offset_atr: Maximum policy-selected limit distance in ATR units.
             limit_order_max_ttl_bars: Maximum lifetime of a policy-selected limit order in bars.
             limit_order_require_trade_through: Require quotes to trade through the limit to fill.
+            reset_start_mode: ``first_bar`` starts every episode at the first eligible NY bar;
+                ``random_session`` starts it at a NY session start drawn from the env's seeded
+                RNG and requires ``episodic=True``.
             max_episode_steps: Number specifying the max episode steps for this operation.
             normalize_account: Whether to enable or require the normalize account.
             strategy: Strategy used to select or evaluate trades.
@@ -461,6 +465,16 @@ class TradingEnv(
         self._initialize_episode_spaces(
             ny_session_start_idx, bars, bundle_data, use_vae, vae, obs_window
         )
+        self.reset_start_mode = str(reset_start_mode)
+        if self.reset_start_mode not in RESET_START_MODES:
+            raise ValueError(
+                f"reset_start_mode must be one of {RESET_START_MODES}, got {reset_start_mode!r}"
+            )
+        if self.reset_start_mode == "random_session" and not episodic:
+            raise ValueError(
+                "reset_start_mode='random_session' requires an episodic env; "
+                "non-episodic replay must start at the first bar"
+            )
         self.reset()
 
     @classmethod

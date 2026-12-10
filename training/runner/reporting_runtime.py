@@ -151,6 +151,16 @@ def finalize_training_run(
     ]
     if survival_objective:
         hard_survival_failure_seeds = list(failed_survival_seeds)
+    dead_rollouts_by_seed = {
+        str(result["seed"]): result["dead_rollouts"]
+        for result in seed_results
+        if result.get("dead_rollouts") is not None
+    }
+    dead_rollout_failures = {
+        seed: str(gate["reason"])
+        for seed, gate in dead_rollouts_by_seed.items()
+        if gate.get("ok") is not True
+    }
     aborts = {
         str(result["seed"]): str(result["abort_reason"])
         for result in seed_results
@@ -178,7 +188,10 @@ def finalize_training_run(
         else None
     )
     training_admissible = training_completed and not (
-        failed_survival_seeds or aborts or (inactive_seeds and not survival_objective)
+        failed_survival_seeds
+        or aborts
+        or dead_rollout_failures
+        or (inactive_seeds and not survival_objective)
     )
     if any("nonfinite" in reason.lower() for reason in aborts.values()):
         overall_status = "FAIL_NUMERICAL"
@@ -186,6 +199,8 @@ def finalize_training_run(
         overall_status = "FAIL_EARLY_ABORT"
     elif hard_survival_failure_seeds:
         overall_status = "FAIL_TRAIN_SPLIT_SURVIVAL" if survival_objective else "FAIL_SURVIVAL"
+    elif dead_rollout_failures:
+        overall_status = "FAIL_DEAD_ROLLOUTS"
     elif survival_objective:
         overall_status = "PASS_TRAIN_SPLIT_SURVIVAL" if training_completed else "INCOMPLETE"
     elif inactive_seeds:
@@ -251,6 +266,14 @@ def finalize_training_run(
         training_log["zero_trade_diagnosis"] = training_log["zero_trade_diagnosis_by_seed"][
             str(seed_results[0]["seed"])
         ]
+    for key in ("dead_rollout_fraction", "first_dead_timestep"):
+        training_log[f"{key}_by_seed"] = {
+            seed: gate[key] for seed, gate in dead_rollouts_by_seed.items()
+        }
+        if len(seed_results) == 1:
+            training_log[key] = next(iter(training_log[f"{key}_by_seed"].values()), None)
+    training_log["dead_rollout_failed_seeds"] = [int(seed) for seed in dead_rollout_failures]
+    training_log["dead_rollout_failure_reasons_by_seed"] = dead_rollout_failures
     training_log["inactive_seeds"] = inactive_seeds
     training_log["failed_survival_seeds"] = failed_survival_seeds
     training_log["hard_survival_failure_seeds"] = hard_survival_failure_seeds
@@ -336,6 +359,8 @@ def finalize_training_run(
     write_text_atomic(run_dir / "training_log.json", json.dumps(training_log, indent=2))
     if hard_survival_failure_seeds:
         raise SystemExit(f"TRAIN_SURVIVAL_FAILED: seeds={hard_survival_failure_seeds}")
+    if dead_rollout_failures:
+        raise SystemExit(f"TRAIN_DEAD_ROLLOUTS_FAILED: {dead_rollout_failures}")
     if inactive_seeds and not survival_objective:
         raise SystemExit(f"TRAIN_ACTIVITY_FAILED: zero train-replay trades; seeds={inactive_seeds}")
     if aborts:

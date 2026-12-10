@@ -62,6 +62,7 @@ caller_paths:
 - tests/unit/trading/test_breakout_simulation_contract.py
 - tests/unit/trading/test_quote_execution_contracts.py
 - evaluation/candidate_execution.py
+- evaluation/candidate_expectancy.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reporting/account_state_trace_reconciliation.py
 - evaluation/reporting/cost_decomposition.py

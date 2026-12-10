@@ -810,6 +810,9 @@ def evaluate_model(
         if hard_breach_events
         else None
     )
+    fail_reason = (
+        str(hard_breach_events[0].get("reason") or "unspecified") if hard_breach_events else None
+    )
     episode_equity = final_info.get("episode_equity", {})
     completed_data_split = episode_equity.get("completed_data_split") is True
     episode_end_reason = episode_equity.get("episode_end_reason")
@@ -881,6 +884,7 @@ def evaluate_model(
         "exposure_fraction": float(exposure_bars / n_steps) if n_steps else 0.0,
         "exposure_measure": BAR_CLOSE_EXPOSURE_MEASURE,
         "fail_time": fail_time,
+        "fail_reason": fail_reason,
         "max_trailing_dd": float(max_drawdown(env.equity_curve)),
         "peak_eod_trailing_dd_limit_usd": float(
             episode_equity.get("peak_eod_trailing_dd_limit_usd", 0.0)

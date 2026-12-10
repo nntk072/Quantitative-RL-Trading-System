@@ -127,3 +127,33 @@ def test_source_timeframe_training_mask_handles_missing_train_rows() -> None:
 
     assert empty_mask is not None
     assert empty_mask.tolist() == [False, False]
+
+
+def test_split_raw_price_levels_keeps_ema_levels_out_of_zscore() -> None:
+    """Exit logic compares ``ema_21`` with raw prices, so the level must not be z-scored."""
+    from features.pipeline.feature_build_inputs import split_raw_price_levels
+    from features.pipeline.normalization import rolling_zscore
+
+    index = pd.date_range("2025-01-06", periods=300, freq="min", tz="UTC")
+    close = pd.Series(25_000.0 + pd.Series(range(300)).to_numpy() * 0.5, index=index)
+    features = pd.DataFrame(
+        {
+            "ret_1": close.pct_change().fillna(0.0),
+            "ema_21": close.ewm(span=21, adjust=False).mean(),
+            "ema_21_dist": (close - close.ewm(span=21, adjust=False).mean())
+            / close.ewm(span=21, adjust=False).mean(),
+        },
+        index=index,
+    )
+    train = pd.Series(True, index=index)
+
+    model_features, raw_levels = split_raw_price_levels(features)
+    normalized = rolling_zscore(
+        model_features, window=60, train_mask=train, mode="legacy_masked_window"
+    )
+    restored = pd.concat([normalized, raw_levels], axis=1).reindex(columns=features.columns)
+
+    assert list(raw_levels.columns) == ["ema_21"]
+    assert "ema_21" not in normalized.columns
+    pd.testing.assert_series_equal(restored["ema_21"], features["ema_21"], check_names=False)
+    assert restored["ema_21_dist"].abs().max() < 10.0

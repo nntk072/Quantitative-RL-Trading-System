@@ -79,6 +79,11 @@ def _training_episodic(cfg: Any) -> bool:
             raise ValueError(
                 "training.episode_mode='full_split' requires env.max_episode_steps=null"
             )
+        if str(cfg.env.get("reset_start_mode", "first_bar")) == "random_session":
+            raise ValueError(
+                "env.reset_start_mode='random_session' requires "
+                "training.episode_mode='risk_terminated'"
+            )
         return False
     if mode == "risk_terminated":
         return True

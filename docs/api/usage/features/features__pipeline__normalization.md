@@ -167,7 +167,29 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_fit_scoped_zscore_ignores_future_poison`](../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L724)
+1. [test fixture: `test_split_raw_price_levels_keeps_ema_levels_out_of_zscore`](../../../../tests/unit/features/test_feature_build_inputs.py#L151)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        index=index,
+    )
+    train = pd.Series(True, index=index)
+
+    model_features, raw_levels = split_raw_price_levels(features)
+    normalized = rolling_zscore(
+        model_features, window=60, train_mask=train, mode="legacy_masked_window"
+    )
+    restored = pd.concat([normalized, raw_levels], axis=1).reindex(columns=features.columns)
+
+    assert list(raw_levels.columns) == ["ema_21"]
+    assert "ema_21" not in normalized.columns
+    pd.testing.assert_series_equal(restored["ema_21"], features["ema_21"], check_names=False)
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_fit_scoped_zscore_ignores_future_poison`](../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L724)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -185,22 +207,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     pd.testing.assert_series_equal(
         clean.loc[train_mask, "x"],
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_frozen_fold_does_not_drift_over_validation_rows`](../../../../tests/unit/features/test_fold_normalize.py#L21)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_frozen_fold_does_not_drift_over_validation_rows() -> None:
-    frame = pd.DataFrame({"feature": [10.0, 20.0, 30.0, 40.0, 90.0, 110.0]})
-    train_mask = pd.Series([True, True, True, True, False, False])
-
-    normalized = rolling_zscore(frame, window=2, train_mask=train_mask, mode="frozen_fold")
-
-    # Terminal train window = (30, 40), mean=35, population std=5.
-    assert normalized.loc[4, "feature"] == pytest.approx((90.0 - 35.0) / 5.0)
-    assert normalized.loc[5, "feature"] == pytest.approx((110.0 - 35.0) / 5.0)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

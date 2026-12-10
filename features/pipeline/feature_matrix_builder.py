@@ -38,6 +38,7 @@ from features.pipeline.feature_build_inputs import (
     resample_market_pair,
     source_timeframe_training_mask,
     split_raw_fvg_features,
+    split_raw_price_levels,
 )
 from features.pipeline.feature_cache_identity import (
     FEATURE_CACHE_VERSION,
@@ -188,6 +189,28 @@ def _normalization_state_respects_training_mask(
 # default keeps column growth predictable.
 
 
+def _source_normalized_timeframes(feat_cfg: Any) -> list[str]:
+    """Higher timeframes z-scored on their own bars before alignment onto M1.
+
+    Args:
+        feat_cfg: The ``features`` configuration block, or None.
+
+    Returns:
+        Timeframe names that get their own normalization stage.
+    """
+    if feat_cfg is None:
+        return []
+    configured = getattr(feat_cfg, "htf_timeframes", None)
+    timeframes = [
+        str(tf).upper() for tf in (_DEFAULT_HTF_TIMEFRAMES if configured is None else configured)
+    ]
+    if getattr(feat_cfg, "normalize_htf_on_source", False):
+        return timeframes
+    if getattr(feat_cfg, "normalize_d1_technical_on_source", False):
+        return [tf for tf in timeframes if tf == "D1"]
+    return []
+
+
 def build_features(
     primary: pd.DataFrame,
     secondary: pd.DataFrame | None = None,
@@ -283,29 +306,27 @@ def build_features(
                 matrix_fit = (
                     cached_stages.get("matrix") if isinstance(cached_stages, dict) else None
                 )
-                source_fit = (
-                    cached_stages.get("source:D1") if isinstance(cached_stages, dict) else None
-                )
-                source_fit_required = bool(
-                    cfg is not None
-                    and OmegaConf.select(
-                        cfg, "features.normalize_d1_technical_on_source", default=False
+                source_fits = [
+                    cached_stages.get(f"source:{tf}") if isinstance(cached_stages, dict) else None
+                    for tf in _source_normalized_timeframes(
+                        cfg.features if cfg is not None else None
                     )
-                )
+                ]
                 if isinstance(matrix_fit, dict):
                     apply_rolling_zscore_state(
                         pd.DataFrame(columns=matrix_fit.get("columns", [])), matrix_fit
                     )
-                if isinstance(source_fit, dict):
-                    apply_rolling_zscore_state(
-                        pd.DataFrame(columns=source_fit.get("columns", [])), source_fit
-                    )
+                for source_fit in source_fits:
+                    if isinstance(source_fit, dict):
+                        apply_rolling_zscore_state(
+                            pd.DataFrame(columns=source_fit.get("columns", [])), source_fit
+                        )
                 state_ready = (
                     cached_state.get("schema") == "feature-normalization-v1"
                     and cached_state.get("feature_cache_hash") == expected_hash
                     and cached_state.get("configuration_sha256") == normalization_config_sha256
                     and isinstance(matrix_fit, dict)
-                    and (not source_fit_required or isinstance(source_fit, dict))
+                    and all(isinstance(fit, dict) for fit in source_fits)
                     and _normalization_state_respects_training_mask(cached_state, train_mask)
                 )
             except (OSError, json.JSONDecodeError, TypeError, ValueError):
@@ -454,10 +475,10 @@ def build_features(
             # Run the same indicator build on each HTF's own bars, then causally
             # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
             # columns are z-scored like the M1 ones.
-    d1_source_normalized_columns: list[str] = []
+    source_columns: list[str] = []
+    source_tfs = _source_normalized_timeframes(feat_cfg)
     if feat_cfg is not None:
         window = int(feat_cfg.zscore_window)
-        normalize_d1_on_source = bool(getattr(feat_cfg, "normalize_d1_technical_on_source", False))
         htf_cfg_tfs = getattr(feat_cfg, "htf_timeframes", None)
         htf_tfs = list(htf_cfg_tfs) if htf_cfg_tfs is not None else list(_DEFAULT_HTF_TIMEFRAMES)
         if htf_tfs:
@@ -466,8 +487,8 @@ def build_features(
                 tf_name = str(tf).upper()
                 tf_bars = primary_tf_bars(tf_name)
                 block = build_indicators(tf_bars, feat_cfg)
-                if tf_name == "D1" and normalize_d1_on_source:
-                    daily_train_mask = source_timeframe_training_mask(
+                if tf_name in source_tfs:
+                    source_train_mask = source_timeframe_training_mask(
                         tf_bars,
                         primary,
                         train_mask,
@@ -476,25 +497,26 @@ def build_features(
                         session_start,
                     )
                     if fitted_normalization_state is not None:
-                        source_state = fitted_normalization_state.get("stages", {}).get("source:D1")
+                        stage = f"source:{tf_name}"
+                        source_state = fitted_normalization_state.get("stages", {}).get(stage)
                         if not isinstance(source_state, dict):
-                            raise ValueError("feature normalization state is missing source:D1 fit")
+                            raise ValueError(f"feature normalization state is missing {stage} fit")
                         block = apply_rolling_zscore_state(block, source_state)
                     else:
                         if fit_state_path is not None:
-                            captured_stages["source:D1"] = fit_rolling_zscore_state(
+                            captured_stages[f"source:{tf_name}"] = fit_rolling_zscore_state(
                                 block,
-                                train_mask=cast(pd.Series, daily_train_mask),
+                                train_mask=cast(pd.Series, source_train_mask),
                                 window=window,
                                 mode=normalization_mode,
                             )
                         block = rolling_zscore(
                             block,
                             window=window,
-                            train_mask=daily_train_mask,
+                            train_mask=source_train_mask,
                             mode=normalization_mode,
                         )
-                    d1_source_normalized_columns = [f"D1_{column}" for column in block.columns]
+                    source_columns += [f"{tf_name}_{column}" for column in block.columns]
                 htf_blocks[tf_name] = block
             feat = align_blocks(feat, htf_blocks)
 
@@ -557,11 +579,12 @@ def build_features(
             # columns above are normalised with the rest of the matrix.
             feat, _fvg_raw = split_raw_fvg_features(feat)
 
+    # EMA price levels are compared with raw prices by exit logic; keep them
+    # out of the z-score so the exit comparison sees the same units.
+    feat, _raw_price_levels = split_raw_price_levels(feat)
     window = feat_cfg.zscore_window if feat_cfg is not None else 252
-    if feat_cfg is not None and d1_source_normalized_columns:
-        source_normalized_columns = [
-            column for column in d1_source_normalized_columns if column in feat
-        ]
+    if feat_cfg is not None and source_columns:
+        source_normalized_columns = [column for column in source_columns if column in feat]
         original_columns = list(feat.columns)
         source_normalized = feat[source_normalized_columns]
         matrix_to_normalize = feat.drop(columns=source_normalized_columns)
@@ -604,6 +627,8 @@ def build_features(
             )
     if len(_fvg_raw.columns) > 0:
         feat = pd.concat([feat, _fvg_raw], axis=1)
+    if len(_raw_price_levels.columns) > 0:
+        feat = pd.concat([feat, _raw_price_levels], axis=1)
 
     feat, structure, _mtf_struct_levels = append_structure_features(
         primary,

@@ -11,6 +11,7 @@ synthesis artifacts.
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 from datetime import UTC, datetime
 from pathlib import Path
@@ -168,6 +169,40 @@ def _records_from_trades_csv(
     return records
 
 
+def _breach_inventory(stage_dir: Path) -> pd.DataFrame:
+    """List breached exposed paths with their recorded breach reason.
+
+    The reason comes from ``primary_metrics.csv``, else from the account path's
+    breach liquidation. A breach while flat leaves no trade row, so it is
+    reported as ``unrecorded`` rather than inferred from equity.
+    """
+    columns = [
+        "variant",
+        "seed",
+        "fail_time",
+        "fail_reason",
+        "exposed_max_drawdown_pct",
+        "exposed_n_trades",
+    ]
+    with (stage_dir / "primary_metrics.csv").open(newline="", encoding="utf-8") as stream:
+        breached = [r for r in csv.DictReader(stream) if r["exposed_survived"] == "False"]
+    for row in breached:
+        trades_path = (
+            stage_dir
+            / "account_paths"
+            / f"{row['variant']}__seed{row['seed']}"
+            / "exposed_trades.csv"
+        )
+        if not row.get("fail_reason") and trades_path.is_file():
+            with trades_path.open(newline="", encoding="utf-8") as stream:
+                row["fail_reason"] = next(
+                    (t["reason"] for t in csv.DictReader(stream) if t["type"] == "forced_close"),
+                    "",
+                )
+        row["fail_reason"] = row.get("fail_reason") or "unrecorded"
+    return pd.DataFrame(breached, columns=columns)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Assemble E08 RQ1/RQ2/RQ3 synthesis and completion inventory."""
     parser = argparse.ArgumentParser(description="Synthesize E08 campaign results.")
@@ -183,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     # 1. Load primary seed outcomes
     seed_csv = s3_dir / "primary_seed_outcomes.csv"
     seed_df = pd.read_csv(seed_csv) if seed_csv.is_file() else pd.DataFrame()
+    if (s3_dir / "primary_metrics.csv").is_file():
+        _breach_inventory(s3_dir).to_csv(s5_dir / "breach_inventory.csv", index=False)
 
     # 2. RQ1 common-replay selection (from stage3 account_paths trades & stage1 baselines)
     rq1_rows: list[dict[str, Any]] = []

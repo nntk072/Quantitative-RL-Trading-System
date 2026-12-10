@@ -146,6 +146,24 @@ def max_episode_steps(cfg: Any) -> int | None:
     return int(raw)
 
 
+def reset_start_mode(cfg: Any, *, episodic: bool) -> str:
+    """Resolve ``env.reset_start_mode`` for one environment build.
+
+    Random session starts apply only to episodic (risk-terminated training) envs.
+    Non-episodic builds, which include every evaluation replay, always start at the first bar.
+
+    Args:
+        cfg: Run configuration, as a mapping or OmegaConf node with an ``env`` block.
+        episodic: Whether the env being built terminates episodes on account failure.
+
+    Returns:
+        ``"first_bar"`` or ``"random_session"``.
+    """
+    env_cfg = cfg.get("env") or {}
+    configured = str(env_cfg.get("reset_start_mode") or "first_bar")
+    return configured if episodic else "first_bar"
+
+
 def strategy_from_cfg(cfg: Any) -> tuple[Any, Any, float]:
     """Build (strategy, strategy_reward, strategy_weight) from merged config.
 
@@ -635,6 +653,7 @@ def make_env(
         contract_size=cfg.account.contract_size,
         max_loss_per_trade_usd=max_loss_per_trade(cfg),
         lot_step=float(cfg.risk.get("lot_step", 0.01)),
+        reset_start_mode=reset_start_mode(cfg, episodic=episodic),
         dsr_eta=cfg.env.reward_dsr_eta,
         max_episode_steps=max_episode_steps(cfg),
         episodic=episodic,

@@ -339,7 +339,7 @@ def test_news_guard_config_is_optional_and_resolves_relative_calendar_path() -> 
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L711)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L730)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

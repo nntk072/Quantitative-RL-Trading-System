@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:127](../../../../features/pipeline/schema.py#L127)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:175](../../../../features/pipeline/schema.py#L175)
 
 **Inputs and outputs:**
 
@@ -27,7 +27,7 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L169)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L217)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -50,9 +50,9 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `features.pipeline.schema`
 
-**Purpose:** Select model columns, excluding raw prices and absolute metadata.
+**Purpose:** Select model columns, excluding raw prices, price levels and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:154](../../../../features/pipeline/schema.py#L154)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:202](../../../../features/pipeline/schema.py#L202)
 
 **Inputs and outputs:**
 
@@ -118,7 +118,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:127](../../../../features/pipeline/schema.py#L127)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:175](../../../../features/pipeline/schema.py#L175)
 
 **Inputs and outputs:**
 
@@ -137,7 +137,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L169)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L217)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -160,9 +160,9 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `features.pipeline.schema`
 
-**Purpose:** Select model columns, excluding raw prices and absolute metadata.
+**Purpose:** Select model columns, excluding raw prices, price levels and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:154](../../../../features/pipeline/schema.py#L154)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:202](../../../../features/pipeline/schema.py#L202)
 
 **Inputs and outputs:**
 

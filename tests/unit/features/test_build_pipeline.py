@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any, cast
 
@@ -17,6 +18,7 @@ import pandas as pd
 import pytest
 from omegaconf import DictConfig, OmegaConf
 
+from configuration import load_config
 from features import (
     FEATURE_CACHE_VERSION,
     InputSchema,
@@ -565,5 +567,141 @@ class TestBuildFeaturesPipeline:
         )
 
 
-# RSI edge conventions now preserve the gain-only and flat-window boundaries.
-_GOLDEN_HASH = "5865f1913ab7e648094206d4009a7bdf3563b6dd12bcee1695c1f5d18bb3d779"
+# Primary EMA levels stay raw (exits compare them with price).
+_GOLDEN_HASH = "166c9ba2f5660935beedaec290e8d946c32c5ead8a652b59620da2f70b55a273"
+
+
+# Observation selection must not expose absolute price levels or VWAP.
+LEVEL_COLUMNS = [
+    "swing_high_1",
+    "swing_low_3",
+    "asian_ct_open",
+    "london_ct_high",
+    "ny_ct_close",
+    "yesterday_high",
+    "lastweek_low",
+    "prev_ny_high",
+    "yesterday_q_upper_outer",
+    "lastweek_q_lower_inner",
+    "ema_9",
+    "ema_200",
+    "bb_mid",
+    "H1_ema_50",
+    "D1_bb_mid",
+    "M5_ema_21",
+]
+SCALE_FREE_COLUMNS = [
+    "ema_9_dist",
+    "ema_9_slope",
+    "bb_pct_b",
+    "bb_width",
+    "atr_norm_price",
+    "H1_ema_50_dist",
+    "yesterday_dist_atr",
+    "rsi",
+]
+
+
+def _level_bars(n: int) -> pd.DataFrame:
+    rng = np.random.default_rng(5)
+    index = pd.date_range("2025-01-06 10:00", periods=n, freq="1min", tz="Etc/GMT-3")
+    close = 22_000.0 + np.cumsum(rng.normal(0.0, 2.0, n))
+    return pd.DataFrame(
+        {
+            "open": close - 0.5,
+            "high": close + 1.0,
+            "low": close - 1.0,
+            "close": close,
+            "tickvol": rng.integers(10, 200, n),
+            "volume": 0,
+            "spread": 0.6,
+            "gap_flag": False,
+            "session_id": 0,
+        },
+        index=index,
+    )
+
+
+def _level_frame(scale: float) -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    n = 20
+    data: dict[str, np.ndarray[Any, Any]] = {}
+    for column in LEVEL_COLUMNS:
+        data[column] = (22_000.0 + rng.normal(0.0, 50.0, n)) * scale
+    for column in SCALE_FREE_COLUMNS:
+        data[column] = rng.normal(0.0, 1.0, n)
+    return pd.DataFrame(data)
+
+
+def test_selected_observation_is_invariant_to_price_scale() -> None:
+    base = select_obs_columns(_level_frame(1.0))
+    scaled = select_obs_columns(_level_frame(7.5))
+
+    assert list(base.columns) == SCALE_FREE_COLUMNS
+    pd.testing.assert_frame_equal(base, scaled)
+
+
+def test_selected_observation_drops_price_levels_but_frame_keeps_them() -> None:
+    features = _level_frame(1.0)
+    selected = select_obs_columns(features)
+
+    assert set(LEVEL_COLUMNS).isdisjoint(selected.columns)
+    assert set(LEVEL_COLUMNS) <= set(features.columns)
+
+
+def test_legacy_selection_keeps_price_levels_for_old_checkpoints() -> None:
+    legacy = select_legacy_obs_columns(_level_frame(1.0))
+
+    assert set(LEVEL_COLUMNS) <= set(legacy.columns)
+
+
+def test_allowlist_cannot_request_a_dropped_price_level() -> None:
+    with pytest.raises(ValueError, match="missing or non-observation"):
+        select_obs_columns(_level_frame(1.0), observation_feature_allowlist=["ema_9"])
+
+
+def test_feature_cache_version_moved_past_price_level_observations() -> None:
+    assert FEATURE_CACHE_VERSION != "v50-smt-rsi-edge-semantics"
+
+
+@pytest.mark.parametrize("include_session_ohlc", [False, True])
+def test_default_config_builds_no_vwap_and_no_price_level_observations(
+    include_session_ohlc: bool,
+) -> None:
+    cfg = load_config()
+    assert cfg.features.vwap_session is False
+    cfg.features.include_session_ohlc = include_session_ohlc
+
+    features = build_features(_level_bars(600), cfg=cfg)
+    observation = select_obs_columns(features, list(cfg.strategy.get("raw_columns", [])))
+
+    assert not [c for c in features.columns if "vwap" in str(c)]
+    assert not [c for c in observation.columns if "vwap" in str(c)]
+    level = re.compile(r"^(?:[A-Z]+\d+_)?(?:ema_\d+|bb_mid)$")
+    assert any(level.match(str(c)) for c in features.columns)
+    assert not [c for c in observation.columns if level.match(str(c))]
+
+
+def test_observation_compresses_unbounded_atr_ratios_without_touching_the_frame() -> None:
+    """A swing 5,926 M1-ATRs away must not dominate the model input."""
+    features = pd.DataFrame(
+        {
+            "H4_dist_to_swing_low_atr": [5926.0, -3.0, np.nan],
+            "sweep_velocity_bullish": [388.0, 0.0, 1.0],
+            "atr_5": [224.0, 2.0, 3.0],
+            "rsi_14": [30.0, 2.0, -2.0],
+        }
+    )
+    original = features.copy()
+
+    observation = select_obs_columns(features)
+
+    np.testing.assert_allclose(observation["atr_5"], np.log1p([224.0, 2.0, 3.0]))
+    np.testing.assert_allclose(
+        observation["H4_dist_to_swing_low_atr"], [np.log1p(5926.0), -np.log1p(3.0), np.nan]
+    )
+    np.testing.assert_allclose(
+        observation["sweep_velocity_bullish"], [np.log1p(388.0), 0.0, np.log1p(1.0)]
+    )
+    pd.testing.assert_series_equal(observation["rsi_14"], features["rsi_14"])
+    pd.testing.assert_frame_equal(features, original)

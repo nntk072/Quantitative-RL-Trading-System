@@ -3574,7 +3574,7 @@
       "name": "evaluate_provider",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 934,
+      "source_line": 938,
       "source_module": "evaluation.rollout.trained_policy_rollout",
       "source_path": "evaluation/rollout/trained_policy_rollout.py"
     },
@@ -3925,6 +3925,210 @@
       "source_line": 219,
       "source_module": "evaluation.candidate_execution",
       "source_path": "evaluation/candidate_execution.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "value",
+      "name": "CELL_KEYS",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 37,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "class",
+      "name": "CostScenario",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 42,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "class",
+      "name": "SessionBars",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 313,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "value",
+      "name": "_MINUTE_NS",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 38,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "class",
+      "name": "_Window",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 171,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 519,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "_first_reach",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 148,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "_window",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 179,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "aggregate_cells",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 427,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "candidate_geometry",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 81,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "cost_scenarios",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 50,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "ema_runner_net_r",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 323,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "evaluate_expectancy_gate",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 488,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "limit_proposal",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 408,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "net_name",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 69,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "order_r",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 290,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_expectancy",
+      "kind": "function",
+      "name": "replay_scenario",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 203,
+      "source_module": "evaluation.candidate_expectancy",
+      "source_path": "evaluation/candidate_expectancy.py"
     },
     {
       "classification": "cross-package internal",
@@ -13798,7 +14002,7 @@
       "name": "evaluate_provider",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 934,
+      "source_line": 938,
       "source_module": "evaluation.rollout.trained_policy_rollout",
       "source_path": "evaluation/rollout/trained_policy_rollout.py"
     },
@@ -15970,7 +16174,7 @@
       "name": "OBS_RAW_PRICE_COLUMNS",
       "numpy_style": false,
       "package": "features",
-      "source_line": 124,
+      "source_line": 126,
       "source_module": "features.pipeline.schema",
       "source_path": "features/pipeline/schema.py"
     },
@@ -16006,7 +16210,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 191,
+      "source_line": 214,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -16102,7 +16306,7 @@
       "name": "select_legacy_obs_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 127,
+      "source_line": 175,
       "source_module": "features.pipeline.schema",
       "source_path": "features/pipeline/schema.py"
     },
@@ -16114,7 +16318,7 @@
       "name": "select_obs_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 154,
+      "source_line": 202,
       "source_module": "features.pipeline.schema",
       "source_path": "features/pipeline/schema.py"
     },
@@ -17062,7 +17266,7 @@
       "name": "OBS_RAW_PRICE_COLUMNS",
       "numpy_style": false,
       "package": "features",
-      "source_line": 124,
+      "source_line": 126,
       "source_module": "features.pipeline.schema",
       "source_path": "features/pipeline/schema.py"
     },
@@ -17110,7 +17314,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 191,
+      "source_line": 214,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17194,7 +17398,7 @@
       "name": "select_legacy_obs_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 127,
+      "source_line": 175,
       "source_module": "features.pipeline.schema",
       "source_path": "features/pipeline/schema.py"
     },
@@ -17206,7 +17410,7 @@
       "name": "select_obs_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 154,
+      "source_line": 202,
       "source_module": "features.pipeline.schema",
       "source_path": "features/pipeline/schema.py"
     },
@@ -17218,7 +17422,7 @@
       "name": "_DEFAULT_HTF_TIMEFRAMES",
       "numpy_style": false,
       "package": "features",
-      "source_line": 77,
+      "source_line": 78,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17230,7 +17434,7 @@
       "name": "_FVG_DIST_CAP",
       "numpy_style": false,
       "package": "features",
-      "source_line": 79,
+      "source_line": 80,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17242,7 +17446,7 @@
       "name": "_PO3_TRIGGER_CODE",
       "numpy_style": false,
       "package": "features",
-      "source_line": 85,
+      "source_line": 86,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17254,7 +17458,7 @@
       "name": "_normalization_configuration_sha256",
       "numpy_style": false,
       "package": "features",
-      "source_line": 88,
+      "source_line": 89,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17266,7 +17470,19 @@
       "name": "_normalization_state_respects_training_mask",
       "numpy_style": false,
       "package": "features",
-      "source_line": 150,
+      "source_line": 151,
+      "source_module": "features.pipeline.feature_matrix_builder",
+      "source_path": "features/pipeline/feature_matrix_builder.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.pipeline.feature_matrix_builder",
+      "kind": "function",
+      "name": "_source_normalized_timeframes",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 192,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -17329,6 +17545,18 @@
       "source_line": 72,
       "source_module": "features.pipeline.po3_stage",
       "source_path": "features/pipeline/po3_stage.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.pipeline.schema",
+      "kind": "function",
+      "name": "_compress_heavy_tails",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 154,
+      "source_module": "features.pipeline.schema",
+      "source_path": "features/pipeline/schema.py"
     },
     {
       "classification": "private implementation",
@@ -19246,7 +19474,7 @@
       "name": "_autocast_override",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 767,
+      "source_line": 775,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -19258,7 +19486,7 @@
       "name": "_finalize_cuda_policy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 780,
+      "source_line": 788,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -19270,7 +19498,7 @@
       "name": "_ppo_policy_and_ent_coef",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 628,
+      "source_line": 636,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -19282,7 +19510,7 @@
       "name": "_validate_survival_objective_config",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 605,
+      "source_line": 609,
       "source_module": "learning.rl.agent",
       "source_path": "learning/rl/agent.py"
     },
@@ -20461,6 +20689,42 @@
       "source_line": 344,
       "source_module": "learning.rl.update_graph",
       "source_path": "learning/rl/update_graph.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "learning.rl.update_guards",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 57,
+      "source_module": "learning.rl.update_guards",
+      "source_path": "learning/rl/update_guards.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.update_guards",
+      "kind": "function",
+      "name": "install_zero_reward_update_skip",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 32,
+      "source_module": "learning.rl.update_guards",
+      "source_path": "learning/rl/update_guards.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.update_guards",
+      "kind": "function",
+      "name": "rollout_has_reward_signal",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 17,
+      "source_module": "learning.rl.update_guards",
+      "source_path": "learning/rl/update_guards.py"
     },
     {
       "classification": "cross-package internal",
@@ -24502,7 +24766,7 @@
       "name": "build_eval_common",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 222,
+      "source_line": 240,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24514,7 +24778,7 @@
       "name": "cost_model",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 540,
+      "source_line": 558,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24538,7 +24802,7 @@
       "name": "fill_delay_ms",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 378,
+      "source_line": 396,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24562,7 +24826,7 @@
       "name": "make_env",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 568,
+      "source_line": 586,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24598,7 +24862,7 @@
       "name": "max_tick_quote_wait_ms",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 475,
+      "source_line": 493,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24610,7 +24874,7 @@
       "name": "mtf_settings",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 493,
+      "source_line": 511,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24622,7 +24886,7 @@
       "name": "randomized_fill_latency_ms",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 420,
+      "source_line": 438,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24634,7 +24898,7 @@
       "name": "regime_observation_enabled",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 451,
+      "source_line": 469,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24646,7 +24910,7 @@
       "name": "scheduled_session_closes",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 526,
+      "source_line": 544,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24658,7 +24922,7 @@
       "name": "strategy_from_cfg",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 149,
+      "source_line": 167,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -24682,7 +24946,7 @@
       "name": "tick_execution_required",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 438,
+      "source_line": 456,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -25570,7 +25834,7 @@
       "name": "TradingEnv.from_bundle",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 467,
+      "source_line": 481,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -25582,7 +25846,7 @@
       "name": "TradingEnv.step",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 500,
+      "source_line": 514,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -25594,7 +25858,7 @@
       "name": "TradingEnv.transition",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 514,
+      "source_line": 528,
       "source_module": "simulation.environment.env",
       "source_path": "simulation/environment/env.py"
     },
@@ -25762,7 +26026,7 @@
       "name": "EpisodeRuntimeMixin",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 33,
+      "source_line": 35,
       "source_module": "simulation.environment.episode.lifecycle",
       "source_path": "simulation/environment/episode/lifecycle.py"
     },
@@ -27034,7 +27298,7 @@
       "name": "_block",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 21,
+      "source_line": 22,
       "source_module": "simulation.environment.worker",
       "source_path": "simulation/environment/worker.py"
     },
@@ -27046,7 +27310,7 @@
       "name": "_strategy",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 35,
+      "source_line": 36,
       "source_module": "simulation.environment.worker",
       "source_path": "simulation/environment/worker.py"
     },
@@ -30610,7 +30874,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "training",
-      "source_line": 100,
+      "source_line": 169,
       "source_module": "training.callbacks.activity",
       "source_path": "training/callbacks/activity.py"
     },
@@ -30622,7 +30886,7 @@
       "name": "assess_train_activity",
       "numpy_style": false,
       "package": "training",
-      "source_line": 8,
+      "source_line": 10,
       "source_module": "training.callbacks.activity",
       "source_path": "training/callbacks/activity.py"
     },
@@ -30634,7 +30898,7 @@
       "name": "classify_zero_trade_cause",
       "numpy_style": false,
       "package": "training",
-      "source_line": 44,
+      "source_line": 113,
       "source_module": "training.callbacks.activity",
       "source_path": "training/callbacks/activity.py"
     },
@@ -32182,7 +32446,7 @@
       "name": "_complete_breach_free_train_split",
       "numpy_style": false,
       "package": "training",
-      "source_line": 401,
+      "source_line": 426,
       "source_module": "training.runner.reporting_runtime",
       "source_path": "training/runner/reporting_runtime.py"
     },
@@ -32194,7 +32458,7 @@
       "name": "_hard_risk_pass",
       "numpy_style": false,
       "package": "training",
-      "source_line": 425,
+      "source_line": 450,
       "source_module": "training.runner.reporting_runtime",
       "source_path": "training/runner/reporting_runtime.py"
     },
@@ -32206,7 +32470,7 @@
       "name": "_peak_dd_policy_missed",
       "numpy_style": false,
       "package": "training",
-      "source_line": 388,
+      "source_line": 413,
       "source_module": "training.runner.reporting_runtime",
       "source_path": "training/runner/reporting_runtime.py"
     },
@@ -32218,7 +32482,7 @@
       "name": "_peak_dd_policy_only_miss",
       "numpy_style": false,
       "package": "training",
-      "source_line": 451,
+      "source_line": 476,
       "source_module": "training.runner.reporting_runtime",
       "source_path": "training/runner/reporting_runtime.py"
     },
@@ -32266,7 +32530,7 @@
       "name": "_learning_diagnostics_enabled",
       "numpy_style": false,
       "package": "training",
-      "source_line": 171,
+      "source_line": 175,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -32278,7 +32542,7 @@
       "name": "_log_train_survival_status",
       "numpy_style": false,
       "package": "training",
-      "source_line": 107,
+      "source_line": 111,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -32482,7 +32746,7 @@
       "name": "make_env",
       "numpy_style": false,
       "package": "training",
-      "source_line": 568,
+      "source_line": 586,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32554,7 +32818,7 @@
       "name": "_evaluate_final_split",
       "numpy_style": false,
       "package": "training",
-      "source_line": 90,
+      "source_line": 95,
       "source_module": "training.setup.environments",
       "source_path": "training/setup/environments.py"
     },
@@ -32578,7 +32842,7 @@
       "name": "build_eval_common",
       "numpy_style": false,
       "package": "training",
-      "source_line": 222,
+      "source_line": 240,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32590,7 +32854,7 @@
       "name": "build_eval_provider",
       "numpy_style": false,
       "package": "training",
-      "source_line": 141,
+      "source_line": 146,
       "source_module": "training.setup.environments",
       "source_path": "training/setup/environments.py"
     },
@@ -32602,7 +32866,7 @@
       "name": "build_sb3_provider",
       "numpy_style": false,
       "package": "training",
-      "source_line": 128,
+      "source_line": 133,
       "source_module": "training.setup.environments",
       "source_path": "training/setup/environments.py"
     },
@@ -32614,7 +32878,7 @@
       "name": "cost_model",
       "numpy_style": false,
       "package": "training",
-      "source_line": 540,
+      "source_line": 558,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32638,7 +32902,7 @@
       "name": "fill_delay_ms",
       "numpy_style": false,
       "package": "training",
-      "source_line": 378,
+      "source_line": 396,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32650,7 +32914,7 @@
       "name": "final_evaluation_deterministic",
       "numpy_style": false,
       "package": "training",
-      "source_line": 104,
+      "source_line": 109,
       "source_module": "training.setup.environments",
       "source_path": "training/setup/environments.py"
     },
@@ -32674,7 +32938,7 @@
       "name": "make_env",
       "numpy_style": false,
       "package": "training",
-      "source_line": 568,
+      "source_line": 586,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32710,7 +32974,7 @@
       "name": "max_tick_quote_wait_ms",
       "numpy_style": false,
       "package": "training",
-      "source_line": 475,
+      "source_line": 493,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32722,7 +32986,7 @@
       "name": "mtf_settings",
       "numpy_style": false,
       "package": "training",
-      "source_line": 493,
+      "source_line": 511,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32734,7 +32998,7 @@
       "name": "randomized_fill_latency_ms",
       "numpy_style": false,
       "package": "training",
-      "source_line": 420,
+      "source_line": 438,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32746,7 +33010,7 @@
       "name": "strategy_from_cfg",
       "numpy_style": false,
       "package": "training",
-      "source_line": 149,
+      "source_line": 167,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },
@@ -32770,7 +33034,7 @@
       "name": "tick_execution_required",
       "numpy_style": false,
       "package": "training",
-      "source_line": 438,
+      "source_line": 456,
       "source_module": "simulation.environment.trading_environment_factory",
       "source_path": "simulation/environment/trading_environment_factory.py"
     },

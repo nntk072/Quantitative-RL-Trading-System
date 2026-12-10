@@ -36,6 +36,7 @@ from decisioning.trade_setup import (
     trade_setup_center,
 )
 from evaluation.candidate_execution import replay_candidate_proposal
+from evaluation.candidate_expectancy import candidate_geometry
 from evaluation.candidate_outcomes import (
     CandidateConditionalOutcome,
     CandidateEpisodeSelectionRecord,
@@ -63,7 +64,6 @@ from features.context.trade_setup_candidates import trade_setup_candidate_featur
 from features.pipeline.schema import select_obs_columns
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config, make_train_mask
-from trading.orders import place_strategy_order
 from training.configuration.variant_resolution import resolve_variant
 from training.setup.environments import strategy_from_cfg
 
@@ -313,47 +313,18 @@ def _build_candidate_samples(
                 _row_feat: pd.Series = row_feat,
                 _min_dist: float = min_dist,
             ) -> CandidateProposalGeometry | None:
-                geom = place_strategy_order(
+                return candidate_geometry(
                     strat,
-                    direction=int(_cand.direction),
-                    entry_price=float(entry_price),
-                    feat_row=_row_feat,
+                    _cand,
+                    entry_price,
+                    _row_feat,
                     min_dist=_min_dist,
-                    sl_fraction=0.5,
-                    tp_fraction=0.5,
-                    exit_mode="structural",
                     buffer_pts=float(cfg.env.get("sl_buffer_pts", 0.0)),
                     max_tp_distance=_reach,
                     rr_bounds=rr_bounds,
-                    htf=target_tfs,
-                    entry_timeframe_floor=str(_cand.setup_timeframe),
-                    standard_deviation_timeframes=(
-                        (str(_cand.setup_timeframe),)
-                        if _cand.idea == "standard_deviation"
-                        else None
-                    ),
-                    allow_multi_tp=False,
-                    allow_simplex=False,
-                    target_front_run_pts=float(cfg.risk.get("target_front_run_pts", 0.0)),
+                    target_timeframes=target_tfs,
                     price_increment=point_inc,
-                    trade_setup=_cand,
-                )
-                if not geom.sl_menu or not geom.tp_menu:
-                    return None
-                if (
-                    geom.sl_price is None
-                    or geom.tp_price is None
-                    or not geom.sl_ref
-                    or not geom.tp_ref
-                ):
-                    return None
-                stop_choice = (str(geom.sl_ref), float(geom.sl_price))
-                target_choice = (str(geom.tp_ref), float(geom.tp_price))
-                return (
-                    tuple((str(k), float(v)) for k, v in geom.sl_menu),
-                    tuple((str(k), float(v)) for k, v in geom.tp_menu),
-                    stop_choice,
-                    target_choice,
+                    target_front_run_pts=float(cfg.risk.get("target_front_run_pts", 0.0)),
                 )
 
             proposals = build_decision_proposals(

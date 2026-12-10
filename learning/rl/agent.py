@@ -587,6 +587,10 @@ def build_agent(
         from learning.rl.update_graph import install_graphed_update
 
         install_graphed_update(ppo_model)
+    if bool(cfg.ppo.get("skip_zero_reward_updates", False)):
+        from learning.rl.update_guards import install_zero_reward_update_skip
+
+        install_zero_reward_update_skip(ppo_model)
     if bool(cfg.ppo.get("overlap_collect", False)):
         from omegaconf import OmegaConf
 
@@ -617,6 +621,10 @@ def _validate_survival_objective_config(cfg: DictConfig, algo: str) -> None:
     if algo == "ppo":
         if float(cfg.ppo.gamma) != 1.0 or float(cfg.ppo.gae_lambda) != 1.0:
             raise ValueError("survival reward requires PPO gamma=1 and gae_lambda=1")
+        if bool(cfg.ppo.get("skip_zero_reward_updates", False)):
+            raise ValueError(
+                "survival reward is sparse and terminal; ppo.skip_zero_reward_updates must be false"
+            )
     elif algo == "sac":
         sac_cfg = cfg.get("sac", cfg.get("ppo", {}))
         if float(sac_cfg.get("gamma", 0.99)) != 1.0:

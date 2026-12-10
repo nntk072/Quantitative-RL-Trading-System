@@ -91,7 +91,7 @@ compatibility also depends on source and resolved configuration hashes:
 | Cache identity | Definition | Current version |
 |---|---|---|
 | `BAR_CACHE_VERSION` | `market_data/loading/market_data_ingestion.py` | `v5-exchange-session-clock` |
-| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v50-smt-rsi-edge-semantics` |
+| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v51-raw-ema-own-bar-htf-no-vwap` |
 | `TICK_CACHE_VERSION` | `market_data/loading/ticks.py` | `v8-source-clock-quotes` |
 
 ## Inspect a resolved run
