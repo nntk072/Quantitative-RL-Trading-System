@@ -28,10 +28,14 @@ api_paths:
 - simulation/environment/entries/action_intent.py
 - simulation/environment/entries/context_cache.py
 - simulation/environment/distribution_reward.py
+- simulation/environment/entries/execution.py
+- simulation/environment/entries/funnel.py
+- simulation/environment/entries/orders.py
 - simulation/environment/entry_diagnostics.py
 - simulation/environment/entry_state.py
 - simulation/environment/env.py
 - simulation/environment/episode_equity.py
+- simulation/environment/exits/ema.py
 - simulation/environment/market_access.py
 - simulation/environment/market_view.py
 - simulation/environment/native_env_adapters.py
@@ -163,6 +167,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
+- tests/unit/simulation/test_environment/test_compat_runtime_exports.py
 - tests/unit/simulation/test_environment/test_continuous_actions.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_diagnostics_coverage.py
