@@ -23,8 +23,10 @@ UNDERSTAND → LOCATE → VERIFY → DECIDE → EXECUTE → VALIDATE → STOP
    delegation faster or materially improves correctness. Follow `delegation.md`.
 5. **Execute:** make the smallest complete change, including directly affected
    callers, tests, configuration, and compatibility contracts. Avoid unrelated
-   cleanup and speculative abstractions.
+   cleanup and speculative abstractions. Do not copy a constant or config value
+   into docs or tests; reference its source or update every copy in the same change.
 6. **Validate:** follow `validation-routing.md`; preserve failures and repair
-   their root cause.
+   their root cause. Before any push, work through the predictable-failure
+   checklist in `ci-verification.md`.
 7. **Stop** when the requested outcome, acceptance checks, and required
    validation are satisfied. Do not search for unrelated improvements.
