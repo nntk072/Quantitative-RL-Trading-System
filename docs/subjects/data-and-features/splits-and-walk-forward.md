@@ -81,14 +81,7 @@ See the [contract reference](../../reference/subjects/splits-and-walk-forward.md
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Input | Positive row count and chronological index | `market_data/splits/walkforward.py` |
-| Test blocks | Contiguous and non-overlapping | `purged_walk_forward` |
-| Train end | `test_start - embargo - purge - label horizon` | `purged_walk_forward` |
-| Fold feature context | Bars through validation end for causal warm-up | `features/pipeline/walkforward_feature_fitting.py` |
-| Fit rows | Current fold training rows only | `features/pipeline/normalization.py` |
-| Validation use | Apply fitted state; do not refit on validation data | `features/pipeline/normalization.py` |
+The input and output contract is kept with the [reference page](../../reference/subjects/splits-and-walk-forward.md).
 
 ## Verify
 

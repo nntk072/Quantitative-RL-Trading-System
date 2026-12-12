@@ -64,16 +64,7 @@ examples/order-blocks-and-premium-discount
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Required bars | Open, high, low, close on a chronological index | `features/context/order_blocks.py::_build_order_block_features` |
-| Bullish zone | Last bearish candle before qualifying close-through of prior swing high | `features/context/order_blocks.py::_build_order_block_features` |
-| Bearish zone | Last bullish candle before qualifying close-through of prior swing low | `features/context/order_blocks.py::_build_order_block_features` |
-| Zone bounds | Source candle low and high | `features/context/order_blocks.py::_build_order_block_features` |
-| Zone expiry | Maximum age and close-through invalidation | `features/context/order_blocks.py::_build_order_block_features` |
-| Retest ledger | Optional per-zone diagnostic events alongside scalar output | `build_order_block_features_with_event_ledger` |
-| PD session range | London: Asia plus running London; NY: completed Asia and London; Asia: prior day | `features/context/premium_discount.py::build_pd_context_features` |
-| Model-facing PD | Flags and ATR distances separated from raw levels | `features/context/premium_discount.py::PD_CONTEXT_FEATURE_COLUMNS` |
+The input and output contract is kept with the [reference page](../../reference/subjects/order-blocks-and-premium-discount.md).
 
 ## Verify
 

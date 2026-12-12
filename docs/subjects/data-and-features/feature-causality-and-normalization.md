@@ -82,14 +82,7 @@ See the [contract reference](../../reference/subjects/feature-causality-and-norm
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| M1 spine | Decision index is the reference timeline | `market_data/transforms/align.py` |
-| Higher timeframe | Latest completed value only; forward fill, never backfill | `align_timeframes` |
-| Explicit close time | Availability can use per-bar close timestamps | `timeframe_close_times` |
-| Fit mask | Unique index, Boolean dtype, full coverage, nonempty train rows | `features/pipeline/normalization.py` |
-| Fit state | Schema, mode, window, columns, as-of time, means and scales | `fit_rolling_zscore_state` |
-| Later rows | Apply saved train state without refitting | `apply_rolling_zscore_state` |
+The input and output contract is kept with the [reference page](../../reference/subjects/feature-causality-and-normalization.md).
 
 ## Verify
 

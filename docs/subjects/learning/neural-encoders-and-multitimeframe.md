@@ -109,13 +109,7 @@ the exact source-facing obligations for maintainers.
 
 ## Contract
 
-| Boundary | Required behavior | Source |
-|---|---|---|
-| Architecture IDs resolve through a registry | The learning builder asks the registry for an encoder class. | `models/factory/encoder_registry.py::encoder_for` |
-| MTF branches are named pairs | The base seq/seq_mask pair is followed by configured higher-timeframe seq_x/mask_x pairs. | `models/encoders/mtf.py::_MTF_STREAMS` |
-| The M1 stream is mandatory | A Dict observation space without the base seq stream fails. | `models/encoders/mtf.py::MTFEncoder.__init__` |
-| Temporal branches encode valid suffixes | Valid lengths come from the row mask; _encode_valid_suffix sends valid sequence portions through causal temporal blocks and selects the final latent state. | `models/encoders/mtf.py::_CausalTCN.forward` |
-| Account state joins after timeframe fusion | Per-stream latents are concatenated and fused, then concatenated with account_mlp output. | `models/encoders/mtf.py::MTFEncoder.forward` |
+The input and output contract is kept with the [reference page](../../reference/subjects/neural-encoders-and-multitimeframe.md).
 
 ## Verify
 

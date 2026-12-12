@@ -100,14 +100,7 @@ examples/security-and-dependencies
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Dependency identity | Runtime declarations, extras, markers and sources resolve through the committed lockfile | `pyproject.toml`; `uv.lock` |
-| Lock check | Canonical check runs the make lock-consistency target | `tools/check::run_deps`; `Makefile` |
-| Audit input | Frozen runtime + dev export for Linux audit invocation | `scripts/dev/security/dependency_audit.py::run_audit` |
-| Exceptions | Package plus advisory, reason, impact, review date | `scripts/dev/security/dependency_audit.py::load_exceptions` |
-| Skips | Unexpected unauditable dependencies fail the audit | `scripts/dev/security/dependency_audit.py::unexpected_skips` |
-| Credential findings | Safe location/detector fields, with defined exclusions | `scripts/dev/security/secret_scan.py::findings_from_baseline` and `main` |
+The input and output contract is kept with the [reference page](../../reference/subjects/security-and-dependencies.md).
 
 ## Verify
 

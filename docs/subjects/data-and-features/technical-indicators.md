@@ -77,19 +77,7 @@ See the [contract reference](../../reference/subjects/technical-indicators.md) f
 
 ## Contract
 
-| Function | Inputs | Output |
-|---|---|---|
-| `ema` | Series, positive span | Aligned exponentially weighted Series |
-| `rsi` | Close Series, period | Aligned RSI Series |
-| `macd` | Close Series, fast/slow/signal spans | MACD line, signal, histogram |
-| `atr` | OHLC frame, period | Named `atr` Series |
-| `adx` | OHLC frame, period | ADX, plus DI, minus DI columns |
-| `bollinger` | Close Series, period and multiplier | Percent-B, normalized width, midpoint |
-| `stochastic` | OHLC frame, K and D periods | K and D columns |
-| `vwap_level` | OHLC, `session_id`, activity count | Session-reset tick-count VWAP |
-
-Exact default periods and selected families are in `config/base/default.yaml`
-and `docs/reference/feature_catalog.md`. The implementation owns behavior.
+The input and output contract is kept with the [reference page](../../reference/subjects/technical-indicators.md).
 
 ## Verify
 

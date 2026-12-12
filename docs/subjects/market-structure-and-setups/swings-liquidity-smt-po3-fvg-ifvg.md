@@ -70,18 +70,7 @@ examples/swings-liquidity-smt-po3-fvg-ifvg
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Pivot event | Event emitted after `right` confirmation bars | `features/technical/swings.py::detect_pivots` |
-| Accepted swing | Candidate close-reversal threshold uses ATR frozen at confirmation | `features/technical/swings.py::detect_swings` |
-| Sweep level | Previously confirmed swing level, shifted one row | `features/context/liquidity.py::detect_liquidity_sweeps` |
-| Sweep distance | Fresh take must not exceed configured ATR distance | `features/context/liquidity.py::detect_liquidity_sweeps` |
-| SMT pairing | Secondary confirmation projects to first primary row at/after its time | `features/context/smt.py::smt_divergence` |
-| PO3 transition | Sweep starts manipulation; prior-extreme close confirms distribution | `features/po3/po3_phase_state.py::build_po3_state` |
-| FVG | Three-bar high/low imbalance, emitted on third bar | `features/po3/fvg_detection.py::detect_fvg` |
-| IFVG | Pass through zone followed by later close beyond passing wick | `features/po3/ifvg_detection.py::detect_ifvg_confirmation` |
-
-Exact defaults and feature inclusion are controlled by the implementation and resolved configuration. The feature catalog describes the selected model columns.
+The input and output contract is kept with the [reference page](../../reference/subjects/swings-liquidity-smt-po3-fvg-ifvg.md).
 
 ## Verify
 

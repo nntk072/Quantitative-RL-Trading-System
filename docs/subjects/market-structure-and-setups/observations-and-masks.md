@@ -105,17 +105,7 @@ for coordinate tables.
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Sequence | Float32 fixed window; latest rows retained and short histories left-padded | `decisioning/observations.py::pad_observation_window` |
-| Sequence mask | One for real rows, zero for left-padding rows | `pad_observation_window` |
-| Feature validity | Optional per-cell finite-value channel; non-finite values are zero-filled | `simulation/environment/observations/schema.py::prepare_observation_feature_channels` |
-| Account branch | Named version and ordered coordinates; optional entry-state one-hot extension | `decisioning/observations.py::build_observation_schema` |
-| Checkpoint validation | Saved version, width, coordinates, and visibility must match | `validate_observation_schema` |
-| Setup eligibility | `trade_setup_mask`; no-trade ID remains eligible | `decisioning/trade_setup.py::trade_setup_observation_schema` |
-| Candidate geometry | `candidate_ids`, `candidate_features`, `candidate_mask`; no-trade slot remains eligible | `candidate_geometry_observation_schema` |
-| MTF masks | A per-timeframe mask marks real rows; disabled completed history is zero-masked | `simulation/environment/observations/runtime.py` |
-| Configuration | `env.feature_validity_channels`, `env.regime_observation`, `env.trade_setup_actions`, `env.candidate_geometry_actions`, `env.mtf` | `config/base/default.yaml` |
+The input and output contract is kept with the [reference page](../../reference/subjects/observations-and-masks.md).
 
 ## Verify
 

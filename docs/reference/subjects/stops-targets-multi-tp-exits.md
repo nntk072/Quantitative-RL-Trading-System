@@ -23,3 +23,16 @@
 - Invalid remaining targets are disabled; no replacement price is invented (`trading/positions/multi_tp.py`).
 
 See the [subject guide](../../subjects/trading-risk-and-execution/stops-targets-multi-tp-exits.md), [action schema](../action_schemas.md), and [risk and execution](../risk_and_execution.md). Market performance is **not measured** here.
+
+## Contract details
+
+| Item | Contract | Source |
+|---|---|---|
+| Long geometry | Swing low below entry; stop below low by buffer | `trading/risk/sizing.py::compute_sl_tp_long` |
+| Short geometry | Swing high above entry; stop above high by buffer | `trading/risk/sizing.py::compute_sl_tp_short` |
+| Target ordering | Active levels progress away from entry | `trading/orders/selection.py::validate_tp_levels` |
+| Slot selection | TP1/TP2/TP3 identity survives repair | `trading/orders/selection.py::decode_tp_selections` |
+| Fractions | Active fractions renormalize to one | `trading/orders/selection.py::decode_tp_fractions` |
+| Partial size | Computed from initial size, capped by remainder | `trading/positions/multi_tp.py::target_close_size` |
+| Runner | Positive final close is capped to retain the runner; zero computed close falls back to full remainder | `trading/positions/multi_tp.py::target_close_size` |
+| Hit state | `tp_hit_mask` marks already executed slots | `trading/execution/broker.py::Position` |

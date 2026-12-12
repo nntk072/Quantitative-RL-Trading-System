@@ -109,13 +109,7 @@ the exact source-facing obligations for maintainers.
 
 ## Contract
 
-| Boundary | Required behavior | Source |
-|---|---|---|
-| SAC requires continuous actions | The SAC branch rejects an action space that is not Gymnasium Box before constructing the model. | `learning/rl/agent.py::build_agent` |
-| SAC uses a Q-function head | The builder sets `net_arch` with `pi` and `qf` for SAC, versus `pi` and `vf` for PPO, and configures the SAC feature extractor. | `learning/rl/agent.py::build_agent` |
-| Replay and update settings come from config | The builder passes buffer_size, batch_size, tau, gamma, train_freq, gradient_steps, ent_coef, and learning_starts from the SAC configuration. | `learning/rl/agent.py::build_agent` |
-| Action schema persists with the model | The builder attaches declared Box action semantics to the SB3 model and policy. | `learning/rl/agent.py::persist_action_schema` |
-| Training checkpoint loading selects the algorithm | The loader accepts only ppo or sac and binds the caller-prepared environment on resume. | `learning/rl/checkpoint.py::load_sb3_training_checkpoint` |
+The input and output contract is kept with the [reference page](../../reference/subjects/sac.md).
 
 ## Verify
 

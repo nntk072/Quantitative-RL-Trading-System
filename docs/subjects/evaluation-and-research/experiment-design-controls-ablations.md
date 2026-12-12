@@ -83,13 +83,7 @@ examples/experiment-design-controls-ablations
 
 ## Contract
 
-| Item | Meaning | Source |
-|---|---|---|
-| Primary comparator | Always-no-trade after the treatment qualifies on survival | `config/research/prospective_research_protocol.yaml::primary_statistics` |
-| Paired design | Match declared provenance and full ordered timestamp index | `evaluation/metrics/matched_comparison.py::compare_matched_returns` |
-| Intervention | One supported field with distinct values across arms | `evaluation/metrics/matched_comparison.py::INTERVENTION_FIELDS` |
-| Setup baseline replay | Same inputs and common settings, fresh environment per arm | `evaluation/rollout/matched_setup_baselines.py::evaluate_tier0_setup_baselines` |
-| Absolute setup risk ceiling | Required explicitly for a non-synthetic role | `evaluation/rollout/matched_setup_baselines.py::evaluate_tier0_setup_baselines` |
+The input and output contract is kept with the [reference page](../../reference/subjects/experiment-design-controls-ablations.md).
 
 ## Verify
 

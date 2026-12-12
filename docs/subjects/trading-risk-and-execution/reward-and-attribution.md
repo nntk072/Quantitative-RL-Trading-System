@@ -72,16 +72,7 @@ examples/reward-and-attribution
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Step PnL | Equity delta plus payout withdrawn this step | `simulation/environment/accounting/step.py::_record_step_accounting` |
-| Realized close | Close PnL/R recorded separately | `simulation/environment/accounting/trades.py::_note_close` |
-| DSR | Running-moment signal and risk terms | `simulation/environment/rewards.py::DSRReward` |
-| PnL | Realized close PnL scaled by initial balance | `simulation/environment/rewards.py::PnLReward` |
-| R multiple | Finite realized R on a close | `simulation/environment/rewards.py::RMultipleReward` |
-| Equity delta | Step PnL divided by fixed dollar risk | `simulation/environment/rewards.py::EquityDeltaReward` |
-| Survival | -1 breach, +1 completed split, else zero | `simulation/environment/rewards.py::SurvivalReward` |
-| Attribution | Fixed component keys reconcile to reward | `simulation/environment/rewards.py::fit_reward_parts` |
+The input and output contract is kept with the [reference page](../../reference/subjects/reward-and-attribution.md).
 
 ## Verify
 

@@ -67,16 +67,7 @@ examples/execution-fills-costs
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Quote | `(bid, ask)`, finite and positive, `ask >= bid` | `trading/execution/broker.py::_validate_quote` |
-| Long side | Open ask, close/mark bid | `trading/execution/broker.py::Broker` |
-| Short side | Open bid, close/mark ask | `trading/execution/broker.py::Broker` |
-| Explicit fee | Commission per lot per side | `trading/execution/costs.py::CostModel.total_cost` |
-| Margin | Fill × lots × contract size × margin percentage | `trading/execution/broker.py::Broker.required_margin` |
-| Partial | Positive requested size capped at remainder | `trading/execution/broker.py::Broker.close_position` |
-| Protective fill | Quote-side and gap-aware helper | `trading/execution/quotes.py::bar_stop_fill_quote` |
-| Fill source | Tick versus bar/level attribution | `simulation/environment/accounting/trades.py::_stamp_exit` |
+The input and output contract is kept with the [reference page](../../reference/subjects/execution-fills-costs.md).
 
 ## Verify
 

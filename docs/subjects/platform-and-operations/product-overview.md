@@ -116,15 +116,7 @@ examples/product-overview
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Distribution | `quantitative-rl-trading-system`, Python `>=3.12` | `pyproject.toml` |
-| Data | Prepare, discover, or prebuild experiment-run cache | `market_data/cli.py::main` |
-| Training | Recognized first token selects a workflow, otherwise training receives the arguments | `training/cli.py::main` |
-| Evaluation | `reanalyze` dispatches to checkpoint reanalysis | `evaluation/cli.py::main` |
-| Experiments | Explicit run, status, reporting, cache, checkpoint, and catalog commands | `experiments/cli.py::main` |
-| Compute | Capacity, resources, continuation, and worker dispatch | `compute/cli.py::main` |
-| Configuration | Canonical in-repository defaults | `config/base/default.yaml` |
+The input and output contract is kept with the [reference page](../../reference/subjects/product-overview.md).
 
 ## Verify
 

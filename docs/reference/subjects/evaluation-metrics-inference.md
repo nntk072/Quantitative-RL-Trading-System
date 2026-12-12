@@ -27,3 +27,14 @@ Sources are `evaluation/metrics/performance.py`,
 `scripts/research/analysis/evidence/analyze_paired_seed_results.py`.
 See the [validation protocol](../../research/validation_protocol.md)
 and [subject guide](../../subjects/evaluation-and-research/evaluation-metrics-inference.md).
+
+## Contract details
+
+| Quantity | Inputs and interpretation | Source |
+|---|---|---|
+| Drawdown | Largest fractional decline from the running equity peak | `evaluation/metrics/performance.py::max_drawdown` |
+| Completed-position trade count | Closed positions with reconstructible PnL on the position-aware path | `evaluation/metrics/performance.py::completed_position_trade_pnls` |
+| Incomplete-position count | Observed position IDs without a reconstructible completed PnL | `evaluation/metrics/performance.py::completed_position_trade_pnls` |
+| Annualized ratios | Bar returns with a positive integer annualization factor | `evaluation/metrics/performance.py::compute_metrics` |
+| Paired temporal interval | Same contiguous return indices across both arms for each bootstrap draw | `evaluation/metrics/bootstrap.py::paired_metric_difference_ci` |
+| Paired seed interval | Resample paired full-path differences with replacement for the mean | `scripts/research/analysis/evidence/analyze_paired_seed_results.py::analyze_paired_seed_metrics` |

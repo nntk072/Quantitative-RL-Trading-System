@@ -109,13 +109,7 @@ the exact source-facing obligations for maintainers.
 
 ## Contract
 
-| Boundary | Required behavior | Source |
-|---|---|---|
-| Cost is normalized to maximum-loss units | The callback compares daily, maximum-loss, and enabled trailing incremental costs after scaling to configured maximum-loss units; breach flags impose at least one unit. | `learning/rl/callbacks.py::LagrangianRiskCallback._episode_cost` |
-| Rewards are shaped during collection | The callback subtracts lambda times the cost from the rollout reward array and accumulates discounted episode cost. | `learning/rl/callbacks.py::LagrangianRiskCallback._on_step` |
-| Dual update waits for completed episodes | When completed costs exist, lambda becomes clip(lambda + learning_rate*(mean_cost-budget), 0, lambda_max). | `learning/rl/callbacks.py::LagrangianRiskCallback._on_rollout_end` |
-| Saved state guards resume compatibility | On resume, saved callback configuration must match current settings and saved lambda must lie inside configured bounds. | `learning/rl/callbacks.py::LagrangianRiskCallback._on_training_start` |
-| The environment still owns hard breaches | The environment step checks and records account constraints. | `simulation/environment/episode/constraints.py` |
+The input and output contract is kept with the [reference page](../../reference/subjects/constrained-rl.md).
 
 ## Verify
 

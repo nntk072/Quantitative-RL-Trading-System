@@ -109,13 +109,7 @@ the exact source-facing obligations for maintainers.
 
 ## Contract
 
-| Boundary | Required behavior | Source |
-|---|---|---|
-| One environment step is the decision boundary | A policy action enters the environment transition. | `simulation/environment/env.py::TradingEnv.step` |
-| The vector adapter preserves Gymnasium episode endings | The adapter combines terminated or truncated into SB3 done, records TimeLimit.truncated only for truncation without termination, saves terminal_observation, then resets that slot. | `learning/rl/environment_adapter.py::_shard_worker` |
-| The account branch has declared coordinates | The account schema declares its version and ordered coordinates, with optional entry-state coordinates. | `decisioning/observations.py::build_observation_schema` |
-| The visible sequence is a finite history | The fixed window retains recent real rows and left-pads short histories with a row mask. | `decisioning/observations.py::pad_observation_window` |
-| Eligibility and observation are separate | The runtime assembles observations and configured masks. | `simulation/environment/observations/runtime.py` |
+The input and output contract is kept with the [reference page](../../reference/subjects/mdp-and-pomdp.md).
 
 ## Verify
 

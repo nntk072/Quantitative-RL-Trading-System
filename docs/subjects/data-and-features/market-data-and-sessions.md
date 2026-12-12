@@ -78,18 +78,7 @@ See the [contract reference](../../reference/subjects/market-data-and-sessions.m
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Bar index | Chronological `DatetimeIndex` parsed from source timestamps | `market_data/loading/bars.py` |
-| Bar values | Open, high, low, close, and available source activity fields | `market_data/loading/bars.py` |
-| Session label | Broker-time context value; closed rows remain in the dataset | `market_data/transforms/sessions.py` |
-| New York eligibility | Boolean mask with configured start and inclusive end | `market_data/transforms/sessions.py::ny_session_mask` |
-| Daily resampling | Broker-time midnight, left-labeled and left-closed | `market_data/transforms/resample.py` |
-| Configuration | Timezone, timestamp clock, session window, input/output paths | `config/base/default.yaml` |
-
-The [configuration reference](../../reference/configuration.md) lists the
-current keys. Exact input columns and cache layouts belong to the generated
-reference pages and package guide.
+The input and output contract is kept with the [reference page](../../reference/subjects/market-data-and-sessions.md).
 
 ## Verify
 

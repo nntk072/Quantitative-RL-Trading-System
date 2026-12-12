@@ -26,3 +26,13 @@ Sources are `schemas/research_result_manifest_v2.schema.json`,
 `config/research/prospective_research_protocol.yaml`.
 See the findings register (kept in the local dev-docs, not published)
 and [subject guide](../../subjects/evaluation-and-research/research-findings-negative-results.md).
+
+## Contract details
+
+| Item | Meaning | Source |
+|---|---|---|
+| Finding record | Finding ID, question, status, evidence grade and limitations | `schemas/research_result_manifest_v2.schema.json` |
+| Run record | Required role, status, identity and artifact list per run | `schemas/research_result_manifest_v2.schema.json::$defs.run` |
+| Frozen identity | Explicit unknowns disallowed and freeze timestamp required | `scripts/research/analysis/evidence/verify_result_manifest.py::validate_result_manifest` |
+| Bounded negative result | Preserve outcome when the configured qualification or paired selection rule fails | `config/research/prospective_research_protocol.yaml::stopping` and [validation protocol](../../research/validation_protocol.md) |
+| Source and artifact integrity | Verify referenced artifacts against recorded hashes | `scripts/research/analysis/evidence/verify_result_manifest.py::validate_result_manifest` |

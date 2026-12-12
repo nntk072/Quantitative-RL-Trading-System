@@ -69,16 +69,7 @@ examples/account-state-risk-prop-constraints
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Balance | Realized account cash after booked fees/PnL | `trading/account/account_state.py::close_trade` |
-| Equity | Balance plus current open PnL | `trading/account/account_state.py::update_equity` |
-| Daily anchor | Reset at policy session boundary | `trading/account/account_state.py::reset_daily` |
-| Daily floor | Session-start equity less daily allowance | `trading/account/limits.py::daily_floor` |
-| Risk state | Versioned finite money fields and PnL basis | `trading/risk/contracts.py::RiskState` |
-| Decision | Denial implies zero approved risk | `trading/risk/contracts.py::RiskDecision` |
-| Dynamic cap | Minimum policy/account capacity less reserve | `trading/risk/budget.py::approve_dynamic_risk` |
-| Hard breach | Loss reason has rollout scope | `trading/risk/guardrails.py::guardrail_breach_scope` |
+The input and output contract is kept with the [reference page](../../reference/subjects/account-state-risk-prop-constraints.md).
 
 ## Verify
 

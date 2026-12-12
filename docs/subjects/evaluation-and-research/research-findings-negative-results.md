@@ -83,13 +83,7 @@ examples/research-findings-negative-results
 
 ## Contract
 
-| Item | Meaning | Source |
-|---|---|---|
-| Finding record | Finding ID, question, status, evidence grade and limitations | `schemas/research_result_manifest_v2.schema.json` |
-| Run record | Required role, status, identity and artifact list per run | `schemas/research_result_manifest_v2.schema.json::$defs.run` |
-| Frozen identity | Explicit unknowns disallowed and freeze timestamp required | `scripts/research/analysis/evidence/verify_result_manifest.py::validate_result_manifest` |
-| Bounded negative result | Preserve outcome when the configured qualification or paired selection rule fails | `config/research/prospective_research_protocol.yaml::stopping` and [validation protocol](../../research/validation_protocol.md) |
-| Source and artifact integrity | Verify referenced artifacts against recorded hashes | `scripts/research/analysis/evidence/verify_result_manifest.py::validate_result_manifest` |
+The input and output contract is kept with the [reference page](../../reference/subjects/research-findings-negative-results.md).
 
 ## Verify
 

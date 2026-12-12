@@ -35,3 +35,15 @@ This reference describes the stable candidate catalog, exact eligibility feature
 - Unknown candidate IDs, unsupported semantics, invalid normalized action values, and out-of-range slots raise typed errors in their builders/decoders.
 - Vector width is not a substitute for a persisted schema version and coordinate map.
 - Performance is not measured by this schema contract.
+
+## Contract details
+
+| Item | Contract | Source |
+|---|---|---|
+| Ideas | PO3, order block, standard deviation, FVG retest, IFVG retest, IFVG unretested | `decisioning/trade_setup.py::TRADE_SETUP_IDEAS` |
+| Timeframes | M1, M3, M5, M10, M15, M30, H1, H4, D1 | `decisioning/trade_setup.py::TRADE_SETUP_TIMEFRAMES` |
+| Directions | Long (`1`) and short (`-1`) | `decisioning/trade_setup.py::TRADE_SETUP_DIRECTIONS` |
+| No-trade | Candidate ID zero; mask entry is always enabled | `decisioning/trade_setup.py::NO_TRADE_ID`; `features/context/trade_setup_candidates.py::trade_setup_candidate_mask` |
+| Candidate count | One no-trade plus 108 idea/timeframe/direction combinations | `decisioning/trade_setup.py::TRADE_SETUP_CATEGORY_COUNT` |
+| Eligibility | Exact per-candidate entry-idea feature column | `features/context/trade_setup_candidates.py::active_trade_setup_candidates` |
+| Event identity | Requires complete, unambiguous candidate source times | `features/context/trade_setup_candidates.py::trade_setup_candidate_event_identities` |

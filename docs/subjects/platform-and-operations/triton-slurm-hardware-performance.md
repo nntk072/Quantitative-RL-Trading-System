@@ -110,14 +110,7 @@ examples/triton-slurm-hardware-performance
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Resource request | Positive CPU, host-memory bytes and wall time seconds | `compute/contracts.py::ResourceProfile` |
-| Job spec | Nonempty command and working directory | `compute/contracts.py::JobSpec` |
-| Auto device | CUDA when available, CPU otherwise | `compute/environment/device.py::get_device` |
-| Worker plan | CPU, host RAM, and device capacities are evaluated per node | `compute/slurm/worker_resources.py::plan_worker_capacity` |
-| CPU assignment | Contiguous slice of allocated CPU ID list and a hex bitmask | `compute/slurm/worker_resources.py::cpu_mask_for_slot` |
-| Resource sampling | Process tree, cgroup, and GPU readings have distinct scopes | `compute/slurm/resources.py::sample` |
+The input and output contract is kept with the [reference page](../../reference/subjects/triton-slurm-hardware-performance.md).
 
 ## Verify
 

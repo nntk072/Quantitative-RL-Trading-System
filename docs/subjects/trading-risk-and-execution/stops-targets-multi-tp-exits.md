@@ -68,16 +68,7 @@ examples/stops-targets-multi-tp-exits
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Long geometry | Swing low below entry; stop below low by buffer | `trading/risk/sizing.py::compute_sl_tp_long` |
-| Short geometry | Swing high above entry; stop above high by buffer | `trading/risk/sizing.py::compute_sl_tp_short` |
-| Target ordering | Active levels progress away from entry | `trading/orders/selection.py::validate_tp_levels` |
-| Slot selection | TP1/TP2/TP3 identity survives repair | `trading/orders/selection.py::decode_tp_selections` |
-| Fractions | Active fractions renormalize to one | `trading/orders/selection.py::decode_tp_fractions` |
-| Partial size | Computed from initial size, capped by remainder | `trading/positions/multi_tp.py::target_close_size` |
-| Runner | Positive final close is capped to retain the runner; zero computed close falls back to full remainder | `trading/positions/multi_tp.py::target_close_size` |
-| Hit state | `tp_hit_mask` marks already executed slots | `trading/execution/broker.py::Position` |
+The input and output contract is kept with the [reference page](../../reference/subjects/stops-targets-multi-tp-exits.md).
 
 ## Verify
 

@@ -77,18 +77,7 @@ See the [contract reference](../../reference/subjects/ticks-and-resampling.md) f
 
 ## Contract
 
-| Item | Contract | Source |
-|---|---|---|
-| Tick timestamp | Raw date/time strings are localized to the supplied broker timezone during TickBook construction | `market_data/loading/ticks.py::build_tick_book` |
-| Quote sides | Positive bid and ask; crossed pairs are rejected by TickBook build logic | `market_data/loading/ticks.py::build_tick_book` |
-| Quote lookup | First tick at or after the requested timestamp; no stale value after end | `market_data/loading/ticks.py::TickBook` |
-| M1 passthrough | `resample(m1, "M1")` returns a copy | `market_data/transforms/resample.py` |
-| OHLC aggregate | First, max, min, last within each interval | `market_data/transforms/resample.py` |
-| Activity aggregate | Sum volume/tick activity; mean spread | `market_data/transforms/resample.py` |
-
-Supported timeframe identifiers are defined by `_TF_TO_RULE` in
-`market_data/transforms/resample.py`. The resampler expects a time-indexed M1
-frame from the bar loader.
+The input and output contract is kept with the [reference page](../../reference/subjects/ticks-and-resampling.md).
 
 ## Verify
 

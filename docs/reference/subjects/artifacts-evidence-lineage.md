@@ -22,3 +22,13 @@ Sources are `artifacts/identity.py`, `artifacts/manifest.py`,
 and `schemas/research_result_manifest_v2.schema.json`.
 See [result identity](../../research/result_identity_and_evidence.md)
 and the [subject guide](../../subjects/evaluation-and-research/artifacts-evidence-lineage.md).
+
+## Contract details
+
+| Item | Meaning | Source |
+|---|---|---|
+| Artifact ID | Kind plus SHA-256 of canonical semantic input encoding | `artifacts/identity.py::artifact_id` |
+| Bytes | SHA-256 of the actual file contents | `artifacts/identity.py::file_sha256` |
+| Manifest metadata | Positive schema version, retention, parent IDs and provenance | `artifacts/manifest.py::ArtifactManifest` |
+| Evaluation envelope | Known available artifacts and parent manifest checksums | `evaluation/reporting/evaluation_manifest.py::build_evaluation_manifest` |
+| Baseline promotion | Validation of staged copy with parent and source revision | `artifacts/promotion.py::promote_to_baseline` |

@@ -31,3 +31,15 @@ This reference records the small set of input and behavior contracts needed to i
 
 - The reference does not establish feed completeness or trading performance.
 - Changes to the behavior above require updating the implementation tests and this contract together.
+
+## Contract details
+
+| Item | Contract | Source |
+|---|---|---|
+| Version | `FEATURE_CACHE_VERSION` changes when feature semantics change | `features/pipeline/feature_cache_identity.py` |
+| Configuration | Resolved feature settings and relevant timezone/session/cost values | `feature_cache_content_hash` |
+| Primary data | Full time index and supported OHLCV/activity columns | `feature_cache_content_hash` |
+| Secondary data | Full index and supported content, or explicit `secondary:none` | `feature_cache_content_hash` |
+| Timeframe data | Each named timeframe frame contributes its indexed contents | `feature_cache_content_hash` |
+| Fit partition | Training mask count and Boolean bytes | `feature_cache_content_hash` |
+| Output name | Symbol + version + 16-hex digest + `.parquet` | `feature_cache_path` |

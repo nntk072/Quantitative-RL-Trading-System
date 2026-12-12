@@ -31,3 +31,14 @@ This reference records the small set of input and behavior contracts needed to i
 
 - The reference does not establish feed completeness or trading performance.
 - Changes to the behavior above require updating the implementation tests and this contract together.
+
+## Contract details
+
+| Item | Contract | Source |
+|---|---|---|
+| Input | Positive row count and chronological index | `market_data/splits/walkforward.py` |
+| Test blocks | Contiguous and non-overlapping | `purged_walk_forward` |
+| Train end | `test_start - embargo - purge - label horizon` | `purged_walk_forward` |
+| Fold feature context | Bars through validation end for causal warm-up | `features/pipeline/walkforward_feature_fitting.py` |
+| Fit rows | Current fold training rows only | `features/pipeline/normalization.py` |
+| Validation use | Apply fitted state; do not refit on validation data | `features/pipeline/normalization.py` |
