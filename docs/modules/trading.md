@@ -66,9 +66,9 @@ follows the owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - A hard floor and a breach latch are never weakened
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 - Account state changes pass through explicit risk and ledger contracts
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 
 ## Failure modes
 

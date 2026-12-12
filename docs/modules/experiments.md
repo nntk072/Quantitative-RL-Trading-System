@@ -51,16 +51,16 @@ symbol in this package with its signature and source location. Console command:
 ## Configuration
 
 Owns no section of `default.yaml`. Study designs are registered under
-[`config/studies/`](../../config/studies/README.md). Keys and defaults are in
+`config/studies/README.md`. Keys and defaults are in
 the [configuration reference](../reference/configuration.md). Ownership follows
 the owner column there; a shared section is listed under each owner.
 
 ## Invariants
 
 - Each comparison uses a frozen design and registered configuration; a changed
-  design is a new registered study ([AGENTS.md](../../AGENTS.md)).
+  design is a new registered study (`AGENTS.md`).
 - Study identities and frozen designs stay in registered study artifacts, not in
-  shared package code ([AGENTS.md](../../AGENTS.md)).
+  shared package code (`AGENTS.md`).
 
 ## Failure modes
 

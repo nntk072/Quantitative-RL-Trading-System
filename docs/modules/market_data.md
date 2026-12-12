@@ -73,7 +73,7 @@ owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - Higher-timeframe values become available only after close and are forward
-  aligned, never backward filled ([AGENTS.md](../../AGENTS.md)).
+  aligned, never backward filled (`AGENTS.md`).
 - `purged_walk_forward()` keeps test folds non-overlapping, purges the label
   horizon, and embargoes before each test fold
   ([`walkforward.py`](../../market_data/splits/walkforward.py)).

@@ -50,9 +50,9 @@ owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - Research claims trace to run identity and immutable artifacts
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 - Invalid, negative, breached, no-trade, and incomplete outcomes are recorded,
-  not dropped ([AGENTS.md](../../AGENTS.md)).
+  not dropped (`AGENTS.md`).
 
 ## Failure modes
 

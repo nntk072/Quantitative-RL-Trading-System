@@ -23,7 +23,7 @@ sections, such as *Run lifecycle*, may appear between *Inputs and outputs* and
 | Inputs and outputs | A table of what the package receives and produces. |
 | Public API | A link to the generated public API reference and any console command. |
 | Configuration | The `config/base/default.yaml` sections the package owns or shares. |
-| Invariants | The repository rules that bind the package, each cited to [AGENTS.md](../../AGENTS.md) or a named config comment. |
+| Invariants | The repository rules that bind the package, each cited to `AGENTS.md` or a named config comment. |
 | Failure modes | The exception types the package raises, most common first. |
 | Tests | Where the unit tests live and the command that runs them. |
 | Limitations | The boundaries of what the package guarantees. Not to-do items. |

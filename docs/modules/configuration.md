@@ -69,7 +69,7 @@ there; a shared section is listed under each owner.
 ## Invariants
 
 - `config/base/default.yaml` is the single source of defaults; a setting is read
-  only after its YAML key exists ([AGENTS.md](../../AGENTS.md)).
+  only after its YAML key exists (`AGENTS.md`).
 
 ## Failure modes
 

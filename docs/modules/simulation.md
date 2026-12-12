@@ -63,9 +63,9 @@ owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - Session is an eligibility mask; bars are not removed to enforce it
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 - A hard floor and a breach latch are never weakened
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 
 ## Failure modes
 

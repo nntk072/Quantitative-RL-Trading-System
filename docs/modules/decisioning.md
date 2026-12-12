@@ -62,7 +62,7 @@ there; a shared section is listed under each owner.
 ## Invariants
 
 - Observations use only information available at decision time; future bars
-  never enter an observation ([AGENTS.md](../../AGENTS.md)).
+  never enter an observation (`AGENTS.md`).
 - The output is a trading intent. Order placement belongs to
   [trading](trading.md).
 

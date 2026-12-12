@@ -42,7 +42,7 @@ owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - Broker-specific code lives under `integrations/mt5/`; the rest of the system
-  stays broker-neutral ([AGENTS.md](../../AGENTS.md)).
+  stays broker-neutral (`AGENTS.md`).
 
 ## Failure modes
 

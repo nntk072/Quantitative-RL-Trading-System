@@ -57,7 +57,7 @@ there; a shared section is listed under each owner.
 - The locked report period is never used to choose models, checkpoints, or
   thresholds ([validation protocol](../research/validation_protocol.md)).
 - A session is an eligibility mask; evaluation does not remove bars to enforce
-  it ([AGENTS.md](../../AGENTS.md)).
+  it (`AGENTS.md`).
 - The comment above the `evaluation` settings in `config/base/default.yaml` says
   the bars-per-session convention is recorded with every run's metrics.
 

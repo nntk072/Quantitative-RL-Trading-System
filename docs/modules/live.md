@@ -48,8 +48,8 @@ the owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - Live risk overrides stay aligned with the configured training and account
-  dollar limits ([AGENTS.md](../../AGENTS.md)).
-- A hard floor or breach latch is never weakened ([AGENTS.md](../../AGENTS.md)).
+  dollar limits (`AGENTS.md`).
+- A hard floor or breach latch is never weakened (`AGENTS.md`).
 
 ## Failure modes
 

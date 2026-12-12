@@ -55,7 +55,7 @@ follows the owner column there; a shared section is listed under each owner.
 ## Invariants
 
 - Normalization and fitted state use training rows only
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 - Training does not choose checkpoints or thresholds on the locked report period
   ([validation protocol](../research/validation_protocol.md)).
 

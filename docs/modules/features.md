@@ -74,12 +74,12 @@ owner column there; a shared section is listed under each owner.
 
 - Features are causal. Higher-timeframe values become available only after their
   bar closes and are forward aligned, never backward filled
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 - Normalization and fitted state use training rows only
-  ([AGENTS.md](../../AGENTS.md)).
+  (`AGENTS.md`).
 - Session is an eligibility mask; bars are not removed from the feature dataset.
 - Cache identity includes the feature version and a content hash; a manual
-  version bump alone is insufficient ([AGENTS.md](../../AGENTS.md)).
+  version bump alone is insufficient (`AGENTS.md`).
 - VWAP code is kept but switched off: `features.vwap_session` is `false` in
   `config/base/default.yaml`.
 

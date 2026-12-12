@@ -44,7 +44,7 @@ there; a shared section is listed under each owner.
 ## Invariants
 
 - Heavy data and training work runs on a scheduled allocation, not the login
-  host ([AGENTS.md](../../AGENTS.md)).
+  host (`AGENTS.md`).
 - `quality_execution` settings are recorded before hardware-aware scaling, so a
   record shows both the requested and the effective shape
   (`config/base/default.yaml`).

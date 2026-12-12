@@ -5293,7 +5293,6 @@
         "README.md",
         "../reference/configuration.md",
         "https://developers.google.com/style",
-        "../../AGENTS.md",
         "../modules/README.md",
         "../reference/configuration.md",
         "../modules/README.md"
@@ -5660,9 +5659,7 @@
     {
       "links": [
         "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/artifacts.md",
@@ -5676,7 +5673,6 @@
       "links": [
         "../reference/public_api.md",
         "../reference/configuration.md",
-        "../../AGENTS.md",
         "../operations/triton.md"
       ],
       "orphan_status": "in toctree",
@@ -5691,7 +5687,6 @@
       "links": [
         "../reference/public_api.md",
         "../reference/configuration.md",
-        "../../AGENTS.md",
         "../config.md"
       ],
       "orphan_status": "in toctree",
@@ -5706,7 +5701,6 @@
       "links": [
         "../reference/public_api.md",
         "../reference/configuration.md",
-        "../../AGENTS.md",
         "trading.md"
       ],
       "orphan_status": "in toctree",
@@ -5722,7 +5716,6 @@
         "../reference/public_api.md",
         "../reference/configuration.md",
         "../research/validation_protocol.md",
-        "../../AGENTS.md",
         "../research/validation_protocol.md"
       ],
       "orphan_status": "in toctree",
@@ -5737,10 +5730,7 @@
       "links": [
         "../model_variants.md",
         "../reference/public_api.md",
-        "../../config/studies/README.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/experiments.md",
@@ -5753,10 +5743,7 @@
     {
       "links": [
         "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/features.md",
@@ -5769,8 +5756,7 @@
     {
       "links": [
         "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/integrations.md",
@@ -5797,9 +5783,7 @@
     {
       "links": [
         "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/live.md",
@@ -5813,7 +5797,6 @@
       "links": [
         "../reference/public_api.md",
         "../reference/configuration.md",
-        "../../AGENTS.md",
         "../../market_data/splits/walkforward.py",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/market_data/cache/README.md"
       ],
@@ -5860,9 +5843,7 @@
     {
       "links": [
         "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/simulation.md",
@@ -5875,9 +5856,7 @@
     {
       "links": [
         "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../AGENTS.md",
-        "../../AGENTS.md"
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/trading.md",
@@ -5891,7 +5870,6 @@
       "links": [
         "../reference/public_api.md",
         "../reference/configuration.md",
-        "../../AGENTS.md",
         "../research/validation_protocol.md"
       ],
       "orphan_status": "in toctree",
