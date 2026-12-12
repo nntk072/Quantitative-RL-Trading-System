@@ -287,6 +287,13 @@ case "$GATE" in
     fi
     exec "$UV_BIN" run --no-sync -- python -m tools.quality.local_checks "$@"
     ;;
+  ci-local)
+    shift
+    if [[ -n "$PYTHON_BIN" ]]; then
+      exec "$PYTHON_BIN" -m tools.quality.ci_gates "$@"
+    fi
+    exec "$UV_BIN" run --no-sync -- python -m tools.quality.ci_gates "$@"
+    ;;
   deps) run_deps ;;
   security-deps) run_security_deps ;;
   security-secrets) run_security_secrets ;;
@@ -296,6 +303,7 @@ case "$GATE" in
   coverage) run_coverage ;;
   coverage-report) run_coverage_report ;;
   graph-quality) run_graph_quality ;;
+  rust-quality) run_module tools.quality.rust_ci check ;;
   contracts) run_contracts ;;
   unit) run_unit ;;
   unit-shard) shift; run_unit_shard "$@" ;;
@@ -325,5 +333,5 @@ case "$GATE" in
     run_training_smoke
     ;;
   gpu|triton) run_gpu ;;
-  *) echo "usage: $0 {local-quality|deps|security-deps|security-secrets|quality|architecture|docs|coverage|coverage-report|graph-quality|contracts|unit|unit-shard|build|integration|research|slow|parity|training-smoke|fast|full|gpu|triton}" >&2; exit 2 ;;
+  *) echo "usage: $0 {local-quality|ci-local|deps|security-deps|security-secrets|quality|architecture|docs|coverage|coverage-report|graph-quality|contracts|rust-quality|unit|unit-shard|build|integration|research|slow|parity|training-smoke|fast|full|gpu|triton}" >&2; exit 2 ;;
 esac

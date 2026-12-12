@@ -73,7 +73,7 @@ expected sooner, wait once for that estimate. The monitor waits silently and
 reports only a state change, failure, or completion; it does not send unchanged
 poll results. Re-estimate before assigning the next check. Do not create a new
 polling agent for each job. The 60-second wait limit for a new Slurm allocation
-remains in `triton-slurm.md`.
+remains in `slurm/allocation-and-availability.md`.
 
 ## Git and permissions
 

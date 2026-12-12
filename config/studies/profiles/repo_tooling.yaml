@@ -227,6 +227,7 @@ caller_paths:
 - tests/unit/tooling/test_local_quality_product_oracles.py
 - tests/unit/tooling/test_local_quality_self_validation.py
 - tests/unit/tooling/test_rust_ci.py
+- tests/unit/tooling/test_ci_gates.py
 source_scopes:
   - {path: tools/agent, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/documentation, study_ids: [repo_tooling.package_cli_and_dependency_surface, repo_tooling.architecture_and_documentation_contracts]}
