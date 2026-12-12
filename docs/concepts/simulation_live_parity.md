@@ -18,7 +18,7 @@ decision outputs and risk decisions on matched snapshots, then exercise paper
 reconciliation, rejects, partial fills, reconnect/recovery, and kill controls.
 Historical backtest success is not permission to send real orders.
 
-See [deployment boundaries](../operations/DEPLOYMENT.md),
+See [deployment boundaries](../deployment/paper-to-live.md),
 [live runtime guide](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/live/runtime/README.md),
 [MetaTrader integration](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/integrations/mt5/README.md), and
 [execution costs](execution_and_costs.md).

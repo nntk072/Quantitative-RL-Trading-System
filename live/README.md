@@ -12,7 +12,7 @@ fills.
 
 See the [live guide](../docs/modules/live.md),
 [live execution sequence](../docs/architecture/runtime/live_execution.md),
-and [deployment boundary](../docs/operations/DEPLOYMENT.md).
+and [deployment boundary](../docs/deployment/paper-to-live.md).
 
 ## Runtime path
 

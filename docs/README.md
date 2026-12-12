@@ -41,7 +41,7 @@ settings must use GitHub Actions as the deployment source.
 - [Operations](operations/README.md): supported environments and maintained
   command workflows.
 - [Commands](operations/RUNNING_COMMANDS.md): current executable commands.
-- [Deployment](operations/DEPLOYMENT.md): paper/live boundaries and promotion
+- [Deployment](deployment/README.md): paper/live boundaries and promotion
   controls.
 - [Repository standards decisions](decisions/repository_standards.md): selected
   license and conduct policy, plus the verified security reporting route.

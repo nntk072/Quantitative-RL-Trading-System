@@ -40,4 +40,4 @@ checkpoint/report time. A measured run describes only that source, data, and
 resource setup; old throughput figures are not a forecast.
 
 For node-specific environment instructions, see the
-[hardware matrix](hardware.md) and [Triton guide](triton.md).
+[environment matrix](../deployment/environments.md) and [Triton guide](triton.md).

@@ -52,7 +52,7 @@ driver at a time: environment count, observation window, batch size, encoder
 width, or on-device rollout staging. Confirm that a resource adjustment does
 not violate a frozen experiment's required rollout geometry. Follow the
 [Triton environment guide](../operations/triton.md) for node/venv matching and
-the [hardware matrix](../operations/hardware.md) for known constraints.
+the [hardware matrix](../deployment/environments.md) for known constraints.
 
 ## Risk rejection or unexpected forced close
 

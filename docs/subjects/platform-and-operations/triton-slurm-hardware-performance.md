@@ -7,7 +7,7 @@
 Triton queues and governs shared compute. The repository provides
 architecture-specific Python environments, resource and dispatch interfaces,
 and a resource sampler. Use the current [Triton runbook](../../operations/triton.md)
-for operating steps and the [hardware matrix](../../operations/hardware.md)
+for operating steps and the [hardware matrix](../../deployment/environments.md)
 for environment selection.
 
 Separate the workload description, allocation granted, worker state, and
@@ -49,7 +49,7 @@ environment. Configured accelerator kind and number describe a request.
 otherwise. An explicit device string is interpreted by PyTorch. Device
 resolution and detected capabilities describe the current process. Use a
 real supported operation when validating accelerator functionality in a new
-environment, following the [hardware matrix](../../operations/hardware.md).
+environment, following the [hardware matrix](../../deployment/environments.md).
 
 The worker planner estimates concurrency from CPU, host memory and GPU limits.
 It uses the minimum capacity across those resources on each node. Estimates

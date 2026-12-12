@@ -136,7 +136,7 @@ evaluation, matched execution rules, account outcomes, and uncertainty to
 interpret economic results. Treat an exposed interval according to its
 reported role.
 
-Use the [deployment runbook](../../operations/DEPLOYMENT.md) for decisions
+Use the [deployment runbook](../../deployment/paper-to-live.md) for decisions
 about interacting with a terminal. Historical simulation and checkpoint
 reanalysis use their own input and execution assumptions.
 

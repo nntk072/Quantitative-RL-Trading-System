@@ -42,7 +42,7 @@ may be absent or null and still compare equal as `None`.
 when the first value is absent or null. It returns `None` for that cap
 when both values are absent or null.
 
-See the [deployment runbook](../../operations/DEPLOYMENT.md) for operational
+See the [deployment runbook](../../deployment/paper-to-live.md) for operational
 procedures and the [observation reference](../observation_schemas.md) for
 model input semantics.
 

@@ -1,5 +1,5 @@
 {
-  "page_count": 473,
+  "page_count": 474,
   "pages": [
     {
       "links": [
@@ -19,7 +19,7 @@
         "operations/triton.md",
         "operations/README.md",
         "operations/RUNNING_COMMANDS.md",
-        "operations/DEPLOYMENT.md",
+        "deployment/README.md",
         "decisions/repository_standards.md",
         "decisions/README.md",
         "tutorials/README.md",
@@ -4312,7 +4312,7 @@
     {
       "links": [
         "../operations/triton.md",
-        "../operations/DEPLOYMENT.md"
+        "../deployment/paper-to-live.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/deployment.md",
@@ -4454,7 +4454,7 @@
     },
     {
       "links": [
-        "../../operations/DEPLOYMENT.md"
+        "../../deployment/paper-to-live.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/runtime/live_execution.md",
@@ -4877,7 +4877,7 @@
     },
     {
       "links": [
-        "../operations/DEPLOYMENT.md",
+        "../deployment/paper-to-live.md",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/live/runtime/README.md",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/integrations/mt5/README.md",
         "execution_and_costs.md"
@@ -5001,6 +5001,91 @@
       "type": "developer"
     },
     {
+      "links": [
+        "reference.md",
+        "environments.md",
+        "delivery.md",
+        "delivery.md#running-an-image",
+        "delivery.md#documentation-website",
+        "../operations/triton.md",
+        "paper-to-live.md",
+        "paper-to-live.md#current-status",
+        "reference.md",
+        "../architecture/deployment.md",
+        "delivery.md#container-images"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/deployment/README.md",
+      "primary_navigation_owner": [
+        "Deployment"
+      ],
+      "section": "deployment",
+      "status": "current",
+      "title": "Deployment",
+      "type": "developer"
+    },
+    {
+      "links": [
+        "reference.md",
+        "paper-to-live.md#model-promotion"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/deployment/delivery.md",
+      "primary_navigation_owner": [
+        "Deployment"
+      ],
+      "section": "deployment",
+      "status": "current",
+      "title": "Delivery",
+      "type": "developer"
+    },
+    {
+      "links": [
+        "../operations/triton.md",
+        "reference.md",
+        "reference.md",
+        "paper-to-live.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/deployment/environments.md",
+      "primary_navigation_owner": [
+        "Deployment"
+      ],
+      "section": "deployment",
+      "status": "current",
+      "title": "Environments",
+      "type": "developer"
+    },
+    {
+      "links": [
+        "../research/README.md",
+        "#current-status",
+        "reference.md",
+        "delivery.md#known-build-defect-the-cpu-build-argument-has-no-effect"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/deployment/paper-to-live.md",
+      "primary_navigation_owner": [
+        "Deployment"
+      ],
+      "section": "deployment",
+      "status": "current",
+      "title": "Paper to live",
+      "type": "developer"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/deployment/reference.md",
+      "primary_navigation_owner": [
+        "Deployment"
+      ],
+      "section": "deployment",
+      "status": "current",
+      "title": "Deployment reference",
+      "type": "developer"
+    },
+    {
       "links": [],
       "orphan_status": "in toctree",
       "path": "docs/distributional_methodology.md",
@@ -5052,8 +5137,9 @@
         "../api/domains/engineering",
         "../architecture/runtime/live_execution",
         "../modules/integrations",
-        "../operations/DEPLOYMENT",
-        "../operations/README"
+        "../deployment/delivery",
+        "../deployment/paper-to-live",
+        "../deployment/environments"
       ],
       "orphan_status": "in toctree",
       "path": "docs/framework/live_and_infrastructure.md",
@@ -5273,7 +5359,7 @@
         "../operations/performance.md",
         "../reference/checkpoint_compatibility.md",
         "../operations/triton.md",
-        "../operations/hardware.md",
+        "../deployment/environments.md",
         "../concepts/risk_and_account_limits.md",
         "../reference/risk_and_execution.md",
         "build_feature_cache.md"
@@ -5317,6 +5403,9 @@
         "reproduce/result_registry",
         "reproduce/index",
         "research/research_evidence_report",
+        "deployment/README",
+        "deployment/delivery",
+        "deployment/paper-to-live",
         "operations/README",
         "operations/triton"
       ],
@@ -5882,27 +5971,11 @@
     },
     {
       "links": [
-        "../concepts/reproducibility.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/operations/DEPLOYMENT.md",
-      "primary_navigation_owner": [
-        "Operations"
-      ],
-      "section": "operations",
-      "status": "operational",
-      "title": "DEPLOYMENT.md \u2014 Paper \u2192 Live Promotion Protocol",
-      "type": "operations"
-    },
-    {
-      "links": [
+        "../deployment/README.md",
         "../research/README.md",
         "triton.md",
         "RUNNING_COMMANDS.md",
-        "DEPLOYMENT.md",
-        "hardware.md",
-        "performance.md",
-        "cli_cookbook.md"
+        "performance.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/operations/README.md",
@@ -5916,8 +5989,11 @@
     },
     {
       "links": [
+        "../deployment/reference.md",
         "triton.md",
-        "README.md"
+        "../research/README.md",
+        "triton.md",
+        "../deployment/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/operations/RUNNING_COMMANDS.md",
@@ -5931,52 +6007,7 @@
     },
     {
       "links": [
-        "../reference/cli.md",
-        "../research/README.md",
-        "triton.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/operations/cli_cookbook.md",
-      "primary_navigation_owner": [
-        "Operations"
-      ],
-      "section": "operations",
-      "status": "operational",
-      "title": "Command cookbook",
-      "type": "operations"
-    },
-    {
-      "links": [
-        "triton.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/operations/hardware.md",
-      "primary_navigation_owner": [
-        "Operations"
-      ],
-      "section": "operations",
-      "status": "operational",
-      "title": "Hardware and environment matrix",
-      "type": "operations"
-    },
-    {
-      "links": [
-        "DEPLOYMENT.md",
-        "DEPLOYMENT.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/operations/live-status.md",
-      "primary_navigation_owner": [
-        "Operations"
-      ],
-      "section": "operations",
-      "status": "operational",
-      "title": "Live and paper trading implementation status",
-      "type": "operations"
-    },
-    {
-      "links": [
-        "hardware.md",
+        "../deployment/environments.md",
         "triton.md"
       ],
       "orphan_status": "in toctree",
@@ -7339,7 +7370,7 @@
     },
     {
       "links": [
-        "../../operations/DEPLOYMENT.md",
+        "../../deployment/paper-to-live.md",
         "../observation_schemas.md"
       ],
       "orphan_status": "in toctree",
@@ -8730,14 +8761,14 @@
     },
     {
       "links": [
-        "../../operations/DEPLOYMENT.md",
+        "../../deployment/paper-to-live.md",
         "../../architecture/runtime/live_execution.md",
         "../../glossary.md",
         "../../glossary.md",
         "../../glossary.md",
         "../../glossary.md",
         "../../glossary.md",
-        "../../operations/live-status.md",
+        "../../deployment/paper-to-live.md#current-status",
         "../../reference/observation_schemas.md",
         "../../reference/subjects/live-paper-metatrader.md",
         "../trading-risk-and-execution/account-state-risk-prop-constraints.md",
@@ -8772,7 +8803,7 @@
         "../../reference/subjects/product-overview.md",
         "../../reference/subjects/product-overview.md",
         "../../research/validation_protocol.md",
-        "../../operations/DEPLOYMENT.md"
+        "../../deployment/paper-to-live.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/platform-and-operations/product-overview.md",
@@ -8808,12 +8839,12 @@
     {
       "links": [
         "../../operations/triton.md",
-        "../../operations/hardware.md",
+        "../../deployment/environments.md",
         "../../glossary.md",
         "../../glossary.md",
         "../../glossary.md",
         "../../glossary.md",
-        "../../operations/hardware.md",
+        "../../deployment/environments.md",
         "../../operations/triton.md",
         "../../modules/compute.md",
         "../../operations/performance.md",

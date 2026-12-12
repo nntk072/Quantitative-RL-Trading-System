@@ -23,5 +23,5 @@ sequenceDiagram
 
 The current live and historical training paths are not automatically
 execution-equivalent. Keep paper mode as the default and consult the
-[deployment protocol](../../operations/DEPLOYMENT.md) before any live
+[paper-to-live gates](../../deployment/paper-to-live.md) before any live
 promotion.

@@ -55,7 +55,13 @@ Inspect reproducibility levels and run CPU-sized evidence notebooks.
 :::{grid-item-card} Operate Quant
 :link: operations/README
 :link-type: doc
-Find supported environment, deployment, and operations guides.
+Find compute and command procedures for running the system.
+:::
+
+:::{grid-item-card} Deploy Quant
+:link: deployment/README
+:link-type: doc
+See what a release delivers, the environments it runs in, and the paper-to-live gates.
 :::
 ::::
 
@@ -80,6 +86,7 @@ flowchart LR
 - **I need exact behavior:** [Framework guides](framework/index) → [API reference](api/index).
 - **I want to check a finding:** [Research questions](research/README) → [Result registry](reproduce/result_registry) → [Reproduction notebooks](reproduce/index).
 - **I want the research synthesis:** [Evidence report](research/research_evidence_report), with the current evidence limits and reproduction routes.
+- **I want to deploy the system:** [Deployment guide](deployment/README) → [Delivery](deployment/delivery) → [Paper to live](deployment/paper-to-live).
 - **I want to operate the system:** [Operations guide](operations/README) → [Triton workflow](operations/triton).
 
 ## Documentation map
@@ -95,6 +102,7 @@ api/index
 research/README
 research/research_evidence_report
 reproduce/index
+deployment/README
 operations/README
 modules/README
 decisions/README

@@ -10,7 +10,7 @@ data, trader calls, and robot behavior. Its shipped entry points support
 paper operation on a compatible terminal host. Real-order paths are
 guarded in source.
 
-For operational procedures, use the [deployment runbook](../../operations/DEPLOYMENT.md)
+For operational procedures, use the [deployment runbook](../../deployment/paper-to-live.md)
 and compare its descriptions with the current entry-point guards. For
 runtime boundaries, see the [live execution sequence](../../architecture/runtime/live_execution.md).
 
@@ -101,7 +101,7 @@ examples/live-paper-metatrader
 
 ## Tasks
 
-- Read the [live status summary](../../operations/live-status.md) together
+- Read the [live status summary](../../deployment/paper-to-live.md#current-status) together
   with the source guards when checking the current implementation.
 - Keep SDK boundaries, input mapping, and controlled test doubles inside the
   broker integration layer.
