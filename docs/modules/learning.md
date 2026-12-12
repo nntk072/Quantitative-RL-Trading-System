@@ -35,6 +35,40 @@ equity curve remain the measures of trading outcomes. If an objective changes,
 it should be evaluated against the same execution and account rules as its
 control.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns `agent`, `auxiliary`, `constrained_rl`, `ppo`, and `sac`. Keys and defaults
+are in the [configuration reference](../reference/configuration.md). Ownership
+follows the owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- A policy receives only the versioned observation schema ([observation
+  schemas](../reference/observation_schemas.md)); future bars never enter an
+  observation.
+- A learned penalty does not switch off account guardrails; the guardrails stay
+  active on their own (the `constrained_rl` comment in
+  `config/base/default.yaml`).
+
+## Failure modes
+
+Code in `learning/` raises `ValueError`, `RuntimeError`, `ImportError`,
+`TypeError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/learning/`. Run them with:
+
+```bash
+python -m pytest tests/unit/learning -q
+```
+
 ## Limitations
 
 Finite training can produce unstable or collapsed behavior. A stable loss
@@ -42,7 +76,7 @@ curve, high reward, or successful checkpoint save is not evidence of positive
 net trading performance. Risk penalties are learned preferences unless backed
 by hard environment guardrails.
 
-## UML
+## Diagrams
 
 This UML maps the learner interface to PPO/SAC implementations, rollout data,
 and persisted training state.

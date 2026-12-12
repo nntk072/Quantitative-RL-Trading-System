@@ -39,6 +39,41 @@ predeclared selection. A final test is confirmatory only if it has not already
 influenced architecture, configuration, or analysis decisions. Previously
 inspected periods must be labeled exploratory/report-only.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. Console command:
+`qrl-evaluate` (`evaluation.cli:main`).
+
+## Configuration
+
+Owns `evaluation`. Shares `output` with artifacts and `quality_diagnostics` with
+training. Keys and defaults are in the [configuration
+reference](../reference/configuration.md). Ownership follows the owner column
+there; a shared section is listed under each owner.
+
+## Invariants
+
+- The locked report period is never used to choose models, checkpoints, or
+  thresholds ([validation protocol](../research/validation_protocol.md)).
+- A session is an eligibility mask; evaluation does not remove bars to enforce
+  it ([AGENTS.md](../../AGENTS.md)).
+- The comment above the `evaluation` settings in `config/base/default.yaml` says
+  the bars-per-session convention is recorded with every run's metrics.
+
+## Failure modes
+
+Code in `evaluation/` raises `ValueError`, `TypeError`, `RuntimeError`,
+`FileNotFoundError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/evaluation/`. Run them with:
+
+```bash
+python -m pytest tests/unit/evaluation -q
+```
+
 ## Limitations
 
 Backtests are conditional on data quality, quote coverage, fill assumptions,
@@ -46,7 +81,7 @@ fees, risk rules, and action interpretation. A strong result on one interval or
 seed does not establish robust performance. Use uncertainty estimates and
 matched comparisons for claims that go beyond description.
 
-## UML
+## Diagrams
 
 This UML connects a frozen model and evaluation case to replay outputs, metrics,
 plots, and the human report.

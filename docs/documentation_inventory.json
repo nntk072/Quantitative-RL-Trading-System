@@ -1,5 +1,5 @@
 {
-  "page_count": 476,
+  "page_count": 477,
   "pages": [
     {
       "links": [
@@ -5169,7 +5169,8 @@
         "evaluate_checkpoint.md",
         "run_experiment.md",
         "troubleshooting.md",
-        "configuration_recipes.md"
+        "configuration_recipes.md",
+        "write_module_pages.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/README.md",
@@ -5283,6 +5284,26 @@
       "section": "how-to",
       "status": "current",
       "title": "Troubleshooting by symptom",
+      "type": "how-to"
+    },
+    {
+      "links": [
+        "../modules/README.md",
+        "https://diataxis.fr/",
+        "README.md",
+        "../reference/configuration.md",
+        "https://developers.google.com/style",
+        "../../AGENTS.md",
+        "../modules/README.md",
+        "../reference/configuration.md",
+        "../modules/README.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/how-to/write_module_pages.md",
+      "primary_navigation_owner": [],
+      "section": "how-to",
+      "status": "current",
+      "title": "Write and maintain module pages",
       "type": "how-to"
     },
     {
@@ -5623,7 +5644,8 @@
         "../concepts/README.md",
         "../reference/README.md",
         "../research/README.md",
-        "../operations/triton.md"
+        "../operations/triton.md",
+        "../how-to/write_module_pages.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/README.md",
@@ -5636,7 +5658,12 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/artifacts.md",
       "primary_navigation_owner": [],
@@ -5647,6 +5674,9 @@
     },
     {
       "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
         "../operations/triton.md"
       ],
       "orphan_status": "in toctree",
@@ -5659,6 +5689,9 @@
     },
     {
       "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
         "../config.md"
       ],
       "orphan_status": "in toctree",
@@ -5670,7 +5703,12 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "trading.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/decisioning.md",
       "primary_navigation_owner": [],
@@ -5681,6 +5719,10 @@
     },
     {
       "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../research/validation_protocol.md",
+        "../../AGENTS.md",
         "../research/validation_protocol.md"
       ],
       "orphan_status": "in toctree",
@@ -5693,7 +5735,12 @@
     },
     {
       "links": [
-        "../model_variants.md"
+        "../model_variants.md",
+        "../reference/public_api.md",
+        "../../config/studies/README.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/experiments.md",
@@ -5704,7 +5751,13 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/features.md",
       "primary_navigation_owner": [],
@@ -5714,7 +5767,11 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/integrations.md",
       "primary_navigation_owner": [],
@@ -5724,7 +5781,11 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../reference/observation_schemas.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/learning.md",
       "primary_navigation_owner": [],
@@ -5734,7 +5795,12 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/live.md",
       "primary_navigation_owner": [],
@@ -5745,6 +5811,10 @@
     },
     {
       "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../market_data/splits/walkforward.py",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/market_data/cache/README.md"
       ],
       "orphan_status": "in toctree",
@@ -5757,7 +5827,10 @@
     },
     {
       "links": [
-        "../model_variants.md"
+        "../model_variants.md",
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../reference/observation_schemas.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/modules/models.md",
@@ -5785,7 +5858,12 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/simulation.md",
       "primary_navigation_owner": [],
@@ -5795,7 +5873,12 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../../AGENTS.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/trading.md",
       "primary_navigation_owner": [],
@@ -5805,7 +5888,12 @@
       "type": "developer"
     },
     {
-      "links": [],
+      "links": [
+        "../reference/public_api.md",
+        "../reference/configuration.md",
+        "../../AGENTS.md",
+        "../research/validation_protocol.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/modules/training.md",
       "primary_navigation_owner": [],

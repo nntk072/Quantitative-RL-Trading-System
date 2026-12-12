@@ -43,6 +43,36 @@ The generated [model and experiment catalog](../model_variants.md) lists
 selectable algorithm/encoder combinations and research arms. It is an index,
 not a second settings file: actual parameters stay in configuration.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns `encoder`. Keys and defaults are in the [configuration
+reference](../reference/configuration.md). Ownership follows the owner column
+there; a shared section is listed under each owner.
+
+## Invariants
+
+- Encoders read named observation keys, such as `account`, defined by the
+  [observation schema](../reference/observation_schemas.md).
+
+## Failure modes
+
+Code in `models/` raises `ValueError`, `TypeError`, `RuntimeError`,
+`FloatingPointError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/models/`. Run them with:
+
+```bash
+python -m pytest tests/unit/models -q
+```
+
 ## Limitations
 
 An encoder can learn a representation without learning profitable decisions.
@@ -50,7 +80,7 @@ Model capacity, input length, and number of timeframes affect speed and memory.
 Architecture comparisons are meaningful only when their data, action meaning,
 training budget, and evaluation rules are adequately matched.
 
-## UML
+## Diagrams
 
 The model UML separates observation representation, policy/value outputs, and
 the action contract. Encoder families are alternatives implemented by the

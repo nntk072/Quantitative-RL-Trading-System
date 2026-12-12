@@ -52,6 +52,38 @@ flowchart LR
 - A named configuration is not proof that a run used it; reports must state
   the resolved behavior, and machine records retain the exact inputs.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns no section of `default.yaml`. It loads and merges settings in
+`configuration/configuration_loader.py` and validates them with the schema in
+`configuration/schema.py`. Keys and defaults are in the [configuration
+reference](../reference/configuration.md). Ownership follows the owner column
+there; a shared section is listed under each owner.
+
+## Invariants
+
+- `config/base/default.yaml` is the single source of defaults; a setting is read
+  only after its YAML key exists ([AGENTS.md](../../AGENTS.md)).
+
+## Failure modes
+
+Code in `configuration/` raises `ValueError`, `ConfigSchemaError`,
+`FileNotFoundError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/configuration/`. Run them with:
+
+```bash
+python -m pytest tests/unit/configuration -q
+```
+
 ## Limitations
 
 Configuration cannot establish that a data feed, fill model, or strategy is

@@ -9,6 +9,7 @@ from pathlib import Path
 from tools.documentation.check_docs import (
     broken_links,
     missing_source_paths,
+    module_page_gaps,
     validate,
 )
 from tools.documentation.package_dependency_model import (
@@ -51,6 +52,33 @@ def test_dependency_model_check_mode_succeeds_from_repository_root() -> None:
 
 def test_maintained_documentation_has_local_guides_and_resolving_links() -> None:
     assert validate(ROOT) == []
+
+
+def test_every_package_module_page_has_the_standard_sections() -> None:
+    gaps = {
+        page.name: module_page_gaps(page)
+        for page in sorted((ROOT / "docs/modules").glob("*.md"))
+        if page.name not in {"README.md", "repository_layout.md"}
+    }
+
+    assert all(not missing for missing in gaps.values()), gaps
+
+
+def test_module_page_check_reports_missing_and_out_of_order_sections(
+    tmp_path: Path,
+) -> None:
+    page = tmp_path / "example.md"
+    page.write_text(
+        "# Example\n\n## Purpose\n\n## Tests\n\n## Public API\n",
+        encoding="utf-8",
+    )
+
+    gaps = module_page_gaps(page)
+
+    assert "Purpose" not in gaps
+    assert "Public API" not in gaps
+    assert "Tests" in gaps
+    assert "Invariants" in gaps
 
 
 def test_every_product_package_readme_has_purpose_api_and_invariants() -> None:

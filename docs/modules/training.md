@@ -40,6 +40,38 @@ independent account state and a correctly isolated random stream.
 - An explicit statement separating a training smoke, bounded benchmark, and
   completed training run.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. Console command:
+`qrl-train` (`training.cli:main`).
+
+## Configuration
+
+Owns `training`. Shares `quality_diagnostics` with evaluation. Keys and defaults
+are in the [configuration reference](../reference/configuration.md). Ownership
+follows the owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- Normalization and fitted state use training rows only
+  ([AGENTS.md](../../AGENTS.md)).
+- Training does not choose checkpoints or thresholds on the locked report period
+  ([validation protocol](../research/validation_protocol.md)).
+
+## Failure modes
+
+Code in `training/` raises `ValueError`, `SystemExit`, `VariantError`,
+`RuntimeError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/training/`. Run them with:
+
+```bash
+python -m pytest tests/unit/training -q
+```
+
 ## Limitations
 
 Training behavior is not a final performance estimate. In-sample performance

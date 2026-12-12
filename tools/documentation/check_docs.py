@@ -272,6 +272,39 @@ def missing_source_paths(document: Path) -> list[tuple[int, str]]:
     return failures
 
 
+MODULE_PAGE_SECTIONS = (
+    "Purpose",
+    "Inputs and outputs",
+    "Public API",
+    "Configuration",
+    "Invariants",
+    "Failure modes",
+    "Tests",
+    "Limitations",
+    "Implementation reference",
+)
+NON_PACKAGE_MODULE_PAGES = frozenset({"README.md", "repository_layout.md"})
+LEVEL_TWO_HEADING = re.compile(r"^## (.+?)\s*$")
+
+
+def module_page_gaps(document: Path) -> list[str]:
+    """Return required package-page sections that are missing or out of order."""
+    lines = document.read_text(encoding="utf-8").splitlines()
+    headings = [
+        match.group(1)
+        for _, line in outside_fenced_code(lines)
+        if (match := LEVEL_TWO_HEADING.match(line))
+    ]
+    gaps: list[str] = []
+    position = 0
+    for section in MODULE_PAGE_SECTIONS:
+        if section in headings[position:]:
+            position = headings.index(section, position) + 1
+        else:
+            gaps.append(section)
+    return gaps
+
+
 def validate(root: Path) -> list[str]:
     """Return documentation contract failures for a repository tree."""
     errors: list[str] = []
@@ -290,6 +323,13 @@ def validate(root: Path) -> list[str]:
         for line_number, target in missing_source_paths(document):
             errors.append(
                 f"{document.relative_to(root)}:{line_number}: missing source path {target}"
+            )
+    for page in sorted((root / "docs/modules").glob("*.md")):
+        if page.name in NON_PACKAGE_MODULE_PAGES:
+            continue
+        for section in module_page_gaps(page):
+            errors.append(
+                f"{page.relative_to(root)}: section '{section}' is missing or out of order"
             )
     index = root / "docs/index.md"
     if index.is_file():

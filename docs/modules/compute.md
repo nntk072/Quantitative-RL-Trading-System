@@ -29,13 +29,46 @@ and end-to-end learning throughput. More workers can reduce throughput when
 CPU, memory bandwidth, interprocess communication, or GPU inference becomes
 the bottleneck.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. Console command:
+`qrl-compute` (`compute.cli:main`).
+
+## Configuration
+
+Owns `compute` and `device`. Keys and defaults are in the [configuration
+reference](../reference/configuration.md). Ownership follows the owner column
+there; a shared section is listed under each owner.
+
+## Invariants
+
+- Heavy data and training work runs on a scheduled allocation, not the login
+  host ([AGENTS.md](../../AGENTS.md)).
+- `quality_execution` settings are recorded before hardware-aware scaling, so a
+  record shows both the requested and the effective shape
+  (`config/base/default.yaml`).
+
+## Failure modes
+
+Code in `compute/` raises `ValueError`, `RuntimeError`, `SystemExit`,
+`TimeoutError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/compute/`. Run them with:
+
+```bash
+python -m pytest tests/unit/compute -q
+```
+
 ## Limitations
 
 Resource availability changes over time. A throughput result belongs to its
 measured hardware, software environment, model geometry, and workload; it is
 not a general device guarantee.
 
-## UML
+## Diagrams
 
 This UML shows workload needs, hardware capability, scheduling, execution, and
 measured resource outcomes as separate concepts.

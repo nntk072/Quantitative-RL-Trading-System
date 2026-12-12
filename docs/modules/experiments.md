@@ -42,13 +42,46 @@ run.
   and final evaluation.
 - Do not tune on a period already described as final test data.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. Console command:
+`qrl-experiment` (`experiments.cli:main`).
+
+## Configuration
+
+Owns no section of `default.yaml`. Study designs are registered under
+[`config/studies/`](../../config/studies/README.md). Keys and defaults are in
+the [configuration reference](../reference/configuration.md). Ownership follows
+the owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- Each comparison uses a frozen design and registered configuration; a changed
+  design is a new registered study ([AGENTS.md](../../AGENTS.md)).
+- Study identities and frozen designs stay in registered study artifacts, not in
+  shared package code ([AGENTS.md](../../AGENTS.md)).
+
+## Failure modes
+
+Code in `experiments/` raises `ValueError`, `RuntimeError`, `CatalogError`,
+`SystemExit`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/experiments/`. Run them with:
+
+```bash
+python -m pytest tests/unit/experiments -q
+```
+
 ## Limitations
 
 One seed or one market interval is weak evidence for generalization. A catalog
 entry means the system can select the configuration, not that it has been
 trained, evaluated, or independently validated.
 
-## UML
+## Diagrams
 
 This UML distinguishes a scientific question, its matched arms, the run
 specification, and the evidence used to form a bounded finding.

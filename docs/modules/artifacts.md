@@ -35,6 +35,38 @@ Keep the source needed to support a reported conclusion. Remove only artifacts
 shown to be redundant or outside the agreed retention scope. A file’s size or
 age alone is not enough reason to delete research evidence.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns `output`, which is shared with evaluation. Keys and defaults are in the
+[configuration reference](../reference/configuration.md). Ownership follows the
+owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- Research claims trace to run identity and immutable artifacts
+  ([AGENTS.md](../../AGENTS.md)).
+- Invalid, negative, breached, no-trade, and incomplete outcomes are recorded,
+  not dropped ([AGENTS.md](../../AGENTS.md)).
+
+## Failure modes
+
+Code in `artifacts/` raises `ValueError`, `FileNotFoundError`,
+`FileExistsError`, `KeyError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/artifacts/`. Run them with:
+
+```bash
+python -m pytest tests/unit/artifacts -q
+```
+
 ## Limitations
 
 A manifest can prove which files a run declared; it cannot prove that the
@@ -42,7 +74,7 @@ underlying data or execution assumptions are realistic. A checkpoint without
 its compatible model schema, configuration, and data context may not be
 reproducible.
 
-## UML
+## Diagrams
 
 This UML separates stable identity and storage layout from the manifest and
 human-facing report.

@@ -58,13 +58,51 @@ source, feature option, timeframe input, or normalization scope requires a
 cache miss or rebuild. Cache identity is an internal correctness mechanism,
 not part of the human explanation of a feature.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns `features`. Shares `session` with market data. Keys and defaults are in the
+[configuration reference](../reference/configuration.md). Ownership follows the
+owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- Features are causal. Higher-timeframe values become available only after their
+  bar closes and are forward aligned, never backward filled
+  ([AGENTS.md](../../AGENTS.md)).
+- Normalization and fitted state use training rows only
+  ([AGENTS.md](../../AGENTS.md)).
+- Session is an eligibility mask; bars are not removed from the feature dataset.
+- Cache identity includes the feature version and a content hash; a manual
+  version bump alone is insufficient ([AGENTS.md](../../AGENTS.md)).
+- VWAP code is kept but switched off: `features.vwap_session` is `false` in
+  `config/base/default.yaml`.
+
+## Failure modes
+
+Code in `features/` raises `ValueError`, `TypeError`, `FileNotFoundError`,
+`RuntimeError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/features/`. Run them with:
+
+```bash
+python -m pytest tests/unit/features -q
+```
+
 ## Limitations
 
 Features expose measurements and candidate context; they do not prove that a
 pattern predicts future returns. More timeframes and feature families increase
 input size and may increase computation without improving the policy.
 
-## UML
+## Diagrams
 
 This domain UML maps the feature-building contract, derived context, and cache.
 Internal indicator helpers are intentionally grouped by responsibility.

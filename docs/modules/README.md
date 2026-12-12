@@ -68,6 +68,8 @@ training
 
 ## Documentation rules
 
+- Follow [Write and maintain module pages](../how-to/write_module_pages.md) for
+  the required sections and their order.
 - Explain purpose, concepts, inputs, outputs, and assumptions before naming
   implementation files.
 - Use diagrams to show relationships and decision flow. Keep code paths as

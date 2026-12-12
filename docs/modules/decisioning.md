@@ -47,13 +47,44 @@ their shape and meaning. A new action interpretation must not silently change
 the behavior of an older model. Training and evaluation must use compatible
 schemas and the same decoder semantics.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Shares `env` with simulation. Keys and defaults are in the [configuration
+reference](../reference/configuration.md). Ownership follows the owner column
+there; a shared section is listed under each owner.
+
+## Invariants
+
+- Observations use only information available at decision time; future bars
+  never enter an observation ([AGENTS.md](../../AGENTS.md)).
+- The output is a trading intent. Order placement belongs to
+  [trading](trading.md).
+
+## Failure modes
+
+Code in `decisioning/` raises `ValueError`, `TypeError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/decisioning/`. Run them with:
+
+```bash
+python -m pytest tests/unit/decisioning -q
+```
+
 ## Limitations
 
 A valid action is not necessarily a good trade. The decision contract ensures
 that an action has a defined interpretation; profitability and generalization
 are determined by evaluation, not by schema validity.
 
-## UML
+## Diagrams
 
 The decision UML makes the observation/action boundary explicit. Eligibility
 is attached to the schema and candidate set before policy selection.

@@ -47,6 +47,39 @@ position changes, and account rules as a result. A benchmark or smoke run of
 the learning environment is not a full backtest result. Differences between
 the two paths must be investigated before their results are compared.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns `backtest` and `env` (`env` is shared with decisioning). Shares `execution`
+and `quality_execution` with trading. Keys and defaults are in the
+[configuration reference](../reference/configuration.md). Ownership follows the
+owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- Session is an eligibility mask; bars are not removed to enforce it
+  ([AGENTS.md](../../AGENTS.md)).
+- A hard floor and a breach latch are never weakened
+  ([AGENTS.md](../../AGENTS.md)).
+
+## Failure modes
+
+Code in `simulation/` raises `ValueError`, `TickExecutionUnavailable`,
+`RuntimeError`, `TypeError`, most common first.
+
+## Tests
+
+Unit tests are in `tests/unit/simulation/`. Run them with:
+
+```bash
+python -m pytest tests/unit/simulation -q
+```
+
 ## Limitations
 
 Historical simulation depends on the granularity and quality of its inputs.
@@ -55,7 +88,7 @@ is still limited by missing quotes, modeled latency, and assumptions about
 broker behavior. Environment termination rules affect what the learner
 experiences and must be stated when interpreting a result.
 
-## UML
+## Diagrams
 
 The simulation UML distinguishes the learning environment transition from the
 event-driven replay engine, while showing their shared account/execution rules.

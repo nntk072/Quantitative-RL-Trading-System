@@ -50,13 +50,46 @@ idea’s chosen swing timeframe. When EMA-21 runner management is enabled,
 structural partial targets are taken first and EMA management applies only to
 the reserved remainder after a target has filled.
 
+## Public API
+
+The [public API reference](../reference/public_api.md) lists each documented
+symbol in this package with its signature and source location. The package
+defines no console command.
+
+## Configuration
+
+Owns `account`, `costs`, `ftmo`, `risk`, `strategy`, and `trading_policy`.
+Shares `execution` and `quality_execution` with simulation. Keys and defaults
+are in the [configuration reference](../reference/configuration.md). Ownership
+follows the owner column there; a shared section is listed under each owner.
+
+## Invariants
+
+- A hard floor and a breach latch are never weakened
+  ([AGENTS.md](../../AGENTS.md)).
+- Account state changes pass through explicit risk and ledger contracts
+  ([AGENTS.md](../../AGENTS.md)).
+
+## Failure modes
+
+Code in `trading/` raises `ValueError`, `TypeError`, `IndexError`, most common
+first.
+
+## Tests
+
+Unit tests are in `tests/unit/trading/`. Run them with:
+
+```bash
+python -m pytest tests/unit/trading -q
+```
+
 ## Limitations
 
 Broker-neutral rules do not guarantee broker equivalence. Market hours,
 contract sizes, margin, order rejection, quote availability, and fill behavior
 can differ between historical simulation and a live venue.
 
-## UML
+## Diagrams
 
 The current trading package owns account, guardrail, sizing, order, and broker
 contracts. `RiskState`/`RiskDecision`/`RiskPolicy` are a separate reusable v1
