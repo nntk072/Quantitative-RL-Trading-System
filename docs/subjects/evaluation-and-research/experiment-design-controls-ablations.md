@@ -102,7 +102,7 @@ examples/experiment-design-controls-ablations
 - `tests/unit/research/test_paired_seed_statistics.py` exercises identified
   seed-pair payloads.
 - A matched ablation outcome for the refreshed data is **not measured** in
-  the [findings register](../../research/findings_register.md).
+  the findings register (kept in the local dev-docs, not published).
 
 ## Limits and common mistakes
 

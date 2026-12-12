@@ -24,5 +24,5 @@ When evidence is absent, leave the level unassigned.
 Sources are `schemas/research_result_manifest_v2.schema.json`,
 `scripts/research/analysis/evidence/verify_result_manifest.py` and
 `config/research/prospective_research_protocol.yaml`.
-See the [findings register](../../research/findings_register.md)
+See the findings register (kept in the local dev-docs, not published)
 and [subject guide](../../subjects/evaluation-and-research/research-findings-negative-results.md).

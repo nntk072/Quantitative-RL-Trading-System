@@ -108,7 +108,7 @@ examples/evaluation-metrics-inference
 - `tests/unit/research/test_paired_seed_statistics.py` covers paired seed
   reports and sign-flip inference.
 - Current empirical metrics are **not measured** in the
-  [findings register](../../research/findings_register.md).
+  findings register (kept in the local dev-docs, not published).
 
 ## Limits and common mistakes
 

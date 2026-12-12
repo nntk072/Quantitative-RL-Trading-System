@@ -57,7 +57,6 @@ def test_current_project_files_use_neutral_identity() -> None:
     )
     preserved_records = (
         "baseline/",
-        "docs/architecture/migrations/",
         "evidence/",
     )
     legacy_word = "th" + "esis"

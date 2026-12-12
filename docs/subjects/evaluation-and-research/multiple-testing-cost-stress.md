@@ -79,7 +79,7 @@ examples/multiple-testing-cost-stress
 - State the primary contrast and any corrected family under the [validation protocol](../../research/validation_protocol.md).
 - Review assumptions against the [execution costs guide](../trading-risk-and-execution/execution-fills-costs.md).
 - Use the [multiplicity and cost contract](../../reference/subjects/multiple-testing-cost-stress.md) when interpreting outputs.
-- Look for current measured sensitivity in the [findings register](../../research/findings_register.md).
+- Look for current measured sensitivity in the findings register (kept in the local dev-docs, not published).
 
 ## Contract
 

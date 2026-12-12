@@ -9,7 +9,7 @@ traceable evidence. When the measurement is absent, record what is missing.
 Keep valid unfavorable paths in the report so the scope of the finding is
 visible.
 
-- Check the [findings register](../../research/findings_register.md) for current status.
+- Check the findings register (kept in the local dev-docs, not published) for current status.
 - Record method, period role, outcome and evidence path for each finding.
 - Assign a reproduction level supported by the retained evidence.
 - Preserve invalid, breached, no-trade, censored and incomplete runs.
@@ -76,7 +76,7 @@ examples/research-findings-negative-results
 
 ## Tasks
 
-- Check the [findings register](../../research/findings_register.md) before citing a result.
+- Check the findings register (kept in the local dev-docs, not published) before citing a result.
 - Use [result identity](../../research/result_identity_and_evidence.md) to bind claims to evidence.
 - Consult [validation and stopping rules](../../research/validation_protocol.md) for permitted conclusions.
 - Review the [findings contract](../../reference/subjects/research-findings-negative-results.md) for distinctions among outcome records.

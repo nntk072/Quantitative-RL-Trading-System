@@ -1,5 +1,5 @@
 {
-  "page_count": 476,
+  "page_count": 473,
   "pages": [
     {
       "links": [
@@ -7494,7 +7494,6 @@
     },
     {
       "links": [
-        "../../research/findings_register.md",
         "../../subjects/evaluation-and-research/research-findings-negative-results.md"
       ],
       "orphan_status": "in toctree",
@@ -7829,45 +7828,6 @@
       "section": "research",
       "status": "research status is stated on page",
       "title": "Feature causality and availability",
-      "type": "research"
-    },
-    {
-      "links": [
-        "../../evidence/research/data_identity/raw_data_manifest.json",
-        "research_evidence_report.md",
-        "../../evidence/research/data_identity/raw_data_manifest.json",
-        "../../evidence/research/data_quality/raw_market_data_quality_profile_20261116.json",
-        "validation_protocol.md",
-        "evaluation_methodology.md",
-        "result_identity_and_evidence.md",
-        "../reproduce/result_registry.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/research/findings_register.md",
-      "primary_navigation_owner": [],
-      "section": "research",
-      "status": "research status is stated on page",
-      "title": "Research findings register",
-      "type": "research"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/research/hpc_request_h02_l07.md",
-      "primary_navigation_owner": [],
-      "section": "research",
-      "status": "research status is stated on page",
-      "title": "HPC request: H02_L07 full-window feature prefix check",
-      "type": "research"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/research/laptop_research_readiness_plan1.md",
-      "primary_navigation_owner": [],
-      "section": "research",
-      "status": "research status is stated on page",
-      "title": "Plan 1 laptop research readiness",
       "type": "research"
     },
     {
@@ -8207,8 +8167,7 @@
         "../../reference/metrics.md",
         "../../research/evaluation_methodology.md",
         "../../research/validation_protocol.md",
-        "../../reference/subjects/evaluation-metrics-inference.md",
-        "../../research/findings_register.md"
+        "../../reference/subjects/evaluation-metrics-inference.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/evaluation-and-research/evaluation-metrics-inference.md",
@@ -8278,8 +8237,7 @@
         "../../research/validation_protocol.md",
         "../../research/evaluation_methodology.md",
         "../../reference/trade_setup_catalog.md",
-        "../../reference/subjects/experiment-design-controls-ablations.md",
-        "../../research/findings_register.md"
+        "../../reference/subjects/experiment-design-controls-ablations.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/evaluation-and-research/experiment-design-controls-ablations.md",
@@ -8310,8 +8268,7 @@
         "../../reproduce/result_registry.md",
         "../../research/validation_protocol.md",
         "../trading-risk-and-execution/execution-fills-costs.md",
-        "../../reference/subjects/multiple-testing-cost-stress.md",
-        "../../research/findings_register.md"
+        "../../reference/subjects/multiple-testing-cost-stress.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/evaluation-and-research/multiple-testing-cost-stress.md",
@@ -8325,11 +8282,9 @@
     },
     {
       "links": [
-        "../../research/findings_register.md",
         "../../reproduce/result_registry.md",
         "../../research/result_identity_and_evidence.md",
         "../../research/validation_protocol.md",
-        "../../research/findings_register.md",
         "../../research/result_identity_and_evidence.md",
         "../../research/validation_protocol.md",
         "../../reference/subjects/research-findings-negative-results.md",
