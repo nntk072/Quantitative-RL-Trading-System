@@ -53,7 +53,7 @@ def test_parse_experiment_run_worker_command() -> None:
             "--gpu-bind=map_gpu:0",
             "--cpu-bind=mask_cpu:0x60",
             "--chdir",
-            "/scratch/work/nguyenl37/Quantitative-RL-Trading-System",
+            "/scratch/work/example/Quantitative-RL-Trading-System",
             "--export=ALL",
             "/venv/bin/python",
             "/repo/scripts/compute/slurm/verify_worker_cpu_affinity.py",
@@ -68,7 +68,7 @@ def test_parse_experiment_run_worker_command() -> None:
 
     assert parsed == {
         "node": "gpuarm2",
-        "cwd": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System",
+        "cwd": "/scratch/work/example/Quantitative-RL-Trading-System",
         "argv": [
             "/venv/bin/python",
             "/repo/scripts/compute/slurm/verify_worker_cpu_affinity.py",

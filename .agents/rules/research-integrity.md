@@ -6,9 +6,8 @@ description: "Use for research planning, runs, evidence review, and scientific c
 # Research integrity
 
 The global causal, training-only fit, chronological validation, risk, and
-locked-OOS invariants are in `AGENTS.md`. The active stage order and its gates
-are in `docs/operations/research_campaign_plan.md`; do not bypass or silently
-weaken them.
+locked-OOS invariants are in `AGENTS.md`. The active stage order and its gates are in the campaign plan kept in the
+local, git-ignored `dev-docs/` folder; do not bypass or silently weaken them.
 
 - No future outcome or post-decision value may enter policy inputs.
 - Keep development, exposed reporting, and any genuinely untouched period

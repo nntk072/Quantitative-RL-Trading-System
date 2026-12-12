@@ -1,1 +1,0 @@
-setup_mtf_completed_history

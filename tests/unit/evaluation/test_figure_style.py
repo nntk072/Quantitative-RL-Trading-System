@@ -56,7 +56,7 @@ def test_plot_modules_use_named_sizes_and_print_widths():
     assert offenders == []
 
 
-def test_figure_building_functions_carry_the_thesis_style():
+def test_figure_building_functions_carry_the_publication_style():
     offenders = []
     for path in _plot_modules():
         for node in _tree(path).body:
@@ -98,7 +98,7 @@ def test_figure_size_rejects_non_positive_dimensions():
         figure_size(0.0, 4.0)
 
 
-def test_thesis_style_applies_the_type_scale_only_while_building():
+def test_publication_style_applies_the_type_scale_only_while_building():
     @figure_style
     def build():
         fig, ax = plt.subplots()

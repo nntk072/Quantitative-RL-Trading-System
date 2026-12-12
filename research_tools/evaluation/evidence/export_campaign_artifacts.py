@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export E09 LaTeX tabular bodies, vector PDF figures, and thesis_artifact_map.tsv."""
+"""Export E09 LaTeX tabular bodies, vector PDF figures, and campaign_artifact_map.tsv."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def _write_tex_table(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Generate E09 LaTeX tables, PDF figures, and thesis_artifact_map.tsv."""
+    """Generate E09 LaTeX tables, PDF figures, and campaign_artifact_map.tsv."""
     parser = argparse.ArgumentParser(description="Export E09 campaign tables and figures.")
     parser.add_argument("--campaign-dir", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -411,7 +411,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         plt.close(fig)
 
-    map_path = s5_dir / "thesis_artifact_map.tsv"
+    map_path = s5_dir / "campaign_artifact_map.tsv"
     pd.DataFrame(artifact_map_rows).to_csv(map_path, sep="\t", index=False)
     return 0
 

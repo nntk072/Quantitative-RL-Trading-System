@@ -126,7 +126,7 @@ caller_paths:
 - tests/unit/evaluation/test_interactive_baseline_comparison.py
 - tests/unit/evaluation/test_plot_labels.py
 - tests/unit/evaluation/test_review_pdf.py
-- tests/unit/evaluation/test_thesis_figures.py
+- tests/unit/evaluation/test_publication_figures.py
 - tests/unit/evaluation/test_trade_idea_summary.py
 - tests/unit/evaluation/test_trade_ideas_costs.py
 - tests/unit/evaluation/test_trade_ideas_gate.py

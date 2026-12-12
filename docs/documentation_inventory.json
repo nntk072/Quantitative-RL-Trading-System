@@ -1,5 +1,5 @@
 {
-  "page_count": 477,
+  "page_count": 476,
   "pages": [
     {
       "links": [
@@ -6009,18 +6009,6 @@
       "section": "operations",
       "status": "operational",
       "title": "Performance engineering",
-      "type": "operations"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/operations/research_campaign_plan.md",
-      "primary_navigation_owner": [
-        "Operations"
-      ],
-      "section": "operations",
-      "status": "operational",
-      "title": "Canonical Quant Repository Cleanup, Refactor, and Thesis Research Campaign",
       "type": "operations"
     },
     {

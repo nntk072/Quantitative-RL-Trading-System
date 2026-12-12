@@ -25,7 +25,6 @@ live-status
 hardware
 performance
 cli_cookbook
-research_campaign_plan
 ```
 
 Check current command help and scheduler state before acting. Historical run

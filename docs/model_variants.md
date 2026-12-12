@@ -32,7 +32,7 @@ A registered encoder with no listed pair currently has no matrix variant.
 
 ## Core-6 v102 P/A/B/C candidate matrix
 
-**Family:** `thesis_v102_core_matrix`
+**Family:** `core_matrix`
 
 **Research domain:** `trading`
 
@@ -49,7 +49,7 @@ A registered encoder with no listed pair currently has no matrix variant.
 
 ## Core-6 v102 completed HTF history contrast
 
-**Family:** `thesis_v102_completed_history`
+**Family:** `completed_history`
 
 **Research domain:** `representation`
 
