@@ -108,6 +108,12 @@ persistent long-lived steps or direct child processes, then verify the topology
 before resuming. A parent job lasting hours does not make its short child steps
 compliant.
 
+Read-only GPU status is always allowed on a node of an allocation you hold:
+`nvidia-smi`, including its `--query-gpu` forms. A single check does not count
+toward the short-step limit. Run it from the allocation's persistent shell or a
+separate monitoring pane; open one new `srun` step only when neither exists.
+Never loop it per worker, never fan it out, and never reset or change GPU state.
+
 After launch, inspect `squeue`/`sacct` step records and supervisor logs from the
 login node. If unexpected steps appear or any worker repeatedly exits before
 120 seconds, stop submitting/retrying work, preserve logs and allocation state,
