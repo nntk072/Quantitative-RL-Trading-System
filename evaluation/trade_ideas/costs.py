@@ -2,13 +2,15 @@
 
 Bars are bid prices. Longs buy at the ask and sell at the bid; shorts sell at the bid and buy at the ask.
 Costs per trade:
-  entry: the spread at the first tick after the entry bar opens, plus the bid's adverse move from the open
-         (adverse part capped at ``max_slip``);
-  stop or breakeven exit (market): the adverse move from the stop level to the tick that triggers it
-         (capped at ``max_slip``), plus the spread for a short, which buys at the ask;
-  day-end exit (market): the adverse move from the last bar's close to the first tick after it (capped),
-         plus the spread for a short;
-  target exit (limit): no slippage.
+
+- entry: the spread at the first tick after the entry bar opens, plus the bid's adverse move from
+  the open (adverse part capped at ``max_slip``);
+- stop or breakeven exit (market): the adverse move from the stop level to the tick that triggers
+  it (capped at ``max_slip``), plus the spread for a short, which buys at the ask;
+- day-end exit (market): the adverse move from the last bar's close to the first tick after it
+  (capped), plus the spread for a short;
+- target exit (limit): no slippage.
+
 Net R uses the convention of the outcome stage: (gross R x stop - cost) / (stop + cost / 2).
 """
 

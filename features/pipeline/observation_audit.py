@@ -1,7 +1,7 @@
 """Observation scale audit: forbidden columns, raw price scale and dominant columns in the policy input.
 
 Training statistics use the train rows only. Dev statistics use the dev rows only. The three gates are
-the pre-declared checks of plan G1: no forbidden column (VWAP), no column whose training median |x|
+the pre-declared checks of plan G1: no forbidden column (VWAP), no column whose training median ``|x|``
 exceeds ``raw_scale_median_abs`` (a raw price level reached the observation), and no column holding more
 than ``dominant_share_max`` of the dev sum of squares. That last gate cannot pass with fewer than
 ten columns, because the largest share is then at least 1/10.

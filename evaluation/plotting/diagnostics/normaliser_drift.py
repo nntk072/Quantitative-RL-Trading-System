@@ -1,4 +1,4 @@
-"""Normaliser drift panels: the largest out-of-train |z| per feature, one panel per arm.
+"""Normaliser drift panels: the largest out-of-train ``|z|`` per feature, one panel per arm.
 
 Input frames come from a per-feature drift audit (one row per feature with a deviation
 maximum). The figure ranks features within each frame, so a panel shows which inputs

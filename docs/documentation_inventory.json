@@ -3555,17 +3555,18 @@
     {
       "links": [
         "../../../../trading/orders/patterns.py#L258",
-        "../../../../tests/unit/trading/test_trade_patterns.py#L24",
+        "../../../../tests/unit/trading/test_trade_patterns.py#L30",
         "../../../../trading/orders/patterns.py#L82",
-        "../../../../tests/unit/trading/test_trade_patterns.py#L96",
-        "../../../../tests/unit/trading/test_trade_patterns.py#L105",
+        "../../../../tests/unit/trading/test_trade_patterns.py#L102",
+        "../../../../tests/unit/trading/test_trade_patterns.py#L111",
         "../../../../trading/orders/patterns.py#L310",
+        "../../../../tests/unit/trading/test_trade_patterns.py#L135",
         "../../../../trading/orders/patterns.py#L115",
-        "../../../../tests/unit/trading/test_trade_patterns.py#L42",
+        "../../../../tests/unit/trading/test_trade_patterns.py#L48",
         "../../../../trading/orders/patterns.py#L290",
         "../../../../trading/orders/patterns.py#L151",
-        "../../../../trading/orders/patterns.py#L306",
-        "../../../../trading/orders/patterns.py#L352"
+        "../../../../tests/unit/trading/test_trade_patterns.py#L128",
+        "../../../../trading/orders/patterns.py#L306"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/trading/trading__orders__patterns.md",

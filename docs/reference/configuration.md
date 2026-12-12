@@ -266,6 +266,32 @@ is read by every listed package.
 | `evaluation.trade_idea_plots.standard_deviation.levels` | `string` | `"${features.entry_ideas.levels}"` | `evaluation` |
 | `evaluation.trade_idea_plots.standard_deviation.max_chart_range_fraction` | `number` | `0.15` | `evaluation` |
 | `evaluation.trade_idea_plots.standard_deviation.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |
+| `evaluation.trade_idea_report.after_loss_windows_minutes` | `array` | `[10,60]` | `evaluation` |
+| `evaluation.trade_idea_report.bootstrap_draws` | `integer` | `4000` | `evaluation` |
+| `evaluation.trade_idea_report.chart_overlays_off` | `array` | `["standard_deviation"]` | `evaluation` |
+| `evaluation.trade_idea_report.context_bars` | `integer` | `15` | `evaluation` |
+| `evaluation.trade_idea_report.day_close` | `string` | `"23:00"` | `evaluation` |
+| `evaluation.trade_idea_report.evidence_note` | `string` | `"The latest period has been seen before: it describes, it proves nothing."` | `evaluation` |
+| `evaluation.trade_idea_report.gate.min_cell_n` | `integer` | `200` | `evaluation` |
+| `evaluation.trade_idea_report.gate.stress_multiplier` | `number` | `1.5` | `evaluation` |
+| `evaluation.trade_idea_report.ideas` | `array` | `["po3","order_block","fvg_retest","ifvg_retest","ifvg_unretested"]` | `evaluation` |
+| `evaluation.trade_idea_report.max_stop_atr` | `number` | `3.0` | `evaluation` |
+| `evaluation.trade_idea_report.max_trades_per_day` | `integer` | `3` | `evaluation` |
+| `evaluation.trade_idea_report.min_stop_atr` | `number` | `1.0` | `evaluation` |
+| `evaluation.trade_idea_report.pause_minutes_after_trade` | `integer` | `15` | `evaluation` |
+| `evaluation.trade_idea_report.pause_rules` | `array` | `[["no pause",0,0],["10 min after a loss",0,10],["15 min after any trade",15,0],["30 min after a loss",15,30],["60 min after a loss",15,60]]` | `evaluation` |
+| `evaluation.trade_idea_report.periods.TEST` | `array` | `["2026-01-02","2026-10-17"]` | `evaluation` |
+| `evaluation.trade_idea_report.periods.TRAIN` | `array` | `["2025-01-02","2026-01-01"]` | `evaluation` |
+| `evaluation.trade_idea_report.random_entry_draws` | `integer` | `3` | `evaluation` |
+| `evaluation.trade_idea_report.random_seed` | `integer` | `0` | `evaluation` |
+| `evaluation.trade_idea_report.report_years` | `array` | `[2025,2026]` | `evaluation` |
+| `evaluation.trade_idea_report.sample_orders.order_by_year.2025` | `array` | `["M1","M5","M15","M30","H1"]` | `evaluation` |
+| `evaluation.trade_idea_report.sample_orders.order_by_year.2026` | `array` | `["M3","M10","H4","D1","M1"]` | `evaluation` |
+| `evaluation.trade_idea_report.sample_orders.per_year` | `integer` | `5` | `evaluation` |
+| `evaluation.trade_idea_report.signal_skip_minutes` | `integer` | `10` | `evaluation` |
+| `evaluation.trade_idea_report.stop_rule` | `string` | `"swing"` | `evaluation` |
+| `evaluation.trade_idea_report.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |
+| `evaluation.trade_idea_report.wall_clock_tz` | `string` | `"Europe/Helsinki"` | `evaluation` |
 | `execution.approved_no_fill_quote_anchors.US100.cash` | `array` | `[]` | `trading/execution and simulation` |
 | `execution.approved_no_fill_quote_anchors.US500.cash` | `array` | `[]` | `trading/execution and simulation` |
 | `execution.fill_delay_ms` | `integer` | `0` | `trading/execution and simulation` |

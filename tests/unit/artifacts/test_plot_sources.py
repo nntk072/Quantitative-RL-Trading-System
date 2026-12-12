@@ -61,6 +61,11 @@ def test_paths_must_stay_inside_the_run(tmp_path, bad):
         record_plot_sources(tmp_path, {"source": bad})
 
 
+def test_empty_source_kind_is_rejected(tmp_path):
+    with pytest.raises(ValueError, match="non-empty"):
+        record_plot_sources(tmp_path, {"  ": "figures.csv"})
+
+
 def test_unsupported_schema_version_is_rejected(tmp_path):
     (tmp_path / "plot_sources.json").write_text(
         '{"schema_version": 99, "sources": []}', encoding="utf-8"

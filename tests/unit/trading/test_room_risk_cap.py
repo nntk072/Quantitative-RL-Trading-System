@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from trading import AccountState
 from trading.risk import FTMOGuardrails
 
@@ -24,3 +26,8 @@ def test_endless_full_losses_never_reach_a_floor() -> None:
         account.equity -= loss
     assert not guardrails.check_daily(account)
     assert account.equity > guardrails.max_loss_floor_for(account)
+
+
+def test_room_risk_fraction_must_be_a_fraction() -> None:
+    with pytest.raises(ValueError, match="max_room_risk_frac"):
+        FTMOGuardrails(max_room_risk_frac=1.5)

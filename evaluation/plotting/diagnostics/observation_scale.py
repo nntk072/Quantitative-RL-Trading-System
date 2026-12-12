@@ -39,15 +39,15 @@ def plot_observation_scale(
     """Plot the largest deviation-share columns, and every column's train scale against its dev peak.
 
     The left panel shows the ``top_n`` columns by share of deviation sum of squares, with the
-    dominance limit. The right panel plots each column's training median |x| against its dev
-    maximum |x|, with the raw-scale and informational limits.
+    dominance limit. The right panel plots each column's training median ``|x|`` against its dev
+    maximum ``|x|``, with the raw-scale and informational limits.
 
     Args:
         table: Output of ``features.pipeline.observation_audit.observation_scale_table``.
         out_path: Output path; the suffix is replaced per format.
         top_n: Number of columns in the left panel.
-        raw_scale_median_abs: Training median |x| above which a column counts as raw scale.
-        informational_abs: Dev |x| level drawn as the informational limit.
+        raw_scale_median_abs: Training median ``|x|`` above which a column counts as raw scale.
+        informational_abs: Dev ``|x|`` level drawn as the informational limit.
         dominant_share_max: Share of deviation sum of squares above which a column dominates.
         formats: Subset of ``("png", "pdf", "svg")``.
         dpi: Resolution for raster output.

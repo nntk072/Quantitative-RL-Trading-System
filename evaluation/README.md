@@ -66,3 +66,5 @@ Do not select models, checkpoints, or thresholds on the locked report period. Re
 | `plotting/order_chart_data.py` | Order and fill annotations share timestamp normalization and chart joins; separating them needs export and order-chart golden comparisons. |
 | `rollout/trained_policy_rollout.py` | Checkpoint restoration, vector rollout, and artifact writing share lifecycle state; split only after a complete rollout fixture exercises failure and success paths. |
 | `reanalysis/checkpoint_reanalysis.py` | Checkpoint schema, deterministic action mode, split evaluation, and output provenance form one entry workflow; extraction needs frozen train-only fixtures. |
+| `plotting/orders/charts.py` | Price-with-orders and per-trade charts share position, fill, and price helpers; separating them needs the order-chart golden comparisons. |
+| `trade_ideas/report.py` | `TradeIdeaPages` renders every page of the trade-idea report from one `ReportInputs` object; splitting by page needs a rendered-page comparison for each page. |

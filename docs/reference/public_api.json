@@ -15226,7 +15226,7 @@
       "name": "_KIND_CODE",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 29,
+      "source_line": 31,
       "source_module": "evaluation.trade_ideas.costs",
       "source_path": "evaluation/trade_ideas/costs.py"
     },

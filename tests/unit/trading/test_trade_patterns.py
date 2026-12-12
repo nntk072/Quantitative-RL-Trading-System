@@ -7,7 +7,13 @@ import numpy.typing as npt
 import pandas as pd
 import pytest
 
-from trading.orders.patterns import pattern_allowed, pattern_context, session_of
+from trading.orders.patterns import (
+    pattern_allowed,
+    pattern_context,
+    pattern_possible_before_stop,
+    session_of,
+    validate_trade_patterns,
+)
 
 
 def _allowed(patterns: list[dict[str, Any]], **overrides: Any) -> bool:
@@ -111,3 +117,30 @@ def test_pattern_context_ignores_a_higher_bar_until_its_close() -> None:
     np.testing.assert_array_equal(trend[:late], trend2[:late])
     np.testing.assert_array_equal(atr[:late], atr2[:late])
     assert not np.isnan(atr[-1])
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [["po3"], [{"direction": "up"}], [{"h1_trend": "sideways"}], [{"stop_atr": "ab"}]],
+)
+def test_malformed_pattern_definitions_are_rejected(bad: list[Any]) -> None:
+    with pytest.raises(ValueError):
+        validate_trade_patterns(bad)
+
+
+def test_direction_must_be_long_or_short() -> None:
+    with pytest.raises(ValueError, match="direction must be"):
+        _allowed([{"setup": "po3"}], direction=0)
+    with pytest.raises(ValueError, match="direction must be"):
+        pattern_possible_before_stop(
+            [{"setup": "po3"}],
+            setup="po3",
+            timeframe="M3",
+            direction=0,
+            time=pd.Timestamp("2026-01-05 11:00", tz="America/Chicago"),
+            h1_trend=1.0,
+        )
+
+
+def test_missing_atr_never_matches_a_stop_atr_pattern() -> None:
+    assert _allowed([{"stop_atr": [0, None]}], atr_m15=None) is False

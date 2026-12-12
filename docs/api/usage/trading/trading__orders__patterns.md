@@ -33,7 +33,7 @@ This page contains 5 public callable records owned by `trading.orders.patterns`.
 
 **Observed usage:**
 
-1. [test fixture: `_allowed`](../../../../tests/unit/trading/test_trade_patterns.py#L24)
+1. [test fixture: `_allowed`](../../../../tests/unit/trading/test_trade_patterns.py#L30)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -86,7 +86,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_pattern_context_is_causal_under_future_truncation`](../../../../tests/unit/trading/test_trade_patterns.py#L96)
+1. [test fixture: `test_pattern_context_is_causal_under_future_truncation`](../../../../tests/unit/trading/test_trade_patterns.py#L102)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -101,7 +101,7 @@ def test_pattern_context_is_causal_under_future_truncation() -> None:
     np.testing.assert_array_equal(full_atr[:cut], short_atr)
 ```
 
-2. [test fixture: `test_pattern_context_ignores_a_higher_bar_until_its_close`](../../../../tests/unit/trading/test_trade_patterns.py#L105)
+2. [test fixture: `test_pattern_context_ignores_a_higher_bar_until_its_close`](../../../../tests/unit/trading/test_trade_patterns.py#L111)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -153,19 +153,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   True when at least one pattern matches every stop-independent key it lists.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_direction_must_be_long_or_short`](../../../../tests/unit/trading/test_trade_patterns.py#L135)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = pattern_possible_before_stop(patterns=..., setup=..., timeframe=..., direction=..., time=..., h1_trend=...)
+def test_direction_must_be_long_or_short() -> None:
+    with pytest.raises(ValueError, match="direction must be"):
+        _allowed([{"setup": "po3"}], direction=0)
+    with pytest.raises(ValueError, match="direction must be"):
+        pattern_possible_before_stop(
+            [{"setup": "po3"}],
+            setup="po3",
+            timeframe="M3",
+            direction=0,
+            time=pd.Timestamp("2026-01-05 11:00", tz="America/Chicago"),
+            h1_trend=1.0,
+        )
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -196,7 +205,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_session_boundaries_follow_the_chicago_clock`](../../../../tests/unit/trading/test_trade_patterns.py#L42)
+1. [test fixture: `test_session_boundaries_follow_the_chicago_clock`](../../../../tests/unit/trading/test_trade_patterns.py#L48)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -262,7 +271,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `pattern_allowed`](../../../../trading/orders/patterns.py#L306)
+1. [test fixture: `test_malformed_pattern_definitions_are_rejected`](../../../../tests/unit/trading/test_trade_patterns.py#L128)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_malformed_pattern_definitions_are_rejected(bad: list[Any]) -> None:
+    with pytest.raises(ValueError):
+        validate_trade_patterns(bad)
+```
+
+2. [production caller: `pattern_allowed`](../../../../trading/orders/patterns.py#L306)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -272,21 +291,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             side=side,
             stop_ratio=ratio,
             check_stop=True,
-        )
-        for pattern in validate_trade_patterns(patterns)
-    )
-```
-
-2. [production caller: `pattern_possible_before_stop`](../../../../trading/orders/patterns.py#L352)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-            session=session,
-            side=side,
-            stop_ratio=None,
-            check_stop=False,
         )
         for pattern in validate_trade_patterns(patterns)
     )
