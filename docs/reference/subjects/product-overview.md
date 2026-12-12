@@ -1,6 +1,5 @@
 # Product entry points contract
 
-**Status:** draft
 **Source of truth:** `pyproject.toml`; `market_data/cli.py`; `training/cli.py`; `evaluation/cli.py`; `experiments/cli.py`; `compute/cli.py`
 
 ## Distribution and commands

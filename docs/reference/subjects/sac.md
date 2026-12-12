@@ -24,5 +24,5 @@ or survival qualification.
 
 The source anchors above were read from the pinned baseline. Dirty-source-only
 behavior in the active checkout remains unverified. See the
-[subject guide](../../subjects/D_learning/sac.md) and
-[Tier A notebook](../../subjects/D_learning/examples/sac.ipynb).
+[subject guide](../../subjects/learning/sac.md) and
+[Tier A notebook](../../subjects/learning/examples/sac.ipynb).

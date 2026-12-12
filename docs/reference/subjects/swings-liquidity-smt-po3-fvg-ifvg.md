@@ -1,6 +1,5 @@
 # Swings, liquidity, SMT, PO3, FVG, and IFVG contract
 
-**Status:** draft
 **Source of truth:** `features/technical/swings.py`, `features/context/liquidity.py`, `features/context/smt.py`, `features/po3/`
 
 ## Purpose

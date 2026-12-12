@@ -1,7 +1,5 @@
 # QA: Stops, targets, multi-TP exits
 
-**Status:** source claims checked after the owner’s corrections. Reviewed against source commit `c0d982f94ab9df8b2a9ddd013d2ae9a562573529` on 2026-11-15; no tests or notebooks were rerun by QA.
-
 ## Source claims checked
 
 1. Long and short swing stops require the swing on the protective side, add the buffer, and derive the target from the resulting risk distance: confirmed in `trading/risk/sizing.py::compute_sl_tp_long` and `compute_sl_tp_short`.

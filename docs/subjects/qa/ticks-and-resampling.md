@@ -1,9 +1,9 @@
 # QA: ticks-and-resampling
 
 - Rechecked: 2026-11-15 at HEAD `c0d982f9`; working tree has unrelated dirty files. This restores the missing report and is not a clean original-baseline build.
-- Hub: [`../A_data_features/ticks-and-resampling.md`](../A_data_features/ticks-and-resampling.md), 154 lines; required headings and 150–500 page budget: **PASS**.
+- Hub: [`../data-and-features/ticks-and-resampling.md`](../data-and-features/ticks-and-resampling.md), 154 lines; required headings and 150–500 page budget: **PASS**.
 - Contract reference: [`../../reference/subjects/ticks-and-resampling.md`](../../reference/subjects/ticks-and-resampling.md) exists. Local links: **PASS**; its QA-report link resolves after this report is created.
-- Notebook: [`../A_data_features/examples/ticks-and-resampling.ipynb`](../A_data_features/examples/ticks-and-resampling.ipynb); Tier A CPU, bundled/deterministic input, metadata validation **PASS**, saved output cells 1, saved error outputs 0, re-executed in memory in 1.94s (<60s). Notebook is in `examples/`, so no same-stem Sphinx collision.
+- Notebook: [`../data-and-features/examples/ticks-and-resampling.ipynb`](../data-and-features/examples/ticks-and-resampling.ipynb); Tier A CPU, bundled/deterministic input, metadata validation **PASS**, saved output cells 1, saved error outputs 0, re-executed in memory in 1.94s (<60s). Notebook is in `examples/`, so no same-stem Sphinx collision.
 
 ## Five source-claim checks
 

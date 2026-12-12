@@ -1,6 +1,5 @@
 # Artifacts and evidence lineage contract
 
-**Status:** draft
 **Scope:** Distinct identity, lineage and integrity fields used to verify a research result.
 
 | Boundary | Record or type | Review contract |
@@ -22,4 +21,4 @@ Sources are `artifacts/identity.py`, `artifacts/manifest.py`,
 `artifacts/promotion.py`, `evaluation/reporting/evaluation_manifest.py`
 and `schemas/research_result_manifest_v2.schema.json`.
 See [result identity](../../research/result_identity_and_evidence.md)
-and the [subject guide](../../subjects/E_evaluation_research/artifacts-evidence-lineage.md).
+and the [subject guide](../../subjects/evaluation-and-research/artifacts-evidence-lineage.md).

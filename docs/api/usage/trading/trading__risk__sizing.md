@@ -315,7 +315,7 @@ def test_compute_sl_tp_short() -> None:
     assert tp == 88.0  # 100 - 2*(106-100)
 ```
 
-2. [tutorial example: `stops-targets-multi-tp-exits · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/stops-targets-multi-tp-exits.ipynb)
+2. [tutorial example: `stops-targets-multi-tp-exits · code cell 2`](../../../../docs/subjects/trading-risk-and-execution/examples/stops-targets-multi-tp-exits.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

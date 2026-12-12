@@ -24,5 +24,5 @@ or survival qualification.
 
 The source anchors above were read from the pinned baseline. Dirty-source-only
 behavior in the active checkout remains unverified. See the
-[subject guide](../../subjects/D_learning/mdp-and-pomdp.md) and
-[Tier A notebook](../../subjects/D_learning/examples/mdp-and-pomdp.ipynb).
+[subject guide](../../subjects/learning/mdp-and-pomdp.md) and
+[Tier A notebook](../../subjects/learning/examples/mdp-and-pomdp.ipynb).

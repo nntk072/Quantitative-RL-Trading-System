@@ -92,7 +92,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [tutorial example: `swings-liquidity-smt-po3-fvg-ifvg · code cell 2`](../../../../docs/subjects/B_market_structure_setups/examples/swings-liquidity-smt-po3-fvg-ifvg.ipynb)
+1. [tutorial example: `swings-liquidity-smt-po3-fvg-ifvg · code cell 2`](../../../../docs/subjects/market-structure-and-setups/examples/swings-liquidity-smt-po3-fvg-ifvg.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

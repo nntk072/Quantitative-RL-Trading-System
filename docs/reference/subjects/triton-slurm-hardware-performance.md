@@ -1,6 +1,5 @@
 # Compute and Slurm contract
 
-**Status:** draft
 **Source of truth:** `compute/contracts.py`; `compute/environment/device.py`; `compute/cli.py`; `compute/slurm/worker_resources.py`; `compute/slurm/resources.py`
 
 ## Requests and capabilities

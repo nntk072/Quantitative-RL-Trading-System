@@ -7,12 +7,12 @@ describe. Each guide links to its detailed contracts and verification paths.
 :maxdepth: 2
 :caption: Subject areas
 
-A_data_features/index
-B_market_structure_setups/index
-C_trading_risk_execution/index
-D_learning/index
-E_evaluation_research/index
-F_platform_operations_entry/index
+data-and-features/index
+market-structure-and-setups/index
+trading-risk-and-execution/index
+learning/index
+evaluation-and-research/index
+platform-and-operations/index
 ```
 
 

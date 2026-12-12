@@ -1,9 +1,9 @@
 # QA: splits-and-walk-forward
 
 - Rechecked: 2026-11-15 at HEAD `c0d982f9`; working tree has unrelated dirty files. This restores the missing report and is not a clean original-baseline build.
-- Hub: [`../A_data_features/splits-and-walk-forward.md`](../A_data_features/splits-and-walk-forward.md), 152 lines; required headings and 150–500 page budget: **PASS**.
+- Hub: [`../data-and-features/splits-and-walk-forward.md`](../data-and-features/splits-and-walk-forward.md), 152 lines; required headings and 150–500 page budget: **PASS**.
 - Contract reference: [`../../reference/subjects/splits-and-walk-forward.md`](../../reference/subjects/splits-and-walk-forward.md) exists. Local links: **PASS**; its QA-report link resolves after this report is created.
-- Notebook: [`../A_data_features/examples/splits-and-walk-forward.ipynb`](../A_data_features/examples/splits-and-walk-forward.ipynb); Tier A CPU, bundled/deterministic input, metadata validation **PASS**, saved output cells 1, saved error outputs 0, re-executed in memory in 2.38s (<60s). Notebook is in `examples/`, so no same-stem Sphinx collision.
+- Notebook: [`../data-and-features/examples/splits-and-walk-forward.ipynb`](../data-and-features/examples/splits-and-walk-forward.ipynb); Tier A CPU, bundled/deterministic input, metadata validation **PASS**, saved output cells 1, saved error outputs 0, re-executed in memory in 2.38s (<60s). Notebook is in `examples/`, so no same-stem Sphinx collision.
 
 ## Five source-claim checks
 

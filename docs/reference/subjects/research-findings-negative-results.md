@@ -1,6 +1,5 @@
 # Research findings and negative results contract
 
-**Status:** draft
 **Scope:** Research-report dispositions and the evidence needed to interpret them.
 
 | Disposition in research prose | Meaning | Required record |
@@ -26,4 +25,4 @@ Sources are `schemas/research_result_manifest_v2.schema.json`,
 `scripts/research/analysis/evidence/verify_result_manifest.py` and
 `config/research/prospective_research_protocol.yaml`.
 See the [findings register](../../research/findings_register.md)
-and [subject guide](../../subjects/E_evaluation_research/research-findings-negative-results.md).
+and [subject guide](../../subjects/evaluation-and-research/research-findings-negative-results.md).

@@ -52,7 +52,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [tutorial example: `cache-identity · code cell 2`](../../../../docs/subjects/A_data_features/examples/cache-identity.ipynb)
+2. [tutorial example: `cache-identity · code cell 2`](../../../../docs/subjects/data-and-features/examples/cache-identity.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -205,7 +205,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [tutorial example: `cache-identity · code cell 2`](../../../../docs/subjects/A_data_features/examples/cache-identity.ipynb)
+2. [tutorial example: `cache-identity · code cell 2`](../../../../docs/subjects/data-and-features/examples/cache-identity.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

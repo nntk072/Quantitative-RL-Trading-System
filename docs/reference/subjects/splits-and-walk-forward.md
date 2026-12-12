@@ -1,6 +1,5 @@
 # Splits and walk-forward contract
 
-**Status:** Wave A draft
 **Source of truth:** `market_data/splits/walkforward.py`
 
 ## Purpose
@@ -25,7 +24,7 @@ This reference records the small set of input and behavior contracts needed to i
 ## Configuration and schemas
 
 - Canonical settings: [configuration reference](../configuration.md) and `config/base/default.yaml`.
-- Subject explanation: [subject guide](../../subjects/A_data_features/splits-and-walk-forward.md).
+- Subject explanation: [subject guide](../../subjects/data-and-features/splits-and-walk-forward.md).
 - Tests and edge cases are listed in that guide's Verify section.
 
 ## Errors and limits

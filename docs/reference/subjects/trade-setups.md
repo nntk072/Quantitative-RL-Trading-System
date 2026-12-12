@@ -1,6 +1,5 @@
 # Trade setups contract
 
-**Status:** draft
 **Source of truth:** `decisioning/trade_setup.py`; `features/context/entry_ideas.py`; `features/context/trade_setup_candidates.py`
 
 ## Purpose

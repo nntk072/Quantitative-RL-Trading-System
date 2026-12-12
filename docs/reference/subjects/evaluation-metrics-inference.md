@@ -1,6 +1,5 @@
 # Evaluation metrics and inference contract
 
-**Status:** draft
 **Scope:** Account-path, fill and replication units used together in an evaluation report.
 
 | Output | Unit and input | Availability or interpretation |
@@ -27,4 +26,4 @@ Sources are `evaluation/metrics/performance.py`,
 `evaluation/metrics/bootstrap.py` and
 `scripts/research/analysis/evidence/analyze_paired_seed_results.py`.
 See the [validation protocol](../../research/validation_protocol.md)
-and [subject guide](../../subjects/E_evaluation_research/evaluation-metrics-inference.md).
+and [subject guide](../../subjects/evaluation-and-research/evaluation-metrics-inference.md).

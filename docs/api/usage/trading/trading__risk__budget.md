@@ -73,7 +73,7 @@ def approve_dynamic_risk(
 
 **Observed usage:**
 
-1. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/account-state-risk-prop-constraints.ipynb)
+1. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/trading-risk-and-execution/examples/account-state-risk-prop-constraints.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

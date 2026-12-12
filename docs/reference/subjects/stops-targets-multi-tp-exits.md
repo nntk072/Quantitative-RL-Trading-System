@@ -1,6 +1,5 @@
 # Stops, targets, and multi-TP contract
 
-**Status:** draft
 **Source of truth:** `trading/risk/sizing.py`; `trading/orders/selection.py`; `trading/positions/multi_tp.py`; `trading/execution/broker.py` at `c0d982f94ab9df8b2a9ddd013d2ae9a562573529`.
 
 ## Inputs and units
@@ -23,4 +22,4 @@
 - A target leg is rounded to two decimals and capped by remaining size. A positive final close may reserve an EMA runner; a zero computed close instead closes the full remainder (`trading/positions/multi_tp.py`).
 - Invalid remaining targets are disabled; no replacement price is invented (`trading/positions/multi_tp.py`).
 
-See the [subject guide](../../subjects/C_trading_risk_execution/stops-targets-multi-tp-exits.md), [action schema](../action_schemas.md), and [risk and execution](../risk_and_execution.md). Market performance is **not measured** here.
+See the [subject guide](../../subjects/trading-risk-and-execution/stops-targets-multi-tp-exits.md), [action schema](../action_schemas.md), and [risk and execution](../risk_and_execution.md). Market performance is **not measured** here.

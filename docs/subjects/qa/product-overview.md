@@ -1,6 +1,5 @@
 # QA for product overview
 
-**Status:** Five source claims verified at
 `c0d982f94ab9df8b2a9ddd013d2ae9a562573529`.
 
 ## Source claims

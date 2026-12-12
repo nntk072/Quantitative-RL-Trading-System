@@ -1,6 +1,5 @@
 # QA for research findings and negative results
 
-**Status:** Five source claims and eight register rows verified against the
 2026-11-15 working tree at HEAD `c0d982f94ab9df8b2a9ddd013d2ae9a562573529`.
 
 ## Source claims

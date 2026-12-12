@@ -1,7 +1,5 @@
 # QA: Constrained RL
 
-**Status:** pinned source claims reviewed at `c0d982f94ab9df8b2a9ddd013d2ae9a562573529` on 2026-11-15. Current dirty-source-only behavior was not verified.
-
 ## Five source claims
 
 1. `_episode_cost` scales daily/trailing increments to max-loss units and floors breaches at 1.

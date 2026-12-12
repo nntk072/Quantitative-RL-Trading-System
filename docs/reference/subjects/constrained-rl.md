@@ -24,5 +24,5 @@ or survival qualification.
 
 The source anchors above were read from the pinned baseline. Dirty-source-only
 behavior in the active checkout remains unverified. See the
-[subject guide](../../subjects/D_learning/constrained-rl.md) and
-[Tier A notebook](../../subjects/D_learning/examples/constrained-rl.ipynb).
+[subject guide](../../subjects/learning/constrained-rl.md) and
+[Tier A notebook](../../subjects/learning/examples/constrained-rl.ipynb).

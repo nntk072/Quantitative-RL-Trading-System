@@ -1,6 +1,5 @@
 # Account state and risk contract
 
-**Status:** draft
 **Source of truth:** `trading/account/account_state.py`; `trading/account/limits.py`; `trading/risk/contracts.py`; `trading/risk/budget.py`; `trading/risk/guardrails.py` at `c0d982f94ab9df8b2a9ddd013d2ae9a562573529`.
 
 ## Versioned risk fields
@@ -22,4 +21,4 @@
 - `remaining_account_capacity = max(0, equity - account_floor)` (`trading/account/limits.py`).
 - Hard breach reasons `daily_loss`, `max_drawdown`, and `trailing_dd` have rollout scope (`trading/risk/guardrails.py`).
 
-See the [subject guide](../../subjects/C_trading_risk_execution/account-state-risk-prop-constraints.md), [risk reference](../risk_and_execution.md), and [glossary](../../glossary.md). Live prop-firm acceptance is **not measured**.
+See the [subject guide](../../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md), [risk reference](../risk_and_execution.md), and [glossary](../../glossary.md). Live prop-firm acceptance is **not measured**.

@@ -24,5 +24,5 @@ or survival qualification.
 
 The source anchors above were read from the pinned baseline. Dirty-source-only
 behavior in the active checkout remains unverified. See the
-[subject guide](../../subjects/D_learning/ppo-and-rollout-geometry.md) and
-[Tier A notebook](../../subjects/D_learning/examples/ppo-and-rollout-geometry.ipynb).
+[subject guide](../../subjects/learning/ppo-and-rollout-geometry.md) and
+[Tier A notebook](../../subjects/learning/examples/ppo-and-rollout-geometry.ipynb).

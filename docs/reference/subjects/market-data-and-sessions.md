@@ -1,6 +1,5 @@
 # Market data and sessions contract
 
-**Status:** Wave A draft
 **Source of truth:** `market_data/transforms/sessions.py; market_data/transforms/resample.py`
 
 ## Purpose
@@ -25,7 +24,7 @@ This reference records the small set of input and behavior contracts needed to i
 ## Configuration and schemas
 
 - Canonical settings: [configuration reference](../configuration.md) and `config/base/default.yaml`.
-- Subject explanation: [subject guide](../../subjects/A_data_features/market-data-and-sessions.md).
+- Subject explanation: [subject guide](../../subjects/data-and-features/market-data-and-sessions.md).
 - Tests and edge cases are listed in that guide's Verify section.
 
 ## Errors and limits

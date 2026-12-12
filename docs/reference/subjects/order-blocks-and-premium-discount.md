@@ -1,6 +1,5 @@
 # Order blocks and premium/discount contract
 
-**Status:** draft
 **Source of truth:** `features/context/order_blocks.py`; `features/context/premium_discount.py`
 
 ## Purpose

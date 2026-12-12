@@ -70,7 +70,7 @@ def test_artifact_id_is_stable_for_mapping_order() -> None:
     assert str(first) == f"dataset:{first.digest}"
 ```
 
-2. [tutorial example: `artifacts-evidence-lineage · code cell 2`](../../../../docs/subjects/E_evaluation_research/examples/artifacts-evidence-lineage.ipynb)
+2. [tutorial example: `artifacts-evidence-lineage · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/artifacts-evidence-lineage.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

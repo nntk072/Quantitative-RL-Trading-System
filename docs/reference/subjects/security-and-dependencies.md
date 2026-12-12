@@ -1,6 +1,5 @@
 # Security and dependency check contract
 
-**Status:** draft
 **Source of truth:** `pyproject.toml`; `uv.lock`; `tools/check`; `scripts/dev/security/dependency_audit.py`; `scripts/dev/security/secret_scan.py`
 
 ## Checks

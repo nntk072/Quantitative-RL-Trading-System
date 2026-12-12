@@ -1,7 +1,5 @@
 # QA: Account state, risk, prop constraints
 
-**Status:** source claims checked. Reviewed against source commit `c0d982f94ab9df8b2a9ddd013d2ae9a562573529` on 2026-11-15; no tests or notebooks were rerun by QA.
-
 ## Source claims checked
 
 1. Equity is balance plus open PnL, validated before mutation: confirmed in `trading/account/account_state.py::update_equity`.

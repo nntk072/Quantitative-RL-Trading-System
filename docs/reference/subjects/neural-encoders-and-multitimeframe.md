@@ -24,5 +24,5 @@ or survival qualification.
 
 The source anchors above were read from the pinned baseline. Dirty-source-only
 behavior in the active checkout remains unverified. See the
-[subject guide](../../subjects/D_learning/neural-encoders-and-multitimeframe.md) and
-[Tier A notebook](../../subjects/D_learning/examples/neural-encoders-and-multitimeframe.ipynb).
+[subject guide](../../subjects/learning/neural-encoders-and-multitimeframe.md) and
+[Tier A notebook](../../subjects/learning/examples/neural-encoders-and-multitimeframe.ipynb).

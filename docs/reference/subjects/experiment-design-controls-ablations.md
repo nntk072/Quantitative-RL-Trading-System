@@ -1,6 +1,5 @@
 # Experiment design, controls and ablations contract
 
-**Status:** draft
 **Scope:** Conditions for paired return analysis and matched setup baselines.
 
 ## Matched returns
@@ -34,4 +33,4 @@ Sources are `evaluation/metrics/matched_comparison.py`,
 `config/research/prospective_research_protocol.yaml`.
 `tests/integration/test_matched_comparison.py` directly exercises provenance,
 timestamp and intervention checks in `compare_matched_returns`.
-See the [subject guide](../../subjects/E_evaluation_research/experiment-design-controls-ablations.md).
+See the [subject guide](../../subjects/evaluation-and-research/experiment-design-controls-ablations.md).

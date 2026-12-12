@@ -1,6 +1,5 @@
 # QA for artifacts and evidence lineage
 
-**Status:** Five source claims verified against the 2026-11-15 working tree at
 HEAD `c0d982f94ab9df8b2a9ddd013d2ae9a562573529`.
 
 ## Source claims

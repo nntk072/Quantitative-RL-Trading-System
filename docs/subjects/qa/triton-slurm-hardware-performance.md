@@ -1,6 +1,5 @@
 # QA for Triton, Slurm, hardware, and performance
 
-**Status:** Five source claims verified at
 `c0d982f94ab9df8b2a9ddd013d2ae9a562573529`, with the revised activation
 path scoped to the working tree.
 

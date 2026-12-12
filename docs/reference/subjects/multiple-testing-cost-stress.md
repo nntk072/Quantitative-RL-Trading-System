@@ -1,6 +1,5 @@
 # Multiple testing and cost stress contract
 
-**Status:** draft
 **Scope:** Trial family, Sharpe input units and fill-ledger reconciliation.
 
 ## Inference fields
@@ -30,4 +29,4 @@ Sources are `evaluation/metrics/deflated_sharpe.py`,
 `evaluation/reporting/cost_decomposition.py`,
 `scripts/research/analysis/evidence/analyze_paired_seed_results.py` and
 `config/research/prospective_research_protocol.yaml`.
-See the [subject guide](../../subjects/E_evaluation_research/multiple-testing-cost-stress.md).
+See the [subject guide](../../subjects/evaluation-and-research/multiple-testing-cost-stress.md).

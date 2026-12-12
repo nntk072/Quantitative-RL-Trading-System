@@ -1,9 +1,9 @@
 # QA: cache-identity
 
 - Rechecked: 2026-11-15 at HEAD `c0d982f9`; working tree has unrelated dirty files. This restores the missing report and is not a clean original-baseline build.
-- Hub: [`../A_data_features/cache-identity.md`](../A_data_features/cache-identity.md), 156 lines; required headings and 150–500 page budget: **PASS**.
+- Hub: [`../data-and-features/cache-identity.md`](../data-and-features/cache-identity.md), 156 lines; required headings and 150–500 page budget: **PASS**.
 - Contract reference: [`../../reference/subjects/cache-identity.md`](../../reference/subjects/cache-identity.md) exists. Local links: **PASS**; its QA-report link resolves after this report is created.
-- Notebook: [`../A_data_features/examples/cache-identity.ipynb`](../A_data_features/examples/cache-identity.ipynb); Tier A CPU, bundled/deterministic input, metadata validation **PASS**, saved output cells 1, saved error outputs 0, re-executed in memory in 2.50s (<60s). Notebook is in `examples/`, so no same-stem Sphinx collision.
+- Notebook: [`../data-and-features/examples/cache-identity.ipynb`](../data-and-features/examples/cache-identity.ipynb); Tier A CPU, bundled/deterministic input, metadata validation **PASS**, saved output cells 1, saved error outputs 0, re-executed in memory in 2.50s (<60s). Notebook is in `examples/`, so no same-stem Sphinx collision.
 
 ## Five source-claim checks
 

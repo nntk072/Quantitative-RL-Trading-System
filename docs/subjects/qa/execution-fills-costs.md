@@ -1,7 +1,5 @@
 # QA: Execution, fills, costs
 
-**Status:** source claims checked after the owner’s citation correction. Reviewed against source commit `c0d982f94ab9df8b2a9ddd013d2ae9a562573529` on 2026-11-15; no tests or notebooks were rerun by QA.
-
 ## Source claims checked
 
 1. Nonfinite, nonpositive, or crossed bid/ask quotes are rejected before account mutation: confirmed in `trading/execution/broker.py::_validate_quote` and the broker call order.

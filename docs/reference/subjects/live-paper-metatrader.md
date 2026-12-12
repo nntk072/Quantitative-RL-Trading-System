@@ -1,6 +1,5 @@
 # Live and paper trading contract
 
-**Status:** draft
 **Source of truth:** `live/runtime/contracts.py`; `live/runtime/strategy.py`; `live_trading_rl.py`; `integrations/mt5/risk_configuration.py`; `integrations/mt5/`
 
 ## CLI and host

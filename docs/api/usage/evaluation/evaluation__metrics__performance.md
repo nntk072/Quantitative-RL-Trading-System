@@ -372,7 +372,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/E_evaluation_research/examples/evaluation-metrics-inference.ipynb)
+1. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/evaluation-metrics-inference.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -851,7 +851,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/E_evaluation_research/examples/evaluation-metrics-inference.ipynb)
+1. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/evaluation-metrics-inference.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
