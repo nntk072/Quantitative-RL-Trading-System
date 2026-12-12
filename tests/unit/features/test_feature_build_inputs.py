@@ -36,6 +36,21 @@ def test_split_raw_fvg_features_keeps_model_features_separate() -> None:
     ]
 
 
+def test_split_raw_fvg_features_keeps_bounded_distances_raw() -> None:
+    features = pd.DataFrame(
+        {
+            "ret_1": [0.1],
+            "H4_fvg_bear_dist": [5.0],
+            "M10_fvg_bull_dist": [0.3],
+        }
+    )
+
+    model_features, raw_features = split_raw_fvg_features(features)
+
+    assert list(model_features.columns) == ["ret_1"]
+    assert list(raw_features.columns) == ["H4_fvg_bear_dist", "M10_fvg_bull_dist"]
+
+
 def test_split_raw_fvg_features_without_raw_columns_preserves_input_index() -> None:
     index = pd.date_range("2025-01-06", periods=2, freq="min", tz="UTC")
     features = pd.DataFrame({"ret_1": [0.1, -0.1]}, index=index)

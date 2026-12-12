@@ -29,6 +29,8 @@ import matplotlib.ticker as mticker
 import pandas as pd
 from matplotlib.figure import Figure
 
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+
 # White-theme colour palette
 _C0 = "#1565c0"  # blue
 _C1 = "#c62828"  # red
@@ -117,6 +119,7 @@ def _valid(df: pd.DataFrame, col: str) -> pd.DataFrame:
     return df[["timestep", col]].dropna()
 
 
+@thesis_style
 def plot_learning_curve(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
@@ -132,7 +135,7 @@ def plot_learning_curve(
     """
     _apply_white()
     col = _col(df, "ep_rew_mean")
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if col and len(_valid(df, col)) > 1:
         v = _valid(df, col)
         ax.plot(v["timestep"], v[col], color=_C0, label="Ep. reward mean")
@@ -144,14 +147,14 @@ def plot_learning_curve(
         )
     ax.set_title("Learning Curve — Episode Reward", fontweight="bold")
     ax.set_xlabel("Timestep")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save_fig(fig, Path(out_path), dpi)
     return fig
 
 
+@thesis_style
 def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150) -> Figure:
     """Plot available policy, value, and entropy losses over training steps.
 
@@ -166,7 +169,7 @@ def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int =
     _apply_white()
     pol = _col(df, "policy_gradient_loss", "policy_loss")
     val = _col(df, "value_loss")
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     plotted = False
     if pol and len(_valid(df, pol)) > 1:
         v = _valid(df, pol)
@@ -180,20 +183,20 @@ def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int =
         ax2.plot(v["timestep"], v[val], color=_C1, linestyle="--", label="Value loss")
         ax2.set_ylabel("Value loss", color=_C1)
         ax2.tick_params(axis="y", labelcolor=_C1)
-        ax2.legend(fontsize=8, loc="upper right")
+        ax2.legend(fontsize=NOTE_SIZE, loc="upper right")
         plotted = True
     if not plotted:
         ax.text(0.5, 0.5, "No loss data yet", ha="center", va="center", transform=ax.transAxes)
     ax.set_title("Policy & Value Losses", fontweight="bold")
     ax.set_xlabel("Timestep")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save_fig(fig, Path(out_path), dpi)
     return fig
 
 
+@thesis_style
 def plot_entropy_explvar(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
@@ -210,7 +213,7 @@ def plot_entropy_explvar(
     _apply_white()
     ent = _col(df, "entropy_loss", "entropy")
     ev = _col(df, "explained_variance")
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     plotted = False
     if ent and len(_valid(df, ent)) > 1:
         v = _valid(df, ent)
@@ -224,7 +227,7 @@ def plot_entropy_explvar(
         ax2.plot(v["timestep"], v[ev], color=_C3, linestyle="--", label="Explained variance")
         ax2.set_ylabel("Explained variance", color=_C3)
         ax2.tick_params(axis="y", labelcolor=_C3)
-        ax2.legend(fontsize=8, loc="upper right")
+        ax2.legend(fontsize=NOTE_SIZE, loc="upper right")
         plotted = True
     if not plotted:
         ax.text(
@@ -237,14 +240,14 @@ def plot_entropy_explvar(
         )
     ax.set_title("Entropy & Explained Variance", fontweight="bold")
     ax.set_xlabel("Timestep")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save_fig(fig, Path(out_path), dpi)
     return fig
 
 
+@thesis_style
 def plot_kl_clip(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150) -> Figure:
     """Plot approximate KL divergence and clip fraction over training steps.
 
@@ -259,7 +262,7 @@ def plot_kl_clip(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int 
     _apply_white()
     kl = _col(df, "approx_kl")
     clip = _col(df, "clip_fraction")
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     plotted = False
     if kl and len(_valid(df, kl)) > 1:
         v = _valid(df, kl)
@@ -273,22 +276,26 @@ def plot_kl_clip(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int 
         ax2.plot(v["timestep"], v[clip], color=_C1, linestyle="--", label="Clip fraction")
         ax2.set_ylabel("Clip fraction", color=_C1)
         ax2.tick_params(axis="y", labelcolor=_C1)
-        ax2.legend(fontsize=8, loc="upper right")
+        ax2.legend(fontsize=NOTE_SIZE, loc="upper right")
         plotted = True
     if not plotted:
         ax.text(0.5, 0.5, "No KL/clip data yet", ha="center", va="center", transform=ax.transAxes)
     ax.set_title("Approx KL & Clip Fraction", fontweight="bold")
     ax.set_xlabel("Timestep")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save_fig(fig, Path(out_path), dpi)
     return fig
 
 
+@thesis_style
 def plot_mode_means(
-    df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
+    df: pd.DataFrame,
+    out_path: Path | str | None = None,
+    dpi: int = 150,
+    *,
+    title: str = "Mode means",
 ) -> Figure | None:
     """Exit and direction means, with the prior value on a second axis.
 
@@ -298,11 +305,12 @@ def plot_mode_means(
         df: Input DataFrame supplying the rows used by this calculation.
         out_path: Path or filename identifying the out.
         dpi: Resolution of generated plots, in dots per inch.
+        title: Panel title, naming the arm the log belongs to.
 
     Returns:
         Result of exit and direction means, with the prior value on a second axis.
     """
-    exit_col = _exact_col(df, "mean_exit")
+    exit_col = _exact_col(df, "mean_exit") or _exact_col(df, "action/exit_mean")
     direction_col = _exact_col(df, "mean_direction")
     prior_col = _exact_col(df, "mode_prior")
     present = [
@@ -313,7 +321,7 @@ def plot_mode_means(
     if not present:
         return None
     _apply_white()
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if exit_col and exit_col in present:
         v = _valid(df, exit_col)
         ax.plot(v["timestep"], v[exit_col], color=_C0, label="Exit mean")
@@ -327,17 +335,17 @@ def plot_mode_means(
         ax2.plot(v["timestep"], v[prior_col], color=_C4, linestyle="--", label="Mode prior")
         ax2.set_ylabel("Mode prior", color=_C4)
         ax2.tick_params(axis="y", labelcolor=_C4)
-        ax2.legend(fontsize=8, loc="upper right")
-    ax.set_title("Mode means", fontweight="bold")
+        ax2.legend(fontsize=NOTE_SIZE, loc="upper right")
+    ax.set_title(title, fontweight="bold")
     ax.set_xlabel("Timestep")
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save_fig(fig, Path(out_path), dpi)
     return fig
 
 
+@thesis_style
 def plot_learning_rate(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
@@ -353,7 +361,7 @@ def plot_learning_rate(
     """
     _apply_white()
     lr = _col(df, "learning_rate")
-    fig, ax = plt.subplots(figsize=(10, 3))
+    fig, ax = plt.subplots(figsize=figure_size(10, 3))
     if lr and len(_valid(df, lr)) > 1:
         v = _valid(df, lr)
         ax.plot(v["timestep"], v[lr], color=_C3, label="Learning rate")
@@ -364,9 +372,8 @@ def plot_learning_rate(
     ax.set_title("Learning Rate Schedule", fontweight="bold")
     ax.set_xlabel("Timestep")
     ax.set_ylabel("Learning rate")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save_fig(fig, Path(out_path), dpi)
     return fig
@@ -479,7 +486,7 @@ def _save_training_html(df: pd.DataFrame, out_dir: Path) -> None:
         )
         _write(fig, "lr.html")
 
-    exit_col = _exact_col(df, "mean_exit")
+    exit_col = _exact_col(df, "mean_exit") or _exact_col(df, "action/exit_mean")
     direction_col = _exact_col(df, "mean_direction")
     prior_col = _exact_col(df, "mode_prior")
     mode_cols = [
@@ -656,6 +663,7 @@ def _has_points(df: pd.DataFrame, cols: tuple[str, ...]) -> bool:
     return any(len(_numeric(df, col)) > 0 for col in cols)
 
 
+@thesis_style
 def _line_chart(
     df: pd.DataFrame,
     cols: tuple[tuple[str, str], ...],
@@ -683,7 +691,7 @@ def _line_chart(
     if not present:
         return False
     _apply_white()
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     for i, (col, label) in enumerate(present):
         v = _numeric(df, col)
         ax.plot(
@@ -699,9 +707,8 @@ def _line_chart(
     ax.set_ylabel(ylabel)
     if percent_xmax is not None:
         ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=percent_xmax))
-    ax.legend(fontsize=8, ncol=2)
+    ax.legend(fontsize=NOTE_SIZE, ncol=2)
     ax.grid(True)
-    fig.tight_layout()
     _save_fig(fig, out_path, dpi)
     return True
 
@@ -735,6 +742,7 @@ def _html_lines(
     fig.write_html(str(out_path), include_plotlyjs="cdn")
 
 
+@thesis_style
 def save_dashboard_plots(
     log_path: Path | str,
     out_dir: Path | str,
@@ -809,7 +817,7 @@ def save_dashboard_plots(
     )
     if _has_points(df, tuple(col for col, _ in behavior)):
         _apply_white()
-        fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+        fig, axes = plt.subplots(2, 1, figsize=figure_size(10, 6), sharex=True)
         for col, label, color in (
             ("action_mean", "action mean", _C0),
             ("action_std", "action std", _C1),
@@ -830,9 +838,8 @@ def save_dashboard_plots(
         axes[1].set_ylabel("Position share")
         axes[1].set_xlabel("Timestep")
         for ax in axes:
-            ax.legend(fontsize=8)
+            ax.legend(fontsize=NOTE_SIZE)
             ax.grid(True)
-        fig.tight_layout()
         _save_fig(fig, out_dir / "dashboard_behavior.png", dpi)
         if save_html:
             _html_lines(df, behavior, "Dashboard behavior", out_dir / "dashboard_behavior.html")

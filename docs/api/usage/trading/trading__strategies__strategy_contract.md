@@ -35,7 +35,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Remember column positions once, when the environment is built.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.bind_columns` · **Source:** [trading/strategies/strategy_contract.py:81](../../../../trading/strategies/strategy_contract.py#L81)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.bind_columns` · **Source:** [trading/strategies/strategy_contract.py:91](../../../../trading/strategies/strategy_contract.py#L91)
 
 **Inputs and outputs:**
 
@@ -71,7 +71,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Intended trade side from HTF/PO3 context: -1, 0, or +1.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.context_direction` · **Source:** [trading/strategies/strategy_contract.py:89](../../../../trading/strategies/strategy_contract.py#L89)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.context_direction` · **Source:** [trading/strategies/strategy_contract.py:99](../../../../trading/strategies/strategy_contract.py#L99)
 
 **Inputs and outputs:**
 
@@ -113,7 +113,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Named SL levels for the trader action ``sl_anchor`` picker.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_candidates` · **Source:** [trading/strategies/strategy_contract.py:102](../../../../trading/strategies/strategy_contract.py#L102)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_candidates` · **Source:** [trading/strategies/strategy_contract.py:112](../../../../trading/strategies/strategy_contract.py#L112)
 
 **Inputs and outputs:**
 
@@ -156,7 +156,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Structural SL reference price, or None if unavailable/invalid.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_reference` · **Source:** [trading/strategies/strategy_contract.py:58](../../../../trading/strategies/strategy_contract.py#L58)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_reference` · **Source:** [trading/strategies/strategy_contract.py:68](../../../../trading/strategies/strategy_contract.py#L68)
 
 **Inputs and outputs:**
 
@@ -199,7 +199,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Named take-profit candidate levels for the TP-target resolver.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.target_candidates` · **Source:** [trading/strategies/strategy_contract.py:70](../../../../trading/strategies/strategy_contract.py#L70)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.target_candidates` · **Source:** [trading/strategies/strategy_contract.py:80](../../../../trading/strategies/strategy_contract.py#L80)
 
 **Inputs and outputs:**
 
@@ -242,7 +242,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Whether an entry in ``direction`` is allowed at this bar.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.validate_entry` · **Source:** [trading/strategies/strategy_contract.py:46](../../../../trading/strategies/strategy_contract.py#L46)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.validate_entry` · **Source:** [trading/strategies/strategy_contract.py:56](../../../../trading/strategies/strategy_contract.py#L56)
 
 **Inputs and outputs:**
 

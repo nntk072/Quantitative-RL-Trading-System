@@ -8,11 +8,11 @@ This page contains 5 public callable records owned by `trading.orders.entries`. 
 
 **Purpose:** One working stop and one exit, or a refusal.
 
-**Exact API:** {py:obj}`trading.orders.entries.OrderGeometry` · **Source:** [trading/orders/entries.py:45](../../../../trading/orders/entries.py#L45)
+**Exact API:** {py:obj}`trading.orders.entries.OrderGeometry` · **Source:** [trading/orders/entries.py:47](../../../../trading/orders/entries.py#L47)
 
 **Observed usage:**
 
-1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L285)
+1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L308)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -56,11 +56,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Provenance for one executable candidate; None means unverified metadata.
 
-**Exact API:** {py:obj}`trading.orders.entries.TargetReference` · **Source:** [trading/orders/entries.py:31](../../../../trading/orders/entries.py#L31)
+**Exact API:** {py:obj}`trading.orders.entries.TargetReference` · **Source:** [trading/orders/entries.py:33](../../../../trading/orders/entries.py#L33)
 
 **Observed usage:**
 
-1. [production caller: `_with_menus`](../../../../trading/orders/entries.py#L126)
+1. [production caller: `_with_menus`](../../../../trading/orders/entries.py#L128)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -100,7 +100,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Legacy reachable-reward target used by the chart helper.
 
-**Exact API:** {py:obj}`trading.orders.entries.dynamic_tp` · **Source:** [trading/orders/entries.py:165](../../../../trading/orders/entries.py#L165)
+**Exact API:** {py:obj}`trading.orders.entries.dynamic_tp` · **Source:** [trading/orders/entries.py:167](../../../../trading/orders/entries.py#L167)
 
 **Inputs and outputs:**
 
@@ -156,7 +156,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Pick the stop, then a structural target or an EMA-21 exit.
 
-**Exact API:** {py:obj}`trading.orders.entries.place_strategy_order` · **Source:** [trading/orders/entries.py:202](../../../../trading/orders/entries.py#L202)
+**Exact API:** {py:obj}`trading.orders.entries.place_strategy_order` · **Source:** [trading/orders/entries.py:204](../../../../trading/orders/entries.py#L204)
 
 **Inputs and outputs:**
 
@@ -185,6 +185,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   price_increment: Price increment used by the operation described above.
   ema_runner_fraction: Numeric value used for the ema runner fraction.
   trade_setup: Trade setup used by the operation described above.
+  stop_allowed: Optional test of a stop price. Only passing stops can be chosen;
+      if the menu has stops and none passes, ``reject_kind`` is ``pattern``.
   ```
 
 - **Returns:**
@@ -268,7 +270,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return ``(sl, tp, rr_rejected)`` for a structural target.
 
-**Exact API:** {py:obj}`trading.orders.entries.resolve_strategy_entry` · **Source:** [trading/orders/entries.py:636](../../../../trading/orders/entries.py#L636)
+**Exact API:** {py:obj}`trading.orders.entries.resolve_strategy_entry` · **Source:** [trading/orders/entries.py:743](../../../../trading/orders/entries.py#L743)
 
 **Inputs and outputs:**
 

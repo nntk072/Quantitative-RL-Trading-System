@@ -64,6 +64,7 @@ from features.context.trade_setup_candidates import trade_setup_candidate_featur
 from features.pipeline.schema import select_obs_columns
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config, make_train_mask
+from simulation.environment.trading_environment_factory import configured_min_sl_points
 from training.configuration.variant_resolution import resolve_variant
 from training.setup.environments import strategy_from_cfg
 
@@ -287,7 +288,7 @@ def _build_candidate_samples(
         atr_val = pd.to_numeric(pd.Series([row_feat.get("atr_5", np.nan)]), errors="coerce").iloc[0]
         atr = float(atr_val) if np.isfinite(atr_val) and atr_val > 0.0 else 0.0
         min_dist = max(
-            float(cfg.risk.get("min_sl_points", 0.0)),
+            configured_min_sl_points(cfg),
             float(cfg.risk.get("min_sl_atr_mult", 0.5)) * atr,
         )
 

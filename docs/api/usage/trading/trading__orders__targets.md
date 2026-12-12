@@ -72,7 +72,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Use extensions of already-created swing legs as TP levels.
 
-**Exact API:** {py:obj}`trading.orders.targets.deviation_candidates` · **Source:** [trading/orders/targets.py:211](../../../../trading/orders/targets.py#L211)
+**Exact API:** {py:obj}`trading.orders.targets.deviation_candidates` · **Source:** [trading/orders/targets.py:217](../../../../trading/orders/targets.py#L217)
 
 **Inputs and outputs:**
 
@@ -105,7 +105,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert deviation_candidates(row) == [("standard_deviation_level_neg_4_price", 106.0)]
 ```
 
-2. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L254)
+2. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L263)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -153,6 +153,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   front_run_pts: Offset used to avoid placing targets directly on levels.
   price_increment: Optional instrument tick size.
   source_prices: Optional explicit source-level prices.
+  include_projections: Whether standard-deviation extensions count as levels.
   min_timeframe: Optional minimum timeframe accepted for a target.
   ```
 

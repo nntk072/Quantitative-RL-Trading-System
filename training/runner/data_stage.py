@@ -52,6 +52,7 @@ from training.setup.environments import (
     tick_execution_required as resolve_tick_execution_required,
 )
 from training.setup.tick_execution_preflight import (
+    anchors_for_split,
     registered_no_fill_quote_anchors,
     tick_execution_split_coverage,
     validate_registered_no_fill_anchors,
@@ -164,7 +165,7 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
             try:
                 validate_registered_no_fill_anchors(
                     report["unavailable_order_times_utc"],
-                    registered_anchors if split_name == "train" else [],
+                    anchors_for_split(registered_anchors, split_name, str(evaluation_start)),
                 )
             except ValueError as exc:
                 raise SystemExit(

@@ -5,6 +5,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from simulation.entry_candidate_mask import pattern_stop_filter
 from trading.orders import place_strategy_order
 from trading.risk import compute_sl_tp_long, compute_sl_tp_short
 
@@ -110,6 +111,19 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
                 ),
                 price_increment=float(self.cost_model.point_size),
                 trade_setup=selected_trade_setup,
+                stop_allowed=(
+                    pattern_stop_filter(
+                        self.allowed_trade_patterns,
+                        setup=self._selected_trade_setup,
+                        direction=discrete_action,
+                        entry_price=entry_price,
+                        time=self._pattern_times[self.step_idx],
+                        h1_trend=float(self._pattern_h1_trend[self.step_idx]),
+                        atr_m15=float(self._pattern_atr_m15[self.step_idx]),
+                    )
+                    if self.trade_pattern_filter
+                    else None
+                ),
             )
             sl_price = placed.sl_price
             tp_price = placed.tp_price
@@ -123,7 +137,9 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
                 has_levels = True
             else:
                 lots = 0.0
-                if placed.reject_kind == "tp":
+                if placed.reject_kind == "pattern":
+                    self._reject("pattern_not_allowed")
+                elif placed.reject_kind == "tp":
                     self._reject("no_valid_tp")
                 elif placed.reject_kind == "ema":
                     # A missing EMA-21 level is an exit problem, not a stop

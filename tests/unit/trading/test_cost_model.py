@@ -6,7 +6,7 @@ import pytest
 
 from trading.account.account_state import AccountState
 from trading.execution.broker import Broker
-from trading.execution.costs import CostModel, TradingCostModel
+from trading.execution.costs import CostModel, TradingCostModel, min_sl_points_floor
 
 
 def test_broker_constructs_default_cost_model() -> None:
@@ -164,3 +164,35 @@ def test_mark_to_market_uses_account_currency_point_value(
 
     assert unrealized == pytest.approx(expected)
     assert account.equity == pytest.approx(1000.0 + expected)
+
+
+def test_min_sl_points_floor_is_off_by_default() -> None:
+    cost = CostModel(spread_points=0.6, slippage_points=5.0)
+
+    assert min_sl_points_floor({}, cost) == 0.0
+    assert min_sl_points_floor({"min_sl_points": 2.0}, cost) == 2.0
+
+
+def test_min_sl_points_floor_follows_spread_and_slippage() -> None:
+    cost = CostModel(spread_points=0.6, slippage_points=5.0)
+
+    floor = min_sl_points_floor({"min_sl_cost_mult": 5.0}, cost)
+
+    assert floor == pytest.approx(5.0 * (0.6 + 2 * 5.0))
+
+
+def test_min_sl_points_floor_keeps_points_floor_when_larger() -> None:
+    cost = CostModel(spread_points=0.6, slippage_points=0.0)
+
+    assert min_sl_points_floor(
+        {"min_sl_points": 4.0, "min_sl_cost_mult": 1.0}, cost
+    ) == pytest.approx(4.0)
+    assert min_sl_points_floor(
+        {"min_sl_points": 0.2, "min_sl_cost_mult": 1.0}, cost
+    ) == pytest.approx(0.6)
+
+
+@pytest.mark.parametrize("multiplier", [-1.0, float("inf"), float("nan")])
+def test_min_sl_points_floor_rejects_invalid_multiplier(multiplier: float) -> None:
+    with pytest.raises(ValueError, match="min_sl_cost_mult must be finite and non-negative"):
+        min_sl_points_floor({"min_sl_cost_mult": multiplier}, CostModel())

@@ -55,6 +55,8 @@ def build_live_observation_schema(cfg: Any) -> ObservationSchema:
         Result of resolve the live observation schema using the training policy rules.
     """
     env_cfg = getattr(cfg, "env", None)
+    if getattr(env_cfg, "entry_budget_observation", False):
+        raise ValueError("live trading cannot yet provide env.entry_budget_observation inputs")
     version = (
         OBSERVATION_SCHEMA_REPEATED_PAYOUT
         if resolve_trading_policy(cfg).repeated_payout

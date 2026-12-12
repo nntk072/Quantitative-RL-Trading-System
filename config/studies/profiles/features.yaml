@@ -35,6 +35,8 @@ api_paths:
 - features/technical/structure.py
 - features/technical/swings.py
 caller_paths:
+- trading/orders/stops.py
+- trading/orders/entries.py
 - tests/unit/simulation/test_policy_action_coverage.py
 - tests/unit/features/test_causal_prefix_invariance.py
 - tests/unit/evaluation/test_baseline_stop_features.py
@@ -135,6 +137,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
+- tests/unit/simulation/test_environment/test_trade_pattern_filter.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
 - tests/unit/simulation/test_environment/test_trader_actions.py

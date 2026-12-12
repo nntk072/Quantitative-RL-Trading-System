@@ -29,8 +29,10 @@ from evaluation.metrics.temporal import (
     sweep_delay_distribution,
 )
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
 
 
+@thesis_style
 def plot_pnl_histogram(
     pnls: Sequence[float],
     path: str | Path | None = None,
@@ -55,7 +57,7 @@ def plot_pnl_histogram(
     values = values[np.isfinite(values)]
     dist = metrics or compute_distribution_metrics(values.tolist())
 
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if values.size:
         ax.hist(values, bins=bins, color="#4c72b0", edgecolor="white", alpha=0.85)
         ax.axvline(0.0, color="#777777", linestyle="--", linewidth=1.0, label="Zero")
@@ -75,7 +77,7 @@ def plot_pnl_histogram(
                 linewidth=1.4,
                 label=f"CVaR5 ({dist.cvar_05:.1f})",
             )
-        ax.legend(fontsize=8, loc="upper right")
+        ax.legend(fontsize=NOTE_SIZE, loc="upper right")
     else:
         ax.text(0.5, 0.5, "No trade PnL data", ha="center", va="center", transform=ax.transAxes)
     ax.set_xlabel("Trade PnL (USD)")
@@ -85,12 +87,12 @@ def plot_pnl_histogram(
         title += f"  (n={dist.count}, mean={dist.mean:.1f}, med={dist.median:.1f})"
     ax.set_title(title, fontweight="bold")
     ax.grid(True, axis="y")
-    fig.tight_layout()
     if path:
         _save(fig, path, dpi)
     return fig
 
 
+@thesis_style
 def plot_pnl_box_by_regime(
     groups: dict[str, Any],
     path: str | Path | None = None,
@@ -125,7 +127,7 @@ def plot_pnl_box_by_regime(
         box_data.append(values)
         labels.append(name)
 
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=figure_size(8, 4))
     if box_data:
         ax.boxplot(box_data, tick_labels=labels)
         ax.axhline(0.0, color=SHORT_COLOR, linestyle="-", linewidth=0.8)
@@ -134,12 +136,12 @@ def plot_pnl_box_by_regime(
     ax.set_ylabel("Trade PnL (USD)")
     ax.set_title("PnL by Regime", fontweight="bold")
     ax.grid(True, axis="y")
-    fig.tight_layout()
     if path:
         _save(fig, path, dpi)
     return fig
 
 
+@thesis_style
 def plot_holding_time_hist(
     holding_s: Sequence[float],
     path: str | Path | None = None,
@@ -160,7 +162,7 @@ def plot_holding_time_hist(
     values = values[np.isfinite(values)]
     minutes = values / 60.0
 
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if minutes.size:
         bins = min(40, max(8, int(minutes.size // 3)))
         ax.hist(minutes, bins=bins, color=LONG_COLOR, edgecolor="white", alpha=0.85)
@@ -170,7 +172,6 @@ def plot_holding_time_hist(
     ax.set_ylabel("Frequency")
     ax.set_title("Holding Time Distribution", fontweight="bold")
     ax.grid(True, axis="y")
-    fig.tight_layout()
     if path:
         _save(fig, path, dpi)
     return fig

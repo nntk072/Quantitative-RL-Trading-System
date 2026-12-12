@@ -39,6 +39,8 @@ from features.context.trade_setup_candidates import trade_setup_candidate_featur
 from features.technical.indicators import ema as ema_indicator
 from market_data.loading import build_tick_books, run_pipeline
 from simulation.environment.candidate_geometry_observation import _source_zone
+from simulation.environment.trading_environment_factory import configured_min_sl_points
+from trading.orders import pattern_allowed, pattern_context, validate_trade_patterns
 from training.setup.environments import strategy_from_cfg
 
 ROOT = repository_root(__file__)
@@ -80,6 +82,21 @@ def _prepare_state(cfg: DictConfig, inputs: dict[str, Any], seed: int, multiplie
     index = pd.DatetimeIndex(bars.index)
     bars_utc = index.tz_localize("UTC") if index.tz is None else index.tz_convert("UTC")
     bar_ns = bars_utc.as_unit("ns").to_numpy(dtype="datetime64[ns]").view("i8")
+    pattern_on = bool(cfg.env.get("trade_pattern_filter", False))
+    _STATE["pattern_filter"] = (
+        pattern_on,
+        validate_trade_patterns(cfg.env.get("allowed_trade_patterns", ()) or ()),
+    )
+    _STATE["pattern_context"] = (
+        pattern_context(
+            bars_utc,
+            bars["high"].to_numpy(dtype=np.float64),
+            bars["low"].to_numpy(dtype=np.float64),
+            bars["close"].to_numpy(dtype=np.float64),
+        )
+        if pattern_on
+        else (None, None)
+    )
 
     active = np.zeros((len(features), TRADE_SETUP_CATEGORY_COUNT), dtype=bool)
     for cid, column in trade_setup_candidate_feature_columns():
@@ -212,6 +229,8 @@ def _process_session(session_id: Any) -> dict[str, Any]:
     """Enumerate and replay every train candidate of one NY session."""
     cfg, bars, features, book = (_STATE[k] for k in ("cfg", "bars", "features", "book"))
     bars_utc, bar_ns, active = (_STATE[k] for k in ("bars_utc", "bar_ns", "active"))
+    pattern_on, patterns = _STATE["pattern_filter"]
+    h1_trend, atr_m15 = _STATE["pattern_context"]
     indices = _STATE["sessions"][session_id]
     point = float(cfg.costs.point_size)
     max_wait_ms = int(cfg.execution.get("max_tick_quote_wait_ms", 5000))
@@ -253,7 +272,7 @@ def _process_session(session_id: Any) -> dict[str, Any]:
         atr = _STATE["atr"][bar_idx]
         atr = float(atr) if np.isfinite(atr) and atr > 0.0 else 0.0
         min_dist = max(
-            float(cfg.risk.get("min_sl_points", 0.0)),
+            configured_min_sl_points(cfg),
             float(cfg.risk.get("min_sl_atr_mult", 0.5)) * atr,
         )
         raw_reach = _STATE["reachable"].iloc[bar_idx]
@@ -326,6 +345,17 @@ def _process_session(session_id: Any) -> dict[str, Any]:
                 assert proposal.selected_stop_choice and proposal.selected_target_choice
                 entry = float(proposal.proposed_entry_price)
                 stop = float(proposal.selected_stop_choice[1])
+                if pattern_on and not pattern_allowed(
+                    patterns,
+                    setup=str(cand.idea),
+                    timeframe=str(cand.setup_timeframe),
+                    direction=int(cand.direction),
+                    time=bars_utc[bar_idx],
+                    h1_trend=float(h1_trend[bar_idx]),
+                    stop_distance=abs(entry - stop),
+                    atr_m15=float(atr_m15[bar_idx]),
+                ):
+                    continue
                 order_base = {
                     **base,
                     "proposal_id": proposal.proposal_id,

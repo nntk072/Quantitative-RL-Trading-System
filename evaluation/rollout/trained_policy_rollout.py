@@ -116,12 +116,15 @@ def evaluate_model(
         "D1",
     ),
     completed_htf_history_enabled: bool = True,
+    trade_pattern_filter: bool = False,
+    allowed_trade_patterns: tuple[Any, ...] | None = None,
     candidate_geometry_actions: bool = False,
     agent_entry_execution: bool = False,
     entry_state_machine: bool = False,
     candidate_max_age_bars: int = 5,
     arm_requires_retest: bool = False,
     entry_state_observation: bool = True,
+    entry_budget_observation: bool = False,
     observation_schema_version: str = "account-state-v1",
     observation_age_scale_bars: float = 60.0,
     reachable_r_validity_mask: bool = False,
@@ -239,6 +242,8 @@ def evaluate_model(
         trade_setup_actions: Whether to enable or require the trade setup actions.
         trade_setup_candidate_timeframes: Timeframes that can contribute setup candidates.
         completed_htf_history_enabled: Whether completed HTF history enters observations.
+        trade_pattern_filter: Whether entries must match ``allowed_trade_patterns``.
+        allowed_trade_patterns: Pattern mappings used when the filter is on.
         candidate_geometry_actions: Whether the policy consumes the fixed candidate
             price-geometry observation tensor.
         agent_entry_execution: Whether the policy selects market or limit execution.
@@ -246,6 +251,7 @@ def evaluate_model(
         candidate_max_age_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
         arm_requires_retest: Whether to enable or require the arm requires retest.
         entry_state_observation: Whether to enable or require the entry state observation.
+        entry_budget_observation: Whether the account inputs show entries and cooldown left.
         observation_schema_version: Text or path value identifying the observation schema version.
         observation_age_scale_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
         reachable_r_validity_mask: Whether to append the reachable-R validity sequence channel.
@@ -383,12 +389,15 @@ def evaluate_model(
             trade_setup_actions=trade_setup_actions,
             trade_setup_candidate_timeframes=trade_setup_candidate_timeframes,
             completed_htf_history_enabled=completed_htf_history_enabled,
+            trade_pattern_filter=trade_pattern_filter,
+            allowed_trade_patterns=allowed_trade_patterns,
             candidate_geometry_actions=candidate_geometry_actions,
             agent_entry_execution=agent_entry_execution,
             entry_state_machine=entry_state_machine,
             candidate_max_age_bars=candidate_max_age_bars,
             arm_requires_retest=arm_requires_retest,
             entry_state_observation=entry_state_observation,
+            entry_budget_observation=entry_budget_observation,
             observation_schema_version=observation_schema_version,
             observation_age_scale_bars=observation_age_scale_bars,
             reachable_r_validity_mask=reachable_r_validity_mask,

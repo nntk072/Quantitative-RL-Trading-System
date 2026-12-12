@@ -160,10 +160,12 @@ class PositionOpenRuntimeMixin(RuntimeMixinBase):
                 self.position.entry_last_swing_low = float(feat_row["last_swing_low"])
             except (KeyError, TypeError, ValueError):
                 self.position.entry_last_swing_low = None
-        self.position.sl_mode = "fixed" if self.direction_only_actions else self._selected_sl_mode
-        self.position.sl_mode_overridden = (
-            True if self.direction_only_actions else self._sl_mode_explicit
+        # Structural exits: the stop stays where the trade was opened (no breakeven, no trail).
+        stop_fixed = self.direction_only_actions or (
+            getattr(self.strategy, "min_reward_risk", None) is not None
         )
+        self.position.sl_mode = "fixed" if stop_fixed else self._selected_sl_mode
+        self.position.sl_mode_overridden = stop_fixed or self._sl_mode_explicit
         if self.direction_only_actions:
             self.position.tp_mode = "fixed"
             self.position.tp_mode_overridden = True

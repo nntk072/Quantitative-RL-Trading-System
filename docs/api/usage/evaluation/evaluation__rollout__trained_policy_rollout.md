@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:938](../../../../evaluation/rollout/trained_policy_rollout.py#L938)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:947](../../../../evaluation/rollout/trained_policy_rollout.py#L947)
 
 **Inputs and outputs:**
 
@@ -120,6 +120,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   trade_setup_actions: Whether to enable or require the trade setup actions.
   trade_setup_candidate_timeframes: Timeframes that can contribute setup candidates.
   completed_htf_history_enabled: Whether completed HTF history enters observations.
+  trade_pattern_filter: Whether entries must match ``allowed_trade_patterns``.
+  allowed_trade_patterns: Pattern mappings used when the filter is on.
   candidate_geometry_actions: Whether the policy consumes the fixed candidate
       price-geometry observation tensor.
   agent_entry_execution: Whether the policy selects market or limit execution.
@@ -127,6 +129,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   candidate_max_age_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
   arm_requires_retest: Whether to enable or require the arm requires retest.
   entry_state_observation: Whether to enable or require the entry state observation.
+  entry_budget_observation: Whether the account inputs show entries and cooldown left.
   observation_schema_version: Text or path value identifying the observation schema version.
   observation_age_scale_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
   reachable_r_validity_mask: Whether to append the reachable-R validity sequence channel.
@@ -276,7 +279,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:938](../../../../evaluation/rollout/trained_policy_rollout.py#L938)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:947](../../../../evaluation/rollout/trained_policy_rollout.py#L947)
 
 **Inputs and outputs:**
 

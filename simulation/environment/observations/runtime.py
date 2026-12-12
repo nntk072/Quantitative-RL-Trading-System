@@ -5,7 +5,7 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 
-from decisioning.observation_state import entry_state_one_hot
+from decisioning.observation_state import ENTRY_STATE_DIM, entry_state_one_hot
 from decisioning.observations import (
     account_state_v2,
     normalized_account_vector,
@@ -13,6 +13,11 @@ from decisioning.observations import (
     requires_normalized_account_observation,
 )
 from decisioning.trade_setup import NO_TRADE_ID, TRADE_SETUP_CATEGORY_COUNT
+from simulation.entry_candidate_mask import (
+    blocked_candidate_mask,
+    orderable_candidate_mask,
+    pattern_filtered_candidate_mask,
+)
 
 from ..mixin_base import RuntimeMixinBase
 from .schema import (
@@ -34,20 +39,41 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
     _session_seq_start_cache: tuple[Any, int, int, int] | None
 
     def _trade_setup_mask_for_step(self, step_idx: int | None = None) -> np.ndarray[Any, Any]:
-        """Return exact cached candidate eligibility for one decision row.
+        """Return the candidate mask the policy may choose from at one decision row.
+
+        Bar-only eligibility (active setups and the trade-pattern filter) is cached
+        by bar index. News/spike, entry cooldown and session cap are applied after
+        the cache. Cooldown and session cap describe the current decision, so they
+        apply only when ``step_idx`` is the current step. Hold is always available.
 
         Args:
-            step_idx: Step idx used by the operation described above.
+            step_idx: Decision row index; defaults to the current step.
 
         Returns:
-            Array returned by ``_trade_setup_mask_for_step``.
+            Float32 mask with one entry per trade-setup candidate id.
         """
         index = int(self.step_idx if step_idx is None else step_idx)
-        cache: tuple[Any, int, np.ndarray[Any, Any]] | None = getattr(
+        return blocked_candidate_mask(
+            self._trade_setup_bar_mask(index), blocked=self._entry_blocked_at(index)
+        )
+
+    def _trade_setup_bar_mask(self, index: int) -> np.ndarray[Any, Any]:
+        """Return cached candidate eligibility from bar data alone.
+
+        Args:
+            index: Decision row index.
+
+        Returns:
+            Float32 mask with active setups, after the trade-pattern filter when enabled.
+        """
+        cache: tuple[Any, dict[int, np.ndarray[Any, Any]]] | None = getattr(
             self, "_trade_setup_mask_cache", None
         )
-        if cache is not None and cache[0] is self._features_arr and cache[1] == index:
-            return cache[2].copy()
+        if cache is None or cache[0] is not self._features_arr:
+            cache = (self._features_arr, {})
+            self._trade_setup_mask_cache = cache
+        if index in cache[1]:
+            return cache[1][index].copy()
         mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
         mask[NO_TRADE_ID] = 1.0
         if not self.trade_setup_actions or not 0 <= index < self._n_bars:
@@ -55,8 +81,105 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         raw = self._features_arr[index, self._trade_setup_feature_indices]
         active = np.isfinite(raw) & (raw > 0.0)
         mask[self._trade_setup_candidate_ids[active]] = 1.0
-        self._trade_setup_mask_cache = (self._features_arr, index, mask)
+        if self.trade_pattern_filter:
+            mask = pattern_filtered_candidate_mask(
+                mask,
+                patterns=self.allowed_trade_patterns,
+                time=self._pattern_times[index],
+                h1_trend=float(self._pattern_h1_trend[index]),
+            )
+            if self.strategy_actions:
+                row = self._feature_row_at(index)
+                mask = orderable_candidate_mask(
+                    mask,
+                    patterns=self.allowed_trade_patterns,
+                    time=self._pattern_times[index],
+                    h1_trend=float(self._pattern_h1_trend[index]),
+                    atr_m15=float(self._pattern_atr_m15[index]),
+                    strategy=self.strategy,
+                    feat_row=row,
+                    entry_price=float(self._close_arr[index]),
+                    min_dist=self._min_sl_distance(row),
+                    buffer_pts=self.sl_buffer_pts,
+                    max_tp_distance=(
+                        float("nan")
+                        if self._max_tp_dist is None
+                        else float(self._max_tp_dist[index])
+                    ),
+                    rr_bounds=self.rr_ratio_range,
+                    htf=self._target_timeframes,
+                    price_increment=float(self.cost_model.point_size),
+                )
+        cache[1][index] = mask
         return mask.copy()
+
+    def _entry_blocked_at(self, index: int) -> bool:
+        """Return whether every new entry is refused at this row, before the policy acts.
+
+        Mirrors the order-time refusals: news/spike guard, open position, first bars, entry cooldown and
+        per-session entry cap (trade-setup and strategy actions only).
+
+        Args:
+            index: Decision row index.
+
+        Returns:
+            True when no candidate can be entered at this row.
+        """
+        if not self.trade_setup_actions or not 0 <= index < self._n_bars:
+            return False
+        if self._news_spike_blocked(index):
+            return True
+        if index != self.step_idx:
+            return False
+        # One trade at a time: nothing new until the open one has closed.
+        if getattr(self, "position", None) is not None:
+            return True
+        if not self.strategy_actions:
+            return False
+        session_id = int(self._session_ids_arr[index]) if self._session_ids_arr is not None else 0
+        if self._in_open_blackout(session_id):
+            return True
+        if self.entry_cooldown_bars > 0 and self.step_idx < self._cooldown_until_bar:
+            return True
+        if self.max_entries_per_session > 0:
+            cap = self._session_cap(session_id)
+            return cap > 0 and self._session_entry_counts.get(session_id, 0) >= cap
+        return False
+
+    def _session_cap(self, session_id: int) -> int:
+        """Return the entry cap of one session.
+
+        Args:
+            session_id: Session whose cap is needed.
+
+        Returns:
+            The configured cap, or 0 for no cap (off, or a drawn uncapped training session).
+        """
+        cap = int(self.max_entries_per_session)
+        if cap <= 0 or self.uncapped_session_fraction <= 0.0:
+            return cap
+        if session_id not in self._uncapped_sessions:
+            self._uncapped_sessions[session_id] = bool(
+                self.np_random.random() < self.uncapped_session_fraction
+            )
+        return 0 if self._uncapped_sessions[session_id] else cap
+
+    def _entry_budget_features(self) -> tuple[float, float]:
+        """Return the share of session entries left and of the cooldown still to run.
+
+        Returns:
+            Two values in [0, 1]; no cap reads as 1 left, no cooldown as 0 to run.
+        """
+        index = min(max(int(self.step_idx), 0), self._n_bars - 1)
+        session_id = int(self._session_ids_arr[index]) if self._session_ids_arr is not None else 0
+        cap = self._session_cap(session_id)
+        used = self._session_entry_counts.get(session_id, 0)
+        left = max(cap - used, 0) / cap if cap > 0 else 1.0
+        cooldown = 0.0
+        if self.strategy_actions and self.entry_cooldown_bars > 0:
+            remaining = self._cooldown_until_bar - int(self.step_idx)
+            cooldown = min(max(remaining, 0) / self.entry_cooldown_bars, 1.0)
+        return float(left), float(cooldown)
 
     def _session_seq_start(self) -> int:
         """First absolute bar index included in the session-scoped ``seq`` window.
@@ -256,6 +379,13 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
                 raw_account.extend(entry_state_one_hot(exposed_entry_state))
             account_state = np.asarray(raw_account, dtype=np.float32)
 
+        if self.entry_budget_observation:
+            # Before the entry-state tail, matching the observation schema order.
+            cut = len(account_state) - (ENTRY_STATE_DIM if exposed_entry_state is not None else 0)
+            account_state = np.concatenate(
+                [account_state[:cut], self._entry_budget_features(), account_state[cut:]]
+            ).astype(np.float32)
+
         obs: dict[str, np.ndarray[Any, Any]] = {
             "seq": seq,
             "seq_mask": seq_mask,
@@ -268,7 +398,11 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             obs["regime_mask"] = np.isfinite(raw_regime).astype(np.float32)
             obs["regime"] = np.nan_to_num(raw_regime, nan=0.0, posinf=0.0, neginf=0.0)
         if self.trade_setup_actions:
-            obs[self._trade_setup_mask_key] = self._trade_setup_mask_for_step()
+            mask = self._trade_setup_mask_for_step()
+            obs[self._trade_setup_mask_key] = mask
+            # The action is judged against what the policy saw: an exit inside the next
+            # step can start the cooldown before the action is read.
+            self._offered_trade_setup_mask = (int(self.step_idx), mask.copy())
         if bool(getattr(self, "candidate_geometry_actions", False)):
             from ..candidate_geometry_observation import build_candidate_geometry_observation
 

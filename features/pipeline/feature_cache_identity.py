@@ -14,7 +14,7 @@ from omegaconf import DictConfig, OmegaConf
 from configuration.paths import repository_root
 
 # Increment when feature output or cache-key semantics change.
-FEATURE_CACHE_VERSION = "v51-raw-ema-own-bar-htf-no-vwap"
+FEATURE_CACHE_VERSION = "v56-fvg-dist-raw"
 
 
 def feature_cache_content_hash(

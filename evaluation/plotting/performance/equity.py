@@ -15,6 +15,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.metrics.trade_pairs import pair_trades as _pair_trades
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
 
 from ..order_window import _extend_trade_window as _extend_trade_window
 from ..order_window import _extract_window as _extract_window
@@ -38,6 +39,7 @@ from ..shared.series import (
 )
 
 
+@thesis_style
 def plot_equity_curve(
     equity: pd.Series,
     breaches: list[str] | None = None,
@@ -74,7 +76,7 @@ def plot_equity_curve(
         Result of equity over time with peak line, FTMO threshold lines, and breach markers.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(14, 5))
+    fig, ax = plt.subplots(figsize=figure_size(14, 5))
 
     per_trade = False
     times: Any = None
@@ -187,15 +189,15 @@ def plot_equity_curve(
         fig.autofmt_xdate()
     ax.set_title("Equity Curve", fontweight="bold")
     ax.set_ylabel("Balance (USD)")
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def _draw_dd_panel(
     ax: Any,
     series: pd.Series,
@@ -240,10 +242,11 @@ def _draw_dd_panel(
     ax.set_ylim(*drawdown_ylim(series, floor))
     ax.set_title(title, fontweight="bold")
     ax.set_ylabel(ylabel)
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(fontsize=NOTE_SIZE, loc="lower left")
     ax.grid(True)
 
 
+@thesis_style
 def plot_drawdown(
     equity: pd.Series,
     out_path: Path | str | None = None,
@@ -273,7 +276,7 @@ def plot_drawdown(
     if np.isnan(max_floor):
         max_floor = -1.0
 
-    fig, (ax_max, ax_day) = plt.subplots(2, 1, figsize=(14, 6), sharex=True)
+    fig, (ax_max, ax_day) = plt.subplots(2, 1, figsize=figure_size(14, 6), sharex=True)
     _draw_dd_panel(
         ax_max,
         max_dd,
@@ -302,7 +305,6 @@ def plot_drawdown(
     ax_day.set_xlabel("Date")
     apply_mpl_date_axis(ax_day, tz=tz)
     fig.autofmt_xdate()
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)

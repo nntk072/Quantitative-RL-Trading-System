@@ -61,7 +61,7 @@ Use package APIs or these command surfaces. `scripts/` includes command entry po
 |---|---|---|
 | `BAR_CACHE_VERSION` | `market_data/loading/market_data_ingestion.py` | `v5-exchange-session-clock` |
 | `TICK_CACHE_VERSION` | `market_data/loading/ticks.py` | `v8-source-clock-quotes` |
-| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v51-raw-ema-own-bar-htf-no-vwap` |
+| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v56-fvg-dist-raw` |
 
 Cache identity must remain causal and include fit scope/configuration inputs that affect generated content.
 

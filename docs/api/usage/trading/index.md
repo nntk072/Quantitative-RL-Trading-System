@@ -1,6 +1,6 @@
 # Trading function usage
 
-This guide contains 172 public callable records across 36 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 178 public callable records across 37 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
@@ -23,6 +23,7 @@ trading__execution__quotes
 trading__orders__entries
 trading__orders__entry_execution
 trading__orders__levels
+trading__orders__patterns
 trading__orders__selection
 trading__orders__stops
 trading__orders__targets

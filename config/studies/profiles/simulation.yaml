@@ -5,6 +5,7 @@ api_paths:
 - simulation/backtest/cross_validation/strategies/__init__.py
 - simulation/backtest/cross_validation/utils/__init__.py
 - simulation/entry_state.py
+- simulation/entry_candidate_mask.py
 - simulation/entry_evidence.py
 - simulation/backtest/__init__.py
 - simulation/backtest/accounting.py
@@ -181,12 +182,15 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_news_spike_guard_env.py
 - tests/unit/training/test_seed_runtime_bundle_export_contract.py
 - tests/unit/simulation/test_environment/test_checkpoint_state.py
+- tests/unit/simulation/test_environment/test_entry_budget.py
+- tests/unit/simulation/test_environment/test_trade_pattern_filter.py
 source_scopes:
   - {path: simulation/environment, study_ids: [simulation.transition_and_episode_contract, simulation.tick_fills_and_protective_orders, simulation.accounting_reward_and_telemetry, simulation.bar_decisions_with_tick_fills, simulation.limit_entry_price_bound_and_expiry, simulation.accounting_reward_and_cost_attribution, simulation.episode_end_and_session_liquidation, simulation.vectorized_environment_parity, simulation.protective_order_priority_and_ties]}
   - {path: simulation/contracts, study_ids: [simulation.transition_and_episode_contract]}
   - {path: simulation/backtest, study_ids: [simulation.backtest_and_cross_validation_parity, simulation.tick_execution_accounting_parity, simulation.accounting_reward_and_cost_attribution, simulation.episode_end_and_session_liquidation, simulation.backtest_engine_and_fold_parity, simulation.protective_order_priority_and_ties]}
   - {path: simulation/entry_evidence.py, study_ids: [simulation.transition_and_episode_contract]}
   - {path: simulation/entry_state.py, study_ids: [simulation.transition_and_episode_contract]}
+  - {path: simulation/entry_candidate_mask.py, study_ids: [simulation.transition_and_episode_contract]}
   - {path: simulation/__init__.py, study_ids: [simulation.transition_and_episode_contract]}
   - {path: research_tools/studies/handlers/simulation.py, study_ids: [simulation.tick_execution_accounting_parity]}
   - {path: research_tools/simulation, study_ids: [simulation.transition_and_episode_contract, simulation.tick_fills_and_protective_orders, simulation.accounting_reward_and_telemetry, simulation.backtest_and_cross_validation_parity, simulation.tick_execution_accounting_parity]}

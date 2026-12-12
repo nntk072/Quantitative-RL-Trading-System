@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from evaluation.metrics.decision_diversity import DiversityReport
+from evaluation.plotting.shared.figure_output import DENSE_SIZE, figure_size, thesis_style
 
 _RR_PCTS: tuple[int, ...] = (10, 25, 50, 75, 90, 95)
 
@@ -39,6 +40,7 @@ def render_decision_diversity_figures(report: DiversityReport, directory: Path, 
     plt.close("all")
 
 
+@thesis_style
 def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
     """Process the requested value.
 
@@ -50,7 +52,7 @@ def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
     """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(6, 3))
+    fig, ax = plt.subplots(figsize=figure_size(6, 3))
     if shares.empty:
         ax.set_title(title)
     else:
@@ -58,11 +60,11 @@ def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
         ax.set_ylabel("share")
         ax.set_title(title)
         ax.tick_params(axis="x", rotation=30)
-    fig.tight_layout()
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
 
 
+@thesis_style
 def _rr_hist(rr: pd.Series, path: Path, dpi: int) -> None:
     """Process hist.
 
@@ -73,18 +75,18 @@ def _rr_hist(rr: pd.Series, path: Path, dpi: int) -> None:
     """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(6, 3))
+    fig, ax = plt.subplots(figsize=figure_size(6, 3))
     ax.set_title("Planned RR")
     if not rr.empty:
         values = rr.to_numpy(dtype=float)
         ax.hist(values, bins=min(20, max(5, values.size // 2)))
         for pct in _RR_PCTS:
             ax.axvline(float(np.quantile(values, pct / 100.0)), color="black", linewidth=0.6)
-    fig.tight_layout()
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
 
 
+@thesis_style
 def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
     """Process the requested value.
 
@@ -95,7 +97,7 @@ def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
     """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(4, 4))
+    fig, ax = plt.subplots(figsize=figure_size(4, 4))
     ax.set_title("SL rank x TP rank")
     sl = pd.to_numeric(opens["sl_rank"], errors="coerce")
     tp = pd.to_numeric(opens["tp_rank"], errors="coerce")
@@ -106,11 +108,11 @@ def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
         ax.imshow(hist.T, origin="lower", extent=(0, 1, 0, 1), aspect="auto")
     ax.set_xlabel("SL rank")
     ax.set_ylabel("TP rank")
-    fig.tight_layout()
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
 
 
+@thesis_style
 def _manipulation(table: pd.DataFrame, path: Path, dpi: int) -> None:
     """Process the requested value.
 
@@ -121,17 +123,17 @@ def _manipulation(table: pd.DataFrame, path: Path, dpi: int) -> None:
     """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(6, 3))
+    fig, ax = plt.subplots(figsize=figure_size(6, 3))
     ax.set_title("SL family by manipulation")
     if not table.empty:
         shares = table.div(table.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
         shares.plot(kind="bar", stacked=True, ax=ax, legend=True)
-        ax.legend(fontsize=7)
-    fig.tight_layout()
+        ax.legend(fontsize=DENSE_SIZE)
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
 
 
+@thesis_style
 def _staircase(opens: pd.DataFrame, x_name: str, y_name: str, path: Path, dpi: int) -> None:
     """Process the requested value.
 
@@ -144,7 +146,7 @@ def _staircase(opens: pd.DataFrame, x_name: str, y_name: str, path: Path, dpi: i
     """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(4, 3))
+    fig, ax = plt.subplots(figsize=figure_size(4, 3))
     ax.set_title(f"{x_name} to {y_name}")
     if x_name in opens.columns and y_name in opens.columns:
         x = pd.to_numeric(opens[x_name], errors="coerce")
@@ -153,7 +155,6 @@ def _staircase(opens: pd.DataFrame, x_name: str, y_name: str, path: Path, dpi: i
         ax.scatter(x[keep], y[keep], s=12)
     ax.set_xlabel(x_name)
     ax.set_ylabel(y_name)
-    fig.tight_layout()
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
 

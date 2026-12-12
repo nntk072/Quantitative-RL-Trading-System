@@ -43,6 +43,39 @@ def adverse_tick_fill_quote(
     return bid, ask
 
 
+def adverse_points_vs_reference(
+    quote: tuple[float, float], direction: int, reference: float, *, opening: bool
+) -> float:
+    """Uncapped adverse move, in points, of a tick fill against its reference price.
+
+    Opening longs buy the ask: the bid rising above the reference is adverse. Opening
+    shorts sell the bid: the bid falling below it is adverse. Closing longs sell the bid
+    and closing shorts buy the ask, so a bid below (or an ask above) the reference is
+    adverse. The caller applies the per-fill cap, and reads the uncapped value for the
+    entry refusal rule.
+
+    Args:
+        quote: Executable bid/ask pair at the fill tick.
+        direction: Position side, +1 for long or -1 for short.
+        reference: Bar open (entries), stop or breakeven level, or bar close (other market exits).
+        opening: Whether the quote opens the position.
+
+    Returns:
+        Non-negative adverse distance in price points.
+    """
+    if direction not in (-1, 1):
+        raise ValueError("direction must be -1 or +1")
+    bid, ask = map(float, quote)
+    reference = float(reference)
+    if not math.isfinite(reference):
+        raise ValueError("reference price must be finite")
+    if opening:
+        adverse = bid - reference if direction == 1 else reference - bid
+    else:
+        adverse = reference - bid if direction == 1 else ask - reference
+    return max(0.0, adverse)
+
+
 def undo_adverse_tick_slippage_quote(
     quote: tuple[float, float], direction: int, slippage_points: float, *, opening: bool
 ) -> tuple[float, float]:

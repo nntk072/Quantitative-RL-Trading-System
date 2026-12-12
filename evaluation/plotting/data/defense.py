@@ -20,6 +20,7 @@ from matplotlib.figure import Figure
 from numpy.typing import NDArray
 
 from evaluation.plotting.plots import EQUITY_COLOR, LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
 from market_data.transforms.activity import activity_series
 from market_data.transforms.sessions import ny_session_mask
 
@@ -107,6 +108,7 @@ def _normal_qq(ax: Any, vals: NDArray[np.float64]) -> None:
     ax.plot(theo, theo, color="#333333", linewidth=0.8)
 
 
+@thesis_style
 def plot_coverage_with_gaps(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -131,7 +133,7 @@ def plot_coverage_with_gaps(
         index=full.index,
     )
     missing = (expected - full.astype(float)).clip(lower=0.0)
-    fig, (ax0, ax1) = plt.subplots(2, 1, figsize=(12, 6), sharex=True)
+    fig, (ax0, ax1) = plt.subplots(2, 1, figsize=figure_size(12, 6), sharex=True)
     ax0.bar(full.index, np.asarray(full.to_numpy(), dtype=float), width=0.8, color=EQUITY_COLOR)
     ax0.set_ylabel("Bars / day")
     ax0.set_title("Daily coverage (full M1)", fontweight="bold")
@@ -144,12 +146,12 @@ def plot_coverage_with_gaps(
     ax1.grid(True, axis="y")
     ax1.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))  # type: ignore[no-untyped-call]
     fig.autofmt_xdate()
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_spread_regime(
     bars: pd.DataFrame,
     point_size: float = 0.01,
@@ -168,7 +170,7 @@ def plot_spread_regime(
         Result of spread in price units: NY vs off-hours.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if "spread" not in bars.columns:
         ax.text(0.5, 0.5, "No spread column", ha="center", va="center", transform=ax.transAxes)
     else:
@@ -182,17 +184,17 @@ def plot_spread_regime(
             if vals.empty:
                 continue
             ax.hist(vals.to_numpy(), bins=60, density=True, alpha=0.55, label=label, color=color)
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("Spread (price units)")
     ax.set_ylabel("Density")
     ax.set_title("Spread regime: NY vs off-hours", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_activity_24h(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -209,7 +211,7 @@ def plot_activity_24h(
         Result of mean tick-count activity by minute-of-day; NY window shaded.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     act = activity_series(bars)
     idx = pd.DatetimeIndex(bars.index)
     if act is None:
@@ -224,7 +226,7 @@ def plot_activity_24h(
             linewidth=1.2,
         )
         ax.axvspan(16 * 60 + 30, 23 * 60, color=LONG_COLOR, alpha=0.12, label="NY")
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
         ax.set_xlim(0, 24 * 60)
         ax.xaxis.set_major_locator(mticker.MultipleLocator(120))
         ax.xaxis.set_major_formatter(
@@ -234,12 +236,12 @@ def plot_activity_24h(
     ax.set_ylabel("Mean tick count")
     ax.set_title("24h activity (tickvol; CFD vol ignored)", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_ny_return_tails(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -262,7 +264,7 @@ def plot_ny_return_tails(
     ratio = close / close.shift(1)
     rets = pd.Series(np.log(np.asarray(ratio.to_numpy(), dtype=float)), index=ratio.index)
     rets = rets.replace([np.inf, -np.inf], np.nan).dropna()
-    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(12, 4))
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=figure_size(12, 4))
     if rets.empty:
         ax0.text(0.5, 0.5, "No returns", ha="center", va="center", transform=ax0.transAxes)
     else:
@@ -276,12 +278,12 @@ def plot_ny_return_tails(
     ax0.set_xlabel("Log return (%)")
     ax0.set_ylabel("Count (log)")
     ax0.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_curated_feature_hists(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -303,7 +305,7 @@ def plot_curated_feature_hists(
     names = ("rsi", "atr_norm_price", "ret_1", "price_in_ifvg_bull", "po3_distribution")
     cols = [c for n in names if (c := _first_col(frame, (n,))) is not None]
     n = max(1, len(cols))
-    fig, axes = plt.subplots(1, n, figsize=(3.2 * n, 3.2))
+    fig, axes = plt.subplots(1, n, figsize=figure_size(3.2 * n, 3.2))
     axes_arr = np.atleast_1d(axes)
     for ax, col in zip(axes_arr, cols, strict=False):
         vals = frame[col].replace([np.inf, -np.inf], np.nan).dropna().to_numpy(dtype=float)
@@ -316,10 +318,9 @@ def plot_curated_feature_hists(
             lo, hi = np.percentile(vals, [1, 99])
             clipped = vals[(vals >= lo) & (vals <= hi)] if hi > lo else vals
             ax.hist(clipped, bins=40, color=EQUITY_COLOR, alpha=0.85)
-        ax.set_title(col, fontsize=8)
+        ax.set_title(col, fontsize=NOTE_SIZE)
         ax.grid(True, axis="y")
     fig.suptitle("Curated NY observation columns", fontweight="bold")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -349,6 +350,7 @@ def _split_mask(
     return np.asarray(index <= te, dtype=bool), np.asarray(index >= ts, dtype=bool)
 
 
+@thesis_style
 def plot_event_rates(
     features: pd.DataFrame,
     train_end: str,
@@ -383,21 +385,21 @@ def plot_event_rates(
         train_r.append(float(tr.mean() * 100.0) if len(tr) else 0.0)
         test_r.append(float(te.mean() * 100.0) if len(te) else 0.0)
     x = np.arange(len(labels), dtype=float)
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=figure_size(8, 4))
     ax.bar(x - 0.18, train_r, width=0.36, color=LONG_COLOR, label="Train")
     ax.bar(x + 0.18, test_r, width=0.36, color=SHORT_COLOR, label="Test")
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_ylabel("% of NY minutes")
     ax.set_title("PO3 / IFVG occupancy (sparsity)", fontweight="bold")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.grid(True, axis="y")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_ifvg_occupancy_monthly(
     features: pd.DataFrame,
     test_start: str = "2026-01-01",
@@ -421,7 +423,7 @@ def plot_ifvg_occupancy_monthly(
     ny = _ny_mask(idx)
     flag_ny = flag.loc[ny]
     monthly = flag_ny.resample("MS").mean() * 100.0
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     if monthly.empty:
         ax.text(0.5, 0.5, "No IFVG flags", ha="center", va="center", transform=ax.transAxes)
     else:
@@ -437,17 +439,17 @@ def plot_ifvg_occupancy_monthly(
         if xs.tz is not None and ts.tzinfo is None:
             ts = ts.tz_localize(xs.tz)
         ax.axvline(ts, color=SHORT_COLOR, linestyle="--", label="Locked OOS")  # type: ignore[arg-type]
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
     ax.set_ylabel("% of NY minutes")
     ax.set_title("Monthly IFVG occupancy", fontweight="bold")
     ax.grid(True)
     fig.autofmt_xdate()
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_ifvg_event_study(
     bars: pd.DataFrame,
     features: pd.DataFrame,
@@ -491,17 +493,16 @@ def plot_ifvg_event_study(
         picks = rng.choice(ny_train, size=min(n_evt, len(ny_train)), replace=False)
         ctrl[picks] = True
     random_path = _mean_path(close, ctrl, horizon, purge=horizon)
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     h = np.arange(horizon + 1)
     ax.plot(h, event, color=LONG_COLOR, label="IFVG + distribution")
     ax.plot(h, random_path, color=SHORT_COLOR, linestyle="--", label="Random NY")
     ax.axhline(0.0, color="#888888", linewidth=0.7)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("Bars after onset")
     ax.set_ylabel("Mean close-to-close return")
     ax.set_title("Train event study (purged, NY)", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -542,6 +543,7 @@ def _mean_path(
     return acc / n_used
 
 
+@thesis_style
 def plot_pca_ifvg(
     features: pd.DataFrame,
     train_end: str,
@@ -568,7 +570,7 @@ def plot_pca_ifvg(
     train_m, _ = _split_mask(idx, train_end, "2099-01-01")
     ny = _ny_mask(idx)
     cols = [c for n in _TECH_PCA if (c := _first_col(features, (n,))) is not None]
-    fig, ax = plt.subplots(figsize=(6, 6))
+    fig, ax = plt.subplots(figsize=figure_size(6, 6))
     if len(cols) < 2:
         ax.text(0.5, 0.5, "Need ≥2 technical columns", ha="center", va="center")
         if out_path:
@@ -605,12 +607,11 @@ def plot_pca_ifvg(
         color=LONG_COLOR,
         label="in IFVG",
     )
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("PC1")
     ax.set_ylabel("PC2")
     ax.set_title("Technical PCA coloured by IFVG", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig

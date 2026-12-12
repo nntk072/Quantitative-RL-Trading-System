@@ -6,7 +6,11 @@ import pandas as pd
 
 from market_data.loading.ticks import TickExecutionUnavailable
 from simulation.entry_state import EntryCandidate
-from trading.execution import FILL_COST_PROVENANCE_SCHEMA_VERSION, Position
+from trading.execution import (
+    FILL_COST_PROVENANCE_SCHEMA_VERSION,
+    Position,
+    adverse_points_vs_reference,
+)
 
 from ..market_view import BarView, FeatureRow
 from ..mixin_base import RuntimeMixinBase
@@ -277,13 +281,26 @@ class EntryExecutionRuntimeMixin(
         # not receive adverse market slippage.
         market_fill = execution_meta.get("order_type") != "limit"
         pre_execution_quote = (float(fill_bid), float(fill_ask))
+        entry_slippage = 0.0
         if market_fill:
+            open_reference = float(bar.open)
+            if self._tickbook is not None and self.tick_fill_slippage_points > 0.0:
+                # Entry cost = spread (longs buy the ask) + adverse move from the bar open.
+                # Above the cap the trade is not opened: refuse before any level is placed.
+                spread_in = (fill_ask - fill_bid) if discrete_action == 1 else 0.0
+                adverse_in = adverse_points_vs_reference(
+                    (fill_bid, fill_ask), discrete_action, open_reference, opening=True
+                )
+                if spread_in + adverse_in > self.tick_fill_slippage_points:
+                    self._reject("entry_cost_above_cap")
+                    return
             fill_bid, fill_ask = self._adverse_tick_fill_quote(
-                (fill_bid, fill_ask), discrete_action, opening=True
+                (fill_bid, fill_ask), discrete_action, opening=True, reference=open_reference
             )
-            if self.tick_fill_slippage_points > 0.0:
+            entry_slippage = float(self._last_fill_slippage)
+            if entry_slippage > 0.0:
                 execution_meta["entry_slippage_applied"] = True
-                execution_meta["entry_slippage_points"] = self.tick_fill_slippage_points
+                execution_meta["entry_slippage_points"] = entry_slippage
         execution_meta.update(
             {
                 "fill_cost_provenance_schema_version": FILL_COST_PROVENANCE_SCHEMA_VERSION,
@@ -291,14 +308,10 @@ class EntryExecutionRuntimeMixin(
                 "pre_execution_quote_ask": pre_execution_quote[1],
                 "broker_execution_quote_bid": float(fill_bid),
                 "broker_execution_quote_ask": float(fill_ask),
-                "slippage_points_applied_here": (
-                    float(self.tick_fill_slippage_points) if market_fill else 0.0
-                ),
-                "slippage_applied_here": bool(market_fill and self.tick_fill_slippage_points > 0.0),
+                "slippage_points_applied_here": entry_slippage if market_fill else 0.0,
+                "slippage_applied_here": bool(market_fill and entry_slippage > 0.0),
                 "slippage_application_mode": (
-                    "transacted_side"
-                    if market_fill and self.tick_fill_slippage_points > 0.0
-                    else "none"
+                    "transacted_side" if market_fill and entry_slippage > 0.0 else "none"
                 ),
             }
         )

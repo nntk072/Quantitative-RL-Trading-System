@@ -70,6 +70,13 @@ class BacktestSettings:
     ema_runner_fraction: float = 0.0
     server_side_protective_orders: bool = False
     open_manipulation_bars: int = 0
+    trade_pattern_filter: bool = False
+    allowed_trade_patterns: tuple[Any, ...] = ()
+    pattern_h1_trend: Any | None = None
+    pattern_atr_m15: Any | None = None
+    pattern_times: Any | None = None
+    # Bar closes aligned with the bars: the reference for tick-based market closes with no level.
+    bar_closes: Any | None = None
 
 
 @dataclass

@@ -22,6 +22,12 @@ from evaluation.metrics.trade_diagnostics import (
     weekday_hour_pnl,
 )
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import (
+    DENSE_SIZE,
+    NOTE_SIZE,
+    figure_size,
+    thesis_style,
+)
 
 try:
     import plotly.graph_objects as go
@@ -31,6 +37,7 @@ except ImportError:
     _PLOTLY = False
 
 
+@thesis_style
 def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> Figure:
     """Process mpl.
 
@@ -44,7 +51,7 @@ def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> F
         Result of process mpl.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=figure_size(8, 4))
     ax.text(0.5, 0.5, msg, ha="center", va="center", transform=ax.transAxes)
     ax.set_title(title, fontweight="bold")
     ax.set_axis_off()
@@ -53,6 +60,7 @@ def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> F
     return fig
 
 
+@thesis_style
 def plot_mae_mfe(
     table: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -71,7 +79,7 @@ def plot_mae_mfe(
     if table.empty:
         return _empty_mpl("MAE vs MFE", "No MAE/MFE data", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(8, 7))
+    fig, ax = plt.subplots(figsize=figure_size(8, 7))
     for _, row in table.iterrows():
         color = LONG_COLOR if row["win"] else SHORT_COLOR
         if row["sl_reached"]:
@@ -96,14 +104,14 @@ def plot_mae_mfe(
     ax.set_title("MAE vs MFE", fontweight="bold")
     ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_hold_time_pnl(
     closed: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -122,7 +130,7 @@ def plot_hold_time_pnl(
     if closed.empty:
         return _empty_mpl("Hold time vs PnL", "No closed trades", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=figure_size(10, 5))
     colors = [LONG_COLOR if w else SHORT_COLOR for w in closed["win"]]
     ax.scatter(closed["hold_min"], closed["pnl"], c=colors, s=28, zorder=3)
     ax.axhline(0, color="#777777", linewidth=0.7)
@@ -132,14 +140,14 @@ def plot_hold_time_pnl(
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     ax.scatter([], [], c=LONG_COLOR, label="Win")
     ax.scatter([], [], c=SHORT_COLOR, label="Loss")
-    ax.legend(fontsize=8, loc="best")
+    ax.legend(fontsize=NOTE_SIZE, loc="best")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_rolling_winrate(
     closed: pd.DataFrame,
     window: int = 20,
@@ -161,7 +169,7 @@ def plot_rolling_winrate(
     if roll.empty:
         return _empty_mpl("Rolling win rate", "No closed trades", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     ax.plot(
         roll.index,
         roll.to_numpy(),
@@ -174,14 +182,14 @@ def plot_rolling_winrate(
     ax.set_xlabel("Trade number")
     ax.set_ylabel("Win rate (%)")
     ax.set_title(f"Rolling {window}-trade win rate", fontweight="bold")
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(fontsize=NOTE_SIZE, loc="lower left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_tod_heatmap(
     closed: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -201,7 +209,7 @@ def plot_tod_heatmap(
     if closed.empty or len(hours) == 0:
         return _empty_mpl("Time-of-day PnL", "No closed trades", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(max(8, len(hours) * 0.55), 4.5))
+    fig, ax = plt.subplots(figsize=figure_size(max(8, len(hours) * 0.55), 4.5))
     finite = matrix[np.isfinite(matrix)]
     vabs = float(np.max(np.abs(finite))) if finite.size else 1.0
     im = ax.imshow(matrix, aspect="auto", cmap="RdYlGn", vmin=-vabs, vmax=vabs)
@@ -220,13 +228,12 @@ def plot_tod_heatmap(
                 f"{v:.0f}",
                 ha="center",
                 va="center",
-                fontsize=7,
+                fontsize=DENSE_SIZE,
                 color="#000" if abs(v) < vabs * 0.6 else "#fff",
             )
     plt.colorbar(im, ax=ax, fraction=0.03, label="Sum PnL (USD)")
     ax.set_xlabel("Hour of entry")
     ax.set_title("Weekday × hour PnL", fontweight="bold")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig

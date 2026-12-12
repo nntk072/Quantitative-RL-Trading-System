@@ -137,6 +137,44 @@ evaluation:
     cost_multipliers: [1.0, 1.5, 2.0]
     stress_multiplier: 1.5
     min_cell_n: 200
+  # Trade-idea report (PDF): every idea on every timeframe, alone, after cost, from replayed signals.
+  # Defaults are the v103 study's settings; the rule-outcome, tick-cost and report stages all read them here.
+  trade_idea_report:
+    stop_rule: "swing"                  # swing | zone_edge | gap_candle
+    ideas: ["po3", "order_block", "fvg_retest", "ifvg_retest", "ifvg_unretested"]
+    timeframes: ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
+    report_years: [2025, 2026]
+    periods:                            # wall-clock dates, end exclusive; the last period is the latest data
+      TRAIN: ["2025-01-02", "2026-01-01"]
+      TEST: ["2026-01-02", "2026-10-17"]
+    wall_clock_tz: "Europe/Helsinki"    # period, day-close and report dates
+    signal_skip_minutes: 10             # signals in the first N minutes of the session are not traded
+    day_close: "23:00"                  # wall_clock_tz; a trade still open here exits at that bar's close
+    min_stop_atr: 1.0                   # the stop is at least this many ATR of its own timeframe away
+    max_stop_atr: 3.0                   # and no wider than this many
+    max_trades_per_day: 3
+    pause_minutes_after_trade: 15       # signals in this pause after a trade are ignored
+    pause_rules:                        # compared in the pause table: label, minutes after any trade, minutes after a losing trade
+      - ["no pause", 0, 0]
+      - ["10 min after a loss", 0, 10]
+      - ["15 min after any trade", 15, 0]
+      - ["30 min after a loss", 15, 30]
+      - ["60 min after a loss", 15, 60]
+    after_loss_windows_minutes: [10, 60]  # windows after a losing trade in the after-loss table
+    chart_overlays_off: ["standard_deviation"]  # entry ideas whose overlay is not drawn on order charts
+    random_entry_draws: 3               # random-entry baselines: draws of the same year, time and side
+    bootstrap_draws: 4000               # resamples for the 95% range of R per trade
+    random_seed: 0
+    gate:                               # cell expectancy gate (plan G0), on the train year's tick-costed trades
+      min_cell_n: 200                   # trades per cell, at both cost levels
+      stress_multiplier: 1.5            # mean net R must stay at or above 0 at this cost multiple
+    context_bars: 15                    # M1 bars before entry and after exit in each order chart
+    sample_orders:                      # chosen by position in the list, not by result
+      per_year: 5
+      order_by_year:
+        "2025": ["M1", "M5", "M15", "M30", "H1"]
+        "2026": ["M3", "M10", "H4", "D1", "M1"]
+    evidence_note: "The latest period has been seen before: it describes, it proves nothing."
   # Per-entry-idea chart controls. Each idea can independently select source
   # timeframes and context overlays; overlapping ideas honor every enabled
   # block. `standard_deviation` is the Fib-like swing-retracement idea.
@@ -166,7 +204,7 @@ evaluation:
       timeframes: ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
       show_ifvg: true
     standard_deviation:
-      enabled: true
+      enabled: false
       timeframes: ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
       levels: ${features.entry_ideas.levels}
       max_chart_range_fraction: 0.15
@@ -175,9 +213,12 @@ costs:
   # spread in price units (same unit as bar close prices)
   spread_us100: 0.6
   spread_us500: 1.53
-  # Adverse slippage applied to stop/target fills, in PRICE POINTS (not ticks).
-  # ~5 points keeps the `risk.min_sl_points` floor at its 2x sizing margin, so
-  # keep min_sl_points >= 2 * slippage_points.
+  # MAXIMUM adverse slippage per market fill, in PRICE POINTS. Tick-based: each
+  # market fill pays the tick move against its reference price (bar open for
+  # entries, the stop/breakeven level for protective exits, bar close for other
+  # market exits), capped here. Limit fills (targets) pay none. An entry whose
+  # spread plus adverse move exceeds this cap is not opened. Without a tick book
+  # the cap is applied as a fixed conservative fill. Keep min_sl_points >= 2 * this.
   slippage_points: 5.0
   commission_per_lot: 0.0
   # Account-currency value of one price unit per contract-size unit. Total
@@ -269,6 +310,7 @@ ftmo:
   risk_per_trade_limit: 1000.0         # hard per-trade sizing ceiling
   risk_sizing_limit_usd: 900.0         # stop risk plus modeled execution reserve
   risk_per_trade_limit_pct: 0.01       # current equity in percent mode
+  max_room_risk_frac: 0.0             # >0: one trade risks at most this share of the room left to a hard limit
   daily_loss_limit_pct: 0.05           # initial equity; applied from each session's start
   soft_daily_loss_limit_pct: 0.05      # equals hard daily threshold
   max_loss_limit_initial_pct: 0.10     # initial equity in percent mode
@@ -358,6 +400,7 @@ features:
   entry_ideas:
     enabled: false
     timeframes: ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
+    swing_retracement: true   # false: no retracement columns, signals or levels
     retracement_low: 0.5
     retracement_high: 0.786
     # Fib-like impulse coordinates: 0 at the impulse end, 1 at its origin;
@@ -406,6 +449,13 @@ env:
   direction_only_stop_atr_mult: 1.0     # Fixed M1 ATR multiple for direction-only protective stops.
   trade_setup_actions: false           # canonical primary trade-setup choice and eligibility mask
   trade_setup_candidate_timeframes: [M1, M3, M5, M10, M15, M30, H1, H4, D1]
+  trade_pattern_filter: false     # true: only trades matching allowed_trade_patterns open
+  allowed_trade_patterns:         # a missing key means "any"; see trading/orders/patterns.py
+    - {setup: po3}                # every setup except the retracement one, standard_deviation
+    - {setup: order_block}
+    - {setup: fvg_retest}
+    - {setup: ifvg_retest}
+    - {setup: ifvg_unretested}
   completed_htf_history_enabled: true  # MTF branches keep their shapes when history is ablated
   candidate_geometry_actions: false    # 217-slot setup+entry price-aware policy observation
   agent_entry_execution: false         # policy chooses market or limit entry; requires TickBook
@@ -459,6 +509,12 @@ env:
   # Training behavior, not an FTMO kill. 0 = off. 0.10 = flatten at 10% from peak.
   peak_trailing_dd_limit: 0.0
   max_entries_per_session: 0
+  # Adds two account inputs: share of the session cap left and share of the
+  # cooldown still to run. Changes the observation width, so it needs a new policy.
+  entry_budget_observation: false
+  # Share of TRAINING sessions that run without the session cap, so the policy
+  # also learns from setups after its third trade. Evaluation always keeps the cap.
+  uncapped_session_fraction: 0.0
   # First NY minutes are the open manipulation. 0 disables the blackout.
   open_manipulation_bars: 10
   entry_cooldown_bars: 0              # disabled; allow a new entry as soon as the account is flat
@@ -672,6 +728,10 @@ risk:
   # No fixed point-distance floor. Structural stop distance is screened by
   # min_sl_atr_mult; execution slippage is configured separately under costs.
   min_sl_points: 0.0
+  # Minimum structural stop = this many round-trip costs (spread + 2 * slippage_points).
+  # Stops closer than this are filtered, so a farther structural stop is used or no
+  # trade is taken. 0.0 = off (no behaviour change).
+  min_sl_cost_mult: 0.0
   swing_buffer_pts: 1.0
   rr_ratio_default: 2.0
 
@@ -774,6 +834,17 @@ strategy:
     sl_buffer_pts: 1.0
     risk_frac_range: [0.0, 0.01]
     rr_range: [1.5, 5.0]
+    # true: the stop is the nearest swing (or sweep) level beyond the setup's zone, and a swing
+    # closer than the minimum stop means no trade; targets are real levels (no
+    # projections) on the setup timeframe or higher, at least rr_range[0] stops away; the
+    # stop never moves after the entry (no breakeven, no trail) and there is no EMA exit.
+    # false: the policy picks stop and target from the full menus; rr_range is a preference.
+    structural_exits: false
+    # A setup's stop is at least this many ATR(features.atr_period) of the setup's own
+    # timeframe away (latest closed bar); a nearer swing means no trade. 0.0 = off.
+    min_stop_setup_atr_mult: 0.0
+    # ...and at most this many: a setup whose stop is wider is not traded. 0.0 = off.
+    max_stop_setup_atr_mult: 0.0
   tp:
     mode: "agent"
     allowed_targets:

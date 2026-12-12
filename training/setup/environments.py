@@ -12,6 +12,7 @@ from decisioning.contracts import DecisionProvider
 from evaluation.rollout.trained_policy_rollout import evaluate_model
 from simulation.environment import (
     build_eval_common,
+    configured_min_sl_points,
     cost_model,
     eval_guardrail_kwargs,
     fill_delay_ms,
@@ -32,6 +33,7 @@ __all__ = [
     "build_eval_common",
     "build_eval_provider",
     "build_sb3_provider",
+    "configured_min_sl_points",
     "cost_model",
     "eval_guardrail_kwargs",
     "_evaluate_final_split",

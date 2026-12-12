@@ -7,12 +7,14 @@ It reads only columns already on the feature row.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from features.context.entry_ideas import setup_zone_bounds
 from trading.orders.selection import decode_tp_fractions, decode_tp_selections
 from trading.orders.stops import (
     filter_sl_candidates,
@@ -223,6 +225,7 @@ def place_strategy_order(
     price_increment: float | None = None,
     ema_runner_fraction: float = 0.0,
     trade_setup: Any | None = None,
+    stop_allowed: Callable[[float], bool] | None = None,
 ) -> OrderGeometry:
     """Pick the stop, then a structural target or an EMA-21 exit.
 
@@ -252,12 +255,17 @@ def place_strategy_order(
         price_increment: Price increment used by the operation described above.
         ema_runner_fraction: Numeric value used for the ema runner fraction.
         trade_setup: Trade setup used by the operation described above.
+        stop_allowed: Optional test of a stop price. Only passing stops can be chosen;
+            if the menu has stops and none passes, ``reject_kind`` is ``pattern``.
 
     Returns:
         Result of pick the stop, then a structural target or an EMA-21 exit.
     """
-    mode = "ema_21" if exit_mode == "ema_21" else "structural"
+    # Structural exits end a trade at its stop or target, whatever exit the policy asks for.
+    signal_exit = exit_mode == "ema_21" and getattr(strategy, "min_reward_risk", None) is None
+    mode = "ema_21" if signal_exit else "structural"
     runner_fraction = float(ema_runner_fraction)
+    max_dist = np.inf
     if not 0.0 <= runner_fraction < 1.0:
         raise ValueError("ema_runner_fraction must be in [0, 1)")
     if trade_setup is not None:
@@ -267,6 +275,21 @@ def place_strategy_order(
             if str(trade_setup.idea) == "standard_deviation"
             else None
         )
+        smallest_mult = float(getattr(strategy, "min_stop_setup_atr_mult", 0.0))
+        largest_mult = float(getattr(strategy, "max_stop_setup_atr_mult", 0.0))
+        if smallest_mult > 0.0 or largest_mult > 0.0:
+            # The latest ATR of the setup's own timeframe bounds the stop.
+            timeframe = str(trade_setup.setup_timeframe).upper()
+            column = "atr_points" if timeframe == "M1" else f"{timeframe}_atr_points"
+            value = feat_row.get(column, None)
+            if value is None:
+                raise ValueError(f"the setup ATR stop bounds require the {column} feature")
+            # Without a finite ATR no stop is inside the bounds, so there is no trade.
+            known = bool(np.isfinite(value))
+            if smallest_mult > 0.0:
+                min_dist = max(float(min_dist), smallest_mult * float(value) if known else np.inf)
+            if largest_mult > 0.0:
+                max_dist = largest_mult * float(value) if known else 0.0
     state = manipulation_state(feat_row)
     buf = stop_buffer(buffer_pts)
     stops, stop_audit = stop_menu(
@@ -308,6 +331,86 @@ def place_strategy_order(
     if anchor is None and stops:
         anchor = stops[0][1]
         anchor_dist = stops[0][2]
+    if stop_allowed is not None:
+        # The anchor above keeps ``sl_fraction`` on the same scale as the full menu.
+        stops = [stop for stop in stops if stop_allowed(stop[1])]
+        if not stops:
+            return _with_menus(replace(empty, reject_kind="pattern"), [], [], stop_audit=stop_audit)
+    min_reward_risk = getattr(strategy, "min_reward_risk", None)
+    structural_targets: list[tuple[str, float, float]] = []
+    if min_reward_risk is not None:
+        # A losing trade ends at the normal swing stop, so the policy has no tighter or wider one.
+        zone = (
+            None
+            if trade_setup is None
+            else setup_zone_bounds(
+                feat_row, str(trade_setup.idea), str(trade_setup.setup_timeframe), direction
+            )
+        )
+        if zone is not None:
+            # The stop is the nearest swing beyond the setup's zone, on any timeframe. If
+            # that one is too close to pay for its cost there is no trade, never a farther stop.
+            near, stop_audit = stop_menu(
+                strategy,
+                direction=direction,
+                entry_price=float(entry_price),
+                row=feat_row,
+                min_dist=float(min_dist),
+                buffer=buf,
+                manipulation=state,
+                htf=("M1", *(tf for tf in htf if tf != "M1")),
+                price_increment=price_increment,
+            )
+
+            def beyond(name: str, price: float) -> bool:
+                """Return whether a level is a swing past the setup's zone.
+
+                Args:
+                    name: Level name.
+                    price: Stop price of the level.
+
+                Returns:
+                    True for a swing or sweep below a long zone or above a short zone.
+                """
+                outside = price <= zone[0] if direction == 1 else price >= zone[1]
+                return outside and ("swing" in name or "sweep" in name)
+
+            too_close = any(
+                item["reason"] == "below_min_distance"
+                and beyond(str(item["name"]), float(item["stop_price"]))
+                for item in stop_audit
+            )
+            stops = [
+                stop
+                for stop in near
+                if beyond(stop[0], stop[1]) and (stop_allowed is None or stop_allowed(stop[1]))
+            ][:1]
+            if too_close or not stops:
+                return _with_menus(empty, [], [], stop_audit=stop_audit)
+            anchor, anchor_dist = stops[0][1], stops[0][2]
+        else:
+            swings = [stop for stop in stops if "swing" in stop[0] or "sweep" in stop[0]]
+            stops = (swings or stops)[:1]
+        # Targets are real levels on the setup timeframe or higher, from min_reward_risk
+        # stops away with no upper limit; the policy picks among them.
+        structural_targets = target_menu(
+            direction=direction,
+            entry_price=float(entry_price),
+            row=feat_row,
+            stop_dist=stops[0][2] * min_reward_risk,
+            max_tp_distance=max_tp_distance,
+            htf=htf,
+            front_run_pts=target_front_run_pts,
+            price_increment=price_increment,
+            min_timeframe=entry_timeframe_floor,
+            include_projections=False,
+        )
+        if not structural_targets:
+            return _with_menus(replace(empty, reject_kind="tp"), [], [], stop_audit=stop_audit)
+    # A stop too wide for its timeframe means no trade, never a nearer made-up level.
+    stops = [stop for stop in stops if stop[2] <= max_dist]
+    if not stops:
+        return _with_menus(empty, [], [], stop_audit=stop_audit)
     if anchor_dist is not None and anchor_dist > 1e-12:
         desired_dist = float(np.clip(sl_fraction, 0.0, float("inf"))) * anchor_dist
         sl_at = min(range(len(stops)), key=lambda i: abs(stops[i][2] - desired_dist))
@@ -317,18 +420,22 @@ def place_strategy_order(
     for candidate in stop_audit:
         candidate["selected"] = candidate["status"] == "eligible" and candidate["name"] == sl_name
     source_prices: dict[str, float] = {}
-    targets = target_menu(
-        direction=direction,
-        entry_price=float(entry_price),
-        row=feat_row,
-        stop_dist=sl_dist,
-        max_tp_distance=max_tp_distance,
-        rr_bounds=rr_bounds,
-        htf=htf,
-        front_run_pts=target_front_run_pts,
-        price_increment=price_increment,
-        source_prices=source_prices,
-    )
+    if min_reward_risk is not None:
+        targets = structural_targets
+        source_prices.update((name, price) for name, price, _ in structural_targets)
+    else:
+        targets = target_menu(
+            direction=direction,
+            entry_price=float(entry_price),
+            row=feat_row,
+            stop_dist=sl_dist,
+            max_tp_distance=max_tp_distance,
+            rr_bounds=rr_bounds,
+            htf=htf,
+            front_run_pts=target_front_run_pts,
+            price_increment=price_increment,
+            source_prices=source_prices,
+        )
     tp_fallback_reason: str | None = None
     if rr_bounds is not None and targets and sl_dist > 1e-12:
         rr_lo, rr_hi = map(float, rr_bounds)

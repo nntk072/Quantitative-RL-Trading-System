@@ -12,7 +12,7 @@ This page contains 7 public callable records owned by `decisioning.observations`
 
 **Observed usage:**
 
-1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L210)
+1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L215)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -21,6 +21,7 @@ def build_observation_schema(
     version: str = OBSERVATION_SCHEMA_V1,
     *,
     entry_state_visibility: bool = False,
+    entry_budget_visibility: bool = False,
 ) -> ObservationSchema:
     coordinates: tuple[str, ...]
     if version == OBSERVATION_SCHEMA_V1:
@@ -29,6 +30,9 @@ def build_observation_schema(
         coordinates = V2_COORDINATES
     else:
         raise ValueError(f"unknown observation schema version: {version!r}")
+    # Entry state stays last: the step-end code rewrites it as the vector tail.
+    if entry_budget_visibility:
+        coordinates = (*coordinates, "entry_trades_left_fraction", "entry_cooldown_left_fraction")
     if entry_state_visibility:
         coordinates = (*coordinates, *(f"entry_state_{name.lower()}" for name in ENTRY_STATES))
     return ObservationSchema(version, coordinates, entry_state_visibility)
@@ -54,6 +58,7 @@ def build_observation_schema(
   ```text
   version: Text or path value identifying the version.
   entry_state_visibility: Whether to enable or require the entry state visibility.
+  entry_budget_visibility: Whether to add session entries left and cooldown left.
   ```
 
 - **Returns:**
@@ -64,7 +69,7 @@ def build_observation_schema(
 
 **Observed usage:**
 
-1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L761)
+1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L773)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -84,7 +89,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_scalar_backtest_entry_state_tracks_causal_candidate_and_arming`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L916)
+2. [test fixture: `test_scalar_backtest_entry_state_tracks_causal_candidate_and_arming`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L928)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -261,7 +266,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Whether an account observation schema requires normalized account values.
 
-**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:230](../../../../decisioning/observations.py#L230)
+**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:235](../../../../decisioning/observations.py#L235)
 
 **Inputs and outputs:**
 
@@ -298,7 +303,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         validate_observation_schema(legacy_checkpoint, expected)
 ```
 
-2. [production caller: `build_observation`](../../../../live/runtime/strategy.py#L254)
+2. [production caller: `build_observation`](../../../../live/runtime/strategy.py#L256)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -341,7 +346,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L800)
+1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L812)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

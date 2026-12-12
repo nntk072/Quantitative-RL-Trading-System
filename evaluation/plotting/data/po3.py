@@ -27,6 +27,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
 from features.po3.zones import FVGZone, build_fvg_zones_for_plot
 
 log = logging.getLogger(__name__)
@@ -218,6 +219,7 @@ def _draw_entries(ax: Axes, signals: pd.DataFrame, ohlcv: pd.DataFrame) -> None:
             ax.scatter(xs, ys, marker=marker, s=55, color=color, zorder=5, label=col)
 
 
+@thesis_style
 def plot_fvg_signals(
     bars: pd.DataFrame,
     signals: pd.DataFrame,
@@ -286,7 +288,7 @@ def plot_fvg_signals(
     if ohlcv.empty:
         raise ValueError("No candles to plot after resampling.")
 
-    fig, ax = plt.subplots(figsize=(14, 7))
+    fig, ax = plt.subplots(figsize=figure_size(14, 7))
     _draw_candles(ax, ohlcv)
     _draw_zones(ax, zones, ohlcv)
 
@@ -323,7 +325,7 @@ def plot_fvg_signals(
             handles.append(
                 Line2D([], [], marker="v", color=ENTRY_SHORT_COLOR, ls="None", label="Short entry")
             )
-    ax.legend(handles=handles, fontsize=8, loc="best", framealpha=0.9)
+    ax.legend(handles=handles, fontsize=NOTE_SIZE, loc="best", framealpha=0.9)
 
     ax.set_title("PO3 (AMD) + HTF/LTF IFVG Signals")
     ax.set_ylabel("Price")
@@ -335,12 +337,12 @@ def plot_fvg_signals(
     )
     ax.grid(True, which="both", alpha=0.2)
 
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@thesis_style
 def plot_annotated_ny_session(
     bars: pd.DataFrame,
     features: pd.DataFrame,

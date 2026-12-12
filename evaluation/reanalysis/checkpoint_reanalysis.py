@@ -590,6 +590,7 @@ def main() -> None:
             cfg.env.get("entry_state_machine", False)
             and cfg.env.get("entry_state_observation", True)
         ),
+        entry_budget_visibility=bool(cfg.env.get("entry_budget_observation", False)),
     )
     validate_sb3_observation_schema(
         model,

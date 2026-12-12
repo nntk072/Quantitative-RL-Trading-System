@@ -1,0 +1,155 @@
+# Report run of thesis_v103_four_arm_matrix: same design, with the 2026 report-only replay enabled.
+# Only experiment_run_id, evaluation.development_only and the replay comment differ from the parent.
+# All four arms are reported whatever their 2026 result; the final checkpoint is replayed once.
+# Four-arm matrix on the trade-idea rules: price_only_m1 (control, no setup actions), setup_m1 (M1 setup agent),
+# setup_mtf_masked_history and setup_mtf_completed_history (multi-timeframe setup agents). Each arm keeps its own
+# action and timeframe settings from config/experiments.yaml; this spec sets only the shared rules below.
+# Shared rules: stop 1 to 3 ATR of the setup's timeframe; target at least 1R from the stop with no upper limit
+# (the setup menu applies no maximum); NO breakeven. One seed for the first evaluation; more seeds later.
+# v103: v102 exposure and observation fixes, a no-breach size cap and the 2025 trade patterns.
+# Trains on 2025 up to 19 December (the rest warms up the test); the final checkpoint is replayed on 2026 once, with nothing selected on it.
+# 2026 was already reported by v102 and the pattern studies, so its numbers are descriptive.
+experiment_run_id: thesis_v103_four_arm_report
+variant_file: config/experiment_runs/thesis_v103_four_arm_matrix_variants.txt
+variants: [price_only_m1, setup_m1, setup_mtf_masked_history, setup_mtf_completed_history]
+seeds: [42]
+timesteps: 2000000
+data_source: bundle
+split:
+  train_start: "2025-01-02"
+  train_end: "2025-12-19"
+  test_start: "2026-01-02"
+  test_end: "2026-10-16"
+evaluation:
+  locked_oos_role: final_report_only
+  deterministic: true
+  selection_allowed: false
+config_overrides:
+  # v102 fixes: random episode start, breach ends the episode, no steps on dead rollouts
+  training.episode_mode: risk_terminated
+  env.reset_start_mode: random_session
+  ppo.skip_zero_reward_updates: true
+  training.max_dead_rollout_fraction: 0.05
+  # risk envelope: a session can no longer reach the 5% daily limit
+  env.max_entries_per_session: 3
+  env.entry_cooldown_bars: 15
+  env.entry_budget_observation: true
+  env.uncapped_session_fraction: 0.5
+  ftmo.risk_sizing_limit_usd: 300.0
+  ftmo.max_room_risk_frac: 0.05
+  # stop: nearest swing. target: a real level 1R or more away, no upper limit (the upper
+  # bound of rr_range is not applied to this menu); user decision, 2026-12-11
+  strategy.risk.rr_range: [1.0, 5.0]
+  strategy.risk.structural_exits: true
+  # the stop is 1 to 3 ATR of the setup's timeframe (user decision)
+  strategy.risk.min_stop_setup_atr_mult: 1.0
+  strategy.risk.max_stop_setup_atr_mult: 3.0
+  # structural_exits also ignores the exit and stop-mode choices: a trade ends at its stop,
+  # its target or the day close (user decision)
+  # trade selection
+  # nothing else raises the smallest stop
+  risk.min_sl_points: 0.0
+  risk.min_sl_atr_mult: 0.0
+  risk.min_sl_cost_mult: 0.0
+  # Pass rule, fixed 2026-12-11 before any result: (a) no hard breach in any of the 6 seeds;
+  # (b) median 2026 expectancy after cost above 0; (c) at least 5 of 6 seeds above the mean
+  # random_eligible_setup baseline; (d) no RL red flag. A pass is a lead, not proof (2026 is exposed).
+  env.trade_pattern_filter: false
+  # no breakeven: the stop stays at its structural level until exit (study decision, 2026-12-11)
+  env.eod_risk.breakeven_trigger_r: 0.0
+  # the strategy variant sets 0, so state the first-10-minutes block here
+  env.open_manipulation_bars: 10
+  # the retracement idea is dropped altogether (user decision)
+  features.entry_ideas.swing_retracement: false
+  # R6 (plan 2026-12-10): VWAP off; code kept, default already false
+  features.vwap_session: false
+  account.initial_balance: 100000.0
+  data.datasets.training.start_date: "2024-12-30"
+  data.datasets.testing.start_date: "2025-12-20"
+  env.data_source: bundle
+  env.n_envs: 16
+  # the arm default is serial, which also pins the learner to one CPU thread
+  env.vector_backend: subproc
+  # 20-session episodes from random days, so the whole year is visited
+  env.max_episode_steps: 7800
+  # registered direct-optimisation reward (training/configuration/survival_gate.py refuses any other
+  # reward while require_survival_gate_for_portfolio is false). Breaches end the episode (risk_terminated).
+  # the plan's equity_log_growth_drawdown is refused without a survival gate (survival_gate.py:822)
+  env.reward_mode: equity_log_growth
+  env.strict_research_eligibility: true
+  execution.max_tick_quote_wait_ms: 5000
+  evaluation.period_role: final_report_only
+  # 2026 report-only replay approved by the user (2026-12-12). The 2026 window was already inspected
+  # (docs/research/validation_protocol.md), so this replay is descriptive. In-sample evaluation still covers the train split.
+  evaluation.development_only: false
+  ppo.n_steps: 16384
+  ppo.batch_size: 512
+  ppo.n_epochs: 6
+  ppo.target_kl: 0.02
+  ppo.learning_rate: 0.0003
+  ppo.gamma: 0.995
+  ppo.gae_lambda: 0.95
+  ppo.clip_range: 0.2
+  ppo.ent_coef: 0.01
+  ppo.ent_coef_continuous: 0.002
+  execution.approved_no_fill_quote_anchors:
+    US100.cash:
+      - "2025-02-07T15:00:00+00:00"
+      - "2025-02-13T15:57:00+00:00"
+      - "2025-02-17T17:40:00+00:00"
+      - "2025-02-21T15:00:00+00:00"
+      - "2025-03-05T15:00:00+00:00"
+      - "2025-04-09T17:21:00+00:00"
+      - "2025-05-01T14:00:00+00:00"
+      - "2025-05-26T16:19:00+00:00"
+      - "2025-05-26T16:54:00+00:00"
+      - "2025-06-19T16:32:00+00:00"
+      - "2025-07-04T15:07:00+00:00"
+      - "2025-07-04T16:27:00+00:00"
+      - "2025-08-01T15:21:00+00:00"
+      - "2025-08-01T15:23:00+00:00"
+      - "2025-09-01T16:01:00+00:00"
+      - "2025-09-01T16:58:00+00:00"
+      - "2025-11-27T14:33:00+00:00"
+      - "2025-11-27T15:48:00+00:00"
+      - "2025-11-27T15:57:00+00:00"
+      - "2025-11-27T16:42:00+00:00"
+      - "2025-11-27T16:44:00+00:00"
+      - "2025-11-27T17:04:00+00:00"
+      - "2025-11-27T17:08:00+00:00"
+      - "2025-11-27T17:11:00+00:00"
+      - "2025-11-27T17:13:00+00:00"
+      - "2025-11-27T17:15:00+00:00"
+      - "2025-11-27T17:16:00+00:00"
+      - "2025-11-27T17:17:00+00:00"
+      - "2025-11-27T17:21:00+00:00"
+      - "2025-11-27T17:22:00+00:00"
+      - "2025-11-27T17:26:00+00:00"
+      - "2025-11-27T17:34:00+00:00"
+      - "2025-11-27T17:42:00+00:00"
+      - "2025-11-27T17:51:00+00:00"
+      - "2025-11-27T17:54:00+00:00"
+      - "2025-11-27T17:57:00+00:00"
+      - "2025-12-02T14:31:00+00:00"
+      - "2025-12-02T14:51:00+00:00"
+      - "2025-12-02T15:29:00+00:00"
+      - "2025-12-02T15:32:00+00:00"
+      - "2025-12-02T15:35:00+00:00"
+      - "2025-12-02T15:37:00+00:00"
+      - "2025-12-04T17:19:00+00:00"
+      - "2026-01-12T17:40:00+00:00"
+      - "2026-01-19T18:00:00+00:00"
+      - "2026-02-16T18:00:00+00:00"
+      - "2026-02-18T19:45:00+00:00"
+      - "2026-02-18T19:57:00+00:00"
+      - "2026-02-18T20:23:00+00:00"
+      - "2026-05-25T16:42:00+00:00"
+      - "2026-05-25T17:00:00+00:00"
+      - "2026-06-19T17:00:00+00:00"
+      - "2026-07-03T15:54:00+00:00"
+      - "2026-07-03T17:00:00+00:00"
+      - "2026-08-13T20:01:00+00:00"
+      - "2026-09-07T16:42:00+00:00"
+      - "2026-09-07T17:00:00+00:00"
+  quality_execution.exact_n_envs: true
+  training.require_survival_gate_for_portfolio: false

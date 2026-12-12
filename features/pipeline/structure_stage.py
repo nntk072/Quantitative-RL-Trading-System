@@ -9,6 +9,7 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from features.context.liquidity import detect_bos
+from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from features.technical.structure import (
     TIMEFRAME_CONFIG,
     classify_structure,
@@ -17,12 +18,37 @@ from features.technical.structure import (
     structure_levels,
     swing_features,
 )
-from features.technical.swings import swing_history
+from features.technical.swings import recent_unswept_swing_candidates, swing_history
 
 ResamplePair = Callable[[str], tuple[pd.DataFrame, pd.DataFrame | None]]
 AlignBlocks = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
 TimeframeList = Callable[[object, str, tuple[str, ...]], list[str]]
 FeatureEnabled = Callable[[object, str, bool], bool]
+
+
+def _unswept_levels(pivots: pd.DataFrame, bars: pd.DataFrame) -> pd.DataFrame:
+    """Return the M1 pivots no candle has closed through, newest first.
+
+    A stop uses the nearest one beyond a setup's zone. Plain pivots are used, not
+    the ATR-filtered swings, so that no swing visible on a chart is skipped.
+
+    Args:
+        pivots: Confirmed M1 pivot events from ``detect_pivots``.
+        bars: M1 bars; a close beyond a pivot removes it.
+
+    Returns:
+        Price columns ``swing_{high,low}_unswept_{slot}``, slot 1 newest.
+    """
+    events = pivots.rename(columns=lambda column: column.replace("pivot_", "swing_"))
+    found = recent_unswept_swing_candidates(events, bars, count=UNSWEPT_SWING_SLOTS)
+    return pd.DataFrame(
+        {
+            f"swing_{side}_unswept_{slot}": found[f"swing_{side}_candidate_{slot}"]
+            for side in ("high", "low")
+            for slot in range(1, UNSWEPT_SWING_SLOTS + 1)
+        },
+        index=bars.index,
+    )
 
 
 def append_structure_features(
@@ -75,6 +101,7 @@ def append_structure_features(
             structure,
             swing_features(primary, swings, structure_class, obs_window=observation_window),
             swing_history(swings, n=3),
+            _unswept_levels(pivots, primary),
         ],
         axis=1,
     )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -10,9 +11,11 @@ import pandas as pd
 from decisioning.observations import OBSERVATION_SCHEMA_V1
 from market_data.loading.ticks import TickBook
 from market_data.news.guard import NewsGuardConfig
+from market_data.transforms.sessions import session_reference_index
 from simulation.contracts import SimulationTransition
 from simulation.environment.diagnostics.errors import DebugStepError
 from trading.execution import COST_US100, CostModel
+from trading.orders import pattern_context, validate_trade_patterns
 from trading.strategies import TradingStrategy
 
 from .actions.decoding import ActionDecodingMixin
@@ -101,6 +104,8 @@ class TradingEnv(
             "H4",
             "D1",
         ),
+        trade_pattern_filter: bool = False,
+        allowed_trade_patterns: tuple[Mapping[str, Any], ...] | None = None,
         completed_htf_history_enabled: bool = True,
         candidate_geometry_actions: bool = False,
         trader_actions: bool | None = None,
@@ -114,6 +119,8 @@ class TradingEnv(
         max_entries_per_session: int = 0,
         open_manipulation_bars: int = 10,
         entry_cooldown_bars: int = 0,
+        entry_budget_observation: bool = False,
+        uncapped_session_fraction: float = 0.0,
         reward_mode: str = "dsr",
         equity_log_growth_scale: float = 100.0,
         equity_log_growth_peak_dd_weight: float = 0.5,
@@ -231,6 +238,8 @@ class TradingEnv(
             strategy_actions: Whether to enable or require the strategy actions.
             trade_setup_actions: Whether to enable or require the trade setup actions.
             trade_setup_candidate_timeframes: Timeframes allowed to contribute candidate IDs.
+            trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
+            allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
             completed_htf_history_enabled: Whether completed HTF windows are exposed to the policy.
             candidate_geometry_actions: Whether to expose causal candidate-geometry observations.
             trader_actions: Trader actions used by the operation described above.
@@ -244,6 +253,8 @@ class TradingEnv(
             max_entries_per_session: Numeric value used for the max entries per session.
             open_manipulation_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
             entry_cooldown_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
+            entry_budget_observation: Whether the account inputs show entries and cooldown left.
+            uncapped_session_fraction: Share of sessions run without the entry cap (training only).
             reward_mode: Text or path value identifying the reward mode.
             equity_log_growth_scale: Numeric value used for the equity log growth scale.
             equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
@@ -365,6 +376,8 @@ class TradingEnv(
             observation_schema_version,
             observation_age_scale_bars,
             risk_floor,
+            entry_budget_observation=entry_budget_observation,
+            uncapped_session_fraction=uncapped_session_fraction,
         )
         self._initialize_execution_controls(
             tickbook,
@@ -414,6 +427,24 @@ class TradingEnv(
             str(tf).upper() for tf in trade_setup_candidate_timeframes
         )
         self.candidate_geometry_actions = bool(candidate_geometry_actions)
+        self.trade_pattern_filter = bool(trade_pattern_filter)
+        self.allowed_trade_patterns = validate_trade_patterns(allowed_trade_patterns)
+        if self.trade_pattern_filter:
+            if not self.trade_setup_actions:
+                raise ValueError("trade_pattern_filter requires trade_setup_actions=true")
+            if self._bundle_arrays is not None:
+                # Bundle bar times are already true UTC instants.
+                times = pd.to_datetime(self._bundle_arrays["bar_time_ns"], utc=True)
+                high, low, close = self._bundle_arrays["bar_ohlc"][:, 1:4].T
+            else:
+                times = session_reference_index(
+                    pd.DatetimeIndex(self.bars.index), self._source_clock_model
+                )
+                if times.tz is None:
+                    times = times.tz_localize("UTC")
+                high, low, close = self.bars[["high", "low", "close"]].to_numpy(np.float64).T
+            self._pattern_times = times
+            self._pattern_h1_trend, self._pattern_atr_m15 = pattern_context(times, high, low, close)
         self._initialize_strategy_runtime(
             strategy, resolved_strategy_actions, sl_buffer_pts, bundle_data, bars, features
         )

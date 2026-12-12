@@ -16,6 +16,7 @@ from omegaconf import OmegaConf
 
 from artifacts.atomic import write_json_atomic, write_text_atomic
 from artifacts.checkpoint_resume import build_checkpoint_identity
+from artifacts.plot_sources import record_plot_sources
 from configuration.paths import repository_root
 from decisioning.contracts import DecisionProvider
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
@@ -1131,6 +1132,24 @@ class SeedRunner:
         write_text_atomic(
             seed_dir / "train_activity_gate.json",
             json.dumps(train_activity_gate, indent=2),
+        )
+        record_plot_sources(
+            self.seed_model_dir,
+            {
+                "training_log": "training_log.csv",
+                "learning_diagnostics": "learning_diagnostics.csv",
+                "dashboard_log": "dashboard_log.csv",
+                "episode_equity": "episode_equity.csv",
+            },
+            reasons={
+                "training_log": "no SB3 progress log was written for this run",
+                "learning_diagnostics": (
+                    "PPO diagnostics callback not attached: needs algo=ppo and either "
+                    "training.max_dead_rollout_fraction or quality/trade-setup diagnostics"
+                ),
+                "dashboard_log": "dashboard callback did not write a log for this run",
+                "episode_equity": "episode equity callback not attached for this run",
+            },
         )
         _log_train_survival_status(
             survival_objective=(

@@ -493,6 +493,7 @@ def _validate_qualification_manifest(
     expected_observation_schema = build_observation_schema(
         SURVIVAL_OBSERVATION_SCHEMA,
         entry_state_visibility=entry_state_visibility,
+        entry_budget_visibility=bool(env_cfg.get("entry_budget_observation", False)),
     ).to_dict()
     if (
         not isinstance(observation_schema, dict)

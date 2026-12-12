@@ -10,11 +10,15 @@ from market_data.transforms.align import timeframe_close_times
 from market_data.transforms.resample import TF, resample
 
 DEFAULT_MTF_CONTEXT_TIMEFRAMES = ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
+# fvg_*_dist are bounded ATR-unit distances (capped at 5), already scale-free. Z-scoring them
+# against a near-constant train window gave Dev |z| up to 88 (G1, 2026-12-11), so they stay raw.
 RAW_FVG_FEATURE_SUFFIXES = (
     "fvg_retest_bull",
     "fvg_retest_bear",
     "fvg_bull_active",
     "fvg_bear_active",
+    "fvg_bull_dist",
+    "fvg_bear_dist",
     "fvg_bull_low",
     "fvg_bull_high",
     "fvg_bear_low",

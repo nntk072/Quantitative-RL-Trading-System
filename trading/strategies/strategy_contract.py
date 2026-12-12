@@ -35,6 +35,16 @@ class TradingStrategy(ABC):
 
     manipulation_filter: str = "against"
 
+    #: Set: the stop is the nearest swing level and the targets are real levels at this
+    #: reward:risk or more. None: the policy picks from the full stop and target menus.
+    min_reward_risk: float | None = None
+
+    #: A setup's stop is at least this many ATRs of its own timeframe away. 0 is off.
+    min_stop_setup_atr_mult: float = 0.0
+
+    #: A setup's stop is at most this many ATRs of its own timeframe away. 0 is off.
+    max_stop_setup_atr_mult: float = 0.0
+
     #: Feature columns required by this strategy's feature checks.
     required_features: tuple[str, ...] = ()
 

@@ -535,3 +535,13 @@ def test_mtf_reasoning_overlay_builds_real_env_and_agent(
     loaded_action, _ = loaded.predict(observation, deterministic=True)
     np.testing.assert_array_equal(loaded_action, deterministic_action)
     assert trade_setup_id_from_box(float(loaded_action[0])) == 0
+
+
+def test_min_sl_cost_mult_sets_factory_min_sl_points_from_run_costs() -> None:
+    config = OmegaConf.load("config/base/default.yaml")
+    config.risk.min_sl_cost_mult = 5.0
+
+    eval_common, *_ = build_eval_common(config, arch="tcn")
+
+    round_trip_cost = float(config.costs.spread_us100) + 2 * float(config.costs.slippage_points)
+    assert eval_common["min_sl_points"] == pytest.approx(5.0 * round_trip_cost)

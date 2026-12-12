@@ -447,22 +447,25 @@ def _timeframe_for_column(column: str) -> str:
     return "M1"
 
 
-def _zone_contexts(
+def zone_contexts(
     row: _EntryIdeaRow | _EntryIdeaRowSnapshot,
     ideas: list[str],
     timeframes: Mapping[str, list[str]],
     side: str,
 ) -> list[dict[str, Any]]:
-    """Save only live, direction-matched zones linked to the active idea.
+    """Return the live zones on the trade side that belong to each active idea.
+
+    A zone is kept when its family's active flag is set on the row and its bounds are finite
+    with low not above high. A po3 idea reports its FVG and IFVG from the confirmation timeframe.
 
     Args:
-        row: Row index or record being processed.
-        ideas: Items supplied for the ideas, in input order.
-        timeframes: Items supplied for the timeframes, in input order.
-        side: Text or path value identifying the side.
+        row: Feature row holding the zone columns.
+        ideas: Setup ids to check, in input order.
+        timeframes: Timeframes to check for each setup id; M1 when a setup has none.
+        side: ``"long"`` or ``"short"``, which picks the bull or bear zones.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One dict per live zone, with idea, family, timeframe, side, low and high.
     """
     zone_families = {
         "po3": ("fvg", "ifvg"),
@@ -558,6 +561,29 @@ def _zone_contexts(
                         }
                     )
     return contexts
+
+
+def setup_zone_bounds(
+    row: Any, idea: str, timeframe: str, direction: int
+) -> tuple[float, float] | None:
+    """Return the price range of the zone behind a setup.
+
+    Args:
+        row: Feature row at the decision bar.
+        idea: Entry idea of the setup.
+        timeframe: Timeframe of the setup.
+        direction: 1 for long and -1 for short.
+
+    Returns:
+        ``(low, high)`` of the live zones linked to the setup, or None.
+    """
+    if idea not in TRADE_SETUP_IDEAS:
+        return None
+    side = "long" if direction == 1 else "short"
+    zones = zone_contexts(row, [idea], {idea: [timeframe]}, side)
+    if not zones:
+        return None
+    return min(z["low"] for z in zones), max(z["high"] for z in zones)
 
 
 def _po3_timeframes(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, side: str) -> set[str]:
@@ -808,7 +834,7 @@ def _entry_idea_context_fast(
         "stop_timeframe_floor": stop_timeframe_floor,
         "standard_deviation_timeframes": standard_deviation_timeframes,
         "gap_reactions": gap_reactions,
-        "zones": _zone_contexts(row, ideas, timeframes, side) if include_zones else [],
+        "zones": zone_contexts(row, ideas, timeframes, side) if include_zones else [],
     }
 
 
@@ -923,7 +949,7 @@ def entry_idea_context(
         "stop_timeframe_floor": stop_timeframe_floor,
         "standard_deviation_timeframes": standard_deviation_timeframes,
         "gap_reactions": gap_reactions,
-        "zones": _zone_contexts(row_lookup, ideas, timeframes, side) if include_zones else [],
+        "zones": zone_contexts(row_lookup, ideas, timeframes, side) if include_zones else [],
     }
 
 

@@ -285,6 +285,7 @@ def test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint(
             "env.strategy_actions=true",
             "env.trade_setup_actions=true",
             "env.obs_window=1",
+            "env.open_manipulation_bars=0",
             "env.risk_mode=dollar_band",
             "env.risk_band_max_usd=500",
             "costs.use_tick_execution=false",
@@ -365,6 +366,7 @@ def test_technical_rule_uses_the_same_eligible_setup_rollout() -> None:
             "env.strategy_actions=true",
             "env.trade_setup_actions=true",
             "env.obs_window=1",
+            "env.open_manipulation_bars=0",
             "costs.use_tick_execution=false",
             "evaluation.periods_per_year=100",
         ]

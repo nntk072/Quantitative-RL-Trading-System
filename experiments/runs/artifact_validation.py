@@ -137,19 +137,36 @@ def verify_run_artifacts(
             "observation_space_shapes",
             "env_flags",
         )
+        # A development-only run withholds the test replay by design, so its test fields are null.
+        # The effective config must say so too (checked below). Every other run needs finite test metrics.
+        development_only_run = (
+            payload.get("oos_role") == "development_only"
+            and payload.get("test_evaluation_status") == "not_run"
+        )
         if any(key not in payload for key in required_metrics):
             continue
-        numeric_metrics = ("test_sharpe", "test_max_dd", "test_return")
-        if any(
-            not isinstance(payload[key], (int, float)) or not math.isfinite(payload[key])
-            for key in numeric_metrics
-        ):
-            continue
-        if (
-            not isinstance(payload["test_trades"], int)
-            or not isinstance(payload["test_survived_full_year"], bool)
-            or not isinstance(payload["train_equity_ok"], bool)
-        ):
+        if development_only_run:
+            test_fields = (
+                "test_sharpe",
+                "test_max_dd",
+                "test_trades",
+                "test_return",
+                "test_survived_full_year",
+            )
+            if any(payload[key] is not None for key in test_fields):
+                continue
+        else:
+            numeric_metrics = ("test_sharpe", "test_max_dd", "test_return")
+            if any(
+                not isinstance(payload[key], (int, float)) or not math.isfinite(payload[key])
+                for key in numeric_metrics
+            ):
+                continue
+            if not isinstance(payload["test_trades"], int) or not isinstance(
+                payload["test_survived_full_year"], bool
+            ):
+                continue
+        if not isinstance(payload["train_equity_ok"], bool):
             continue
         if not payload["train_equity_ok"]:
             reason = "training risk-survival gate failed"
@@ -257,6 +274,11 @@ def verify_run_artifacts(
             continue
         if not isinstance(effective_config, dict) or not isinstance(
             effective_config.get("env"), dict
+        ):
+            continue
+        evaluation_cfg = effective_config.get("evaluation")
+        if development_only_run and not (
+            isinstance(evaluation_cfg, dict) and evaluation_cfg.get("development_only") is True
         ):
             continue
         config_hash = payload.get("effective_config_sha256")

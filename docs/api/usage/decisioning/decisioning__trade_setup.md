@@ -1103,7 +1103,7 @@ def test_trade_setup_observation_schema_is_checkpoint_checked() -> None:
         validate_trade_setup_observation_schema(model._trade_setup_observation_schema, None)
 ```
 
-2. [test fixture: `test_candidate_masks_are_history_independent_and_timeframe_scoped`](../../../../tests/unit/simulation/test_environment/test_trade_setup_observation.py#L177)
+2. [test fixture: `test_candidate_masks_are_history_independent_and_timeframe_scoped`](../../../../tests/unit/simulation/test_environment/test_trade_setup_observation.py#L179)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

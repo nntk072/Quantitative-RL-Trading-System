@@ -728,6 +728,26 @@ REVIEWED_FUNCTION_METADATA: dict[tuple[str, str], dict[str, str]] = {
     },
     (
         "features/context/entry_ideas.py",
+        "setup_zone_bounds",
+    ): {
+        "output_features": "(low, high) price range of live zones behind one setup, or None",
+        "source_timeframe": "decision-row feature values for the setup's own timeframe (M1 or prefixed higher-timeframe zone columns)",
+        "source_event_timestamp": "not retained; the output is a price range of zones active on the decision row",
+        "effective_availability_timestamp": "same decision row as the zone columns it reads",
+        "units": "price points",
+        "lookback_or_state_lifetime": "none; reads only the single row passed in",
+        "warmup_missingness": "inactive, non-finite, or inverted zone values are skipped; no zone gives None",
+        "fit_scope": "not fitted; deterministic row-wise projection",
+        "masked_cases": "non-trade ideas and non-matching directions return None",
+        "deterministic_fixture": "tests/unit/features/test_entry_ideas.py::test_setup_zone_bounds_reads_only_the_decision_row",
+        "prefix_invariance_test": "not run for this helper; row-local by source inspection of zone_contexts",
+        "test_path_candidates": "tests/unit/features/test_entry_ideas.py",
+        "evidence_artifact": "docs/research/feature_causality_and_availability.md",
+        "evidence_status": "source_and_fixture_reviewed; row_local_by_source; prefix_invariance_not_run",
+        "evidence_note": "Used by trading/orders/entries.py for stop and target zone bounds on the decision bar. Reads only the row passed in, so it adds no future information.",
+    },
+    (
+        "features/context/entry_ideas.py",
         "build_entry_idea_features",
     ): {
         "output_features": "108 directional/timeframe setup-entry flags plus idea-count and overlap summaries",

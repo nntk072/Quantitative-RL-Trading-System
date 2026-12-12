@@ -12,6 +12,8 @@ import matplotlib.ticker as mticker
 import pandas as pd
 from matplotlib.figure import Figure
 
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+
 from ..order_window import _extend_trade_window as _extend_trade_window
 from ..order_window import _extract_window as _extract_window
 from ..order_window import _structure_anchors as _structure_anchors
@@ -25,6 +27,7 @@ from ..shared.rendering import (
 )
 
 
+@thesis_style
 def plot_baseline_comparison(
     equity_dict: dict[str, pd.Series],
     out_path: Path | str | None = None,
@@ -43,7 +46,7 @@ def plot_baseline_comparison(
     _apply_style()
     colors = [EQUITY_COLOR, LONG_COLOR, SHORT_COLOR, CLOSE_COLOR, "#ce93d8", "#80cbc4"]
 
-    fig, ax = plt.subplots(figsize=(14, 5))
+    fig, ax = plt.subplots(figsize=figure_size(14, 5))
     for (name, eq), col in zip(equity_dict.items(), colors, strict=False):
         normed = eq / eq.iloc[0]
         ax.plot(normed.index, normed.values, label=name, color=col)
@@ -59,9 +62,8 @@ def plot_baseline_comparison(
     ax.set_title("Strategy Comparison — Normalized Returns", fontweight="bold")
     ax.set_xlabel("Date")
     ax.set_ylabel("Return (%)")
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)

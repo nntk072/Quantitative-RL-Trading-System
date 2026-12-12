@@ -578,6 +578,14 @@ def build_features(
             # Zone prices and the retest flag must stay raw. The distance
             # columns above are normalised with the rest of the matrix.
             feat, _fvg_raw = split_raw_fvg_features(feat)
+            # Setup readers name the primary timeframe without a prefix.
+            _fvg_raw = _fvg_raw.assign(
+                **{
+                    str(column)[3:]: _fvg_raw[column]
+                    for column in _fvg_raw.columns
+                    if str(column).startswith("M1_")
+                }
+            )
 
     # EMA price levels are compared with raw prices by exit logic; keep them
     # out of the z-score so the exit comparison sees the same units.
@@ -724,6 +732,20 @@ def build_features(
     if vol_s is not None:
         feat["volume_spike"] = volume_spike(vol_s, window=20)
     feat["atr_5"] = atr(primary, period=5)
+    # Latest closed-bar ATR of every timeframe, in points and unscaled: the smallest stop of a setup.
+    atr_period = int(getattr(feat_cfg, "atr_period", 14))
+    configured = getattr(feat_cfg, "htf_timeframes", None)
+    atr_timeframes = _DEFAULT_HTF_TIMEFRAMES if configured is None else configured
+    feat["atr_points"] = atr(primary, period=atr_period)
+    feat = align_blocks(
+        feat,
+        {
+            str(tf).upper(): atr(primary_tf_bars(str(tf).upper()), period=atr_period)
+            .rename("atr_points")
+            .to_frame()
+            for tf in atr_timeframes
+        },
+    )
 
     include_pd = feat_cfg is not None and bool(getattr(feat_cfg, "include_pd_context", False))
     if include_pd:
@@ -894,7 +916,8 @@ def build_features(
         if not 0.0 <= retracement_low < retracement_high <= 1.0:
             raise ValueError("entry-idea retracement bounds must satisfy 0 <= low < high <= 1")
         retracement_blocks: dict[str, pd.DataFrame] = {}
-        for timeframe in idea_timeframes:
+        with_retracement = bool(getattr(feat_cfg.entry_ideas, "swing_retracement", True))
+        for timeframe in idea_timeframes if with_retracement else ():
             tf_name = str(timeframe).upper()
             if tf_name not in TIMEFRAME_CONFIG:
                 raise ValueError(f"unsupported entry-idea timeframe: {tf_name}")

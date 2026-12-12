@@ -111,6 +111,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         self._year_failed = False
         self._level_crosses: dict[tuple[int, str], Any] = {}
         self._session_entry_counts: dict[int, int] = {}
+        self._uncapped_sessions: dict[int, bool] = {}
         self._cooldown_until_bar = -1
         self._last_realized_close_pnl = None
         self._last_realized_close_r = None
@@ -140,7 +141,9 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         self._entry_rejection_order_id = None
         self._ep_start_equity = float(self.initial_balance)
         self._ep_reward_sum = 0.0
-        self._entry_diag = _empty_entry_diag(self.entry_state_machine is not None)
+        self._entry_diag = _empty_entry_diag(
+            self.entry_state_machine is not None, trade_pattern_filter=self.trade_pattern_filter
+        )
         self._previous_constraint_ratios = {"daily": 0.0, "max_loss": 0.0, "trailing": 0.0}
         self.cumulative_payouts = 0.0
         self.cycle_count = 1

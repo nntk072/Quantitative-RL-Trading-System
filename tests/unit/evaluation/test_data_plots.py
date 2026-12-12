@@ -118,8 +118,8 @@ def test_constant_feature_histogram_uses_fallback_range_without_failure():
     index = pd.date_range("2025-01-02 16:30", periods=3, freq="min")
     fig = plot_feature_histograms(pd.DataFrame({"rsi": [50.0, 50.0, 50.0]}, index=index))
 
-    assert "rsi" in fig.axes[0].get_title()
-    assert "n=3" in fig.axes[0].get_title()
+    assert "rsi" in fig.axes[0].get_title(loc="left")
+    assert "n=3" in fig.axes[0].get_title(loc="left")
     assert fig.axes[0].patches
     fig.clear()
 

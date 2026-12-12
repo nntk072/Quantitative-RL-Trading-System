@@ -250,6 +250,7 @@ module = [
     "evaluation.plotting.trade_plots",
     "evaluation.metrics.trade_diagnostics",
     "evaluation.reporting.order_chart_regeneration",
+    "evaluation.trade_ideas.report",
     "tests.unit.evaluation.test_plots_export",
     "tests.unit.training.test_training_curves",
     "tests.unit.evaluation.*",

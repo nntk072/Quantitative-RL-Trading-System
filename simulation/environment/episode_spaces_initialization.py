@@ -43,7 +43,9 @@ class EpisodeSpacesInitializationMixin(RuntimeMixinBase):
             vae: Vae used by the operation described above.
             obs_window: Numeric value used for the obs window.
         """
-        self._entry_diag: dict[str, int] = _empty_entry_diag(self.entry_state_machine is not None)
+        self._entry_diag: dict[str, int] = _empty_entry_diag(
+            self.entry_state_machine is not None, trade_pattern_filter=self.trade_pattern_filter
+        )
         self._previous_constraint_ratios: dict[str, float] = {
             "daily": 0.0,
             "max_loss": 0.0,

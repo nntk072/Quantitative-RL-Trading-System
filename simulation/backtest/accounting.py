@@ -12,6 +12,7 @@ from trading.execution import (
     TRADE_CASHFLOW_SCHEMA_VERSION,
     Broker,
     Position,
+    adverse_points_vs_reference,
     adverse_tick_fill_quote,
     undo_adverse_quote_level_slippage,
 )
@@ -32,6 +33,8 @@ def _needs_adverse_market_slippage(record: Mapping[str, Any]) -> bool:
     Returns:
         Whether the close quote receives the configured market slippage.
     """
+    if record.get("type") in {"tp_close", "tp_partial_close"}:
+        return False  # a target is a resting limit fill: no adverse slippage
     source = record.get("fill_quote_source")
     if source == "tick":
         return True
@@ -178,6 +181,21 @@ def stamp_exit(
         record["position_net_pnl"] = pos.position_net_pnl
 
 
+def _bar_close_reference(settings: BacktestSettings, record: Mapping[str, Any]) -> float:
+    """Close of the bar a market close happened in: the reference for its tick move.
+
+    Args:
+        settings: Backtest settings carrying the bar closes.
+        record: Close-event fields with the bar index.
+
+    Returns:
+        Close price of the record's bar.
+    """
+    if settings.bar_closes is None:
+        raise ValueError("tick-based market closes need settings.bar_closes")
+    return float(settings.bar_closes[int(record["bar"])])
+
+
 def _record_close(
     state: BacktestState,
     settings: BacktestSettings,
@@ -217,11 +235,25 @@ def _record_close(
     # slippage here. Bar-open discretionary closes also need it, while
     # protective OHLC fills already embed the cost-model adjustment in their
     # trigger/exit quote and must not receive it a second time.
+    tick_slippage = 0.0
     if slippage_applied_now:
+        # Tick-based, as the environment: a stop pays the tick move beyond its level, capped.
+        tick_slippage = float(settings.tick_fill_slippage_points)
+        if settings.tickbook is not None:
+            if record.get("type") == "stop_close" and position.sl_price is not None:
+                reference = float(position.sl_price)
+            else:
+                reference = _bar_close_reference(settings, record)
+            tick_slippage = min(
+                tick_slippage,
+                adverse_points_vs_reference(
+                    quote, int(position.direction), reference, opening=False
+                ),
+            )
         quote = adverse_tick_fill_quote(
             quote,
             int(position.direction),
-            settings.tick_fill_slippage_points,
+            tick_slippage,
             opening=False,
         )
     elif slippage_baked_into_quote:
@@ -232,7 +264,7 @@ def _record_close(
             opening=False,
         )
     slippage_points_applied = (
-        float(settings.tick_fill_slippage_points)
+        tick_slippage
         if slippage_applied_now
         else float(settings.cost_model.slippage_points)
         if slippage_baked_into_quote

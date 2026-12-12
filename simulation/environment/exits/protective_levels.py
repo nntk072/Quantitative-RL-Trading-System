@@ -202,7 +202,17 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
         tick_hit = None if has_tick_slots else self._tick_exit_quote(log_time)
         if tick_hit is not None:
             kind, quote, fill_time, execution_meta = tick_hit
-            pnl, fill_price = self._close_at_quote(self.position, quote, tick_fill=True)
+            # Stop: market fill measured from the stop level. Target: limit fill, no slippage.
+            pnl, fill_price = self._close_at_quote(
+                self.position,
+                quote,
+                tick_fill=kind == "sl",
+                reference=(
+                    float(self.position.sl_price)
+                    if kind == "sl" and self.position.sl_price is not None
+                    else None
+                ),
+            )
             record = {
                 "type": "stop_close" if kind == "sl" else "tp_close",
                 "pnl": pnl,
@@ -243,6 +253,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                 self.position,
                 quote,
                 tick_fill=execution is not None,
+                reference=float(self.position.sl_price),
             )
             record = {
                 "type": "stop_close",
@@ -313,11 +324,11 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         self._sl_tp_fill_quote(int(pos.direction), float(slot_px))
                     )
                     fill_time = log_time if execution is None else execution[1]
+                    # Target: a limit fill, no adverse slippage.
                     pnl, fill_price = self._close_at_quote(
                         pos,
                         quote,
                         size=close_size,
-                        tick_fill=execution is not None,
                     )
                     pos.tp_hit_mask |= hit_mask_bit
                     setattr(pos, f"tp{slot_num}_price", None)
@@ -404,10 +415,10 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         int(self.position.direction), float(self.position.tp_price)
                     )
                 )
+                # Target: a limit fill, no adverse slippage.
                 pnl, fill_price = self._close_at_quote(
                     self.position,
                     tp_quote,
-                    tick_fill=execution is not None,
                 )
                 record = {
                     "type": "tp_close",
@@ -524,7 +535,12 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         "fill_quote_source": "tick",
                     }
                 remaining = pos.size
-                pnl, fill_price = self._close_at_quote(pos, (bid, ask), tick_fill=True)
+                pnl, fill_price = self._close_at_quote(
+                    pos,
+                    (bid, ask),
+                    tick_fill=True,
+                    reference=float(pos.sl_price) if pos.sl_price is not None else None,
+                )
                 record = {
                     "type": "stop_close",
                     "pnl": pnl,
@@ -613,9 +629,8 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                 ]
                 close_size = target_close_size(pos, slot_num, is_final=not remaining_slots)
 
-                pnl, fill_price = self._close_at_quote(
-                    pos, (bid, ask), size=close_size, tick_fill=True
-                )
+                # Target: a limit fill, no adverse slippage.
+                pnl, fill_price = self._close_at_quote(pos, (bid, ask), size=close_size)
                 pos.tp_hit_mask |= bit
                 setattr(pos, f"tp{slot_num}_price", None)
                 record = {

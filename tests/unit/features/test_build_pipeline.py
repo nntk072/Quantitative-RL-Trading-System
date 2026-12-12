@@ -568,7 +568,7 @@ class TestBuildFeaturesPipeline:
 
 
 # Primary EMA levels stay raw (exits compare them with price).
-_GOLDEN_HASH = "166c9ba2f5660935beedaec290e8d946c32c5ead8a652b59620da2f70b55a273"
+_GOLDEN_HASH = "f03baf4a464e3aae55a7845ad50061c9045d7c271f627efacd4f4ca4c05c359a"
 
 
 # Observation selection must not expose absolute price levels or VWAP.
@@ -704,4 +704,36 @@ def test_observation_compresses_unbounded_atr_ratios_without_touching_the_frame(
         observation["sweep_velocity_bullish"], [np.log1p(388.0), 0.0, np.log1p(1.0)]
     )
     pd.testing.assert_series_equal(observation["rsi_14"], features["rsi_14"])
+    pd.testing.assert_frame_equal(features, original)
+
+
+def test_observation_compresses_range_code_retracement_and_age_columns() -> None:
+    """Point ranges, minute codes, retracement fractions and bar ages are log-compressed."""
+    features = pd.DataFrame(
+        {
+            "asian_range": [2578.5, -1.0, 0.0],
+            "ifvg_bull_confirmation_tf_code": [1440.0, 0.0, 5.0],
+            "M30_standard_deviation_retracement_fraction": [443.25, -2.0, 0.5],
+            "H1_sweep_low_age": [225.0, 0.0, 3.0],
+            "volume_spike": [50.0, 1.0, 0.0],
+        }
+    )
+    original = features.copy()
+
+    observation = select_obs_columns(features)
+
+    signed = np.array([2578.5, -1.0, 0.0])
+    np.testing.assert_allclose(
+        observation["asian_range"], np.sign(signed) * np.log1p(np.abs(signed))
+    )
+    np.testing.assert_allclose(
+        observation["ifvg_bull_confirmation_tf_code"], np.log1p([1440.0, 0.0, 5.0])
+    )
+    np.testing.assert_allclose(
+        observation["M30_standard_deviation_retracement_fraction"],
+        np.sign([443.25, -2.0, 0.5]) * np.log1p(np.abs([443.25, -2.0, 0.5])),
+    )
+    np.testing.assert_allclose(observation["H1_sweep_low_age"], np.log1p([225.0, 0.0, 3.0]))
+    np.testing.assert_allclose(observation["volume_spike"], np.log1p([50.0, 1.0, 0.0]))
+    assert float(features["volume_spike"].iloc[0]) == 50.0
     pd.testing.assert_frame_equal(features, original)

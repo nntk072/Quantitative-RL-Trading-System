@@ -153,3 +153,26 @@ def test_factory_applies_random_start_only_to_episodic_envs(
     cfg = OmegaConf.create({"env": env_cfg})
 
     assert reset_start_mode(cfg, episodic=episodic) == expected
+
+
+@pytest.mark.parametrize("episodic", [True, False])
+def test_factory_caps_episode_steps_only_for_training_envs(
+    monkeypatch: pytest.MonkeyPatch, episodic: bool
+) -> None:
+    from configuration.configuration_loader import load_config
+    from simulation.environment import trading_environment_factory as factory
+
+    captured: dict[str, Any] = {}
+
+    def fake_env(**kwargs: Any) -> Any:
+        captured.update(kwargs)
+        return OmegaConf.create({})
+
+    monkeypatch.setattr(factory, "TradingEnv", fake_env)
+    cfg = load_config(["env.max_episode_steps=7800"])
+    bars, features = _multi_session_frame()
+
+    factory.make_env(bars, features, cfg, algo="ppo", reward="equity_log_growth", episodic=episodic)
+
+    assert captured["max_episode_steps"] == (7800 if episodic else None)
+    assert captured["episodic"] is episodic

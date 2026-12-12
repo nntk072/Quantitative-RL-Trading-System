@@ -10,6 +10,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 
+from evaluation.plotting.shared.figure_output import thesis_style
+
 STYLE = {
     "figure.facecolor": "#ffffff",
     "axes.facecolor": "#ffffff",
@@ -47,6 +49,7 @@ def _apply_style() -> None:
     plt.rcParams.update(STYLE)
 
 
+@thesis_style
 def _save(fig: Figure, path: Path | str, dpi: int = 150) -> Figure:
     """Save the requested value.
 

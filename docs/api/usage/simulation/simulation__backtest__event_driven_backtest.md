@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `simulation.backtest.event
 
 **Purpose:** Run a full backtest over aligned bars + features.
 
-**Exact API:** {py:obj}`simulation.backtest.event_driven_backtest.run_backtest` · **Source:** [simulation/backtest/event_driven_backtest.py:406](../../../../simulation/backtest/event_driven_backtest.py#L406)
+**Exact API:** {py:obj}`simulation.backtest.event_driven_backtest.run_backtest` · **Source:** [simulation/backtest/event_driven_backtest.py:422](../../../../simulation/backtest/event_driven_backtest.py#L422)
 
 **Inputs and outputs:**
 
@@ -84,6 +84,8 @@ This page contains 1 public callable records owned by `simulation.backtest.event
   open_manipulation_bars: Number of NY session opening bars during which new
       entries are rejected. Zero preserves callers that do not configure this gate.
   session_timezone: IANA timezone used for session boundaries and reachability.
+  trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
+  allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
   source_clock_model: Interpretation of raw chart-index wall labels.
   daily_pnl_basis: Optional daily-loss basis override. Session net equity
       includes realized and open PnL since the supplied session reset;

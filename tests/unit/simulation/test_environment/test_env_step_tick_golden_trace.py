@@ -92,13 +92,13 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest(), stats
 
 
-# The x86_64 value was recaptured after reversal entries were submitted after their
+# Recaptured 2026-12-11: heavy-tailed observed columns are log-compressed; rewards, info
+# and the trade log were unchanged. aarch64 needs a new run. Earlier x86_64 change: reversal entries were submitted after their
 # close fill (2026-12-07). Floating-point results differ across host libraries, so each
 # host class keeps its own recorded value. The aarch64 value still needs a current run.
 _GOLDEN_HASHES: dict[str, set[str]] = {
     "x86_64": {
-        "c0a1480df91483186d1769f80aa39e17337a7d298858cde1074095a2c76061d0",
-        "2cfb31d3f933703db49a2e6a60dcc0be2dac32b06b863eb5f9c189edd5014d71",
+        "6a17561aac08491c35973476de8f8dffd3866fd17530c44b5d64f708d9175b0c",
     },
     "aarch64": {"a7ffc31f08ba0f40a24ea4461c1bda59c923f8cd70bab09a4093844379e27e36"},
 }

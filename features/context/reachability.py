@@ -219,7 +219,11 @@ def attach_reachable_r(
         session_tz=session_tz,
         source_clock_model=source_clock_model,
     )
-    out["reachable_r"] = reachable.reindex(obs.index).fillna(0.0).astype(float)
+    # The observed value is compressed like the other heavy-tailed columns: the ratio
+    # sits at its cap of 20 on most rows, so it must not dominate the model input.
+    # ``reachable_r_series`` keeps the raw ratio for callers that compare it.
+    observed = reachable.reindex(obs.index).fillna(0.0).astype(float)
+    out["reachable_r"] = np.sign(observed) * np.log1p(observed.abs())
     if include_validity_mask:
         out["reachable_r_valid"] = valid.reindex(obs.index).fillna(False).astype(float)
     return out

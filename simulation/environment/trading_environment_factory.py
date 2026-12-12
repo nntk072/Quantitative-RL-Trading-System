@@ -12,7 +12,7 @@ from market_data.news.guard import news_guard_config
 from simulation.environment.distribution_reward import DistributionReward
 from simulation.environment.env import TradingEnv
 from simulation.environment.po3_reward import PO3Reward
-from trading.execution import CostModel
+from trading.execution import CostModel, min_sl_points_floor
 from trading.policy import resolve_trading_policy
 from trading.strategies import (
     BaselineStrategy,
@@ -87,6 +87,7 @@ def guardrail_kwargs(cfg: Any) -> dict[str, Any]:
         if policy.max_loss_limit_initial_pct is None:
             raise ValueError("maximum-loss percentage is required for repeated payouts")
         return {
+            "max_room_risk_frac": float(cfg.ftmo.get("max_room_risk_frac", 0.0)),
             "max_drawdown_mode": str(cfg.ftmo.get("max_drawdown_mode", "static")),
             "risk_per_trade_limit": policy.operating_balance * policy.max_agent_risk_frac,
             "trailing_dd_limit": 0.0,
@@ -99,6 +100,7 @@ def guardrail_kwargs(cfg: Any) -> dict[str, Any]:
             "soft_max_loss_limit_initial_pct": 0.0,
         }
     return {
+        "max_room_risk_frac": float(cfg.ftmo.get("max_room_risk_frac", 0.0)),
         "max_drawdown_mode": str(cfg.ftmo.get("max_drawdown_mode", "static")),
         "limit_value_mode": str(cfg.ftmo.get("limit_value_mode", "fixed_usd")),
         "risk_per_trade_limit": float(cfg.ftmo.risk_per_trade_limit),
@@ -234,6 +236,11 @@ def strategy_from_cfg(cfg: Any) -> tuple[Any, Any, float]:
         strategy = BaselineStrategy()
         reward = None
         weight = 0.0
+    risk_cfg = strat_cfg.get("risk", {}) or {}
+    if bool(risk_cfg.get("structural_exits", False)):
+        strategy.min_reward_risk = float(risk_cfg["rr_range"][0])
+    strategy.min_stop_setup_atr_mult = float(risk_cfg.get("min_stop_setup_atr_mult", 0.0))
+    strategy.max_stop_setup_atr_mult = float(risk_cfg.get("max_stop_setup_atr_mult", 0.0))
     return strategy, reward, weight
 
 
@@ -310,6 +317,8 @@ def build_eval_common(
                 ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"),
             )
         ),
+        "trade_pattern_filter": bool(cfg.env.get("trade_pattern_filter", False)),
+        "allowed_trade_patterns": tuple(cfg.env.get("allowed_trade_patterns", ()) or ()),
         "completed_htf_history_enabled": bool(cfg.env.get("completed_htf_history_enabled", True)),
         "candidate_geometry_actions": bool(cfg.env.get("candidate_geometry_actions", False)),
         "agent_entry_execution": bool(cfg.env.get("agent_entry_execution", False)),
@@ -323,10 +332,11 @@ def build_eval_common(
         "sl_buffer_pts": sl_buffer_pts,
         "pre_ny_by_date": pre_ny_by_date,
         "min_sl_atr_mult": float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        "min_sl_points": float(cfg.risk.get("min_sl_points", 0.0)),
+        "min_sl_points": configured_min_sl_points(cfg),
         "max_entries_per_session": int(cfg.env.get("max_entries_per_session", 0)),
         "open_manipulation_bars": int(cfg.env.get("open_manipulation_bars", 10)),
         "entry_cooldown_bars": int(cfg.env.get("entry_cooldown_bars", 0)),
+        "entry_budget_observation": bool(cfg.env.get("entry_budget_observation", False)),
         "reward_mode": str(cfg.env.get("reward_mode", "dsr")),
         "equity_log_growth_scale": float(cfg.env.get("equity_log_growth_scale", 100.0)),
         "equity_log_growth_peak_dd_weight": float(
@@ -583,6 +593,22 @@ def cost_model(cfg: Any) -> CostModel:
     )
 
 
+def configured_min_sl_points(cfg: Any) -> float:
+    """Return the run's absolute minimum structural stop distance in price points.
+
+    The cost model is built only when ``risk.min_sl_cost_mult`` is set.
+
+    Args:
+        cfg: Resolved project configuration.
+
+    Returns:
+        ``risk.min_sl_points``, raised to the cost multiple when that is configured.
+    """
+    if not cfg.risk.get("min_sl_cost_mult"):
+        return float(cfg.risk.get("min_sl_points", 0.0))
+    return min_sl_points_floor(cfg.risk, cost_model(cfg))
+
+
 def make_env(
     bars: pd.DataFrame,
     features: pd.DataFrame,
@@ -655,7 +681,8 @@ def make_env(
         lot_step=float(cfg.risk.get("lot_step", 0.01)),
         reset_start_mode=reset_start_mode(cfg, episodic=episodic),
         dsr_eta=cfg.env.reward_dsr_eta,
-        max_episode_steps=max_episode_steps(cfg),
+        # The step cap bounds training episodes only; evaluation covers the whole split.
+        max_episode_steps=max_episode_steps(cfg) if episodic else None,
         episodic=episodic,
         continuous_actions=continuous_actions,
         use_sweep_reward=use_sweep_reward,
@@ -668,6 +695,8 @@ def make_env(
                 ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"),
             )
         ),
+        trade_pattern_filter=bool(cfg.env.get("trade_pattern_filter", False)),
+        allowed_trade_patterns=tuple(cfg.env.get("allowed_trade_patterns", ()) or ()),
         completed_htf_history_enabled=bool(cfg.env.get("completed_htf_history_enabled", True)),
         candidate_geometry_actions=bool(cfg.env.get("candidate_geometry_actions", False)),
         agent_entry_execution=bool(cfg.env.get("agent_entry_execution", False)),
@@ -687,10 +716,15 @@ def make_env(
         block_overnight=bool(cfg.env.get("block_overnight", True)),
         eod_risk=dict(cfg.env.get("eod_risk", {})),
         min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=float(cfg.risk.get("min_sl_points", 0.0)),
+        min_sl_points=configured_min_sl_points(cfg),
         max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
         open_manipulation_bars=int(cfg.env.get("open_manipulation_bars", 10)),
         entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
+        entry_budget_observation=bool(cfg.env.get("entry_budget_observation", False)),
+        # Only training episodes may drop the cap; evaluation envs are not episodic.
+        uncapped_session_fraction=(
+            float(cfg.env.get("uncapped_session_fraction", 0.0)) if episodic else 0.0
+        ),
         reward_mode=str(cfg.env.get("reward_mode", "dsr")),
         equity_log_growth_scale=float(cfg.env.get("equity_log_growth_scale", 100.0)),
         equity_log_growth_peak_dd_weight=float(

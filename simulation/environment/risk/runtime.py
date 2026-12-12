@@ -463,6 +463,11 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         """
         if bool(getattr(self, "repeated_payout_policy", False)):
             approved_total_risk = self._risk_budget_usd(risk_frac)
+            if self.guardrails.max_room_risk_frac > 0.0:
+                approved_total_risk = min(
+                    approved_total_risk, self.guardrails.risk_per_trade_limit_for(self.account)
+                )
+                self._last_approved_risk_usd = approved_total_risk
             lots = self._lots_with_execution_reserve(
                 approved_total_risk,
                 risk_frac,

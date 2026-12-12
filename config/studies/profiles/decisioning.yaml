@@ -55,6 +55,7 @@ caller_paths:
 - models/encoders/tcn_regime.py
 - simulation/backtest/event_driven_backtest.py
 - simulation/backtest/policy_actions.py
+- simulation/entry_candidate_mask.py
 - simulation/entry_state.py
 - simulation/environment/action_diagnostics.py
 - simulation/environment/action_episode_initialization.py
@@ -146,6 +147,8 @@ caller_paths:
 - training/setup/environments.py
 - tests/unit/learning/test_rl_agent_additional_runtime_contracts.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
+- tests/unit/simulation/test_environment/test_entry_budget.py
+- tests/unit/simulation/test_environment/test_trade_pattern_filter.py
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - tools/quality/local_checks/product_oracles.py
 - evaluation/rollout/technical_rule_setup.py

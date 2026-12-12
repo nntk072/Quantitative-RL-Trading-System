@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:175](../../../../features/pipeline/schema.py#L175)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:188](../../../../features/pipeline/schema.py#L188)
 
 **Inputs and outputs:**
 
@@ -27,7 +27,7 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L217)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L230)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -52,7 +52,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Select model columns, excluding raw prices, price levels and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:202](../../../../features/pipeline/schema.py#L202)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:215](../../../../features/pipeline/schema.py#L215)
 
 **Inputs and outputs:**
 
@@ -92,17 +92,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_obs_columns_rejects_empty_or_duplicate_allowlist`](../../../../tests/unit/features/test_fold_normalize.py#L190)
+2. [test fixture: `test_m1_fvg_signals_are_readable_under_the_unprefixed_primary_names`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L189)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_obs_columns_rejects_empty_or_duplicate_allowlist() -> None:
-    from features.pipeline.schema import select_obs_columns
+def test_m1_fvg_signals_are_readable_under_the_unprefixed_primary_names() -> None:
+    primary = _primary_with_daily_sessions()
+    cfg = load_config(config_path="config/base/default.yaml")
+    cfg.features.htf_timeframes = []
+    cfg.features.include_fvg_ifvg = True
 
-    frame = pd.DataFrame({"open": [1.0], "close": [1.0]})
-    with pytest.raises(ValueError, match="non-empty and unique"):
-        select_obs_columns(frame, [], observation_feature_allowlist=[])
+    features = build_features(primary, cfg=cfg, force=True)
+
+    for name in ("fvg_retest_bull", "fvg_bear_active", "fvg_bull_low"):
+        pd.testing.assert_series_equal(features[name], features[f"M1_{name}"], check_names=False)
+    observed = set(map(str, select_obs_columns(features).columns))
+    assert not observed & {"fvg_retest_bull", "fvg_bear_active", "fvg_bull_low"}
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -118,7 +124,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:175](../../../../features/pipeline/schema.py#L175)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:188](../../../../features/pipeline/schema.py#L188)
 
 **Inputs and outputs:**
 
@@ -137,7 +143,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L217)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L230)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -162,7 +168,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Select model columns, excluding raw prices, price levels and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:202](../../../../features/pipeline/schema.py#L202)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:215](../../../../features/pipeline/schema.py#L215)
 
 **Inputs and outputs:**
 
@@ -202,17 +208,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_obs_columns_rejects_empty_or_duplicate_allowlist`](../../../../tests/unit/features/test_fold_normalize.py#L190)
+2. [test fixture: `test_m1_fvg_signals_are_readable_under_the_unprefixed_primary_names`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L189)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_obs_columns_rejects_empty_or_duplicate_allowlist() -> None:
-    from features.pipeline.schema import select_obs_columns
+def test_m1_fvg_signals_are_readable_under_the_unprefixed_primary_names() -> None:
+    primary = _primary_with_daily_sessions()
+    cfg = load_config(config_path="config/base/default.yaml")
+    cfg.features.htf_timeframes = []
+    cfg.features.include_fvg_ifvg = True
 
-    frame = pd.DataFrame({"open": [1.0], "close": [1.0]})
-    with pytest.raises(ValueError, match="non-empty and unique"):
-        select_obs_columns(frame, [], observation_feature_allowlist=[])
+    features = build_features(primary, cfg=cfg, force=True)
+
+    for name in ("fvg_retest_bull", "fvg_bear_active", "fvg_bull_low"):
+        pd.testing.assert_series_equal(features[name], features[f"M1_{name}"], check_names=False)
+    observed = set(map(str, select_obs_columns(features).columns))
+    assert not observed & {"fvg_retest_bull", "fvg_bear_active", "fvg_bull_low"}
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
