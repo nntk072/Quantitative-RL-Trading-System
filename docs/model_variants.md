@@ -30,7 +30,7 @@ A registered encoder with no listed pair currently has no matrix variant.
 | `mtf_m1_tcn_htf_lite_reasoning` | M1 TCN with lightweight higher-timeframe reasoning | Uses a dedicated M1 TCN and a compact higher-timeframe path. | — | 0 |
 | `mtf_m1_tcn_htf_snapshot_reasoning` | M1 TCN with higher-timeframe snapshots | Combines M1 temporal features with higher-timeframe snapshots. | — | 0 |
 
-## Core-6 v102 P/A/B/C candidate matrix
+## Core-6 P/A/B/C candidate matrix
 
 **Family:** `core_matrix`
 
@@ -47,7 +47,7 @@ A registered encoder with no listed pair currently has no matrix variant.
 | B | `setup_mtf_masked_history` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup metadata and reasoning policy with completed HTF numeric history masked. Changes: MTF setup information and reasoning policy. | — |
 | C | `setup_mtf_completed_history` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | Same MTF setup and policy contract as B with completed HTF numeric history available. Changes: completed HTF numeric history. | — |
 
-## Core-6 v102 completed HTF history contrast
+## Core-6 completed HTF history contrast
 
 **Family:** `completed_history`
 
