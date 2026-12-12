@@ -116,10 +116,9 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
                 discrete_action = 0
                 risk_frac = 0.0
                 self._reject("open_blackout")
-            elif (
-                self.max_entries_per_session > 0
-                and self._session_entry_counts.get(session_id, 0) >= self.max_entries_per_session
-            ):
+            elif (cap := self._session_cap(session_id)) > 0 and self._session_entry_counts.get(
+                session_id, 0
+            ) >= cap:
                 discrete_action = 0
                 risk_frac = 0.0
                 self._reject("session_cap")

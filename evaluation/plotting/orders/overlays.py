@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_style
 from features.technical.indicators import rsi as _rsi
 from features.technical.indicators import vwap_level
 
@@ -282,6 +283,7 @@ def draw_overlays_plotly(fig: Any, events: OverlayEvents, *, row: int = 1, col: 
         )
 
 
+@figure_style
 def draw_macd_rsi_mpl(ax_macd: Any, window: pd.DataFrame, overlays: dict[str, pd.Series]) -> Any:
     """MACD on the left y-axis, RSI on the right y-axis of the same axes.
 
@@ -317,7 +319,7 @@ def draw_macd_rsi_mpl(ax_macd: Any, window: pd.DataFrame, overlays: dict[str, pd
     ax_rsi.set_ylim(0, 100)
     h1, l1 = ax_macd.get_legend_handles_labels()
     h2, l2 = ax_rsi.get_legend_handles_labels()
-    ax_macd.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=8)
+    ax_macd.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=NOTE_SIZE)
     ax_macd.grid(True, alpha=0.3)
     return ax_rsi
 

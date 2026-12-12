@@ -28,6 +28,25 @@ def registered_no_fill_quote_anchors(
     return list(anchors_by_symbol.get(symbol, ()))
 
 
+def anchors_for_split(anchors: Sequence[str], split_name: str, test_start: str) -> list[str]:
+    """Keep the registered anchors that belong to one split.
+
+    Args:
+        anchors: Registered unavailable quote timestamps for one symbol.
+        split_name: ``train`` for anchors before ``test_start``, else the report split.
+        test_start: First report date.
+
+    Returns:
+        The anchors on that side of the boundary.
+    """
+    boundary = pd.Timestamp(test_start, tz="UTC")
+    return [
+        value
+        for value in anchors
+        if (pd.Timestamp(value).tz_convert("UTC") < boundary) == (split_name == "train")
+    ]
+
+
 def validate_registered_no_fill_anchors(
     unavailable_order_times_utc: list[str], approved_order_times_utc: list[str]
 ) -> None:

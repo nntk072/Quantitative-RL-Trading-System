@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from trading.column_schema import suffix_columns
 from trading.orders.targets import (
     collapse_levels,
@@ -218,8 +219,16 @@ def stop_menu(
                 }
         else:
             level = finite_level(row, f"{tf_up}_{swing}")
+            if level is None and tf_up == "M1":
+                level = finite_level(row, swing)  # M1 columns carry no prefix
             if level is not None:
                 raw.append((f"{tf_up}_{swing}", level))
+            if tf_up == "M1":
+                side = "low" if direction == 1 else "high"
+                for slot in range(1, UNSWEPT_SWING_SLOTS + 1):
+                    older = finite_level(row, f"swing_{side}_unswept_{slot}")
+                    if older is not None:
+                        raw.append((f"M1_swing_{side}_unswept_{slot}", older))
     if direction == 1:
         side_names = [
             "london_low",

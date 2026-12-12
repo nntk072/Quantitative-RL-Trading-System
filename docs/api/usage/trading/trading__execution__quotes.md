@@ -1,6 +1,50 @@
 # Trading · `execution.quotes`
 
-This page contains 9 public callable records owned by `trading.execution.quotes`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 10 public callable records owned by `trading.execution.quotes`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+
+## `adverse_points_vs_reference`
+
+**Kind:** function · **Status:** stable · **Owner:** `trading.execution.quotes`
+
+**Purpose:** Uncapped adverse move, in points, of a tick fill against its reference price.
+
+**Exact API:** {py:obj}`trading.execution.quotes.adverse_points_vs_reference` · **Source:** [trading/execution/quotes.py:46](../../../../trading/execution/quotes.py#L46)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  quote: Executable bid/ask pair at the fill tick.
+  direction: Position side, +1 for long or -1 for short.
+  reference: Bar open (entries), stop or breakeven level, or bar close (other market exits).
+  opening: Whether the quote opens the position.
+  ```
+
+- **Returns:**
+
+  ```text
+  Non-negative adverse distance in price points.
+  ```
+
+**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+
+**Invocation shape (placeholders):**
+
+Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+
+```python
+result = adverse_points_vs_reference(quote=..., direction=..., reference=..., opening=...)
+```
+
+**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+
+The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
 
 ## `adverse_tick_fill_quote`
 
@@ -52,7 +96,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Price a bar stop at its level or at a worse opening quote.
 
-**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_fill_quote` · **Source:** [trading/execution/quotes.py:212](../../../../trading/execution/quotes.py#L212)
+**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_fill_quote` · **Source:** [trading/execution/quotes.py:245](../../../../trading/execution/quotes.py#L245)
 
 **Inputs and outputs:**
 
@@ -101,7 +145,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Account for a bar opening through its protective stop.
 
-**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_trigger_price` · **Source:** [trading/execution/quotes.py:189](../../../../trading/execution/quotes.py#L189)
+**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_trigger_price` · **Source:** [trading/execution/quotes.py:222](../../../../trading/execution/quotes.py#L222)
 
 **Inputs and outputs:**
 
@@ -122,7 +166,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L234)
+1. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L267)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -152,7 +196,7 @@ def bar_stop_fill_quote(
 
 **Purpose:** Return low/high OHLC bounds on the position's executable exit side.
 
-**Exact API:** {py:obj}`trading.execution.quotes.exit_side_bar_range` · **Source:** [trading/execution/quotes.py:135](../../../../trading/execution/quotes.py#L135)
+**Exact API:** {py:obj}`trading.execution.quotes.exit_side_bar_range` · **Source:** [trading/execution/quotes.py:168](../../../../trading/execution/quotes.py#L168)
 
 **Inputs and outputs:**
 
@@ -198,7 +242,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Build a bid/ask quote that executes a protective level with adverse slippage.
 
-**Exact API:** {py:obj}`trading.execution.quotes.protective_level_fill_quote` · **Source:** [trading/execution/quotes.py:167](../../../../trading/execution/quotes.py#L167)
+**Exact API:** {py:obj}`trading.execution.quotes.protective_level_fill_quote` · **Source:** [trading/execution/quotes.py:200](../../../../trading/execution/quotes.py#L200)
 
 **Inputs and outputs:**
 
@@ -232,7 +276,7 @@ def test_trading_quote_contract_owns_protective_and_bar_stop_fills() -> None:
     assert bar_stop_fill_quote(-1, 100.0, 102.0, 80.0, model) == (107.2, 107.8)
 ```
 
-2. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L235)
+2. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L268)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -264,7 +308,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build a quote from a bar price and raw broker spread points.
 
-**Exact API:** {py:obj}`trading.execution.quotes.quote_from_bar_price` · **Source:** [trading/execution/quotes.py:118](../../../../trading/execution/quotes.py#L118)
+**Exact API:** {py:obj}`trading.execution.quotes.quote_from_bar_price` · **Source:** [trading/execution/quotes.py:151](../../../../trading/execution/quotes.py#L151)
 
 **Inputs and outputs:**
 
@@ -311,7 +355,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Convert a broker-reported spread to price units, preserving missing values.
 
-**Exact API:** {py:obj}`trading.execution.quotes.raw_spread_to_price` · **Source:** [trading/execution/quotes.py:102](../../../../trading/execution/quotes.py#L102)
+**Exact API:** {py:obj}`trading.execution.quotes.raw_spread_to_price` · **Source:** [trading/execution/quotes.py:135](../../../../trading/execution/quotes.py#L135)
 
 **Inputs and outputs:**
 
@@ -344,7 +388,7 @@ def test_bar_quote_contract_converts_raw_spread_and_uses_default_when_missing() 
     assert quote_from_bar_price(model, 100.0, None) == (100.0, 100.6)
 ```
 
-2. [production caller: `quote_from_bar_price`](../../../../trading/execution/quotes.py#L131)
+2. [production caller: `quote_from_bar_price`](../../../../trading/execution/quotes.py#L164)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -369,7 +413,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Undo a modeled protective-level adjustment applied to the whole quote.
 
-**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_quote_level_slippage` · **Source:** [trading/execution/quotes.py:78](../../../../trading/execution/quotes.py#L78)
+**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_quote_level_slippage` · **Source:** [trading/execution/quotes.py:111](../../../../trading/execution/quotes.py#L111)
 
 **Inputs and outputs:**
 
@@ -413,7 +457,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Recover the executable quote before an already-applied adverse adjustment.
 
-**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_tick_slippage_quote` · **Source:** [trading/execution/quotes.py:46](../../../../trading/execution/quotes.py#L46)
+**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_tick_slippage_quote` · **Source:** [trading/execution/quotes.py:79](../../../../trading/execution/quotes.py#L79)
 
 **Inputs and outputs:**
 

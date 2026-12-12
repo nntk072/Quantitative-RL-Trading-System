@@ -226,7 +226,7 @@ def test_reachable_r_is_room_over_the_structural_stop() -> None:
     # First session has no completed range yet. The next session's stop is 2 points
     # and the prior session range is 10, so the room is 10 / 2.
     assert float(series.iloc[0]) == 0.0
-    assert float(series.iloc[-1]) == 5.0
+    assert float(series.iloc[-1]) == np.log1p(5.0)  # observed values are log-compressed
 
 
 def test_reachable_r_validity_separates_unknown_from_valid_zero() -> None:
@@ -320,7 +320,7 @@ def test_reachability_falls_back_to_higher_timeframe_day_bias() -> None:
     obs = attach_reachable_r(features, bars, features)
 
     assert reachable.iloc[4:].eq(10.0).all()
-    assert obs["reachable_r"].iloc[4:].eq(2.5).all()
+    assert obs["reachable_r"].iloc[4:].eq(np.log1p(2.5)).all()
 
 
 def test_reachability_allows_trade_before_any_session_range_is_known() -> None:

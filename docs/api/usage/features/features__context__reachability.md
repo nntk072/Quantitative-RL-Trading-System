@@ -221,7 +221,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** True when ``rr_ratio * |entry - sl|`` fits inside ``max_distance``.
 
-**Exact API:** {py:obj}`features.context.reachability.rr_reaches` · **Source:** [features/context/reachability.py:228](../../../../features/context/reachability.py#L228)
+**Exact API:** {py:obj}`features.context.reachability.rr_reaches` · **Source:** [features/context/reachability.py:232](../../../../features/context/reachability.py#L232)
 
 **Inputs and outputs:**
 

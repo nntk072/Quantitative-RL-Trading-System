@@ -12,7 +12,7 @@ This page contains 5 public callable records owned by `market_data.news.guard`. 
 
 **Observed usage:**
 
-1. [test fixture: `test_event_backtest_cancels_resting_limit_when_release_blackout_starts`](../../../../tests/integration/backtest/test_agent_selected_entry_execution.py#L2013)
+1. [test fixture: `test_event_backtest_cancels_resting_limit_when_release_blackout_starts`](../../../../tests/integration/backtest/test_agent_selected_entry_execution.py#L2006)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -96,7 +96,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1138)
+1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1179)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -181,7 +181,7 @@ def test_load_release_times_reads_utc_column(tmp_path: Path) -> None:
     assert load_release_times(path) == [datetime(2025, 2, 7, 13, 30, tzinfo=UTC)]
 ```
 
-2. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1150)
+2. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1191)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -339,7 +339,7 @@ def test_news_guard_config_is_optional_and_resolves_relative_calendar_path() -> 
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L711)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L764)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

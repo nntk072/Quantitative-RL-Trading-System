@@ -36,6 +36,21 @@ def test_split_raw_fvg_features_keeps_model_features_separate() -> None:
     ]
 
 
+def test_split_raw_fvg_features_keeps_bounded_distances_raw() -> None:
+    features = pd.DataFrame(
+        {
+            "ret_1": [0.1],
+            "H4_fvg_bear_dist": [5.0],
+            "M10_fvg_bull_dist": [0.3],
+        }
+    )
+
+    model_features, raw_features = split_raw_fvg_features(features)
+
+    assert list(model_features.columns) == ["ret_1"]
+    assert list(raw_features.columns) == ["H4_fvg_bear_dist", "M10_fvg_bull_dist"]
+
+
 def test_split_raw_fvg_features_without_raw_columns_preserves_input_index() -> None:
     index = pd.date_range("2025-01-06", periods=2, freq="min", tz="UTC")
     features = pd.DataFrame({"ret_1": [0.1, -0.1]}, index=index)
@@ -111,6 +126,23 @@ def test_source_timeframe_training_mask_excludes_unclosed_source_bars() -> None:
     assert source_mask.tolist() == [True, False]
 
 
+def test_source_timeframe_training_mask_accepts_naive_bar_index() -> None:
+    primary_index = pd.date_range("2025-01-06 09:00", periods=3, freq="1h")
+    train_mask = pd.Series([True, True, False], index=primary_index)
+
+    source_mask = source_timeframe_training_mask(
+        pd.DataFrame(index=primary_index[:2]),
+        pd.DataFrame(index=primary_index),
+        train_mask,
+        "H1",
+        scheduled_closes={},
+        session_start="16:30",
+    )
+
+    assert source_mask is not None
+    assert source_mask.tolist() == [True, False]
+
+
 def test_source_timeframe_training_mask_handles_missing_train_rows() -> None:
     primary_index = pd.date_range("2025-01-06 09:00", periods=2, freq="1h", tz="Etc/GMT-3")
     primary = pd.DataFrame(index=primary_index)
@@ -127,3 +159,33 @@ def test_source_timeframe_training_mask_handles_missing_train_rows() -> None:
 
     assert empty_mask is not None
     assert empty_mask.tolist() == [False, False]
+
+
+def test_split_raw_price_levels_keeps_ema_levels_out_of_zscore() -> None:
+    """Exit logic compares ``ema_21`` with raw prices, so the level must not be z-scored."""
+    from features.pipeline.feature_build_inputs import split_raw_price_levels
+    from features.pipeline.normalization import rolling_zscore
+
+    index = pd.date_range("2025-01-06", periods=300, freq="min", tz="UTC")
+    close = pd.Series(25_000.0 + pd.Series(range(300)).to_numpy() * 0.5, index=index)
+    features = pd.DataFrame(
+        {
+            "ret_1": close.pct_change().fillna(0.0),
+            "ema_21": close.ewm(span=21, adjust=False).mean(),
+            "ema_21_dist": (close - close.ewm(span=21, adjust=False).mean())
+            / close.ewm(span=21, adjust=False).mean(),
+        },
+        index=index,
+    )
+    train = pd.Series(True, index=index)
+
+    model_features, raw_levels = split_raw_price_levels(features)
+    normalized = rolling_zscore(
+        model_features, window=60, train_mask=train, mode="legacy_masked_window"
+    )
+    restored = pd.concat([normalized, raw_levels], axis=1).reindex(columns=features.columns)
+
+    assert list(raw_levels.columns) == ["ema_21"]
+    assert "ema_21" not in normalized.columns
+    pd.testing.assert_series_equal(restored["ema_21"], features["ema_21"], check_names=False)
+    assert restored["ema_21_dist"].abs().max() < 10.0

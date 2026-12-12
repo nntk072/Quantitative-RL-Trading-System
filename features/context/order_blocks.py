@@ -25,6 +25,7 @@ class _DiagnosticZone:
     created_at: int
     origin_at: int
     pending: tuple[int, float] | None = None
+    left: bool = False
 
 
 def _build_order_block_features(
@@ -42,8 +43,10 @@ def _build_order_block_features(
     A bullish block is the last bearish candle in the configured lookback
     before a bullish displacement closes above the prior confirmed swing high.
     A bearish block mirrors that rule. The zone becomes observable at the
-    displacement bar close. Later bars may signal a zone retest. Close-through
-    of the distal edge or expiry deactivates the zone.
+    displacement bar close. The zone is only a supply or demand zone while
+    price respects it: a candle body beyond the far edge, or expiry,
+    deactivates it. A retest counts after price has left the zone, and is
+    confirmed by a later close back outside it.
 
     Args:
         bars: Market bars to process.
@@ -102,6 +105,7 @@ def _build_order_block_features(
     scalar_zone_ids: dict[str, int | None] = {"bull": None, "bear": None}
     pending_retests: dict[str, tuple[int, float] | None] = {"bull": None, "bear": None}
     diagnostic_zones: dict[str, list[_DiagnosticZone]] = {"bull": [], "bear": []}
+    left: dict[str, bool] = {"bull": False, "bear": False}
     zone_sequence = 0
     retest_events: list[dict[str, int | float | str | bool]] = []
     times_ms = (
@@ -129,6 +133,7 @@ def _build_order_block_features(
                     zones["bull"] = (float(lows[j]), float(highs[j]), i, j)
                     scalar_zone_ids["bull"] = zone_sequence
                     pending_retests["bull"] = None
+                    left["bull"] = False
                     if capture_events:
                         diagnostic_zones["bull"].append(
                             _DiagnosticZone(
@@ -148,6 +153,7 @@ def _build_order_block_features(
                     zones["bear"] = (float(lows[j]), float(highs[j]), i, j)
                     scalar_zone_ids["bear"] = zone_sequence
                     pending_retests["bear"] = None
+                    left["bear"] = False
                     if capture_events:
                         diagnostic_zones["bear"].append(
                             _DiagnosticZone(
@@ -167,7 +173,9 @@ def _build_order_block_features(
                 continue
             zone_low, zone_high, created_at, origin_at = zone
             age = i - created_at
-            invalidated = closes[i] < zone_low if side == "bull" else closes[i] > zone_high
+            # The candle that creates the zone may open beyond it; later bodies may not.
+            body = (opens[i], closes[i]) if age > 0 else (closes[i],)
+            invalidated = min(body) < zone_low if side == "bull" else max(body) > zone_high
             if age > max_age_bars or invalidated:
                 zones[side] = None
                 scalar_zone_ids[side] = None
@@ -189,16 +197,18 @@ def _build_order_block_features(
                     distance = 0.0
                 columns[f"ob_{side}_distance_atr"][i] = distance / atr_now
             pending = pending_retests[side]
+            outside = closes[i] > zone_high if side == "bull" else closes[i] < zone_low
             if pending is not None and i > pending[0]:
                 confirms = closes[i] > pending[1] if side == "bull" else closes[i] < pending[1]
-                if confirms:
+                if confirms and outside:
                     columns[f"ob_{side}_retest"][i] = 1.0
                     columns[f"ob_{side}_retest_confirmed_at_time_ns"][i] = pd.Timestamp(
                         bars.index[i]
                     ).value
                     pending_retests[side] = None
-            if age > 0 and lows[i] <= zone_high and highs[i] >= zone_low:
+            if left[side] and lows[i] <= zone_high and highs[i] >= zone_low:
                 pending_retests[side] = (i, highs[i] if side == "bull" else lows[i])
+            left[side] = left[side] or outside
 
         if capture_events:
             for side in ("bull", "bear"):
@@ -208,9 +218,12 @@ def _build_order_block_features(
                     zone_low = diagnostic_zone.low
                     zone_high = diagnostic_zone.high
                     age = i - created_at
-                    invalidated = closes[i] < zone_low if side == "bull" else closes[i] > zone_high
+                    body = (opens[i], closes[i]) if age > 0 else (closes[i],)
+                    invalidated = min(body) < zone_low if side == "bull" else max(body) > zone_high
+                    outside = closes[i] > zone_high if side == "bull" else closes[i] < zone_low
                     if age <= 0 or age > max_age_bars or invalidated:
                         if age <= 0:
+                            diagnostic_zone.left = diagnostic_zone.left or outside
                             active_zones.append(diagnostic_zone)
                         continue
                     active_zones.append(diagnostic_zone)
@@ -223,7 +236,7 @@ def _build_order_block_features(
                                 if side == "bull"
                                 else closes[i] < pending_extreme
                             )
-                            if confirms:
+                            if confirms and outside:
                                 origin_at = diagnostic_zone.origin_at
                                 retest_events.append(
                                     {
@@ -244,11 +257,12 @@ def _build_order_block_features(
                                     }
                                 )
                                 diagnostic_zone.pending = None
-                    if lows[i] <= zone_high and highs[i] >= zone_low:
+                    if diagnostic_zone.left and lows[i] <= zone_high and highs[i] >= zone_low:
                         diagnostic_zone.pending = (
                             i,
                             highs[i] if side == "bull" else lows[i],
                         )
+                    diagnostic_zone.left = diagnostic_zone.left or outside
                 diagnostic_zones[side] = active_zones
 
     scalar = pd.DataFrame(columns, index=bars.index)

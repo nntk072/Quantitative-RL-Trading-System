@@ -106,6 +106,8 @@ class FTMOGuardrails:
     max_loss_limit_initial_pct: float = 0.10
     soft_max_loss_limit_initial_pct: float = 0.10
     max_drawdown_mode: MaximumLossDrawdownMode = "static"
+    # Cap one trade at this share of the room left to the nearest hard limit (0 = off).
+    max_room_risk_frac: float = 0.0
 
     def __post_init__(self) -> None:
         """Validate and initialize FTMOGuardrails after construction."""
@@ -126,6 +128,8 @@ class FTMOGuardrails:
             raise ValueError("FTMO percentage limits must be finite and non-negative")
         if any(float(value) > 1.0 for value in percentages):
             raise ValueError("FTMO percentage limits must be fractions in [0, 1]")
+        if not 0.0 <= float(self.max_room_risk_frac) <= 1.0:
+            raise ValueError("ftmo.max_room_risk_frac must be in [0, 1]")
 
     def daily_limit_for(self, acc: AccountState) -> float:
         """Derive the hard daily-loss threshold from initial equity only.
@@ -223,8 +227,17 @@ class FTMOGuardrails:
             Numeric result returned by ``risk_per_trade_limit_for``.
         """
         if self.limit_value_mode == "percent_equity":
-            return max(0.0, float(acc.equity)) * float(self.risk_per_trade_limit_pct)
-        return float(self.risk_per_trade_limit)
+            limit = max(0.0, float(acc.equity)) * float(self.risk_per_trade_limit_pct)
+        else:
+            limit = float(self.risk_per_trade_limit)
+        if self.max_room_risk_frac <= 0.0:
+            return limit
+        # Risk shrinks with the remaining room, so full stop losses alone never reach a floor.
+        room = min(
+            acc.remaining_daily_capacity(self.daily_limit_for(acc)),
+            acc.remaining_account_capacity(self.max_loss_floor_for(acc)),
+        )
+        return min(limit, float(self.max_room_risk_frac) * room)
 
     def check_daily(self, acc: AccountState) -> bool:
         """Return True (breached) if daily loss exceeds the hard limit.

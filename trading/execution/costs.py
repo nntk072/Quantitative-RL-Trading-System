@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from typing import Any
 
 TRADE_CASHFLOW_SCHEMA_VERSION = "trade_fill_cashflow.v2"
 FILL_COST_PROVENANCE_SCHEMA_VERSION = "fill_cost_provenance.v1"
@@ -97,6 +98,31 @@ class CostModel:
         bid = close
         ask = close + sp
         return bid, ask
+
+
+def min_sl_points_floor(risk: Any, cost: CostModel) -> float:
+    """Return the absolute minimum structural stop distance in price points.
+
+    The floor is the larger of ``risk.min_sl_points`` and
+    ``risk.min_sl_cost_mult`` round-trip costs, where a round-trip cost is
+    ``spread_points + 2 * slippage_points``. A structural stop closer than the
+    floor is filtered, so a farther stop is used or no trade is taken.
+
+    Args:
+        risk: Mapping-like ``risk`` config block.
+        cost: Cost model of the run that will build the trade.
+
+    Returns:
+        Floor in price points; ``0.0`` when both keys are off.
+
+    Raises:
+        ValueError: If ``min_sl_cost_mult`` is negative or non-finite.
+    """
+    multiplier = float(risk.get("min_sl_cost_mult", 0.0))
+    if not isfinite(multiplier) or multiplier < 0.0:
+        raise ValueError("risk.min_sl_cost_mult must be finite and non-negative")
+    round_trip_cost = cost.spread_points + 2.0 * cost.slippage_points
+    return float(max(float(risk.get("min_sl_points", 0.0)), multiplier * round_trip_cost))
 
 
 COST_US100 = CostModel(spread_points=0.6)

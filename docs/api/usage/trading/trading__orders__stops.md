@@ -1,6 +1,6 @@
 # Trading · `orders.stops`
 
-This page contains 3 public callable records owned by `trading.orders.stops`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 4 public callable records owned by `trading.orders.stops`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `filter_sl_candidates`
 
@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `trading.orders.stops`. St
 
 **Purpose:** Keep SL levels on the correct side and at least ``min_dist`` away.
 
-**Exact API:** {py:obj}`trading.orders.stops.filter_sl_candidates` · **Source:** [trading/orders/stops.py:77](../../../../trading/orders/stops.py#L77)
+**Exact API:** {py:obj}`trading.orders.stops.filter_sl_candidates` · **Source:** [trading/orders/stops.py:78](../../../../trading/orders/stops.py#L78)
 
 **Inputs and outputs:**
 
@@ -52,7 +52,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the PO3 manipulation state that filters structural stops.
 
-**Exact API:** {py:obj}`trading.orders.stops.manipulation_state` · **Source:** [trading/orders/stops.py:49](../../../../trading/orders/stops.py#L49)
+**Exact API:** {py:obj}`trading.orders.stops.manipulation_state` · **Source:** [trading/orders/stops.py:50](../../../../trading/orders/stops.py#L50)
 
 **Inputs and outputs:**
 
@@ -70,17 +70,17 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L270)
+1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L293)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        standard_deviation_timeframes = (
-            (str(trade_setup.setup_timeframe),)
-            if str(trade_setup.idea) == "standard_deviation"
-            else None
-        )
+            known = bool(np.isfinite(value))
+            if smallest_mult > 0.0:
+                min_dist = max(float(min_dist), smallest_mult * float(value) if known else np.inf)
+            if largest_mult > 0.0:
+                max_dist = largest_mult * float(value) if known else 0.0
     state = manipulation_state(feat_row)
     buf = stop_buffer(buffer_pts)
     stops, stop_audit = stop_menu(
@@ -95,13 +95,62 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/trading/index`
 
+## `stop_buffer`
+
+**Kind:** function · **Status:** stable · **Owner:** `trading.orders.stops`
+
+**Purpose:** Return the configured structural stop buffer, clamped at zero.
+
+**Exact API:** {py:obj}`trading.orders.stops.stop_buffer` · **Source:** [trading/orders/stops.py:66](../../../../trading/orders/stops.py#L66)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  buffer_pts: Numeric value used for the buffer pts.
+  ```
+
+- **Returns:**
+
+  ```text
+  Numeric result returned by ``stop_buffer``.
+  ```
+
+**Observed usage:**
+
+1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L294)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            if smallest_mult > 0.0:
+                min_dist = max(float(min_dist), smallest_mult * float(value) if known else np.inf)
+            if largest_mult > 0.0:
+                max_dist = largest_mult * float(value) if known else 0.0
+    state = manipulation_state(feat_row)
+    buf = stop_buffer(buffer_pts)
+    stops, stop_audit = stop_menu(
+        strategy,
+        direction=direction,
+        entry_price=float(entry_price),
+        row=feat_row,
+# … caller assertions omitted …
+```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
 ## `stop_menu`
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.orders.stops`
 
 **Purpose:** Build structural stops and audit every rejected level.
 
-**Exact API:** {py:obj}`trading.orders.stops.stop_menu` · **Source:** [trading/orders/stops.py:108](../../../../trading/orders/stops.py#L108)
+**Exact API:** {py:obj}`trading.orders.stops.stop_menu` · **Source:** [trading/orders/stops.py:109](../../../../trading/orders/stops.py#L109)
 
 **Inputs and outputs:**
 

@@ -55,6 +55,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/simulation/test_environment/test_entry_rejection_counters.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
+- tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
 - tests/unit/trading/test_repeated_payout_policy.py

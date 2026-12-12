@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -75,6 +76,7 @@ def test_opt_in_setup_mask_rejects_inactive_candidate_and_keeps_scalar_default()
         features=features,
         obs_window=1,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         cost_model=costs,
         block_overnight=False,
@@ -191,6 +193,7 @@ def test_opt_in_setup_mask_rejects_inactive_candidate_and_keeps_scalar_default()
         features=active_features,
         obs_window=1,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         cost_model=costs,
         block_overnight=False,
@@ -199,6 +202,10 @@ def test_opt_in_setup_mask_rejects_inactive_candidate_and_keeps_scalar_default()
     )
     expected_active_observation, _ = active_env.reset(seed=7)
     assert expected_active_observation["trade_setup_mask"][candidate_id] == 1.0
+    # With a long open, the long setup is no longer offered.
+    active_env.position = SimpleNamespace(direction=1)  # type: ignore[assignment]
+    assert active_env._trade_setup_mask_for_step()[candidate_id] == 0.0
+    active_env.position = None
     active_observation_start = len(policy_observations)
     active_backtest = run_backtest(
         bars,
@@ -298,8 +305,10 @@ def test_opt_in_setup_mask_rejects_inactive_candidate_and_keeps_scalar_default()
     short_action[schema.indices["trade_setup"]] = trade_setup_center(short_candidate_id)
     short_action[schema.indices["exit"]] = -1.0
 
+    short_offered: list[float] = []
+
     def choose_short_setup(observation: Any) -> Array:
-        assert observation["trade_setup_mask"][short_candidate_id] == 1.0
+        short_offered.append(float(observation["trade_setup_mask"][short_candidate_id]))
         return short_action
 
     short_backtest = run_backtest(
@@ -321,6 +330,9 @@ def test_opt_in_setup_mask_rejects_inactive_candidate_and_keeps_scalar_default()
     )
     assert short_open["direction"] == -1
     assert short_open["trade_setup_candidate_id"] == short_candidate_id
+    # Offered while flat, hidden once the short is open: it could not do anything.
+    assert short_offered[0] == 1.0
+    assert 0.0 in short_offered
 
     delayed_backtest = run_backtest(
         bars,
@@ -984,6 +996,7 @@ def test_setup_backtest_optional_observation_inputs_match_trading_env() -> None:
         features=features,
         obs_window=2,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         mtf=True,
         mtf_windows={"m5": 2},

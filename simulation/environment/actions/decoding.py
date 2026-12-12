@@ -81,7 +81,12 @@ class ActionDecodingMixin(RuntimeMixinBase):
             candidate_id = trade_setup_id_from_box(float(raw[candidate_index]))
             candidate = trade_setup_candidate(candidate_id)
             self._selected_trade_setup = candidate
-            candidate_mask = self._trade_setup_mask_for_step()
+            offered = getattr(self, "_offered_trade_setup_mask", None)
+            candidate_mask = (
+                offered[1]
+                if offered is not None and offered[0] == int(self.step_idx)
+                else self._trade_setup_mask_for_step()
+            )
             candidate_eligible = candidate_id == NO_TRADE_ID or (
                 feat_row is not None and bool(candidate_mask[candidate_id] > 0.0)
             )

@@ -485,6 +485,8 @@ def test_tick_mode_uses_correct_ask_and_records_actual_entry_quote(latency_ms: f
         tickbook=book,
         tick_execution_required=True,
         randomized_fill_latency_ms=latency_ms,
+        # Production cap. The 0.2-point spread must not be refused by a zero cap.
+        tick_fill_slippage_points=5.0,
     )
     env.reset(seed=73)
 
@@ -758,7 +760,8 @@ def test_ohlc_stop_nearest_tick_applies_slippage_once_and_matches_backtest() -> 
     )
     stop_closes = [row for row in env.trade_log if row.get("type") == "stop_close"]
     assert len(stop_closes) == 1
-    assert stop_closes[0]["slippage_points_applied_here"] == pytest.approx(1.0)
+    # Tick-based: the stop is 97.0 and the first tick bid is 96.8, so the move past the level is 0.2.
+    assert stop_closes[0]["slippage_points_applied_here"] == pytest.approx(0.2)
     assert stop_closes[0]["slippage_application_mode"] == "transacted_side"
     assert env.account.balance == pytest.approx(bt["account"].balance, abs=1e-6)
     assert env.account.equity == pytest.approx(bt["account"].equity, abs=1e-6)

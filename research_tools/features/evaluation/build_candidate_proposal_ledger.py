@@ -40,7 +40,10 @@ from features.context.trade_setup_candidates import (
 from features.technical.indicators import atr as calculate_atr
 from market_data.loading import build_tick_books
 from market_data.loading.market_data_ingestion import run_pipeline
-from simulation.environment.trading_environment_factory import strategy_from_cfg
+from simulation.environment.trading_environment_factory import (
+    configured_min_sl_points,
+    strategy_from_cfg,
+)
 from trading.orders import place_strategy_order
 
 ROOT = repository_root(__file__)
@@ -185,7 +188,7 @@ def _production_menus(
     atr_value = pd.to_numeric(pd.Series([row.get("atr_5", np.nan)]), errors="coerce").iloc[0]
     atr = float(atr_value) if np.isfinite(atr_value) and atr_value > 0.0 else 0.0
     min_distance = max(
-        float(cfg.risk.get("min_sl_points", 0.0)),
+        configured_min_sl_points(cfg),
         float(cfg.risk.get("min_sl_atr_mult", 0.5)) * atr,
     )
     max_tp_distance = float(reachable_distance)

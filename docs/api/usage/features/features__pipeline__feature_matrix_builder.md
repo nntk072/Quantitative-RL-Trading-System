@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:191](../../../../features/pipeline/feature_matrix_builder.py#L191)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:214](../../../../features/pipeline/feature_matrix_builder.py#L214)
 
 **Inputs and outputs:**
 
@@ -37,7 +37,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Observed usage:**
 
-1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L78)
+1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L80)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -65,7 +65,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L133)
+2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -102,7 +102,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:191](../../../../features/pipeline/feature_matrix_builder.py#L191)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:214](../../../../features/pipeline/feature_matrix_builder.py#L214)
 
 **Inputs and outputs:**
 
@@ -131,7 +131,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L78)
+1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L80)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -159,7 +159,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L133)
+2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

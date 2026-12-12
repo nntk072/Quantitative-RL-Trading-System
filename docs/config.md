@@ -59,6 +59,25 @@ branches. Their exact dimensions and meanings are documented in
 A schema change can invalidate checkpoint compatibility even when tensor
 width remains unchanged. Preserve schema metadata in run artifacts.
 
+### Trade-pattern filter
+
+`ftmo.max_room_risk_frac` (default `0.0`, off) caps one trade's risk at this
+share of the room left to the nearest hard limit (daily or maximum loss). Risk
+shrinks as the account approaches a floor, so stop losses alone cannot breach
+it; a gap far beyond the stop still can.
+
+`env.trade_pattern_filter` (default `false`) limits entries to trades that
+match at least one entry in `env.allowed_trade_patterns`. Each entry is a
+mapping over `setup`, `timeframe`, `direction` (`long`/`short`), `session`
+(`first` before 10:30, `middle` to 13:00, `last` from 13:00, America/Chicago),
+`h1_trend` (`with`/`against` the trade direction), and `stop_atr` (`[lo, hi)`
+stop distance in M15 ATR units, `null` hi means unbounded). A missing key
+matches any value. The filter needs `trade_setup_actions: true`, applies after
+the stop is chosen, and rejects with `pattern_not_allowed` (counter
+`rejected_pattern`). Implementation: `trading/orders/patterns.py`. The
+shipped pattern list was picked on 2025 data; use it with
+`risk.min_sl_cost_mult: 6`.
+
 ## Risk and execution configuration
 
 Risk settings may be expressed as fixed dollar values, equity-relative values,
@@ -66,6 +85,12 @@ or a configured dollar band depending on the selected policy and variant.
 Execution settings separately define costs and fill sources. Read the
 resolved variant file and saved run configuration to determine the units and
 effective thresholds. Do not infer them from a key name or a shared default.
+
+`risk.min_sl_cost_mult` (default `0.0`, off) sets a minimum structural stop
+distance of that many round-trip costs, where a round-trip cost is the run's
+spread plus twice `costs.slippage_points`. The floor is the larger of this and
+`risk.min_sl_points`. Stops closer than the floor are filtered, so a farther
+structural stop is used or no trade is taken.
 
 Hard account guardrails are enforced by the account/environment path. Learned
 risk penalties are an optimization signal and are not a replacement for the
@@ -91,7 +116,7 @@ compatibility also depends on source and resolved configuration hashes:
 | Cache identity | Definition | Current version |
 |---|---|---|
 | `BAR_CACHE_VERSION` | `market_data/loading/market_data_ingestion.py` | `v5-exchange-session-clock` |
-| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v50-smt-rsi-edge-semantics` |
+| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v56-fvg-dist-raw` |
 | `TICK_CACHE_VERSION` | `market_data/loading/ticks.py` | `v8-source-clock-quotes` |
 
 ## Inspect a resolved run

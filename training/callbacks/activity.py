@@ -1,8 +1,10 @@
-"""In-sample activity admissibility for completed training runs."""
+"""In-sample activity and rollout-signal admissibility for completed training runs."""
 
 from __future__ import annotations
 
 from typing import Any
+
+import pandas as pd
 
 
 def assess_train_activity(
@@ -39,6 +41,73 @@ def assess_train_activity(
         "warning": sparse,
         "reason": "zero_train_replay_trades" if not active else "",
     }
+
+
+def dead_rollout_limit(value: object) -> float | None:
+    """Validate the configured ``training.max_dead_rollout_fraction``.
+
+    Args:
+        value: Raw configuration value; ``None`` means report only.
+
+    Returns:
+        The limit as a float, or ``None`` when no limit is configured.
+
+    Raises:
+        ValueError: If the value is not a number in ``[0, 1]``.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise ValueError("training.max_dead_rollout_fraction must be null or a number in [0, 1]")
+    return float(value)
+
+
+def assess_dead_rollouts(
+    diagnostics: pd.DataFrame | None, *, max_fraction: float | None
+) -> dict[str, Any]:
+    """Measure rollouts that carried no reward signal and apply the optional limit.
+
+    A rollout is dead when its ``rollout/reward_std`` is exactly zero.
+
+    Args:
+        diagnostics: Per-rollout learning diagnostics, or ``None`` when none were written.
+        max_fraction: Largest admissible dead share; ``None`` reports without gating.
+
+    Returns:
+        Gate record. A configured limit fails closed when diagnostics are unavailable.
+    """
+    limit = dead_rollout_limit(max_fraction)
+    gate: dict[str, Any] = {
+        "ok": True,
+        "n_rollouts": 0,
+        "dead_rollout_fraction": None,
+        "first_dead_timestep": None,
+        "max_dead_rollout_fraction": limit,
+        "reason": "",
+    }
+    if (
+        diagnostics is None
+        or diagnostics.empty
+        or not {"timestep", "rollout/reward_std"} <= set(diagnostics.columns)
+    ):
+        if limit is not None:
+            gate["ok"] = False
+            gate["reason"] = "no rollout reward diagnostics to check the dead-rollout limit"
+        return gate
+    dead = diagnostics["rollout/reward_std"] == 0
+    fraction = float(dead.mean())
+    gate["n_rollouts"] = len(diagnostics)
+    gate["dead_rollout_fraction"] = fraction
+    if dead.any():
+        gate["first_dead_timestep"] = int(diagnostics.loc[dead, "timestep"].iloc[0])
+    if limit is not None and fraction > limit:
+        gate["ok"] = False
+        gate["reason"] = (
+            f"dead_rollout_fraction={fraction:.4f} exceeds "
+            f"max_dead_rollout_fraction={limit:.4f} "
+            f"(first dead timestep {gate['first_dead_timestep']})"
+        )
+    return gate
 
 
 def classify_zero_trade_cause(

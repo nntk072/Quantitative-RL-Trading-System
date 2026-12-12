@@ -54,6 +54,7 @@ def test_trade_setup_observation_mask_is_exact_and_optional() -> None:
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
     )
     assert trade_setup_env.trade_setup_observation_schema is not None
@@ -97,6 +98,7 @@ def test_candidate_masks_are_history_independent_and_timeframe_scoped() -> None:
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         trade_setup_candidate_timeframes=("M1", "M5"),
         mtf=True,
@@ -217,6 +219,7 @@ def test_m1_reference_target_timeframes_are_execution_only() -> None:
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         trade_setup_candidate_timeframes=tuple(config.env.trade_setup_candidate_timeframes),
         target_timeframes=tuple(config.risk.target_timeframes),
@@ -257,6 +260,7 @@ def test_bundle_candidate_mask_matches_frame_candidate_contract(tmp_path) -> Non
     common: dict[str, Any] = {
         "obs_window": 10,
         "strategy_actions": True,
+        "open_manipulation_bars": 0,
         "trade_setup_actions": True,
         "trade_setup_candidate_timeframes": ("M1", "M5"),
     }
@@ -296,6 +300,7 @@ def test_bundle_rejects_candidate_timeframe_contract_mismatch(
     bundle_config = {
         "obs_window": 10,
         "strategy_actions": True,
+        "open_manipulation_bars": 0,
         "trade_setup_actions": True,
         "trade_setup_candidate_timeframes": saved_timeframes,
     }
@@ -328,6 +333,7 @@ def test_bundle_history_ablation_preserves_opportunities_and_shapes(tmp_path) ->
     common: dict[str, Any] = {
         "obs_window": 10,
         "strategy_actions": True,
+        "open_manipulation_bars": 0,
         "trade_setup_actions": True,
         "trade_setup_candidate_timeframes": ("M1", "M5"),
         "mtf": True,
@@ -378,6 +384,7 @@ def test_candidate_geometry_is_wired_into_real_environment_observations() -> Non
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         candidate_geometry_actions=True,
         agent_entry_execution=True,
@@ -409,6 +416,7 @@ def test_step_returns_candidate_mask_for_next_decision_row() -> None:
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         source_clock_model="europe_helsinki",
     )
@@ -431,6 +439,33 @@ def test_step_returns_candidate_mask_for_next_decision_row() -> None:
     )
 
 
+def test_open_blackout_masks_setup_candidates_until_it_clears() -> None:
+    bars, features = _features_with_trade_setup_columns()
+    features["entry_idea_fvg_retest_M5_long"] = 1.0
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        strategy_actions=True,
+        trade_setup_actions=True,
+        open_manipulation_bars=10,
+        source_clock_model="europe_helsinki",
+    )
+    candidate_id = trade_setup_candidate_id("fvg_retest", "M5", 1)
+    observation, _ = env.reset(seed=3)
+    assert observation["trade_setup_mask"][candidate_id] == 0.0
+    assert observation["trade_setup_mask"][NO_TRADE_ID] == 1.0
+
+    assert isinstance(env.action_schema, TradeSetupActionSchema)
+    action = np.zeros(env.action_schema.width, dtype=np.float32)
+    action[env.action_schema.indices["trade_setup"]] = trade_setup_center(NO_TRADE_ID)
+    for _ in range(10):
+        observation, _, terminated, truncated, _ = env.step(action)
+        assert not terminated
+        assert not truncated
+    assert observation["trade_setup_mask"][candidate_id] == 1.0
+
+
 def test_trade_setup_observation_requires_strategy_overlay_and_idea_features() -> None:
     bars, features = _features_with_trade_setup_columns()
     with pytest.raises(ValueError, match="trade setup actions require strategy_actions=true"):
@@ -442,6 +477,7 @@ def test_trade_setup_observation_requires_strategy_overlay_and_idea_features() -
             features=_make_features(bars),
             obs_window=10,
             strategy_actions=True,
+            open_manipulation_bars=0,
             trade_setup_actions=True,
         )
 
@@ -453,6 +489,7 @@ def test_trade_setup_decoder_uses_selected_direction_and_rejects_inactive_candid
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         allow_multi_tp=True,
         allow_agent_sl_mode=True,
@@ -491,6 +528,7 @@ def test_no_trade_action_does_not_replace_open_position_geometry() -> None:
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         source_clock_model="europe_helsinki",
     )
@@ -528,6 +566,7 @@ def test_delayed_entry_keeps_the_selected_primary_trade_setup(
         features=features,
         obs_window=10,
         strategy_actions=True,
+        open_manipulation_bars=0,
         trade_setup_actions=True,
         fill_latency_bars=1,
     )

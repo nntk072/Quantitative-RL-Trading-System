@@ -8,7 +8,7 @@ This page contains 5 public callable records owned by `live.runtime.strategy`. S
 
 **Purpose:** Wraps a trained SB3 model as a live-trading strategy.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter` · **Source:** [live/runtime/strategy.py:72](../../../../live/runtime/strategy.py#L72)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter` · **Source:** [live/runtime/strategy.py:74](../../../../live/runtime/strategy.py#L74)
 
 **Observed usage:**
 
@@ -69,7 +69,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a duck-typed MT5 strategy that wraps this adapter.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.as_strategy` · **Source:** [live/runtime/strategy.py:359](../../../../live/runtime/strategy.py#L359)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.as_strategy` · **Source:** [live/runtime/strategy.py:361](../../../../live/runtime/strategy.py#L361)
 
 **Inputs and outputs:**
 
@@ -140,7 +140,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Construct the dict observation with the same contract as the env.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.build_observation` · **Source:** [live/runtime/strategy.py:226](../../../../live/runtime/strategy.py#L226)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.build_observation` · **Source:** [live/runtime/strategy.py:228](../../../../live/runtime/strategy.py#L228)
 
 **Inputs and outputs:**
 
@@ -240,7 +240,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Run the provider and return its discrete id or scalar direction.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.predict_signal` · **Source:** [live/runtime/strategy.py:331](../../../../live/runtime/strategy.py#L331)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.predict_signal` · **Source:** [live/runtime/strategy.py:333](../../../../live/runtime/strategy.py#L333)
 
 **Inputs and outputs:**
 
@@ -306,7 +306,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Feed the latest M1 bars; rebuilds features (call once per new bar).
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.update_bars` · **Source:** [live/runtime/strategy.py:193](../../../../live/runtime/strategy.py#L193)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.update_bars` · **Source:** [live/runtime/strategy.py:195](../../../../live/runtime/strategy.py#L195)
 
 **Inputs and outputs:**
 

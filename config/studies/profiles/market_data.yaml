@@ -15,6 +15,7 @@ api_paths:
 - market_data/contracts.py
 - market_data/loading/__init__.py
 - market_data/loading/bars.py
+- market_data/loading/market_data_ingestion.py
 - market_data/loading/ticks.py
 - market_data/news/__init__.py
 - market_data/news/calendar.py
@@ -33,10 +34,14 @@ api_paths:
 - market_data/transforms/session_schedule.py
 - market_data/transforms/sessions.py
 caller_paths:
+- evaluation/trade_ideas/outcomes.py
+- evaluation/trade_ideas/settings.py
+- tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/features/test_feature_cache_and_fit_scope.py
 - tests/unit/market_data/test_bars_coverage_contracts.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
 - tests/unit/simulation/test_environment/test_risk_alignment.py
+- tests/unit/simulation/test_environment/test_tick_entry_cost_cap.py
 - tests/unit/simulation/test_take_profit_level_ordering.py
 - tests/unit/simulation/test_backtest_execution_contracts.py
 - tests/unit/simulation/test_event_driven_backtest_coverage.py
@@ -47,6 +52,7 @@ caller_paths:
 - tests/unit/features/test_causal_prefix_invariance.py
 - evaluation/__init__.py
 - evaluation/candidate_execution.py
+- evaluation/candidate_expectancy.py
 - evaluation/candidate_outcomes.py
 - evaluation/contracts.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
@@ -119,6 +125,7 @@ caller_paths:
 - tests/integration/test_scripts_smoke.py
 - tests/research/test_quote_coverage_sensitivity.py
 - tests/unit/evaluation/test_candidate_execution.py
+- tests/unit/evaluation/test_candidate_expectancy.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_triton_prebuild_cache.py

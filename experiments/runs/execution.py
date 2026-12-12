@@ -299,6 +299,10 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             }
             or key == "env.vector_backend"
             and raw_value in {"subproc", "serial", "sharded_bundle"}
+            or key == "env.reset_start_mode"
+            and raw_value in {"first_bar", "random_session"}
+            or key == "training.episode_mode"
+            and raw_value in {"full_split", "risk_terminated"}
             or key == "evaluation.period_role"
             and raw_value in {"development_validation", "final_report_only"}
         ):

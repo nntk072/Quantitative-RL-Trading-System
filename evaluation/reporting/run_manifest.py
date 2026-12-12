@@ -199,6 +199,9 @@ def build_stop_candidate_schema(cfg: DictConfig) -> dict[str, Any]:
         "stop_buffer_points": float(OmegaConf.select(cfg, "env.sl_buffer_pts", default=0.0)),
         "minimum_distance": {
             "absolute_points": float(OmegaConf.select(cfg, "risk.min_sl_points", default=0.0)),
+            "round_trip_cost_multiple": float(
+                OmegaConf.select(cfg, "risk.min_sl_cost_mult", default=0.0)
+            ),
             "atr_multiple": float(OmegaConf.select(cfg, "risk.min_sl_atr_mult", default=0.0)),
         },
         "manipulation_filter": str(

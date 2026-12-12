@@ -213,3 +213,12 @@ def test_split_coverage_checks_each_scheduled_split() -> None:
 
     assert set(result) == {"train", "test"}
     assert result["train"]["covered_count"] == 1
+
+
+def test_registered_anchors_are_admitted_only_in_their_own_split() -> None:
+    from training.setup.tick_execution_preflight import anchors_for_split
+
+    anchors = ["2025-11-27T17:00:00+00:00", "2026-01-19T18:00:00+00:00"]
+
+    assert anchors_for_split(anchors, "train", "2026-01-02") == anchors[:1]
+    assert anchors_for_split(anchors, "test", "2026-01-02") == anchors[1:]

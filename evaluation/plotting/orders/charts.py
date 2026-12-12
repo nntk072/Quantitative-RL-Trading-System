@@ -16,6 +16,13 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
 from evaluation.metrics.trade_pairs import pair_trades as _pair_trades
+from evaluation.plotting.shared.figure_output import (
+    DENSE_SIZE,
+    NOTE_SIZE,
+    TITLE_SIZE,
+    figure_size,
+    figure_style,
+)
 
 from ..shared.rendering import (
     _NOTE_FONT_PT,
@@ -34,6 +41,7 @@ from .window import _structure_anchors as _structure_anchors
 log = logging.getLogger(__name__)
 
 
+@figure_style
 def plot_price_with_orders(
     bars: pd.DataFrame,
     trades: pd.DataFrame | None,
@@ -225,6 +233,7 @@ def plot_price_with_orders(
     return fig
 
 
+@figure_style
 def _plot_price_line_fallback(
     bars: pd.DataFrame,
     trades: pd.DataFrame | None,
@@ -249,7 +258,7 @@ def _plot_price_line_fallback(
     if len(close) > max_points:
         close = close.iloc[-max_points:]
 
-    fig, ax = plt.subplots(figsize=(14, 5))
+    fig, ax = plt.subplots(figsize=figure_size(14, 5))
     ax.plot(close.index, close.to_numpy(), color=EQUITY_COLOR, linewidth=0.8, label="Close")
 
     if trades is not None and not trades.empty and "time" in trades.columns:
@@ -307,10 +316,9 @@ def _plot_price_line_fallback(
     ax.set_title("Price + Orders", fontweight="bold")
     ax.set_xlabel("Date")
     ax.set_ylabel("Price")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.grid(True)
     fig.autofmt_xdate()
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)
@@ -618,11 +626,12 @@ def _draw_target_updates(ax: Any, events: pd.DataFrame) -> None:
             xy=(start, price),
             xytext=(5, 7),
             textcoords="offset points",
-            fontsize=7,
+            fontsize=DENSE_SIZE,
             color="#00695c",
         )
 
 
+@figure_style
 def plot_per_trade_orders(
     bars: pd.DataFrame,
     trades: pd.DataFrame,
@@ -809,7 +818,7 @@ def plot_per_trade_orders(
         fig, (ax_price, ax_osc) = plt.subplots(
             2,
             1,
-            figsize=(14, 9),
+            figsize=figure_size(14, 9),
             gridspec_kw={"height_ratios": [2, 1]},
             sharex=True,
         )
@@ -932,7 +941,7 @@ def plot_per_trade_orders(
                 loc="lower center",
                 bbox_to_anchor=(0.5, 0.015),
                 ncol=min(6, len(legend_labels)),
-                fontsize=7,
+                fontsize=DENSE_SIZE,
                 frameon=True,
             )
         ax_osc.set_xlabel("Time (M1)")
@@ -985,12 +994,11 @@ def plot_per_trade_orders(
             f"→ Close {_close_time_label(t_open, t_close)} | "
             f"PnL: {pnl:+.2f} | {close_reason}"
         )
-        fig.suptitle(title, fontsize=11, fontweight="bold")
+        fig.suptitle(title, fontsize=TITLE_SIZE, fontweight="bold")
 
         # Save
         fname = _trade_filename(seq_i + 1, open_row, close_row_for_plot, "png", pnl_override=pnl)
         try:
-            fig.tight_layout(rect=(0.008, 0.14, 0.995, 0.94))
             fig.savefig(str(orders_dir / fname), dpi=dpi, bbox_inches="tight")
             plt.close(fig)
         except Exception as exc:

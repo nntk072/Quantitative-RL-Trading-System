@@ -13,6 +13,7 @@ from trading.execution import (
     FILL_COST_PROVENANCE_SCHEMA_VERSION,
     Broker,
     CostModel,
+    adverse_points_vs_reference,
     adverse_tick_fill_quote,
 )
 
@@ -90,11 +91,27 @@ def liquidate_terminal_position(
         "terminal_bar_close",
         "bar_open",
     }
+    terminal_slippage = (
+        float(settings.tick_fill_slippage_points) if terminal_slippage_applied else 0.0
+    )
+    if terminal_slippage_applied and settings.tickbook is not None:
+        # Tick-based, as the environment: the move from the last bar's close, capped.
+        if settings.bar_closes is None:
+            raise ValueError("tick-based terminal close needs settings.bar_closes")
+        terminal_slippage = min(
+            terminal_slippage,
+            adverse_points_vs_reference(
+                last_fq,
+                int(position.direction),
+                float(settings.bar_closes[-1]),
+                opening=False,
+            ),
+        )
     if terminal_slippage_applied:
         last_fq = adverse_tick_fill_quote(
             last_fq,
             int(position.direction),
-            settings.tick_fill_slippage_points,
+            terminal_slippage,
             opening=False,
         )
     pnl, fill_price = broker.close_position(state.account, position, last_fq)
@@ -111,16 +128,10 @@ def liquidate_terminal_position(
         "pre_execution_quote_ask": pre_execution_quote[1],
         "broker_execution_quote_bid": float(last_fq[0]),
         "broker_execution_quote_ask": float(last_fq[1]),
-        "slippage_points_applied_here": (
-            float(settings.tick_fill_slippage_points) if terminal_slippage_applied else 0.0
-        ),
-        "slippage_applied_here": bool(
-            terminal_slippage_applied and settings.tick_fill_slippage_points > 0.0
-        ),
+        "slippage_points_applied_here": terminal_slippage if terminal_slippage_applied else 0.0,
+        "slippage_applied_here": bool(terminal_slippage_applied and terminal_slippage > 0.0),
         "slippage_application_mode": (
-            "transacted_side"
-            if terminal_slippage_applied and settings.tick_fill_slippage_points > 0.0
-            else "none"
+            "transacted_side" if terminal_slippage_applied and terminal_slippage > 0.0 else "none"
         ),
         "equity": state.account.equity,
         **terminal_execution_meta,

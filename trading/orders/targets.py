@@ -69,6 +69,7 @@ def target_menu(
     price_increment: float | None = None,
     source_prices: dict[str, float] | None = None,
     min_timeframe: str | None = None,
+    include_projections: bool = True,
 ) -> list[tuple[str, float, float]]:
     """Build eligible take-profit prices from reward-risk and market-structure levels.
 
@@ -83,6 +84,7 @@ def target_menu(
         front_run_pts: Offset used to avoid placing targets directly on levels.
         price_increment: Optional instrument tick size.
         source_prices: Optional explicit source-level prices.
+        include_projections: Whether standard-deviation extensions count as levels.
         min_timeframe: Optional minimum timeframe accepted for a target.
 
     Returns:
@@ -140,7 +142,11 @@ def target_menu(
     raw.extend(suffixed_levels(row, gap_suffixes))
     # TP extensions belong to the confirmed swing leg and are available to
     # every entry idea. The stop menu keeps its separate, nearer-level cap.
-    raw.extend(deviation_candidates(row, allow_extreme_extension=True))
+    # Projections are prices the market may never have traded; a caller can leave them out.
+    if include_projections:
+        raw.extend(deviation_candidates(row, allow_extreme_extension=True))
+    # An inactive gap or zone is stored as 0, which is not a price.
+    raw = [(name, level) for name, level in raw if level > 0.0]
     if source_prices is not None:
         source_prices.update((name, float(price)) for name, price in raw)
         # A known confirmation after the decision is never eligible. The pivot

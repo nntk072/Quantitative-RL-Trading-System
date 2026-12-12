@@ -92,6 +92,7 @@ def test_random_setup_baseline_uses_shared_rollout_decision_trace() -> None:
         obs_window=5,
         strategy_actions=True,
         trade_setup_actions=True,
+        open_manipulation_bars=0,
         max_episode_steps=4,
         episodic=False,
     )
@@ -246,6 +247,7 @@ def test_model_choice_probabilities_survive_rollout_and_artifact_export(
         obs_window=5,
         strategy_actions=True,
         trade_setup_actions=True,
+        open_manipulation_bars=0,
         max_episode_steps=1,
         episodic=False,
     )
@@ -435,6 +437,7 @@ def test_masked_setup_probabilities_are_saved_with_the_decision() -> None:
         obs_window=5,
         strategy_actions=True,
         trade_setup_actions=True,
+        open_manipulation_bars=0,
         max_episode_steps=1,
         episodic=False,
     )

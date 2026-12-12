@@ -46,6 +46,8 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
         observation_schema_version: str,
         observation_age_scale_bars: float,
         risk_floor: float,
+        entry_budget_observation: bool = False,
+        uncapped_session_fraction: float = 0.0,
     ) -> None:
         """Initialize risk and entry controls.
 
@@ -62,6 +64,8 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
             risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
             open_manipulation_bars: Market bar or price data used for initialize risk and entry controls.
             entry_cooldown_bars: Market bar or price data used for initialize risk and entry controls.
+            entry_budget_observation: Whether the account inputs show entries and cooldown left.
+            uncapped_session_fraction: Share of sessions run without the entry cap (training only).
             allow_ema_exit: Whether to enable or require the allow ema exit.
             ema_runner_fraction: Numeric value used for the ema runner fraction.
             reward_mode: Text or path value identifying the reward mode.
@@ -92,6 +96,10 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
         self.min_sl_atr_mult = float(min_sl_atr_mult)
         self.min_sl_points = float(min_sl_points)
         self.max_entries_per_session = int(max_entries_per_session)
+        self.entry_budget_observation = bool(entry_budget_observation)
+        self.uncapped_session_fraction = float(uncapped_session_fraction)
+        if not 0.0 <= self.uncapped_session_fraction <= 1.0:
+            raise ValueError("uncapped_session_fraction must be in [0, 1]")
         # Sizing mode. "fixed" risks exactly fixed_risk_usd every trade so 1R is
         # a known constant; "dynamic" risks a fraction of live equity instead.
         if risk_mode not in ("fixed", "dynamic", "dollar_band"):
@@ -159,6 +167,7 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
         self.observation_schema = build_observation_schema(
             observation_schema_version,
             entry_state_visibility=self.entry_state_observation,
+            entry_budget_visibility=self.entry_budget_observation,
         )
         self.observation_age_scale_bars = float(observation_age_scale_bars)
         if self.observation_age_scale_bars <= 0.0:

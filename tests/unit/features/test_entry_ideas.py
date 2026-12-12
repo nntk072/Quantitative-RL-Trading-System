@@ -12,7 +12,11 @@ from decisioning.trade_setup import (
     TRADE_SETUP_IDEAS,
     TRADE_SETUP_TIMEFRAMES,
 )
-from features.context.entry_ideas import build_entry_idea_features, entry_idea_context
+from features.context.entry_ideas import (
+    build_entry_idea_features,
+    entry_idea_context,
+    setup_zone_bounds,
+)
 from features.context.swing_retracement import (
     SWING_LEVELS,
     build_swing_retracement_features,
@@ -624,3 +628,20 @@ def test_entry_idea_context_ifvg_unretested_confirmed_tf_codes() -> None:
         _col_to_idx={name: i for i, name in enumerate(cols_no_code)},
     )
     assert entry_idea_context(fast_no_code, 1)["timeframes"]["ifvg_unretested"] == ["M1"]
+
+
+def test_setup_zone_bounds_reads_only_the_decision_row() -> None:
+    row = pd.Series(
+        {
+            "M5_fvg_bull_active": 1.0,
+            "M5_fvg_bull_low": 19_990.0,
+            "M5_fvg_bull_high": 20_005.0,
+        }
+    )
+
+    assert setup_zone_bounds(row, "fvg_retest", "M5", 1) == (19_990.0, 20_005.0)
+    assert setup_zone_bounds(row, "fvg_retest", "M5", -1) is None
+    assert setup_zone_bounds(row, "not_an_idea", "M5", 1) is None
+    inactive = row.copy()
+    inactive["M5_fvg_bull_active"] = 0.0
+    assert setup_zone_bounds(inactive, "fvg_retest", "M5", 1) is None

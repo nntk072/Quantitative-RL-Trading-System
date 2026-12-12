@@ -25,7 +25,7 @@ because their exact intrabar time is not observable without ticks.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -75,6 +75,12 @@ from market_data.news.guard import (
     load_release_times,
     news_block_mask,
 )
+from market_data.transforms.sessions import session_reference_index
+from simulation.entry_candidate_mask import (
+    blocked_candidate_mask,
+    orderable_candidate_mask,
+    pattern_filtered_candidate_mask,
+)
 from simulation.entry_evidence import build_entry_evidence
 from simulation.entry_state import EntryStateMachine
 from simulation.environment.observations.schema import (
@@ -93,7 +99,12 @@ from trading.execution import (
     Broker,
     CostModel,
 )
-from trading.orders import limit_order_expiry, limit_price_from_atr_offset
+from trading.orders import (
+    limit_order_expiry,
+    limit_price_from_atr_offset,
+    pattern_context,
+    validate_trade_patterns,
+)
 from trading.policy import TradingPolicyConfig, resolve_trading_policy_mapping
 from trading.risk import (
     FTMOGuardrails,
@@ -245,7 +256,8 @@ def _policy_action(
     policy: BacktestActionFn,
     observation: PolicyObservation,
     *,
-    feature_row: pd.Series,
+    feature_row: pd.Series | None = None,
+    setup_mask: np.ndarray[Any, Any] | None = None,
     trade_setup_schema: TradeSetupActionSchema | None,
     max_limit_offset_atr: float,
     max_limit_ttl_bars: int,
@@ -268,7 +280,8 @@ def _policy_action(
     Args:
         policy: Policy callable producing a scalar or schema-sized action.
         observation: Observation supplied to the policy.
-        feature_row: Current feature values used to build candidate eligibility.
+        feature_row: Feature values for the bar; used for the mask when ``setup_mask`` is None.
+        setup_mask: Candidate eligibility at this bar, as shown to the policy.
         trade_setup_schema: Action schema for candidate selection, if enabled.
         max_limit_offset_atr: Largest permitted ATR offset for limit entries.
         max_limit_ttl_bars: Maximum lifetime of a policy-selected limit order.
@@ -286,11 +299,14 @@ def _policy_action(
     if trade_setup_schema is None:
         return _scalar_policy_action(policy, observation), None, None, None, None, None
 
-    mask = trade_setup_candidate_mask(feature_row)
+    if setup_mask is None:
+        if feature_row is None:
+            raise ValueError("trade setup policy action needs setup_mask or feature_row")
+        setup_mask = trade_setup_candidate_mask(feature_row)
     policy_observation = (
         dict(observation) if isinstance(observation, Mapping) else {"seq": observation.copy()}
     )
-    policy_observation["trade_setup_mask"] = mask.copy()
+    policy_observation["trade_setup_mask"] = setup_mask.copy()
     raw_action = np.asarray(cast(ActionFn, policy)(policy_observation), dtype=np.float32).reshape(
         -1
     )
@@ -324,7 +340,7 @@ def _policy_action(
     action_index = trade_setup_schema.indices["trade_setup"]
     candidate_id = trade_setup_id_from_box(float(np.clip(raw_action[action_index], -1.0, 1.0)))
     candidate = trade_setup_candidate(candidate_id)
-    eligible = bool(mask[candidate_id] > 0.0)
+    eligible = bool(setup_mask[candidate_id] > 0.0)
     risk_index = trade_setup_schema.indices.get("risk")
     if risk_index is None:
         raise ValueError("trade setup action schema has no risk coordinate")
@@ -475,6 +491,8 @@ def run_backtest(
     pre_ny_by_date: Mapping[Any, np.ndarray[Any, Any]] | None = None,
     pre_ny_data: pd.DataFrame | None = None,
     open_manipulation_bars: int = 0,
+    trade_pattern_filter: bool = False,
+    allowed_trade_patterns: Sequence[Mapping[str, Any]] | None = None,
     session_timezone: str | None = None,
     source_clock_model: str = "native",
 ) -> dict[str, Any]:
@@ -554,6 +572,8 @@ def run_backtest(
         open_manipulation_bars: Number of NY session opening bars during which new
             entries are rejected. Zero preserves callers that do not configure this gate.
         session_timezone: IANA timezone used for session boundaries and reachability.
+        trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
+        allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
         source_clock_model: Interpretation of raw chart-index wall labels.
         daily_pnl_basis: Optional daily-loss basis override. Session net equity
             includes realized and open PnL since the supplied session reset;
@@ -900,12 +920,28 @@ def run_backtest(
             }
         )
     guardrails = FTMOGuardrails(**resolved_guardrails)
+    if trade_pattern_filter and not apply_setup_geometry:
+        raise ValueError("trade_pattern_filter requires trade_setup_geometry (trade_setup_actions)")
+    patterns = validate_trade_patterns(allowed_trade_patterns)
+    pattern_h1_trend = pattern_atr_m15 = pattern_times = None
+    if trade_pattern_filter:
+        pattern_times = session_reference_index(pd.DatetimeIndex(bars.index), source_clock_model)
+        if pattern_times.tz is None:
+            pattern_times = pattern_times.tz_localize("UTC")
+        pattern_h1_trend, pattern_atr_m15 = pattern_context(
+            pattern_times,
+            bars["high"].to_numpy(dtype=np.float64),
+            bars["low"].to_numpy(dtype=np.float64),
+            bars["close"].to_numpy(dtype=np.float64),
+        )
     settings = BacktestSettings(
         cost_model=cost_model,
         lots=lots,
         max_loss_per_trade_usd=max_loss_per_trade_usd,
         take_profit_per_trade_usd=take_profit_per_trade_usd,
         tickbook=tickbook,
+        # Validation of malformed inputs runs later; an absent close column must not fail here first.
+        bar_closes=(bars["close"].to_numpy(dtype=np.float64) if "close" in bars.columns else None),
         fill_delay_ms=fill_delay_ms,
         randomized_fill_latency_ms=randomized_fill_latency_ms,
         max_tick_quote_wait_ms=max_tick_quote_wait_ms,
@@ -947,6 +983,11 @@ def run_backtest(
         allow_simplex=bool(setup_action_schema and setup_action_schema.has_simplex),
         ema_runner_fraction=float(ema_runner_fraction),
         open_manipulation_bars=int(open_manipulation_bars),
+        trade_pattern_filter=bool(trade_pattern_filter),
+        allowed_trade_patterns=patterns,
+        pattern_h1_trend=pattern_h1_trend,
+        pattern_atr_m15=pattern_atr_m15,
+        pattern_times=pattern_times,
     )
     state = BacktestState(
         account=AccountState(
@@ -1170,6 +1211,58 @@ def run_backtest(
     if (tick_execution_required or randomized_fill_latency_ms > 0) and tickbook is None:
         raise TickExecutionUnavailable("tick-only execution requires a TickBook")
 
+    def trade_setup_mask_at(index: int) -> np.ndarray[Any, Any]:
+        """Return the candidate mask the policy sees at one bar, as the environment does.
+
+        Args:
+            index: Decision bar index.
+
+        Returns:
+            Float32 mask; only hold is set when the news guard blocks the bar.
+        """
+        mask = trade_setup_candidate_mask(features.iloc[index])
+        if settings.trade_pattern_filter:
+            mask = pattern_filtered_candidate_mask(
+                mask,
+                patterns=settings.allowed_trade_patterns,
+                time=settings.pattern_times[index],  # type: ignore[index]
+                h1_trend=float(settings.pattern_h1_trend[index]),  # type: ignore[index]
+            )
+            row = features.iloc[index]
+            atr = float(row.get("atr_5", row.get("atr", np.nan)))
+            mask = orderable_candidate_mask(
+                mask,
+                patterns=settings.allowed_trade_patterns,
+                time=settings.pattern_times[index],  # type: ignore[index]
+                h1_trend=float(settings.pattern_h1_trend[index]),  # type: ignore[index]
+                atr_m15=float(settings.pattern_atr_m15[index]),  # type: ignore[index]
+                strategy=settings.strategy,
+                feat_row=row,
+                entry_price=float(bars["close"].to_numpy(dtype=float)[index]),
+                min_dist=max(
+                    settings.min_sl_points,
+                    settings.min_sl_atr_mult * atr if np.isfinite(atr) and atr > 0.0 else 0.0,
+                ),
+                buffer_pts=settings.sl_buffer_pts,
+                max_tp_distance=(
+                    float("nan")
+                    if settings.geometry_max_tp_dist is None
+                    else float(settings.geometry_max_tp_dist.iloc[index])
+                ),
+                rr_bounds=settings.policy_rr_ratio_range,
+                htf=settings.target_timeframes,
+                price_increment=float(settings.cost_model.point_size),
+            )
+        # One trade at a time, and no order in the session's first bars.
+        session_id = int(bars.iloc[index].get("session_id", 0))
+        opening = settings.open_manipulation_bars > 0 and (
+            index - ny_session_open_index.get(session_id, index) < settings.open_manipulation_bars
+        )
+        return blocked_candidate_mask(
+            mask,
+            blocked=bool(news_blocked_bars[index]) or state.position is not None or opening,
+        )
+
     def policy_observation_at(index: int) -> PolicyObservation:
         """Build the environment's default sequence/account observation for one decision row.
 
@@ -1380,9 +1473,7 @@ def run_backtest(
                 latent = mu.detach().cpu().numpy().astype(np.float32).reshape(-1)
             observation["vae_z"] = latent
         if setup_action_schema is not None:
-            observation["trade_setup_mask"] = trade_setup_candidate_mask(
-                features.iloc[index]
-            ).copy()
+            observation["trade_setup_mask"] = trade_setup_mask_at(index)
         return observation
 
     def policy_action_at(
@@ -1414,7 +1505,7 @@ def run_backtest(
         ) = _policy_action(
             policy,
             observation,
-            feature_row=features.iloc[index],
+            setup_mask=trade_setup_mask_at(index),
             trade_setup_schema=setup_action_schema,
             max_limit_offset_atr=float(limit_order_max_offset_atr),
             max_limit_ttl_bars=int(limit_order_max_ttl_bars),

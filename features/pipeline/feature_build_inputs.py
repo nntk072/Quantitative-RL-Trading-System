@@ -10,11 +10,15 @@ from market_data.transforms.align import timeframe_close_times
 from market_data.transforms.resample import TF, resample
 
 DEFAULT_MTF_CONTEXT_TIMEFRAMES = ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
+# fvg_*_dist are bounded ATR-unit distances (capped at 5), already scale-free. Z-scoring them
+# against a near-constant train window gave Dev |z| up to 88 (G1, 2026-12-11), so they stay raw.
 RAW_FVG_FEATURE_SUFFIXES = (
     "fvg_retest_bull",
     "fvg_retest_bear",
     "fvg_bull_active",
     "fvg_bear_active",
+    "fvg_bull_dist",
+    "fvg_bear_dist",
     "fvg_bull_low",
     "fvg_bull_high",
     "fvg_bear_low",
@@ -24,6 +28,25 @@ RAW_FVG_FEATURE_SUFFIXES = (
     "fvg_bull_retest_origin_time_ns",
     "fvg_bear_retest_origin_time_ns",
 )
+RAW_PRICE_LEVEL_COLUMNS = ("ema_9", "ema_21", "ema_50", "ema_200")
+
+
+def split_raw_price_levels(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Separate raw EMA price levels from the normalized feature matrix.
+
+    Only exact column names match; slope and distance columns stay in the
+    model features.
+
+    Args:
+        features: Feature values supplied to the operation.
+
+    Returns:
+        DataFrame returned by ``split_raw_price_levels``.
+    """
+    columns = [column for column in features.columns if str(column) in RAW_PRICE_LEVEL_COLUMNS]
+    if not columns:
+        return features, pd.DataFrame(index=features.index)
+    return features.drop(columns=columns), features.loc[:, columns].copy()
 
 
 def split_raw_fvg_features(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -155,8 +178,7 @@ def source_timeframe_training_mask(
         return pd.Series(False, index=source_bars.index, dtype=bool)
     training_end = train_rows.max()
     available_at = timeframe_close_times(source_bars, timeframe, scheduled_closes, session_start)
-    return pd.Series(
-        pd.DatetimeIndex(available_at).tz_convert(training_end.tz) <= training_end,
-        index=source_bars.index,
-        dtype=bool,
-    )
+    available = pd.DatetimeIndex(available_at)
+    if training_end.tz is not None:
+        available = available.tz_convert(training_end.tz)
+    return pd.Series(available <= training_end, index=source_bars.index, dtype=bool)

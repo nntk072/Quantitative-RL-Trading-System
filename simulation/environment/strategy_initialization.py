@@ -56,6 +56,7 @@ class StrategyInitializationMixin(RuntimeMixinBase):
         self._entry_rejection_reason = ""
         self._entry_rejection_order_id: str | None = None
         self._session_entry_counts: dict[int, int] = {}
+        self._uncapped_sessions: dict[int, bool] = {}
         self._cooldown_until_bar: int = -1
         self._last_realized_close_pnl: float | None = None
         self._last_realized_close_r: float | None = None

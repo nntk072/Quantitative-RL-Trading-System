@@ -175,7 +175,9 @@ def test_market_tick_slippage_changes_only_the_transacted_entry_side() -> None:
     close = np.full(len(index), 100.0)
     bars = pd.DataFrame(
         {
-            "open": close,
+            # Entry slippage is the tick move from the bar open. The open sits 0.5 below the
+            # tick bid, so the adverse move is 0.5 (within the 0.5 cap).
+            "open": close - 0.5,
             "high": close + 1.0,
             "low": close - 1.0,
             "close": close,
@@ -200,7 +202,7 @@ def test_market_tick_slippage_changes_only_the_transacted_entry_side() -> None:
         cost_model=CostModel(spread_points=0.0, point_size=0.25),
         tickbook=tickbook,
         tick_execution_required=True,
-        tick_fill_slippage_points=0.5,
+        tick_fill_slippage_points=1.0,  # cap covers spread (0.25) plus adverse (0.5)
         initial_balance=10_000.0,
         hold_on_zero=True,
         block_overnight=False,

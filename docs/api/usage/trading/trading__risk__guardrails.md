@@ -203,7 +203,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether any configured account guardrail is breached.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.any_breach` · **Source:** [trading/risk/guardrails.py:316](../../../../trading/risk/guardrails.py#L316)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.any_breach` · **Source:** [trading/risk/guardrails.py:329](../../../../trading/risk/guardrails.py#L329)
 
 **Inputs and outputs:**
 
@@ -263,7 +263,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the first breached guardrail name, or None when all pass.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.breach_reason` · **Source:** [trading/risk/guardrails.py:327](../../../../trading/risk/guardrails.py#L327)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.breach_reason` · **Source:** [trading/risk/guardrails.py:340](../../../../trading/risk/guardrails.py#L340)
 
 **Inputs and outputs:**
 
@@ -323,7 +323,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True (breached) if daily loss exceeds the hard limit.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_daily` · **Source:** [trading/risk/guardrails.py:229](../../../../trading/risk/guardrails.py#L229)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_daily` · **Source:** [trading/risk/guardrails.py:242](../../../../trading/risk/guardrails.py#L242)
 
 **Inputs and outputs:**
 
@@ -391,7 +391,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True when equity breaches the configured maximum-loss floor.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_max_drawdown` · **Source:** [trading/risk/guardrails.py:256](../../../../trading/risk/guardrails.py#L256)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_max_drawdown` · **Source:** [trading/risk/guardrails.py:269](../../../../trading/risk/guardrails.py#L269)
 
 **Inputs and outputs:**
 
@@ -457,7 +457,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True when the soft brick is active (no new entries).
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_daily` · **Source:** [trading/risk/guardrails.py:241](../../../../trading/risk/guardrails.py#L241)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_daily` · **Source:** [trading/risk/guardrails.py:254](../../../../trading/risk/guardrails.py#L254)
 
 **Inputs and outputs:**
 
@@ -506,7 +506,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True when the trailing-DD soft brick is active.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_trailing_dd` · **Source:** [trading/risk/guardrails.py:286](../../../../trading/risk/guardrails.py#L286)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_trailing_dd` · **Source:** [trading/risk/guardrails.py:299](../../../../trading/risk/guardrails.py#L299)
 
 **Inputs and outputs:**
 
@@ -553,7 +553,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True (breached) if *risk* $ per trade exceeds the limit.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trade_risk` · **Source:** [trading/risk/guardrails.py:301](../../../../trading/risk/guardrails.py#L301)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trade_risk` · **Source:** [trading/risk/guardrails.py:314](../../../../trading/risk/guardrails.py#L314)
 
 **Inputs and outputs:**
 
@@ -617,7 +617,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True if enabled peak-to-trough DD reaches its initial-balance cap.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trailing_dd` · **Source:** [trading/risk/guardrails.py:271](../../../../trading/risk/guardrails.py#L271)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trailing_dd` · **Source:** [trading/risk/guardrails.py:284](../../../../trading/risk/guardrails.py#L284)
 
 **Inputs and outputs:**
 
@@ -685,7 +685,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the hard daily-loss threshold from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.daily_limit_for` · **Source:** [trading/risk/guardrails.py:130](../../../../trading/risk/guardrails.py#L130)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.daily_limit_for` · **Source:** [trading/risk/guardrails.py:134](../../../../trading/risk/guardrails.py#L134)
 
 **Inputs and outputs:**
 
@@ -752,7 +752,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return current loss from the reference equity for the selected mode.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_drawdown_from_reference` · **Source:** [trading/risk/guardrails.py:188](../../../../trading/risk/guardrails.py#L188)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_drawdown_from_reference` · **Source:** [trading/risk/guardrails.py:192](../../../../trading/risk/guardrails.py#L192)
 
 **Inputs and outputs:**
 
@@ -794,7 +794,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the active maximum-loss floor, capped at initial equity.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_floor_for` · **Source:** [trading/risk/guardrails.py:163](../../../../trading/risk/guardrails.py#L163)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_floor_for` · **Source:** [trading/risk/guardrails.py:167](../../../../trading/risk/guardrails.py#L167)
 
 **Inputs and outputs:**
 
@@ -858,7 +858,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the maximum-loss allowance from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:152](../../../../trading/risk/guardrails.py#L152)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:156](../../../../trading/risk/guardrails.py#L156)
 
 **Inputs and outputs:**
 
@@ -896,7 +896,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `max_loss_floor_for`](../../../../trading/risk/guardrails.py#L178)
+2. [production caller: `max_loss_floor_for`](../../../../trading/risk/guardrails.py#L182)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -927,7 +927,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve the hard per-trade threshold from current equity if selected.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.risk_per_trade_limit_for` · **Source:** [trading/risk/guardrails.py:216](../../../../trading/risk/guardrails.py#L216)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.risk_per_trade_limit_for` · **Source:** [trading/risk/guardrails.py:220](../../../../trading/risk/guardrails.py#L220)
 
 **Inputs and outputs:**
 
@@ -965,7 +965,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `check_trade_risk`](../../../../trading/risk/guardrails.py#L311)
+2. [production caller: `check_trade_risk`](../../../../trading/risk/guardrails.py#L324)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -990,7 +990,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the soft daily threshold from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_daily_limit_for` · **Source:** [trading/risk/guardrails.py:141](../../../../trading/risk/guardrails.py#L141)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_daily_limit_for` · **Source:** [trading/risk/guardrails.py:145](../../../../trading/risk/guardrails.py#L145)
 
 **Inputs and outputs:**
 
@@ -1056,7 +1056,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the soft maximum-loss threshold from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:205](../../../../trading/risk/guardrails.py#L205)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:209](../../../../trading/risk/guardrails.py#L209)
 
 **Inputs and outputs:**
 

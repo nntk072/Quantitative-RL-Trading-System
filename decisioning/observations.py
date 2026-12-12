@@ -188,12 +188,14 @@ def build_observation_schema(
     version: str = OBSERVATION_SCHEMA_V1,
     *,
     entry_state_visibility: bool = False,
+    entry_budget_visibility: bool = False,
 ) -> ObservationSchema:
     """Return a named schema; never infer semantics from a vector width.
 
     Args:
         version: Text or path value identifying the version.
         entry_state_visibility: Whether to enable or require the entry state visibility.
+        entry_budget_visibility: Whether to add session entries left and cooldown left.
 
     Returns:
         Result of return a named schema; never infer semantics from a vector width.
@@ -205,6 +207,9 @@ def build_observation_schema(
         coordinates = V2_COORDINATES
     else:
         raise ValueError(f"unknown observation schema version: {version!r}")
+    # Entry state stays last: the step-end code rewrites it as the vector tail.
+    if entry_budget_visibility:
+        coordinates = (*coordinates, "entry_trades_left_fraction", "entry_cooldown_left_fraction")
     if entry_state_visibility:
         coordinates = (*coordinates, *(f"entry_state_{name.lower()}" for name in ENTRY_STATES))
     return ObservationSchema(version, coordinates, entry_state_visibility)

@@ -124,6 +124,8 @@ def write_evaluation_artifacts(
             activity_status=str(test_activity["status"]),
         )
         test_payload["evaluation_period_role"] = evaluation_period_role
+        # A failed training gate keeps these metrics as report-only evidence.
+        test_payload["training_gate_failed"] = train_gate.get("ok") is not True
         test_payload["oos_role"] = (
             "development_validation"
             if evaluation_period_role == "development_validation"

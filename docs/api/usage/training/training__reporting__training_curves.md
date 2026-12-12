@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `training.reporting.traini
 
 **Purpose:** Chart the dashboard CSV written during ``learn()``.
 
-**Exact API:** {py:obj}`training.reporting.training_curves.save_dashboard_plots` · **Source:** [training/reporting/training_curves.py:738](../../../../training/reporting/training_curves.py#L738)
+**Exact API:** {py:obj}`training.reporting.training_curves.save_dashboard_plots` · **Source:** [training/reporting/training_curves.py:746](../../../../training/reporting/training_curves.py#L746)
 
 **Inputs and outputs:**
 
@@ -72,7 +72,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Generate all training-progress charts from *log_path* CSV into *out_dir*.
 
-**Exact API:** {py:obj}`training.reporting.training_curves.save_training_plots` · **Source:** [training/reporting/training_curves.py:515](../../../../training/reporting/training_curves.py#L515)
+**Exact API:** {py:obj}`training.reporting.training_curves.save_training_plots` · **Source:** [training/reporting/training_curves.py:522](../../../../training/reporting/training_curves.py#L522)
 
 **Inputs and outputs:**
 

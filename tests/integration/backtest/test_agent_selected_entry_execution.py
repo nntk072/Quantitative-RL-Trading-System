@@ -305,15 +305,11 @@ def test_event_backtest_rejects_new_entry_during_configured_open_blackout() -> N
     )
 
     records = result["trades"].to_dict("records")
-    blackout_rejects = [event for event in records if event.get("reason") == "open_blackout"]
     submission = next(event for event in records if event.get("type") == "order_submit")
+    offered = result["policy_decisions"].set_index("decision_bar_time")["trade_setup_eligible"]
 
-    assert [event["decision_bar"] for event in blackout_rejects] == [1, 2]
-    assert [event["decision_bar_time"] for event in blackout_rejects] == [
-        bars.index[1],
-        bars.index[2],
-    ]
-    assert all(event["trade_setup_candidate_id"] == candidate_id for event in blackout_rejects)
+    # Inside the block the setup is not offered, so asking for it sends no order.
+    assert not offered.loc[[bars.index[1], bars.index[2]]].any()
     assert submission["decision_bar"] == 3
     assert submission["decision_bar_time"] == bars.index[3]
 
@@ -675,7 +671,7 @@ def test_event_backtest_cancels_limit_when_po3_or_deviation_source_ends(
     assert not any(event.get("type") in {"order_fill", "open"} for event in records)
 
 
-def test_reversal_close_keeps_the_policy_decision_that_triggered_it() -> None:
+def test_open_trade_is_not_reversed_by_an_opposite_setup() -> None:
     bars, features, _, schema, long_candidate_id, _ = _backtest_inputs()
     short_candidate_id = trade_setup_candidate_id("fvg_retest", "M1", -1)
     features["entry_idea_fvg_retest_M1_short"] = 1.0
@@ -685,7 +681,7 @@ def test_reversal_close_keeps_the_policy_decision_that_triggered_it() -> None:
     ]
     calls = 0
 
-    def reverse_once(_observation: Any) -> Array:
+    def ask_to_reverse(_observation: Any) -> Array:
         nonlocal calls
         action = actions[min(calls, len(actions) - 1)]
         calls += 1
@@ -694,7 +690,7 @@ def test_reversal_close_keeps_the_policy_decision_that_triggered_it() -> None:
     result = run_backtest(
         bars,
         features,
-        reverse_once,
+        ask_to_reverse,
         obs_window=1,
         cost_model=CostModel(spread_points=0.0, point_size=0.25, commission_per_lot=0.0),
         hold_on_zero=True,
@@ -705,17 +701,12 @@ def test_reversal_close_keeps_the_policy_decision_that_triggered_it() -> None:
     )
     events = result["trades"].to_dict("records")
     opens = [event for event in events if event.get("type") == "open"]
-    reversal_close = next(
-        event
-        for event in events
-        if event.get("type") == "close" and event.get("position_id") == opens[0]["position_id"]
-    )
-    decisions = result["policy_decisions"].set_index("decision_id")
     first_open_submit = next(
         event
         for event in events
         if event.get("type") == "order_submit" and event.get("order_id") == opens[0].get("order_id")
     )
+    decisions = result["policy_decisions"].set_index("decision_id")
 
     assert opens[0]["direction"] == 1
     assert (
@@ -725,9 +716,10 @@ def test_reversal_close_keeps_the_policy_decision_that_triggered_it() -> None:
         opens[0]["trade_setup_source_event_id"]
         == decisions.loc[opens[0]["decision_id"], "trade_setup_source_event_id"]
     )
-    assert reversal_close["position_id"] == opens[0]["position_id"]
-    assert reversal_close["decision_id"] in decisions.index
-    assert decisions.loc[reversal_close["decision_id"], "action"] == -1
+    # One trade at a time: the opposite setup is not offered and closes nothing.
+    assert len(opens) == 1
+    assert not [event for event in events if event.get("type") == "close"]
+    assert not decisions["trade_setup_eligible"].iloc[1:].any()
 
 
 def test_limit_touch_and_trade_through_assumptions_are_explicit_sensitivities() -> None:
@@ -924,10 +916,11 @@ def test_market_tick_slippage_is_included_before_risk_sizing() -> None:
         *(stamp + pd.Timedelta(seconds=1) for stamp in bars.index[3:]),
         bars.index[-1] + pd.Timedelta(minutes=1, seconds=1),
     ]
+    # Bid 0.5 above the 20000.0 bar open: a 0.5-point adverse move that the cap (5) covers.
     tickbook = TickBook(
         np.asarray([stamp.value for stamp in quote_times], dtype=np.int64),
-        np.full(len(quote_times), 20_000.0),
-        np.full(len(quote_times), 20_000.25),
+        np.full(len(quote_times), 20_000.5),
+        np.full(len(quote_times), 20_000.75),
     )
 
     class GeometryStrategy:
@@ -951,14 +944,14 @@ def test_market_tick_slippage_is_included_before_risk_sizing() -> None:
         trade_setup_action_schema=schema,
         tickbook=tickbook,
         tick_execution_required=True,
-        tick_fill_slippage_points=0.5,
+        tick_fill_slippage_points=5.0,
         strategy=GeometryStrategy(),
     )
     opened = next(
         event for event in result["trades"].to_dict("records") if event.get("type") == "open"
     )
     actual_stop_risk = (float(opened["price"]) - float(opened["sl_price"])) * float(opened["lots"])
-    assert opened["price"] == pytest.approx(20_000.75)
+    assert opened["price"] == pytest.approx(20_001.25)  # ask 20000.75 + 0.5 adverse move
     assert opened["fill_time"] == fill_time
     assert actual_stop_risk <= float(opened["risk_budget_usd"])
 

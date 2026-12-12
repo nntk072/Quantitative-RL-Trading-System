@@ -13,6 +13,7 @@ from configuration import load_config
 from market_data.loading import run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config
 from simulation.environment.env import TradingEnv
+from simulation.environment.trading_environment_factory import configured_min_sl_points
 from training.configuration.strategy_overlays import merge_strategy_config
 from training.runner.feature_preparation import build_split_scoped_features
 from training.setup.environments import (
@@ -51,7 +52,7 @@ def make_env(cfg, bars, feat):
         block_overnight=bool(cfg.env.get("block_overnight", True)),
         eod_risk=dict(cfg.env.get("eod_risk", {})),
         min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=float(cfg.risk.get("min_sl_points", 0.0)),
+        min_sl_points=configured_min_sl_points(cfg),
         max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
         entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
         reward_mode=str(cfg.env.get("reward_mode", "dsr")),

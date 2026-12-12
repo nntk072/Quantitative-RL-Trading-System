@@ -43,7 +43,11 @@ api_paths:
 - trading/strategies/strategy_contract.py
 - trading/column_schema.py
 - trading/orders/levels.py
+- trading/orders/patterns.py
 caller_paths:
+- evaluation/trade_ideas/outcomes.py
+- tests/unit/trading/test_tick_adverse_reference.py
+- tests/unit/trading/test_trade_patterns.py
 - tests/unit/trading/test_semantic_oracle_limits_sizing.py
 - tests/unit/trading/test_semantic_oracle_costs.py
 - tests/unit/trading/test_order_level_geometry.py
@@ -62,6 +66,7 @@ caller_paths:
 - tests/unit/trading/test_breakout_simulation_contract.py
 - tests/unit/trading/test_quote_execution_contracts.py
 - evaluation/candidate_execution.py
+- evaluation/candidate_expectancy.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reporting/account_state_trace_reconciliation.py
 - evaluation/reporting/cost_decomposition.py
@@ -78,6 +83,7 @@ caller_paths:
 - simulation/backtest/protective_management.py
 - simulation/backtest/protective_liquidation.py
 - simulation/backtest/runtime.py
+- simulation/entry_candidate_mask.py
 - simulation/entry_evidence.py
 - simulation/environment/account_policy_initialization.py
 - simulation/environment/actions/decoding.py
@@ -183,6 +189,7 @@ caller_paths:
 - tests/unit/trading/test_signal_series_strategy.py
 - tests/unit/trading/test_buy_and_hold_baseline.py
 - tests/unit/trading/test_lstm_classifier_contracts.py
+- tests/unit/trading/test_room_risk_cap.py
 - tests/unit/trading/test_step_indexed_strategy.py
 - tests/unit/trading/test_stop_management.py
 - tests/unit/trading/test_strategy_coverage_contracts.py
@@ -199,6 +206,7 @@ caller_paths:
 - tools/quality/local_checks/property_campaign.py
 - tools/quality/local_checks/product_oracles.py
 - tests/unit/simulation/test_environment/test_checkpoint_state.py
+- tests/unit/simulation/test_environment/test_trade_pattern_filter.py
 source_scopes:
 - path: trading/account
   study_ids:

@@ -26,7 +26,7 @@ This page contains 5 public callable records owned by `trading.orders.timeframes
 
 **Observed usage:**
 
-1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L164)
+1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L165)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -46,7 +46,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L129)
+2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L131)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -95,7 +95,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `target_menu`](../../../../trading/orders/targets.py#L154)
+1. [production caller: `target_menu`](../../../../trading/orders/targets.py#L160)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -158,7 +158,7 @@ def source_timeframe(reference_name: str) -> str:
 
 **Observed usage:**
 
-1. [production caller: `_timeframe_rank_for_stop`](../../../../trading/orders/stops.py#L32)
+1. [production caller: `_timeframe_rank_for_stop`](../../../../trading/orders/stops.py#L33)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -196,7 +196,7 @@ def _timeframe_rank_for_stop(name: str) -> int:
 
 **Observed usage:**
 
-1. [production caller: `_with_menus`](../../../../trading/orders/entries.py#L128)
+1. [production caller: `_with_menus`](../../../../trading/orders/entries.py#L130)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -245,7 +245,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L149)
+1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L150)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -264,7 +264,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L98)
+2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L100)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

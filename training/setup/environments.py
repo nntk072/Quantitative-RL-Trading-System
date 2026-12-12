@@ -12,6 +12,7 @@ from decisioning.contracts import DecisionProvider
 from evaluation.rollout.trained_policy_rollout import evaluate_model
 from simulation.environment import (
     build_eval_common,
+    configured_min_sl_points,
     cost_model,
     eval_guardrail_kwargs,
     fill_delay_ms,
@@ -32,6 +33,7 @@ __all__ = [
     "build_eval_common",
     "build_eval_provider",
     "build_sb3_provider",
+    "configured_min_sl_points",
     "cost_model",
     "eval_guardrail_kwargs",
     "_evaluate_final_split",
@@ -78,6 +80,11 @@ def _training_episodic(cfg: Any) -> bool:
         if max_episode_steps(cfg) is not None:
             raise ValueError(
                 "training.episode_mode='full_split' requires env.max_episode_steps=null"
+            )
+        if str(cfg.env.get("reset_start_mode", "first_bar")) == "random_session":
+            raise ValueError(
+                "env.reset_start_mode='random_session' requires "
+                "training.episode_mode='risk_terminated'"
             )
         return False
     if mode == "risk_terminated":

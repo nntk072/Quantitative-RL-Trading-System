@@ -20,7 +20,7 @@ This page contains 1 public callable records owned by `experiments.runs`. Status
 
 **Observed usage:**
 
-1. [test fixture: `test_experiment_run_package_entrypoint_delegates_to_controller`](../../../../tests/unit/experiments/test_experiment_run_artifacts.py#L1327)
+1. [test fixture: `test_experiment_run_package_entrypoint_delegates_to_controller`](../../../../tests/unit/experiments/test_experiment_run_artifacts.py#L1442)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

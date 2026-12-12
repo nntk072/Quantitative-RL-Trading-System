@@ -8,7 +8,7 @@ from omegaconf import OmegaConf
 
 from decisioning.observations import OBSERVATION_SCHEMA_REPEATED_PAYOUT
 from market_data.news.guard import news_guard_config
-from trading.execution import CostModel
+from trading.execution import CostModel, min_sl_points_floor
 from trading.policy import resolve_trading_policy_mapping
 from trading.strategies import BaselineStrategy, DistributionStrategy, PO3IFVGStrategy
 
@@ -16,6 +16,7 @@ from .distribution_reward import DistributionReward
 from .env import TradingEnv
 from .po3_reward import PO3Reward
 from .spec import EnvSpec
+from .trading_environment_factory import reset_start_mode
 
 
 def _block(config: dict[str, Any], name: str) -> dict[str, Any]:
@@ -48,6 +49,14 @@ def _strategy(config: dict[str, Any], strategy_actions: bool) -> tuple[Any, Any,
     reward_cfg = values.get("reward", {}) or {}
     entry_cfg = values.get("entry", {}) or {}
     name = str(values.get("name", "baseline"))
+    risk_values = values.get("risk", {}) or {}
+    min_reward_risk = (
+        float(risk_values["rr_range"][0])
+        if bool(risk_values.get("structural_exits", False))
+        else None
+    )
+    setup_atr_mult = float(risk_values.get("min_stop_setup_atr_mult", 0.0))
+    setup_atr_cap = float(risk_values.get("max_stop_setup_atr_mult", 0.0))
     gate = bool(entry_cfg.get("enforce_gate", False))
     manipulation = str(values.get("manipulation_filter", "against"))
     weight = float(reward_cfg.get("strategy_weight", 0.0))
@@ -71,6 +80,9 @@ def _strategy(config: dict[str, Any], strategy_actions: bool) -> tuple[Any, Any,
             distribution_bonus=float(reward_cfg.get("distribution_bonus", 0.005)),
             sweep_penalty=float(reward_cfg.get("sweep_penalty", 0.02)),
         )
+        strategy.min_reward_risk = min_reward_risk
+        strategy.min_stop_setup_atr_mult = setup_atr_mult
+        strategy.max_stop_setup_atr_mult = setup_atr_cap
         return strategy, reward, weight
     if name == "distribution":
         features = _block(config, "features")
@@ -93,8 +105,15 @@ def _strategy(config: dict[str, Any], strategy_actions: bool) -> tuple[Any, Any,
             sweep_penalty=float(reward_cfg.get("sweep_penalty", 0.02)),
             distribution_bonus=float(reward_cfg.get("distribution_bonus", 0.005)),
         )
+        strategy.min_reward_risk = min_reward_risk
+        strategy.min_stop_setup_atr_mult = setup_atr_mult
+        strategy.max_stop_setup_atr_mult = setup_atr_cap
         return strategy, reward, weight
-    return BaselineStrategy(), None, 0.0
+    strategy = BaselineStrategy()
+    strategy.min_reward_risk = min_reward_risk
+    strategy.min_stop_setup_atr_mult = setup_atr_mult
+    strategy.max_stop_setup_atr_mult = setup_atr_cap
+    return strategy, None, 0.0
 
 
 def cost_model(config: dict[str, Any]) -> CostModel:
@@ -255,8 +274,10 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         max_loss_per_trade_usd=max_loss,
         lot_step=float(risk.get("lot_step", 0.01)),
         dsr_eta=float(env.get("reward_dsr_eta", 0.01)),
-        max_episode_steps=max_episode_steps(cfg),
+        # The step cap bounds training episodes only; evaluation covers the whole split.
+        max_episode_steps=max_episode_steps(cfg) if spec.episodic else None,
         episodic=spec.episodic,
+        reset_start_mode=reset_start_mode(cfg, episodic=spec.episodic and not spec.evaluation),
         continuous_actions=spec.algo == "sac",
         use_sweep_reward=spec.reward == "sweep",
         strategy=strategy,
@@ -268,6 +289,8 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
                 ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"),
             )
         ),
+        trade_pattern_filter=bool(env.get("trade_pattern_filter", False)),
+        allowed_trade_patterns=tuple(env.get("allowed_trade_patterns", ()) or ()),
         completed_htf_history_enabled=bool(env.get("completed_htf_history_enabled", True)),
         candidate_geometry_actions=bool(env.get("candidate_geometry_actions", False)),
         agent_entry_execution=bool(env.get("agent_entry_execution", False)),
@@ -295,10 +318,16 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         block_overnight=bool(env.get("block_overnight", True)),
         eod_risk=dict(env.get("eod_risk", {}) or {}),
         min_sl_atr_mult=float(risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=float(risk.get("min_sl_points", 0.0)),
+        min_sl_points=min_sl_points_floor(risk, cost_model(cfg)),
         max_entries_per_session=int(env.get("max_entries_per_session", 0)),
         open_manipulation_bars=int(env.get("open_manipulation_bars", 10)),
         entry_cooldown_bars=int(env.get("entry_cooldown_bars", 0)),
+        entry_budget_observation=bool(env.get("entry_budget_observation", False)),
+        uncapped_session_fraction=(
+            float(env.get("uncapped_session_fraction", 0.0))
+            if spec.episodic and not spec.evaluation
+            else 0.0
+        ),
         reward_mode=str(env.get("reward_mode", "dsr")),
         equity_log_growth_scale=float(env.get("equity_log_growth_scale", 100.0)),
         equity_log_growth_peak_dd_weight=float(env.get("equity_log_growth_peak_dd_weight", 0.5)),

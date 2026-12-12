@@ -18,6 +18,7 @@ from trading.execution import (
     FILL_COST_PROVENANCE_SCHEMA_VERSION,
     TRADE_CASHFLOW_SCHEMA_VERSION,
     Broker,
+    adverse_points_vs_reference,
     adverse_tick_fill_quote,
 )
 from trading.orders import OrderGeometry, place_strategy_order
@@ -31,6 +32,7 @@ from trading.risk import (
     stop_loss_risk_usd,
 )
 
+from ..entry_candidate_mask import pattern_stop_filter
 from .accounting import _record_close
 from .runtime import BacktestSettings, BacktestState
 
@@ -278,11 +280,35 @@ def apply_policy_action(
         market_entry_slippage_applied = (
             entry_order_type == "market" and settings.tick_fill_slippage_points > 0.0
         )
+        entry_slippage = (
+            float(settings.tick_fill_slippage_points) if market_entry_slippage_applied else 0.0
+        )
+        if market_entry_slippage_applied and settings.tickbook is not None:
+            # Tick-based, as the environment: spread plus the bid's move from the bar open.
+            # Above the cap the trade is not opened.
+            open_reference = float(bars.iloc[i]["open"])
+            spread_in = (fq[1] - fq[0]) if action == 1 else 0.0
+            adverse_in = adverse_points_vs_reference(fq, action, open_reference, opening=True)
+            if spread_in + adverse_in > settings.tick_fill_slippage_points:
+                state.trade_log.append(
+                    {
+                        "type": "reject",
+                        "decision_id": decision_id,
+                        "order_id": order_id,
+                        **selected_setup_context,
+                        "reason": "entry_cost_above_cap",
+                        "bar": i,
+                        "time": bar_time,
+                        "direction": action,
+                    }
+                )
+                return
+            entry_slippage = min(settings.tick_fill_slippage_points, adverse_in)
         entry_quote = (
             adverse_tick_fill_quote(
                 fq,
                 action,
-                settings.tick_fill_slippage_points,
+                entry_slippage,
                 opening=True,
             )
             if market_entry_slippage_applied
@@ -375,6 +401,19 @@ def apply_policy_action(
                         else 0.0
                     ),
                     trade_setup=trade_setup,
+                    stop_allowed=(
+                        pattern_stop_filter(
+                            settings.allowed_trade_patterns,
+                            setup=trade_setup,
+                            direction=action,
+                            entry_price=entry_price_for_calc,
+                            time=settings.pattern_times[i],  # type: ignore[index]
+                            h1_trend=float(settings.pattern_h1_trend[i]),  # type: ignore[index]
+                            atr_m15=float(settings.pattern_atr_m15[i]),  # type: ignore[index]
+                        )
+                        if settings.trade_pattern_filter
+                        else None
+                    ),
                 )
                 sl_price = placed_geometry.sl_price
                 tp_price = placed_geometry.tp_price
@@ -382,9 +421,11 @@ def apply_policy_action(
                     placed_geometry.exit_mode == "ema_21" or tp_price is not None
                 )
                 if not order_valid:
-                    reason = {"tp": "no_valid_tp", "ema": "no_ema_exit"}.get(
-                        placed_geometry.reject_kind, "no_valid_sl"
-                    )
+                    reason = {
+                        "tp": "no_valid_tp",
+                        "ema": "no_ema_exit",
+                        "pattern": "pattern_not_allowed",
+                    }.get(placed_geometry.reject_kind, "no_valid_sl")
                     state.trade_log.append(
                         {
                             "type": "reject",
@@ -587,6 +628,10 @@ def apply_policy_action(
                 or not selected_geometry.has_sl_mode
                 or selected_geometry.sl_mode_explicit
             )
+            if getattr(settings.strategy, "min_reward_risk", None) is not None:
+                # Structural exits: the stop stays where the trade was opened.
+                position.sl_mode = "fixed"
+                position.sl_mode_overridden = True
             position.tp_mode = (
                 selected_geometry.tp_mode if selected_geometry is not None else settings.tp_mode
             )
@@ -686,21 +731,15 @@ def apply_policy_action(
                 "pre_execution_quote_ask": pre_execution_quote[1],
                 "broker_execution_quote_bid": float(entry_quote[0]),
                 "broker_execution_quote_ask": float(entry_quote[1]),
-                "slippage_points_applied_here": (
-                    float(settings.tick_fill_slippage_points)
-                    if market_entry_slippage_applied
-                    else 0.0
-                ),
+                "slippage_points_applied_here": entry_slippage
+                if market_entry_slippage_applied
+                else 0.0,
                 "slippage_applied_here": market_entry_slippage_applied,
                 "slippage_application_mode": (
                     "transacted_side" if market_entry_slippage_applied else "none"
                 ),
                 "entry_slippage_applied": market_entry_slippage_applied,
-                "entry_slippage_points": (
-                    float(settings.tick_fill_slippage_points)
-                    if market_entry_slippage_applied
-                    else 0.0
-                ),
+                "entry_slippage_points": entry_slippage if market_entry_slippage_applied else 0.0,
                 "equity": state.account.equity,
                 **execution_meta,
                 **repeated_risk_metadata,

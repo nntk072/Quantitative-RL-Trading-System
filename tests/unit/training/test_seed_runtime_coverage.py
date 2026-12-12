@@ -979,6 +979,7 @@ def test_build_result_preserves_oos_role_and_per_seed_risk_provenance(
     runner.phase_timings_seconds = {"ppo_learn": 1.25}
     runner.manifest_path = run_dir / "manifest.json"
     runner.development_only = development_only
+    runner.dead_rollouts = None
     monkeypatch.setattr(seed_runtime, "get_action_space_width", lambda _env: 5)
     monkeypatch.setattr(seed_runtime, "action_schema_manifest", lambda _env: {"width": 5})
     monkeypatch.setattr(seed_runtime, "observation_account_dim", lambda _env: 2)

@@ -29,6 +29,8 @@ from ..market_view import BarView, FeatureRow
 from ..mixin_base import RuntimeMixinBase
 from ..sweep_reward import CompositeReward
 
+RESET_START_MODES = ("first_bar", "random_session")
+
 
 class EpisodeRuntimeMixin(RuntimeMixinBase):
     """Manage reset, bar progression, reward accounting, and episode termination."""
@@ -68,9 +70,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         """
         gym.Env.reset(cast(gym.Env[Any, Any], self), seed=seed, options=options)
 
-        self._ny_pos = int(np.searchsorted(self._ny_indices, self.obs_window, side="left"))
-        if self._ny_pos >= len(self._ny_indices):
-            self._ny_pos = max(0, len(self._ny_indices) - 1)
+        self._ny_pos = self._reset_start_position()
         self.step_idx = int(self._ny_indices[self._ny_pos]) if len(self._ny_indices) else 0
         self.account = self._create_account()
         self._peak_eod_dd_locked = False
@@ -111,6 +111,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         self._year_failed = False
         self._level_crosses: dict[tuple[int, str], Any] = {}
         self._session_entry_counts: dict[int, int] = {}
+        self._uncapped_sessions: dict[int, bool] = {}
         self._cooldown_until_bar = -1
         self._last_realized_close_pnl = None
         self._last_realized_close_r = None
@@ -140,7 +141,9 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         self._entry_rejection_order_id = None
         self._ep_start_equity = float(self.initial_balance)
         self._ep_reward_sum = 0.0
-        self._entry_diag = _empty_entry_diag(self.entry_state_machine is not None)
+        self._entry_diag = _empty_entry_diag(
+            self.entry_state_machine is not None, trade_pattern_filter=self.trade_pattern_filter
+        )
         self._previous_constraint_ratios = {"daily": 0.0, "max_loss": 0.0, "trailing": 0.0}
         self.cumulative_payouts = 0.0
         self.cycle_count = 1
@@ -712,6 +715,27 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
             }
 
         return float(self.reward_fn(pnl_step, **reward_kwargs))
+
+    def _reset_start_position(self) -> int:
+        """Position in ``_ny_indices`` where the next episode starts.
+
+        ``first_bar`` returns the first NY bar with a full observation window. ``random_session``
+        draws, from ``self.np_random``, one of that bar and the later NY session starts (positions
+        where the next NY index jumps, as in ``_is_ny_session_boundary``). Only past bars enter the
+        observation, so a later start reads no future data.
+
+        Returns:
+            Index into ``_ny_indices``.
+        """
+        ny = np.asarray(self._ny_indices)
+        first = int(np.searchsorted(ny, self.obs_window, side="left"))
+        if first >= len(ny):
+            return max(0, len(ny) - 1)
+        if getattr(self, "reset_start_mode", "first_bar") != "random_session":
+            return first
+        jumps = np.flatnonzero(ny[first + 1 :] > ny[first:-1] + 1) + first + 1
+        candidates = np.concatenate(([first], jumps))
+        return int(candidates[int(self.np_random.integers(len(candidates)))])
 
     def _resolve_ny_indices(self, bars: pd.DataFrame) -> np.ndarray[Any, Any]:
         """Absolute indices of NY tradable bars, or all bars if none match.
