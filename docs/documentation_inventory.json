@@ -1,5 +1,5 @@
 {
-  "page_count": 477,
+  "page_count": 476,
   "pages": [
     {
       "links": [
@@ -7887,23 +7887,6 @@
       "status": "research status is stated on page",
       "title": "Validation protocol",
       "type": "research"
-    },
-    {
-      "links": [
-        "architecture/README.md",
-        "reference/observation_schemas.md",
-        "reference/action_schemas.md",
-        "config.md",
-        "research/README.md",
-        "research/validation_protocol.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/research_reference.md",
-      "primary_navigation_owner": [],
-      "section": "home",
-      "status": "current",
-      "title": "Current contracts and research navigation",
-      "type": "developer"
     },
     {
       "links": [

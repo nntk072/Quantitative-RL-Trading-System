@@ -14,7 +14,7 @@ The framework supports historical research; it does not guarantee profitable tra
 - [Concepts](docs/concepts/README.md)
 - [Reference contracts](docs/reference/README.md)
 - [Research and evidence](docs/research/README.md)
-- [Operations](docs/operations/triton.md)
+- [Cluster operations (Triton only)](docs/operations/triton.md)
 
 ## Runtime path
 

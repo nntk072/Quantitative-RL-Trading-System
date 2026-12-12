@@ -28,6 +28,9 @@ does not imply that a strategy has predictive value.
 `features/technical/indicators.py` provides EMA, RSI, MACD, ATR, ADX, Bollinger
 features, stochastic values, volume-spike ratios, VWAP, returns, and realized
 volatility. Functions return pandas objects aligned to their input index.
+VWAP is off by default: `features.vwap_session` is `false` in
+`config/base/default.yaml`, and it stays off for feature caches and runs unless
+a study enables it. The implementation is kept for research.
 `ema_features` emits the EMA, one-bar slope, and relative distance for every
 configured span.
 
