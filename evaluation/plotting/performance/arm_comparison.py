@@ -12,12 +12,12 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
+    figure_style,
     save_figure,
-    thesis_style,
 )
 from evaluation.plotting.shared.labels import display_label
 
@@ -40,7 +40,7 @@ def normalised_equity(equity: pd.Series) -> pd.Series:
     return clean / clean.iloc[0]
 
 
-@thesis_style
+@figure_style
 def plot_arm_comparison(
     arms: Mapping[str, pd.Series],
     statuses: Mapping[str, str],
@@ -74,7 +74,7 @@ def plot_arm_comparison(
     missing = [name for name in arms if name not in statuses]
     if missing:
         raise ValueError(f"arms without a status: {missing}")
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(8.2, 4.8))
         ax.axhline(1.0, color="#999999", linewidth=0.8)
         for index, (name, equity) in enumerate(arms.items()):

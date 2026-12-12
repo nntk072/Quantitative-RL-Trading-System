@@ -85,7 +85,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L335)
+1. [production caller: `trade_rule_outcomes`](../../../../evaluation/trade_ideas/outcomes.py#L187)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    strategy = strategy_from_cfg(cfg)[0]
+    if strategy.min_reward_risk != 1.0:
+        raise ValueError(
+            f"the trade-idea report assumes a minimum reward:risk of 1R, config has {strategy.min_reward_risk}"
+        )
+    min_stop = configured_min_sl_points(cfg)
+    buffer = float(cfg.env.get("sl_buffer_pts", 0.0))
+    be_trigger_r = float(cfg.env.eod_risk.get("breakeven_trigger_r", 0.0))
+    be_buffer = float(cfg.env.eod_risk.get("breakeven_buffer_pts", 0.0))
+    htf = tuple(str(t) for t in cfg.risk.get("target_timeframes", ["M5", "M15", "H1"]))
+    point = (
+# … caller assertions omitted …
+```
+
+2. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L335)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -102,26 +121,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         "entry_cooldown_bars": int(cfg.env.get("entry_cooldown_bars", 0)),
         "entry_budget_observation": bool(cfg.env.get("entry_budget_observation", False)),
         "reward_mode": str(cfg.env.get("reward_mode", "dsr")),
-# … caller assertions omitted …
-```
-
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L718)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        strategy_reward=strategy_reward,
-        strategy_weight=strategy_weight,
-        block_overnight=bool(cfg.env.get("block_overnight", True)),
-        eod_risk=dict(cfg.env.get("eod_risk", {})),
-        min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=configured_min_sl_points(cfg),
-        max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
-        open_manipulation_bars=int(cfg.env.get("open_manipulation_bars", 10)),
-        entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
-        entry_budget_observation=bool(cfg.env.get("entry_budget_observation", False)),
-        # Only training episodes may drop the cap; evaluation envs are not episodic.
 # … caller assertions omitted …
 ```
 
@@ -308,7 +307,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L760)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L761)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -470,18 +469,18 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L684)
+1. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L685)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        contract_size=cfg.account.contract_size,
         max_loss_per_trade_usd=max_loss_per_trade(cfg),
         lot_step=float(cfg.risk.get("lot_step", 0.01)),
         reset_start_mode=reset_start_mode(cfg, episodic=episodic),
         dsr_eta=cfg.env.reward_dsr_eta,
-        max_episode_steps=max_episode_steps(cfg),
+        # The step cap bounds training episodes only; evaluation covers the whole split.
+        max_episode_steps=max_episode_steps(cfg) if episodic else None,
         episodic=episodic,
         continuous_actions=continuous_actions,
         use_sweep_reward=use_sweep_reward,
@@ -554,8 +553,8 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         lot_step=float(cfg.risk.get("lot_step", 0.01)),
         reset_start_mode=reset_start_mode(cfg, episodic=episodic),
         dsr_eta=cfg.env.reward_dsr_eta,
-        max_episode_steps=max_episode_steps(cfg),
-        episodic=episodic,
+        # The step cap bounds training episodes only; evaluation covers the whole split.
+        max_episode_steps=max_episode_steps(cfg) if episodic else None,
 # … caller assertions omitted …
 ```
 
@@ -608,7 +607,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L762)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L763)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -812,7 +811,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L774)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L775)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -881,7 +880,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L778)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L779)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -930,7 +929,21 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L269)
+1. [production caller: `trade_rule_outcomes`](../../../../evaluation/trade_ideas/outcomes.py#L182)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+    strategy = strategy_from_cfg(cfg)[0]
+    if strategy.min_reward_risk != 1.0:
+        raise ValueError(
+            f"the trade-idea report assumes a minimum reward:risk of 1R, config has {strategy.min_reward_risk}"
+        )
+    min_stop = configured_min_sl_points(cfg)
+# … caller assertions omitted …
+```
+
+2. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L269)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -941,23 +954,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     risk_frac_range, rr_ratio_range = strategy_risk_ranges(cfg)
     policy = resolve_trading_policy(cfg)
     resolved_cost_model = cost_model(cfg)
-# … caller assertions omitted …
-```
-
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L649)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-    continuous_actions = algo == "sac"
-    use_sweep_reward = reward == "sweep"
-    use_mtf, mtf_windows = mtf_settings(cfg, arch)
-    strategy, strategy_reward, strategy_weight = strategy_from_cfg(cfg)
-    risk_frac_range, rr_ratio_range = strategy_risk_ranges(cfg)
-    policy = resolve_trading_policy(cfg)
-    observation_schema_version = (
-        OBSERVATION_SCHEMA_REPEATED_PAYOUT
-        if policy.repeated_payout
 # … caller assertions omitted …
 ```
 

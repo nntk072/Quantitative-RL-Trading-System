@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
-from omegaconf import OmegaConf
+from omegaconf import DictConfig, OmegaConf
 
 from evaluation.trade_ideas.descriptions import DESCRIPTIONS, DISPLAY_NAMES, SKETCHES
 from evaluation.trade_ideas.outcomes import _beyond_zone
@@ -15,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 def test_every_configured_idea_has_a_name_a_description_and_a_sketch() -> None:
     settings = TradeIdeaSettings.from_config(
-        OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml")
+        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml"))
     )
     for idea in settings.ideas:
         assert idea in DISPLAY_NAMES, idea

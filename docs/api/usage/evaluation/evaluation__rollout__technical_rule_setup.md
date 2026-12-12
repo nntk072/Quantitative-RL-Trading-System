@@ -12,7 +12,7 @@ This page contains 7 public callable records owned by `evaluation.rollout.techni
 
 **Observed usage:**
 
-1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L380)
+1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L382)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -53,7 +53,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L379)
+1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L381)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

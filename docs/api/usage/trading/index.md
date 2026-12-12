@@ -1,6 +1,6 @@
 # Trading function usage
 
-This guide contains 178 public callable records across 37 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 180 public callable records across 37 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1

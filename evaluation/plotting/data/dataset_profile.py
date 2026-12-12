@@ -17,12 +17,12 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     LABEL_SIZE,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.labels import display_label, header_label
 
@@ -58,7 +58,7 @@ def log_returns_pct(close: pd.Series) -> pd.Series:
     return (log_close.diff().dropna() * 100.0).rename("log_return_pct")
 
 
-@thesis_style
+@figure_style
 def plot_return_shape(
     returns_pct: pd.Series,
     *,
@@ -87,7 +87,7 @@ def plot_return_shape(
     mean, sd = float(values.mean()), float(values.std())
     xs = np.linspace(lo, hi, 400)
     density = np.exp(-0.5 * ((xs - mean) / sd) ** 2) / (sd * np.sqrt(2 * np.pi))
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(8.0, 4.0))
         ax.hist(shown, bins=bins, density=True, color=OKABE_ITO[0], alpha=0.85, label="Returns")
         ax.plot(xs, density, color=OKABE_ITO[3], label="Normal fit")
@@ -98,7 +98,7 @@ def plot_return_shape(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_spread_histogram(spread: pd.Series, *, title: str, bins: int = 120) -> Figure:
     """Log-count histogram of a spread series with its median marked.
 
@@ -113,7 +113,7 @@ def plot_spread_histogram(spread: pd.Series, *, title: str, bins: int = 120) -> 
     values = spread.to_numpy(dtype=float)
     values = values[np.isfinite(values)]
     median = float(np.median(values))
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(8.0, 4.0))
         ax.hist(values, bins=bins, color=OKABE_ITO[0])
         ax.set_yscale("log")
@@ -125,7 +125,7 @@ def plot_spread_histogram(spread: pd.Series, *, title: str, bins: int = 120) -> 
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_feature_grid(
     frame: pd.DataFrame,
     *,
@@ -146,7 +146,7 @@ def plot_feature_grid(
     """
     columns = list(frame.columns)
     nrows = max(1, int(np.ceil(len(columns) / ncols)))
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, axes = plt.subplots(
             nrows, ncols, figsize=figure_size(3.0 * ncols, 2.5 * nrows), squeeze=False
         )
@@ -166,7 +166,7 @@ def plot_feature_grid(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_quality_table(table: pd.DataFrame, *, title: str) -> Figure:
     """Render a metrics-by-group table (metrics as rows, groups as columns).
 
@@ -177,7 +177,7 @@ def plot_quality_table(table: pd.DataFrame, *, title: str) -> Figure:
     Returns:
         The figure.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(9.0, 0.45 * (len(table) + 2)))
         ax.axis("off")
         cells = table.astype(str).to_numpy()
@@ -195,7 +195,7 @@ def plot_quality_table(table: pd.DataFrame, *, title: str) -> Figure:
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_split_timeline(
     spans: Sequence[SplitSpan],
     *,
@@ -217,7 +217,7 @@ def plot_split_timeline(
         The figure.
     """
     base = pd.Timestamp(origin)
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(11.0, 3.0))
         for span in spans:
             left = (pd.Timestamp(span.start) - base).days
@@ -274,7 +274,7 @@ def gap_share_by_month(bars: pd.DataFrame, *, flag_col: str = "gap_flag") -> pd.
     return bars[flag_col].astype(float).groupby(pd.DatetimeIndex(bars.index).to_period("M")).mean()
 
 
-@thesis_style
+@figure_style
 def plot_bars_per_day_and_gaps(
     bars: pd.DataFrame, *, title: str, flag_col: str = "gap_flag"
 ) -> Figure:
@@ -290,7 +290,7 @@ def plot_bars_per_day_and_gaps(
     """
     per_day = bars_per_day(bars)
     gaps = gap_share_by_month(bars, flag_col=flag_col)
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, (ax_day, ax_gap) = plt.subplots(1, 2, figsize=figure_size(11, 4.2))
         ax_day.hist(per_day.to_numpy(), bins=40, color=OKABE_ITO[0])
         ax_day.set_xlabel("bars per calendar day")
@@ -327,7 +327,7 @@ def bar_quality_summary(bars: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     return pd.DataFrame(summary)
 
 
-@thesis_style
+@figure_style
 def plot_feature_families(
     columns: Sequence[str],
     *,
@@ -354,7 +354,7 @@ def plot_feature_families(
     )
     top = families.most_common(top_n)
     order = [tf for tf in timeframes if tf in prefixes] + ["none"]
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, (ax_f, ax_t) = plt.subplots(
             1, 2, figsize=figure_size(11.5, 5.4), gridspec_kw={"width_ratios": [1.6, 1]}
         )

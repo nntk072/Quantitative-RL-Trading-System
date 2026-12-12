@@ -14,8 +14,8 @@ from evaluation.plotting.shared.figure_output import (
     FORMATS,
     OKABE_ITO,
     WATERMARK_SIZE,
+    figure_style,
     save_figure,
-    thesis_style,
 )
 
 DataStatus = Literal["real", "derived", "schematic", "example"]
@@ -37,7 +37,7 @@ class FigureRecord:
     files: tuple[str, ...]
 
 
-@thesis_style
+@figure_style
 def add_example_watermark(fig: Figure) -> None:
     """Stamp a faint example-data warning diagonally across the figure body.
 

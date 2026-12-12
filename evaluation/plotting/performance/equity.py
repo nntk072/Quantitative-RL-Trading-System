@@ -15,7 +15,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.metrics.trade_pairs import pair_trades as _pair_trades
-from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 
 from ..order_window import _extend_trade_window as _extend_trade_window
 from ..order_window import _extract_window as _extract_window
@@ -39,7 +39,7 @@ from ..shared.series import (
 )
 
 
-@thesis_style
+@figure_style
 def plot_equity_curve(
     equity: pd.Series,
     breaches: list[str] | None = None,
@@ -197,7 +197,7 @@ def plot_equity_curve(
     return fig
 
 
-@thesis_style
+@figure_style
 def _draw_dd_panel(
     ax: Any,
     series: pd.Series,
@@ -246,7 +246,7 @@ def _draw_dd_panel(
     ax.grid(True)
 
 
-@thesis_style
+@figure_style
 def plot_drawdown(
     equity: pd.Series,
     out_path: Path | str | None = None,

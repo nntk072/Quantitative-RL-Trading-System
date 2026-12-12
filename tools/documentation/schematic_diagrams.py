@@ -12,11 +12,11 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.schematic import (
     EDGE,
@@ -32,7 +32,7 @@ BLUE, YELLOW, GREEN, ORANGE = OKABE_ITO[5], OKABE_ITO[1], OKABE_ITO[2], OKABE_IT
 WHITE = "#ffffff"
 
 
-@thesis_style
+@figure_style
 def architecture_figure() -> Figure:
     """Package layout as sketched in the architecture block of AGENTS.md."""
     fig, ax = canvas(11.5, 5.0, "System architecture (package layout as sketched in AGENTS.md)")
@@ -78,7 +78,7 @@ def architecture_figure() -> Figure:
     return fig
 
 
-@thesis_style
+@figure_style
 def trade_lifecycle_figure() -> Figure:
     """Trade lifecycle flowchart from docs/concepts/trade_lifecycle.md."""
     fig, ax = canvas(8.0, 7.0, "Trade lifecycle")
@@ -164,7 +164,7 @@ def trade_lifecycle_figure() -> Figure:
     return fig
 
 
-@thesis_style
+@figure_style
 def observation_to_order_figure() -> Figure:
     """Causal observation to proposed, then accepted or rejected, order (observations_and_actions.md)."""
     fig, ax = canvas(
@@ -211,10 +211,10 @@ def observation_to_order_figure() -> Figure:
     return fig
 
 
-@thesis_style
+@figure_style
 def htf_alignment_figure() -> Figure:
     """Higher-timeframe values become visible only after their bar closes (no backward fill)."""
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(11.0, 2.6))
     ax.set_xlim(0, 4)
     ax.set_ylim(0, 2.2)
@@ -242,7 +242,7 @@ def htf_alignment_figure() -> Figure:
     return fig
 
 
-@thesis_style
+@figure_style
 def reverification_flow_figure() -> Figure:
     """Artifact admission and reverification: what is written, and what is left unchanged."""
     fig, ax = canvas(

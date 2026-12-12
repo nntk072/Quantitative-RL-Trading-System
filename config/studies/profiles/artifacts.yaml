@@ -11,7 +11,9 @@ api_paths:
 - artifacts/layout.py
 - artifacts/manifest.py
 - artifacts/checkpoint_resume.py
+- artifacts/plot_sources.py
 caller_paths:
+- tests/unit/artifacts/test_plot_sources.py
 - tests/unit/evaluation/test_reanalysis_validation.py
 - tests/unit/evaluation/test_reanalysis_provenance_contracts.py
 - tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
@@ -83,6 +85,7 @@ source_scopes:
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/layout.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/checkpoint_resume.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/plot_sources.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/retention.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/contracts.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/manifest.py, study_ids: [artifacts.manifest_and_promotion]}

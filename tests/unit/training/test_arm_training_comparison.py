@@ -36,7 +36,7 @@ def test_learning_curves_drop_missing_points_per_arm():
         if line.get_label() in {"Control campaign", "setup"}
     }
     assert set(arm_lines) == {"Control campaign", "setup"}
-    assert list(arm_lines["Control campaign"].get_xdata()) == [1, 3]
+    assert np.asarray(arm_lines["Control campaign"].get_xdata(), dtype=float).tolist() == [1.0, 3.0]
 
 
 def test_reward_components_have_one_panel_per_arm_and_draw_only_present_columns():
@@ -51,7 +51,9 @@ def test_reward_components_have_one_panel_per_arm_and_draw_only_present_columns(
     )
     assert len(fig.axes) == 2
     labels = {
-        line.get_label() for line in fig.axes[0].get_lines() if not line.get_label().startswith("_")
+        line.get_label()
+        for line in fig.axes[0].get_lines()
+        if not str(line.get_label()).startswith("_")
     }
     assert labels == {"PnL per 1,000 steps", "Breaches per 1,000 steps"}
 
@@ -76,9 +78,9 @@ def test_selection_shares_sum_to_one_and_skip_checkpoints_without_counts():
     )
     ax = fig.axes[0]
     assert len(ax.collections) == 2
-    top_band = ax.collections[-1].get_paths()[0].vertices
+    top_band = np.asarray(ax.collections[-1].get_paths()[0].vertices, dtype=float)
     assert top_band[:, 1].max() == pytest.approx(1.0)
-    assert set(np.round(top_band[:, 0])) == {1.0, 3.0}
+    assert set(np.round(top_band[:, 0]).tolist()) == {1.0, 3.0}
 
 
 def test_selection_shares_need_matching_columns():
@@ -111,7 +113,9 @@ def test_learning_curves_leave_out_arms_without_the_column():
         curves, title="No-trade", value_col="trade_setup/no_trade_rate"
     )
     labelled = [
-        line.get_label() for line in fig.axes[0].get_lines() if not line.get_label().startswith("_")
+        line.get_label()
+        for line in fig.axes[0].get_lines()
+        if not str(line.get_label()).startswith("_")
     ]
     assert labelled == ["setup"]
 

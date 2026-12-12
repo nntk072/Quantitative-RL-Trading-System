@@ -762,6 +762,7 @@ def test_evaluate_train_split_persists_json_safe_fail_time(
     runner.model = SimpleNamespace(num_timesteps=5)
     cast(Any, runner).provider = object()
     runner.seed_dir = tmp_path
+    runner.seed_model_dir = tmp_path
     runner.phase_timings_seconds = {}
     runner.eval_common = {}
     runner.test_result = None

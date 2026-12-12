@@ -1,6 +1,6 @@
-"""Thesis figure output: one type scale, one print size, one colour set, one save path.
+"""Figure output: one type scale, one print size, one colour set, one save path.
 
-Every plotting function is decorated with :func:`thesis_style`, which applies :data:`THESIS_RC`
+Every plotting function is decorated with :func:`figure_style`, which applies :data:`FIGURE_RC`
 while the figure is built. Sizes are named constants rather than literals, and :func:`figure_size`
 keeps every figure at one of two print widths so the same point size prints at the same scale.
 """
@@ -50,7 +50,7 @@ COLUMN_WIDTH_IN = 6.5
 FULL_WIDTH_IN = 9.0
 MIN_HEIGHT_IN = 2.8
 
-THESIS_RC: dict[str, object] = {
+FIGURE_RC: dict[str, object] = {
     "font.size": LABEL_SIZE,
     "axes.titlesize": TITLE_SIZE,
     "axes.titleweight": "bold",
@@ -110,8 +110,8 @@ def figure_size(width: float, height: float) -> tuple[float, float]:
     return target, max(MIN_HEIGHT_IN, height * target / width)
 
 
-def thesis_style(func: Callable[P, R]) -> Callable[P, R]:
-    """Build the wrapped plotting function's figures and text under :data:`THESIS_RC`.
+def figure_style(func: Callable[P, R]) -> Callable[P, R]:
+    """Build the wrapped plotting function's figures and text under :data:`FIGURE_RC`.
 
     Args:
         func: Plotting function to wrap.
@@ -122,7 +122,7 @@ def thesis_style(func: Callable[P, R]) -> Callable[P, R]:
 
     @functools.wraps(func)
     def styled(*args: P.args, **kwargs: P.kwargs) -> R:
-        """Call the plotting function with the thesis style active.
+        """Call the plotting function with the figure style active.
 
         Args:
             *args: Positional arguments for the plotting function.
@@ -131,7 +131,7 @@ def thesis_style(func: Callable[P, R]) -> Callable[P, R]:
         Returns:
             Whatever the plotting function returns.
         """
-        with plt.rc_context(THESIS_RC):
+        with plt.rc_context(FIGURE_RC):
             return func(*args, **kwargs)
 
     return styled
@@ -168,7 +168,7 @@ def save_figure(
     base = Path(path)
     base.parent.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         for name in formats:
             target = base.with_suffix(f".{name}")
             fig.savefig(target, dpi=dpi, bbox_inches="tight", format=name)
@@ -186,11 +186,11 @@ __all__ = [
     "OKABE_ITO",
     "PUBLISH_DPI",
     "SUPTITLE_SIZE",
-    "THESIS_RC",
+    "FIGURE_RC",
     "TICK_SIZE",
     "TITLE_SIZE",
     "WATERMARK_SIZE",
     "figure_size",
     "save_figure",
-    "thesis_style",
+    "figure_style",
 ]

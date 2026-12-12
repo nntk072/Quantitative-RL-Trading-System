@@ -26,7 +26,7 @@ from evaluation.plotting.shared.figure_output import (
     DENSE_SIZE,
     NOTE_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 
 try:
@@ -37,7 +37,7 @@ except ImportError:
     _PLOTLY = False
 
 
-@thesis_style
+@figure_style
 def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> Figure:
     """Process mpl.
 
@@ -60,7 +60,7 @@ def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> F
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_mae_mfe(
     table: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -111,7 +111,7 @@ def plot_mae_mfe(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_hold_time_pnl(
     closed: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -147,7 +147,7 @@ def plot_hold_time_pnl(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_rolling_winrate(
     closed: pd.DataFrame,
     window: int = 20,
@@ -189,7 +189,7 @@ def plot_rolling_winrate(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_tod_heatmap(
     closed: pd.DataFrame,
     out_path: Path | str | None = None,

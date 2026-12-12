@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from evaluation.metrics.decision_diversity import DiversityReport
-from evaluation.plotting.shared.figure_output import DENSE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import DENSE_SIZE, figure_size, figure_style
 
 _RR_PCTS: tuple[int, ...] = (10, 25, 50, 75, 90, 95)
 
@@ -40,7 +40,7 @@ def render_decision_diversity_figures(report: DiversityReport, directory: Path, 
     plt.close("all")
 
 
-@thesis_style
+@figure_style
 def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
     """Process the requested value.
 
@@ -64,7 +64,7 @@ def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
     plt.close(fig)
 
 
-@thesis_style
+@figure_style
 def _rr_hist(rr: pd.Series, path: Path, dpi: int) -> None:
     """Process hist.
 
@@ -86,7 +86,7 @@ def _rr_hist(rr: pd.Series, path: Path, dpi: int) -> None:
     plt.close(fig)
 
 
-@thesis_style
+@figure_style
 def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
     """Process the requested value.
 
@@ -112,7 +112,7 @@ def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
     plt.close(fig)
 
 
-@thesis_style
+@figure_style
 def _manipulation(table: pd.DataFrame, path: Path, dpi: int) -> None:
     """Process the requested value.
 
@@ -133,7 +133,7 @@ def _manipulation(table: pd.DataFrame, path: Path, dpi: int) -> None:
     plt.close(fig)
 
 
-@thesis_style
+@figure_style
 def _staircase(opens: pd.DataFrame, x_name: str, y_name: str, path: Path, dpi: int) -> None:
     """Process the requested value.
 

@@ -21,7 +21,7 @@ from evaluation.plotting.shared.figure_output import (
     NOTE_SIZE,
     TITLE_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 
 from ..shared.rendering import (
@@ -41,7 +41,7 @@ from .window import _structure_anchors as _structure_anchors
 log = logging.getLogger(__name__)
 
 
-@thesis_style
+@figure_style
 def plot_price_with_orders(
     bars: pd.DataFrame,
     trades: pd.DataFrame | None,
@@ -233,7 +233,7 @@ def plot_price_with_orders(
     return fig
 
 
-@thesis_style
+@figure_style
 def _plot_price_line_fallback(
     bars: pd.DataFrame,
     trades: pd.DataFrame | None,
@@ -631,7 +631,7 @@ def _draw_target_updates(ax: Any, events: pd.DataFrame) -> None:
         )
 
 
-@thesis_style
+@figure_style
 def plot_per_trade_orders(
     bars: pd.DataFrame,
     trades: pd.DataFrame,

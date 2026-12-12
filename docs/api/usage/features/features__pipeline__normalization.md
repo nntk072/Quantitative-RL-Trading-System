@@ -167,7 +167,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_split_raw_price_levels_keeps_ema_levels_out_of_zscore`](../../../../tests/unit/features/test_feature_build_inputs.py#L151)
+1. [test fixture: `test_split_raw_price_levels_keeps_ema_levels_out_of_zscore`](../../../../tests/unit/features/test_feature_build_inputs.py#L183)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

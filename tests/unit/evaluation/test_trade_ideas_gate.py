@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -41,7 +43,7 @@ def test_refused_missing_and_other_year_trades_are_left_out() -> None:
 
 
 def test_cell_passes_only_with_enough_trades_and_the_stress_cost_holds() -> None:
-    rows = (
+    rows: list[dict[str, Any]] = (
         [{"setup_family": "po3"}] * 200  # passes: net R positive at 1x and at 1.5x
         + [{"setup_family": "fvg_retest"}] * 199  # too few trades
         + [{"setup_family": "order_block", "near_gross": 0.1}] * 200  # net R exactly 0 at 1x

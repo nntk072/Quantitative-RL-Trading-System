@@ -126,6 +126,23 @@ def test_source_timeframe_training_mask_excludes_unclosed_source_bars() -> None:
     assert source_mask.tolist() == [True, False]
 
 
+def test_source_timeframe_training_mask_accepts_naive_bar_index() -> None:
+    primary_index = pd.date_range("2025-01-06 09:00", periods=3, freq="1h")
+    train_mask = pd.Series([True, True, False], index=primary_index)
+
+    source_mask = source_timeframe_training_mask(
+        pd.DataFrame(index=primary_index[:2]),
+        pd.DataFrame(index=primary_index),
+        train_mask,
+        "H1",
+        scheduled_closes={},
+        session_start="16:30",
+    )
+
+    assert source_mask is not None
+    assert source_mask.tolist() == [True, False]
+
+
 def test_source_timeframe_training_mask_handles_missing_train_rows() -> None:
     primary_index = pd.date_range("2025-01-06 09:00", periods=2, freq="1h", tz="Etc/GMT-3")
     primary = pd.DataFrame(index=primary_index)

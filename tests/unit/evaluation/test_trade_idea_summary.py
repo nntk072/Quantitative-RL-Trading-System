@@ -7,6 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.patches import Rectangle
 
 from evaluation.plotting.diagnostics.trade_idea_summary import (  # noqa: E402
     baseline_net_r,
@@ -59,7 +60,7 @@ def test_cumulative_curves_are_summed_in_time_order_whatever_the_row_order():
         times, strategy, baseline, title="C", strategy_label="setup", baseline_label="random"
     )
     strategy_line = fig.axes[0].get_lines()[0]
-    np.testing.assert_allclose(strategy_line.get_ydata(), [1.0, 3.0, 6.0])
+    np.testing.assert_allclose(np.asarray(strategy_line.get_ydata(), dtype=float), [1.0, 3.0, 6.0])
 
 
 def test_cell_sizes_title_counts_cells_meeting_the_minimum():
@@ -79,7 +80,9 @@ def test_labelled_values_add_a_reference_line_when_given():
         reference=-0.417,
         reference_label="unconditional",
     )
-    assert any(line.get_ydata()[0] == -0.417 for line in fig.axes[0].get_lines())
+    assert any(
+        np.asarray(line.get_ydata(), dtype=float)[0] == -0.417 for line in fig.axes[0].get_lines()
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -116,6 +119,6 @@ def test_horizontal_labelled_values_put_labels_down_the_side():
         horizontal=True,
     )
     ax = fig.axes[0]
-    assert [bar.get_width() for bar in ax.patches] == [-0.3, -0.1]
+    assert [bar.get_width() for bar in ax.patches if isinstance(bar, Rectangle)] == [-0.3, -0.1]
     assert ax.get_xlabel() == "mean R"
     assert ax.yaxis_inverted()

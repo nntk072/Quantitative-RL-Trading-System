@@ -29,7 +29,7 @@ import matplotlib.ticker as mticker
 import pandas as pd
 from matplotlib.figure import Figure
 
-from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 
 # White-theme colour palette
 _C0 = "#1565c0"  # blue
@@ -119,7 +119,7 @@ def _valid(df: pd.DataFrame, col: str) -> pd.DataFrame:
     return df[["timestep", col]].dropna()
 
 
-@thesis_style
+@figure_style
 def plot_learning_curve(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
@@ -154,7 +154,7 @@ def plot_learning_curve(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150) -> Figure:
     """Plot available policy, value, and entropy losses over training steps.
 
@@ -196,7 +196,7 @@ def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int =
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_entropy_explvar(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
@@ -247,7 +247,7 @@ def plot_entropy_explvar(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_kl_clip(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150) -> Figure:
     """Plot approximate KL divergence and clip fraction over training steps.
 
@@ -289,7 +289,7 @@ def plot_kl_clip(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int 
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_mode_means(
     df: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -345,7 +345,7 @@ def plot_mode_means(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_learning_rate(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
@@ -663,7 +663,7 @@ def _has_points(df: pd.DataFrame, cols: tuple[str, ...]) -> bool:
     return any(len(_numeric(df, col)) > 0 for col in cols)
 
 
-@thesis_style
+@figure_style
 def _line_chart(
     df: pd.DataFrame,
     cols: tuple[tuple[str, str], ...],
@@ -742,7 +742,7 @@ def _html_lines(
     fig.write_html(str(out_path), include_plotlyjs="cdn")
 
 
-@thesis_style
+@figure_style
 def save_dashboard_plots(
     log_path: Path | str,
     out_dir: Path | str,

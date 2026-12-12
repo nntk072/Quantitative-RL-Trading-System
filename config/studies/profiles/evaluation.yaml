@@ -4,9 +4,22 @@ api_paths:
 - evaluation/period_role.py
 - evaluation/metrics/calibration.py
 - evaluation/metrics/candle_quality.py
+- evaluation/plotting/data/dataset_profile.py
+- evaluation/plotting/diagnostics/job_timeline.py
+- evaluation/plotting/diagnostics/normaliser_drift.py
+- evaluation/plotting/diagnostics/observation_scale.py
+- evaluation/plotting/diagnostics/trade_idea_cells.py
+- evaluation/plotting/diagnostics/trade_idea_summary.py
 - evaluation/plotting/interactive_plot_rendering.py
 - evaluation/plotting/interactive_comparison.py
 - evaluation/plotting/interactive/__init__.py
+- evaluation/plotting/performance/arm_comparison.py
+- evaluation/plotting/performance/arm_diagnostics.py
+- evaluation/plotting/shared/figure_manifest.py
+- evaluation/plotting/shared/figure_output.py
+- evaluation/plotting/shared/labels.py
+- evaluation/plotting/shared/review_pdf.py
+- evaluation/plotting/shared/schematic.py
 - evaluation/reanalysis/checkpoint.py
 - evaluation/__init__.py
 - evaluation/candidate_eligibility.py
@@ -90,14 +103,39 @@ api_paths:
 - evaluation/rollout/trained_policy_rollout.py
 - evaluation/plotting/interactive_performance.py
 - evaluation/rollout/technical_rule_setup.py
+- evaluation/trade_ideas/costs.py
+- evaluation/trade_ideas/descriptions.py
+- evaluation/trade_ideas/gate.py
+- evaluation/trade_ideas/outcomes.py
+- evaluation/trade_ideas/report.py
+- evaluation/trade_ideas/settings.py
+- evaluation/trade_ideas/statistics.py
 caller_paths:
+- tests/integration/evaluation/test_figure_set_manifest.py
+- tests/unit/evaluation/test_arm_diagnostics.py
+- tests/unit/evaluation/test_dataset_profile.py
+- tests/unit/evaluation/test_figure_manifest.py
+- tests/unit/evaluation/test_figure_style.py
+- tests/unit/evaluation/test_job_timeline.py
+- tests/unit/evaluation/test_normaliser_drift.py
 - tests/unit/evaluation/test_period_role.py
 - tests/unit/evaluation/test_order_chart_mplfinance_contracts.py
 - tests/unit/evaluation/test_decision_diversity_coverage.py
 - tests/unit/evaluation/test_checkpoint_reanalysis_and_order_helpers.py
 - tests/unit/evaluation/test_baseline_stop_features.py
 - tests/unit/evaluation/test_interactive_baseline_comparison.py
+- tests/unit/evaluation/test_plot_labels.py
+- tests/unit/evaluation/test_review_pdf.py
+- tests/unit/evaluation/test_thesis_figures.py
+- tests/unit/evaluation/test_trade_idea_summary.py
+- tests/unit/evaluation/test_trade_ideas_costs.py
+- tests/unit/evaluation/test_trade_ideas_gate.py
+- tests/unit/evaluation/test_trade_ideas_report.py
+- tests/unit/evaluation/test_trade_ideas_settings.py
+- tests/unit/evaluation/test_trade_ideas_statistics.py
+- tests/unit/tooling/test_schematic_diagrams.py
 - tests/unit/training/test_seed_runtime_additional_coverage.py
+- tools/documentation/schematic_diagrams.py
 - training/artifacts/aggregation.py
 - tests/unit/evaluation/test_reanalysis_main_flow_contracts.py
 - tests/unit/evaluation/test_bootstrap_edge_cases.py
@@ -215,6 +253,8 @@ caller_paths:
 - training/artifacts/manifests.py
 - training/callbacks/dashboard.py
 - training/configuration/survival_gate.py
+- training/reporting/arm_training_comparison.py
+- training/reporting/training_curves.py
 - training/runner/backtest.py
 - training/runner/baselines.py
 - training/runner/data_stage.py
@@ -231,6 +271,7 @@ source_scopes:
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/reporting, study_ids: [evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports]}
   - {path: evaluation/plotting, study_ids: [evaluation.reporting_and_exports]}
+  - {path: evaluation/trade_ideas, study_ids: [evaluation.reporting_and_exports]}
   - {path: evaluation/reanalysis, study_ids: [evaluation.provenance_and_checkpoint_reanalysis]}
   - {path: evaluation/candidate_eligibility.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_execution.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}

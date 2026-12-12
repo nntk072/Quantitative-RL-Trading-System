@@ -12,7 +12,7 @@ This page contains 14 public callable records owned by `evaluation.rollout.rando
 
 **Observed usage:**
 
-1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L515)
+1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L517)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -39,7 +39,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L667)
+2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L669)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -76,7 +76,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L514)
+1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L516)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -105,7 +105,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L667)
+2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L669)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -142,7 +142,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L469)
+1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L471)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -166,7 +166,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L102)
+2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L103)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -203,7 +203,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L468)
+1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L470)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -229,7 +229,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L101)
+2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L102)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -268,7 +268,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L515)
+1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L517)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -295,7 +295,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L667)
+2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L669)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -332,7 +332,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L514)
+1. [test fixture: `test_existing_policy_rejects_action_schema_mismatch`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L516)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -361,7 +361,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L667)
+2. [test fixture: `test_tier0_baseline_bundle_has_valid_manifest_and_hashed_artifacts`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L669)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -398,7 +398,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L469)
+1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L471)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -422,7 +422,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L102)
+2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L103)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -459,7 +459,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L468)
+1. [test fixture: `test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L470)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -485,7 +485,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L101)
+2. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L102)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

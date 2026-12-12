@@ -22,7 +22,7 @@ from evaluation.plotting.shared.figure_output import (
     NOTE_SIZE,
     SUPTITLE_SIZE,
     TITLE_SIZE,
-    thesis_style,
+    figure_style,
 )
 
 PAGE_SIZE = (11.0, 8.5)
@@ -41,7 +41,7 @@ class ReviewFigure:
     image: Path
 
 
-@thesis_style
+@figure_style
 def _index_page(figures: Sequence[ReviewFigure], heading: str) -> Figure:
     """Build one index page listing figure ids, statuses, periods and titles.
 
@@ -62,7 +62,7 @@ def _index_page(figures: Sequence[ReviewFigure], heading: str) -> Figure:
     return fig
 
 
-@thesis_style
+@figure_style
 def _figure_page(item: ReviewFigure) -> Figure:
     """Build one page showing a figure with its id, title and status.
 

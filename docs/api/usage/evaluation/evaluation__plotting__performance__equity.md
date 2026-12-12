@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `evaluation.plotting.perfo
 
 **Purpose:** Two-panel chart: peak-to-trough DD (%) and daily DD (USD).
 
-**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_drawdown` · **Source:** [evaluation/plotting/performance/equity.py:247](../../../../evaluation/plotting/performance/equity.py#L247)
+**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_drawdown` · **Source:** [evaluation/plotting/performance/equity.py:250](../../../../evaluation/plotting/performance/equity.py#L250)
 
 **Inputs and outputs:**
 
@@ -52,7 +52,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Equity over time with peak line, FTMO threshold lines, and breach markers.
 
-**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_equity_curve` · **Source:** [evaluation/plotting/performance/equity.py:41](../../../../evaluation/plotting/performance/equity.py#L41)
+**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_equity_curve` · **Source:** [evaluation/plotting/performance/equity.py:43](../../../../evaluation/plotting/performance/equity.py#L43)
 
 **Inputs and outputs:**
 

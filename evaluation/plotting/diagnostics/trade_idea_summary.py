@@ -16,12 +16,12 @@ from matplotlib.figure import Figure
 
 from evaluation.plotting.shared.figure_output import (
     DENSE_SIZE,
+    FIGURE_RC,
     LABEL_SIZE,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.labels import display_label
 from evaluation.trade_ideas.gate import net_r
@@ -50,7 +50,7 @@ def baseline_net_r(
     return net_r(frame[gross_col], frame[stop_col], frame[cost_col], multiplier)
 
 
-@thesis_style
+@figure_style
 def plot_setup_counts(
     frame: pd.DataFrame,
     *,
@@ -81,7 +81,7 @@ def plot_setup_counts(
     )
     values = counts.to_numpy()
     top = float(values.max()) if values.size else 0.0
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(9.2, 3.8))
         image = ax.imshow(values, cmap="Blues", aspect="auto")
         ax.set_xticks(range(counts.shape[1]), [display_label(str(c)) for c in counts.columns])
@@ -101,7 +101,7 @@ def plot_setup_counts(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_net_r_by_group(
     panels: Mapping[str, pd.DataFrame],
     *,
@@ -124,7 +124,7 @@ def plot_net_r_by_group(
     Returns:
         The figure.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, axes = plt.subplots(
             1, len(panels), figsize=figure_size(5.8 * len(panels), 4.4), sharey=True, squeeze=False
         )
@@ -141,7 +141,7 @@ def plot_net_r_by_group(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_bootstrap_means(table: pd.DataFrame, *, title: str, xlabel: str) -> Figure:
     """Group means with bootstrap intervals (``group``, ``n``, ``mean``, ``lo``, ``hi``).
 
@@ -153,7 +153,7 @@ def plot_bootstrap_means(table: pd.DataFrame, *, title: str, xlabel: str) -> Fig
     Returns:
         The figure.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(7.4, 3.9))
         y = np.arange(len(table))
         ax.errorbar(
@@ -178,7 +178,7 @@ def plot_bootstrap_means(table: pd.DataFrame, *, title: str, xlabel: str) -> Fig
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_cumulative_vs_baseline(
     times: pd.Series,
     strategy: pd.Series,
@@ -208,7 +208,7 @@ def plot_cumulative_vs_baseline(
     stamps = times.to_numpy()[order]
     cum_strategy = np.cumsum(strategy.to_numpy(dtype=float)[order])
     cum_baseline = np.cumsum(baseline.to_numpy(dtype=float)[order])
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(8.2, 4.4))
         ax.plot(stamps, cum_strategy, color=OKABE_ITO[0], label=strategy_label)
         ax.plot(stamps, cum_baseline, color=OKABE_ITO[3], linestyle="--", label=baseline_label)
@@ -220,7 +220,7 @@ def plot_cumulative_vs_baseline(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_cell_sizes(
     cells: pd.DataFrame, *, min_cell_n: int, title: str, count_col: str = "n"
 ) -> Figure:
@@ -236,7 +236,7 @@ def plot_cell_sizes(
         The figure.
     """
     eligible = int((cells[count_col] >= min_cell_n).sum())
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(7.2, 4.0))
         ax.hist(cells[count_col], bins=40, color=OKABE_ITO[5])
         ax.axvline(
@@ -249,7 +249,7 @@ def plot_cell_sizes(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_labelled_values(
     table: pd.DataFrame,
     *,
@@ -277,7 +277,7 @@ def plot_labelled_values(
     Returns:
         The figure.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         labels = [display_label(str(value)) for value in table[label_col]]
         values = table[value_col].to_numpy(dtype=float)
         colours = [OKABE_ITO[i % len(OKABE_ITO)] for i in range(len(table))]

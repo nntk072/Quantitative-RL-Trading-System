@@ -45,6 +45,8 @@ api_paths:
 - trading/orders/levels.py
 - trading/orders/patterns.py
 caller_paths:
+- evaluation/trade_ideas/outcomes.py
+- tests/unit/trading/test_tick_adverse_reference.py
 - tests/unit/trading/test_trade_patterns.py
 - tests/unit/trading/test_semantic_oracle_limits_sizing.py
 - tests/unit/trading/test_semantic_oracle_costs.py

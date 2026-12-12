@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
-from omegaconf import OmegaConf
+from omegaconf import DictConfig, OmegaConf
 
 from evaluation.trade_ideas.settings import TradeIdeaSettings
 from evaluation.trade_ideas.statistics import edge_interval, simulate, worst_fall
@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 def _settings(**overrides: Any) -> TradeIdeaSettings:
     base = TradeIdeaSettings.from_config(
-        OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml")
+        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml"))
     )
     return replace(base, **overrides)
 

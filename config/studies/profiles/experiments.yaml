@@ -20,6 +20,7 @@ api_paths:
 - experiments/runs/artifact_validation.py
 - experiments/runs/run_admission.py
 caller_paths:
+- tests/unit/experiments/test_attempt_reverification.py
 - tests/unit/experiments/test_baseline_cache_rebuild_contracts.py
 - tests/unit/experiments/test_execution_checkpoint_map_dry_run.py
 - tests/unit/experiments/test_artifact_validation_manifest_paths.py
@@ -74,7 +75,7 @@ source_scopes:
   - {path: research_tools/studies/study_audits.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/studies/study_audit_tools.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/experiments, study_ids: [experiments.registered_families_and_variants, experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion, experiments.registered_research_configs]}
-config_paths: [config/experiments.yaml, config/variant_catalog.yaml, config/quality_experiments.yaml, config/experiment_runs/variant_list.txt, config/experiment_runs/plan1_g0_g5_generic.txt, config/experiment_runs/thesis_v103_variants.txt]
+config_paths: [config/experiments.yaml, config/variant_catalog.yaml, config/quality_experiments.yaml, config/experiment_runs/variant_list.txt, config/experiment_runs/plan1_g0_g5_generic.txt, config/experiment_runs/thesis_v103_variants.txt, config/experiment_runs/thesis_v103_four_arm_matrix_variants.txt]
 config_globs: [config/research/*.yaml, config/variants/*.yaml]
 test_paths: [tests/unit/experiments, tests/unit/research_tools]
 studies:

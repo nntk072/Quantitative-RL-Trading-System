@@ -5,6 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
+from matplotlib.text import Annotation
 from tools.documentation import schematic_diagrams as diagrams  # noqa: E402
 
 from evaluation.plotting.shared.schematic import Node, canvas, draw_chain  # noqa: E402
@@ -33,7 +34,7 @@ def test_chain_links_every_consecutive_pair():
     arrows = [
         child
         for child in ax.get_children()
-        if type(child).__name__ == "Annotation" and child.get_text() == ""
+        if isinstance(child, Annotation) and child.get_text() == ""
     ]
     assert len(arrows) == 2
     plt.close(fig)

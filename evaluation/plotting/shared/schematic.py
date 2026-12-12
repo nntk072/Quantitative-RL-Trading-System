@@ -12,11 +12,11 @@ from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.labels import header_label
 
@@ -47,9 +47,9 @@ class Node:
         return self.x + self.w / 2, self.y + self.h / 2
 
 
-@thesis_style
+@figure_style
 def canvas(width: float, height: float, title: str | None = None) -> tuple[Figure, Axes]:
-    """Create a blank axes covering the unit square with the thesis style.
+    """Create a blank axes covering the unit square with the figure style.
 
     Args:
         width: Figure width in inches.
@@ -59,7 +59,7 @@ def canvas(width: float, height: float, title: str | None = None) -> tuple[Figur
     Returns:
         The figure and its axes, with coordinates running from 0 to 1 on both axes.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(width, height))
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
@@ -69,7 +69,7 @@ def canvas(width: float, height: float, title: str | None = None) -> tuple[Figur
     return fig, ax
 
 
-@thesis_style
+@figure_style
 def draw_node(ax: Axes, node: Node) -> None:
     """Draw one box with its wrapped label.
 
@@ -122,7 +122,7 @@ def draw_chain(ax: Axes, nodes: Sequence[Node]) -> None:
         draw_arrow(ax, (left.x + left.w, left.center[1]), (right.x, right.center[1]))
 
 
-@thesis_style
+@figure_style
 def draw_caption(ax: Axes, text: str, *, y: float = 0.02, wrap: int = 150) -> None:
     """Draw a centred caption under a schematic.
 

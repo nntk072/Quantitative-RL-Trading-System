@@ -12,7 +12,7 @@ import matplotlib.ticker as mticker
 import pandas as pd
 from matplotlib.figure import Figure
 
-from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 
 from ..order_window import _extend_trade_window as _extend_trade_window
 from ..order_window import _extract_window as _extract_window
@@ -27,7 +27,7 @@ from ..shared.rendering import (
 )
 
 
-@thesis_style
+@figure_style
 def plot_baseline_comparison(
     equity_dict: dict[str, pd.Series],
     out_path: Path | str | None = None,

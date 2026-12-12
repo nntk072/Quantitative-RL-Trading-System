@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
-from omegaconf import OmegaConf
+from omegaconf import DictConfig, OmegaConf
 
 from evaluation.trade_ideas.settings import TradeIdeaSettings, hhmm, wall_clock
 
@@ -13,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 def _settings() -> TradeIdeaSettings:
     return TradeIdeaSettings.from_config(
-        OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml")
+        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml"))
     )
 
 

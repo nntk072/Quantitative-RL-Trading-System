@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import pytest
 
@@ -11,7 +12,7 @@ from features.pipeline.observation_audit import (
 )
 
 
-def _masks(rows: int = 20) -> tuple[np.ndarray, np.ndarray]:
+def _masks(rows: int = 20) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]]:
     train = np.arange(rows) < rows // 2
     return train, ~train
 

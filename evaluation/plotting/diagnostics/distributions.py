@@ -29,10 +29,10 @@ from evaluation.metrics.temporal import (
     sweep_delay_distribution,
 )
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
-from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 
 
-@thesis_style
+@figure_style
 def plot_pnl_histogram(
     pnls: Sequence[float],
     path: str | Path | None = None,
@@ -92,7 +92,7 @@ def plot_pnl_histogram(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_pnl_box_by_regime(
     groups: dict[str, Any],
     path: str | Path | None = None,
@@ -141,7 +141,7 @@ def plot_pnl_box_by_regime(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_holding_time_hist(
     holding_s: Sequence[float],
     path: str | Path | None = None,

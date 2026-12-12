@@ -72,7 +72,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_entry_ideas_are_multi_hot_and_keep_source_timeframes`](../../../../tests/unit/features/test_entry_ideas.py#L55)
+1. [test fixture: `test_entry_ideas_are_multi_hot_and_keep_source_timeframes`](../../../../tests/unit/features/test_entry_ideas.py#L59)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -188,7 +188,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_entry_ideas_are_multi_hot_and_keep_source_timeframes`](../../../../tests/unit/features/test_entry_ideas.py#L55)
+1. [test fixture: `test_entry_ideas_are_multi_hot_and_keep_source_timeframes`](../../../../tests/unit/features/test_entry_ideas.py#L59)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -7,6 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 
 from evaluation.plotting.shared.figure_manifest import (  # noqa: E402
     EXAMPLE_WATERMARK,
@@ -16,7 +17,7 @@ from evaluation.plotting.shared.figure_manifest import (  # noqa: E402
 from evaluation.plotting.shared.figure_output import save_figure  # noqa: E402
 
 
-def _figure() -> plt.Figure:
+def _figure() -> Figure:
     fig, ax = plt.subplots()
     ax.plot([0, 1], [0, 1])
     return fig
@@ -47,7 +48,7 @@ def test_unknown_status_and_missing_sources_are_rejected(tmp_path):
             tmp_path / "a",
             figure_id="a",
             title="A",
-            data_status="guess",
+            data_status="guess",  # type: ignore[arg-type]  # deliberately invalid
             sources=["x"],
             period="p",
         )

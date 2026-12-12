@@ -27,19 +27,36 @@ This page contains 2 public callable records owned by `market_data.loading.marke
   Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L282)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = run_pipeline(cfg=..., force=..., datasets=..., end_inclusive=...)
+        if tf not in gap_cache:
+            if not tf_bars:
+                tf_bars.update(run_pipeline(cfg)[str(cfg.data.primary)])
+            b = tf_bars[tf].sort_index()
+            b = b[~b.index.duplicated(keep="last")]
+            h, low = b.high.to_numpy(float), b.low.to_numpy(float)
+            minutes = {"M": 1, "H": 60, "D": 1440}[tf[0]] * int(tf[1:])
+            close = (
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L193)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:
+    bars = run_pipeline(cfg)[str(cfg.data.primary)]["M1"].sort_index()
+    bars = bars[~bars.index.duplicated(keep="last")]
+    return bars[
+        wall_clock(pd.DatetimeIndex(bars.index), settings.wall_clock_tz) < settings.bars_end
+    ]
+```
 
 **Workflow context:**
 
@@ -71,19 +88,36 @@ The input, output, and error contract above is the safe boundary for a caller. F
   Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L282)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = run_pipeline(cfg=..., force=..., datasets=..., end_inclusive=...)
+        if tf not in gap_cache:
+            if not tf_bars:
+                tf_bars.update(run_pipeline(cfg)[str(cfg.data.primary)])
+            b = tf_bars[tf].sort_index()
+            b = b[~b.index.duplicated(keep="last")]
+            h, low = b.high.to_numpy(float), b.low.to_numpy(float)
+            minutes = {"M": 1, "H": 60, "D": 1440}[tf[0]] * int(tf[1:])
+            close = (
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L193)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:
+    bars = run_pipeline(cfg)[str(cfg.data.primary)]["M1"].sort_index()
+    bars = bars[~bars.index.duplicated(keep="last")]
+    return bars[
+        wall_clock(pd.DatetimeIndex(bars.index), settings.wall_clock_tz) < settings.bars_end
+    ]
+```
 
 **Workflow context:**
 

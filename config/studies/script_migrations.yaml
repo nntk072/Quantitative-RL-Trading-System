@@ -1010,6 +1010,20 @@ scripts:
   tests:
   - tests/unit/evaluation/test_candidate_expectancy.py
   migration_state: complete
+- path: scripts/research/analysis/evaluation/run_trade_idea_report.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evaluation.run_trade_idea_report
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_report.py
+  migration_state: complete
+- path: scripts/research/analysis/evidence/reverify_failed_attempt.py
+  owner_module: experiments
+  target: research_tools.experiments.evidence.reverify_failed_attempt
+  entrypoint: cli
+  tests:
+  - tests/unit/experiments/test_attempt_reverification.py
+  migration_state: complete
 - path: scripts/research/analysis/evaluation/run_supervised_candidate_controls.py
   owner_module: evaluation
   target: research_tools.evaluation.evaluation.run_supervised_candidate_controls

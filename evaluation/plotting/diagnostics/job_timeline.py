@@ -16,11 +16,11 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 
 # Accounting placeholders for a missing time: never started, or not yet finished.
@@ -76,7 +76,7 @@ def parse_sacct_jobs(
     return JobTimeline(jobs=frame, skipped=tuple(skipped))
 
 
-@thesis_style
+@figure_style
 def plot_job_timeline(timeline: pd.DataFrame, *, title: str, xlabel: str) -> Figure:
     """Horizontal bars of job start to end, coloured by final state.
 
@@ -89,7 +89,7 @@ def plot_job_timeline(timeline: pd.DataFrame, *, title: str, xlabel: str) -> Fig
         The figure.
     """
     colours = {"COMPLETED": OKABE_ITO[2], "RUNNING": OKABE_ITO[0], "TIMEOUT": OKABE_ITO[1]}
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(10.5, 0.7 * len(timeline) + 1.6))
         for index, row in enumerate(timeline.to_dict("records")):
             state = str(row["state"])

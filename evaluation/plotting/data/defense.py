@@ -20,7 +20,7 @@ from matplotlib.figure import Figure
 from numpy.typing import NDArray
 
 from evaluation.plotting.plots import EQUITY_COLOR, LONG_COLOR, SHORT_COLOR, _apply_style, _save
-from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 from market_data.transforms.activity import activity_series
 from market_data.transforms.sessions import ny_session_mask
 
@@ -108,7 +108,7 @@ def _normal_qq(ax: Any, vals: NDArray[np.float64]) -> None:
     ax.plot(theo, theo, color="#333333", linewidth=0.8)
 
 
-@thesis_style
+@figure_style
 def plot_coverage_with_gaps(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -151,7 +151,7 @@ def plot_coverage_with_gaps(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_spread_regime(
     bars: pd.DataFrame,
     point_size: float = 0.01,
@@ -194,7 +194,7 @@ def plot_spread_regime(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_activity_24h(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -241,7 +241,7 @@ def plot_activity_24h(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_ny_return_tails(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -283,7 +283,7 @@ def plot_ny_return_tails(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_curated_feature_hists(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -350,7 +350,7 @@ def _split_mask(
     return np.asarray(index <= te, dtype=bool), np.asarray(index >= ts, dtype=bool)
 
 
-@thesis_style
+@figure_style
 def plot_event_rates(
     features: pd.DataFrame,
     train_end: str,
@@ -399,7 +399,7 @@ def plot_event_rates(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_ifvg_occupancy_monthly(
     features: pd.DataFrame,
     test_start: str = "2026-01-01",
@@ -449,7 +449,7 @@ def plot_ifvg_occupancy_monthly(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_ifvg_event_study(
     bars: pd.DataFrame,
     features: pd.DataFrame,
@@ -543,7 +543,7 @@ def _mean_path(
     return acc / n_used
 
 
-@thesis_style
+@figure_style
 def plot_pca_ifvg(
     features: pd.DataFrame,
     train_end: str,

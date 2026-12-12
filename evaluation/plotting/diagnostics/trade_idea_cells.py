@@ -13,16 +13,16 @@ import pandas as pd
 
 from evaluation.candidate_expectancy import net_name
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
+    figure_style,
     save_figure,
-    thesis_style,
 )
 
 
-@thesis_style
+@figure_style
 def plot_cell_expectancy(
     cells: pd.DataFrame,
     out_path: Path | str,
@@ -58,7 +58,7 @@ def plot_cell_expectancy(
         raise ValueError(f"cells are missing columns: {missing}")
     eligible = cells["n"] >= min_cell_n
     passing = eligible & cells["pass"].astype(bool)
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(6.4, 4.6))
         ax.axhline(0.0, color="#777777", linewidth=0.8)
         ax.axvline(0.0, color="#777777", linewidth=0.8)

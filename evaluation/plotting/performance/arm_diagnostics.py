@@ -10,13 +10,13 @@ from matplotlib.figure import Figure
 
 from evaluation.plotting.data.dataset_profile import plot_quality_table
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     LABEL_SIZE,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     TICK_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 
 
@@ -33,7 +33,7 @@ def drawdown_series(equity: pd.Series) -> pd.Series:
     return values / values.cummax() - 1.0
 
 
-@thesis_style
+@figure_style
 def plot_drawdown_by_arm(equities: Mapping[str, pd.Series], *, title: str) -> Figure:
     """Drawdown from running peak, one line per arm.
 
@@ -44,7 +44,7 @@ def plot_drawdown_by_arm(equities: Mapping[str, pd.Series], *, title: str) -> Fi
     Returns:
         The figure.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(8.2, 4.2))
         for index, (label, equity) in enumerate(equities.items()):
             ax.plot(
@@ -60,7 +60,7 @@ def plot_drawdown_by_arm(equities: Mapping[str, pd.Series], *, title: str) -> Fi
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_daily_change_by_arm(equities: Mapping[str, pd.Series], *, title: str) -> Figure:
     """Daily change of each arm's equity, one panel per arm on shared axes.
 
@@ -71,7 +71,7 @@ def plot_daily_change_by_arm(equities: Mapping[str, pd.Series], *, title: str) -
     Returns:
         The figure.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, axes = plt.subplots(
             len(equities),
             1,
@@ -91,7 +91,7 @@ def plot_daily_change_by_arm(equities: Mapping[str, pd.Series], *, title: str) -
     return fig
 
 
-@thesis_style
+@figure_style
 def arm_summary_table(
     records: Mapping[str, Mapping[str, object]],
     *,

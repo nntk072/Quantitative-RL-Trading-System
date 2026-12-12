@@ -27,7 +27,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
-from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, thesis_style
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 from features.po3.zones import FVGZone, build_fvg_zones_for_plot
 
 log = logging.getLogger(__name__)
@@ -219,7 +219,7 @@ def _draw_entries(ax: Axes, signals: pd.DataFrame, ohlcv: pd.DataFrame) -> None:
             ax.scatter(xs, ys, marker=marker, s=55, color=color, zorder=5, label=col)
 
 
-@thesis_style
+@figure_style
 def plot_fvg_signals(
     bars: pd.DataFrame,
     signals: pd.DataFrame,
@@ -342,7 +342,7 @@ def plot_fvg_signals(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_annotated_ny_session(
     bars: pd.DataFrame,
     features: pd.DataFrame,

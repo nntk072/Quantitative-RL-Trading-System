@@ -18,7 +18,7 @@ from evaluation.plotting.shared.figure_output import (
     DENSE_SIZE,
     NOTE_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 
 from ..order_window import _extend_trade_window as _extend_trade_window
@@ -37,7 +37,7 @@ from ..shared.series import (
 )
 
 
-@thesis_style
+@figure_style
 def plot_daily_pnl(
     equity: pd.Series,
     daily_loss_limit: float | None = None,
@@ -85,7 +85,7 @@ def plot_daily_pnl(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_trade_pnl_hist(
     trades: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -140,7 +140,7 @@ def plot_trade_pnl_hist(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_direction_summary(
     trades: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -214,7 +214,7 @@ def plot_direction_summary(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_returns_dist(
     equity: pd.Series,
     out_path: Path | str | None = None,
@@ -264,7 +264,7 @@ def plot_returns_dist(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_monthly_returns_heatmap(
     equity: pd.Series,
     out_path: Path | str | None = None,

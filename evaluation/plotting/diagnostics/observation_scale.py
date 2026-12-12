@@ -12,19 +12,19 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     figure_size,
+    figure_style,
     save_figure,
-    thesis_style,
 )
 from evaluation.plotting.shared.labels import display_label
 
 _REQUIRED = ("column", "train_median_abs", "dev_max_abs", "dev_sq_share")
 
 
-@thesis_style
+@figure_style
 def plot_observation_scale(
     table: pd.DataFrame,
     out_path: Path | str,
@@ -64,7 +64,7 @@ def plot_observation_scale(
     if table.empty:
         raise ValueError("observation table has no columns to plot")
     top = table.nlargest(top_n, "dev_sq_share").iloc[::-1]
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, (ax_bar, ax_sc) = plt.subplots(
             1, 2, figsize=figure_size(11.0, 5.2), gridspec_kw={"width_ratios": [1.1, 1.0]}
         )

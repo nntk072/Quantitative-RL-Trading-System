@@ -14,17 +14,17 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.plotting.shared.figure_output import (
+    FIGURE_RC,
     LABEL_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     TICK_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.labels import display_label
 
 
-@thesis_style
+@figure_style
 def plot_top_drift(
     frames: Mapping[str, pd.DataFrame],
     *,
@@ -56,7 +56,7 @@ def plot_top_drift(
         missing = {feature_col, value_col} - set(frame.columns)
         if missing:
             raise ValueError(f"{name}: missing columns {sorted(missing)}")
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, axes = plt.subplots(
             len(frames), 1, figsize=figure_size(9.5, 3.4 * len(frames)), squeeze=False
         )

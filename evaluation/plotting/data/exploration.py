@@ -23,7 +23,7 @@ from evaluation.plotting.shared.figure_output import (
     NOTE_SIZE,
     TICK_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.labels import display_label
 from market_data.transforms.sessions import ny_session_mask
@@ -68,7 +68,7 @@ _STATE_SIGNAL_NAMES = (
 )
 
 
-@thesis_style
+@figure_style
 def plot_coverage_calendar(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -121,7 +121,7 @@ def plot_coverage_calendar(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_log_return_dist(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -191,7 +191,7 @@ def _minute_to_hhmm(minute: float) -> str:
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
-@thesis_style
+@figure_style
 def plot_session_profile(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -243,7 +243,7 @@ def plot_session_profile(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_split_overlay(
     bars: pd.DataFrame,
     train_end: str | pd.Timestamp,
@@ -333,7 +333,7 @@ def _select_hist_columns(numeric: pd.DataFrame, max_cols: int) -> list[str]:
     return cols[:max_cols]
 
 
-@thesis_style
+@figure_style
 def plot_feature_histograms(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -421,7 +421,7 @@ def _signal_columns(features: pd.DataFrame, names: tuple[str, ...]) -> list[str]
     return found
 
 
-@thesis_style
+@figure_style
 def plot_signal_counts(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -483,7 +483,7 @@ def plot_signal_counts(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_signals_for_day(
     features: pd.DataFrame,
     day: pd.Timestamp,

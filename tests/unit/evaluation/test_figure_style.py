@@ -15,8 +15,8 @@ from evaluation.plotting.shared.figure_output import (  # noqa: E402
     MIN_HEIGHT_IN,
     TITLE_SIZE,
     figure_size,
+    figure_style,
     save_figure,
-    thesis_style,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -71,7 +71,7 @@ def test_figure_building_functions_carry_the_thesis_style():
                 for call in ast.walk(node)
             )
             styled = any(
-                isinstance(decorator, ast.Name) and decorator.id == "thesis_style"
+                isinstance(decorator, ast.Name) and decorator.id == "figure_style"
                 for decorator in node.decorator_list
             )
             if builds and not styled:
@@ -81,8 +81,12 @@ def test_figure_building_functions_carry_the_thesis_style():
 
 
 def test_figure_size_sets_the_print_width_and_keeps_the_aspect_ratio():
-    assert figure_size(10.0, 4.0) == (FULL_WIDTH_IN, pytest.approx(4.0 * FULL_WIDTH_IN / 10.0))
-    assert figure_size(6.0, 3.0) == (COLUMN_WIDTH_IN, pytest.approx(3.0 * COLUMN_WIDTH_IN / 6.0))
+    width, height = figure_size(10.0, 4.0)
+    assert width == FULL_WIDTH_IN
+    assert height == pytest.approx(4.0 * FULL_WIDTH_IN / 10.0)
+    width, height = figure_size(6.0, 3.0)
+    assert width == COLUMN_WIDTH_IN
+    assert height == pytest.approx(3.0 * COLUMN_WIDTH_IN / 6.0)
 
 
 def test_figure_size_keeps_a_minimum_height_for_short_panels():
@@ -95,7 +99,7 @@ def test_figure_size_rejects_non_positive_dimensions():
 
 
 def test_thesis_style_applies_the_type_scale_only_while_building():
-    @thesis_style
+    @figure_style
     def build():
         fig, ax = plt.subplots()
         ax.set_title("panel")
@@ -111,7 +115,7 @@ def test_thesis_style_applies_the_type_scale_only_while_building():
 
 
 def test_saved_pdf_embeds_text_as_truetype_not_type3(tmp_path):
-    @thesis_style
+    @figure_style
     def build():
         fig, ax = plt.subplots()
         ax.plot([0, 1], [0, 1])

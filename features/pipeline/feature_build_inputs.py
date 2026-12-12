@@ -178,8 +178,7 @@ def source_timeframe_training_mask(
         return pd.Series(False, index=source_bars.index, dtype=bool)
     training_end = train_rows.max()
     available_at = timeframe_close_times(source_bars, timeframe, scheduled_closes, session_start)
-    return pd.Series(
-        pd.DatetimeIndex(available_at).tz_convert(training_end.tz) <= training_end,
-        index=source_bars.index,
-        dtype=bool,
-    )
+    available = pd.DatetimeIndex(available_at)
+    if training_end.tz is not None:
+        available = available.tz_convert(training_end.tz)
+    return pd.Series(available <= training_end, index=source_bars.index, dtype=bool)

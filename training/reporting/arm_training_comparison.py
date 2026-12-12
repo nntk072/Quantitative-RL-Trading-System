@@ -18,13 +18,13 @@ from matplotlib.figure import Figure
 
 from evaluation.plotting.shared.figure_output import (
     DENSE_SIZE,
+    FIGURE_RC,
     LABEL_SIZE,
     NOTE_SIZE,
     OKABE_ITO,
-    THESIS_RC,
     TICK_SIZE,
     figure_size,
-    thesis_style,
+    figure_style,
 )
 from evaluation.plotting.shared.labels import display_label
 
@@ -73,7 +73,7 @@ def find_arm_artifacts(run_dir: Path | str) -> ArmArtifacts:
     )
 
 
-@thesis_style
+@figure_style
 def plot_learning_curves_by_arm(
     curves: Mapping[str, pd.DataFrame],
     *,
@@ -102,7 +102,7 @@ def plot_learning_curves_by_arm(
     Raises:
         ValueError: If none of the arms has ``value_col``.
     """
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(8.4, 4.4))
         plotted = {label: frame for label, frame in curves.items() if value_col in frame.columns}
         if not plotted:
@@ -125,7 +125,7 @@ def plot_learning_curves_by_arm(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_reward_components(
     panels: Mapping[str, pd.DataFrame],
     columns: Sequence[str],
@@ -151,7 +151,7 @@ def plot_reward_components(
     """
     if not any(column in frame.columns for frame in panels.values() for column in columns):
         raise ValueError(f"none of the requested reward columns are present: {list(columns)}")
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, axes = plt.subplots(
             1, len(panels), figsize=figure_size(5.2 * len(panels), 4.2), sharey=True, squeeze=False
         )
@@ -177,7 +177,7 @@ def plot_reward_components(
     return fig
 
 
-@thesis_style
+@figure_style
 def plot_selection_shares(
     panels: Mapping[str, pd.DataFrame],
     *,
@@ -208,7 +208,7 @@ def plot_selection_shares(
         if not columns:
             raise ValueError(f"{label}: no columns start with {prefix!r} and end with {suffix!r}")
         choice_columns[label] = columns
-    with plt.rc_context(THESIS_RC):
+    with plt.rc_context(FIGURE_RC):
         fig, axes = plt.subplots(
             1, len(panels), figsize=figure_size(5.4 * len(panels), 3.8), sharey=True, squeeze=False
         )
