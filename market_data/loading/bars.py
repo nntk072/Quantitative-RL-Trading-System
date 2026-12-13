@@ -56,6 +56,10 @@ def _validate_bar_ohlc(frame: pd.DataFrame, path: Path) -> None:
     Args:
         frame: Parsed bars whose OHLC values must be checked.
         path: Source path included in any validation error.
+
+    Raises:
+        ValueError: If any row has a non-finite price, ``high`` below ``low``, ``open`` or ``close``
+            outside ``[low, high]``. The message lists the count and up to five timestamps.
     """
     prices = frame[_OHLC_COLS].to_numpy(dtype=np.float64)
     invalid = ~np.isfinite(prices).all(axis=1)
@@ -76,18 +80,25 @@ def load_bars(
     start_inclusive: pd.Timestamp | None = None,
     end_exclusive: pd.Timestamp | None = None,
 ) -> pd.DataFrame:
-    """Parse a raw MT5 bar CSV into a DataFrame with a UTC-aware DatetimeIndex.
+    """Parse a raw MT5 bar CSV into a DataFrame with a timezone-naive DatetimeIndex.
 
     The returned index name is ``datetime`` and the timezone is left as read
-    (naive) because the caller applies the broker timezone via the config.
+    (naive) because the caller applies the broker timezone via the config. Daily files have no time
+    column and are stamped at ``00:00:00``. The result is sorted by timestamp; source order and
+    duplicate diagnostics are stored in ``df.attrs["source_diagnostics"]``. ``tickvol`` is a tick
+    count, not traded volume.
 
     Args:
-        path: Path to the input file or directory.
+        path: Tab-separated MT5 bar export with the intraday or daily header.
         start_inclusive: Optional inclusive timestamp bound in the source's local clock.
         end_exclusive: Optional exclusive timestamp bound in the source's local clock.
 
     Returns:
-        DataFrame returned by ``load_bars``.
+        Bars indexed by ``datetime``.
+
+    Raises:
+        ValueError: If the header is unsupported, a timestamp cannot be parsed, any spread is
+            negative or non-finite, or any OHLC row is invalid.
     """
     path = Path(path)
     with path.open(encoding="utf-8-sig") as stream:
@@ -168,10 +179,11 @@ def load_ticks(path: str | Path) -> pd.DataFrame:
         streaming instead.
 
     Args:
-        path: Path to the input file or directory.
+        path: Tab-separated MT5 tick export.
 
     Returns:
-        DataFrame returned by ``load_ticks``.
+        Ticks sorted by a timezone-naive ``datetime`` index, with ``bid``, ``ask``, ``last``, and
+        ``volume`` columns.
     """
     path = Path(path)
     df = pd.read_csv(
@@ -205,9 +217,12 @@ def iter_ticks_chunks(
     matters for multi-GB MT5 tick exports (a naive full-file load can OOM a
     memory-constrained VM such as WSL2).
 
+    When a bound is given, chunks are trimmed to ``[start_inclusive, end_exclusive)`` and reading
+    stops at the first tick at or after the end bound.
+
     Args:
-        path: Path to the input file or directory.
-        chunksize: Numeric value used for the chunksize.
+        path: Tab-separated MT5 tick export.
+        chunksize: Rows per chunk.
         start_inclusive: Optional inclusive timestamp bound in the source's local clock.
         end_exclusive: Optional exclusive timestamp bound in the source's local clock.
 
@@ -215,7 +230,10 @@ def iter_ticks_chunks(
         Raw ``DataFrame`` chunks with ``date``, ``time``, ``bid``, and ``ask``
         columns. Date and time remain strings so callers can carry forward-fill
         state across chunk boundaries while parsing timestamps.
-        The value managed within the operation's context.
+
+    Raises:
+        UnorderedTickSourceError: If a bound is given and the timestamps are not in chronological
+            order, within a chunk or across chunk boundaries.
     """
     path = Path(path)
     reader = pd.read_csv(

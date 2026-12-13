@@ -31,19 +31,26 @@ def build_tick_books(
 
     By default, include every configured symbol. ``symbols`` narrows the load
     when a caller only consumes a subset, avoiding unnecessary large tick
-    arrays. Returns ``{symbol: TickBook | None}``, where ``None`` means the
-    tick file was not configured or does not exist. Ticks are stored for the
-    full day so overnight replay can quote skipped bars.
+    arrays. ``None`` means the tick file was not configured, does not exist, failed to build, or
+    tick execution is disabled by ``costs.use_tick_execution``. Ticks are stored for the
+    full day so overnight replay can quote skipped bars. Multiple dataset partitions for one symbol
+    are concatenated in time order.
 
     Args:
-        cfg: Run configuration used by this operation.
-        force: Whether to enable or require the force.
-        symbols: Items supplied for the symbols, in input order.
-        datasets: Items supplied for the datasets, in input order.
-        end_inclusive: Optional last local calendar date returned to the caller.
+        cfg: Run configuration; ``data.*`` and ``costs.use_tick_execution`` are read.
+        force: Rebuild every book instead of loading a valid cache.
+        symbols: Optional subset of configured symbols to load; duplicates are ignored.
+        datasets: Optional subset of configured dataset names to include.
+        end_inclusive: Optional last local calendar date returned to the caller. When given, the
+            cache is bypassed and books are cut at that date.
 
     Returns:
-        Mapping from ``str`` keys to ``TickBook | None`` values.
+        Mapping from each selected symbol to its ``TickBook``, or ``None`` when unavailable.
+
+    Raises:
+        ValueError: If a requested symbol or dataset is not configured, or a symbol's tick
+            partitions overlap or are out of order.
+        UnorderedTickSourceError: If a cutoff-bounded tick source is not chronological.
     """
     configured_symbols = [str(sym) for sym in cfg.data.symbols]
     selected_symbols = (

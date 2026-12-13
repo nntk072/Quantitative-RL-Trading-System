@@ -1,12 +1,11 @@
-"""Purged + embargoed walk-forward cross-validation splits.
+"""Purged and embargoed walk-forward cross-validation splits.
 
-Adapted from the EA_SCALPER_XAUUSD oracle walk-forward pattern.
-Canonical home of the walk-forward splitter; the copy previously living in
-The former evaluation-local walk-forward module was retired when the two evaluation stacks
-were unified (see the W9 eval-metrics implementation plan, §1).
+Adapted from the EA_SCALPER_XAUUSD oracle walk-forward pattern. This module is the canonical
+home of the walk-forward splitter.
 
-Default ``purged_walk_forward`` yields **non-overlapping** test folds (TI-2).
-The pre-fix overlapping stepper is kept as ``purged_walk_forward_legacy``.
+``purged_walk_forward`` yields non-overlapping test folds. The purge covers the feature
+lookback plus the label horizon, and an embargo precedes each test fold. The overlapping
+stepper is kept only as ``purged_walk_forward_legacy``.
 """
 
 from __future__ import annotations
@@ -57,8 +56,9 @@ def purged_walk_forward(
         label_horizon: Extra purge bars for label/episode horizon (added to ``purge_bars``).
 
     Yields:
-        Each purged walk forward value, yielded in processing order.
-        The value managed within the operation's context.
+        :class:`WFSplit` per fold, in chronological order. Nothing is yielded when ``n_splits``
+        or ``test_size`` is not positive, ``n`` is not positive, or the leading train region is
+        shorter than the purge plus embargo.
     """
     if n_splits < 1 or n <= 0 or test_size <= 0:
         return
@@ -66,6 +66,8 @@ def purged_walk_forward(
     total_test = max(n_splits, int(n * test_size))
     test_len = total_test // n_splits
 
+    # Purge removes feature-lookback rows and label-horizon rows, so no training label can
+    # reach into the test fold.
     purge_effective = purge_bars + max(0, int(label_horizon))
     test_region_start = n - n_splits * test_len
     min_train = purge_effective + embargo_bars + 1
@@ -90,18 +92,20 @@ def purged_walk_forward_legacy(
     purge_bars: int = 60,
     embargo_bars: int = 20,
 ) -> Generator[WFSplit, None, None]:
-    """Pre-fix overlapping stepper (F5). Do not use for new work.
+    """Deprecated stepper whose test folds can overlap; do not use for new work.
+
+    Emits a ``DeprecationWarning`` on every call. Use :func:`purged_walk_forward`, which yields
+    non-overlapping test folds.
 
     Args:
-        n: Numeric value used for the n.
-        n_splits: Numeric value used for the n splits.
-        test_size: Number specifying the test size for this operation.
-        purge_bars: Market bar or price data used for pre-fix overlapping stepper (F5). Do not use for new work.
-        embargo_bars: Market bar or price data used for pre-fix overlapping stepper (F5). Do not use for new work.
+        n: Total number of samples.
+        n_splits: Number of folds.
+        test_size: Fraction of ``n`` used as the length of each test fold.
+        purge_bars: Bars removed from the end of train (feature lookback).
+        embargo_bars: Extra gap between train end and test start.
 
     Yields:
-        Each purged walk forward legacy value, yielded in processing order.
-        The value managed within the operation's context.
+        :class:`WFSplit` per fold. Folds with an empty train or test window are skipped.
     """
     warnings.warn(
         "purged_walk_forward_legacy has overlapping test folds (F5); "

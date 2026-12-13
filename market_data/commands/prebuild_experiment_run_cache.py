@@ -25,14 +25,17 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _flatten_data(value: Any, prefix: str = "data") -> dict[str, bool | int | float | str]:
-    """Flatten only scalar data settings from an experiment run profile.
+    """Flatten nested data settings into dotted ``data.<key>`` scalar overrides.
 
     Args:
-        value: Value to process.
-        prefix: Text or path value identifying the prefix.
+        value: Mapping of data settings, possibly nested.
+        prefix: Dotted key prefix for the current nesting level.
 
     Returns:
-        Whether flatten data meets the requested condition.
+        Mapping of dotted key to its ``bool``, ``int``, ``float`` or ``str`` value.
+
+    Raises:
+        ValueError: If ``value`` is not a mapping, or a leaf is not a bool, int, float or string.
     """
     if not isinstance(value, dict):
         raise ValueError("experiment run data settings must be mappings")
@@ -49,13 +52,19 @@ def _flatten_data(value: Any, prefix: str = "data") -> dict[str, bool | int | fl
 
 
 def _experiment_run_profile_overrides(profile: Any) -> dict[str, bool | int | float | str]:
-    """Process run profile overrides.
+    """Load the scalar data overrides declared by an experiment run's data profile.
 
     Args:
-        profile: Profile used by the operation described above.
+        profile: Repository-relative path of a YAML file under ``config/data_modes``, or ``None``.
 
     Returns:
-        Whether experiment run profile overrides meets the requested condition.
+        Dotted ``data.*`` overrides from the profile's ``data`` block; empty when ``profile`` is
+        ``None``.
+
+    Raises:
+        ValueError: If ``profile`` is blank or not a string, resolves outside the repository or
+            outside
+            ``config/data_modes``, is not a YAML file, or does not contain a mapping.
     """
     if profile is None:
         return {}
@@ -75,14 +84,24 @@ def _experiment_run_profile_overrides(profile: Any) -> dict[str, bool | int | fl
 
 
 def _variant_data_overrides(name: str, experiments: dict[str, Any]) -> dict[str, str]:
-    """Process data overrides.
+    """Derive the ``data.*`` overrides that one experiment variant implies.
+
+    The overrides come from the variant's price-grid settings and from any ``data.`` entries in its
+    ``config_overrides``. Variant fields fall back to the experiment ``defaults``.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        experiments: Key-value data used for the experiments.
+        name: Variant name declared in ``config/experiments.yaml``.
+        experiments: Parsed experiments mapping with optional ``defaults`` and a ``variants`` list.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        Mapping of dotted config key to its string value.
+
+    Raises:
+        ValueError: If the variant is not declared exactly once, a price-grid variant lacks a
+            positive
+            increment or a relative cache directory without ``..``, ``config_overrides`` is not a
+            list,
+            or a ``data.`` override is not of the form ``key=value``.
     """
     defaults = experiments.get("defaults") or {}
     matches = [item for item in experiments.get("variants", []) if item.get("name") == name]
@@ -122,10 +141,19 @@ def _variant_data_overrides(name: str, experiments: dict[str, Any]) -> dict[str,
 
 
 def _experiment_run_data_overrides() -> list[str]:
-    """Use the same data transform and cache policy as every experiment run worker.
+    """Resolve the data overrides shared by every variant of the active experiment run.
+
+    Reads the run spec named by the ``EXPERIMENT_RUN_SPEC`` environment variable. Overrides come
+    from the data profile, the variants, and the spec's explicit data-path and price-discretization
+    overrides; later sources win in that order.
 
     Returns:
-        Values returned by ``_experiment_run_data_overrides``, in the declared order.
+        Sorted ``key=value`` override strings; empty when ``EXPERIMENT_RUN_SPEC`` is unset or empty.
+
+    Raises:
+        FileNotFoundError: If the spec path does not exist.
+        ValueError: If the spec lacks a ``variants`` list, ``config_overrides`` is not a mapping, or
+            the variants imply different data transform and cache policies.
     """
     spec_value = os.environ.get("EXPERIMENT_RUN_SPEC")
     if not spec_value:
@@ -169,7 +197,16 @@ def _experiment_run_data_overrides() -> list[str]:
 
 
 def main() -> None:
-    """Build shared market-data caches before experiment workers start."""
+    """Build shared market-data caches before experiment workers start.
+
+    Forces a rebuild of the bar and tick caches under the configured cache directory, checks that
+    every expected cache file is complete, and prints a JSON summary of the cache directory, price
+    discretization, file counts, and bar and tick counts.
+
+    Raises:
+        RuntimeError: If the cache directory is a symlink or not a directory, or any expected bar or
+            tick cache is missing or incomplete after the build.
+    """
     cfg = load_config(overrides=_experiment_run_data_overrides())
     cache_dir = Path(str(cfg.data.cache_dir))
     if cache_dir.is_symlink():

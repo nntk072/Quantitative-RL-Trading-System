@@ -95,6 +95,9 @@ class TickExecutionUnavailable(RuntimeError):
 def tick_price_reaches_level(price: float, level: float, *, direction: int) -> bool:
     """Compare a tick to a level while absorbing one binary-float ULP.
 
+    The level is moved one representable float toward the tick before comparing, so a price that
+    equals the level up to float rounding counts as reaching it.
+
     Args:
         price: Executable tick price.
         level: Protective price level.
@@ -102,6 +105,9 @@ def tick_price_reaches_level(price: float, level: float, *, direction: int) -> b
 
     Returns:
         Whether the tick reaches or crosses the level.
+
+    Raises:
+        ValueError: If ``direction`` is not -1 or +1.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -165,8 +171,9 @@ def nearest_exit_tick_quote_with_time(
     Args:
         book: TickBook with sorted timestamps and bid/ask arrays.
         bar_start: Start of the bar window.
-        direction: +1 for a long exit (bid), -1 for a short exit (ask).
-        level: Protective level that OHLC reached.
+        direction: +1 for a long exit, -1 for a short exit. Only validated here; the selected quote
+            carries both sides.
+        level: Protective level that OHLC reached. Not used in the selection.
         bar_minutes: Window length in minutes.
         earliest_time: Optional lower bound, such as the entry time.
         max_gap_ns: Largest allowed distance after the trigger window; a farther
@@ -175,6 +182,9 @@ def nearest_exit_tick_quote_with_time(
     Returns:
         ``(bid, ask, tick_time)`` of the chosen tick, or ``None`` when no eligible
         tick is within ``max_gap_ns`` or the book has no eligible tick.
+
+    Raises:
+        ValueError: If ``direction`` is not -1 or +1.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -205,8 +215,8 @@ def nearest_tick_execution(
     Used when no tick follows the sampled arrival within the wait. Orders never fill
     on a tick that predates submission, so only ticks at or after the order are
     eligible; the nearest such tick within ``max_gap_ns`` is the fill. ``None``
-    means there is no gap limit.
-    shortcut: no latency is sampled on this fallback; upgrade if the wait must apply.
+    means there is no gap limit. No latency is sampled on this fallback, so the
+    returned quote has zero latency.
 
     Args:
         book: TickBook with sorted timestamps and bid/ask arrays.
@@ -270,7 +280,32 @@ def last_tick_quote_before(
 
 @dataclass(slots=True)
 class TickBookBuildDiagnostics:
-    """Optional counts for raw quote validity and TickBook carry-forward."""
+    """Optional counts for raw quote validity and TickBook carry-forward.
+
+    Counters accumulate over the whole build pass. Rows past the end cutoff are not read, and the
+    counts are taken before the ``start_inclusive`` bound is applied.
+
+    Attributes:
+        source_rows_read: Raw source rows read.
+        rows_after_session_filter: Rows left after the session-hours filter; all rows when no
+            session
+            window is set.
+        raw_valid_two_sided_quotes: Rows whose bid and ask are finite and positive with ask not
+            below bid, before any carry-forward.
+        raw_rows_with_missing_or_nonpositive_side: Rows with a non-finite or non-positive bid or
+            ask.
+        raw_rows_with_crossed_sides: Rows with both sides valid but ask below bid.
+        rows_with_bid_carried_into_valid_quote: Rows that became valid only after the last usable
+            bid was carried forward.
+        rows_with_ask_carried_into_valid_quote: Rows that became valid only after the last usable
+            ask was carried forward.
+        rows_with_any_side_carried_into_valid_quote: Rows that became valid after either side was
+            carried forward.
+        rows_retained_after_carry: Rows with a valid two-sided quote after carry-forward.
+        rows_dropped_for_unavailable_side_after_carry: Rows still missing a side after
+            carry-forward.
+        rows_dropped_for_crossed_pair_after_carry: Rows whose carried pair still has ask below bid.
+    """
 
     source_rows_read: int = 0
     rows_after_session_filter: int = 0
@@ -368,14 +403,19 @@ def resolve_tick_execution(
     a candle quote. ``max_quote_wait_ns=None`` waits for any later executable tick.
 
     Args:
-        book: Book used by the operation described above.
-        order_time: Order time used by the operation described above.
-        rng: Rng used by the operation described above.
-        max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
+        book: Executable bid/ask tick book.
+        order_time: Time the order is submitted.
+        rng: Generator used to sample the latency; it is advanced when the bound is positive.
+        max_latency_ns_exclusive: Exclusive upper bound of the sampled latency in nanoseconds.
         max_quote_wait_ns: Maximum wait for a later quote, or ``None`` for no time cap.
 
     Returns:
-        Result of apply optional sub-30 ms latency and select the first eligible tick.
+        The selected quote with the sampled latency, or ``None`` when no tick follows arrival or the
+        first one is later than ``max_quote_wait_ns``.
+
+    Raises:
+        ValueError: If ``max_latency_ns_exclusive`` is negative.
+        RuntimeError: If the book returns a quote earlier than the arrival time.
     """
     if max_latency_ns_exclusive < 0:
         raise ValueError("max_latency_ns_exclusive cannot be negative")
@@ -428,15 +468,20 @@ def resolve_tick_execution_by_deadline(
     quoting before the order arrives.
 
     Args:
-        book: Book used by the operation described above.
-        submission_time: Submission time used by the operation described above.
-        deadline: Deadline used by the operation described above.
-        rng: Rng used by the operation described above.
-        max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
-        max_quote_wait_ns: Max quote wait ns used by the operation described above.
+        book: Executable bid/ask tick book.
+        submission_time: Timezone-aware time the close order is submitted.
+        deadline: Timezone-aware time by which the fill quote must have occurred, inclusive.
+        rng: Generator used to sample the latency; it is advanced when the bound is positive.
+        max_latency_ns_exclusive: Exclusive upper bound of the sampled latency in nanoseconds.
+        max_quote_wait_ns: Maximum wait for a quote after arrival, or ``None`` for no cap.
 
     Returns:
-        Result of resolve a scheduled close using only a quote after sampled arrival.
+        The selected quote, or ``None`` when no quote follows arrival by the deadline within the
+        wait cap.
+
+    Raises:
+        ValueError: If the latency bound is negative, either timestamp is timezone-naive, or
+            ``submission_time`` is after ``deadline``.
     """
     if max_latency_ns_exclusive < 0:
         raise ValueError("max_latency_ns_exclusive cannot be negative")
@@ -497,7 +542,13 @@ def resolve_tick_limit_execution(
         require_trade_through: Require ask < limit for buys or bid > limit for sells.
 
     Returns:
-        The first source-ordered executable quote, or None when it never arrives.
+        The first source-ordered executable quote, or None when it never arrives. None is also
+        returned when the sampled arrival is after ``expiry_time``.
+
+    Raises:
+        ValueError: If ``direction`` is not -1 or +1, ``limit_price`` is not finite and positive,
+            the latency bound is negative, either timestamp is timezone-naive, or ``expiry_time``
+            precedes ``order_time``.
     """
     if direction not in (-1, 1):
         raise ValueError("limit order direction must be -1 or +1")
@@ -560,23 +611,28 @@ def resolve_tick_exit(
     timely quote follows that arrival, the fill is the triggering tick itself.
 
     Args:
-        book: Book used by the operation described above.
-        bar_start: Bar start used by the operation described above.
+        book: Executable bid/ask tick book. A long exit watches the bid and a short exit the ask.
+        bar_start: Start of the bar window that is scanned.
         direction: Signed trade direction: 1 for long and -1 for short.
-        sl: Sl used by the operation described above.
-        tp: Tp used by the operation described above.
-        rng: Rng used by the operation described above.
-        bar_minutes: Numeric value used for the bar minutes.
-        earliest_time: Earliest time used by the operation described above.
-        max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
-        max_quote_wait_ns: Max quote wait ns used by the operation described above.
+        sl: Stop-loss price, or ``None`` for no stop.
+        tp: Take-profit price, or ``None`` for no target.
+        rng: Generator used to sample the latency when ``event_seed`` is ``None``.
+        bar_minutes: Window length in minutes.
+        earliest_time: Optional lower bound on the scan start, such as the entry time.
+        max_latency_ns_exclusive: Exclusive upper bound of the sampled latency in nanoseconds.
+        max_quote_wait_ns: Maximum wait for a quote after arrival, or ``None`` for no cap.
         event_seed: Optional stable seed for trigger-keyed latency independent of
             unrelated execution RNG draws.
         server_side_protective: Execute an already-attached protective order on the
             triggering source quote without sampling a new network latency.
 
     Returns:
-        Result of resolve the first tick-triggered SL/TP after randomized execution latency.
+        The trigger kind (``"sl"`` or ``"tp"``), trigger time, and executable quote, or ``None``
+        when
+        no tick in the window reaches either level.
+
+    Raises:
+        ValueError: If ``direction`` is not -1 or 1.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
@@ -629,7 +685,7 @@ def resolve_tick_exit(
         if quote is None:
             # No tick follows the sampled arrival within the wait. The nearest tick is the
             # one that triggered the exit, so it is the fill.
-            # shortcut: no sampled latency on this fallback fill; upgrade if the wait must apply.
+            # shortcut: no sampled latency on this fallback fill, upgrade if the wait must apply.
             quote = TickExecutionQuote(
                 order_time=trigger_time,
                 arrival_time=trigger_time,
@@ -643,10 +699,12 @@ def resolve_tick_exit(
 
 
 def _ffill_inplace(arr: np.ndarray[Any, Any]) -> None:
-    """In-place forward-fill of NaNs in a 1-D float array (no pandas).
+    """Forward-fill NaNs in a 1-D float array in place, without pandas.
+
+    ``arr`` is modified in place. NaNs before the first finite value stay NaN.
 
     Args:
-        arr: Arr used by the operation described above.
+        arr: One-dimensional float array to fill.
     """
     mask = np.isnan(arr)
     if not mask.any():
@@ -673,12 +731,12 @@ class TickBook:
         bid: np.ndarray[Any, Any],
         ask: np.ndarray[Any, Any],
     ) -> None:
-        """Initialize TickBook and its owned state.
+        """Store the timestamp and quote arrays without copying them.
 
         Args:
-            ts_ns: Ts ns used by the operation described above.
-            bid: Bid used by the operation described above.
-            ask: Ask used by the operation described above.
+            ts_ns: UTC nanosecond timestamps, ascending; equal timestamps keep source-row order.
+            bid: Bid prices aligned with ``ts_ns``.
+            ask: Ask prices aligned with ``ts_ns``.
         """
         self._ts = ts_ns
         self._bid = bid
@@ -692,10 +750,12 @@ class TickBook:
         stale final quote as an execution price.
 
         Args:
-            ts: Ts used by the operation described above.
+            ts: Query time, compared by its UTC nanosecond value.
 
         Returns:
-            Values returned by ``quote_at``, in the declared order.
+            ``(bid, ask)`` of the first tick at or after ``ts``, or ``None`` when ``ts`` is before
+            the
+            first tick or after the last one.
         """
         event = self.quote_event_at(ts)
         if event is None:
@@ -710,10 +770,12 @@ class TickBook:
         first row in the stable TickBook order is returned.
 
         Args:
-            ts: Ts used by the operation described above.
+            ts: Query time, compared by its UTC nanosecond value.
 
         Returns:
-            Values returned by ``quote_event_at``, in the declared order.
+            ``(tick_time, bid, ask)``, or ``None`` when the book is empty, ``ts`` is before the
+            first
+            tick, or no tick is at or after ``ts``.
         """
         n = len(self._ts)
         if n == 0:
@@ -740,10 +802,11 @@ class TickBook:
         entries or ``None`` when a triggered exit waits for the next executable tick.
 
         Args:
-            ts: Ts used by the operation described above.
+            ts: Order arrival time, compared by its UTC nanosecond value.
 
         Returns:
-            Values returned by ``execution_quote_event_at``, in the declared order.
+            ``(tick_time, bid, ask)``, or ``None`` when the book is empty or no tick is at or after
+            ``ts``.
         """
         n = len(self._ts)
         if n == 0:
@@ -782,6 +845,11 @@ class TickBook:
 
         Returns:
             Earliest matching timestamp and its bid/ask, or ``None`` if unfilled.
+
+        Raises:
+            ValueError: If ``direction`` is not -1 or +1, ``limit_price`` is not finite and
+                positive,
+                either timestamp is timezone-naive, or ``expiry_time`` precedes ``start_time``.
         """
         if direction not in (-1, 1):
             raise ValueError("limit order direction must be -1 or +1")
@@ -822,10 +890,10 @@ class TickBook:
         return self._ts, self._bid, self._ask
 
     def __len__(self) -> int:
-        """Process TickBook.
+        """Return the number of stored ticks.
 
         Returns:
-            Numeric result returned by ``__len__``.
+            Count of stored ticks.
         """
         return len(self._ts)
 
@@ -853,11 +921,13 @@ class TickBook:
         """Return whether any quote falls in the half-open interval [start, end).
 
         Args:
-            start: Start used by the operation described above.
-            end: End used by the operation described above.
+            start: Inclusive interval start.
+            end: Exclusive interval end.
 
         Returns:
-            Whether has ticks between meets the requested condition.
+            ``True`` when at least one tick lies in the interval; ``False`` for an empty book or an
+            empty
+            interval.
         """
         start_ns = pd.Timestamp(start).value
         end_ns = pd.Timestamp(end).value
@@ -893,12 +963,11 @@ class TickBook:
         """Yield (UTC ns, bid, ask) for the same quotes as ``bar_quotes``, without Timestamps.
 
         Args:
-            bar_start: Bar start used by the operation described above.
-            bar_minutes: Numeric value used for the bar minutes.
+            bar_start: Start of the bar interval.
+            bar_minutes: Length of the interval in minutes.
 
         Yields:
             Quote nanoseconds (UTC), bid and ask, in the same order as ``bar_quotes``.
-            The value managed within the operation's context.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)
@@ -913,11 +982,13 @@ class TickBook:
         """Return the quote arrays for the same half-open bar interval as ``bar_quote_ns``.
 
         Args:
-            bar_start: Bar start used by the operation described above.
-            bar_minutes: Numeric value used for the bar minutes.
+            bar_start: Start of the bar interval.
+            bar_minutes: Length of the interval in minutes.
 
         Returns:
-            Quote nanoseconds (UTC), bid and ask arrays, in timestamp order.
+            Quote nanoseconds (UTC), bid and ask arrays, in timestamp order. They are views of the
+            book's
+            arrays, not copies.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)
@@ -931,12 +1002,11 @@ class TickBook:
         """Yield recorded quotes in timestamp order within a half-open bar interval.
 
         Args:
-            bar_start: Bar start used by the operation described above.
-            bar_minutes: Numeric value used for the bar minutes.
+            bar_start: Start of the bar interval.
+            bar_minutes: Length of the interval in minutes.
 
         Yields:
-            Each bar quotes value, yielded in processing order.
-            The value managed within the operation's context.
+            ``(tick_time, bid, ask)`` for each tick in ``[bar_start, bar_start + bar_minutes)``.
         """
         start_ns = pd.Timestamp(bar_start).value
         end_ns = start_ns + int(pd.Timedelta(minutes=bar_minutes).value)
@@ -967,15 +1037,17 @@ class TickBook:
         crossing tick.
 
         Args:
-            bar_start: Bar start used by the operation described above.
+            bar_start: Start of the bar interval.
             direction: Signed trade direction: 1 for long and -1 for short.
-            sl: Sl used by the operation described above.
-            tp: Tp used by the operation described above.
-            delay: Delay used by the operation described above.
-            bar_minutes: Numeric value used for the bar minutes.
+            sl: Stop-loss price, or ``None`` for no stop.
+            tp: Take-profit price, or ``None`` for no target.
+            delay: Time between the trigger tick and the fill quote.
+            bar_minutes: Length of the interval in minutes.
 
         Returns:
-            Values returned by ``delayed_exit_quote``, in the declared order.
+            ``(kind, bid, ask)`` with ``kind`` equal to ``"sl"`` or ``"tp"``, or ``None`` when no
+            tick
+            triggers or no quote exists at the delayed time.
         """
         event = self.delayed_exit_event(
             bar_start, direction, sl, tp, delay, bar_minutes=bar_minutes
@@ -997,17 +1069,25 @@ class TickBook:
     ) -> tuple[str, pd.Timestamp, float, float] | None:
         """Return trigger kind, actual fill time, and delayed executable quote.
 
+        The first tick in the window beyond either level is the trigger; when one tick is beyond
+        both,
+        the stop is chosen. The fill quote is the first quote at or after ``trigger + delay``.
+
         Args:
-            bar_start: Bar start used by the operation described above.
+            bar_start: Start of the bar interval.
             direction: Signed trade direction: 1 for long and -1 for short.
-            sl: Sl used by the operation described above.
-            tp: Tp used by the operation described above.
-            delay: Delay used by the operation described above.
-            bar_minutes: Numeric value used for the bar minutes.
-            earliest_time: Earliest time used by the operation described above.
+            sl: Stop-loss price, or ``None`` for no stop.
+            tp: Take-profit price, or ``None`` for no target.
+            delay: Time between the trigger tick and the fill quote.
+            bar_minutes: Length of the interval in minutes.
+            earliest_time: Optional lower bound on the scan start, such as the entry time.
 
         Returns:
-            Values returned by ``delayed_exit_event``, in the declared order.
+            ``(kind, fill_time, bid, ask)`` where ``fill_time`` is the later of the delayed time and
+            the
+            quote time, or ``None`` when the direction is invalid, no tick triggers, or no quote
+            exists at the
+            delayed time.
         """
         n = len(self._ts)
         if n == 0 or direction not in (1, -1):
@@ -1050,14 +1130,14 @@ class TickBook:
         return kind, max(fill_time, quote_time), bid, ask
 
     def slice(self, start: pd.Timestamp, end: pd.Timestamp) -> TickBook:
-        """Return a sub-book covering the half-open interval [start, end).
+        """Return a copy of the sub-book covering the half-open interval [start, end).
 
         Args:
-            start: Start used by the operation described above.
-            end: End used by the operation described above.
+            start: Inclusive interval start.
+            end: Exclusive interval end.
 
         Returns:
-            Result of return a sub-book covering the half-open interval [start, end).
+            New ``TickBook`` holding copies of the selected arrays.
         """
         i_s = int(np.searchsorted(self._ts, start.value, side="left"))
         i_e = int(np.searchsorted(self._ts, end.value, side="left"))
@@ -1080,12 +1160,13 @@ def ticks_covering(
     level fill.
 
     Args:
-        book: Book used by the operation described above.
-        bars: Market bars to process.
+        book: Tick book to slice, or ``None``.
+        bars: Bars whose index gives the window start and last bar open time.
         source_clock_model: Interpretation of source bar wall times before slicing the UTC tick book.
 
     Returns:
-        Result of slice *book* to the bars, plus one extra minute for the fill delay.
+        A sub-book from the first bar open to two minutes after the last bar open, or ``None`` when
+        ``book`` is missing or empty, ``bars`` is empty, or the slice holds no ticks.
     """
     if book is None or len(book) == 0 or bars.empty:
         return None
@@ -1116,13 +1197,21 @@ def tick_execution_coverage(
     quotes at each candidate market step.
 
     Args:
-        book: Book used by the operation described above.
-        order_times: Order times used by the operation described above.
-        max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
-        max_quote_wait_ms: Numeric value used for the max quote wait ms.
+        book: Tick book to check, or ``None`` when no ticks exist (every order is uncovered).
+        order_times: Timezone-aware candidate order times.
+        max_latency_ns_exclusive: Exclusive upper bound of the sampled latency in nanoseconds,
+            at most 30,000,000.
+        max_quote_wait_ms: Maximum wait for a quote after arrival, in milliseconds.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``order_count``, ``covered_count``, ``unavailable_count``,
+        ``coverage_fraction`` (1.0 when there are no orders), ``first_unavailable_order_time`` and
+        ``unavailable_order_times_utc`` (ISO-8601 strings).
+
+    Raises:
+        ValueError: If the latency bound is outside ``[0, 30_000_000]``, ``max_quote_wait_ms`` is
+            not
+            positive, or ``order_times`` is timezone-naive.
     """
     if max_latency_ns_exclusive < 0 or max_latency_ns_exclusive > 30_000_000:
         raise ValueError("max_latency_ns_exclusive must be in [0, 30_000_000]")
@@ -1220,24 +1309,34 @@ def build_tick_book(
     the final (already session-filtered, much smaller) tick arrays — not the
     full file size multiplied by pandas' usual 3-5x parsing overhead.
 
+    A cache is written only when ``cache_path`` is set and the book is non-empty. The cache
+    identity covers the source hash, clock model, session window, price grid, and date bounds, so a
+    changed source or setting does not reuse it.
+
     Args:
-        path: Path to the input file or directory.
-        tz: Text or path value identifying the tz.
-        source_clock_model: Optional interpretation of source wall-clock labels.
-        session_start: Session start used by the operation described above.
-        session_end: Session end used by the operation described above.
-        cache_path: Path or filename identifying the cache.
-        force: Whether to enable or require the force.
-        chunksize: Numeric value used for the chunksize.
-        price_grid_increment: Price grid increment used by the operation described above.
-        diagnostics: Optional mutable counter record populated during a raw-source build.
+        path: Tab-separated MT5 tick export.
+        tz: Timezone label applied to the naive source wall-clock timestamps.
+        source_clock_model: Optional interpretation of source wall-clock labels; ``None`` is native.
+        session_start: Optional ``HH:MM`` start of the session-hours filter; the filter applies only
+            when both ``session_start`` and ``session_end`` are set.
+        session_end: Optional ``HH:MM`` inclusive end of the session-hours filter.
+        cache_path: Parquet cache location, or ``None`` to disable caching.
+        force: Ignore an existing cache and rebuild from the CSV.
+        chunksize: Rows read per chunk.
+        price_grid_increment: Grid spacing in price units applied to bid and ask, or ``None``.
+        diagnostics: Optional mutable counter record populated during a raw-source build; it is
+            updated in place.
         start_inclusive: Optional first local calendar date to include.
         end_exclusive: Optional exclusive local timestamp bound.
         end_date_inclusive: Optional last local calendar date represented by the cache.
         end_inclusive: Optional last local calendar date to include; bypasses full-source caches.
 
     Returns:
-        Result of load an MT5 tick CSV, optionally session-filter, forward-fill, build a TickBook.
+        Book of valid two-sided quotes, ordered by timestamp with source-row order kept for ties.
+        Empty when no row survives the filters.
+
+    Raises:
+        ValueError: If ``diagnostics`` is supplied together with ``cache_path``.
     """
     path = Path(path)
     cache_identity: dict[str, Any] | None = None
