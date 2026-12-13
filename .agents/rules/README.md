@@ -20,6 +20,7 @@ the current activity; platform profiles point to these shared rules.
 | [study-planning.md](study-planning.md) | Full study coverage, representative examples, and implementation scope |
 | [testing-rules.md](testing-rules.md) | Test design and assertions |
 | [python-coding-standards.md](python-coding-standards.md) | Python edits |
+| [documentation-standards.md](documentation-standards.md) | Docstrings, package READMEs, and Sphinx/GitHub Pages docs |
 | [security-rules.md](security-rules.md) | Security-sensitive changes and commit review |
 | [ci-verification.md](ci-verification.md) | Local gates and hosted CI |
 | [git-commit-rules.md](git-commit-rules.md) | Authorized commit/push work |
