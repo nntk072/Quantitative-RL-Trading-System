@@ -16,6 +16,9 @@ class TradingData(ABC):
 
         Returns:
             Bar frame ordered oldest to newest.
+
+        Raises:
+            NotImplementedError: Always, in this abstract base method. Concrete adapters override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -25,5 +28,8 @@ class TradingData(ABC):
 
         Returns:
             Broker symbol name.
+
+        Raises:
+            NotImplementedError: Always, in this abstract base method. Concrete adapters override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body

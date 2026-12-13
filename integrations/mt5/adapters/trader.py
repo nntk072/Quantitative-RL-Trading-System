@@ -15,6 +15,9 @@ class Trader(ABC):
 
         Returns:
             Broker result object, or ``None`` when the order was not sent or failed.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -28,6 +31,9 @@ class Trader(ABC):
 
         Returns:
             Adapter-defined result of the close requests.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -41,6 +47,9 @@ class Trader(ABC):
 
         Returns:
             Adapter-defined pair of match count or volume and the matching positions.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -54,6 +63,9 @@ class Trader(ABC):
 
         Returns:
             Adapter-defined collection of open positions.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -67,6 +79,9 @@ class Trader(ABC):
 
         Returns:
             Adapter-defined result of the stop-loss modifications.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -80,5 +95,8 @@ class Trader(ABC):
 
         Returns:
             Position size in broker lots.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body

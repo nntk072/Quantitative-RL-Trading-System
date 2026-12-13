@@ -35,3 +35,9 @@ classDiagram
     DatasetRenderersModule ..> ReportArtifacts : renders data views
     TradeSetupPlotsModule ..> ReportArtifacts : renders trade views
 ```
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `run_artifact_writer.py` | Writes the run artifact directory as one consistent bundle; the layout, manifest, and equity trace are produced by a single save path so they cannot drift apart. |

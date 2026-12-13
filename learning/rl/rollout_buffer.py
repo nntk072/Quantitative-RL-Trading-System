@@ -296,6 +296,10 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         Args:
             batch_size: Transitions per minibatch. None yields the whole rollout as one batch.
 
+        Returns:
+            Generator of ``DictRolloutBufferSamples``. Iterating it produces the minibatches
+            described under Yields.
+
         Yields:
             ``DictRolloutBufferSamples`` whose tensors live on ``self.device``. Advantages and
             returns are flattened.

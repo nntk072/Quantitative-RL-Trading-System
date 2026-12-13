@@ -493,6 +493,11 @@ class RiskManager:
             ``query_failed``, and ``symbols``. ``symbols`` maps each symbol to its
             ``positions``, ``volume``, ``profit``, ``open_risk``,
             ``execution_reserve``, and ``risk_with_reserve``.
+
+        Raises:
+            ValueError: Raised internally when a position's volume or profit is a boolean. The
+                method's handler catches it and returns the ``query_failed`` result, so callers do
+                not receive this exception.
         """
         try:
             positions = mt5.positions_get()

@@ -20,6 +20,12 @@ def enable_extractor_autocast(extractor: nn.Module, dtype: torch.dtype | None) -
     Args:
         extractor: Encoder whose ``forward`` attribute is replaced.
         dtype: Autocast dtype (for example ``torch.float16``), or ``None`` to leave the extractor unchanged.
+
+    Raises:
+        TypeError: Raised by the installed wrapper when it is called, not by this function. It
+            is raised if the wrapped ``forward`` returns something other than a ``torch.Tensor``.
+        FloatingPointError: Raised by the installed wrapper when it is called, not by this
+            function. It is raised when fp16 output stays non-finite after the fp32 retry.
     """
     # Transformer attention in bf16 can NaN under PPO's large rollout batches; never wrap it.
     if isinstance(extractor, TransformerEncoder):

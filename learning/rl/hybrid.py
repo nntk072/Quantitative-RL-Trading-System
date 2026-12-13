@@ -32,6 +32,9 @@ def masks_prevalidated() -> Iterator[None]:
 
     The flag is process-wide and nests: the previous value is restored on exit.
 
+    Returns:
+        Context manager (``contextlib`` generator-based) that sets the process-wide pre-validated flag on entry and restores the previous value on exit.
+
     Yields:
         None. Inside the block, ``_eligibility_mask`` returns the boolean mask without
         checking finiteness or the allowed-category count.
@@ -49,6 +52,9 @@ def distribution_validation_off() -> Iterator[None]:
     """Disable torch distribution argument validation, which forces host syncs during capture.
 
     The global default is changed for the duration of the block and restored on exit.
+
+    Returns:
+        Context manager (``contextlib`` generator-based) that sets the torch default distribution argument validation to off on entry and restores the previous default on exit.
 
     Yields:
         None. Distributions built inside the block skip argument validation.

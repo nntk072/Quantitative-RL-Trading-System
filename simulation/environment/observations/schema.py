@@ -71,6 +71,9 @@ def prepare_observation_feature_channels(
 
     Returns:
         Sanitized features, optionally concatenated with validity channels.
+
+    Raises:
+        ValueError: If ``values`` is not two-dimensional.
     """
     array = np.asarray(values, dtype=np.float32)
     if array.ndim != 2:
@@ -691,6 +694,9 @@ def prepare_observation_feature_channels_many(
 
     Returns:
         Prepared windows, one per input, in order.
+
+    Raises:
+        ValueError: If any window is not two-dimensional.
     """
     arrays = [np.asarray(values, dtype=np.float32) for values in values_list]
     for array in arrays:

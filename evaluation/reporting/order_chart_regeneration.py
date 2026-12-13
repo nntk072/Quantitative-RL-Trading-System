@@ -648,7 +648,12 @@ def main() -> None:
             value: Comma-separated timeframe labels, or ``'all'`` for the full ladder.
 
         Returns:
-            Timeframe labels parsed from the option value.
+            Timeframe labels parsed from the option value. An empty value gives an empty
+            tuple, and ``'all'`` gives the whole ``timeframe_ladder``.
+
+        Raises:
+            SystemExit: If any label is not in ``timeframe_ladder``. The message lists
+                the unsupported labels.
         """
         if not value.strip():
             return ()

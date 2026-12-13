@@ -619,6 +619,10 @@ def preserve_global_rng_state(torch_module: Any) -> Iterator[None]:
     Args:
         torch_module: Torch module whose CPU and CUDA RNG state is saved and restored.
 
+    Returns:
+        Context manager that yields ``None``. The saved Python, NumPy, and Torch states are restored
+        when the block exits, including when it raises.
+
     Yields:
         Nothing; the caller's block runs with the state preserved on exit.
     """

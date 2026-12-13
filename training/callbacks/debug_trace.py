@@ -460,6 +460,13 @@ def install_flight_recorder(
 
     Returns:
         The installed ``FlightRecorder``.
+
+    Raises:
+        DebugStepError: Not raised directly by this function. A ``DebugStepError`` from the wrapped
+            ``train`` or ``learn`` is recorded as an incident and re-raised as its ``original``
+            exception when one is attached, otherwise as the ``DebugStepError`` itself.
+        Exception: Any other exception from the wrapped ``train`` or ``learn`` is recorded as a
+            ``train exception`` or ``learn exception`` incident and re-raised unchanged.
     """
     cfg = dict(thresholds or {})
     recorder = FlightRecorder(

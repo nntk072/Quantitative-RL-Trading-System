@@ -55,6 +55,10 @@ def purged_walk_forward(
         embargo_bars: Extra gap between train end and test start.
         label_horizon: Extra purge bars for label/episode horizon (added to ``purge_bars``).
 
+    Returns:
+        Lazy ``Generator[WFSplit, None, None]``; it returns no final value. The splits are
+        described under ``Yields``.
+
     Yields:
         :class:`WFSplit` per fold, in chronological order. Nothing is yielded when ``n_splits``
         or ``test_size`` is not positive, ``n`` is not positive, or the leading train region is
@@ -103,6 +107,10 @@ def purged_walk_forward_legacy(
         test_size: Fraction of ``n`` used as the length of each test fold.
         purge_bars: Bars removed from the end of train (feature lookback).
         embargo_bars: Extra gap between train end and test start.
+
+    Returns:
+        Lazy ``Generator[WFSplit, None, None]``; it returns no final value. The splits are
+        described under ``Yields``.
 
     Yields:
         :class:`WFSplit` per fold. Folds with an empty train or test window are skipped.

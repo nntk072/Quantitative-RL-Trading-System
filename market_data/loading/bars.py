@@ -226,6 +226,9 @@ def iter_ticks_chunks(
         start_inclusive: Optional inclusive timestamp bound in the source's local clock.
         end_exclusive: Optional exclusive timestamp bound in the source's local clock.
 
+    Returns:
+        The chunk iterator. It is lazy and reads the file only as it is consumed.
+
     Yields:
         Raw ``DataFrame`` chunks with ``date``, ``time``, ``bid``, and ``ask``
         columns. Date and time remain strings so callers can carry forward-fill

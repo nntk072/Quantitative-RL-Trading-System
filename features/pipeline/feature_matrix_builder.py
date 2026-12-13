@@ -227,17 +227,8 @@ def build_features(
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
-    Higher-timeframe blocks are computed on their own source bars and aligned onto the M1 index at
-    the source bar's close time, using forward alignment and no backward fill, so a row never sees
-    a bar that is still forming. Normalization statistics are fitted on ``train_mask`` rows only;
-    later rows reuse the last training statistics. Session labels are not used to remove rows.
-
-    A cached matrix is reused only when its stored hash equals the content hash of the inputs and
-    configuration (and, when ``fit_state_path`` is given, a matching fit state exists); otherwise
-    the matrix is rebuilt and the cache replaced.
-
     Args:
-        primary: Cleaned, session-labelled M1 DataFrame (US100) with every bar kept.
+        primary: Cleaned, session-filtered M1 DataFrame (US100).
         secondary: US500 M1 DataFrame for SMT divergence (optional but recommended).
         cfg: Full OmegaConf config; ``cfg.features`` sub-node is used.
         train_mask: Boolean Series aligned to primary index; True = training bar.
@@ -251,21 +242,19 @@ def build_features(
         cache_required: Fail unless the exact existing cache and fit state validate.
 
     Returns:
-        Feature matrix indexed like ``primary``.
+        Feature matrix (``pd.DataFrame``) indexed by the primary bars that remain after dropping all-NaN rows, with string column names. A valid cache hit returns the cached matrix without rebuilding it.
 
     Raises:
-        ValueError: If ``fit_state_path`` and ``fitted_normalization_state`` are both given, a
-            required
-            cache is combined with ``force`` or has no path, a fit state is requested without a
-            training
-            mask, the supplied fit state does not match the schema, configuration, mode or window or
-            lacks
-            a stage fit, a required cache fails validation, the entry-idea retracement bounds or
-            timeframes
-            are invalid, or a configured PO3 mode is unsupported.
-        FileNotFoundError: If ``cache_required`` is set and the cache file does not exist.
-        RuntimeError: If the build finishes without capturing the matrix normalization fit it must
-            persist.
+        ValueError: If both ``fit_state_path`` and ``fitted_normalization_state`` are given.
+        ValueError: If ``cache_required`` is set and ``force`` is set or ``cache_path`` is ``None``.
+        FileNotFoundError: If ``cache_required`` is set and ``cache_path`` does not exist.
+        ValueError: If ``fit_state_path`` is given without ``train_mask``.
+        ValueError: If the supplied normalization state has an unsupported schema, a configuration hash that differs from the effective configuration, a mode or window that differs from the request, non-mapping stage fits, a stage with a mode or window that differs from the run contract, or no fit for a required stage or the matrix.
+        ValueError: If ``cache_required`` is set and the cache, its identity hash, or its fit state does not validate.
+        ValueError: If the entry-idea retracement bounds do not satisfy ``0 <= low < high <= 1``.
+        ValueError: If an entry-idea timeframe is not in ``TIMEFRAME_CONFIG``.
+        ValueError: If the built matrix has duplicate column names.
+        RuntimeError: If fit state is being persisted but the builder did not capture the matrix normalization fit.
     """
     expected_hash = feature_cache_content_hash(
         cfg,

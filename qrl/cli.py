@@ -118,7 +118,12 @@ COMMANDS: tuple[Command, ...] = (
 
 
 def run_gate() -> None:
-    """Run ``tools/check`` with the arguments that follow ``qrl check``."""
+    """Run ``tools/check`` with the arguments that follow ``qrl check``.
+
+    Raises:
+        SystemExit: If ``tools/check`` is not a file under the repository root. The message says a source checkout is required.
+        SystemExit: Always, after ``tools/check`` finishes, carrying its return code as the process exit status.
+    """
     script = ROOT / "tools" / "check"
     if not script.is_file():
         raise SystemExit("qrl check needs a source checkout: tools/check was not found")

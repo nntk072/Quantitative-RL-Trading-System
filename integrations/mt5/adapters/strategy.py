@@ -16,5 +16,8 @@ class TradingStrategy(ABC):
 
         Returns:
             Pair of broker symbol and the ``Signal`` to act on.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; strategies must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body

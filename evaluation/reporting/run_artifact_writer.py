@@ -107,7 +107,7 @@ def _extract_ftmo_limits(cfg: Any) -> tuple[float | None, float | None, float | 
         cfg: Run configuration used by this operation.
 
     Returns:
-        ``(daily_loss, max_loss, profit_target)`` limits from the configuration, each ``None`` when absent.
+        Values returned by ``_extract_ftmo_limits``, in the declared order.
     """
     daily_loss_limit = max_loss_limit = profit_target = None
     if cfg is not None:
@@ -131,7 +131,7 @@ def action_schema_manifest(cfg: Any) -> dict[str, Any] | None:
         cfg: Run configuration used by this operation.
 
     Returns:
-        Serialised overlay coordinates of the action schema, or ``None`` when there are none.
+        Mapping from ``str`` keys to ``Any`` values.
     """
     if cfg is None:
         return None
@@ -152,7 +152,7 @@ def _extract_trade_chart_config(cfg: Any) -> dict[str, Any]:
         cfg: Run configuration used by this operation.
 
     Returns:
-        Trade chart configuration read from the OmegaConf config.
+        Mapping from ``str`` keys to ``Any`` values.
     """
     config: dict[str, Any] = {
         "max_loss_per_trade_usd": None,
@@ -225,29 +225,29 @@ def _write_split(
     """Write all data + charts for one split into *split_dir*.
 
     Args:
-        split_dir: Split directory the artifacts are written to.
+        split_dir: Text or path value identifying the split dir.
         result: Key-value data used for the result.
-        metrics: Performance metrics for one split.
+        metrics: Metrics used by the operation described above.
         bars: Market bars to process.
-        daily_loss_limit: Daily loss cap in account currency (USD).
-        max_loss_limit: Maximum total loss cap in account currency (USD).
+        daily_loss_limit: Daily loss limit used by the operation described above.
+        max_loss_limit: Max loss limit used by the operation described above.
         save_plots: Whether to enable or require the save plots.
         save_html: Whether to enable or require the save html.
         save_csv: Whether to enable or require the save csv.
         dpi: Resolution of generated plots, in dots per inch.
         max_order_charts: Numeric value used for the max order charts.
-        profit_target: Profit target in account currency (USD).
-        max_loss_per_trade_usd: Maximum loss per trade in USD.
-        take_profit_per_trade_usd: Take-profit per trade in USD.
+        profit_target: Profit target used by the operation described above.
+        max_loss_per_trade_usd: Max loss per trade usd used by the operation described above.
+        take_profit_per_trade_usd: Take profit per trade usd used by the operation described above.
         lots: Numeric value used for the lots.
         contract_size: Number specifying the contract size for this operation.
         show_mae_mfe: Whether to enable or require the show mae mfe.
         show_sl_tp: Whether to enable or require the show sl tp.
         breakeven_buffer_pts: Numeric value used for the breakeven buffer pts.
-        secondary_bars: Secondary-symbol bars for the split's charts, or ``None``.
-        features: Feature DataFrame indexed by bar timestamp.
+        secondary_bars: Market bar or price data used for write all data + charts for one split into *split_dir*.
+        features: Feature values supplied to the operation.
         phase_timings: Key-value data used for the phase timings.
-        phase_prefix: Prefix of the phase name for the written files.
+        phase_prefix: Text or path value identifying the phase prefix.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
     """
     split_dir.mkdir(parents=True, exist_ok=True)
@@ -899,8 +899,9 @@ def save_run(
         Path to the directory containing the saved run artifacts.
 
     Raises:
-        ValueError: If the report profile is unknown, or a development-only run would write report-
-            only test artifacts.
+        ValueError: If ``cfg.evaluation.development_only`` is true while both ``test_result``
+            and ``test_metrics`` are given, or if ``report_profile`` is neither ``"full"`` nor
+            ``"experiment_run_fast"``.
     """
     if run_dir is None:
         run_dir = ArtifactLayout(Path(out_dir)).timestamped_run(name)

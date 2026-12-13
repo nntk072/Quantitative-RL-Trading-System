@@ -209,7 +209,11 @@ def _request() -> int:
 
         Args:
             signum: Signal number delivered to the worker shim.
-            _frame: Python signal frame supplied by the runtime.
+            _frame: Python signal frame supplied by the runtime. It is not read.
+
+        Raises:
+            SystemExit: Always, with status ``128 + signum``, after the cancel marker is
+                touched.
         """
         cancel_dir.mkdir(parents=True, exist_ok=True)
         cancel_path.touch()

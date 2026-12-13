@@ -36,3 +36,9 @@ classDiagram
     SchemaModule ..> FeatureMatrixBuilderModule : matrix contract
     FeatureCacheIdentityModule ..> FeatureMatrixBuilderModule : cache key
 ```
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `feature_matrix_builder.py` | Builds the feature matrix and its causal higher-timeframe alignment, train-only normalization state, and cache identity in one pass; splitting it would separate the cache-hash contract from the code that computes the features it covers. |
