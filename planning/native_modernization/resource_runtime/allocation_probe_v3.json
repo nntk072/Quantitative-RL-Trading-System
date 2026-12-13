@@ -1,0 +1,55 @@
+{
+ "cgroup_memory": {
+  "active_file_mb": 4862.8,
+  "anon_mb": 7998.5,
+  "inactive_file_mb": 15323.4,
+  "working_set_mb": 12861.2
+ },
+ "cpu_affinity_count": 8,
+ "heartbeat_states": [
+  "RUNNING",
+  "RUNNING",
+  "RUNNING",
+  "RUNNING",
+  "RUNNING",
+  "RUNNING"
+ ],
+ "inventory_read": {
+  "cpu_ids": [
+   11,
+   12,
+   15,
+   16,
+   17,
+   18,
+   25,
+   26
+  ],
+  "cpu_quota_cores": null,
+  "gpus": [],
+  "memory_current_bytes": 15278080,
+  "memory_limit_bytes": 17179869184,
+  "memory_peak_bytes": 15278080,
+  "scratch_free_bytes": null,
+  "slurm_cpu_bind": "quiet,mask_cpu:0x00000000000006079800",
+  "slurm_cpus_per_task": 8,
+  "slurm_gpus_on_node": null
+ },
+ "ledger": "RESOURCE-RUNTIME O1/O2/R2c/R8b; EXECUTION-DAG B2/B3; BATCHED-ENVIRONMENT item 3; ARTIFACT-STORE item 6",
+ "node_local_disk": {
+  "path_kind": "node-local tmp",
+  "probe_mb": 512,
+  "read_mb_per_s": 2735.1,
+  "write_mb_per_s": 2732.5
+ },
+ "proc_cgroup": "0::/system.slice/slurmstepd.scope/job_22065953/step_0/user/task_0",
+ "sacct_read_only": "22065953|RUNNING|8|00:01:10|\n22065953.extern|RUNNING|8|00:01:10|\n22065953.0|RUNNING|8|00:01:09|",
+ "scope": "scheduler facts, memory, affinity, local-disk timings and a stage-verify round trip; no market values",
+ "slurm_job_id": "22065953",
+ "stage_then_verify": {
+  "all_verified": true,
+  "bytes": 1213004452,
+  "files": 29,
+  "verified": 29
+ }
+}

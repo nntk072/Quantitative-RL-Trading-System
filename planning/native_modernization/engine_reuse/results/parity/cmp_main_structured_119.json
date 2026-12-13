@@ -1,0 +1,9 @@
+{
+ "field_mismatch_counts": {},
+ "first_mismatches": {},
+ "left_engine": "minimal_event_engine",
+ "right_engine": "nautilus_trader_2.0.0rc6",
+ "scenario": "main_structured_119",
+ "steps_compared": 120,
+ "steps_identical": 120
+}

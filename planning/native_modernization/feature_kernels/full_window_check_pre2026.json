@@ -1,0 +1,140 @@
+{
+ "all_within_tolerance": true,
+ "ledger": "FEATURE-KERNELS full pre-2026 window check",
+ "results": {
+  "US100.cash": {
+   "rows_pre2026": 351432,
+   "seconds": 1.73,
+   "windows": {
+    "20": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 5.17941006905609e-06
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    },
+    "390": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 2.69209198489051e-06
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    },
+    "5": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 3.581276092732427e-05
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    },
+    "60": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 4.382806695568675e-06
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    }
+   }
+  },
+  "US500.cash": {
+   "rows_pre2026": 349973,
+   "seconds": 0.882,
+   "windows": {
+    "20": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 5.930812423116105e-07
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    },
+    "390": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 2.737274963360292e-07
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    },
+    "5": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 9.094947017729282e-13,
+      "min": 0.0,
+      "std": 3.739051200084449e-05
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    },
+    "60": {
+     "max_abs_difference": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "std": 2.914392613906358e-07
+     },
+     "nulls_match": {
+      "max": true,
+      "mean": true,
+      "min": true,
+      "std": true
+     },
+     "within_tolerance": true
+    }
+   }
+  }
+ },
+ "scope": "M1 close, rows dated before 2026-01-01; differences and counts only",
+ "tolerance_absolute": 0.0001
+}

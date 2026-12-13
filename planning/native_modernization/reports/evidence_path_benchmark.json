@@ -1,0 +1,28 @@
+{
+ "ledger": "EVALUATION-ENGINE item 11 (evidence-path benchmark)",
+ "peak_rss_mb": 120.59375,
+ "scope": "synthetic one-fill episodes; timings and round-trip counts only",
+ "sizes": [
+  {
+   "episodes": 100,
+   "read_ms_per_episode": 0.424,
+   "round_trip_all_equal": true,
+   "round_trip_matches": 100,
+   "write_ms_per_episode": 1.144
+  },
+  {
+   "episodes": 1000,
+   "read_ms_per_episode": 0.456,
+   "round_trip_all_equal": true,
+   "round_trip_matches": 1000,
+   "write_ms_per_episode": 1.115
+  },
+  {
+   "episodes": 5000,
+   "read_ms_per_episode": 0.465,
+   "round_trip_all_equal": true,
+   "round_trip_matches": 5000,
+   "write_ms_per_episode": 1.092
+  }
+ ]
+}
