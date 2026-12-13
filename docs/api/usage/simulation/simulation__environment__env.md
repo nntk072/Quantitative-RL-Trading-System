@@ -1,6 +1,6 @@
 # Simulation · `environment.env`
 
-This page contains 5 public callable records owned by `simulation.environment.env`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 6 public callable records owned by `simulation.environment.env`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `TradingEnv`
 
@@ -8,7 +8,7 @@ This page contains 5 public callable records owned by `simulation.environment.en
 
 **Purpose:** RL trading environment with structure-aware SL/TP and hybrid action space.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:35](../../../../simulation/environment/env.py#L35)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:36](../../../../simulation/environment/env.py#L36)
 
 **Observed usage:**
 
@@ -87,7 +87,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** RL trading environment with structure-aware SL/TP and hybrid action space.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:35](../../../../simulation/environment/env.py#L35)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:36](../../../../simulation/environment/env.py#L36)
 
 **Observed usage:**
 
@@ -166,7 +166,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Create an environment whose persistent market arrays are read-only mmaps.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.from_bundle` · **Source:** [simulation/environment/env.py:447](../../../../simulation/environment/env.py#L447)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.from_bundle` · **Source:** [simulation/environment/env.py:517](../../../../simulation/environment/env.py#L517)
 
 **Inputs and outputs:**
 
@@ -232,13 +232,85 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/simulation/index`
 
+## `TradingEnv.reset`
+
+**Kind:** method · **Status:** stable · **Owner:** `simulation.environment.env`
+
+**Purpose:** Reset the episode. On the native path the kernel resets and returns its observation.
+
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.reset` · **Source:** [simulation/environment/env.py:497](../../../../simulation/environment/env.py#L497)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  seed: Random seed used to make sampling reproducible.
+  options: Key-value data; not used on the native path.
+  ```
+
+- **Returns:**
+
+  ```text
+  The observation arrays and an info dict.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_prague_midnight_resets_flat_account_without_session_transition`](../../../../tests/integration/backtest/test_account_transition_parity.py#L84)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        max_lot=1.0,
+        contract_size=1.0,
+        max_loss_per_trade_usd=100.0,
+        block_overnight=False,
+    )
+    env.reset(seed=7)
+    for action in actions:
+        env.step(action)
+
+    action_index = 0
+
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_open_position_crossing_prague_midnight_fails_closed_in_both_engines`](../../../../tests/integration/backtest/test_account_transition_parity.py#L148)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        max_lot=1.0,
+        contract_size=1.0,
+        max_loss_per_trade_usd=100.0,
+        block_overnight=False,
+    )
+    env.reset(seed=7)
+    with pytest.raises(
+        FTMOMidnightSnapshotUnavailable, match="open position crossed FTMO midnight"
+    ):
+        for action in actions:
+            env.step(action)
+# … caller assertions omitted …
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/simulation/index`
+
 ## `TradingEnv.step`
 
 **Kind:** method · **Status:** stable · **Owner:** `simulation.environment.env`
 
 **Purpose:** Gymnasium adapter for :meth:`transition`.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.step` · **Source:** [simulation/environment/env.py:479](../../../../simulation/environment/env.py#L479)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.step` · **Source:** [simulation/environment/env.py:550](../../../../simulation/environment/env.py#L550)
 
 **Inputs and outputs:**
 
@@ -309,7 +381,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Advance the simulator through its framework-neutral transition API.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.transition` · **Source:** [simulation/environment/env.py:493](../../../../simulation/environment/env.py#L493)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.transition` · **Source:** [simulation/environment/env.py:569](../../../../simulation/environment/env.py#L569)
 
 **Inputs and outputs:**
 
@@ -346,7 +418,7 @@ def test_native_transition_matches_gymnasium_step() -> None:
     _assert_same(native.as_gymnasium(), gym_result)
 ```
 
-2. [production caller: `step`](../../../../simulation/environment/env.py#L491)
+2. [production caller: `step`](../../../../simulation/environment/env.py#L567)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -355,6 +427,11 @@ def step(
     self,
     action: int | float | np.ndarray[Any, Any],
 ) -> tuple[dict[str, np.ndarray[Any, Any]], float, bool, bool, dict[str, Any]]:
+    native = getattr(self, "_native_episode", None)
+    if native is not None:
+        step_result: tuple[dict[str, np.ndarray[Any, Any]], float, bool, bool, dict[str, Any]]
+        step_result = native.step(action)
+        return step_result
     return self.transition(action).as_gymnasium()
 ```
 

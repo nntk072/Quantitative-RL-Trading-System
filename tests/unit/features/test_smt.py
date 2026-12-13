@@ -55,6 +55,23 @@ def test_smt_forward_fills_missing_secondary_bars_without_future_influence() -> 
     pd.testing.assert_frame_equal(full.iloc[:prefix_count], prefix)
 
 
+def test_smt_prefix_is_invariant_at_every_cutoff_with_irregular_secondary_events() -> None:
+    primary = _bars([7, 10, 7, 6, 9, 6, 5, 8, 5, 4, 7, 11, 6, 3, 7, 12, 5])
+    secondary = _bars([14, 20, 15, 12, 18, 14, 13, 19, 16, 14, 17, 22, 18, 15, 20, 24, 16])
+    offsets = pd.to_timedelta((np.arange(len(secondary)) * 7) % 55 + 1, unit="s")
+    secondary.index = primary.index + offsets
+
+    full = smt_divergence(primary, secondary, swing_period=1)
+
+    assert np.flatnonzero(full["smt_bearish"].to_numpy()).tolist() == [9]
+    assert np.flatnonzero(full["smt_bullish"].to_numpy()).tolist() == [8, 11, 15]
+    for stop in range(1, len(primary) + 1):
+        prefix_primary = primary.iloc[:stop]
+        prefix_secondary = secondary.loc[secondary.index <= prefix_primary.index[-1]]
+        prefix = smt_divergence(prefix_primary, prefix_secondary, swing_period=1)
+        pd.testing.assert_frame_equal(full.iloc[:stop], prefix)
+
+
 def test_missing_secondary_confirmation_row_does_not_become_a_duplicate_bar() -> None:
     primary = _bars([5, 7, 10, 7, 6, 8, 12, 8, 6])
     secondary = _bars([10, 15, 20, 15, 12, 14, 19, 14, 12])

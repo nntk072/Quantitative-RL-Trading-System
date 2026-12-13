@@ -7,6 +7,8 @@ from collections.abc import Iterable
 import numpy as np
 import pandas as pd
 
+from trading.column_schema import suffix_columns
+
 from .feature_row_contract import FeatureRow
 from .strategy_contract import TradingStrategy, columns_matching
 
@@ -390,20 +392,6 @@ class PO3IFVGStrategy(TradingStrategy):
         bear = _any(row, "fvg_retest_bear")
         return 0 if bull == bear else (1 if bull else -1)
 
-    def _flag_any(self, row: pd.Series, bound: tuple[str, ...] | None, stem: str) -> bool:
-        """Process any.
-
-        Args:
-            row: Row index or record being processed.
-            bound: Items supplied for the bound, in input order.
-            stem: Text or path value identifying the stem.
-
-        Returns:
-            Whether flag any meets the requested condition.
-        """
-        names = bound if bound is not None else columns_matching(row.index, stem)
-        return any(_flag(row, name) for name in names)
-
     def sl_candidates(self, *, direction: int, row: pd.Series) -> list[tuple[str, float]]:
         """Structural SL ladder for trader ``sl_anchor`` selection.
 
@@ -494,7 +482,7 @@ def _columns(row: pd.Series, stem: str) -> list[str]:
     Returns:
         Values returned by ``_columns``, in the declared order.
     """
-    return [str(col) for col in row.index if str(col) == stem or str(col).endswith("_" + stem)]
+    return list(suffix_columns(row.index, (stem,)))
 
 
 def _any(row: pd.Series, stem: str) -> bool:

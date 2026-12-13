@@ -1,0 +1,40 @@
+# Engineering capacity admission for the registered P/A/B/C candidate matrix.
+# This bounded probe is not scientific evidence and cannot select a policy.
+experiment_run_id: thesis_v102_h04_capacity
+comparison_families: [thesis_v102_core_matrix]
+seeds: [42, 43, 44]
+timesteps: 98304
+data_source: bundle
+split:
+  train_start: "2025-01-02"
+  train_end: "2025-10-17"
+  test_start: "2025-10-27"
+  test_end: "2025-12-23"
+evaluation:
+  locked_oos_role: final_report_only
+  deterministic: true
+  selection_allowed: false
+config_overrides:
+  account.initial_balance: 100000.0
+  data.datasets.training.start_date: "2024-12-30"
+  data.datasets.testing.start_date: "2025-10-18"
+  env.data_source: bundle
+  env.n_envs: 16
+  env.reward_mode: equity_log_growth
+  env.strict_research_eligibility: true
+  env.vector_backend: serial
+  execution.max_tick_quote_wait_ms: 5000
+  evaluation.period_role: development_validation
+  evaluation.development_start: "2025-10-27"
+  evaluation.development_end: "2025-12-23"
+  ppo.n_steps: 16384
+  ppo.batch_size: 512
+  ppo.n_epochs: 6
+  ppo.target_kl: 0.02
+  ppo.learning_rate: 0.0003
+  ppo.gamma: 0.995
+  ppo.gae_lambda: 0.95
+  ppo.clip_range: 0.2
+  ppo.ent_coef: 0.01
+  ppo.ent_coef_continuous: 0.002
+  training.require_survival_gate_for_portfolio: false

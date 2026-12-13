@@ -14,8 +14,8 @@ from omegaconf import DictConfig
 
 from configuration.configuration_loader import load_config
 from features import build_features, feature_cache_content_hash
-from features.graph import FeatureGraph, FeatureNode
-from features.registry import IMPLEMENTATIONS, code_identity, registry_nodes
+from features.pipeline.feature_graph import FeatureGraph, FeatureNode
+from features.pipeline.feature_registry import IMPLEMENTATIONS, code_identity, registry_nodes
 from features.technical import indicators as ind
 from market_data.arrow_schemas import mt5_export_to_bars
 
@@ -75,14 +75,15 @@ def test_every_node_resolves_and_the_graph_validates(nodes) -> None:
 
 def test_declared_outputs_are_exactly_the_columns_build_features_produces(nodes, produced) -> None:
     declared = {column.name for node in nodes for column in node.outputs}
-    undeclared = {
-        f"{tf}_{name}"
-        for tf in ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
-        for name in UNDECLARED_HTF_STRUCTURE
-    }
-    assert undeclared <= produced
-    assert declared <= produced, sorted(declared - produced)
-    assert produced - undeclared == declared, sorted(produced - undeclared - declared)
+    assert declared == produced, (sorted(declared - produced), sorted(produced - declared))
+
+
+def test_htf_structure_outputs_are_declared_per_timeframe(nodes, produced) -> None:
+    declared = {column.name for node in nodes for column in node.outputs}
+    for tf in ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"):
+        for name in UNDECLARED_HTF_STRUCTURE:
+            assert f"{tf}_{name}" in declared
+            assert f"{tf}_{name}" in produced
 
 
 def test_code_identity_is_stable_and_cache_key_is_repeatable(bars, cfg) -> None:

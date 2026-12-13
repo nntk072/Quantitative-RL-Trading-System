@@ -1,0 +1,20 @@
+# Explicit comparison axes for the synthetic registry. Only listed axes are expanded;
+# the expansion filters combinations through the registered compatibility predicates.
+schema_version: 1
+axes:
+  algorithm: [alg_a, alg_b, alg_c, alg_d]
+  encoder: [enc_a, enc_b, enc_c, enc_d, enc_e, enc_f]
+  reward: [dsr, pnl, rr]
+  feature_set: [default_features, full_features]
+  fit_scope: [train_only, none]
+  action_schema: [discrete_actions, overlay_actions, setup_actions]
+  execution: [flat_exec, sl_tp_exec, entry_fsm]
+  seed: [1, 2, 3]
+fixed:
+  dataset: continuous
+  fold: holdout
+  observation: base_obs
+  risk: static_risk
+  backend: be_auto
+  performance_profile: pf_subproc
+  budget: 1000

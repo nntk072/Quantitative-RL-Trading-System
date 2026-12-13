@@ -2,6 +2,14 @@
 
 from market_data.splits.walkforward import WFSplit, purged_walk_forward
 
+from .candidate_outcomes import (
+    CandidateBinaryLabel,
+    CandidateConditionalOutcome,
+    CandidateLabelSplit,
+    candidate_interval_uniqueness_weights,
+    candidate_supervised_label,
+    partition_candidate_labels,
+)
 from .metrics.bootstrap import CI, bootstrap_ci, sharpe_stat
 from .metrics.calibration import CalibrationReport, calibration_report, plot_reliability_diagram
 from .metrics.distributions import DistributionMetrics, compute_distribution_metrics
@@ -22,6 +30,7 @@ from .metrics.temporal import (
     holding_time_distribution,
     sweep_delay_distribution,
 )
+from .period_role import evaluation_input_end, evaluation_period_role, evaluation_period_start
 from .reporting.run_summary import (
     aggregate_seeds,
     build_comparison_table,
@@ -42,6 +51,15 @@ from .rollout.trained_policy_rollout import evaluate_provider
 __all__ = [
     "WFSplit",
     "purged_walk_forward",
+    "evaluation_input_end",
+    "evaluation_period_role",
+    "evaluation_period_start",
+    "CandidateBinaryLabel",
+    "CandidateConditionalOutcome",
+    "CandidateLabelSplit",
+    "candidate_interval_uniqueness_weights",
+    "candidate_supervised_label",
+    "partition_candidate_labels",
     "CI",
     "bootstrap_ci",
     "sharpe_stat",

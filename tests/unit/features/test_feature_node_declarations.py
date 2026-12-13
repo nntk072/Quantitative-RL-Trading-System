@@ -11,8 +11,8 @@ import pytest
 from omegaconf import DictConfig
 
 from configuration.configuration_loader import load_config
-from features.graph import UNITS, VALIDITY_POLICIES
-from features.registry import registry_nodes
+from features.pipeline.feature_graph import UNITS, VALIDITY_POLICIES
+from features.pipeline.feature_registry import registry_nodes
 
 
 @pytest.fixture(scope="module")

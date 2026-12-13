@@ -51,6 +51,11 @@ def _true_range(df: pd.DataFrame) -> pd.Series:
 def rsi(close: pd.Series, period: int = 14) -> pd.Series:
     """Compute relative strength from exponentially smoothed gains and losses.
 
+    Returns 100 when smoothed loss is zero and gain is positive, 0 when
+    smoothed gain is zero and loss is positive, and 50 when both are zero.
+    Missing close/delta rows remain missing; EWM warm-up starts at the first
+    valid delta.
+
     Args:
         close: Closing prices in chronological order.
         period: Number of bars used to smooth gains and losses.
@@ -62,7 +67,11 @@ def rsi(close: pd.Series, period: int = 14) -> pd.Series:
     gain = delta.clip(lower=0).ewm(alpha=1 / period, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, adjust=False).mean()
     rs = gain / loss.replace(0, np.nan)
-    return 100 - (100 / (1 + rs))
+    value = 100 - (100 / (1 + rs))
+    value = value.mask(gain.gt(0) & loss.eq(0), 100.0)
+    value = value.mask(gain.eq(0) & loss.gt(0), 0.0)
+    value = value.mask(gain.eq(0) & loss.eq(0), 50.0)
+    return value.where(close.notna() & delta.notna())
 
 
 def macd(close: pd.Series, fast: int = 12, slow: int = 26, signal: int = 9) -> pd.DataFrame:
@@ -351,7 +360,7 @@ def ny_session_clock(
     if session_tz is not None:
         if local.tz is None:
             if source_clock_model != "native":
-                raise ValueError(
+                raise ValueError(  # pragma: no cover - non-native clocks are aware or rejected earlier
                     f"source clock {source_clock_model!r} requires a timezone-aware index"
                 )
             local = local.tz_localize(session_tz)
@@ -481,6 +490,86 @@ def wick_ratio(df: pd.DataFrame) -> pd.Series:
     return wick_ratio
 
 
+# Families of ``build_indicators`` that are declared feature nodes, in matrix order. The optional
+# session VWAP is not a declared family; it sits between ``stochastic`` and ``returns`` when enabled.
+TECHNICAL_FAMILIES: tuple[str, ...] = (
+    "ema",
+    "macd",
+    "rsi",
+    "atr",
+    "adx",
+    "bollinger",
+    "stochastic",
+    "returns",
+    "realized_vol",
+    "time",
+    "atr_norm",
+)
+VWAP_FAMILY = "vwap"
+
+
+def technical_families(df: pd.DataFrame, cfg: Any) -> tuple[str, ...]:
+    """Return the indicator families ``build_indicators`` emits for these bars, in matrix order.
+
+    Args:
+        df: Bars the families are computed on. Session VWAP needs a ``session_id`` column.
+        cfg: OmegaConf ``features`` sub-config; ``vwap_session`` enables session VWAP.
+
+    Returns:
+        The eleven declared families, with ``vwap`` after ``stochastic`` when enabled.
+    """
+    if bool(getattr(cfg, "vwap_session", False)) and "session_id" in df.columns:
+        position = TECHNICAL_FAMILIES.index("stochastic") + 1
+        return (*TECHNICAL_FAMILIES[:position], VWAP_FAMILY, *TECHNICAL_FAMILIES[position:])
+    return TECHNICAL_FAMILIES
+
+
+def technical_family_frame(df: pd.DataFrame, cfg: Any, family: str) -> pd.DataFrame:
+    """Compute one indicator family on its own, as the unit a feature node stores.
+
+    The frame equals the columns that ``build_indicators`` concatenates for the same family.
+    Each family reads only the bars and its own configuration, so the frame depends on no other
+    family's output.
+
+    Args:
+        df: Bars with ``open``, ``high``, ``low`` and ``close`` columns and a datetime index.
+        cfg: OmegaConf ``features`` sub-config.
+        family: One of ``TECHNICAL_FAMILIES`` or ``VWAP_FAMILY``.
+
+    Returns:
+        A frame with the family's output columns, aligned to ``df.index``.
+
+    Raises:
+        ValueError: If the family is unknown.
+    """
+    close = df["close"]
+    if family == "ema":
+        return ema_features(close, list(cfg.ema_periods))
+    if family == "macd":
+        return macd(close, cfg.macd_fast, cfg.macd_slow, cfg.macd_signal)
+    if family == "rsi":
+        return rsi(close, cfg.rsi_period).rename("rsi").to_frame()
+    if family == "atr":
+        return atr(df, cfg.atr_period).to_frame()
+    if family == "adx":
+        return adx(df, cfg.adx_period)
+    if family == "bollinger":
+        return bollinger(close, cfg.bb_period, cfg.bb_std)
+    if family == "stochastic":
+        return stochastic(df, cfg.stoch_k, cfg.stoch_d)
+    if family == VWAP_FAMILY:
+        return vwap_from_session(df).to_frame()
+    if family == "returns":
+        return returns(close, list(cfg.return_horizons))
+    if family == "realized_vol":
+        return realized_vol(close, cfg.realized_vol_period).to_frame()
+    if family == "time":
+        return time_features(pd.DatetimeIndex(df.index))
+    if family == "atr_norm":
+        return atr_normalized_price(df, cfg.atr_period).rename("atr_norm_price").to_frame()
+    raise ValueError(f"unknown technical indicator family: {family!r}")
+
+
 def build_indicators(df: pd.DataFrame, cfg: Any) -> pd.DataFrame:
     """Compute all indicators and return a wide feature DataFrame.
 
@@ -491,23 +580,5 @@ def build_indicators(df: pd.DataFrame, cfg: Any) -> pd.DataFrame:
     Returns:
         A DataFrame containing the configured causal technical features.
     """
-    close = df["close"]
-    parts: list[pd.DataFrame | pd.Series] = []
-
-    parts.append(ema_features(close, list(cfg.ema_periods)))
-    parts.append(macd(close, cfg.macd_fast, cfg.macd_slow, cfg.macd_signal))
-    parts.append(rsi(close, cfg.rsi_period).rename("rsi"))
-    parts.append(atr(df, cfg.atr_period))
-    parts.append(adx(df, cfg.adx_period))
-    parts.append(bollinger(close, cfg.bb_period, cfg.bb_std))
-    parts.append(stochastic(df, cfg.stoch_k, cfg.stoch_d))
-    # Session VWAP weights typical price by tick-count activity.
-    if bool(getattr(cfg, "vwap_session", False)) and "session_id" in df.columns:
-        parts.append(vwap_from_session(df))
-    parts.append(returns(close, list(cfg.return_horizons)))
-    parts.append(realized_vol(close, cfg.realized_vol_period))
-    parts.append(time_features(pd.DatetimeIndex(df.index)))
-    parts.append(atr_normalized_price(df, cfg.atr_period).rename("atr_norm_price"))
-
-    feat = pd.concat([p for p in parts], axis=1)
-    return feat
+    parts = [technical_family_frame(df, cfg, family) for family in technical_families(df, cfg)]
+    return pd.concat(parts, axis=1)

@@ -313,7 +313,7 @@ class CostTracker:
         fallback_cost_calls = 0
         token_sources: set[str] = set()
 
-        for date, day_data in self._data.items():
+        for day_data in self._data.values():
             for call in day_data.get("calls", []):
                 if call.get("task_id") == task_id:
                     task_calls.append(call)

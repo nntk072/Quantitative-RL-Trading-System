@@ -78,8 +78,12 @@ fn expect_fits(result: Result<i64, DomainError>, exact: Option<i128>) -> Result<
 /// (the production code reports `Overflow` when it does not, even if the clamped value would be
 /// zero). When it fits, the exact value is floored at zero.
 fn capacity_oracle(floor: i64, equity: i64) -> Option<i128> {
+    // At or below the floor the capacity is zero: no subtraction, so it cannot overflow.
+    if equity <= floor {
+        return Some(0);
+    }
     let difference = i64::try_from(wide(equity) - wide(floor)).ok()?;
-    Some(wide(difference.max(0)))
+    Some(wide(difference))
 }
 
 /// Oracle for `remaining_daily_capacity`: the floor `start - limit` must itself fit in `i64`.
@@ -267,9 +271,9 @@ proptest! {
             match step {
                 SessionStep::Observe(equity) => {
                     // The latch is set before the capacity arithmetic, so it holds even when the
-                    // returned capacity is an overflow. This is the fail-closed behavior.
+                    // returned capacity is an overflow. A breach is strictly below the floor.
                     let result = guard.observe_equity(equity);
-                    latched |= equity <= floor;
+                    latched |= equity < floor;
                     expect_fits(result, capacity_oracle(floor, equity))?;
                 }
                 SessionStep::NewSession { advance, anchor } => {

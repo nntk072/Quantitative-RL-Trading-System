@@ -8,6 +8,25 @@ import pandas as pd
 from omegaconf import DictConfig
 
 from features.pipeline.feature_cache_identity import feature_cache_path
+from features.pipeline.feature_graph import FeatureNode, assert_train_only_fit
+from features.pipeline.normalization import fit_rolling_zscore_state, rolling_zscore
+
+# The fold's matrix normalization is the one train-only fit this path makes. Declaring it lets the
+# graph's cutoff guard check the rows the fit reads, not only the mask that selects them.
+FOLD_NORMALIZATION = FeatureNode(
+    node_id="fold.matrix_normalization",
+    version="1",
+    dependencies=(),
+    required_columns=(),
+    timeframe="M1",
+    warmup_bars=0,
+    availability="bar_close",
+    validity="finite_after_warmup",
+    outputs=(),
+    fit_scope="train_only",
+    config={"normalization_mode": "frozen_fold"},
+    implementation=(rolling_zscore, fit_rolling_zscore_state),
+)
 
 
 def build_walkforward_fold_features(
@@ -18,6 +37,8 @@ def build_walkforward_fold_features(
     fold_validation_bars: pd.DataFrame,
     cache_dir: Path | str,
     symbol: str,
+    timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, Path]:
     """Refit normalization on one fold with causal warm-up bars.
 
@@ -33,6 +54,8 @@ def build_walkforward_fold_features(
         fold_validation_bars: Market bar or price data used for refit normalization on one fold with causal warm-up bars.
         cache_dir: Directory used to store or read cached data.
         symbol: Text or path value identifying the symbol.
+        timeframe_bars: Cached primary timeframe bars used to preserve source fields.
+        secondary_timeframe_bars: Cached secondary timeframe bars used for aligned features.
 
     Returns:
         DataFrame returned by ``build_walkforward_fold_features``.
@@ -58,7 +81,23 @@ def build_walkforward_fold_features(
     last_validation_bar = validation_index.max()
     context_primary = primary.loc[:last_validation_bar]
     context_secondary = secondary.loc[:last_validation_bar] if secondary is not None else None
+    context_timeframe_bars = {
+        str(timeframe).upper(): bars.loc[:last_validation_bar]
+        for timeframe, bars in (timeframe_bars or {}).items()
+        if str(timeframe).upper() != "M1"
+    }
+    context_secondary_timeframe_bars = {
+        str(timeframe).upper(): bars.loc[:last_validation_bar]
+        for timeframe, bars in (secondary_timeframe_bars or {}).items()
+        if str(timeframe).upper() != "M1"
+    }
     fold_mask = pd.Series(context_primary.index.isin(train_index), index=context_primary.index)
+    # Rows the fit reads are the training rows of the context; none may reach the validation start.
+    assert_train_only_fit(
+        FOLD_NORMALIZATION,
+        fit_times=[int(t.value) for t in context_primary.index[fold_mask.to_numpy()]],
+        train_cutoff=int(validation_index.min().value) - 1,
+    )
     cache = feature_cache_path(
         cache_dir,
         symbol,
@@ -67,6 +106,8 @@ def build_walkforward_fold_features(
         train_mask=fold_mask,
         secondary=context_secondary,
         normalization_mode="frozen_fold",
+        timeframe_bars=context_timeframe_bars,
+        secondary_timeframe_bars=context_secondary_timeframe_bars,
     )
     from features import build_features
 
@@ -77,5 +118,7 @@ def build_walkforward_fold_features(
         train_mask=fold_mask,
         cache_path=cache,
         normalization_mode="frozen_fold",
+        timeframe_bars=context_timeframe_bars,
+        secondary_timeframe_bars=context_secondary_timeframe_bars,
     )
     return features.loc[train_index], features.loc[validation_index], cache

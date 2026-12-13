@@ -38,7 +38,36 @@ This page contains 3 public callable records owned by `trading.risk.stop_managem
 
 **Observed usage:**
 
-1. [test fixture: `test_breakeven_stop_mirrors_long_and_short`](../../../../tests/unit/trading/test_stop_management.py#L94)
+1. [test fixture: `_evaluate`](../../../../tests/integration/parity/stop_management_f64_fixture.py#L114)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                if raw["current_stop_price"] is None
+                else float(raw["current_stop_price"]),
+                buffer_points=float(raw["buffer_points"]),
+            )
+        else:
+            value = breakeven_stop_price(
+                direction=direction,
+                entry_price=float(raw["entry_price"]),
+                initial_stop_price=None
+                if raw["initial_stop_price"] is None
+                else float(raw["initial_stop_price"]),
+                current_stop_price=None
+                if raw["current_stop_price"] is None
+                else float(raw["current_stop_price"]),
+                best_favorable_points=float(raw["best_favorable_points"]),
+                trigger_r=float(raw["trigger_r"]),
+                buffer_points=float(raw["buffer_points"]),
+            )
+        return {"value": value, "error": False}
+    except ValueError:
+        return {"value": None, "error": True}
+```
+
+2. [test fixture: `test_breakeven_stop_mirrors_long_and_short`](../../../../tests/unit/trading/test_stop_management.py#L94)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -57,25 +86,6 @@ def test_breakeven_stop_mirrors_long_and_short(
     )
 
     assert result == pytest.approx(expected)
-```
-
-2. [test fixture: `test_breakeven_stop_never_widens_an_existing_stop`](../../../../tests/unit/trading/test_stop_management.py#L109)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_breakeven_stop_never_widens_an_existing_stop(direction: int, current_stop: float) -> None:
-    result = breakeven_stop_price(
-        direction=direction,
-        entry_price=100.0,
-        initial_stop_price=99.0 if direction == 1 else 101.0,
-        current_stop_price=current_stop,
-        best_favorable_points=5.0,
-        trigger_r=1.0,
-        buffer_points=2.0,
-    )
-
-    assert result is None
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -113,7 +123,35 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_confirmed_swing_trailing_stop_is_tighter_and_protective`](../../../../tests/unit/trading/test_stop_management.py#L47)
+1. [test fixture: `_evaluate`](../../../../tests/integration/parity/stop_management_f64_fixture.py#L95)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    kind = case["kind"]
+    raw = case["input"]
+    direction = raw["direction"]
+    try:
+        if kind == "swing":
+            value = confirmed_swing_trailing_stop_price(
+                direction=direction,
+                swing_price=float(raw["swing_price"]),
+                current_close=None if raw["current_close"] is None else float(raw["current_close"]),
+                current_stop_price=None
+                if raw["current_stop_price"] is None
+                else float(raw["current_stop_price"]),
+                buffer_points=float(raw["buffer_points"]),
+            )
+        elif kind == "tight":
+            value = tightened_breakeven_stop_price(
+                direction=direction,
+                entry_price=float(raw["entry_price"]),
+                current_stop_price=None
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_confirmed_swing_trailing_stop_is_tighter_and_protective`](../../../../tests/unit/trading/test_stop_management.py#L47)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -136,26 +174,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         assert result is None
     else:
         assert result == pytest.approx(expected)
-```
-
-2. [test fixture: `test_confirmed_swing_trailing_stop_rejects_invalid_inputs`](../../../../tests/unit/trading/test_stop_management.py#L78)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    current_stop: float,
-    buffer: float,
-    message: str,
-) -> None:
-    with pytest.raises(ValueError, match=message):
-        confirmed_swing_trailing_stop_price(
-            direction=direction,
-            swing_price=swing,
-            current_close=close,
-            current_stop_price=current_stop,
-            buffer_points=buffer,
-        )
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -192,7 +210,34 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tightened_breakeven_stop_only_returns_a_tighter_level`](../../../../tests/unit/trading/test_stop_management.py#L129)
+1. [test fixture: `_evaluate`](../../../../tests/integration/parity/stop_management_f64_fixture.py#L105)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                if raw["current_stop_price"] is None
+                else float(raw["current_stop_price"]),
+                buffer_points=float(raw["buffer_points"]),
+            )
+        elif kind == "tight":
+            value = tightened_breakeven_stop_price(
+                direction=direction,
+                entry_price=float(raw["entry_price"]),
+                current_stop_price=None
+                if raw["current_stop_price"] is None
+                else float(raw["current_stop_price"]),
+                buffer_points=float(raw["buffer_points"]),
+            )
+        else:
+            value = breakeven_stop_price(
+                direction=direction,
+                entry_price=float(raw["entry_price"]),
+                initial_stop_price=None
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_tightened_breakeven_stop_only_returns_a_tighter_level`](../../../../tests/unit/trading/test_stop_management.py#L129)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -213,24 +258,7 @@ def test_tightened_breakeven_stop_only_returns_a_tighter_level(
         assert result == pytest.approx(expected)
 ```
 
-2. [production caller: `breakeven_stop_price`](../../../../trading/risk/stop_management.py#L196)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    if not math.isfinite(risk_points) or not math.isfinite(trigger_points):
-        raise ValueError("initial risk and breakeven trigger distance must remain finite")
-    if risk_points <= 0.0 or favorable < trigger_points:
-        return None
-
-    return tightened_breakeven_stop_price(
-        direction=direction,
-        entry_price=entry,
-        current_stop_price=normalized.get("current_stop_price"),
-        buffer_points=buffer,
-    )
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

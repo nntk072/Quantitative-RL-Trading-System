@@ -22,6 +22,120 @@ defaults:
   test_start: "2026-01-01"
 
 variants:
+  # Core-6 v102 candidate matrix. These are configuration candidates only;
+  # the registered run spec remains blocked from launch pending manuscript review.
+  - name: price_only_m1
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: tcn
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: false
+    trade_setup_actions: false
+    direction_only_actions: true
+    config_overrides:
+      - env.strategy_actions=false
+      - env.trade_setup_actions=false
+      - env.direction_only_actions=true
+      - env.vector_backend=serial
+      - features.htf_timeframes=[]
+      - features.include_strategy_state=false
+      - features.include_session_ohlc=false
+      - features.structure.enabled=false
+      - features.liquidity.enabled=false
+      - features.entry_ideas.enabled=false
+      - features.po3_state_mtf.enabled=false
+      - features.ifvg_mtf.enabled=false
+
+  - name: setup_m1
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: tcn
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1]
+      - features.htf_timeframes=[]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1]
+      - features.po3_reference_timeframes=[M1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1]
+      - risk.target_timeframes=[M1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+
+  - name: setup_mtf_masked_history
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: mtf_reasoning
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - env.completed_htf_history_enabled=false
+      - features.htf_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_reference_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+
+  - name: setup_mtf_completed_history
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: mtf_reasoning
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - env.completed_htf_history_enabled=true
+      - features.htf_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_reference_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+
   # Matched action-contract pair for the policy-selected market/limit entry
   # path. These are registered as reusable profiles only; upstream data,
   # lifecycle, and research gates must pass before either profile is run.

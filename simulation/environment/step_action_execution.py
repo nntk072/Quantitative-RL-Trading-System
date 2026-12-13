@@ -13,7 +13,7 @@ from market_data.loading.ticks import (
     limit_entry_execution_rng,
     resolve_tick_limit_execution,
 )
-from market_data.news.guard import load_release_times, news_block_mask
+from market_data.news.guard import cached_news_block_mask, load_release_times, news_block_mask
 from simulation.entry_state import EntryCandidate
 from trading.execution import Position
 from trading.orders import limit_order_expiry, limit_price_from_atr_offset
@@ -30,6 +30,7 @@ class StepActionExecutionMixin(RuntimeMixinBase):
     _pending_entry_order: dict[str, Any] | None
     _news_block_mask: Any
     _news_guard: Any
+    _news_mask_bundle_identity: str | None
     _news_close: Any
     _news_atr: Any
     _news_labels: Any
@@ -218,16 +219,37 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                 if self._session_ids_arr is not None
                 else np.zeros(len(self._news_close), dtype=np.int64)
             )
-            self._news_block_mask = news_block_mask(
-                list(pd.DatetimeIndex(self._bar_time_index).to_pydatetime()),
+            release_times = load_release_times(guard.calendar_path)
+            open_manipulation_bars = int(self.open_manipulation_bars)
+            bundle_identity = getattr(self, "_news_mask_bundle_identity", None)
+            mask_inputs = (
+                self._bar_time_index,
                 self._news_close,
                 self._news_atr,
                 session_ids,
                 self._news_labels,
-                load_release_times(guard.calendar_path),
+                release_times,
                 guard,
-                open_manipulation_bars=int(self.open_manipulation_bars),
             )
+            if bundle_identity is None:
+                self._news_block_mask = news_block_mask(
+                    list(pd.DatetimeIndex(self._bar_time_index).to_pydatetime()),
+                    *mask_inputs[1:],
+                    open_manipulation_bars=open_manipulation_bars,
+                )
+            else:
+                cache_key = (
+                    "news-mask-v1",
+                    str(bundle_identity),
+                    guard,
+                    tuple(release_times),
+                    open_manipulation_bars,
+                )
+                self._news_block_mask = cached_news_block_mask(
+                    cache_key,
+                    *mask_inputs,
+                    open_manipulation_bars=open_manipulation_bars,
+                )
         return bool(self._news_block_mask[int(step_idx)])
 
     def _execute_step_action(
@@ -298,9 +320,12 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                         execution_meta = dict(active_execution["metadata"])
                         action_fill_bid, action_fill_ask = quote.bid, quote.ask
                         action_fill_time = quote.tick_time
-                    elif getattr(self, "tick_execution_required", False):
+                    elif (
+                        getattr(self, "tick_execution_required", False)
+                        or getattr(self, "randomized_fill_latency_ms", 0.0) > 0
+                    ):
                         quote, execution_meta = self._resolve_randomized_tick_quote(
-                            pd.Timestamp(entry_fill_time)
+                            pd.Timestamp(entry_fill_time), uncapped_wait=True
                         )
                         action_fill_bid, action_fill_ask = quote.bid, quote.ask
                         action_fill_time = quote.tick_time
@@ -562,6 +587,12 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                             actual_fill_time = opened.get(
                                 "fill_time", opened.get("time", entry_fill_time)
                             )
+                            actual_fill_bid = opened.get(
+                                "broker_execution_quote_bid", entry_fill_bid
+                            )
+                            actual_fill_ask = opened.get(
+                                "broker_execution_quote_ask", entry_fill_ask
+                            )
                             self.trade_log.insert(
                                 open_index,
                                 {
@@ -571,8 +602,8 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                                     "decision_id": self._current_decision_id,
                                     "direction": discrete_action,
                                     "price": float(opened["price"]),
-                                    "bid": float(entry_fill_bid),
-                                    "ask": float(entry_fill_ask),
+                                    "bid": float(actual_fill_bid),
+                                    "ask": float(actual_fill_ask),
                                     "time": pd.Timestamp(actual_fill_time),
                                     **market_setup_identity,
                                 },

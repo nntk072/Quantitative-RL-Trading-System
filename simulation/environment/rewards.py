@@ -647,3 +647,108 @@ class EquityLogGrowthReward:
             raise ValueError("equity_log_growth produced a non-finite reward")
         self.last_parts = fit_reward_parts({"equity_growth": reward}, reward, reward)
         return reward
+
+
+class EquityLogGrowthDrawdownReward:
+    """Log equity growth with incremental peak and daily drawdown penalties."""
+
+    def __init__(
+        self,
+        scale: float = 100.0,
+        *,
+        peak_drawdown_weight: float = 0.5,
+        daily_drawdown_weight: float = 1.0,
+        breach_penalty: float = -10.0,
+    ) -> None:
+        """Initialize the registered R1 reward and its drawdown anchors.
+
+        Args:
+            scale: Positive multiplier applied to log equity growth.
+            peak_drawdown_weight: Nonnegative penalty weight for peak drawdown increases.
+            daily_drawdown_weight: Nonnegative penalty weight for daily drawdown increases.
+            breach_penalty: Negative reward assigned to a hard risk breach.
+        """
+        values = (scale, peak_drawdown_weight, daily_drawdown_weight, breach_penalty)
+        if any(isinstance(value, bool) for value in values) or not all(
+            np.isfinite(value) for value in values
+        ):
+            raise ValueError("equity_log_growth_drawdown parameters must be finite")
+        if scale <= 0.0 or peak_drawdown_weight < 0.0 or daily_drawdown_weight < 0.0:
+            raise ValueError(
+                "equity_log_growth_drawdown scale must be positive and weights nonnegative"
+            )
+        if breach_penalty >= 0.0:
+            raise ValueError("equity_log_growth_drawdown breach_penalty must be negative")
+        self.scale = float(scale)
+        self.peak_drawdown_weight = float(peak_drawdown_weight)
+        self.daily_drawdown_weight = float(daily_drawdown_weight)
+        self.breach_penalty = float(breach_penalty)
+        self.last_parts: dict[str, float] = empty_reward_parts()
+        self.reset()
+
+    def reset(self) -> None:
+        """Reset the episode-local drawdown reference values and diagnostics."""
+        self._peak_drawdown_pct = 0.0
+        self._daily_drawdown_pct = 0.0
+        self.last_parts = empty_reward_parts()
+
+    def __call__(
+        self,
+        step_pnl: float,  # noqa: ARG002
+        *,
+        previous_equity: float | None = None,
+        equity: float | None = None,
+        peak_drawdown_pct: float | None = None,
+        daily_drawdown_pct: float | None = None,
+        hard_breach: bool = False,
+        **_: object,
+    ) -> float:
+        """Compute R1 using percentage-point drawdown increases only.
+
+        Args:
+            step_pnl: Step PnL provided by the shared reward interface.
+            previous_equity: Account equity before the current transition.
+            equity: Account equity after the current transition.
+            peak_drawdown_pct: Current peak drawdown percentage.
+            daily_drawdown_pct: Current daily drawdown percentage.
+            hard_breach: Whether the transition breached a hard account constraint.
+            **_: Additional shared-interface fields not used by this reward.
+
+        Returns:
+            Scaled log equity growth less incremental drawdown penalties.
+        """
+        if previous_equity is None or equity is None:
+            raise ValueError("equity_log_growth_drawdown requires both equity endpoints")
+        if peak_drawdown_pct is None or daily_drawdown_pct is None:
+            raise ValueError("equity_log_growth_drawdown requires both drawdown values")
+        before, after = float(previous_equity), float(equity)
+        peak_dd, daily_dd = float(peak_drawdown_pct), float(daily_drawdown_pct)
+        if not all(np.isfinite(value) for value in (before, after, peak_dd, daily_dd)):
+            raise ValueError("equity_log_growth_drawdown inputs must be finite")
+        if before <= 0.0:
+            raise ValueError("equity_log_growth_drawdown requires positive previous_equity")
+        if peak_dd < 0.0 or daily_dd < 0.0:
+            raise ValueError("equity_log_growth_drawdown values must be nonnegative")
+        if after <= 0.0 and not hard_breach:
+            raise ValueError("nonpositive equity requires a hard breach")
+
+        growth = self.scale * float(np.log(after) - np.log(before)) if after > 0.0 else 0.0
+        peak_penalty = -self.peak_drawdown_weight * max(0.0, peak_dd - self._peak_drawdown_pct)
+        daily_penalty = -self.daily_drawdown_weight * max(0.0, daily_dd - self._daily_drawdown_pct)
+        breach = self.breach_penalty if hard_breach else 0.0
+        self._peak_drawdown_pct = peak_dd
+        self._daily_drawdown_pct = daily_dd
+        raw = growth + peak_penalty + daily_penalty + breach
+        if not np.isfinite(raw):
+            raise ValueError("equity_log_growth_drawdown produced a non-finite reward")
+        self.last_parts = fit_reward_parts(
+            {
+                "equity_growth": growth,
+                "peak_dd": peak_penalty,
+                "soft_daily": daily_penalty,
+                "breach": breach,
+            },
+            raw,
+            raw,
+        )
+        return raw

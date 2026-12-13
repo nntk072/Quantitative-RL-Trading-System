@@ -1,0 +1,14 @@
+{
+ "all_values_equal": true,
+ "ask_mismatches": 0,
+ "bid_mismatches": 0,
+ "day_helsinki": "2025.06.02",
+ "first_mismatch_index": null,
+ "flag_mismatches": 0,
+ "ledger": "B4 value-level parity, one local day (DATA-SCHEMAS / DATA-INGESTION)",
+ "published_rows": 220478,
+ "row_counts_equal": true,
+ "scope": "counts and mismatch counts only; no prices written",
+ "source_rows": 220478,
+ "time_mismatches": 0
+}

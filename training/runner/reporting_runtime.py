@@ -22,6 +22,9 @@ def finalize_training_run(
     test_bar_count: int,
     run_dir: Path,
     feat_cache: Path,
+    feature_cache_hash: str,
+    feature_cache_mode: str | None = None,
+    feature_cache_materialized: bool,
     feature_columns: list[str],
     seeds: list[int],
 ) -> dict[str, Any]:
@@ -37,6 +40,9 @@ def finalize_training_run(
         test_bar_count: Number specifying the test bar count for this operation.
         run_dir: Text or path value identifying the run dir.
         feat_cache: Text or path value identifying the feat cache.
+        feature_cache_hash: Content identity for the feature build.
+        feature_cache_mode: Whether the matrix was built, reused, or held in memory.
+        feature_cache_materialized: Whether a feature matrix cache was written to disk.
         feature_columns: Items supplied for the feature columns, in input order.
         seeds: Items supplied for the seeds, in input order.
 
@@ -75,6 +81,15 @@ def finalize_training_run(
             reward=args.reward,
             environment_reward_mode=str(cfg.env.get("reward_mode", "dsr")),
             equity_log_growth_scale=float(cfg.env.get("equity_log_growth_scale", 100.0)),
+            equity_log_growth_peak_dd_weight=float(
+                cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
+            ),
+            equity_log_growth_daily_dd_weight=float(
+                cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+            ),
+            equity_log_growth_breach_penalty=float(
+                cfg.env.get("equity_log_growth_breach_penalty", -10.0)
+            ),
             timesteps=timesteps,
             train_bars=train_bar_count,
             test_bars=test_bar_count,
@@ -294,11 +309,20 @@ def finalize_training_run(
         str(result["seed"]): result["phase_timings_seconds"] for result in seed_results
     }
     training_log["run_manifests"] = [str(result["run_manifest"]) for result in seed_results]
-    cache_hash_path = Path(str(feat_cache) + ".hash")
-    if not cache_hash_path.is_file():
-        raise RuntimeError(f"feature cache hash sidecar missing: {cache_hash_path}")
-    training_log["feature_cache_hash"] = cache_hash_path.read_text(encoding="utf-8").strip()
-    training_log["feature_cache_name"] = feat_cache.name
+    training_log["feature_cache_hash"] = feature_cache_hash
+    cache_mode = feature_cache_mode or (
+        "read_write" if feature_cache_materialized else "memory_only"
+    )
+    if cache_mode not in {"read_write", "read_only", "memory_only"}:
+        raise ValueError("feature cache mode must be read_write, read_only, or memory_only")
+    if feature_cache_materialized != (cache_mode == "read_write"):
+        raise ValueError("feature cache mode and materialized status are inconsistent")
+    training_log["feature_cache_mode"] = cache_mode
+    training_log["feature_cache_used"] = cache_mode != "memory_only"
+    training_log["feature_cache_materialized"] = feature_cache_materialized
+    training_log["feature_cache_name"] = (
+        feat_cache.name if cache_mode in {"read_write", "read_only"} else None
+    )
     effective_config_path = run_dir / "config.yaml"
     if not effective_config_path.is_file():
         raise RuntimeError(f"effective config snapshot missing: {effective_config_path}")

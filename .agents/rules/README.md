@@ -11,6 +11,7 @@ the current activity; platform profiles point to these shared rules.
 | Rule | Use |
 |---|---|
 | [core-execution.md](core-execution.md) | Default engineering work loop |
+| [agent-conduct.md](agent-conduct.md) | Interrupted commands, deletions, owner-level decisions, and stop requests |
 | [delegation.md](delegation.md) | Choosing/spawning/reusing specialists and separating ownership |
 | [reasoning-effort.md](reasoning-effort.md) | Selecting medium, high, or xhigh effort |
 | [extension-routing.md](extension-routing.md) | Choosing an optional source/tool extension |

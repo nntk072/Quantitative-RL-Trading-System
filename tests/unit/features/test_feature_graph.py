@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from features.graph import (
+from features.pipeline.feature_graph import (
     CycleError,
     DuplicateNodeError,
     DuplicateOutputError,

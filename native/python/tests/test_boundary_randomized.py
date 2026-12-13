@@ -93,6 +93,9 @@ def _oracle_capacity(start: int, equity: int, limit: int) -> Outcome:
     floor = start - limit
     if not _fits(floor):
         return "OverflowError", None
+    # Decided contract (native/domain/src/lib.rs): at or below the floor the capacity is zero, with no subtraction.
+    if equity <= floor:
+        return "value", 0
     difference = equity - floor
     if not _fits(difference):
         return "OverflowError", None

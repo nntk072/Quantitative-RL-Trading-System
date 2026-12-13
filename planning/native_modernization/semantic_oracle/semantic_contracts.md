@@ -3,8 +3,8 @@
 Work package: SEMANTIC-ORACLE (OFFLINE gate). Branch `feat/semantic-oracle`, base `origin/main-native` (a3b3e442).
 Companion files:
 
-- Fixtures (frozen expected values, hand-calculated): `planning/native_modernization/semantic_oracle/fixtures/semantic_oracle_fixtures.v2.json`
-- Digest, version and supersession record: `planning/native_modernization/semantic_oracle/fixtures/MANIFEST.json`
+- Fixtures (frozen expected values, hand-calculated): `tests/fixtures/parity/planning/semantic_oracle/semantic_oracle_fixtures.v2.json`
+- Digest, version and supersession record: `tests/fixtures/parity/planning/semantic_oracle/MANIFEST.json`
 - Command outputs and exit codes: `planning/native_modernization/semantic_oracle/parity_report.md`
 
 ## 1. Scope, method and versioning
@@ -12,7 +12,7 @@ Companion files:
 - Expected values were written by hand, with the arithmetic in each case's `hand_calculation` field, before the replay tests were run. Production formulas were not used to produce expected values.
 - Version 1.0.0 (digest `d0e3f996...`) was the first freeze. Version 2.0.0 (digest `21b68771...`) recorded fixed source defects C1 and C3 and added env scenarios. Version 2.1.0 (digest `0e4528dc...`) pins the C2 decision (documented semantics, docstring corrected). Version 2.2.0 (current, digest in `MANIFEST.json`) closes O2 and O3 with env scenarios and adds the O4 runtime test; it changes no expected value. Each version's `changes_from_*` block lists the change and the evidence it changed.
 - Synthetic tapes only. Captured broker events are not in the tree and were not fabricated. They are not required for offline acceptance.
-- Tests: fixture replay `tests/unit/trading/test_semantic_oracle_fixture_replay.py`; Hypothesis properties `tests/unit/trading/test_semantic_oracle_properties.py`; env metamorphic tests `tests/unit/simulation/test_environment/test_semantic_oracle_env_causality.py`; env scenarios (pending orders, ambiguous bars, breach latch, candidate mask, zero target leg) `tests/unit/simulation/test_environment/test_semantic_oracle_env_scenarios.py`.
+- Tests: fixture replay `tests/integration/parity/test_semantic_oracle_fixture_replay.py`; Hypothesis properties `tests/unit/trading/test_semantic_oracle_properties.py`; env metamorphic tests `tests/unit/simulation/test_environment/test_semantic_oracle_env_causality.py`; env scenarios (pending orders, ambiguous bars, breach latch, candidate mask, zero target leg) `tests/integration/parity/test_semantic_oracle_env_scenarios.py`.
 - Native backend parity: **skipped, with recorded reason**. `qrl_native` is not installed in `.venv-x86`. Building it is out of scope for this package.
 
 ## 2. Units, dtypes and ordering keys
@@ -146,7 +146,7 @@ Run in this round (evidence in parity_report.md):
 
 - **Native backend parity: run.** `qrl_native` is built from the worktree (release, worktree-local target) on a spool allocation without gcc, by linking through `rust-lld`. Parity tests in `native/python/tests/test_semantic_oracle_parity.py` replay the fixture expectations in cents: daily loss, floor, remaining capacity at and around the strict-below boundary, session-start capacity, and an integer-lot round trip (gross 4000 cents, fees 200 cents). The native API has integer lots only, so fractional-lot fixtures (AC-B) and the sizer, target-leg and quote families are Python-side by design and are not native.
 - **Rust proptest: run.** `native/domain/tests/semantic_oracle_invariants.rs` uses a fixed seed (`semantic-oracle-domain-seed-0001`, 512 cases per property). Expected values are computed in i128. Covered: loss, floor, remaining capacity, the strict floor boundary, and the price and lot positivity rules.
-- **Full env trace freeze: done.** `planning/native_modernization/semantic_oracle/fixtures/env_trace.v1.json` is a characterization frozen from the implementation (not hand-calculated), covering 60 steps and 76 trades on one fixed episode. Each record carries an ordering key: `[valuation_bar, action_ordinal, trade_seq]`. The replay test compares keys and types exactly, and reward and equity with the oracle tolerances.
+- **Full env trace freeze: done.** `tests/fixtures/parity/planning/semantic_oracle/env_trace.v1.json` is a characterization frozen from the implementation (not hand-calculated), covering 60 steps and 76 trades on one fixed episode. Each record carries an ordering key: `[valuation_bar, action_ordinal, trade_seq]`. The replay test compares keys and types exactly, and reward and equity with the oracle tolerances.
 
 Still not claimed:
 

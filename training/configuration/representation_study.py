@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from omegaconf import OmegaConf
 
@@ -17,10 +18,10 @@ from training.configuration.research_protocol import (
 STUDY_SCHEMA_VERSION = "representation-study-v2"
 PAYLOAD_SCHEMA = "aalto.representation_paired_seed_metrics.v3"
 EXPECTED_SEEDS = (42, 43, 44, 45, 46, 47)
-LOCAL_TIMEZONE = "Etc/GMT-3"
-LOCAL_OFFSET = timedelta(hours=3)
-DEVELOPMENT_PERIOD = ("2024-12-30T00:00:00+03:00", "2025-12-31T23:59:00+03:00")
-EXPOSED_PERIOD = ("2026-01-01T00:00:00+03:00", "2026-10-16T23:59:00+03:00")
+LOCAL_TIMEZONE = "Europe/Helsinki"
+LOCAL_ZONE = ZoneInfo(LOCAL_TIMEZONE)
+DEVELOPMENT_PERIOD = ("2024-12-30T00:00:00+02:00", "2025-12-31T23:59:00+02:00")
+EXPOSED_PERIOD = ("2026-01-01T00:00:00+02:00", "2026-10-16T23:59:00+03:00")
 VALID_ECONOMIC_OUTCOMES = frozenset(
     {
         "completed_without_breach",
@@ -76,7 +77,7 @@ def _mapping(value: Any, name: str) -> Mapping[str, Any]:
 
 
 def parse_local_row_timestamp(value: Any, name: str) -> datetime:
-    """Parse a canonical minute-row timestamp with the configured +03 offset.
+    """Parse a canonical minute-row timestamp using Europe/Helsinki local time.
 
     Args:
         value: Timestamp string to parse.
@@ -92,14 +93,17 @@ def parse_local_row_timestamp(value: Any, name: str) -> datetime:
         timestamp = datetime.fromisoformat(canonical)
     except ValueError as error:
         raise ValueError(f"{name} must be an ISO-8601 timestamp string") from error
+    if timestamp.tzinfo is None:
+        raise ValueError(f"{name} must use canonical Europe/Helsinki minute precision")
+    local_timestamp = timestamp.astimezone(LOCAL_ZONE)
     if (
-        timestamp.tzinfo is None
-        or timestamp.utcoffset() != LOCAL_OFFSET
+        local_timestamp.replace(tzinfo=None) != timestamp.replace(tzinfo=None)
+        or local_timestamp.utcoffset() != timestamp.utcoffset()
         or timestamp.second != 0
         or timestamp.microsecond != 0
         or timestamp.isoformat(timespec="seconds") != canonical
     ):
-        raise ValueError(f"{name} must use canonical Etc/GMT-3 minute precision")
+        raise ValueError(f"{name} must use canonical Europe/Helsinki minute precision")
     return timestamp
 
 
@@ -179,7 +183,7 @@ def validate_representation_study(study: Mapping[str, Any]) -> None:
 
     periods = _mapping(study.get("periods"), "periods")
     if periods.get("timezone") != LOCAL_TIMEZONE:
-        raise ValueError("representation study must use Etc/GMT-3 local time")
+        raise ValueError("representation study must use Europe/Helsinki local time")
     development = _mapping(periods.get("development"), "periods.development")
     exposed = _mapping(periods.get("exposed_report_only"), "periods.exposed_report_only")
     if (development.get("start"), development.get("end_inclusive")) != DEVELOPMENT_PERIOD:
@@ -216,7 +220,7 @@ __all__ = [
     "EXPECTED_SEEDS",
     "EXPECTED_TIMEFRAMES",
     "EXPOSED_PERIOD",
-    "LOCAL_OFFSET",
+    "LOCAL_ZONE",
     "LOCAL_TIMEZONE",
     "PAYLOAD_SCHEMA",
     "SCIENTIFIC_INVALID_REASONS",

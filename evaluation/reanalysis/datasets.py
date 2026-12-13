@@ -12,6 +12,7 @@ from omegaconf import DictConfig
 
 from artifacts.identity import file_sha256
 from configuration.paths import repository_root
+from evaluation.period_role import evaluation_input_end, evaluation_period_start
 from evaluation.reanalysis.provenance import (
     _evaluation_dataset_records,
     _feature_build_scope,
@@ -49,6 +50,7 @@ class ReanalysisDatasets:
     test_secondary: pd.DataFrame | None
     train_end: str
     test_start: str
+    evaluation_start: str
     feature_cache: Path
     feature_cache_disposition: str
     evaluated_feature_cache_hash: str
@@ -118,7 +120,13 @@ def reconstruct_reanalysis_datasets(
         train_only_feature_snapshot=args.train_only_feature_snapshot,
     )
     selected_datasets = ["training"] if args.train_only_screen else None
-    data = run_pipeline(cfg, force=args.force, datasets=selected_datasets)
+    input_end = evaluation_input_end(cfg, testing_dataset_requested=not args.train_only_screen)
+    data = run_pipeline(
+        cfg,
+        force=args.force,
+        datasets=selected_datasets,
+        end_inclusive=input_end,
+    )
     primary_m1 = data[cfg.data.primary]["M1"]
     secondary_m1 = data.get(cfg.data.secondary, {}).get("M1")
     primary_timeframe_bars = data[cfg.data.primary]
@@ -128,10 +136,15 @@ def reconstruct_reanalysis_datasets(
         cfg,
         symbols=[primary_symbol],
         datasets=selected_datasets,
+        end_inclusive=input_end,
     ).get(primary_symbol)
 
     cache_dir = Path(cfg.data.cache_dir)
     train_end, test_start = get_split_config(cfg)
+    evaluation_start = (
+        evaluation_period_start(cfg, testing_dataset_requested=not args.train_only_screen)
+        or test_start
+    )
     train_start = get_train_start_config(cfg)
     source_cache_replay_path: Path | None = None
     train_feature_snapshot_path: Path | None = None
@@ -226,12 +239,12 @@ def reconstruct_reanalysis_datasets(
         )
 
     train_bars, test_bars, train_features, test_features = split_train_test(
-        primary_m1, features, train_end, test_start, train_start
+        primary_m1, features, train_end, evaluation_start, train_start
     )
     train_secondary = test_secondary = None
     if secondary_m1 is not None and not secondary_m1.empty:
         train_secondary, test_secondary = split_bars(
-            secondary_m1, train_end, test_start, train_start
+            secondary_m1, train_end, evaluation_start, train_start
         )
     evaluated_datasets = _evaluation_dataset_records(
         train_bars=train_bars,
@@ -256,11 +269,11 @@ def reconstruct_reanalysis_datasets(
         evaluation_backend="frame",
     )
     log.info(
-        "Evaluating train=%d bars (≤%s)  test=%d bars (≥%s) under FTMO eval guardrails",
+        "Evaluating train=%d bars (≤%s)  evaluation=%d bars (≥%s) under FTMO eval guardrails",
         len(train_bars),
         train_end,
         len(test_bars),
-        test_start,
+        evaluation_start,
     )
     return ReanalysisDatasets(
         primary_ticks=primary_ticks,
@@ -273,6 +286,7 @@ def reconstruct_reanalysis_datasets(
         test_secondary=test_secondary,
         train_end=train_end,
         test_start=test_start,
+        evaluation_start=evaluation_start,
         feature_cache=feature_cache,
         feature_cache_disposition=feature_cache_disposition,
         evaluated_feature_cache_hash=evaluated_feature_cache_hash,

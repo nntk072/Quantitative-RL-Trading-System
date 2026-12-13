@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections import Counter
 from typing import Any
 
@@ -38,6 +39,12 @@ COMPARE_FIELDS = (
     "schema_version",
     "estimand",
 )
+
+
+def _level_reached(price: float, level: float, *, upward: bool) -> bool:
+    """Apply the documented one-ULP tolerance to independently checked levels."""
+    boundary = math.nextafter(float(level), -math.inf if upward else math.inf)
+    return float(price) >= boundary if upward else float(price) <= boundary
 
 
 def _timestamp(value: Any, name: str) -> pd.Timestamp:
@@ -285,6 +292,15 @@ def independently_replay_outcomes(
 
         stop_choices = json.loads(proposal["permissible_stop_choices"])
         target_choices = json.loads(proposal["permissible_target_choices"])
+        if proposal.get("schema_version") == "candidate-proposal-v3":
+            selected_stop = json.loads(proposal["selected_stop_choice"])
+            selected_target = json.loads(proposal["selected_target_choice"])
+            if selected_stop not in stop_choices:
+                raise ValueError(f"proposal {proposal_id} selected stop is outside its menu")
+            if selected_target not in target_choices:
+                raise ValueError(f"proposal {proposal_id} selected target is outside its menu")
+            stop_choices = [selected_stop]
+            target_choices = [selected_target]
         for stop_choice, stop_value in stop_choices:
             stop = float(stop_value)
             for target_choice, target_value in target_choices:
@@ -390,11 +406,27 @@ def independently_replay_outcomes(
                         exit_side = bids if direction == 1 else asks
                         prices = exit_side[left:right]
                         if direction == 1:
-                            stop_hit = prices <= stop
-                            target_hit = prices >= target
+                            stop_hit = np.fromiter(
+                                (_level_reached(price, stop, upward=False) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
+                            target_hit = np.fromiter(
+                                (_level_reached(price, target, upward=True) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
                         else:
-                            stop_hit = prices >= stop
-                            target_hit = prices <= target
+                            stop_hit = np.fromiter(
+                                (_level_reached(price, stop, upward=True) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
+                            target_hit = np.fromiter(
+                                (_level_reached(price, target, upward=False) for price in prices),
+                                dtype=bool,
+                                count=len(prices),
+                            )
                         hits = np.flatnonzero(stop_hit | target_hit)
                         if hits.size:
                             trigger_local = int(hits[0])

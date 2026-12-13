@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from decisioning.observation_state import ENTRY_STATE_DIM, entry_state_one_hot
@@ -237,6 +238,92 @@ def test_legacy_sequence_column_mode_reconstructs_pre_filter_coordinates() -> No
     current_obs, _ = current.reset(seed=7)
     legacy_obs, _ = legacy.reset(seed=7)
     assert legacy_obs["seq"].shape[1] == current_obs["seq"].shape[1] + 1
+
+
+def test_observation_feature_allowlist_excludes_unregistered_market_inputs() -> None:
+    bars = _make_bars(120)
+    features = _make_features(bars)
+    features["ema_9"] = np.linspace(1.0, 2.0, len(bars))
+    features["atr_5"] = 1.0
+    features["M15_rsi"] = 0.5
+    features["tick_spread_atr"] = 0.25
+
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        observation_feature_allowlist=("ema_9",),
+    )
+
+    assert env._obs_columns == ["ema_9", "reachable_r"]
+    obs, _ = env.reset(seed=19)
+    assert obs["seq"].shape[1] == 2
+
+
+def test_observation_allowlist_isolates_reachability_from_hidden_setup_context() -> None:
+    bars = _make_bars(2_000)
+    features = _make_features(bars)
+    features["atr_5"] = 1.0
+    features["po3_manipulation_low"] = bars["close"] - 100.0
+    features["po3_manipulation_high"] = bars["close"] + 200.0
+    features["po3_distribution_direction"] = 1.0
+    alternate = features.copy()
+    alternate["po3_distribution_direction"] = -1.0
+
+    first = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        observation_feature_allowlist=("atr_5",),
+    )
+    second = TradingEnv(
+        bars=bars,
+        features=alternate,
+        obs_window=10,
+        observation_feature_allowlist=("atr_5",),
+    )
+
+    assert first._obs_columns == second._obs_columns == ["atr_5", "reachable_r"]
+    np.testing.assert_array_equal(
+        first._obs_features["reachable_r"].to_numpy(),
+        second._obs_features["reachable_r"].to_numpy(),
+    )
+
+
+def test_observation_feature_allowlist_fails_on_missing_columns() -> None:
+    bars = _make_bars(120)
+    features = _make_features(bars)
+
+    with pytest.raises(ValueError, match="allowlist contains missing or non-observation"):
+        TradingEnv(
+            bars=bars,
+            features=features,
+            obs_window=10,
+            observation_feature_allowlist=("unknown_feature",),
+        )
+
+
+def test_observation_feature_allowlist_rejects_setup_columns_removed_by_action_mode() -> None:
+    bars = _make_bars(120)
+    features = _make_features(bars)
+    from features.context.trade_setup_candidates import trade_setup_candidate_feature_columns
+
+    candidate_columns = tuple(name for _, name in trade_setup_candidate_feature_columns())
+    candidate_column = candidate_columns[0]
+    candidate_features = pd.DataFrame(1.0, index=features.index, columns=candidate_columns)
+    features = pd.concat([features, candidate_features], axis=1)
+
+    with pytest.raises(
+        ValueError, match="allowlist conflicts with trade setup candidate exclusion"
+    ):
+        TradingEnv(
+            bars=bars,
+            features=features,
+            obs_window=10,
+            strategy_actions=True,
+            trade_setup_actions=True,
+            observation_feature_allowlist=(candidate_column,),
+        )
 
 
 def test_recorded_sequence_columns_override_preserves_exact_saved_order() -> None:

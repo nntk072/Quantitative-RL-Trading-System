@@ -12,7 +12,7 @@ This page contains 7 public callable records owned by `evaluation.rollout.struct
 
 **Observed usage:**
 
-1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L298)
+1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L302)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -68,7 +68,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L297)
+1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L301)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

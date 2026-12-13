@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import datetime as dt
 import fcntl
 import hashlib
 import json
@@ -24,6 +25,10 @@ import time
 from typing import Any, TextIO
 
 from artifacts.layout import ArtifactLayout
+from compute.slurm.worker_resources import (
+    WORKER_MEMORY_SAFETY_FACTOR,
+    worker_memory_request_bytes,
+)
 from compute.slurm.worker_resources import (
     available_resources as available_resources,
 )
@@ -60,6 +65,7 @@ from compute.slurm.worker_resources import (
 from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
+from experiments.registry.run_completion import record_run_completion
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
 )
@@ -88,6 +94,8 @@ from experiments.runs.checkpoint_lineage import (
     verify_initial_checkpoint_models as verify_initial_checkpoint_models,
 )
 from experiments.runs.constants import DEFAULT_VARIANTS, ROOT
+from experiments.runs.dag_bridge import DagBridge
+from experiments.runs.resume_identity import job_effective_variant
 from experiments.runs.runtime_metadata import (
     runtime_metadata as runtime_metadata,
 )
@@ -127,6 +135,7 @@ from experiments.runs.state_store import (
 from experiments.runs.state_store import (
     validate_inputs as validate_inputs,
 )
+from training.configuration.variant_registry import EffectiveVariant
 
 VARIANT_WORKER_MODULE = "experiments.runs.variant_worker"
 RESOURCE_SAMPLER_SCRIPT = ROOT / "compute" / "slurm" / "resources.py"
@@ -153,6 +162,8 @@ __all__ = [
     "latest_resumable_checkpoint",
     "main",
     "normalize_experiment_run_config_overrides",
+    "normalize_experiment_run_split",
+    "resolve_run_n_envs",
     "load_experiment_run_data_profile",
     "experiment_run_config_override_lines",
     "signal_stop",
@@ -179,7 +190,9 @@ __all__ = [
 
 STOP = False
 _CACHE_FILE_HASHES: dict[tuple[str, int, int, int], str] = {}
-ExperimentRunOverride = bool | int | float | str | list[bool | int | float | str]
+ExperimentRunOverride = (
+    bool | int | float | str | list[bool | int | float | str] | dict[str, list[str]]
+)
 
 
 def normalize_experiment_run_config_overrides(value: Any) -> dict[str, ExperimentRunOverride]:
@@ -211,6 +224,37 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             for item in raw_value
         ):
             normalized[key] = list(raw_value)
+        elif key == "execution.approved_no_fill_quote_anchors" and isinstance(raw_value, dict):
+            anchors: dict[str, list[str]] = {}
+            for symbol, values in raw_value.items():
+                if (
+                    not isinstance(symbol, str)
+                    or not symbol.strip()
+                    or not isinstance(values, list)
+                ):
+                    raise ValueError(f"experiment run {key} must map symbols to timestamp lists")
+                timestamps: list[str] = []
+                for value in values:
+                    if not isinstance(value, str):
+                        raise ValueError(f"experiment run {key} timestamps must be strings")
+                    try:
+                        parsed = dt.datetime.fromisoformat(value)
+                    except ValueError:
+                        raise ValueError(
+                            f"experiment run {key} timestamps must be ISO datetimes"
+                        ) from None
+                    if parsed.tzinfo is None:
+                        raise ValueError(f"experiment run {key} timestamps must include a timezone")
+                    timestamps.append(value)
+                anchors[symbol] = timestamps
+            normalized[key] = anchors
+        elif isinstance(raw_value, str) and key in {
+            "data.prebuilt_feature_cache_sha256",
+            "data.prebuilt_feature_normalization_sha256",
+        }:
+            if not re.fullmatch(r"[0-9a-f]{64}", raw_value):
+                raise ValueError(f"experiment run {key} must be a lowercase SHA-256 digest")
+            normalized[key] = raw_value
         elif isinstance(raw_value, str) and key in {
             "data.cache_dir",
             "data.datasets.training.raw_dir",
@@ -228,12 +272,82 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
                     "experiment run data.price_discretization.rounding must not be empty"
                 )
             normalized[key] = raw_value
+        elif isinstance(raw_value, str) and key in {
+            "data.datasets.training.start_date",
+            "data.datasets.testing.start_date",
+            "data.split.train_start",
+            "data.split.train_end",
+            "data.split.test_start",
+            "data.split.test_end",
+            "evaluation.development_start",
+            "evaluation.development_end",
+        }:
+            try:
+                parsed_date = dt.date.fromisoformat(raw_value)
+            except ValueError:
+                raise ValueError(f"experiment run {key} must use YYYY-MM-DD") from None
+            if parsed_date.isoformat() != raw_value:
+                raise ValueError(f"experiment run {key} must use YYYY-MM-DD")
+            normalized[key] = raw_value
+        elif isinstance(raw_value, str) and (
+            key == "data.feature_cache_mode"
+            and raw_value in {"read_write", "read_only", "memory_only"}
+            or key == "env.data_source"
+            and raw_value in {"frames", "bundle"}
+            or key == "env.reward_mode"
+            and raw_value
+            in {
+                "dsr",
+                "rr",
+                "pnl",
+                "equity_delta_r",
+                "equity_log_growth",
+                "equity_log_growth_drawdown",
+                "survival",
+            }
+            or key == "env.vector_backend"
+            and raw_value in {"subproc", "serial", "sharded_bundle"}
+            or key == "evaluation.period_role"
+            and raw_value in {"development_validation", "final_report_only"}
+        ):
+            normalized[key] = raw_value
         else:
             raise ValueError(
                 f"experiment run config override {key!r} must be a finite number, boolean, "
                 "a flat list of primitive values, or supported relative data path/string"
             )
     return dict(sorted(normalized.items()))
+
+
+def resolve_run_n_envs(
+    requested_n_envs: int | None,
+    config_overrides: dict[str, ExperimentRunOverride],
+) -> int:
+    """Resolve worker-capacity geometry from the registered effective config.
+
+    Args:
+        requested_n_envs: Optional CLI worker-environment count.
+        config_overrides: Normalized overrides from the registered run spec.
+
+    Returns:
+        Environment count used for resource planning.
+    """
+    registered_n_envs = config_overrides.get("env.n_envs")
+    if registered_n_envs is not None:
+        if isinstance(registered_n_envs, bool) or not isinstance(registered_n_envs, int):
+            raise ValueError("registered env.n_envs must be a positive integer")
+        if registered_n_envs <= 0:
+            raise ValueError("registered env.n_envs must be a positive integer")
+        if requested_n_envs is not None and requested_n_envs != registered_n_envs:
+            raise ValueError(
+                "CLI --n-envs conflicts with registered env.n_envs: "
+                f"{requested_n_envs} != {registered_n_envs}"
+            )
+        return registered_n_envs
+    resolved = 8 if requested_n_envs is None else requested_n_envs
+    if isinstance(resolved, bool) or resolved <= 0:
+        raise ValueError("n_envs must be a positive integer")
+    return resolved
 
 
 def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOverride]:
@@ -291,7 +405,9 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     allowed = {
         "data.cache_dir",
         "data.datasets.training.raw_dir",
+        "data.feature_cache_mode",
         "data.datasets.testing.raw_dir",
+        "data.datasets.testing.start_date",
         "data.price_discretization.enabled",
         "data.price_discretization.increment",
         "data.price_discretization.rounding",
@@ -300,6 +416,51 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     if unexpected:
         raise ValueError(f"{relative} contains unsupported data settings: {sorted(unexpected)}")
     return normalize_experiment_run_config_overrides(flattened)
+
+
+def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str]:
+    """Validate run-specific train/test dates against the base split schema.
+
+    Args:
+        value: Split values registered by the experiment run specification.
+        base_split: Split keys declared by the canonical base configuration.
+
+    Returns:
+        The validated, chronologically ordered date mapping.
+    """
+    if not isinstance(value, dict) or not isinstance(base_split, dict):
+        raise ValueError("experiment run split and base split must be mappings")
+    if set(value) != set(base_split):
+        raise ValueError("experiment run split must use exactly the base configuration fields")
+
+    parsed: dict[str, dt.date] = {}
+    normalized: dict[str, str] = {}
+    for key in base_split:
+        raw_date = value[key]
+        if not isinstance(raw_date, str):
+            raise ValueError("invalid chronological experiment run split: dates must be ISO text")
+        try:
+            parsed[key] = dt.date.fromisoformat(raw_date)
+        except ValueError:
+            raise ValueError(
+                "invalid chronological experiment run split: dates must use YYYY-MM-DD"
+            ) from None
+        if parsed[key].isoformat() != raw_date:
+            raise ValueError(
+                "invalid chronological experiment run split: dates must use YYYY-MM-DD"
+            )
+        normalized[key] = raw_date
+
+    for start_key, end_key in (("train_start", "train_end"), ("test_start", "test_end")):
+        if start_key in parsed and end_key in parsed and parsed[start_key] > parsed[end_key]:
+            raise ValueError("invalid chronological experiment run split: start follows end")
+    if (
+        "train_end" in parsed
+        and "test_start" in parsed
+        and parsed["train_end"] >= parsed["test_start"]
+    ):
+        raise ValueError("invalid chronological experiment run split: windows overlap")
+    return normalized
 
 
 def experiment_run_config_override_lines(values: dict[str, ExperimentRunOverride]) -> str:
@@ -315,7 +476,7 @@ def experiment_run_config_override_lines(values: dict[str, ExperimentRunOverride
     for key, value in values.items():
         if isinstance(value, bool):
             rendered = str(value).lower()
-        elif isinstance(value, list):
+        elif isinstance(value, (list, dict)):
             rendered = json.dumps(value, allow_nan=False, separators=(",", ":"))
         else:
             rendered = str(value)
@@ -377,7 +538,7 @@ def main() -> int:
         default="1",
         help="concurrent variants; use auto to fill CPU, RAM, and GPU capacity safely",
     )
-    parser.add_argument("--n-envs", type=int, default=8)
+    parser.add_argument("--n-envs", type=int)
     parser.add_argument(
         "--worker-nodes",
         help="comma-separated nodes inside the current allocation; workers are load-balanced across them",
@@ -391,6 +552,19 @@ def main() -> int:
     parser.add_argument("--worker-gpus-per-node", type=int, default=1)
     parser.add_argument("--max-workers-per-gpu", type=int, default=9)
     parser.add_argument("--gpu-memory-per-worker-gib", type=float, default=8.0)
+    parser.add_argument(
+        "--launch-engine",
+        choices=("dag", "legacy"),
+        default="legacy",
+        help="legacy (default): the original flat launch loop; "
+        "dag: the task controller schedules, retries and commits every job (opt-in until the GPU end-to-end check passes)",
+    )
+    parser.add_argument(
+        "--dag-max-attempts",
+        type=int,
+        default=2,
+        help="attempts per job under the dag engine, after an interruption",
+    )
     parser.add_argument("--data-source", choices=("frames", "bundle"))
     parser.add_argument("--experiment-run-id")
     parser.add_argument(
@@ -515,14 +689,19 @@ def main() -> int:
         experiment_run_overrides = normalize_experiment_run_config_overrides(
             spec.get("config_overrides", {})
         )
-        config_overrides = normalize_experiment_run_config_overrides(
-            {**profile_overrides, **experiment_run_overrides}
-        )
         default_config = yaml.safe_load(
             (ROOT / "config" / "base" / "default.yaml").read_text(encoding="utf-8")
         )
-        if spec.get("split") != default_config["data"]["split"]:
-            raise ValueError("experiment run split does not match the effective base configuration")
+        split = normalize_experiment_run_split(
+            spec.get("split"), default_config["data"].get("split")
+        )
+        split_overrides = {f"data.split.{key}": value for key, value in split.items()}
+        for key, value in split_overrides.items():
+            if key in experiment_run_overrides and experiment_run_overrides[key] != value:
+                raise ValueError(f"experiment run split conflicts with config override: {key}")
+        config_overrides = normalize_experiment_run_config_overrides(
+            {**profile_overrides, **split_overrides, **experiment_run_overrides}
+        )
         args.seeds = " ".join(str(seed) for seed in spec.get("seeds", []))
         args.timesteps = int(spec["timesteps"])
         args.data_source = str(spec.get("data_source", "frames"))
@@ -533,6 +712,7 @@ def main() -> int:
         args.timesteps = args.timesteps or 20_000_000
         args.data_source = args.data_source or "frames"
         args.experiment_run_id = args.experiment_run_id or "core-18x5"
+    args.n_envs = resolve_run_n_envs(args.n_envs, config_overrides)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,100}", args.experiment_run_id):
         raise ValueError("unsafe experiment run id")
     if (
@@ -749,23 +929,23 @@ def main() -> int:
     source_hashes = {str(path.relative_to(ROOT)): sha256_file(path) for path in source_files}
     raw_config = yaml.safe_load((ROOT / "config" / "base" / "default.yaml").read_text())
     data_config = raw_config["data"]
-    for key, value in config_overrides.items():
-        if not key.startswith("data."):
+    for override_key, override_value in config_overrides.items():
+        if not override_key.startswith("data."):
             continue
         cursor = data_config
-        parts = key.split(".")[1:]
+        parts = override_key.split(".")[1:]
         for part in parts[:-1]:
             child = cursor.get(part)
             if not isinstance(child, dict):
                 raise ValueError(
-                    f"experiment run override {key!r} does not match the base data YAML"
+                    f"experiment run override {override_key!r} does not match the base data YAML"
                 )
             cursor = child
         if parts[-1] not in cursor:
             raise ValueError(
-                f"experiment run override {key!r} is not declared in the base data YAML"
+                f"experiment run override {override_key!r} is not declared in the base data YAML"
             )
-        cursor[parts[-1]] = value
+        cursor[parts[-1]] = override_value
     data_inputs = experiment_run_data_inputs(data_config)
     missing_inputs = [path for path, digest in data_inputs.items() if digest == "MISSING"]
     if missing_inputs and not args.test_worker:
@@ -1010,6 +1190,7 @@ def main() -> int:
             "worker_gpus_per_node": args.worker_gpus_per_node if worker_nodes else None,
             "gpu_binding": "least-loaded-map_gpu" if worker_nodes else None,
             "evaluation": evaluation,
+            "config_overrides": config_overrides,
             "variant_family": family_selections[0] if len(family_selections) == 1 else None,
             "comparison_families": family_selections,
             "initial_checkpoint_lineage": identity["initial_checkpoint_lineage"],
@@ -1020,6 +1201,7 @@ def main() -> int:
     events = experiment_run_artifacts.queue
     scheduler = experiment_run_artifacts.log("scheduler.jsonl")
     running: dict[str, tuple[subprocess.Popen[bytes], TextIO, dict[str, Any]]] = {}
+    registry_variants: dict[str, EffectiveVariant] = {}
     signal.signal(signal.SIGTERM, signal_stop)
     signal.signal(signal.SIGINT, signal_stop)
     print(
@@ -1102,12 +1284,26 @@ def main() -> int:
         run_out = experiment_run_artifacts.attempt(key, attempt)
         run_out.mkdir(parents=True, exist_ok=True)
         resume_from_attempt = job.pop("resume_from_attempt", None)
+        effective, identity_reason = job_effective_variant(
+            job["variant"],
+            int(job["seed"]),
+            steps=args.timesteps,
+            config_overrides=experiment_run_config_override_lines(config_overrides).splitlines(),
+            vae_path=os.getenv("VAE_PATH") or None,
+        )
+        run_identity = effective.run_identity(int(job["seed"])) if effective else None
+        resume_id = run_identity.resume_id if run_identity is not None else None
+        if effective is not None:
+            registry_variants[key] = effective
+        job["resume_id"] = resume_id
+        job["resume_identity_reason"] = identity_reason
         resume_checkpoint, resume_origin = choose_resume_checkpoint(
             out,
             key,
             int(resume_from_attempt) if resume_from_attempt else None,
             fingerprint,
             archived_bootstrap,
+            resume_id=resume_id,
         )
         bootstrap_lineage = initial_checkpoints.get(key)
         resume_checkpoint_hash = sha256_file(resume_checkpoint) if resume_checkpoint else None
@@ -1178,6 +1374,8 @@ def main() -> int:
                 "worker_node": worker_node,
                 "worker_gpu_id": job.get("worker_gpu_id"),
                 "resume_from_attempt": resume_from_attempt,
+                "resume_id": resume_id,
+                "resume_identity_reason": identity_reason,
                 "resume_checkpoint": str(resume_checkpoint) if resume_checkpoint else None,
                 "resume_checkpoint_sha256": resume_checkpoint_hash,
                 "resume_origin": resume_origin,
@@ -1231,6 +1429,13 @@ def main() -> int:
             # Slurm assigns this step's GPU; it is logical device zero in the worker.
             env.pop("CUDA_VISIBLE_DEVICES", None)
             env["EXPERIMENT_RUN_WORKER_PID_FILE"] = str(run_out / "worker_process.json")
+            # R2b: export the planner's RAM estimate so the worker shim can admit it (see
+            # compute.slurm.worker_resources.worker_memory_request_bytes).
+            env["EXPERIMENT_RUN_WORKER_MEMORY_BYTES"] = str(
+                worker_memory_request_bytes(
+                    args.n_envs, args.data_source, WORKER_MEMORY_SAFETY_FACTOR
+                )
+            )
         env.pop("RESUME_CHECKPOINT", None)
         if resume_checkpoint is not None:
             env["RESUME_CHECKPOINT"] = str(resume_checkpoint)
@@ -1264,10 +1469,33 @@ def main() -> int:
         record(scheduler, {"action": "start", "key": key, "attempt": attempt})
         snapshot()
 
+    dag_bridge: DagBridge | None = None
+    if args.launch_engine == "dag":
+        dag_bridge = DagBridge(
+            out / "dag_controller",
+            {job["key"]: job for job in jobs},
+            start,
+            running,
+            workers=args.workers,
+            max_attempts=args.dag_max_attempts,
+            expected_wall_seconds=int(args.timesteps) if args.timesteps else 3600,
+        )
+        dag_bridge.open()
     last_sample = 0.0
     stop_sent = False
     stop_deadline: float | None = None
-    while running or (not STOP and any(j["status"] == "pending" for j in jobs)):
+
+    def work_remaining() -> bool:
+        """Return whether any job is still running or waiting to start.
+
+        Returns:
+            True while a job is running or waiting to start.
+        """
+        if dag_bridge is not None:
+            return not dag_bridge.finished()
+        return any(j["status"] == "pending" for j in jobs)
+
+    while running or (not STOP and work_remaining()):
         if STOP and not stop_sent:
             manifest["stopping"] = True
             snapshot()
@@ -1283,7 +1511,7 @@ def main() -> int:
                     with contextlib.suppress(ProcessLookupError):
                         os.killpg(proc.pid, signal.SIGKILL)
             stop_deadline = None
-        while not STOP and len(running) < args.workers:
+        while dag_bridge is None and not STOP and len(running) < args.workers:
             next_job = next((j for j in jobs if j["status"] == "pending"), None)
             if next_job is None:
                 break
@@ -1325,8 +1553,52 @@ def main() -> int:
                 artifact_error=reason if ret == 0 else "",
                 artifact_hashes=artifact_hashes,
             )
+            effective_variant = registry_variants.get(key)
+            if effective_variant is not None:
+                try:
+                    record_run_completion(
+                        out / "registry",
+                        effective=effective_variant,
+                        identity=effective_variant.run_identity(int(job["seed"])),
+                        attempt_number=int(job["attempts"]),
+                        engineering_status=str(job["status"]),
+                        config_bytes=json.dumps(
+                            {
+                                "experiment_run_fingerprint": fingerprint,
+                                "experiment_run_identity": identity,
+                                "job": {"key": key, "variant": job["variant"], "seed": job["seed"]},
+                            },
+                            sort_keys=True,
+                        ).encode("utf-8"),
+                        failure_reason=failure_reason,
+                    )
+                except (OSError, ValueError) as exc:
+                    job["registry_error"] = str(exc)
+                    record(
+                        events,
+                        {
+                            "event": "registry_publish_failed",
+                            "key": key,
+                            "attempt": job["attempts"],
+                            "reason": str(exc),
+                        },
+                    )
             if success:
                 experiment_run_artifacts.completion_marker(key).touch()
+                if dag_bridge is not None:
+                    try:
+                        dag_bridge.complete(key, attempt_out)
+                    except (OSError, ValueError, KeyError) as exc:
+                        job["commit_error"] = str(exc)
+                        record(
+                            events,
+                            {
+                                "event": "commit_failed",
+                                "key": key,
+                                "attempt": job["attempts"],
+                                "reason": str(exc),
+                            },
+                        )
             else:
                 job["failure_reason"] = failure_reason
                 record(
@@ -1356,8 +1628,12 @@ def main() -> int:
         if not worker_nodes and time.monotonic() - last_sample >= 30:
             sample_resources(experiment_run_artifacts.log("resources.csv"))
             last_sample = time.monotonic()
+        if dag_bridge is not None and not STOP:
+            dag_bridge.step()
         if running:
             time.sleep(1)
+    if dag_bridge is not None:
+        dag_bridge.close()
     snapshot()
     for sampler_proc, sampler_log_handle in resource_samplers:
         try:

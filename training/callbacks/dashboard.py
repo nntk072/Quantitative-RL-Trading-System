@@ -26,6 +26,7 @@ from evaluation.metrics.decision_diversity import (
     risk_mean_collapsed,
 )
 from evaluation.reporting.box_table import kv_lines, kv_widths, render_box_table
+from evaluation.reporting.run_summary import ratio_value_display
 from simulation.environment.rewards import REWARD_PART_KEYS, empty_reward_parts
 
 log = logging.getLogger(__name__)
@@ -244,11 +245,12 @@ def format_dashboard(snapshot: dict[str, Any]) -> str:
         else:
             lines.append(
                 "TRAIN-PREFIX MONITOR (not final test)  "
-                f"return {ev['return_pct']:+.2f}%  sharpe {ev['sharpe']:.2f}  "
-                f"sortino {ev['sortino']:.2f}  "
+                f"return {ev['return_pct']:+.2f}%  "
+                f"sharpe {_ratio_display(ev, 'sharpe')}  "
+                f"sortino {_ratio_display(ev, 'sortino')}  "
                 f"maxdd {100.0 * ev['max_drawdown']:.2f}%  "
                 f"net PnL {pnl_text} {pnl_currency}  "
-                f"pf {ev['profit_factor']:.2f}  "
+                f"pf {_ratio_display(ev, 'profit_factor')}  "
                 f"win {100.0 * ev['win_rate']:.1f}%  "
                 f"avg {ev['avg_trade']:+.2f}  completed positions {int(ev['n_trades'])}  "
                 f"turn {ev['turnover']:.4f}  rew {ev['reward_mean']:+.4f}"
@@ -346,14 +348,14 @@ def format_dashboard_table(snapshot: dict[str, Any]) -> str:
             eval_rows.extend(
                 [
                     ("return_pct", f"{ev['return_pct']:+.2f}%"),
-                    ("sharpe", f"{ev['sharpe']:.2f}"),
-                    ("sortino", f"{ev['sortino']:.2f}"),
+                    ("sharpe", _ratio_display(ev, "sharpe")),
+                    ("sortino", _ratio_display(ev, "sortino")),
                     ("max_drawdown", f"{100.0 * ev['max_drawdown']:.2f}%"),
                     (
                         "net_pnl",
                         "n/a" if eval_pnl is None else f"{float(eval_pnl):+.2f} {pnl_currency}",
                     ),
-                    ("profit_factor", f"{ev['profit_factor']:.2f}"),
+                    ("profit_factor", _ratio_display(ev, "profit_factor")),
                     ("win_rate", f"{100.0 * ev['win_rate']:.1f}%"),
                     ("avg_trade", f"{ev['avg_trade']:+.2f}"),
                     ("completed_positions", str(int(ev["n_trades"]))),
@@ -367,6 +369,25 @@ def format_dashboard_table(snapshot: dict[str, Any]) -> str:
     key_width, value_width = kv_widths(all_pairs)
     boxes = [(title, kv_lines(pairs, key_width, value_width)) for title, pairs in rows]
     return render_box_table(boxes)
+
+
+def _ratio_display(evaluation: dict[str, Any], name: str) -> str:
+    """Format a dashboard ratio with its availability and denominator evidence.
+
+    Args:
+        evaluation: Evaluation metrics and ratio availability metadata.
+        name: Ratio key to format.
+
+    Returns:
+        Display text for the ratio or its unavailable reason.
+    """
+    return ratio_value_display(
+        evaluation.get(name),
+        reason=evaluation.get(f"{name}_availability"),
+        denominator=evaluation.get(f"{name}_denominator"),
+        sample_count=evaluation.get(f"{name}_sample_count"),
+        precision=2,
+    )
 
     # Eval drawdown is ``eval_max_drawdown`` so it does not overwrite the close-reason
     # share stored in ``max_drawdown``.
@@ -410,6 +431,15 @@ DASHBOARD_COLUMNS: tuple[str, ...] = (
     "sortino",
     "eval_max_drawdown",
     "eval_max_drawdown_pct",
+    "sharpe_availability",
+    "sharpe_denominator",
+    "sharpe_sample_count",
+    "sortino_availability",
+    "sortino_denominator",
+    "sortino_sample_count",
+    "profit_factor_availability",
+    "profit_factor_denominator",
+    "profit_factor_sample_count",
     "win_rate_pct",
     "profit_factor",
     "win_rate",
@@ -471,7 +501,18 @@ def snapshot_row(snapshot: dict[str, Any], *, record_eval: bool = False) -> dict
     if record_eval and snapshot.get("eval"):
         ev = snapshot["eval"]
         for src, dest in _EVAL_ROW_KEYS:
-            row[dest] = float(ev[src])
+            value = ev[src]
+            row[dest] = float(value) if value is not None and np.isfinite(float(value)) else None
+        for name in ("sharpe", "sortino", "profit_factor"):
+            row[f"{name}_availability"] = ev.get(f"{name}_availability")
+            denominator = ev.get(f"{name}_denominator")
+            row[f"{name}_denominator"] = (
+                float(denominator)
+                if denominator is not None and np.isfinite(float(denominator))
+                else None
+            )
+            sample_count = ev.get(f"{name}_sample_count")
+            row[f"{name}_sample_count"] = int(sample_count) if sample_count is not None else None
         row["eval_currency"] = str(ev.get("account_currency", ""))
         row["eval_max_drawdown_pct"] = 100.0 * float(ev["max_drawdown"])
         row["win_rate_pct"] = 100.0 * float(ev["win_rate"])
@@ -570,6 +611,7 @@ def preserve_global_rng_state(torch_module: Any) -> Iterator[None]:
 
     Yields:
         Each preserve global rng state value, yielded in processing order.
+        The value managed within the operation's context.
     """
     python_state = random.getstate()
     numpy_state = np.random.get_state()
@@ -699,8 +741,9 @@ if _SB3_AVAILABLE:
                         Result of process TrainingDashboardCallback.
                     """
                     total = real_clip(parameters, max_norm, *args, **kwargs)
-                    with contextlib.suppress(TypeError, ValueError):
-                        norms.append(float(total))
+                    if not (torch.cuda.is_available() and torch.cuda.is_current_stream_capturing()):
+                        with contextlib.suppress(TypeError, ValueError):
+                            norms.append(float(total))
                     return total
 
                 torch.nn.utils.clip_grad_norm_ = _cap

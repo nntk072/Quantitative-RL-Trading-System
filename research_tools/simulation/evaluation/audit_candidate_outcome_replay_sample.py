@@ -29,9 +29,11 @@ DEFAULT_OUTCOMES = ROOT / "evidence/research/candidate_outcomes"
 SOURCE_FILES = (
     "evaluation/candidate_execution.py",
     "evaluation/candidate_outcomes.py",
+    "evaluation/candidate_proposal.py",
     "evaluation/candidate_proposals.py",
     "evaluation/candidate_quote_coverage.py",
     "market_data/loading/ticks.py",
+    "research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py",
     "scripts/research/analysis/evaluation/replay_candidate_proposal_outcomes.py",
     "trading/execution/quotes.py",
 )
@@ -126,6 +128,14 @@ def audit_sample(
     for row_values in sample_rows.itertuples(index=False, name=None):
         row = dict(zip(sample_rows.columns, row_values, strict=True))
         proposal_record = proposal_lookup[str(row["proposal_id"])]
+        selected_stop = json.loads(str(proposal_record["selected_stop_choice"]))
+        selected_target = json.loads(str(proposal_record["selected_target_choice"]))
+        if str(row["stop_choice"]) != str(selected_stop[0]) or str(row["target_choice"]) != str(
+            selected_target[0]
+        ):
+            raise ValueError(
+                f"outcome {row['outcome_id']} does not use its proposal's fixed management pair"
+            )
         proposal = _proposal({str(key): value for key, value in proposal_record.items()})
         if proposal.eligible_action_fill_time is None or proposal.session_close_time is None:
             raise ValueError(f"proposal {proposal.proposal_id} is missing replay timestamps")

@@ -197,5 +197,5 @@ zscaler.crt
 .cursor/
 .kilocode/
 
-# Legacy Orchestra runtime state; new state lives under outputs/orchestra/.
-/orchestra/state/
+# Local-only developer notes and contributor runbooks.
+/dev-docs/

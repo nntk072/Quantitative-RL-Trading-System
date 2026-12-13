@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from market_data.loading.ticks import TickBook
 from simulation.environment.env import TradingEnv
 from simulation.environment.market_view import BarView
 from tests.unit.simulation.test_environment._tp_mode_fixtures import (
@@ -214,11 +215,40 @@ class TestTPExecution:
         ):
             env._maybe_ema_exit(bar, 0, env._bar_time(0))
 
-        resolve_quote.assert_called_once_with(next_bar_time)
+        resolve_quote.assert_called_once_with(next_bar_time, uncapped_wait=True)
         assert env.trade_log[-1]["reason"] == "ema_21_exit"
         assert env.trade_log[-1]["time"] == quote.tick_time
         assert env.trade_log[-1]["decision_time"] == env._bar_time(0)
         assert env.trade_log[-1]["fill_time"] == quote.tick_time
+
+    def test_ema_exit_uses_tick_beyond_entry_quote_wait_cap(self) -> None:
+        bars = _make_deterministic_bars()
+        order_time = bars.index[1]
+        tick_time = order_time + pd.Timedelta(seconds=6)
+        tickbook = TickBook(np.asarray([tick_time.value]), np.asarray([100.0]), np.asarray([100.1]))
+        env = _make_tp_env(
+            bars=bars,
+            features=_make_features(bars),
+            tickbook=tickbook,
+            tick_execution_required=True,
+            max_tick_quote_wait_ms=5_000,
+        )
+        env.reset(seed=42)
+        pos = env.broker.open_position(env.account, (100.0, 100.0), 1.0, 1)
+        assert pos is not None
+        pos.exit_mode = "ema_21"
+        pos.stop_distance = 1.0
+        pos.best_favorable = 2.0
+        env.position = pos
+        bar = BarView(open=100.0, high=102.0, low=99.5, close=100.5, spread=0.6)
+
+        with mock.patch.object(env, "_ema21_at", return_value=101.0):
+            env._maybe_ema_exit(bar, 0, env._bar_time(0))
+
+        assert env.position is None
+        assert env.trade_log[-1]["type"] == "close"
+        assert env.trade_log[-1]["reason"] == "ema_21_exit"
+        assert env.trade_log[-1]["fill_time"] == tick_time
 
     def _enter_multi_tp(
         self,

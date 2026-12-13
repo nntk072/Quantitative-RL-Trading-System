@@ -1,8 +1,6 @@
 module_id: training
 source_roots: [training, research_tools/training]
 api_paths:
-- training/setup/observation_memmap.py
-- training/setup/tick_execution_preflight.py
 - training/artifacts/__init__.py
 - training/artifacts/aggregation.py
 - training/artifacts/manifests.py
@@ -12,16 +10,20 @@ api_paths:
 - training/callbacks/debug_trace.py
 - training/callbacks/equity.py
 - training/cli.py
+- training/cli_arguments.py
 - training/configuration/__init__.py
 - training/configuration/cli.py
 - training/configuration/quality.py
 - training/configuration/representation_study.py
 - training/configuration/research_protocol.py
+- training/configuration/study_design_gate.py
 - training/configuration/survival_gate.py
+- training/configuration/variant_registry.py
 - training/configuration/variant_resolution.py
 - training/configuration/variant_risk_policy.py
 - training/configuration/variants.py
 - training/reporting/training_curves.py
+- training/reporting/__init__.py
 - training/runner/__init__.py
 - training/runner/backtest.py
 - training/runner/baselines.py
@@ -36,26 +38,50 @@ api_paths:
 - training/runner/survival_campaign.py
 - training/runner/training.py
 - training/runner/vae.py
+- training/runner/walk_forward_validation.py
 - training/setup/__init__.py
 - training/setup/callbacks.py
 - training/setup/environments.py
 - training/setup/learner.py
 - training/setup/model_state.py
+- training/setup/observation_memmap.py
 - training/setup/policy_diagnostics.py
+- training/setup/tick_execution_preflight.py
 caller_paths:
+- experiments/registry/checkpoint_completion.py
+- experiments/registry/publish.py
+- experiments/registry/resource_completion.py
+- experiments/registry/run_completion.py
+- tests/unit/training/test_legacy_base_identity.py
+- tests/unit/training/test_seed_runtime_development_lifecycle.py
+- tests/unit/training/test_seed_runtime_bundle_export_contract.py
+- tests/unit/training/test_training_curves_optional_plot_dependency.py
+- tests/unit/training/test_dashboard_eval_artifacts.py
+- tests/unit/training/test_training_curve_empty_input.py
+- tests/unit/training/test_variant_resolution.py
 - tests/unit/training/test_observation_memmap.py
+- tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - tests/unit/training/test_tick_execution_preflight.py
 - experiments/runs/baseline_cache_rebuild.py
+- experiments/runs/execution.py
 - experiments/runs/named_cache_rebuild.py
+- experiments/runs/resume_identity.py
 - experiments/runs/variant_worker.py
 - experiments/variants/catalog.py
+- experiments/variants/run_graph.py
 - experiments/variants/variant_ablation_runner.py
 - tests/architecture/test_public_imports.py
 - tests/integration/test_ablation_oos_smoke.py
 - tests/integration/test_action_schema_contract.py
 - tests/integration/test_scripts_smoke.py
+- tests/integration/parity/result_registry_support.py
+- tests/unit/training/test_lstm_baseline_contracts.py
 - tests/unit/experiments/test_model_variant_catalog.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/integration/parity/test_result_registry_checkpoint.py
+- tests/integration/parity/test_result_registry_identity.py
+- tests/integration/parity/test_result_registry_resource_samples.py
+- tests/integration/parity/test_result_registry_run_completion.py
 - tests/unit/models/test_mtf_encoder_registration.py
 - tests/unit/models/test_ppo_log_std.py
 - tests/unit/models/test_trade_setup_observation_schema.py
@@ -81,26 +107,50 @@ caller_paths:
 - tests/unit/training/test_lagrangian_callback.py
 - tests/unit/training/test_learning_diagnostics_selection.py
 - tests/unit/training/test_mtf_benchmark_configs.py
+- tests/unit/training/test_observation_memmap.py
 - tests/unit/training/test_periodic_checkpoint.py
 - tests/unit/training/test_quality_registry.py
 - tests/unit/training/test_representation_study.py
 - tests/unit/training/test_research_protocol.py
 - tests/unit/training/test_run_log.py
+- tests/unit/training/test_seed_runtime_coverage.py
+- tests/unit/training/test_seed_runtime_additional_coverage.py
+- tests/unit/training/test_stable_cli_dispatch.py
+- tests/unit/training/test_training_reporting_contracts.py
+- tests/unit/training/test_baseline_runner_remaining_contracts.py
+- tests/unit/training/test_training_runner_contracts.py
+- tests/unit/training/test_runner_input_contracts.py
 - tests/unit/training/test_sac_smoke.py
+- tests/unit/training/test_study_design_gate.py
+- tests/unit/training/test_study_design_gate_cli.py
 - tests/unit/training/test_survival_campaign_resume.py
 - tests/unit/training/test_survival_gate.py
+- tests/unit/training/test_survival_gate_remaining_coverage.py
 - tests/unit/training/test_sustainable_growth_variant_resolution.py
+- tests/unit/training/test_tick_execution_preflight.py
 - tests/unit/training/test_train_rl_decomposition.py
 - tests/unit/training/test_training_activity_gate.py
 - tests/unit/training/test_training_curves.py
 - tests/unit/training/test_training_main.py
+- tests/unit/training/test_walk_forward_validation_coverage.py
 - tests/unit/training/test_training_smoke.py
 - tests/unit/training/test_vae_admission.py
 - tests/unit/training/test_variant_overrides_match_legacy.py
+- tests/integration/parity/test_variant_registry.py
+- tests/integration/parity/test_variant_registry_catalog.py
 - tests/unit/training/test_variant_resolver.py
+- tools/documentation/evidence_index/build.py
+- tests/unit/training/test_data_stage_remaining_contracts.py
+- tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
+- tests/unit/training/test_seed_runtime_rollout_provenance.py
+- experiments/runs/survival_run_dispatcher.py
+- tests/unit/experiments/test_run_validation_coverage.py
+- tests/unit/experiments/test_campaign_dispatcher.py
+- tests/unit/artifacts/test_checkpoint_resume_receipts.py
 source_scopes:
+  - {path: training/configuration/variant_registry.py, study_ids: [training.variant_component_registry]}
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}
-  - {path: training/runner, study_ids: [training.configuration_and_data_preparation, training.seed_fold_checkpoint_and_resume]}
+  - {path: training/runner, study_ids: [training.configuration_and_data_preparation, training.seed_fold_checkpoint_and_resume, training.run_artifacts_and_cli]}
   - {path: training/setup, study_ids: [training.configuration_and_data_preparation]}
   - {path: training/callbacks, study_ids: [training.seed_fold_checkpoint_and_resume]}
   - {path: training/artifacts, study_ids: [training.run_artifacts_and_cli, training.seed_fold_checkpoint_and_resume]}
@@ -112,6 +162,12 @@ source_scopes:
 config_paths: [config/base/default.yaml, config/research/survival_qualification.yaml, config/research/prospective_research_protocol.yaml]
 test_paths: [tests/unit/training]
 studies:
+  - id: training.variant_component_registry
+    type: code_check
+    question: Does each registered variant component have one selection rule, explicit compatibility predicates and content-addressed identity, with runs deduplicated only on identical resolved identities?
+    source_paths: [training/configuration/variant_registry.py, training/configuration/variant_resolution.py, experiments/variants/run_graph.py]
+    checks: [tests/integration/parity/test_variant_registry.py, tests/integration/parity/test_variant_registry_catalog.py]
+    outputs: [variant_component_registry_check]
   - id: training.configuration_and_data_preparation
     type: code_check
     question: Does training resolve the selected configuration, source data, features, splits, and run assets before fitting?
@@ -121,20 +177,20 @@ studies:
   - id: training.survival_admission_and_locked_data
     type: code_check
     question: Does portfolio learning require the correct qualified checkpoint and reject report-only data for selection?
-    source_paths: [training/configuration/survival_gate.py, training/runner/walk_forward_validation.py]
-    checks: [tests/unit/training/test_survival_gate.py, tests/unit/training/test_research_protocol.py]
+    source_paths: [training/configuration/survival_gate.py, training/configuration/study_design_gate.py, training/runner/walk_forward_validation.py]
+    checks: [tests/unit/training/test_survival_gate.py, tests/unit/training/test_research_protocol.py, tests/unit/training/test_study_design_gate.py, tests/unit/training/test_survival_gate_remaining_runtime_contracts.py]
     outputs: [training_admission_check]
   - id: training.seed_fold_checkpoint_and_resume
     type: code_check
     question: Are seed and fold inputs, callbacks, checkpoints, and resume state tied to the effective run identity?
-    source_paths: [training/runner/seed_runtime.py, training/runner/seed_stages.py, training/callbacks/equity.py]
-    checks: [tests/unit/training/test_seed_reproducibility.py, tests/unit/training/test_survival_campaign_resume.py, tests/unit/training/test_periodic_checkpoint.py]
+    source_paths: [training/runner/seed_runtime.py, training/runner/seed_stages.py, training/callbacks/equity.py, training/runner/walk_forward_validation.py, training/runner/training.py]
+    checks: [tests/unit/training/test_seed_reproducibility.py, tests/unit/training/test_survival_campaign_resume.py, tests/unit/training/test_periodic_checkpoint.py, tests/unit/training/test_training_runner_contracts.py]
     outputs: [seed_fold_and_resume_check]
   - id: training.run_artifacts_and_cli
     type: code_check
     question: Do training entry points and artifacts report the requested and realized run settings without bypassing admission?
-    source_paths: [training/cli.py, training/artifacts/snapshots.py, training/artifacts/manifests.py]
-    checks: [tests/unit/training/test_config_snapshot.py, tests/unit/training/test_training_smoke.py]
+    source_paths: [training/cli.py, training/runner/baselines.py, training/artifacts/snapshots.py, training/artifacts/manifests.py, training/reporting/training_curves.py]
+    checks: [tests/unit/training/test_config_snapshot.py, tests/unit/training/test_training_smoke.py, tests/unit/training/test_training_reporting_contracts.py, tests/unit/training/test_baseline_runner_remaining_contracts.py]
     outputs: [training_cli_and_artifact_check]
   - id: training.full_path_survival_qualification
     type: empirical

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, cast
 from zipfile import ZipFile
@@ -10,6 +11,13 @@ import torch
 from gymnasium import spaces
 from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.save_util import json_to_data
+
+from artifacts.checkpoint_resume import validate_checkpoint_receipt
+from learning.rl.checkpoint_runtime import (
+    load_training_runtime,
+    restore_training_runtime,
+    training_runtime_path,
+)
 
 
 def _install_pre_reorganization_checkpoint_modules() -> None:
@@ -97,7 +105,14 @@ def load_sb3_checkpoint(
     )
 
 
-def load_sb3_training_checkpoint(path: Path, *, env: Any, device: Any, algo: str = "ppo") -> Any:
+def load_sb3_training_checkpoint(
+    path: Path,
+    *,
+    env: Any,
+    device: Any,
+    algo: str = "ppo",
+    require_receipt: bool = True,
+) -> Any:
     """Resume an SB3 training checkpoint on the caller's prepared environment.
 
     Args:
@@ -105,6 +120,8 @@ def load_sb3_training_checkpoint(path: Path, *, env: Any, device: Any, algo: str
         env: Environment whose state is read or updated.
         device: Compute device on which to perform the operation.
         algo: Stable-Baselines3 algorithm stored in the checkpoint.
+        require_receipt: When False and no sidecar receipt exists, load the SB3
+            checkpoint without enforcing survival-campaign receipt metadata.
 
     Returns:
         Result of resume an SB3 training checkpoint on the caller's prepared environment.
@@ -113,7 +130,30 @@ def load_sb3_training_checkpoint(path: Path, *, env: Any, device: Any, algo: str
     algorithm = {"ppo": PPO, "sac": SAC}.get(str(algo).strip().lower())
     if algorithm is None:
         raise ValueError(f"unsupported SB3 training checkpoint algorithm: {algo!r}")
-    return cast(Any, algorithm).load(path, env=env, device=device)
+    receipt_path = Path(f"{path}.json")
+    if not require_receipt and not receipt_path.is_file():
+        return cast(Any, algorithm).load(path, env=env, device=device, force_reset=False)
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"resumable checkpoint receipt is missing or unreadable: {path}") from exc
+    identity = receipt.get("identity") if isinstance(receipt, dict) else None
+    if not isinstance(identity, dict):
+        raise ValueError("resumable checkpoint receipt has no fit identity")
+    maximum_timesteps = int(identity.get("requested_transitions", receipt.get("num_timesteps", 0)))
+    verified = validate_checkpoint_receipt(
+        Path(path),
+        expected_identity=identity,
+        maximum_timesteps=maximum_timesteps,
+        require_training_runtime=True,
+    )
+    runtime = load_training_runtime(
+        training_runtime_path(Path(path)),
+        expected_sha256=str(verified["training_runtime_sha256"]),
+    )
+    model = cast(Any, algorithm).load(path, env=env, device=device, force_reset=False)
+    restore_training_runtime(model, runtime)
+    return model
 
 
 def seed_sb3(seed: int) -> None:

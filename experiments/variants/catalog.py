@@ -11,10 +11,17 @@ import yaml
 
 from configuration.paths import repository_root
 from models.architecture_ids import ENCODER_ARCHITECTURE_IDS
+from training.configuration.variant_registry import (
+    COMPONENT_DIMENSIONS,
+    Component,
+    compatibility_matrix,
+)
 from training.configuration.variant_resolution import (
     ALGOS,
     PROJECT_ROOT,
     load_experiments,
+    load_variant_component_registry,
+    resolve_effective_variant,
     resolve_variant,
 )
 from training.configuration.variant_risk_policy import load_variant_ftmo_config
@@ -24,6 +31,11 @@ CATALOG_PAGE_PATH = PROJECT_ROOT / "docs" / "model_variants.md"
 _COMPARISON_TYPES = {"descriptive", "ladder", "matched", "screening"}
 _ROLES = {"candidate", "control", "reference", "rung", "treatment"}
 _DOMAINS = {"data", "environment", "learning", "representation", "trading"}
+_MATRIX_REFERENCE_VARIANT = "ladder_a4b_entry_fsm"
+_MATRIX_PAIRS: tuple[tuple[str, str], ...] = (
+    ("action_schema", "execution"),
+    ("feature_set", "action_schema"),
+)
 
 
 class CatalogError(ValueError):
@@ -218,12 +230,18 @@ def build_catalog() -> dict[str, Any]:
 
     experiments = load_experiments()
     validate_catalog_index(metadata, experiments)
+    registry = load_variant_component_registry()
     resolved_by_name: dict[str, dict[str, Any]] = {}
+    selections: dict[str, dict[str, str]] = {}
     for row in experiments["variants"]:
         name = str(row["name"])
         resolved = resolve_variant(name, vae_path="catalog-metadata-only.pth")
         resolved["risk"] = load_variant_ftmo_config(name)
         resolved_by_name[name] = resolved
+        effective = resolve_effective_variant(
+            name, vae_path="catalog-metadata-only.pth", registry=registry
+        )
+        selections[name] = dict(effective.selection)
 
     families: list[dict[str, Any]] = []
     for family in metadata["families"]:
@@ -260,10 +278,62 @@ def build_catalog() -> dict[str, Any]:
                 "variants": sorted(architecture_variants[arch_id]),
             }
         )
+    selectable_counts = {
+        component.key: sum(
+            1
+            for selection in selections.values()
+            if selection.get(component.dimension) == component.component_id
+        )
+        for component in registry.components.values()
+    }
+    reference_name = (
+        _MATRIX_REFERENCE_VARIANT
+        if _MATRIX_REFERENCE_VARIANT in selections
+        else next(iter(selections))
+    )
+    reference = selections[reference_name]
+    matrices = {
+        f"{row}_by_{column}": compatibility_matrix(registry, row, column, reference)
+        for row, column in _MATRIX_PAIRS
+    }
     return {
         "algorithms": metadata["algorithms"],
         "architectures": architectures,
         "families": families,
+        "components": {
+            "dimensions": list(COMPONENT_DIMENSIONS),
+            "registry": [
+                _component_row(component, selectable_counts[component.key])
+                for dimension in COMPONENT_DIMENSIONS
+                for component in registry.by_dimension[dimension]
+            ],
+            "selections": selections,
+            "matrices": matrices,
+            "matrix_reference": reference_name,
+        },
+    }
+
+
+def _component_row(component: Component, selectable_count: int) -> dict[str, Any]:
+    """Describe one registered component for the generated catalog page.
+
+    Args:
+        component: Registered component.
+        selectable_count: Number of selectable variants that select it.
+
+    Returns:
+        Mapping of display fields.
+    """
+    return {
+        "key": component.key,
+        "dimension": component.dimension,
+        "title": component.title,
+        "description": component.description,
+        "when": [[key, value] for key, value in component.when],
+        "requires": list(component.requires),
+        "requires_any": list(component.requires_any),
+        "excludes": list(component.excludes),
+        "selectable_count": selectable_count,
     }
 
 
@@ -420,6 +490,7 @@ def render_catalog(catalog: dict[str, Any]) -> str:
                 f"{entry['role']} | {algo} | {arch} | {reward} | {strategy} | "
                 f"{risk} | {_markdown_cell(description)} | {sources} |"
             )
+    lines.extend(_component_sections(catalog["components"]))
     historical_entries = [
         entry
         for family in catalog["families"]
@@ -436,6 +507,103 @@ def render_catalog(catalog: dict[str, Any]) -> str:
         )
     lines.append("")
     return "\n".join(lines)
+
+
+def _rule_text(when: list[list[str | None]]) -> str:
+    """Describe a component selection rule for the page.
+
+    Args:
+        when: Fact and value pairs; a null value means the fact is absent.
+
+    Returns:
+        Human-readable conjunction, or ``always`` for an empty rule.
+    """
+    if not when:
+        return "always"
+    parts = [
+        f"`{key}` is absent" if value is None else f"`{key}` = `{value}`" for key, value in when
+    ]
+    return " and ".join(parts)
+
+
+def _refs_text(refs: list[str], *, any_of: bool = False) -> str:
+    """Format component references for a table cell.
+
+    Args:
+        refs: Qualified component references.
+        any_of: Whether the list is an alternative set.
+
+    Returns:
+        Cell text, or an em dash when the list is empty.
+    """
+    if not refs:
+        return "—"
+    joined = ", ".join(f"`{ref}`" for ref in refs)
+    return f"one of {joined}" if any_of else joined
+
+
+def _component_sections(components: dict[str, Any]) -> list[str]:
+    """Render the component registry and the per-variant selection table.
+
+    Args:
+        components: Component section from ``build_catalog``.
+
+    Returns:
+        Markdown lines.
+    """
+    lines = [
+        "",
+        "## Component registry",
+        "",
+        "Each component is registered once in `config/variant_catalog.yaml`. A variant selects "
+        "exactly one component per dimension from its resolved facts; the compatibility columns "
+        "are checked for every selection.",
+        "",
+        "| Dimension | Component | Description | Selection rule | Requires | Requires one of | Excludes | Selectable variants |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for row in components["registry"]:
+        lines.append(
+            f"| `{row['dimension']}` | `{row['key']}` | {_markdown_cell(row['description'])} | "
+            f"{_markdown_cell(_rule_text(row['when']))} | "
+            f"{_refs_text(row['requires'])} | {_refs_text(row['requires_any'], any_of=True)} | "
+            f"{_refs_text(row['excludes'])} | {row['selectable_count']} |"
+        )
+    dimensions: list[str] = list(components["dimensions"])
+    for matrix_key, matrix in components["matrices"].items():
+        row_dimension, _, column_dimension = matrix_key.partition("_by_")
+        columns = list(next(iter(matrix.values())))
+        lines.extend(
+            [
+                "",
+                f"## Compatibility: `{row_dimension}` by `{column_dimension}`",
+                "",
+                "`ok` means some selection of the other dimensions that the predicates refer to "
+                "satisfies every predicate; `rejected` means no such selection exists. Dimensions "
+                "without predicates are held at the "
+                f"`{components['matrix_reference']}` selection.",
+                "",
+                f"| `{row_dimension}` \\ `{column_dimension}` | "
+                + " | ".join(f"`{column}`" for column in columns),
+                "|---|" + "---|" * len(columns),
+            ]
+        )
+        for row, cells in matrix.items():
+            marks = ["ok" if not violations else "rejected" for violations in cells.values()]
+            lines.append(f"| `{row}` | " + " | ".join(marks) + " |")
+    lines.extend(
+        [
+            "",
+            "## Variant component selection",
+            "",
+            "| Variant | " + " | ".join(f"`{dimension}`" for dimension in dimensions) + " |",
+            "|---|" + "---|" * len(dimensions),
+        ]
+    )
+    for name, selection in components["selections"].items():
+        cells = [f"`{selection[dimension]}`" for dimension in dimensions]
+        lines.append(f"| `{name}` | " + " | ".join(cells) + " |")
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:

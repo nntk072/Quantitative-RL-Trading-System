@@ -30,6 +30,10 @@ from evaluation.rollout.structure_priority_setup import (
     StructurePrioritySetupPolicy,
     StructurePrioritySetupRolloutModel,
 )
+from evaluation.rollout.technical_rule_setup import (
+    TechnicalRuleSetupPolicy,
+    TechnicalRuleSetupRolloutModel,
+)
 from features.context.trade_setup_candidates import trade_setup_candidate_feature_columns
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -353,6 +357,51 @@ def test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint(
     )
     assert rule_run["role"] == "deterministic_rule"
     assert rule_run["identity"]["checkpoint_hash"]["status"] == "unknown"
+
+
+def test_technical_rule_uses_the_same_eligible_setup_rollout() -> None:
+    cfg = load_config(
+        [
+            "env.strategy_actions=true",
+            "env.trade_setup_actions=true",
+            "env.obs_window=1",
+            "costs.use_tick_execution=false",
+            "evaluation.periods_per_year=100",
+        ]
+    )
+    bars, features = _synthetic_inputs()
+    schema = build_trade_setup_action_schema(
+        has_sl_mode=bool(cfg.env.allow_agent_sl_mode),
+        has_tp_mode=bool(cfg.env.allow_agent_tp_mode),
+        has_multi_tp=bool(cfg.env.allow_multi_tp),
+        has_simplex=bool(cfg.env.allow_multi_tp and cfg.env.allow_simplex),
+    )
+    model = TechnicalRuleSetupRolloutModel(
+        TechnicalRuleSetupPolicy(
+            schema,
+            signals=np.ones(len(bars), dtype=np.float64),
+            first_bar_index=1,
+        )
+    )
+
+    outputs = evaluate_tier0_setup_baselines(
+        cfg,
+        bars,
+        features,
+        None,
+        execution_seed=41,
+        random_policy_seed=7,
+        period_role="synthetic",
+        absolute_risk_budget_usd=250.0,
+        baseline_names=("technical_rule",),
+        additional_policies={"technical_rule": RuleSetupBaselineArm(model)},
+    )
+
+    result = outputs["technical_rule"]
+    expected_candidate = trade_setup_candidate_id("fvg_retest", "M5", 1)
+    assert result["policy_metadata"]["policy_source"] == "deterministic_rule"
+    assert result["policy_metadata"]["policy_id"] == "ema_macd_rsi_setup_v1"
+    assert set(result["decisions"]["trade_setup_candidate_id"]) == {expected_candidate}
 
 
 def test_tier0_baselines_record_dollar_band_budget_and_fixed_coordinate() -> None:

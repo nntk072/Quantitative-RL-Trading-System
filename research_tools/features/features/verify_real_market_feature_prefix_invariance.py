@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Check real-market feature prefix invariance at frozen train/OOS cutoffs.
 
-Rebuild the full feature matrix from configured raw M1 files, then rebuild
-prefixes ending at selected timestamps. If future bars affect any earlier
-feature, the prefix and full matrices diverge before that cutoff.
+Rebuild the feature matrix from configured raw inputs, then rebuild prefixes
+ending at selected timestamps. Native timeframe inputs can be enabled to match
+the training pipeline. If future bars affect any earlier feature, the prefix
+and full matrices diverge before that cutoff.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import tempfile
 import time
 from datetime import UTC, datetime
 from functools import cache
@@ -36,6 +38,7 @@ from features import (
     feature_cache_content_hash,
 )
 from market_data.loading.bars import load_bars
+from market_data.loading.market_data_ingestion import run_pipeline
 from market_data.splits.definitions import (
     get_split_config,
     get_train_start_config,
@@ -347,7 +350,11 @@ def load_all_market_bars(
 
 
 def configured_m1_path(cfg: Any, symbol: str, dataset_name: str = "training") -> Path:
-    """Resolve one configured local M1 export by dataset role and symbol."""
+    """Return the configured M1 path without resolving its read-only input alias.
+
+    Keeping the logical path preserves repository-relative provenance when a
+    clean worktree exposes immutable scratch data through symlinks.
+    """
     datasets = cfg.data.get("datasets")
     if datasets:
         dataset = datasets.get(dataset_name)
@@ -363,7 +370,81 @@ def configured_m1_path(cfg: Any, symbol: str, dataset_name: str = "training") ->
     filename = m1_files.get(symbol)
     if not filename:
         raise KeyError(f"no configured training M1 file for {symbol}")
-    return (ROOT / raw_dir / str(filename)).resolve()
+    return ROOT / raw_dir / str(filename)
+
+
+def configured_market_input_paths(cfg: Any) -> set[Path]:
+    """Return every configured M1 and native-timeframe source used by a profile."""
+    paths: set[Path] = set()
+    datasets = cfg.data.get("datasets")
+    if not datasets:
+        return paths
+    for _dataset_name, dataset in datasets.items():
+        raw_dir = ROOT / str(dataset.raw_dir)
+        for _symbol, filename in dataset.get("m1_files", {}).items():
+            paths.add(raw_dir / str(filename))
+        for timeframe_files in dataset.get("timeframe_files", {}).values():
+            for filename in timeframe_files.values():
+                paths.add(raw_dir / str(filename))
+    return {path for path in paths if path.is_file()}
+
+
+def configured_native_input_paths(cfg: Any) -> set[Path]:
+    """Return configured native timeframe inputs, excluding M1 sources."""
+    symbols = {
+        str(value)
+        for value in (
+            OmegaConf.select(cfg, "data.primary"),
+            OmegaConf.select(cfg, "data.secondary"),
+        )
+        if value
+    }
+    m1_paths = {
+        configured_m1_path(cfg, symbol, dataset_name)
+        for symbol in symbols
+        for dataset_name in ("training", "testing")
+    }
+    return configured_market_input_paths(cfg) - m1_paths
+
+
+def configured_dataset_windows(cfg: Any, bars: pd.DataFrame) -> list[dict[str, Any]]:
+    """Record actual rows retained from each configured source interval."""
+    if not isinstance(bars.index, pd.DatetimeIndex):
+        raise TypeError("configured data-window audit requires a DatetimeIndex")
+    index = bars.index
+    windows: list[dict[str, Any]] = []
+    datasets = cfg.data.get("datasets", {})
+    for name, dataset in datasets.items():
+        start = pd.Timestamp(str(dataset.start_date)) if dataset.get("start_date") else None
+        end = pd.Timestamp(str(dataset.end_date)) if dataset.get("end_date") else None
+        mask = pd.Series(True, index=index)
+        if start is not None:
+            if index.tz is not None:
+                start = (
+                    start.tz_localize(index.tz)
+                    if start.tzinfo is None
+                    else start.tz_convert(index.tz)
+                )
+            mask &= index >= start
+        if end is not None:
+            if index.tz is not None:
+                end = end.tz_localize(index.tz) if end.tzinfo is None else end.tz_convert(index.tz)
+            end_exclusive = end.normalize() + pd.DateOffset(days=1)
+            mask &= index < end_exclusive
+        subset = bars.loc[mask]
+        windows.append(
+            {
+                "dataset": str(name),
+                "configured_start": str(dataset.get("start_date"))
+                if dataset.get("start_date")
+                else None,
+                "configured_end": str(dataset.get("end_date")) if dataset.get("end_date") else None,
+                "rows": len(subset),
+                "actual_start": subset.index[0].isoformat() if len(subset) else None,
+                "actual_end": subset.index[-1].isoformat() if len(subset) else None,
+            }
+        )
+    return windows
 
 
 def compare_prefix(
@@ -464,6 +545,19 @@ def config_for_variant(name: str) -> tuple[Any, dict[str, Any]]:
     return cfg, resolved
 
 
+def load_native_timeframes(
+    cfg: Any,
+    load_end: str,
+    *,
+    max_timestamp: str | None,
+) -> dict[str, dict[str, pd.DataFrame]]:
+    """Load training-native bars through the content-identified cache path."""
+    return run_pipeline(
+        cfg,
+        end_inclusive=load_end if max_timestamp is not None else None,
+    )
+
+
 @cache
 def _cached_input_sha256(path: str, _size: int, _mtime_ns: int) -> str:
     """Hash one configured input version once while profiles are grouped."""
@@ -497,7 +591,7 @@ def configured_training_mask(index: pd.DatetimeIndex, cfg: Any) -> pd.Series:
     return make_train_mask(index, train_end, get_train_start_config(cfg))
 
 
-def feature_config_key(cfg: Any) -> str:
+def feature_config_key(cfg: Any, *, include_native_timeframes: bool = False) -> str:
     def selected_value(path: str) -> Any:
         value = OmegaConf.select(cfg, path)
         return OmegaConf.to_container(value, resolve=True) if OmegaConf.is_config(value) else value
@@ -509,6 +603,16 @@ def feature_config_key(cfg: Any) -> str:
             "train_end": get_split_config(cfg)[0],
         },
         "m1_input_sha256": configured_m1_input_hashes(cfg),
+        "native_input_sha256": (
+            {
+                str(path.relative_to(ROOT)): _cached_input_sha256(
+                    str(path), path.stat().st_size, path.stat().st_mtime_ns
+                )
+                for path in sorted(configured_native_input_paths(cfg))
+            }
+            if include_native_timeframes
+            else {}
+        ),
         "strategy.ifvg": selected_value("strategy.ifvg"),
         "data": {
             "tz": str(OmegaConf.select(cfg, "data.tz")),
@@ -562,6 +666,15 @@ def load_inventory_profiles(path: Path) -> tuple[list[tuple[str, Any, dict[str, 
     return profiles, hashlib.sha256(payload).hexdigest()
 
 
+def apply_profile_config_overrides(
+    profiles: list[tuple[str, Any, dict[str, Any]]], overrides: list[str]
+) -> list[tuple[str, Any, dict[str, Any]]]:
+    """Apply the same validated overrides to each selected audit profile."""
+    if not overrides:
+        return profiles
+    return [(name, apply_overrides(cfg, overrides), source) for name, cfg, source in profiles]
+
+
 def main() -> int:
     run_started_at = datetime.now(UTC)
     run_started = time.perf_counter()
@@ -574,8 +687,19 @@ def main() -> int:
     )
     parser.add_argument("--cutoffs", nargs="+", default=list(DEFAULT_CUTOFFS))
     parser.add_argument(
+        "--config-override",
+        action="append",
+        default=[],
+        help="apply a validated configuration override to every selected feature profile",
+    )
+    parser.add_argument(
         "--max-timestamp",
         help="optional inclusive, timezone-aware source-data cutoff applied before feature builds",
+    )
+    parser.add_argument(
+        "--native-timeframes",
+        action="store_true",
+        help="build from the configured native timeframe inputs used by training",
     )
     parser.add_argument(
         "--profile-group-shard",
@@ -605,11 +729,12 @@ def main() -> int:
         if not variant_names:
             raise ValueError("variant list is empty")
         variant_configs = [(name, *config_for_variant(name)) for name in variant_names]
+    variant_configs = apply_profile_config_overrides(variant_configs, args.config_override)
     feature_groups: dict[str, list[tuple[str, Any, dict[str, Any]]]] = {}
     for name, variant_cfg, resolved in variant_configs:
-        feature_groups.setdefault(feature_config_key(variant_cfg), []).append(
-            (name, variant_cfg, resolved)
-        )
+        feature_groups.setdefault(
+            feature_config_key(variant_cfg, include_native_timeframes=args.native_timeframes), []
+        ).append((name, variant_cfg, resolved))
     shard_index: int | None = None
     shard_count: int | None = None
     if args.profile_group_shard is not None:
@@ -644,8 +769,11 @@ def main() -> int:
         "preprocessed_builds": 0,
         "preprocessed_cache_hits": 0,
         "preprocessing_seconds": 0.0,
+        "native_pipeline_profiles": 0,
+        "native_pipeline_seconds": 0.0,
     }
     input_paths: set[Path] = set()
+    native_market_data_cache: dict[str, dict[str, dict[str, pd.DataFrame]]] = {}
     group_results: list[dict[str, Any]] = []
     first_profile_data: dict[str, Any] | None = None
     for group_key, group in feature_groups.items():
@@ -657,24 +785,98 @@ def main() -> int:
             or str(group_cfg.data.secondary) != secondary_symbol
         ):
             raise ValueError(f"profile {representative} uses different configured symbols")
-        primary, primary_paths, primary_splits = load_all_market_bars(
-            group_cfg,
-            primary_symbol,
-            raw_cache,
-            preprocessed_cache,
-            cache_metrics,
-            args.max_timestamp,
-            source_index_cache,
-        )
-        secondary, secondary_paths, secondary_splits = load_all_market_bars(
-            group_cfg,
-            secondary_symbol,
-            raw_cache,
-            preprocessed_cache,
-            cache_metrics,
-            args.max_timestamp,
-            source_index_cache,
-        )
+        if args.native_timeframes:
+            testing_end = str(group_cfg.data.datasets.testing.end_date)
+            load_end = (
+                pd.Timestamp(args.max_timestamp)
+                .tz_convert(str(group_cfg.data.tz))
+                .date()
+                .isoformat()
+                if args.max_timestamp is not None
+                else testing_end
+            )
+            native_load_started = time.perf_counter()
+            native_cache_key = hashlib.sha256(
+                json.dumps(
+                    {
+                        "datasets": OmegaConf.to_container(group_cfg.data.datasets, resolve=True),
+                        "symbols": [primary_symbol, secondary_symbol],
+                        "timeframes": [str(value) for value in group_cfg.data.timeframes],
+                        "data_tz": str(group_cfg.data.tz),
+                        "session_tz": str(group_cfg.session.tz),
+                        "timestamp_clock": str(group_cfg.data.timestamp_clock),
+                        "end_inclusive": load_end,
+                        "price_discretization": OmegaConf.to_container(
+                            group_cfg.data.price_discretization, resolve=True
+                        ),
+                    },
+                    sort_keys=True,
+                    default=str,
+                ).encode()
+            ).hexdigest()
+            if native_cache_key not in native_market_data_cache:
+                market_data = load_native_timeframes(
+                    group_cfg,
+                    load_end,
+                    max_timestamp=args.max_timestamp,
+                )
+                native_market_data_cache[native_cache_key] = market_data
+                cache_metrics["native_pipeline_profiles"] += 1
+                cache_metrics["native_pipeline_seconds"] = (
+                    float(cache_metrics["native_pipeline_seconds"])
+                    + time.perf_counter()
+                    - native_load_started
+                )
+            market_data = native_market_data_cache[native_cache_key]
+            primary_timeframes = {
+                timeframe: bars.copy(deep=True)
+                for timeframe, bars in market_data[primary_symbol].items()
+            }
+            secondary_timeframes = {
+                timeframe: bars.copy(deep=True)
+                for timeframe, bars in market_data.get(secondary_symbol, {}).items()
+            }
+            primary = primary_timeframes["M1"]
+            secondary = secondary_timeframes.get("M1", pd.DataFrame(index=primary.index))
+            if args.max_timestamp is not None:
+                cutoff = pd.Timestamp(args.max_timestamp).tz_convert(str(group_cfg.data.tz))
+                primary_timeframes = {
+                    timeframe: bars.loc[bars.index <= cutoff]
+                    for timeframe, bars in primary_timeframes.items()
+                }
+                secondary_timeframes = {
+                    timeframe: bars.loc[bars.index <= cutoff]
+                    for timeframe, bars in secondary_timeframes.items()
+                }
+                primary = primary_timeframes["M1"]
+                secondary = secondary_timeframes.get("M1", pd.DataFrame(index=primary.index))
+            primary_paths = configured_market_input_paths(group_cfg)
+            secondary_paths: set[Path] = set()
+            primary_splits = configured_dataset_windows(group_cfg, primary)
+            secondary_splits = configured_dataset_windows(group_cfg, secondary)
+        else:
+            primary, loaded_primary_paths, primary_splits = load_all_market_bars(
+                group_cfg,
+                primary_symbol,
+                raw_cache,
+                preprocessed_cache,
+                cache_metrics,
+                args.max_timestamp,
+                source_index_cache,
+            )
+            secondary, loaded_secondary_paths, secondary_splits = load_all_market_bars(
+                group_cfg,
+                secondary_symbol,
+                raw_cache,
+                preprocessed_cache,
+                cache_metrics,
+                args.max_timestamp,
+                source_index_cache,
+            )
+            primary_paths = set(loaded_primary_paths)
+            secondary_paths = set(loaded_secondary_paths)
+            primary_timeframes = {"M1": primary}
+            secondary_timeframes = {"M1": secondary}
         input_load_seconds = time.perf_counter() - input_load_started
         input_paths.update(primary_paths)
         input_paths.update(secondary_paths)
@@ -719,7 +921,12 @@ def main() -> int:
                 },
             }
         feature_hash = feature_cache_content_hash(
-            group_cfg, primary, train_mask=train_mask, secondary=secondary
+            group_cfg,
+            primary,
+            train_mask=train_mask,
+            secondary=secondary,
+            timeframe_bars=primary_timeframes,
+            secondary_timeframe_bars=secondary_timeframes,
         )
         grid_increment = configured_price_grid_increment(group_cfg)
         schedule_value = OmegaConf.select(group_cfg, "data.session_schedule_file")
@@ -738,12 +945,39 @@ def main() -> int:
             flush=True,
         )
         full_build_started = time.perf_counter()
-        reference = build_features(
-            primary,
-            secondary=secondary,
-            cfg=group_cfg,
-            train_mask=train_mask,
-            force=True,
+        with tempfile.TemporaryDirectory(prefix="qrl-feature-prefix-fit-") as temporary_dir:
+            fit_state_path = Path(temporary_dir) / "normalization.json"
+            reference = build_features(
+                primary,
+                secondary=secondary,
+                cfg=group_cfg,
+                train_mask=train_mask,
+                force=True,
+                fit_state_path=fit_state_path,
+                timeframe_bars=primary_timeframes,
+                secondary_timeframe_bars=secondary_timeframes,
+            )
+            fit_state = json.loads(fit_state_path.read_text(encoding="utf-8"))
+        normalization_as_of = {
+            name: state.get("as_of")
+            for name, state in fit_state.get("stages", {}).items()
+            if isinstance(state, dict)
+        }
+        last_train_timestamp = primary_index[train_mask.to_numpy()][-1].isoformat()
+        normalization_stages = fit_state.get("stages", {})
+        required_normalization_stages = {"matrix"}
+        if bool(
+            OmegaConf.select(group_cfg, "features.normalize_d1_technical_on_source", default=False)
+        ):
+            required_normalization_stages.add("source:D1")
+        normalization_fit_within_training = (
+            isinstance(normalization_stages, dict)
+            and required_normalization_stages.issubset(normalization_stages)
+            and bool(normalization_as_of)
+            and all(
+                isinstance(value, str) and pd.Timestamp(value) <= pd.Timestamp(last_train_timestamp)
+                for value in normalization_as_of.values()
+            )
         )
         full_build_seconds = time.perf_counter() - full_build_started
         if not reference.index.equals(primary.index):
@@ -755,6 +989,14 @@ def main() -> int:
         for cutoff in cutoff_timestamps:
             prefix_primary = primary.loc[:cutoff]
             prefix_secondary = secondary.loc[:cutoff]
+            prefix_primary_timeframes = {
+                timeframe: bars.loc[bars.index <= cutoff]
+                for timeframe, bars in primary_timeframes.items()
+            }
+            prefix_secondary_timeframes = {
+                timeframe: bars.loc[bars.index <= cutoff]
+                for timeframe, bars in secondary_timeframes.items()
+            }
             if prefix_primary.empty:
                 raise ValueError(f"cutoff precedes source data: {cutoff}")
             prefix_index = cast(pd.DatetimeIndex, prefix_primary.index)
@@ -771,6 +1013,8 @@ def main() -> int:
                 cfg=group_cfg,
                 train_mask=prefix_mask,
                 force=True,
+                timeframe_bars=prefix_primary_timeframes,
+                secondary_timeframe_bars=prefix_secondary_timeframes,
             )
             prefix_build_seconds += time.perf_counter() - prefix_build_started
             compare_started = time.perf_counter()
@@ -788,6 +1032,9 @@ def main() -> int:
                 "feature_profile": resolved.get("feature_profile"),
                 "price_grid_increment": grid_increment,
                 "fit_interval": {"train_start": train_start, "train_end": train_end},
+                "normalization_state_as_of": normalization_as_of,
+                "last_training_timestamp": last_train_timestamp,
+                "normalization_fit_within_training": normalization_fit_within_training,
                 "max_timestamp_cutoff": (
                     {
                         "value": max_timestamp_cutoff,
@@ -903,6 +1150,7 @@ def main() -> int:
             [name for name, _, _ in variant_configs] if inventory_path is not None else []
         ),
         "profile_inventory_sha256": inventory_hash,
+        "config_overrides": list(args.config_override),
         "profile_inventory_mode": inventory_path is not None,
         "profile_group_shard": (
             None
@@ -914,6 +1162,7 @@ def main() -> int:
             }
         ),
         "feature_version": FEATURE_CACHE_VERSION,
+        "native_timeframes": args.native_timeframes,
         "runtime": {
             "started_at_utc": run_started_at.isoformat(),
             "finished_at_utc": datetime.now(UTC).isoformat(),

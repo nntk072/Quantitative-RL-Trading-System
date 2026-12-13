@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -35,9 +36,11 @@ DEFAULT_OUTCOMES = ROOT / "evidence/research/candidate_outcomes"
 OUTCOME_SOURCE_FILES = {
     "evaluation/candidate_execution.py",
     "evaluation/candidate_outcomes.py",
+    "evaluation/candidate_proposal.py",
     "evaluation/candidate_proposals.py",
     "evaluation/candidate_quote_coverage.py",
     "market_data/loading/ticks.py",
+    "research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py",
     "scripts/research/analysis/evaluation/replay_candidate_proposal_outcomes.py",
     "trading/execution/quotes.py",
 }
@@ -56,6 +59,35 @@ def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return [
         {str(key): value for key, value in record.items()} for record in frame.to_dict("records")
     ]
+
+
+def _selected_bracket_names(proposals: pd.DataFrame) -> dict[str, tuple[str, str]]:
+    """Return each proposal's fixed stop/target names after menu validation."""
+    selected: dict[str, tuple[str, str]] = {}
+    for proposal in _records(proposals):
+        proposal_id = str(proposal["proposal_id"])
+        stop_menu = json.loads(proposal["permissible_stop_choices"])
+        target_menu = json.loads(proposal["permissible_target_choices"])
+        stop_choice = json.loads(proposal["selected_stop_choice"])
+        target_choice = json.loads(proposal["selected_target_choice"])
+        if stop_choice not in stop_menu:
+            raise ValueError(
+                f"proposal {proposal_id} selected stop choice is not in its permissible menu"
+            )
+        if target_choice not in target_menu:
+            raise ValueError(
+                f"proposal {proposal_id} selected target choice is not in its permissible menu"
+            )
+        if proposal_id in selected:
+            raise ValueError(f"proposal packet contains duplicate proposal ID {proposal_id}")
+        selected[proposal_id] = (str(stop_choice[0]), str(target_choice[0]))
+    return selected
+
+
+def _level_reached(price: float, level: float, *, upward: bool) -> bool:
+    """Match the execution contract's one-ULP protective-level boundary."""
+    boundary = math.nextafter(float(level), -math.inf if upward else math.inf)
+    return float(price) >= boundary if upward else float(price) <= boundary
 
 
 def _limit_fill_price_bound_audit(
@@ -237,16 +269,22 @@ def _independently_recompute_resolved_values(
             tie_rows = np.arange(int(exit_ix[index]), tie_end)
             side_prices = bids[tie_rows] if directions[index] == 1 else asks[tie_rows]
             if exit_reasons[index] == "sl":
-                hit = (
-                    side_prices <= stops[index]
-                    if directions[index] == 1
-                    else side_prices >= stops[index]
+                hit = np.fromiter(
+                    (
+                        _level_reached(price, stops[index], upward=directions[index] == -1)
+                        for price in side_prices
+                    ),
+                    dtype=bool,
+                    count=len(side_prices),
                 )
             else:
-                hit = (
-                    side_prices >= targets[index]
-                    if directions[index] == 1
-                    else side_prices <= targets[index]
+                hit = np.fromiter(
+                    (
+                        _level_reached(price, targets[index], upward=directions[index] == 1)
+                        for price in side_prices
+                    ),
+                    dtype=bool,
+                    count=len(side_prices),
                 )
             qualifying = np.flatnonzero(hit)
             if qualifying.size:
@@ -469,19 +507,16 @@ def verify_outcome_packet(
     coverage = CandidateQuoteCoverage.from_csv(
         coverage_dir / "minute_quote_coverage.csv", timezone=str(cfg.data.tz)
     )
-    allowed: dict[str, tuple[set[str], set[str]]] = {}
-    expected_rows = 0
+    selected_brackets = _selected_bracket_names(proposals)
+    allowed = {
+        proposal_id: ({stop_choice}, {target_choice})
+        for proposal_id, (stop_choice, target_choice) in selected_brackets.items()
+    }
+    expected_rows = len(proposals)
     proposal_sessions: dict[str, tuple[pd.Timestamp, pd.Timestamp, pd.Timestamp]] = {}
     replay_coverage_cutoffs: dict[str, pd.Timestamp | None] = {}
     for row in proposals.to_dict(orient="records"):
         proposal_id = str(row["proposal_id"])
-        stops = json.loads(row["permissible_stop_choices"])
-        targets = json.loads(row["permissible_target_choices"])
-        allowed[proposal_id] = (
-            {str(choice[0]) for choice in stops},
-            {str(choice[0]) for choice in targets},
-        )
-        expected_rows += len(stops) * len(targets)
         proposal_sessions[proposal_id] = (
             pd.Timestamp(row["eligible_action_fill_time"]),
             pd.Timestamp(row["expires_at"]),
@@ -500,10 +535,7 @@ def verify_outcome_packet(
     if set(outcomes["proposal_id"].astype(str)) != set(allowed):
         raise ValueError("outcome rows do not cover exactly the proposal IDs")
     expected_by_proposal = pd.Series(
-        {
-            proposal_id: len(stops) * len(targets)
-            for proposal_id, (stops, targets) in allowed.items()
-        },
+        {proposal_id: 1 for proposal_id in allowed},
         dtype="int64",
     )
     actual_by_proposal = outcomes.groupby("proposal_id", sort=False).size()
@@ -692,7 +724,7 @@ def verify_outcome_packet(
     )
 
     report = {
-        "schema_version": "candidate-conditional-outcome-verification-v2",
+        "schema_version": "candidate-conditional-outcome-verification-v3",
         "status": "verified_training_conditional_outcome_packet",
         "estimand": "conditional_fixed_entry",
         "policy_value_claim": False,
@@ -710,7 +742,7 @@ def verify_outcome_packet(
             "same_production_replay_function_used_for_sample": replay_sample_artifact is not None,
         },
         "proposal_rows": int(len(proposals)),
-        "expected_bracket_rows": int(expected_rows),
+        "expected_fixed_management_rows": int(expected_rows),
         "outcome_rows": int(len(outcomes)),
         "unique_outcome_ids": int(outcomes["outcome_id"].nunique()),
         "outcome_status_counts": dict(sorted(status_counts.items())),

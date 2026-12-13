@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from artifacts.atomic import write_json_atomic
+from artifacts.atomic import fsync_directory, fsync_tree, write_json_atomic
 
 from .manifest import ArtifactManifest
 from .retention import RetentionClass
@@ -162,6 +162,8 @@ def promote_to_baseline(
             provenance={**manifest.provenance, "promotion": promotion},
         )
         write_json_atomic(staging / "manifest.json", promoted_manifest.to_dict())
+        # Flush payload and manifest entries before the rename makes them visible as the baseline.
+        fsync_tree(staging)
         try:
             staging.rename(dst)
         except OSError as exc:
@@ -171,4 +173,5 @@ def promote_to_baseline(
                 message = "baseline destination already published"
                 raise FileExistsError(errno.EEXIST, message, str(dst)) from exc
             raise
+        fsync_directory(dst.parent)
     return dst

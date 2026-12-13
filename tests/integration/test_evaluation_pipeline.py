@@ -105,7 +105,7 @@ class TestRunEpisodeWithTradingEnv:
         # Assert: the contract values are consumed, not degenerate
         assert isinstance(metrics, PerformanceMetrics)
         assert metrics.n_trades > 0  # BuyAndHold enters; TP/SL closes trades
-        assert np.isfinite(metrics.sharpe)
+        assert metrics.sharpe is not None and np.isfinite(metrics.sharpe)
         assert np.isfinite(metrics.max_drawdown)
         assert metrics.max_drawdown >= 0.0
         assert 0.0 <= metrics.win_rate <= 1.0

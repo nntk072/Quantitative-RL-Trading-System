@@ -98,11 +98,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Raw ``DataFrame`` chunks with ``date``, ``time``, ``bid``, and ``ask``
   columns. Date and time remain strings so callers can carry forward-fill
   state across chunk boundaries while parsing timestamps.
+  The value managed within the operation's context.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_tick_chunk_parser_yields_only_development_rows`](../../../../tests/unit/market_data/test_ticks.py#L1033)
+1. [test fixture: `test_tick_chunk_parser_yields_only_development_rows`](../../../../tests/unit/market_data/test_ticks.py#L1192)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -120,7 +121,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert chunks[0]["bid"].tolist() == [100.0]
 ```
 
-2. [test fixture: `test_tick_chunk_parser_continues_until_start_date_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L1094)
+2. [test fixture: `test_tick_chunk_parser_continues_until_start_date_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L1253)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

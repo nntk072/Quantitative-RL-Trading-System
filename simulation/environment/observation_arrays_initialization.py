@@ -18,9 +18,11 @@ from features.context.trade_setup_candidates import trade_setup_candidate_featur
 from market_data.news.guard import causal_atr5
 
 from .mixin_base import RuntimeMixinBase
-from .observations import (
+from .observations.schema import (
     DEFAULT_HTF_WINDOWS,
     HTF_BRANCHES,
+    _PreparedRollingWindowCacheEntry,
+    _PreparedWindowPrefixCacheEntry,
     split_obs_columns,
     timeframe_starts,
 )
@@ -49,6 +51,7 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
         completed_htf_history_enabled: bool,
         reachable_r_validity_mask: bool,
         feature_validity_channels: bool,
+        observation_feature_allowlist: tuple[str, ...] | None,
     ) -> None:
         """Build the cached inputs used by policy observations and decisions.
 
@@ -71,7 +74,14 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
             completed_htf_history_enabled: Whether completed HTF windows are policy inputs.
             reachable_r_validity_mask: Whether to add the reachability-validity feature.
             feature_validity_channels: Whether to append finite-value masks.
+            observation_feature_allowlist: Exact ordered subset of policy input feature columns.
         """
+        if observation_feature_allowlist is not None and (
+            sequence_columns_override is not None or legacy_sequence_columns
+        ):
+            raise ValueError(
+                "observation_feature_allowlist cannot be combined with recorded or legacy columns"
+            )
         if sequence_columns_override is not None and (
             bundle_data is not None or mtf or obs_features_mmap is not None
         ):
@@ -89,7 +99,16 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
         self._reachable_r_validity_mask = bool(reachable_r_validity_mask)
         self.feature_validity_channels = bool(feature_validity_channels)
         self.completed_htf_history_enabled = bool(completed_htf_history_enabled)
+        self.observation_feature_allowlist = observation_feature_allowlist
         setup_feature_names = {name for _, name in trade_setup_candidate_feature_columns()}
+        if (
+            trade_setup_actions
+            and observation_feature_allowlist is not None
+            and setup_feature_names.intersection(observation_feature_allowlist)
+        ):
+            raise ValueError(
+                "observation feature allowlist conflicts with trade setup candidate exclusion"
+            )
         if self._bundle_arrays is None:
             assert bars is not None and features is not None
             self._legacy_sequence_columns = bool(legacy_sequence_columns)
@@ -145,10 +164,19 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
                     if self._legacy_sequence_columns
                     else select_obs_columns
                 )
+                selected_features = (
+                    select_columns(features, self.strategy.raw_columns)
+                    if observation_feature_allowlist is None
+                    else select_obs_columns(
+                        features,
+                        self.strategy.raw_columns,
+                        observation_feature_allowlist,
+                    )
+                )
                 self._obs_features = attach_reachable_r(
-                    select_columns(features, self.strategy.raw_columns),
+                    selected_features,
                     bars,
-                    features,
+                    features if observation_feature_allowlist is None else selected_features,
                     include_validity_mask=self._reachable_r_validity_mask,
                     session_tz=self._session_timezone,
                     source_clock_model=self._source_clock_model,
@@ -164,6 +192,16 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
             assert bundle_data is not None
             if sequence_columns_override is not None:
                 raise ValueError("recorded sequence coordinates are unsupported for bundled envs")
+            saved_config = bundle_data.manifest.get("config", {})
+            saved_env = saved_config.get("env", {}) if isinstance(saved_config, dict) else {}
+            saved_allowlist = saved_env.get("observation_feature_allowlist")
+            normalized_saved = (
+                None if saved_allowlist is None else tuple(str(name) for name in saved_allowlist)
+            )
+            if normalized_saved != observation_feature_allowlist:
+                raise ValueError(
+                    "environment observation allowlist differs from the materialized bundle"
+                )
             self._obs_features = cast(pd.DataFrame, None)
             self._obs_columns = list(bundle_data.manifest["column_names"]["obs_features"])
             if trade_setup_actions and setup_feature_names.intersection(self._obs_columns):
@@ -371,6 +409,8 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
                 f"regime observation is missing required D1 features: {missing_regime}"
             )
         self._htf_starts: dict[str, np.ndarray[Any, Any]] = {}
+        self._htf_prepared_observation_cache: dict[str, _PreparedWindowPrefixCacheEntry] = {}
+        self._m1_prepared_observation_cache: dict[str, _PreparedRollingWindowCacheEntry] = {}
         if self.mtf:
             for key, _, _ in HTF_BRANCHES:
                 self._htf_starts[key] = timeframe_starts(

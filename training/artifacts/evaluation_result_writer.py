@@ -26,7 +26,9 @@ def write_evaluation_artifacts(
     train_activity_gate: dict[str, Any],
     account_currency: str,
     survival_objective: bool = False,
+    training_phase: str | None = None,
     development_only: bool = False,
+    evaluation_period_role: str = "final_report_only",
     training_completed: bool = True,
     training_incomplete_reason: str | None = None,
 ) -> None:
@@ -44,7 +46,9 @@ def write_evaluation_artifacts(
         train_activity_gate: Key-value data used for the train activity gate.
         account_currency: Text or path value identifying the account currency.
         survival_objective: Whether this evaluation is part of survival qualification.
+        training_phase: Registered training phase recorded in the run manifest.
         development_only: Whether the report-only split was intentionally excluded.
+        evaluation_period_role: Registered role of the evaluated validation/report period.
         training_completed: Whether learner fitting reached its requested endpoint.
         training_incomplete_reason: Reason provided when fitting stopped early.
     """
@@ -112,13 +116,18 @@ def write_evaluation_artifacts(
         assert test_result is not None and test_metrics is not None
         test_activity = assess_train_activity(int(test_metrics.n_trades))
         test_payload = split_payload(
-            "report_only_test_evaluation",
+            "development_validation"
+            if evaluation_period_role == "development_validation"
+            else "report_only_test_evaluation",
             test_result,
             test_metrics,
             activity_status=str(test_activity["status"]),
         )
+        test_payload["evaluation_period_role"] = evaluation_period_role
         test_payload["oos_role"] = (
-            "previously_inspected_holdout; report-only; not pristine confirmation"
+            "development_validation"
+            if evaluation_period_role == "development_validation"
+            else "previously_inspected_holdout; report-only; not pristine confirmation"
         )
     train_payload["equity_gate"] = train_gate
     train_payload["activity_gate"] = train_activity_gate
@@ -141,9 +150,10 @@ def write_evaluation_artifacts(
             and train_gate.get("ok") is True
             and train_activity_gate.get("ok") is True
         )
-    train_payload["training_phase"] = (
+    resolved_training_phase = training_phase or (
         "survival_qualification" if survival_objective else "portfolio_training"
     )
+    train_payload["training_phase"] = resolved_training_phase
     train_payload["train_split_survival_ok"] = complete_survival_path
     train_payload["training_completed"] = training_completed is True
     train_payload["training_incomplete_reason"] = training_incomplete_reason
@@ -220,6 +230,7 @@ def write_evaluation_artifacts(
     summary = {
         "schema_version": 4,
         "evaluation_scope": "development_only" if development_only else "all_configured_splits",
+        "evaluation_period_role": evaluation_period_role,
         "test_evaluation_status": "completed" if test_evaluated else "not_run",
         "seed": int(seed),
         "completed_training_timesteps": int(completed_timesteps),
@@ -233,7 +244,7 @@ def write_evaluation_artifacts(
         "training_completed": training_completed is True,
         "training_incomplete_reason": training_incomplete_reason,
         "train_activity_gate": train_activity_gate,
-        "training_phase": "survival_qualification" if survival_objective else "portfolio_training",
+        "training_phase": resolved_training_phase,
         "train_split_survival_ok": complete_survival_path,
         "train_activity_ok": train_activity_gate.get("ok") is True,
         "training_admissible": training_admissible,
@@ -301,11 +312,16 @@ def write_evaluation_artifacts(
             f"action RNG seeds: train={train_payload['action_rng_seed']}, "
             f"test={test_payload['action_rng_seed']}."
         )
+        test_period_label = (
+            "development validation"
+            if evaluation_period_role == "development_validation"
+            else "report-only test"
+        )
         eod_drawdown_line = (
             "Peak EOD drawdown rule: "
             f"train limit=${train_payload['peak_eod_trailing_dd_limit_usd']:,.0f}, "
             f"observed=${train_payload['max_peak_eod_trailing_dd_usd']:,.2f} "
-            f"({eod_dd_policy_fit['status']}); report-only test limit="
+            f"({eod_dd_policy_fit['status']}); {test_period_label} limit="
             f"${test_payload['peak_eod_trailing_dd_limit_usd']:,.0f}, observed="
             f"${test_payload['max_peak_eod_trailing_dd_usd']:,.2f} "
             f"({test_eod_dd_policy_fit['status']})."
@@ -359,7 +375,14 @@ def write_evaluation_artifacts(
         "|---|---:|---:|---:|---:|---:|---:|---:|",
         line("Train (in-sample)", train_payload),
         *(
-            [line("Test (report-only; previously inspected)", test_payload)]
+            [
+                line(
+                    "Development validation"
+                    if evaluation_period_role == "development_validation"
+                    else "Test (report-only; previously inspected)",
+                    test_payload,
+                )
+            ]
             if test_payload is not None
             else []
         ),
@@ -409,7 +432,9 @@ def write_evaluation_artifacts(
         f"Zero-trade diagnosis: {train_payload['zero_trade_diagnosis'] or 'none'}",
         "",
         (
-            "The test split is report-only and must not be described as pristine confirmatory evidence."
+            "Development validation is for registered calibration only; it is not exposed evaluation."
+            if evaluation_period_role == "development_validation"
+            else "The test split is report-only and must not be described as pristine confirmatory evidence."
             if test_evaluated
             else "The report-only test split was intentionally excluded for this development-only run."
             if development_only

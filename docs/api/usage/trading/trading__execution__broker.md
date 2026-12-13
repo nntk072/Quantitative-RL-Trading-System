@@ -93,28 +93,34 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert env.trade_log[-1]["price"] == pytest.approx(99.0)
 ```
 
-2. [test fixture: `test_partial_fills_accumulate_once_and_complete_only_at_final_fill`](../../../../tests/integration/test_position_fill_accounting.py#L14)
+2. [test fixture: `_case`](../../../../tests/integration/parity/target_close_fixture.py#L46)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_partial_fills_accumulate_once_and_complete_only_at_final_fill() -> None:
+# … caller setup omitted …
+        f"tp{slot}_price": (None if rng.random() < 0.3 else 20000.0 + slot) for slot in (1, 2, 3)
+    }
+    runner = rng.choice([0.0, 0.2, 0.5, 0.25, 0.1])
+    slot = rng.choice([1, 2, 3])
+    is_final = rng.random() < 0.5
     pos = Position(
         direction=1,
-        size=0.7,
-        entry_price=100.0,
+        size=size,
+        entry_price=20000.0,
         margin_used=0.0,
-        sl_ref="swing_low",
-        tp_ref="target",
-        stop_distance=5.0,
-        planned_risk_usd=50.0,
-        tp_initial_size=1.0,
+        initial_size=initial,
+        tp_initial_size=initial if rng.random() < 0.7 else None,
+        tp_lot_fractions=tuple(fractions),
+        tp_hit_mask=hit_mask,
+        ema_runner_fraction=runner,
+        **prices,
     )
-    pos.position_id = "e1:p1"
-    pos.initial_size = 1.0
-    env: Any = SimpleNamespace(
-        position=pos,
-        trade_log=[{"type": "open", "position_id": "e1:p1"}],
+    leg = target_close_size(pos, slot, is_final=is_final)
+    return {
+        "name": f"target_close_{index}",
+        "size": size,
+        "initial_size": initial,
 # … caller assertions omitted …
 ```
 
@@ -172,23 +178,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tick_quote_sides_match_buy_ask_and_sell_bid_for_entries_and_exits`](../../../../tests/unit/simulation/test_environment/test_tick_fill_reconciliation.py#L90)
+2. [test fixture: `_run_case`](../../../../tests/integration/parity/broker_f64_fixture.py#L122)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-
-    long_account = AccountState(initial_balance=100_000.0)
-    long_position = broker.open_position(long_account, quote, 1.0, 1)
-    assert long_position is not None
-    assert long_position.entry_price == pytest.approx(101.0)  # Buy at ask.
-    _, long_exit = broker.close_position(long_account, long_position, quote)
-    assert long_exit == pytest.approx(99.0)  # Sell at bid.
-
-    short_account = AccountState(initial_balance=100_000.0)
-    short_position = broker.open_position(short_account, quote, 1.0, -1)
-    assert short_position is not None
+            partial = rng.random() < 0.4 and position.size > 0.5
+            size = round(rng.uniform(0.1, position.size), 2) if partial else None
+            op = {"op": "close", "size": size, **quote}
+            ops.append(op)
+            try:
+                pnl, fill = broker.close_position(account, position, _as_quote(quote), size)
+            except ValueError as exc:
+                results.append({"status": "error", "message": str(exc)})
+                continue
+            results.append(
+                {
 # … caller assertions omitted …
 ```
 
@@ -245,21 +251,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_mark_to_market_uses_account_currency_point_value`](../../../../tests/unit/trading/test_cost_model.py#L155)
+2. [test fixture: `_run_case`](../../../../tests/integration/parity/broker_f64_fixture.py#L104)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    broker = Broker(cost_model=CostModel(point_value=2.0), contract_size=3.0)
-    account = AccountState(initial_balance=1000.0)
-    position = broker.open_position(account, (entry, entry), lots=0.5, direction=direction)
-    assert position is not None
-
-    unrealized = broker.mark_to_market(account, position, quote)
-
-    assert unrealized == pytest.approx(expected)
-    assert account.equity == pytest.approx(1000.0 + expected)
+                )
+        elif choice < 0.6:
+            op = {"op": "mark", **quote}
+            ops.append(op)
+            try:
+                unrealised = broker.mark_to_market(account, position, _as_quote(quote))
+            except ValueError as exc:
+                results.append({"status": "error", "message": str(exc)})
+                continue
+            results.append(
+                {
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -316,22 +325,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tick_quote_sides_match_buy_ask_and_sell_bid_for_entries_and_exits`](../../../../tests/unit/simulation/test_environment/test_tick_fill_reconciliation.py#L87)
+2. [test fixture: `_run_case`](../../../../tests/integration/parity/broker_f64_fixture.py#L85)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_tick_quote_sides_match_buy_ask_and_sell_bid_for_entries_and_exits() -> None:
-    quote = (99.0, 101.0)
-    broker = Broker(cost_model=CostModel(spread_points=0.0, commission_per_lot=0.0))
-
-    long_account = AccountState(initial_balance=100_000.0)
-    long_position = broker.open_position(long_account, quote, 1.0, 1)
-    assert long_position is not None
-    assert long_position.entry_price == pytest.approx(101.0)  # Buy at ask.
-    _, long_exit = broker.close_position(long_account, long_position, quote)
-    assert long_exit == pytest.approx(99.0)  # Sell at bid.
-
+# … caller setup omitted …
+                else rng.uniform(0.01, 12.0)
+            )
+            op = {"op": "open", "direction": direction, "lots": lots, **quote}
+            ops.append(op)
+            try:
+                opened = broker.open_position(account, _as_quote(quote), lots, direction)
+            except ValueError as exc:
+                results.append({"status": "error", "message": str(exc)})
+                continue
+            if opened is None:
+                results.append({"status": "refused", "account": _account_snapshot(account)})
 # … caller assertions omitted …
 ```
 

@@ -15,8 +15,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev --extra mutation
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: mutation
       - run: ./tools/check mutation-critical
         env:
           QRL_CHECK_NO_SYNC: "1"

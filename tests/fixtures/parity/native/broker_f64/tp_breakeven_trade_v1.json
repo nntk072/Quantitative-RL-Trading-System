@@ -1,0 +1,161 @@
+{
+ "closed": true,
+ "entry": {
+  "balance": 100000.0,
+  "best": 0.0,
+  "cost": {
+   "point_size": 0.01,
+   "slippage_points": 0.0,
+   "spread_points": 0.6
+  },
+  "entry_atr": 1.0,
+  "entry_ns": 1736173860000000000,
+  "entry_price": 20001.679001487006,
+  "guard": {
+   "max_age_hours": 8.0,
+   "max_loss_usd": 500.0,
+   "planned_risk_mult": 1.1,
+   "progress_atr": 0.25,
+   "respect_planned_risk": true,
+   "stale_bars": 60
+  },
+  "last_progress": 0.0,
+  "mae": 0.0,
+  "mfe": 0.0,
+  "planned_risk_usd": 99.97480722124048,
+  "size": 5.91,
+  "sl": 19984.762790451263,
+  "sl_initial": 19984.762790451263,
+  "stale": 0,
+  "tick_fill_slippage_points": 0.0,
+  "tp3": 20018.59521252275,
+  "tp_alpha": 0.5
+ },
+ "source": "simulation.environment.env.TradingEnv on the shaped tape with the take-profit breakeven mode",
+ "steps": [
+  {
+   "ask": 20001.905373107737,
+   "balance_after": 100000.0,
+   "bar_idx": 61,
+   "bar_time_ns": 1736173860000000000,
+   "bid": 20001.899373107735,
+   "close": 20001.899373107735,
+   "equity_after": 100001.30239627851,
+   "high": 20002.462173690907,
+   "low": 20001.75288098242,
+   "open": 20001.673001487005,
+   "open_after": true,
+   "raw_spread": 0.6,
+   "tp3_after": 20010.137107004877,
+   "tp_updates": [
+    {
+     "previous": 20018.59521252275,
+     "price": 20010.137107004877,
+     "reason": "favorable_excursion_reached_alpha_initial_r"
+    }
+   ]
+  },
+  {
+   "ask": 20002.068126172842,
+   "balance_after": 100000.0,
+   "bar_idx": 62,
+   "bar_time_ns": 1736173920000000000,
+   "bid": 20002.06212617284,
+   "close": 20002.06212617284,
+   "equity_after": 100002.26426689328,
+   "high": 20002.93394110255,
+   "low": 20001.41679351296,
+   "open": 20001.653321199996,
+   "open_after": true,
+   "raw_spread": 0.6,
+   "tp3_after": 20010.137107004877,
+   "tp_updates": []
+  },
+  {
+   "ask": 20004.08291993277,
+   "balance_after": 100000.0,
+   "bar_idx": 63,
+   "bar_time_ns": 1736173980000000000,
+   "bid": 20004.07691993277,
+   "close": 20004.07691993277,
+   "equity_after": 100014.17169801447,
+   "high": 20004.593439361804,
+   "low": 20003.255586302996,
+   "open": 20003.7122554275,
+   "open_after": true,
+   "raw_spread": 0.6,
+   "tp3_after": 20010.137107004877,
+   "tp_updates": []
+  },
+  {
+   "ask": 20006.222717941135,
+   "balance_after": 100000.0,
+   "bar_idx": 64,
+   "bar_time_ns": 1736174040000000000,
+   "bid": 20006.216717941134,
+   "close": 20006.216717941134,
+   "equity_after": 100026.8179042439,
+   "high": 20006.663298487623,
+   "low": 20005.90202040257,
+   "open": 20005.967254849584,
+   "open_after": true,
+   "raw_spread": 0.6,
+   "tp3_after": 20010.137107004877,
+   "tp_updates": []
+  },
+  {
+   "ask": 20008.444636604905,
+   "balance_after": 100000.0,
+   "bar_idx": 65,
+   "bar_time_ns": 1736174100000000000,
+   "bid": 20008.438636604904,
+   "close": 20008.438636604904,
+   "equity_after": 100039.94944354678,
+   "high": 20009.11424354902,
+   "low": 20007.57416864627,
+   "open": 20008.30084993768,
+   "open_after": true,
+   "raw_spread": 0.6,
+   "tp3_after": 20010.137107004877,
+   "tp_updates": []
+  },
+  {
+   "ask": 20009.52448296123,
+   "balance_after": 100000.0,
+   "bar_idx": 66,
+   "bar_time_ns": 1736174160000000000,
+   "bid": 20009.51848296123,
+   "close": 20009.51848296123,
+   "equity_after": 100046.33133551266,
+   "high": 20009.85829994698,
+   "low": 20009.366974215092,
+   "open": 20009.119767116692,
+   "open_after": true,
+   "raw_spread": 0.6,
+   "tp3_after": 20010.137107004877,
+   "tp_updates": []
+  },
+  {
+   "ask": 20010.490702597137,
+   "balance_after": 100049.98740361062,
+   "bar_idx": 67,
+   "bar_time_ns": 1736174220000000000,
+   "bid": 20010.484702597136,
+   "close": {
+    "pnl": 49.98740361062024,
+    "price": 20010.137107004877,
+    "reason": "structure_tp3",
+    "type": "tp_close"
+   },
+   "equity_after": 100049.98740361062,
+   "high": 20010.710494166993,
+   "low": 20009.663835128857,
+   "open": 20010.279718390768,
+   "open_after": false,
+   "raw_spread": 0.6,
+   "tp3_after": null,
+   "tp_updates": []
+  }
+ ],
+ "version": 1
+}

@@ -827,6 +827,13 @@ def verify_split(
     historical_metric_versions = {
         "qrl.performance_metrics.v2",
         "qrl.performance_metrics.v3",
+        "qrl.performance_metrics.v4",
+    }
+    ratio_metric_fields = {"sharpe", "sortino", "calmar", "profit_factor"}
+    ratio_evidence_fields = {
+        "ratio_availability",
+        "ratio_denominators",
+        "ratio_sample_counts",
     }
     if metric_version not in historical_metric_versions | {METRIC_DEFINITION_VERSION}:
         errors.append(f"{split_dir.name}: unsupported metric definition version")
@@ -883,6 +890,8 @@ def verify_split(
         "breach_rate_availability",
     }
     for key, expected_metric in expected_metrics.items():
+        if key in ratio_evidence_fields:
+            continue
         if recomputed.n_trades == 0 and key in {
             "profit_factor",
             "win_rate",
@@ -895,6 +904,8 @@ def verify_split(
         if metric_version == "qrl.performance_metrics.v2" and key in newer_path_fields:
             continue
         if metric_version in historical_metric_versions and key in v4_path_fields:
+            continue
+        if metric_version in historical_metric_versions and key in ratio_metric_fields:
             continue
         if (
             metric_version == "qrl.performance_metrics.v2"
@@ -916,6 +927,16 @@ def verify_split(
             and isinstance(metrics_report.get("metric_availability"), dict)
             and metrics_report["metric_availability"].get(key)
             == "unbounded_no_losses_with_positive_gains"
+        ) or (
+            key in ratio_metric_fields
+            and expected_metric is not None
+            and isinstance(expected_metric, (int, float))
+            and not isinstance(expected_metric, bool)
+            and not math.isfinite(float(expected_metric))
+            and metrics_report.get(key) is None
+            and isinstance(metrics_report.get("metric_availability"), dict)
+            and metrics_report["metric_availability"].get(key)
+            == recomputed.ratio_availability.get(key)
         ):
             continue
         elif key == "metric_definition_version":
@@ -962,6 +983,35 @@ def verify_split(
                     errors.append(
                         f"{split_dir.name}: available metric {key} has an availability reason"
                     )
+            for key in ratio_metric_fields:
+                reason = recomputed.ratio_availability.get(key)
+                if reason is not None and availability.get(key) != reason:
+                    errors.append(
+                        f"{split_dir.name}: metric availability for {key} does not reconcile"
+                    )
+                elif reason is None and key in availability:
+                    errors.append(
+                        f"{split_dir.name}: available ratio {key} has an availability reason"
+                    )
+        expected_denominators = {
+            key: value if value is None or math.isfinite(float(value)) else None
+            for key, value in recomputed.ratio_denominators.items()
+        }
+        reported_denominators = metrics_report.get("metric_denominators")
+        if not isinstance(reported_denominators, dict):
+            errors.append(f"{split_dir.name}: metric_denominators must be an object")
+            reported_denominators = {}
+        reported_sample_counts = metrics_report.get("metric_sample_counts")
+        if not isinstance(reported_sample_counts, dict):
+            errors.append(f"{split_dir.name}: metric_sample_counts must be an object")
+            reported_sample_counts = {}
+        for key in ratio_metric_fields:
+            if not _same_report_value(reported_denominators.get(key), expected_denominators[key]):
+                errors.append(f"{split_dir.name}: metric denominator {key} does not reconcile")
+            if not _same_report_value(
+                reported_sample_counts.get(key), recomputed.ratio_sample_counts[key]
+            ):
+                errors.append(f"{split_dir.name}: metric sample count {key} does not reconcile")
     expected_activity = "ACTIVE" if recomputed.n_trades > 0 else "INACTIVE"
     if metrics_report.get("activity_status") != expected_activity:
         errors.append(f"{split_dir.name}: activity status does not match completed trades")

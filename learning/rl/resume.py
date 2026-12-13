@@ -13,14 +13,15 @@ restores inference behaviour and counters but does not reproduce a continued run
 from __future__ import annotations
 
 import copy
-import pickle
 import random
 from typing import Any
 
 import numpy as np
 import torch
 
-RESUME_STATE_SCHEMA = "learner-exact-resume-v1"
+RESUME_STATE_SCHEMA = "learner-exact-resume-v2"
+_REPLAY_SCHEMA = "sac-replay-arrays-v1"
+_REPLAY_SCALARS = ("buffer_size", "n_envs", "pos", "full", "optimize_memory_usage")
 _SUPPORTED_ALGORITHMS = frozenset({"PPO", "SAC"})
 
 
@@ -60,6 +61,68 @@ def _optimizers(model: Any) -> dict[str, Any]:
             optimizers["ent_coef"] = model.ent_coef_optimizer
         return optimizers
     raise ValueError(f"exact resume is defined only for PPO and SAC, not {name}")
+
+
+def _capture_replay_buffer(buffer: Any) -> dict[str, Any]:
+    """Return the replay buffer as named arrays and plain scalars, with no pickle.
+
+    Args:
+        buffer: A Stable-Baselines3 flat replay buffer.
+
+    Returns:
+        A dictionary holding copies of the buffer's arrays and its counters.
+
+    Raises:
+        ValueError: If the buffer is not a flat array buffer.
+    """
+    if type(buffer).__name__ != "ReplayBuffer":
+        raise ValueError(
+            f"exact resume saves only flat replay buffers, not {type(buffer).__name__}"
+        )
+    arrays = {
+        name: np.array(value, copy=True)
+        for name, value in vars(buffer).items()
+        if isinstance(value, np.ndarray)
+    }
+    scalars = {name: getattr(buffer, name) for name in _REPLAY_SCALARS}
+    scalars = {
+        name: value.item() if isinstance(value, np.generic) else value
+        for name, value in scalars.items()
+    }
+    return {
+        "schema": _REPLAY_SCHEMA,
+        "class": "ReplayBuffer",
+        "scalars": scalars,
+        "arrays": arrays,
+    }
+
+
+def _restore_replay_buffer(buffer: Any, state: dict[str, Any]) -> None:
+    """Write captured replay arrays and counters into a buffer built with the same shape.
+
+    Args:
+        buffer: A freshly built replay buffer of the same size and dimensions.
+        state: A dictionary returned by :func:`_capture_replay_buffer`.
+
+    Raises:
+        ValueError: If the schema, class, array names, shapes or dtypes do not match.
+    """
+    if not isinstance(state, dict) or state.get("schema") != _REPLAY_SCHEMA:
+        raise ValueError("resume state replay buffer is not an array snapshot")
+    if state.get("class") != type(buffer).__name__:
+        raise ValueError("resume state replay buffer does not match the model")
+    arrays = state["arrays"]
+    own = {name for name, value in vars(buffer).items() if isinstance(value, np.ndarray)}
+    if set(arrays) != own:
+        raise ValueError("resume state replay arrays do not match the model")
+    for name in own:
+        target = getattr(buffer, name)
+        source = arrays[name]
+        if source.shape != target.shape or source.dtype != target.dtype:
+            raise ValueError(f"resume state replay array {name!r} has the wrong shape or dtype")
+        target[...] = source
+    for name in _REPLAY_SCALARS:
+        setattr(buffer, name, state["scalars"][name])
 
 
 def capture_resume_state(model: Any, *, env_state: Any = None) -> dict[str, Any]:
@@ -106,7 +169,7 @@ def capture_resume_state(model: Any, *, env_state: Any = None) -> dict[str, Any]
         state["log_ent_coef"] = (
             None if model.log_ent_coef is None else model.log_ent_coef.detach().clone()
         )
-        state["replay_buffer"] = pickle.dumps(model.replay_buffer)
+        state["replay_buffer"] = _capture_replay_buffer(model.replay_buffer)
     return state
 
 
@@ -136,9 +199,10 @@ def restore_resume_state(model: Any, state: dict[str, Any]) -> Any:
         raise ValueError("resume state optimizer roles do not match the model")
     for role, optimizer in optimizers.items():
         optimizer.load_state_dict(_clone_nested(state["optimizers"][role]))
-    if algorithm == "SAC" and state["log_ent_coef"] is not None:
-        model.log_ent_coef.data.copy_(state["log_ent_coef"].to(model.log_ent_coef.device))
-        model.replay_buffer = pickle.loads(state["replay_buffer"])
+    if algorithm == "SAC":
+        if state["log_ent_coef"] is not None:
+            model.log_ent_coef.data.copy_(state["log_ent_coef"].to(model.log_ent_coef.device))
+        _restore_replay_buffer(model.replay_buffer, state["replay_buffer"])
     model.num_timesteps = int(state["num_timesteps"])
     model._total_timesteps = int(state["total_timesteps"])
     model._current_progress_remaining = float(state["current_progress_remaining"])

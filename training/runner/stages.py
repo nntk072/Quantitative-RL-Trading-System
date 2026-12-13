@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -27,10 +27,11 @@ class TrainingDataStage:
     train_start: Any
     train_end: Any
     test_start: Any
+    evaluation_start: Any
     schedule_path: Path
     feature_columns: list[str]
     feat_cache: Path
-    feature_normalization_state_path: Path
+    feature_normalization_state_path: Path | None
     train_bars: Any
     train_feat: Any
     test_bars: Any
@@ -41,6 +42,12 @@ class TrainingDataStage:
     env_vae: Any
     pre_ny_by_date: Any
     dataset_records: dict[str, Any]
+    primary_timeframe_bars: dict[str, Any] = field(default_factory=dict)
+    secondary_timeframe_bars: dict[str, Any] = field(default_factory=dict)
+    feature_cache_mode: str = "read_write"
+    feature_cache_hash: str = ""
+    feature_cache_materialized: bool = True
+    feature_normalization_state: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)

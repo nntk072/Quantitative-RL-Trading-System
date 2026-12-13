@@ -13,6 +13,7 @@ class _ActiveFVG:
     high: float
     pass_extreme: float | None = None
     pass_bar: int = -1
+    pass_in_progress: bool = False
 
 
 @dataclass
@@ -152,14 +153,23 @@ def _detect_ifvg_confirmation_outputs(
                         )
                     bullish_sources.remove(gap)
                     continue
-                passed_zone = high_arr[i] >= gap.low and low_arr[i] <= gap.high
-                if passed_zone:
-                    gap.pass_extreme = (
-                        high_arr[i]
-                        if gap.pass_extreme is None
-                        else max(gap.pass_extreme, high_arr[i])
-                    )
-                    gap.pass_bar = i
+                if i > gap.start:
+                    if gap.pass_in_progress:
+                        gap.pass_extreme = (
+                            high_arr[i]
+                            if gap.pass_extreme is None
+                            else max(gap.pass_extreme, high_arr[i])
+                        )
+                    elif high_arr[i] >= gap.high and low_arr[i] < gap.high:
+                        gap.pass_in_progress = True
+                        gap.pass_extreme = high_arr[i]
+                        gap.pass_bar = -1
+                    if gap.pass_in_progress and low_arr[i] <= gap.low:
+                        gap.pass_bar = i
+                        gap.pass_in_progress = False
+                    elif gap.pass_in_progress and low_arr[i] > gap.high:
+                        gap.pass_extreme = None
+                        gap.pass_in_progress = False
 
         for gap in bearish_sources[:]:
             fvg_size = gap.high - gap.low
@@ -195,14 +205,23 @@ def _detect_ifvg_confirmation_outputs(
                         )
                     bearish_sources.remove(gap)
                     continue
-                passed_zone = high_arr[i] >= gap.low and low_arr[i] <= gap.high
-                if passed_zone:
-                    gap.pass_extreme = (
-                        low_arr[i]
-                        if gap.pass_extreme is None
-                        else min(gap.pass_extreme, low_arr[i])
-                    )
-                    gap.pass_bar = i
+                if i > gap.start:
+                    if gap.pass_in_progress:
+                        gap.pass_extreme = (
+                            low_arr[i]
+                            if gap.pass_extreme is None
+                            else min(gap.pass_extreme, low_arr[i])
+                        )
+                    elif low_arr[i] <= gap.low and high_arr[i] > gap.low:
+                        gap.pass_in_progress = True
+                        gap.pass_extreme = low_arr[i]
+                        gap.pass_bar = -1
+                    if gap.pass_in_progress and high_arr[i] >= gap.high:
+                        gap.pass_bar = i
+                        gap.pass_in_progress = False
+                    elif gap.pass_in_progress and high_arr[i] < gap.low:
+                        gap.pass_extreme = None
+                        gap.pass_in_progress = False
 
                     # Remove old FVGs (older than lookback period)
         active_fvg_bullish = [gap for gap in active_fvg_bullish if i - gap.start < max_age]

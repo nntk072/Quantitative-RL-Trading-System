@@ -102,6 +102,7 @@ class MTFReasoningEncoder(MTFEncoder):
         first_stream = torch.zeros_like(valid)
         first_stream[:, 0] = True
         valid = valid | (empty_rows.unsqueeze(1) & first_stream)
+        tokens = torch.where(empty_rows[:, None, None], torch.zeros_like(tokens), tokens)
         tokens = tokens + self.timeframe_embedding(self._timeframe_id_tensor).unsqueeze(0)
         tokens = self.cross_timeframe(tokens, src_key_padding_mask=~valid)
         weights = valid.to(dtype=tokens.dtype).unsqueeze(-1)

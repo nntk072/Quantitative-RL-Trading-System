@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `artifacts.atomic`. Status
 
 **Purpose:** Atomically serialize JSON using the repository's canonical formatting.
 
-**Exact API:** {py:obj}`artifacts.atomic.write_json_atomic` · **Source:** [artifacts/atomic.py:75](../../../../artifacts/atomic.py#L75)
+**Exact API:** {py:obj}`artifacts.atomic.write_json_atomic` · **Source:** [artifacts/atomic.py:111](../../../../artifacts/atomic.py#L111)
 
 **Inputs and outputs:**
 
@@ -29,7 +29,24 @@ This page contains 2 public callable records owned by `artifacts.atomic`. Status
 
 **Observed usage:**
 
-1. [test fixture: `test_atomic_writers_create_parent_and_replace_content`](../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L160)
+1. [test fixture: `_persist`](../../../../tests/integration/parity/test_manifest_persistence.py#L43)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _persist(run_dir: Path, store: BlobStore, manifest_text: str) -> dict[str, Any]:
+    ref = store.put_bytes(manifest_text.encode("utf-8"), media_type=MANIFEST_MEDIA_TYPE)
+    record = {
+        "schema_version": 1,
+        "semantics_version": qrl_native.execution_semantics_version(),
+        "manifest": {"key": ref.key, "media_type": ref.media_type, "sha256": ref.sha256},
+    }
+    write_json_atomic(run_dir / RUN_RECORD, record, default=None)
+    write_file_index(run_dir)
+    return record
+```
+
+2. [test fixture: `test_atomic_writers_create_parent_and_replace_content`](../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L174)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -42,22 +59,6 @@ def test_atomic_writers_create_parent_and_replace_content(tmp_path: Path) -> Non
     assert write_json_atomic(json_path, {"b": 2, "a": 1}) == json_path
     assert text_path.read_text(encoding="utf-8") == "complete\n"
     assert json.loads(json_path.read_text(encoding="utf-8")) == {"a": 1, "b": 2}
-```
-
-2. [test fixture: `test_atomic_json_replacement_preserves_existing_permissions`](../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L170)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_atomic_json_replacement_preserves_existing_permissions(tmp_path: Path) -> None:
-    path = tmp_path / "experiment_run.json"
-    path.write_text('{"old": true}\n', encoding="utf-8")
-    path.chmod(0o640)
-
-    write_json_atomic(path, {"new": True})
-
-    assert json.loads(path.read_text(encoding="utf-8")) == {"new": True}
-    assert stat.S_IMODE(os.stat(path).st_mode) == 0o640
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -73,7 +74,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Write text by replacing the destination atomically.
 
-**Exact API:** {py:obj}`artifacts.atomic.write_text_atomic` · **Source:** [artifacts/atomic.py:41](../../../../artifacts/atomic.py#L41)
+**Exact API:** {py:obj}`artifacts.atomic.write_text_atomic` · **Source:** [artifacts/atomic.py:77](../../../../artifacts/atomic.py#L77)
 
 **Inputs and outputs:**
 
@@ -94,7 +95,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_atomic_writers_create_parent_and_replace_content`](../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L159)
+1. [test fixture: `test_atomic_writers_create_parent_and_replace_content`](../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L173)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -109,7 +110,7 @@ def test_atomic_writers_create_parent_and_replace_content(tmp_path: Path) -> Non
     assert json.loads(json_path.read_text(encoding="utf-8")) == {"a": 1, "b": 2}
 ```
 
-2. [production caller: `write_json_atomic`](../../../../artifacts/atomic.py#L96)
+2. [production caller: `write_json_atomic`](../../../../artifacts/atomic.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

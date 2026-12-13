@@ -33,6 +33,35 @@ def test_equity_log_growth_is_a_resolvable_variant_reward(tmp_path: Path) -> Non
     assert "env.reward_mode=equity_log_growth" in resolved["overrides"]
 
 
+def test_equity_log_growth_drawdown_is_a_resolvable_variant_reward(tmp_path: Path) -> None:
+    path = tmp_path / "experiments.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "defaults": {"steps": 32, "seeds": [50]},
+                "variants": [
+                    {
+                        "name": "drawdown_growth_probe",
+                        "reward_mode": "equity_log_growth_drawdown",
+                        "algo": "ppo",
+                        "arch": "tcn",
+                        "equity_log_growth_peak_dd_weight": 0.75,
+                        "equity_log_growth_daily_dd_weight": 1.25,
+                        "equity_log_growth_breach_penalty": -8.0,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    resolved = resolve_variant("drawdown_growth_probe", experiments_path=path)
+    assert resolved["reward_mode"] == "equity_log_growth_drawdown"
+    assert "env.reward_mode=equity_log_growth_drawdown" in resolved["overrides"]
+    assert "env.equity_log_growth_peak_dd_weight=0.75" in resolved["overrides"]
+    assert "env.equity_log_growth_daily_dd_weight=1.25" in resolved["overrides"]
+    assert "env.equity_log_growth_breach_penalty=-8.0" in resolved["overrides"]
+
+
 def test_registered_growth_screen_has_matched_reward_and_q5_arms() -> None:
     control = resolve_variant("sustainable_growth_ppo_dsr")
     growth = resolve_variant("sustainable_growth_ppo_log")
@@ -138,8 +167,11 @@ def test_training_protocol_records_growth_scale() -> None:
     cfg = OmegaConf.create(
         {
             "env": {
-                "reward_mode": "equity_log_growth",
+                "reward_mode": "equity_log_growth_drawdown",
                 "equity_log_growth_scale": 25.0,
+                "equity_log_growth_peak_dd_weight": 0.75,
+                "equity_log_growth_daily_dd_weight": 1.25,
+                "equity_log_growth_breach_penalty": -8.0,
                 "data_source": "bundle",
                 "eod_risk": {"peak_trailing_dd_limit_usd": 10_000.0},
             },
@@ -163,9 +195,12 @@ def test_training_protocol_records_growth_scale() -> None:
         seed=50,
         requested_steps=8,
     )
-    assert manifest["reward"]["mode"] == "equity_log_growth"
+    assert manifest["reward"]["mode"] == "equity_log_growth_drawdown"
     assert manifest["reward"]["selector"] == "sweep"
     assert manifest["reward"]["equity_log_growth_scale"] == 25.0
+    assert manifest["reward"]["equity_log_growth_peak_dd_weight"] == 0.75
+    assert manifest["reward"]["equity_log_growth_daily_dd_weight"] == 1.25
+    assert manifest["reward"]["equity_log_growth_breach_penalty"] == -8.0
     assert manifest["risk"]["eod_peak_trailing_dd_limit_usd"] == 10_000.0
     assert manifest["mvp_mode"] is True
     assert manifest["locked_oos_selection_allowed"] is True

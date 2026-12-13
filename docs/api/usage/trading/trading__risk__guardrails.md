@@ -14,44 +14,46 @@ This page contains 18 public callable records owned by `trading.risk.guardrails`
 
 **Observed usage:**
 
-1. [test fixture: `_env_stub`](../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L57)
+1. [test fixture: `_case`](../../../../tests/integration/parity/guardrails_f64_fixture.py#L60)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    stub.contract_size = kw.get("contract_size", 1.0)
-    stub.min_lot = kw.get("min_lot", 0.01)
-    stub.max_lot = kw.get("max_lot", 100.0)
-    stub.lot_step = kw.get("lot_step", 0.000001)
-    stub.max_loss_per_trade_usd = kw.get("max_loss_per_trade_usd", 900.0)
-    stub.guardrails = kw.get("guardrails", FTMOGuardrails())
-    stub.cost_model = kw.get("cost_model", CostModel())
-    for name in (
-        "_sizing_equity",
-        "_risk_budget_usd",
-        "_risk_band_action_unit",
+        "session_start_balance": session_balance,
+        "payout_drawdown_floor": payout,
+        "daily_loss": max(0.0, session_equity - equity),
+        "daily_pnl_basis_override": basis,
+    }
+    guard = FTMOGuardrails(**config)
+    acc = AccountState(initial_balance=initial)
+    for name, value in account.items():
+        if name == "daily_pnl_basis_override":
+            acc.daily_pnl_basis_override = value
+        else:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_fixed_mode_ignores_equity_drift`](../../../../tests/unit/simulation/test_environment/test_fixed_risk_sizing.py#L160)
+2. [test fixture: `entry_sizing_cases`](../../../../tests/integration/parity/intent_cases.py#L321)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_fixed_mode_ignores_equity_drift() -> None:
-    entry, stop = 25_000.0, 80.0
-    sizes = set()
-    for equity in (25_000.0, 100_000.0, 500_000.0):
-        env = _env_stub(
-            "fixed",
-            500.0,
-            equity=equity,
-            guardrails=FTMOGuardrails(limit_value_mode="fixed_usd"),
-        )
-        lots = env._compute_lots_for(0.0, entry, entry - stop)
-        sizes.add(round(lots * stop, 6))
-    assert sizes == {500.0}
+# … caller setup omitted …
+        limit,
+    ), stop, costs in grid:
+        slippage, commission = costs
+        entry = 20_000.0
+        if limit_mode == "percent_equity":
+            guardrails = FTMOGuardrails(
+                limit_value_mode="percent_equity", risk_per_trade_limit_pct=limit
+            )
+        else:
+            guardrails = FTMOGuardrails(limit_value_mode="fixed_usd", risk_per_trade_limit=limit)
+        account = AccountState(initial_balance=100_000.0)
+        account.equity = equity
+        cost_model = SimpleNamespace(
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -168,7 +170,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_guardrail_breach_scope_is_shared_and_explicit`](../../../../tests/unit/trading/test_guardrails.py#L44)
+1. [test fixture: `_run_event`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L446)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            max_loss_limit_initial_pct=args["max_loss_limit_initial_pct"],
+        )
+        reason = guard.breach_reason(acc)
+        observed: dict[str, Any] = {"breach_reason": reason}
+        if reason is not None:
+            observed["guardrail_scope"] = guardrail_breach_scope(reason)
+        observed["remaining_daily"] = acc.remaining_daily_capacity(guard.daily_limit_for(acc))
+        return observed
+    if op == "set_state_guardrail":
+        acc.equity = float(args["equity"])
+        acc.session_start_equity = float(args["session_start_equity"])
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_guardrail_breach_scope_is_shared_and_explicit`](../../../../tests/unit/trading/test_guardrails.py#L44)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -178,16 +200,6 @@ def test_guardrail_breach_scope_is_shared_and_explicit(
     expected_scope: str | None,
 ) -> None:
     assert guardrail_breach_scope(reason) == expected_scope
-```
-
-2. [test fixture: `test_guardrail_breach_scope_rejects_unknown_reason`](../../../../tests/unit/trading/test_guardrails.py#L49)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_guardrail_breach_scope_rejects_unknown_reason() -> None:
-    with pytest.raises(ValueError, match="unsupported hard guardrail"):
-        guardrail_breach_scope("unknown")
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -233,7 +245,7 @@ def test_no_breach():
     assert g.breach_reason(acc) is None
 ```
 
-2. [test fixture: `test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor`](../../../../tests/unit/trading/test_guardrails.py#L96)
+2. [test fixture: `test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor`](../../../../tests/unit/trading/test_guardrails.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -281,33 +293,44 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_no_breach`](../../../../tests/unit/trading/test_guardrails.py#L28)
+1. [test fixture: `_case`](../../../../tests/integration/parity/guardrails_f64_fixture.py#L67)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_no_breach():
-    g = FTMOGuardrails()
-    acc = _make(daily_loss=1000.0, max_dd=500.0)
-    assert not g.any_breach(acc)
-    assert g.breach_reason(acc) is None
+# … caller setup omitted …
+    for name, value in account.items():
+        if name == "daily_pnl_basis_override":
+            acc.daily_pnl_basis_override = value
+        else:
+            setattr(acc, name, value)
+    reason = guard.breach_reason(acc)
+    return {
+        "name": f"guardrail_{index}",
+        "config": config,
+        "account": account,
+        "expected": {"reason": reason},
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor`](../../../../tests/unit/trading/test_guardrails.py#L97)
+2. [test fixture: `_run_event`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L443)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor():
-    g = FTMOGuardrails()
-    acc = _make(daily_loss=5000.0)
-    assert not g.check_daily(acc)
-    acc.daily_loss = 5_000.01
-    acc.equity = acc.session_start_equity - 5_000.01
-    acc.balance = acc.equity
-    assert g.check_daily(acc)
-    assert g.any_breach(acc)
-    assert g.breach_reason(acc) == "daily_loss"
+# … caller setup omitted …
+    if op == "guardrail":
+        guard = FTMOGuardrails(
+            daily_loss_limit_pct=args["daily_loss_limit_pct"],
+            max_loss_limit_initial_pct=args["max_loss_limit_initial_pct"],
+        )
+        reason = guard.breach_reason(acc)
+        observed: dict[str, Any] = {"breach_reason": reason}
+        if reason is not None:
+            observed["guardrail_scope"] = guardrail_breach_scope(reason)
+        observed["remaining_daily"] = acc.remaining_daily_capacity(guard.daily_limit_for(acc))
+        return observed
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -341,7 +364,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor`](../../../../tests/unit/trading/test_guardrails.py#L91)
+1. [test fixture: `test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor`](../../../../tests/unit/trading/test_guardrails.py#L127)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -358,7 +381,7 @@ def test_daily_loss_equality_is_allowed_and_breach_occurs_below_floor():
     assert g.breach_reason(acc) == "daily_loss"
 ```
 
-2. [test fixture: `test_daily_percentage_allowance_stays_fixed_for_all_max_drawdown_modes`](../../../../tests/unit/trading/test_guardrails.py#L221)
+2. [test fixture: `test_daily_percentage_allowance_stays_fixed_for_all_max_drawdown_modes`](../../../../tests/unit/trading/test_guardrails.py#L257)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -409,7 +432,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_max_drawdown_breach`](../../../../tests/unit/trading/test_guardrails.py#L104)
+1. [test fixture: `test_max_drawdown_breach`](../../../../tests/unit/trading/test_guardrails.py#L140)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -424,7 +447,7 @@ def test_max_drawdown_breach():
     assert g.breach_reason(acc) == "max_drawdown"
 ```
 
-2. [test fixture: `test_max_loss_not_trailing_hwm`](../../../../tests/unit/trading/test_guardrails.py#L117)
+2. [test fixture: `test_max_loss_not_trailing_hwm`](../../../../tests/unit/trading/test_guardrails.py#L153)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -475,7 +498,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_soft_daily_does_not_hard_breach`](../../../../tests/unit/trading/test_guardrails.py#L352)
+1. [test fixture: `test_soft_daily_does_not_hard_breach`](../../../../tests/unit/trading/test_guardrails.py#L388)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -524,7 +547,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_soft_trailing_dd_does_not_hard_breach`](../../../../tests/unit/trading/test_guardrails.py#L381)
+1. [test fixture: `test_soft_trailing_dd_does_not_hard_breach`](../../../../tests/unit/trading/test_guardrails.py#L417)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -572,7 +595,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_trade_risk_check`](../../../../tests/unit/trading/test_guardrails.py#L164)
+1. [test fixture: `test_trade_risk_check`](../../../../tests/unit/trading/test_guardrails.py#L200)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -584,7 +607,7 @@ def test_trade_risk_check():
     assert g.check_trade_risk(1001.0) is True
 ```
 
-2. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L186)
+2. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L222)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -635,7 +658,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_trailing_dd_is_dollar_from_peak_not_pct_of_peak`](../../../../tests/unit/trading/test_guardrails.py#L365)
+1. [test fixture: `test_trailing_dd_is_dollar_from_peak_not_pct_of_peak`](../../../../tests/unit/trading/test_guardrails.py#L401)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -656,7 +679,7 @@ def test_trailing_dd_is_dollar_from_peak_not_pct_of_peak():
     assert not g.check_max_drawdown(acc)
 ```
 
-2. [test fixture: `test_soft_trailing_dd_does_not_hard_breach`](../../../../tests/unit/trading/test_guardrails.py#L382)
+2. [test fixture: `test_soft_trailing_dd_does_not_hard_breach`](../../../../tests/unit/trading/test_guardrails.py#L418)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -703,7 +726,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L182)
+1. [test fixture: `_run_event`](../../../../tests/integration/parity/test_semantic_oracle_fixture_replay.py#L447)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        )
+        reason = guard.breach_reason(acc)
+        observed: dict[str, Any] = {"breach_reason": reason}
+        if reason is not None:
+            observed["guardrail_scope"] = guardrail_breach_scope(reason)
+        observed["remaining_daily"] = acc.remaining_daily_capacity(guard.daily_limit_for(acc))
+        return observed
+    if op == "set_state_guardrail":
+        acc.equity = float(args["equity"])
+        acc.session_start_equity = float(args["session_start_equity"])
+        guard = FTMOGuardrails(
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L218)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -721,22 +764,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert not g.check_trade_risk(1_200.0, acc)
     assert g.check_trade_risk(1_200.01, acc)
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_daily_loss_threshold_uses_percentage_even_in_fixed_other_limits_mode`](../../../../tests/unit/trading/test_guardrails.py#L207)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    )
-    account = AccountState(initial_balance=100_000.0, policy_mode="repeated_payout")
-    account.balance = account.equity = 102_000.0
-    account.session_start_balance = account.session_start_equity = 102_000.0
-
-    assert guardrails.daily_limit_for(account) == pytest.approx(5_000.0)
-    assert guardrails.soft_daily_limit_for(account) == pytest.approx(2_000.0)
-    assert account.daily_floor(guardrails.daily_limit_for(account)) == pytest.approx(97_000.0)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -812,7 +839,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_max_loss_floor_modes_share_initial_allowance_and_cap_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L158)
+1. [test fixture: `test_max_loss_floor_modes_share_initial_allowance_and_cap_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L194)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -827,7 +854,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert guardrails.check_max_drawdown(account) is breached
 ```
 
-2. [test fixture: `test_payout_reanchors_daily_loss_and_locks_trailing_floor_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L304)
+2. [test fixture: `test_payout_reanchors_daily_loss_and_locks_trailing_floor_at_initial`](../../../../tests/unit/trading/test_guardrails.py#L340)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -876,7 +903,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L184)
+1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L220)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -945,7 +972,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L181)
+1. [test fixture: `build_document`](../../../../tests/integration/parity/risk_budget_fixture.py#L46)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        mode = rng.choice(["percent_equity", "fixed_usd"])
+        guard = FTMOGuardrails(risk_per_trade_limit_pct=pct, limit_value_mode=mode)
+        account = AccountState(initial_balance=100_000.0)
+        account.equity = equity
+        requested = risk_budget_from_equity(equity, frac)
+        guard_limit = guard.risk_per_trade_limit_for(account)
+        approved = min(requested, max(0.0, max_loss), guard_limit)
+        cases.append(
+            {
+                "name": f"budget_{index}",
+                "equity": equity,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L217)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -963,18 +1010,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert g.soft_max_loss_limit_for(acc) == 10_000.0
     assert not g.check_trade_risk(1_200.0, acc)
 # … caller assertions omitted …
-```
-
-2. [production caller: `check_trade_risk`](../../../../trading/risk/guardrails.py#L311)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def check_trade_risk(self, risk: float, acc: AccountState | None = None) -> bool:
-    limit = self.risk_per_trade_limit if acc is None else self.risk_per_trade_limit_for(acc)
-    # Allow equality, including the final floating-point ulp introduced by
-    # converting an affordable stepped lot count back into dollar risk.
-    return float(risk) > float(limit) + 1e-9
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -1008,7 +1043,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L183)
+1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L219)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1028,7 +1063,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_daily_loss_threshold_uses_percentage_even_in_fixed_other_limits_mode`](../../../../tests/unit/trading/test_guardrails.py#L208)
+2. [test fixture: `test_daily_loss_threshold_uses_percentage_even_in_fixed_other_limits_mode`](../../../../tests/unit/trading/test_guardrails.py#L244)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1074,7 +1109,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L185)
+1. [test fixture: `test_percentage_limits_use_initial_equity_for_daily_and_max_loss`](../../../../tests/unit/trading/test_guardrails.py#L221)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

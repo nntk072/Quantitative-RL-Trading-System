@@ -1,0 +1,283 @@
+{
+ "ledger": "DATA-INGESTION full CSV-to-Parquet parity (pre-2026 training window)",
+ "peak_rss_mb": 619.65234375,
+ "pipeline_seconds": 11.553,
+ "reconciliation_rows_in_window": 351432,
+ "returned_frames": {
+  "US100.cash/D1": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 260
+  },
+  "US100.cash/H1": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 5929
+  },
+  "US100.cash/H4": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 1552
+  },
+  "US100.cash/M1": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 351432
+  },
+  "US100.cash/M10": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 35292
+  },
+  "US100.cash/M15": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 23694
+  },
+  "US100.cash/M3": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 117424
+  },
+  "US100.cash/M30": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 11852
+  },
+  "US100.cash/M5": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 70308
+  },
+  "US500.cash/D1": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 260
+  },
+  "US500.cash/H1": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 5929
+  },
+  "US500.cash/H4": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 1552
+  },
+  "US500.cash/M1": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 349973
+  },
+  "US500.cash/M10": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 35289
+  },
+  "US500.cash/M15": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 23693
+  },
+  "US500.cash/M3": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 117419
+  },
+  "US500.cash/M30": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 11851
+  },
+  "US500.cash/M5": {
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "tickvol",
+    "vol",
+    "spread",
+    "gap_flag",
+    "session",
+    "session_id"
+   ],
+   "rows": 70306
+  }
+ },
+ "returned_rows_total": 1234015,
+ "round_trip_rows_equal": true,
+ "scope": "counts, column names and timings only; not scientific evidence",
+ "written_parquet_files": 18,
+ "written_rows_total": 1234015
+}

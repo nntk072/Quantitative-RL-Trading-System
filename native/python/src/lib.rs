@@ -7,6 +7,11 @@ use pyo3::prelude::*;
 use qrl_domain::{DomainError, Fill, Price, Quantity, Side};
 
 mod abi;
+mod batch_environment;
+mod decisioning;
+mod environment;
+mod execution;
+mod trade_setup;
 
 /// Maps a domain refusal to Python: overflow to `OverflowError`, invalid input to `ValueError`.
 fn to_py_err(err: DomainError) -> PyErr {
@@ -121,8 +126,32 @@ impl PyPosition {
     }
 }
 
+/// New York UTC offset in seconds for a UTC instant, or None outside the recorded table (decision 20).
+#[pyfunction]
+fn ny_utc_offset_seconds(utc_seconds: i64) -> Option<i32> {
+    qrl_decisioning::session_clock::ny_utc_offset_seconds(utc_seconds)
+}
+
+/// Remaining decision bars and normalized session time for the NY native clock, or None (decision 20).
+#[pyfunction]
+fn ny_session_remaining(
+    now_utc_seconds: i64,
+    close_hhmm: (u32, u32),
+    start_hhmm: (u32, u32),
+    minutes_per_step: f64,
+) -> Option<(u32, f64)> {
+    qrl_decisioning::session_remaining::session_remaining(
+        now_utc_seconds,
+        close_hhmm,
+        start_hhmm,
+        minutes_per_step,
+    )
+}
+
 #[pymodule]
 fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(ny_utc_offset_seconds, module)?)?;
+    module.add_function(wrap_pyfunction!(ny_session_remaining, module)?)?;
     module.add_function(wrap_pyfunction!(domain_schema_version, module)?)?;
     module.add_function(wrap_pyfunction!(checked_add_units, module)?)?;
     module.add_function(wrap_pyfunction!(canonical_daily_loss_cents, module)?)?;
@@ -130,6 +159,19 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(remaining_daily_capacity_cents, module)?)?;
     module.add_function(wrap_pyfunction!(notional_cents, module)?)?;
     module.add_class::<PyPosition>()?;
+    module.add_class::<environment::PyTradingEnvironment>()?;
+    module.add_function(wrap_pyfunction!(
+        environment::environment_semantics_version,
+        module
+    )?)?;
+    module.add_class::<batch_environment::PyBatchTradingEnvironment>()?;
+    module.add_function(wrap_pyfunction!(environment::size_entry_lots, module)?)?;
+    module.add_function(wrap_pyfunction!(environment::modeled_reserve_usd, module)?)?;
+    module.add_function(wrap_pyfunction!(
+        environment::size_entry_for_policy,
+        module
+    )?)?;
+    execution::register(module)?;
     module.add_function(wrap_pyfunction!(abi::shared_data_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::require_abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(abi::abi_layout, module)?)?;
@@ -140,6 +182,7 @@ fn qrl_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<abi::PyFeatureRowBlock>()?;
     module.add_class::<abi::PyObservationWindow>()?;
     module.add_class::<abi::PyDatasetView>()?;
+    decisioning::register(module)?;
     module.add_function(wrap_pyfunction!(
         abi::dataset_view_from_cache_bytes,
         module

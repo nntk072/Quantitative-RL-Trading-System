@@ -191,9 +191,13 @@ def inspect_live_log(snippet: str, cli: str = "") -> str | None:
             if kind == "error":
                 return "abort"
             event = obj.get("event")
-            if kind == "agent_event" and isinstance(event, dict):
-                if event.get("type") == "done" and str(event.get("reason") or "") == "completed":
-                    return "complete"
+            if (
+                kind == "agent_event"
+                and isinstance(event, dict)
+                and event.get("type") == "done"
+                and str(event.get("reason") or "") == "completed"
+            ):
+                return "complete"
             continue
         if abort_dead_session(line.lower()):
             return "abort"

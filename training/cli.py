@@ -25,6 +25,10 @@ def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
 
 def main() -> None:
     """Dispatch the selected training subcommand and its arguments."""
+    from compute.slurm.inventory import read_inventory
+    from compute.slurm.thread_limits import apply_process_torch_threads
+
+    apply_process_torch_threads(max(1, read_inventory().granted_cpus))
     argv = sys.argv[1:]
     commands = {"train", "backtest", "baselines", "lstm-baseline", "vae"}
     command = argv[0] if argv and argv[0] in commands else "train"

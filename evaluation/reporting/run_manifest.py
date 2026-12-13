@@ -18,6 +18,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from artifacts.atomic import write_json_atomic
 from artifacts.identity import file_sha256 as file_sha256
+from artifacts.typed_manifests import RunManifest, validate_run_document
 from features.pipeline.normalization import apply_rolling_zscore_state
 
 STOP_CANDIDATE_SCHEMA_VERSION = "rq1-stop-menu-v1"
@@ -396,7 +397,10 @@ def build_training_run_manifest(
     stop_candidate_schema: dict[str, Any] | None = None,
     feature_cache_path: Path | None,
     feature_cache_hash: str | None,
+    feature_cache_mode: str | None = None,
+    feature_cache_materialized: bool = True,
     checkpoint_path: Path | None,
+    checkpoint_kind: str | None = None,
     execution_protocol: dict[str, Any],
     metrics_protocol: dict[str, Any],
     artifact_paths: dict[str, str],
@@ -420,7 +424,10 @@ def build_training_run_manifest(
         stop_candidate_schema: Key-value data used for the stop candidate schema.
         feature_cache_path: Path or filename identifying the feature cache.
         feature_cache_hash: Feature cache hash used by the operation described above.
+        feature_cache_mode: Whether the matrix was built, reused, or held in memory.
+        feature_cache_materialized: Whether a feature matrix cache was written to disk.
         checkpoint_path: Path or filename identifying the checkpoint.
+        checkpoint_kind: ``full_resume`` or ``inference_only``; required with a checkpoint path.
         execution_protocol: Key-value data used for the execution protocol.
         metrics_protocol: Key-value data used for the metrics protocol.
         artifact_paths: Key-value data used for the artifact paths.
@@ -498,12 +505,23 @@ def build_training_run_manifest(
             or any(character not in "0123456789abcdef" for character in digest.lower())
         ):
             raise ValueError(f"run manifest dataset {name} requires a SHA-256 identity")
-    if feature_cache_path is None or not feature_cache_path.is_file():
-        raise FileNotFoundError(
-            f"feature cache required for manifest is missing: {feature_cache_path}"
-        )
+    cache_mode = feature_cache_mode or (
+        "read_write" if feature_cache_materialized else "memory_only"
+    )
+    if cache_mode not in {"read_write", "read_only", "memory_only"}:
+        raise ValueError("feature cache mode must be read_write, read_only, or memory_only")
+    expected_materialized = cache_mode == "read_write"
+    if feature_cache_materialized != expected_materialized:
+        raise ValueError("feature cache mode and materialized status are inconsistent")
     if not feature_cache_hash:
-        raise ValueError("run manifest requires a feature cache identity")
+        raise ValueError("run manifest requires a feature build identity")
+    cache_file_required = cache_mode in {"read_write", "read_only"}
+    if cache_file_required and (feature_cache_path is None or not feature_cache_path.is_file()):
+        raise FileNotFoundError(
+            f"feature cache required by {cache_mode} mode is missing: {feature_cache_path}"
+        )
+    if not cache_file_required and feature_cache_path is not None:
+        raise ValueError("memory-only feature builds cannot claim a materialized cache path")
     if checkpoint_path is None or not checkpoint_path.is_file():
         raise FileNotFoundError(f"checkpoint required for manifest is missing: {checkpoint_path}")
     if feature_normalization_state_path is None or not feature_normalization_state_path.is_file():
@@ -583,6 +601,12 @@ def build_training_run_manifest(
         )
     if not stop_candidate_schema:
         raise ValueError("run manifest requires an explicit stop-candidate schema")
+    if checkpoint_path is not None and checkpoint_kind not in {"full_resume", "inference_only"}:
+        raise ValueError(
+            "run manifest with a checkpoint must declare checkpoint_kind full_resume or inference_only"
+        )
+    if checkpoint_path is None and checkpoint_kind is not None:
+        raise ValueError("checkpoint_kind is given without a checkpoint_path")
     if not isinstance(sequence_feature_schema, dict):
         raise ValueError("run manifest requires an explicit sequence feature schema")
     sequence_schema_version = sequence_feature_schema.get("version")
@@ -601,7 +625,7 @@ def build_training_run_manifest(
         raise ValueError("run manifest sequence feature schema is internally inconsistent")
     sequence_feature_schema = rebuilt_sequence_schema
     return {
-        "manifest_version": 6,
+        "manifest_version": 7,
         "repository": str(repository.resolve()),
         "source": _source_state(repository),
         "config": {
@@ -621,11 +645,15 @@ def build_training_run_manifest(
         "feature_fit_scope": "train_mask_only",
         "feature_cache": {
             "path": None if feature_cache_path is None else str(feature_cache_path.resolve()),
-            "identity": None if feature_cache_path is None else feature_cache_path.name,
+            "identity": (
+                feature_cache_path.name if feature_cache_path is not None else feature_cache_hash
+            ),
             "sha256": feature_cache_hash,
             "file_sha256": (
                 file_sha256(feature_cache_path) if feature_cache_path is not None else None
             ),
+            "mode": cache_mode,
+            "materialized": feature_cache_materialized,
         },
         "feature_normalization": {
             "schema": "feature-normalization-v1",
@@ -636,6 +664,7 @@ def build_training_run_manifest(
         "checkpoint": {
             "path": None if checkpoint_path is None else str(checkpoint_path.resolve()),
             "sha256": (file_sha256(checkpoint_path) if checkpoint_path is not None else None),
+            "kind": checkpoint_kind,
         },
         "execution_protocol": dict(execution_protocol),
         "metrics_protocol": dict(metrics_protocol),
@@ -694,8 +723,17 @@ def _validate_named_schema(
 def write_run_manifest(path: Path, manifest: dict[str, Any]) -> None:
     """Atomically write a JSON manifest so interrupted writes are not valid artifacts.
 
+    The whole v7 document is validated first (exact fields and types); then the identity fields
+    (manifest version, seed, step count and checkpoint kind, hash and path) are checked by the typed
+    run record. A document the registry cannot read is never written.
+
     Args:
         path: Path to the input file or directory.
         manifest: Key-value data used for the manifest.
+
+    Raises:
+        ManifestError: If an identity field is missing, inconsistent or out of range.
     """
+    validate_run_document(manifest)
+    RunManifest.from_document(manifest)
     write_json_atomic(path, manifest, default=None)

@@ -78,6 +78,10 @@ def aggregate_seeds(results: Sequence[PerformanceMetrics]) -> pd.DataFrame:
         row: dict[str, Any] = {"seed": seed}
         for _, attr in _TABLE_ROWS:
             row[attr] = getattr(m, attr)
+        for name in ("sharpe", "sortino", "calmar", "profit_factor"):
+            row[f"{name}_availability"] = m.ratio_availability.get(name)
+            row[f"{name}_denominator"] = m.ratio_denominators.get(name)
+            row[f"{name}_sample_count"] = m.ratio_sample_counts.get(name)
         row["activity_status"] = activity_status(m)
         rows.append(row)
     if not rows:
@@ -93,6 +97,30 @@ def print_report(df: pd.DataFrame) -> None:
     """
     print("\n=== Multi-Seed Report ===")
     print(df.describe().round(4).to_string())
+    ratio_fields = (
+        ("sharpe", "Sharpe"),
+        ("sortino", "Sortino"),
+        ("calmar", "Calmar"),
+        ("profit_factor", "Profit Factor"),
+    )
+    availability_rows: list[dict[str, Any]] = []
+    for _, row in df.iterrows():
+        for field_name, label in ratio_fields:
+            availability = row.get(f"{field_name}_availability")
+            if not isinstance(availability, str) or not availability:
+                continue
+            availability_rows.append(
+                {
+                    "seed": row.get("seed"),
+                    "metric": label,
+                    "availability": availability,
+                    "denominator": row.get(f"{field_name}_denominator"),
+                    "sample_count": row.get(f"{field_name}_sample_count"),
+                }
+            )
+    if availability_rows:
+        print("=== Ratio Availability ===")
+        print(pd.DataFrame(availability_rows).to_string(index=False))
     print()
 
 
@@ -146,6 +174,59 @@ def activity_status(metrics: PerformanceMetrics) -> str:
     return "INACTIVE" if metrics.n_trades == 0 else "ACTIVE"
 
 
+def ratio_metric_display(metrics: PerformanceMetrics, name: str, *, precision: int = 3) -> str:
+    """Render a ratio with its unavailable reason and denominator evidence.
+
+    Args:
+        metrics: Metric bundle that supplies the value and availability evidence.
+        name: Ratio field name on ``metrics``.
+        precision: Number of decimal places for a defined finite ratio.
+
+    Returns:
+        A finite formatted value or an explicit N/A string with evidence.
+    """
+    if name not in {"sharpe", "sortino", "calmar", "profit_factor"}:
+        raise ValueError(f"unsupported ratio metric: {name}")
+    availability = getattr(metrics, "ratio_availability", {})
+    denominators = getattr(metrics, "ratio_denominators", {})
+    sample_counts = getattr(metrics, "ratio_sample_counts", {})
+    return ratio_value_display(
+        getattr(metrics, name),
+        reason=availability.get(name),
+        denominator=denominators.get(name),
+        sample_count=sample_counts.get(name),
+        precision=precision,
+    )
+
+
+def ratio_value_display(
+    value: float | None,
+    *,
+    reason: str | None,
+    denominator: float | None,
+    sample_count: int | None,
+    precision: int = 3,
+) -> str:
+    """Render a ratio value while retaining its reason and denominator evidence.
+
+    Args:
+        value: Finite metric value, or ``None`` for an unavailable result.
+        reason: Availability reason recorded by the metric calculation.
+        denominator: Denominator used by the metric, if defined.
+        sample_count: Observations used by the metric, if known.
+        precision: Number of decimal places for a defined finite ratio.
+
+    Returns:
+        A finite formatted value or an explicit N/A string with evidence.
+    """
+    if value is not None and reason is None and math.isfinite(float(value)):
+        return f"{float(value):.{precision}f}"
+    reason = reason or (
+        "ratio_unavailable_reason_not_recorded" if value is None else "non_finite_metric_result"
+    )
+    return f"N/A ({reason}; denominator={denominator}; n={sample_count})"
+
+
 def _metric_availability(metrics: PerformanceMetrics) -> dict[str, str]:
     """Explain trade metrics that cannot be estimated without completed positions.
 
@@ -164,10 +245,13 @@ def _metric_availability(metrics: PerformanceMetrics) -> dict[str, str]:
         if metrics.n_trades == 0
         else {}
     )
-    if math.isnan(metrics.profit_factor):
-        availability.setdefault("profit_factor", "undefined_no_gains_or_losses")
-    elif math.isinf(metrics.profit_factor):
-        availability.setdefault("profit_factor", "unbounded_no_losses_with_positive_gains")
+    availability.update(metrics.ratio_availability)
+    for name in ("sharpe", "sortino", "calmar", "profit_factor"):
+        value = getattr(metrics, name)
+        if value is None:
+            availability.setdefault(name, "ratio_unavailable_reason_not_recorded")
+        elif not math.isfinite(float(value)):
+            availability.setdefault(name, "non_finite_metric_result")
     for name, value in asdict(metrics).items():
         if isinstance(value, float) and not math.isfinite(value):
             availability.setdefault(name, "non_finite_metric_result")
@@ -238,6 +322,9 @@ def performance_metrics_payload(metrics: PerformanceMetrics) -> dict[str, Any]:
         Metric values, activity state, and reasons for unavailable statistics.
     """
     payload = asdict(metrics)
+    payload.pop("ratio_availability")
+    payload.pop("ratio_denominators")
+    payload.pop("ratio_sample_counts")
     availability = _metric_availability(metrics)
     for name in availability:
         if name in payload:
@@ -245,6 +332,10 @@ def performance_metrics_payload(metrics: PerformanceMetrics) -> dict[str, Any]:
     payload = cast(dict[str, Any], _json_safe(payload))
     payload["activity_status"] = activity_status(metrics)
     payload["metric_availability"] = availability
+    payload["metric_denominators"] = cast(
+        dict[str, float | None], _json_safe(metrics.ratio_denominators)
+    )
+    payload["metric_sample_counts"] = metrics.ratio_sample_counts
     payload["metric_definition_version"] = METRIC_DEFINITION_VERSION
     return payload
 
@@ -261,12 +352,20 @@ def _format_metric(metrics: PerformanceMetrics, label: str, attr: str) -> str:
         ``N/A`` for unavailable trade-only statistics, otherwise formatted text.
     """
     metric_value = getattr(metrics, attr)
-    if metric_value is None:
-        return "N/A"
+    if metric_value is None or attr in metrics.ratio_availability:
+        reason = metrics.ratio_availability.get(attr)
+        denominator = metrics.ratio_denominators.get(attr)
+        sample_count = metrics.ratio_sample_counts.get(attr)
+        if reason is None:
+            return "N/A"
+        return f"N/A ({reason}; denominator={denominator}; n={sample_count})"
     if metrics.n_trades == 0 and attr in _TRADE_METRICS_REQUIRING_COMPLETED_POSITIONS:
         return "N/A"
     if not math.isfinite(float(metric_value)):
-        return "N/A"
+        reason = metrics.ratio_availability.get(attr, "non_finite_metric_result")
+        denominator = metrics.ratio_denominators.get(attr)
+        sample_count = metrics.ratio_sample_counts.get(attr)
+        return f"N/A ({reason}; denominator={denominator}; n={sample_count})"
     return _format_value(label, float(metric_value))
 
 

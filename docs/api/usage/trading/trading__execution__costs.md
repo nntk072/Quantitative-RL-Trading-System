@@ -54,7 +54,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive bid/ask from close price using spread.
 
-**Exact API:** {py:obj}`trading.execution.costs.CostModel.bar_quote` · **Source:** [trading/execution/costs.py:82](../../../../trading/execution/costs.py#L82)
+**Exact API:** {py:obj}`trading.execution.costs.CostModel.bar_quote` · **Source:** [trading/execution/costs.py:87](../../../../trading/execution/costs.py#L87)
 
 **Inputs and outputs:**
 
@@ -73,7 +73,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_bar_quote_derives_ask_from_close`](../../../../tests/unit/trading/test_cost_model.py#L62)
+1. [test fixture: `test_bar_quote_derives_ask_from_close`](../../../../tests/unit/trading/test_cost_model.py#L70)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -85,7 +85,7 @@ def test_bar_quote_derives_ask_from_close():
     assert ask == pytest.approx(20000.6)
 ```
 
-2. [test fixture: `test_bar_quote_uses_default_then_per_bar_spread`](../../../../tests/unit/trading/test_semantic_oracle_costs.py#L47)
+2. [test fixture: `test_bar_quote_uses_default_then_per_bar_spread`](../../../../tests/unit/trading/test_semantic_oracle_costs.py#L48)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -112,7 +112,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `trading.execution.costs`
 
-**Purpose:** Return the fill price for a market order.
+**Purpose:** Select the executable side of an already adjusted market quote.
 
 **Exact API:** {py:obj}`trading.execution.costs.CostModel.fill_price` · **Source:** [trading/execution/costs.py:60](../../../../trading/execution/costs.py#L60)
 
@@ -129,12 +129,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``fill_price``.
+  Price from the selected quote side.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_fill_price_buy_is_ask`](../../../../tests/unit/trading/test_cost_model.py#L45)
+1. [test fixture: `test_fill_price_buy_is_ask`](../../../../tests/unit/trading/test_cost_model.py#L53)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -145,7 +145,7 @@ def test_fill_price_buy_is_ask():
     assert fill == pytest.approx(100.5)
 ```
 
-2. [test fixture: `test_fill_price_sell_is_bid`](../../../../tests/unit/trading/test_cost_model.py#L51)
+2. [test fixture: `test_fill_price_sell_is_bid`](../../../../tests/unit/trading/test_cost_model.py#L59)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -188,7 +188,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_total_cost_is_commission_only`](../../../../tests/unit/trading/test_cost_model.py#L57)
+1. [test fixture: `test_total_cost_is_commission_only`](../../../../tests/unit/trading/test_cost_model.py#L65)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -198,7 +198,7 @@ def test_total_cost_is_commission_only():
     assert c.total_cost(lots=2.0) == pytest.approx(6.0)
 ```
 
-2. [test fixture: `test_commission_is_rate_times_lots`](../../../../tests/unit/trading/test_semantic_oracle_costs.py#L26)
+2. [test fixture: `test_commission_is_rate_times_lots`](../../../../tests/unit/trading/test_semantic_oracle_costs.py#L27)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

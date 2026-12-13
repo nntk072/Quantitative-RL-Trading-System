@@ -525,6 +525,13 @@ pub(crate) struct PyObservationWindow {
     inner: ObservationWindow,
 }
 
+impl PyObservationWindow {
+    /// The validated window, for crates that consume the ABI payload natively.
+    pub(crate) fn window(&self) -> &ObservationWindow {
+        &self.inner
+    }
+}
+
 #[pymethods]
 impl PyObservationWindow {
     /// Builds a window from `values` `(rows, width)` float32 and `mask` `(rows,)` uint8.

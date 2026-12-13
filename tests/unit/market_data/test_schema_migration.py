@@ -13,6 +13,7 @@ from market_data.arrow_schemas import (
     BAR_REVISED_SCHEMA,
     BAR_REVISED_SCHEMA_ID,
     BAR_SCHEMA,
+    QUOTE_SCHEMA,
     SCHEMA_VERSION,
     require_schema_id,
 )
@@ -160,3 +161,70 @@ def test_a_revised_table_round_trips_through_parquet_with_its_schema_id(tmp_path
     assert back.column("revision").to_pylist() == [0, 1]
     assert set(back.column("schema_id").to_pylist()) == {BAR_REVISED_SCHEMA_ID}
     assert validate_revised_bars(back) == []
+
+
+def _relabelled(table: pa.Table, schema_id: str) -> pa.Table:
+    index = table.schema.get_field_index("schema_id")
+    return table.set_column(
+        index,
+        table.schema.field("schema_id"),
+        pa.array([schema_id] * table.num_rows, type=pa.string()),
+    )
+
+
+def test_a_quote_table_carrying_the_v1_id_is_refused_by_the_bar_migration() -> None:
+    # Bars, quotes and trades all carry market-event.v1, so the id alone cannot identify the layout.
+    quote = pa.Table.from_pylist(
+        [
+            {
+                "event_time": T0,
+                "available_at": T0,
+                "source_sequence": 1,
+                "instrument_id": "US100",
+                "source_id": "mt5",
+                "schema_id": SCHEMA_VERSION,
+                "bid": 100.0,
+                "ask": 100.2,
+                "bid_size": None,
+                "ask_size": None,
+                "source_flags": 0,
+            }
+        ],
+        schema=QUOTE_SCHEMA,
+    )
+    assert require_schema_id(quote) == SCHEMA_VERSION
+    with pytest.raises(ValueError, match="does not match market-event.v1 bars"):
+        migrate_bars_v1_to_v2(quote)
+
+
+def test_a_v2_id_on_a_v1_layout_is_refused_by_every_v2_reader() -> None:
+    mislabelled = _relabelled(_v1_table([_v1_bar(T0)]), BAR_REVISED_SCHEMA_ID)
+    good = _v2_table([_v2_row(T0, 0)])
+    with pytest.raises(ValueError, match="does not match market-event.v2"):
+        validate_revised_bars(mislabelled)
+    with pytest.raises(ValueError, match="does not match market-event.v2"):
+        latest_revision(mislabelled)
+    with pytest.raises(ValueError, match="does not match market-event.v2"):
+        append_correction(mislabelled, good)
+    with pytest.raises(ValueError, match="does not match market-event.v2"):
+        append_correction(good, mislabelled)
+
+
+def test_a_v1_id_on_a_v2_layout_is_refused_by_the_migration() -> None:
+    mislabelled = _relabelled(_v2_table([_v2_row(T0, 0)]), SCHEMA_VERSION)
+    with pytest.raises(ValueError, match="does not match market-event.v1 bars"):
+        migrate_bars_v1_to_v2(mislabelled)
+
+
+def test_problem_rows_keep_their_index_across_revisions_of_one_bar() -> None:
+    table = _v2_table(
+        [
+            _v2_row(T0, 0),
+            _v2_row(T0, 1, close=100.25),
+            _v2_row(T1, 0, close=102.0),  # close above high on the second bar
+            _v2_row(T0, 2, close=100.75),
+        ]
+    )
+    assert [(p.row, p.reason) for p in validate_revised_bars(table)] == [
+        (2, "OHLC bounds violated")
+    ]

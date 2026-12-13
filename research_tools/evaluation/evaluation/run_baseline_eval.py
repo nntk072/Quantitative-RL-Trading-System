@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from evaluation import build_run_report, run_episode  # noqa: E402
+from evaluation.reporting.run_summary import ratio_value_display  # noqa: E402
 from evaluation.rollout.baseline_features import (  # noqa: E402
     STOP_FEATURES,
     ensure_baseline_stop_features,
@@ -203,8 +204,17 @@ def main() -> None:
         (out_dir / "metrics.json").write_text(json.dumps(report, indent=2))
 
         oos = report["out_of_sample"]
+        availability = oos.get("metric_availability", {})
+        denominators = oos.get("metric_denominators", {})
+        sample_counts = oos.get("metric_sample_counts", {})
+        sharpe_display = ratio_value_display(
+            oos["sharpe"],
+            reason=availability.get("sharpe"),
+            denominator=denominators.get("sharpe"),
+            sample_count=sample_counts.get("sharpe"),
+        )
         print(
-            f"{name:16} sharpe={oos['sharpe']:7.3f}  mdd={oos['max_drawdown']:7.4f}  "
+            f"{name:16} sharpe={sharpe_display:>7}  mdd={oos['max_drawdown']:7.4f}  "
             f"pnl={oos['total_pnl']:10.2f}  completed_positions={oos['n_trades']}  -> {out_dir / 'metrics.json'}"
         )
 

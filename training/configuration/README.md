@@ -9,3 +9,14 @@ Resolved configuration should make effective defaults and overrides explicit
 in the run artifacts. Keep variant identity and resource assumptions aligned
 with the experiment catalog. Focused checks are in `tests/unit/training/` and
 `tests/unit/configuration/`.
+
+`variant_registry.py` holds the typed component registry: selection from resolved
+facts, compatibility predicates, composition of settings, identity digests and
+manifest expansion. It is pure Python and loads no configuration; the resolver
+performs the configuration checks.
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `variant_registry.py` | The typed registry, identity digests and manifest expansion read the same resolved facts; splitting them changes digest inputs and needs a separate review. |

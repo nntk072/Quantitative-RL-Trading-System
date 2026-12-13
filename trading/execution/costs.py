@@ -58,11 +58,14 @@ class CostModel:
         return self.commission_per_lot * lots
 
     def fill_price(self, bid: float, ask: float, direction: int) -> float:
-        """Return the fill price for a market order.
+        """Select the executable side of an already adjusted market quote.
 
         Direction mapping:
         - ``+1``: buy side (ask)
         - ``-1``: sell side (bid)
+
+        The execution path applies spread and slippage to the quote before
+        this side-selection step.
 
         Args:
             bid (float): Bid price
@@ -70,8 +73,10 @@ class CostModel:
             direction (int): +1 for long (buy at ask), -1 for short (sell at bid)
 
         Returns:
-            Numeric result returned by ``fill_price``.
+            Price from the selected quote side.
         """
+        if direction not in (-1, 1):
+            raise ValueError("direction must be -1 or +1")
         if direction == 1:
             return ask
         if direction == -1:

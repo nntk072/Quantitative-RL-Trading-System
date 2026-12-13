@@ -1,0 +1,60 @@
+# Synthetic component registry for matrix and schema tests. Module paths are real
+# repository files so implementation digests are content-addressed; no run uses this data.
+architectures:
+  - {id: enc_a, title: Encoder A, description: Synthetic encoder A.}
+  - {id: enc_b, title: Encoder B, description: Synthetic encoder B.}
+  - {id: enc_c, title: Encoder C, description: Synthetic encoder C.}
+  - {id: enc_d, title: Encoder D, description: Synthetic encoder D.}
+  - {id: enc_e, title: Encoder E, description: Synthetic encoder E.}
+  - {id: enc_f, title: Encoder F, description: Synthetic encoder F.}
+algorithms:
+  alg_a: {title: Algorithm A, description: Synthetic algorithm A.}
+  alg_b: {title: Algorithm B, description: Synthetic algorithm B.}
+  alg_c: {title: Algorithm C, description: Synthetic algorithm C.}
+  alg_d: {title: Algorithm D, description: Synthetic algorithm D.}
+components:
+  schema_version: 1
+  variant_fields: [name, algo, arch, reward_mode, steps, seeds]
+  defaults_fields: [algo, arch, steps, seeds, train_end, test_start]
+  dimensions:
+    dataset: {kind: component, identity: design, version: v1, modules: [market_data/transforms/price_grid.py]}
+    fold: {kind: component, identity: design, version: v1, modules: [configuration/configuration_loader.py]}
+    fit_scope: {kind: component, identity: design, version: v1, modules: [features/pipeline/feature_graph.py]}
+    feature_set: {kind: component, identity: design, version: v1, modules: [features/pipeline/feature_graph.py]}
+    observation: {kind: component, identity: design, version: v1, modules: [simulation/environment/trading_environment_factory.py]}
+    action_schema: {kind: component, identity: design, version: v1, modules: [learning/rl/hybrid.py]}
+    encoder: {kind: component, identity: design, version: v1, source: {section: architectures, fact: arch}, modules: [models/architecture_ids.py]}
+    algorithm: {kind: component, identity: design, version: v1, source: {section: algorithms, fact: algo}, modules: [learning/rl/agent.py]}
+    reward: {kind: component, identity: design, version: v1, modules: [simulation/environment/rewards.py]}
+    execution: {kind: component, identity: design, version: v1, modules: [simulation/environment/action_intent_runtime.py]}
+    risk: {kind: component, identity: design, version: v1, modules: [training/configuration/variant_risk_policy.py]}
+    seed: {kind: value, value_type: int, minimum: 0}
+    budget: {kind: value, value_type: int, minimum: 1}
+    backend: {kind: component, identity: resume, version: v1, modules: [compute/environment/device.py]}
+    performance_profile: {kind: component, identity: resume, version: v1, modules: [simulation/environment/trading_environment_factory.py]}
+  registry:
+    - {id: continuous, dimension: dataset, title: Continuous, description: Continuous prices., when: {}}
+    - {id: grid_025, dimension: dataset, title: Quarter grid, description: Quarter-point grid., when: {}, settings: {data.price_discretization.increment: 0.25}}
+    - {id: holdout, dimension: fold, title: Holdout, description: Fixed holdout., when: {}}
+    - {id: train_only, dimension: fit_scope, title: Train only, description: Train-mask fit., when: {}}
+    - {id: none, dimension: fit_scope, title: No fit, description: Stateless features., when: {}}
+    - {id: default_features, dimension: feature_set, title: Default, description: Default features., when: {}, requires: [fit_scope/train_only]}
+    - {id: full_features, dimension: feature_set, title: Full, description: Full features., when: {}, requires: [fit_scope/train_only], excludes: [fit_scope/none]}
+    - {id: base_obs, dimension: observation, title: Base, description: Base observation., when: {}}
+    - {id: observed_entry, dimension: observation, title: Observed, description: Observed entry state., when: {}, requires_any: [execution/entry_fsm]}
+    - {id: discrete_actions, dimension: action_schema, title: Discrete, description: Discrete actions., when: {}}
+    - {id: overlay_actions, dimension: action_schema, title: Overlay, description: Overlay actions., when: {}, requires_any: [feature_set/full_features]}
+    - {id: setup_actions, dimension: action_schema, title: Setup, description: Setup actions., when: {}, requires_any: [feature_set/full_features]}
+    - {id: flat_exec, dimension: execution, title: Flat, description: Flat exits., when: {}}
+    - {id: sl_tp_exec, dimension: execution, title: SL TP, description: Stops and targets., when: {}, requires_any: [action_schema/overlay_actions, action_schema/setup_actions]}
+    - {id: entry_fsm, dimension: execution, title: Entry FSM, description: Entry state machine., when: {}, requires_any: [action_schema/overlay_actions, action_schema/setup_actions]}
+    - {id: dsr, dimension: reward, title: DSR, description: DSR reward., when: {}}
+    - {id: pnl, dimension: reward, title: PnL, description: PnL reward., when: {}}
+    - {id: rr, dimension: reward, title: RR, description: Risk-reward reward., when: {}}
+    - {id: static_risk, dimension: risk, title: Static, description: Static sizing., when: {}}
+    - {id: dollar_risk, dimension: risk, title: Dollar band, description: Dollar-band sizing., when: {}}
+    - {id: be_auto, dimension: backend, title: Auto, description: Automatic device., when: {}}
+    - {id: be_cpu, dimension: backend, title: CPU, description: CPU device., when: {}, settings: {device: cpu}}
+    - {id: pf_subproc, dimension: performance_profile, title: Subprocess, description: Subprocess vectors., when: {}}
+    - {id: pf_serial, dimension: performance_profile, title: Serial, description: Serial vectors., when: {}, settings: {env.vector_backend: serial}}
+    - {id: pf_bundle, dimension: performance_profile, title: Bundle, description: Sharded bundle vectors., when: {}, settings: {env.vector_backend: sharded_bundle}}

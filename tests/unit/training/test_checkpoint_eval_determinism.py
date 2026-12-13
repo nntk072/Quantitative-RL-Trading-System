@@ -49,6 +49,59 @@ def test_best_checkpoint_callback_uses_deterministic_policy_actions(
     assert callback.best_n_trades == 1
 
 
+def test_development_selection_keeps_safe_no_trade_checkpoint_and_restores_it(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    class Env:
+        account = SimpleNamespace(equity=100_000.0)
+        trade_log: list[dict[str, Any]] = []
+        breach_events: list[dict[str, Any]] = []
+
+        def reset(self) -> tuple[int, dict[str, Any]]:
+            return 0, {}
+
+        def step(self, _action: int) -> tuple[int, float, bool, bool, dict[str, Any]]:
+            return 1, 0.0, True, False, {}
+
+    class Model:
+        num_timesteps = 250
+
+        def __init__(self) -> None:
+            self.restored: str | None = None
+
+        def predict(self, _obs: int, *, deterministic: bool) -> tuple[int, None]:
+            assert deterministic is True
+            return 0, None
+
+        def set_parameters(self, path: str, *, exact_match: bool) -> None:
+            assert exact_match is True
+            self.restored = path
+
+    best_path = tmp_path / "ppo_best"
+
+    def save_checkpoint(_model: Any, path: str | Path) -> None:
+        Path(f"{path}.zip").write_bytes(b"selected-development-checkpoint")
+
+    monkeypatch.setattr(callbacks, "save_ppo_checkpoint", save_checkpoint)
+    model = Model()
+    callback = callbacks.BestCheckpointEvalCallback(
+        eval_env_factory=Env,
+        eval_freq=100,
+        best_model_path=best_path,
+        allow_no_trade=True,
+        restore_best_model=True,
+    )
+    callback.model = cast(Any, model)
+
+    callback._run_eval()
+    callback._on_training_end()
+
+    assert callback.best_end_equity == 100_000.0
+    assert callback.best_n_trades == 0
+    assert callback.best_checkpoint_status == "ACTIVE_CHECKPOINT_AVAILABLE"
+    assert model.restored == str(best_path.with_suffix(".zip"))
+
+
 def test_inactive_checkpoint_is_not_saved(tmp_path: Path, monkeypatch: Any) -> None:
     class Env:
         account = SimpleNamespace(equity=100_000.0)

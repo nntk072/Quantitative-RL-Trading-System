@@ -64,9 +64,18 @@ impl Side {
     }
 }
 
-/// Notional value in cents: `price_ticks * lots * cents_per_tick_per_lot`, all checked.
+/// Money is an integer count of money units, one unit being 1/100 cent. The unit is finer than a
+/// cent because the default US100 tick value is a fraction of a cent per lot step (D-93, approved
+/// 2026-12-09). Every money field in the native crates uses this unit; the `cents` names in the
+/// identifiers predate it.
+pub const MONEY_UNITS_PER_CENT: i64 = 100;
+
+/// Money units per US dollar (100 cents).
+pub const MONEY_UNITS_PER_USD: i64 = MONEY_UNITS_PER_CENT * 100;
+
+/// Notional value in money units: `price_ticks * lots * units_per_tick_per_lot`, all checked.
 ///
-/// `cents_per_tick_per_lot` is the instrument's tick value and must be strictly positive.
+/// `units_per_tick_per_lot` is the instrument's tick value in money units and must be strictly positive.
 pub fn notional_cents(
     price: Price,
     quantity: Quantity,
@@ -114,10 +123,10 @@ mod tests {
 
     #[test]
     fn notional_hand_calculation() {
-        // 1000 ticks * 2 lots * 100 cents per tick-lot = 200_000 cents (2000.00)
+        // 1000 ticks * 2 lots * 10_000 money units per tick-lot = 20_000_000 units (2000.00)
         let price = Price::from_ticks(1000).unwrap();
         let qty = Quantity::from_lots(2).unwrap();
-        assert_eq!(notional_cents(price, qty, 100), Ok(200_000));
+        assert_eq!(notional_cents(price, qty, 10_000), Ok(20_000_000));
     }
 
     #[test]

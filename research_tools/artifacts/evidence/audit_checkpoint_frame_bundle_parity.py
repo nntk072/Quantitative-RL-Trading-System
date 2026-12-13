@@ -19,7 +19,14 @@ from gymnasium import spaces
 from configuration.paths import repository_root
 from decisioning.actions import build_action_schema
 from decisioning.observations import build_observation_schema
-from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
+from evaluation import (
+    account_path_metric_inputs,
+    calculate_metrics,
+    evaluation_input_end,
+    evaluation_period_role,
+    evaluation_period_start,
+    evaluation_periods_per_year,
+)
 from evaluation.reanalysis import checkpoint_reanalysis as eval_run
 from evaluation.reanalysis.provenance import (
     _evaluation_dataset_records,
@@ -193,11 +200,15 @@ def select_split(
     test_bars: pd.DataFrame,
     train_features: pd.DataFrame,
     test_features: pd.DataFrame,
+    *,
+    evaluation_role: str = "final_report_only",
 ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
-    """Choose the exact saved training or report-only test split for parity."""
+    """Choose the exact saved training or role-scoped evaluation split for parity."""
     if split == "train":
         return train_bars, train_features, "in_sample_training"
     if split == "test":
+        if evaluation_role == "development_validation":
+            return test_bars, test_features, "development_validation"
         return test_bars, test_features, "previously_inspected_selection_acknowledged_test"
     raise ValueError(f"unsupported evaluation split: {split}")
 
@@ -342,7 +353,8 @@ def main() -> int:
     elif isinstance(model.action_space, spaces.Box):
         raise ValueError("Box checkpoint with non-overlay config has ambiguous action semantics")
 
-    data = run_pipeline(cfg)
+    input_end = evaluation_input_end(cfg)
+    data = run_pipeline(cfg, end_inclusive=input_end)
     primary_symbol = str(cfg.data.primary)
     secondary_symbol = str(cfg.data.secondary)
     primary_m1 = data[primary_symbol]["M1"]
@@ -350,8 +362,10 @@ def main() -> int:
     primary_timeframe_bars = data[primary_symbol]
     secondary_timeframe_bars = data.get(secondary_symbol, {})
     train_end, test_start = get_split_config(cfg)
+    evaluation_start = evaluation_period_start(cfg) or test_start
+    period_role = evaluation_period_role(cfg)
     train_start = get_train_start_config(cfg)
-    primary_ticks = build_tick_books(cfg).get(primary_symbol)
+    primary_ticks = build_tick_books(cfg, end_inclusive=input_end).get(primary_symbol)
     if args.source_feature_cache is not None:
         config_record = manifest.get("config")
         expected_config_hash = (
@@ -402,12 +416,12 @@ def main() -> int:
         source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
     )
     train_bars, test_bars, train_features, test_features = split_train_test(
-        primary_m1, features, train_end, test_start, train_start
+        primary_m1, features, train_end, evaluation_start, train_start
     )
     train_secondary, test_secondary = (None, None)
     if secondary_m1 is not None and not secondary_m1.empty:
         train_secondary, test_secondary = split_bars(
-            secondary_m1, train_end, test_start, train_start
+            secondary_m1, train_end, evaluation_start, train_start
         )
     evaluated_datasets = _evaluation_dataset_records(
         train_bars=train_bars,
@@ -453,7 +467,12 @@ def main() -> int:
     reports: list[dict[str, Any]] = []
     for split_name, output, bundle_dir in targets:
         eval_bars, eval_features, split_role = select_split(
-            split_name, train_bars, test_bars, train_features, test_features
+            split_name,
+            train_bars,
+            test_bars,
+            train_features,
+            test_features,
+            evaluation_role=period_role,
         )
         eval_tickbook = ticks_covering(primary_ticks, eval_bars)
         frame_result = evaluate_model(
@@ -540,6 +559,8 @@ def main() -> int:
                 "role": split_role,
                 "train_end": train_end,
                 "test_start": test_start,
+                "evaluation_start": evaluation_start,
+                "evaluation_end": input_end or str(cfg.data.split.test_end),
                 "bars": int(len(eval_bars)),
             },
             "policy_action_mode": "deterministic_saved_checkpoint",

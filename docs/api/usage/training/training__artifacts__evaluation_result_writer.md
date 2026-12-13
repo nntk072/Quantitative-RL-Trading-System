@@ -26,7 +26,9 @@ This page contains 1 public callable records owned by `training.artifacts.evalua
   train_activity_gate: Key-value data used for the train activity gate.
   account_currency: Text or path value identifying the account currency.
   survival_objective: Whether this evaluation is part of survival qualification.
+  training_phase: Registered training phase recorded in the run manifest.
   development_only: Whether the report-only split was intentionally excluded.
+  evaluation_period_role: Registered role of the evaluated validation/report period.
   training_completed: Whether learner fitting reached its requested endpoint.
   training_incomplete_reason: Reason provided when fitting stopped early.
   ```
@@ -38,7 +40,7 @@ This page contains 1 public callable records owned by `training.artifacts.evalua
 Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
 
 ```python
-result = write_evaluation_artifacts(run_dir=..., seed=..., completed_timesteps=..., train_result=..., test_result=..., train_metrics=..., test_metrics=..., train_gate=..., train_activity_gate=..., account_currency=..., survival_objective=..., development_only=..., training_completed=..., training_incomplete_reason=...)
+result = write_evaluation_artifacts(run_dir=..., seed=..., completed_timesteps=..., train_result=..., test_result=..., train_metrics=..., test_metrics=..., train_gate=..., train_activity_gate=..., account_currency=..., survival_objective=..., training_phase=..., development_only=..., evaluation_period_role=..., training_completed=..., training_incomplete_reason=...)
 ```
 
 **Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.

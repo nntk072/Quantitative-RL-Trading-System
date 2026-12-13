@@ -9,6 +9,41 @@ from pathlib import Path
 from typing import Any
 
 
+def fsync_directory(path: str | Path) -> None:
+    """Flush a directory's entries (created, renamed, or linked names) to stable storage.
+
+    Args:
+        path: Directory whose entry changes must survive a crash.
+    """
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def fsync_tree(root: str | Path) -> None:
+    """Flush every regular file and directory under ``root`` before it is published.
+
+    Symbolic links are skipped because ``os.open`` would follow them. Directories
+    are flushed bottom-up so each entry list is durable before its parent.
+
+    Args:
+        root: Staged directory tree to flush.
+    """
+    for current, _dirnames, filenames in os.walk(root, followlinks=False, topdown=False):
+        for name in filenames:
+            path = Path(current, name)
+            if path.is_symlink():
+                continue
+            fd = os.open(path, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        fsync_directory(current)
+
+
 def _atomic_replace(path: Path, payload: bytes, *, new_file_mode: int | None = None) -> Path:
     """Process replace.
 
@@ -32,6 +67,7 @@ def _atomic_replace(path: Path, payload: bytes, *, new_file_mode: int | None = N
         if mode is not None:
             os.chmod(tmp, mode)
         os.replace(tmp, path)
+        fsync_directory(path.parent)
     finally:
         if tmp.exists():
             tmp.unlink()

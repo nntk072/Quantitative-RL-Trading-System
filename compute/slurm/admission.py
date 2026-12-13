@@ -35,13 +35,22 @@ class Headroom:
 
 @dataclass(frozen=True, slots=True)
 class ResourceRequest:
-    """One request for cores, RAM, GPUs and scratch; zero GPUs means CPU-only."""
+    """One request for cores, RAM, GPUs and scratch; zero GPUs means CPU-only.
+
+    ``depends_on``, ``expected_wall_time_s`` and ``checkpoint_margin_s`` are
+    schema fields for the task graph. ``ResourceAdmission.admit`` does not read
+    them: dependency ordering and wall-time enforcement belong to the DAG
+    controller, which carries them with the request.
+    """
 
     cpus: int
     memory_bytes: int
     gpus: int = 0
     gpu_memory_bytes: int = 0
     scratch_bytes: int = 0
+    depends_on: tuple[str, ...] = ()
+    expected_wall_time_s: int | None = None
+    checkpoint_margin_s: int = 0
 
     def __post_init__(self) -> None:
         """Reject requests that are empty or internally inconsistent."""
@@ -51,6 +60,21 @@ class ResourceRequest:
             raise ValueError("request GPU and scratch amounts must be non-negative")
         if self.gpu_memory_bytes and not self.gpus:
             raise ValueError("GPU memory was requested without a GPU count")
+        if not isinstance(self.depends_on, tuple) or not all(
+            isinstance(task_id, str) and task_id for task_id in self.depends_on
+        ):
+            raise ValueError("dependencies must be a tuple of non-empty task identifiers")
+        if len(set(self.depends_on)) != len(self.depends_on):
+            raise ValueError("dependencies must not repeat a task identifier")
+        if self.expected_wall_time_s is not None and self.expected_wall_time_s < 1:
+            raise ValueError("expected wall time must be at least one second")
+        if self.checkpoint_margin_s < 0:
+            raise ValueError("checkpoint margin must be non-negative")
+        if (
+            self.expected_wall_time_s is not None
+            and self.checkpoint_margin_s >= self.expected_wall_time_s
+        ):
+            raise ValueError("checkpoint margin must be shorter than the expected wall time")
 
 
 @dataclass(frozen=True, slots=True)

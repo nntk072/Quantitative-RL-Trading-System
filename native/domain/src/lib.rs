@@ -5,9 +5,11 @@
 
 pub mod abi;
 pub mod account;
+pub mod numpy_random;
 pub mod order;
 pub mod position;
 pub mod risk;
+pub mod sha256;
 pub mod units;
 mod wire;
 
@@ -15,14 +17,15 @@ pub use account::Account;
 pub use order::{Fill, Order, OrderIntent, OrderState};
 pub use position::Position;
 pub use risk::DailyLossGuard;
-pub use units::{notional_cents, Price, Quantity, Side};
+pub use units::{notional_cents, Price, Quantity, Side, MONEY_UNITS_PER_CENT, MONEY_UNITS_PER_USD};
 
 /// Schema version of the native domain contract. Bump when a serialized field changes meaning.
 ///
 /// Version 2 adds the exact cost basis and tick value to [`Position`] and changes how realized
 /// PnL is rounded (the cost removed on each reduction is rounded to whole cents). Version 1 had
-/// no serialized form.
-pub const DOMAIN_SCHEMA_VERSION: u32 = 2;
+/// no serialized form. Version 3 changes the money unit to 1/100 cent ([`MONEY_UNITS_PER_CENT`]),
+/// so every serialized money value is 100 times its version-2 value.
+pub const DOMAIN_SCHEMA_VERSION: u32 = 3;
 
 /// Failure of a checked domain operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,7 +118,7 @@ mod tests {
 
     #[test]
     fn schema_version_is_two() {
-        assert_eq!(DOMAIN_SCHEMA_VERSION, 2);
+        assert_eq!(DOMAIN_SCHEMA_VERSION, 3);
     }
 
     #[test]
@@ -158,17 +161,20 @@ pub mod limits {
             .ok_or(DomainError::Overflow)
     }
 
-    /// Equity above the daily floor, floored at zero (zero once breached).
+    /// Equity above the daily floor, floored at zero (zero at or below the floor).
+    ///
+    /// At or below the floor the capacity is zero without any subtraction, so a deep breach
+    /// cannot overflow. This matches `trading/account/limits.py`, which returns 0.0 there.
     pub fn remaining_daily_capacity(
         session_start: i64,
         equity: i64,
         daily_loss_limit: i64,
     ) -> Result<i64, DomainError> {
         let floor = daily_floor(session_start, daily_loss_limit)?;
-        Ok(equity
-            .checked_sub(floor)
-            .ok_or(DomainError::Overflow)?
-            .max(0))
+        if equity <= floor {
+            return Ok(0);
+        }
+        equity.checked_sub(floor).ok_or(DomainError::Overflow)
     }
 
     #[cfg(test)]
@@ -207,6 +213,12 @@ pub mod limits {
         fn capacity_zero_once_breached() {
             // floor 950_000; 940_000 - 950_000 = -10_000, floored at 0
             assert_eq!(remaining_daily_capacity(1_000_000, 940_000, 50_000), Ok(0));
+        }
+
+        #[test]
+        fn deep_breach_is_zero_not_overflow() {
+            // Equity near i64::MIN: the difference would overflow, but the capacity is zero.
+            assert_eq!(remaining_daily_capacity(1_000_000, i64::MIN, 50_000), Ok(0));
         }
 
         #[test]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 from typing import Any
 
@@ -8,10 +9,17 @@ import pytest
 import torch
 from gymnasium import spaces
 
+from models.encoders.lite_tcn import LiteTCNEncoder
+from models.encoders.mtf import MTFEncoder
+from models.encoders.mtf_efficiency_components import (
+    MTFReasoningOutput,
+    batch_mask,
+    observation_streams,
+)
 from models.encoders.mtf_m1_htf_lite_reasoning import M1TCNHTFLiteReasoningEncoder
 from models.encoders.mtf_m1_htf_snapshot_reasoning import M1TCNHTFSnapshotReasoningEncoder
 from models.encoders.mtf_reasoning import MTFReasoningEncoder
-from models.encoders.mtf_shared_tcn_reasoning import SharedTCNMTFReasoningEncoder
+from models.encoders.mtf_shared_tcn_reasoning import SharedTCNMTFReasoningEncoder, _SharedTCNCore
 
 _STREAMS = (
     ("seq", "seq_mask", 60, 5),
@@ -89,6 +97,101 @@ def test_efficient_mtf_encoders_have_nine_tokens_finite_gradients_and_provenance
     assert provenance["latent_dim"] == 16
     assert provenance["attention_heads"] == 4
     assert provenance["attention_feedforward_dim"] == 32
+
+
+@pytest.mark.gpu
+@pytest.mark.parametrize("factory", _encoder_factories())
+def test_efficient_mtf_encoders_match_cpu_forward_and_gradients_on_each_cuda_device(
+    factory,
+) -> None:
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA device is unavailable")
+
+    observations = _observations()
+    all_htfs_masked = {key: value.clone() for key, value in observations.items()}
+    perturbed_padding = {key: value.clone() for key, value in observations.items()}
+    for sequence_key, mask_key, _, _ in _STREAMS[1:]:
+        all_htfs_masked[mask_key].zero_()
+        perturbed_padding[mask_key].zero_()
+        perturbed_padding[sequence_key] = torch.randn_like(perturbed_padding[sequence_key])
+
+    encoder_cpu = factory().eval()
+    output_cpu = encoder_cpu(observations)
+    output_cpu.square().mean().backward()
+    mixed_gradients_cpu = {
+        name: parameter.grad.detach().clone() if parameter.grad is not None else None
+        for name, parameter in encoder_cpu.named_parameters()
+    }
+    encoder_missing_cpu = copy.deepcopy(encoder_cpu)
+    encoder_missing_cpu.zero_grad(set_to_none=True)
+    output_missing_cpu = encoder_missing_cpu(all_htfs_masked)
+    output_missing_cpu.square().mean().backward()
+    missing_gradients_cpu = {
+        name: parameter.grad.detach().clone() if parameter.grad is not None else None
+        for name, parameter in encoder_missing_cpu.named_parameters()
+    }
+    assert torch.isfinite(output_missing_cpu).all()
+
+    for device_index in range(torch.cuda.device_count()):
+        device = torch.device(f"cuda:{device_index}")
+        encoder_cuda = copy.deepcopy(encoder_cpu).to(device)
+        encoder_cuda.zero_grad(set_to_none=True)
+        cuda_observations = {key: value.to(device) for key, value in observations.items()}
+        cuda_all_htfs_masked = {key: value.to(device) for key, value in all_htfs_masked.items()}
+        cuda_perturbed_padding = {key: value.to(device) for key, value in perturbed_padding.items()}
+        output_cuda = encoder_cuda(cuda_observations)
+        output_cuda.square().mean().backward()
+        torch.cuda.synchronize(device)
+
+        # Measured FP32 CPU/GH200 attention noise reaches 1.65e-5 near zero.
+        torch.testing.assert_close(output_cuda.cpu(), output_cpu.detach(), rtol=1e-3, atol=2e-5)
+        for name, parameter in encoder_cuda.named_parameters():
+            expected_gradient = mixed_gradients_cpu[name]
+            if expected_gradient is None:
+                assert parameter.grad is None, name
+                continue
+            assert parameter.grad is not None and torch.isfinite(parameter.grad).all(), name
+            torch.testing.assert_close(
+                parameter.grad.cpu(), expected_gradient, rtol=1e-3, atol=2e-5
+            )
+
+        encoder_cuda.zero_grad(set_to_none=True)
+        output_missing_cuda = encoder_cuda(cuda_all_htfs_masked)
+        output_missing_cuda.square().mean().backward()
+        torch.cuda.synchronize(device)
+        torch.testing.assert_close(
+            output_missing_cuda.cpu(), output_missing_cpu.detach(), rtol=1e-3, atol=2e-5
+        )
+        with torch.no_grad():
+            repeated_missing_cuda = encoder_cuda(cuda_all_htfs_masked)
+        torch.testing.assert_close(
+            repeated_missing_cuda, output_missing_cuda.detach(), rtol=0.0, atol=1e-6
+        )
+        for name, parameter in encoder_cuda.named_parameters():
+            expected_gradient = missing_gradients_cpu[name]
+            if expected_gradient is None:
+                assert parameter.grad is None, name
+                continue
+            assert parameter.grad is not None and torch.isfinite(parameter.grad).all(), name
+            torch.testing.assert_close(
+                parameter.grad.cpu(), expected_gradient, rtol=1e-3, atol=2e-5
+            )
+
+        with torch.no_grad():
+            output_perturbed_cuda = encoder_cuda(cuda_perturbed_padding)
+        torch.testing.assert_close(output_perturbed_cuda, repeated_missing_cuda, rtol=0.0, atol=0.0)
+
+        if torch.cuda.is_bf16_supported():
+            encoder_cuda.zero_grad(set_to_none=True)
+            with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+                output_bf16 = encoder_cuda(cuda_all_htfs_masked)
+            assert torch.isfinite(output_bf16).all()
+            output_bf16.square().mean().backward()
+            torch.cuda.synchronize(device)
+            assert all(
+                parameter.grad is None or torch.isfinite(parameter.grad).all()
+                for parameter in encoder_cuda.parameters()
+            )
 
 
 @pytest.mark.parametrize("factory", _encoder_factories())
@@ -266,3 +369,162 @@ def test_snapshot_htf_encoder_ignores_history_but_uses_latest_valid_state() -> N
     torch.testing.assert_close(reference, history_output, rtol=0.0, atol=0.0)
     assert not torch.allclose(reference, latest_output)
     assert encoder.encoder_provenance["htf_summary_type"] == "latest_valid_snapshot_shared_mlp"
+
+
+def test_efficient_mtf_space_and_mask_contracts_fail_closed() -> None:
+    with pytest.raises(TypeError, match="Dict observation space"):
+        observation_streams(spaces.Box(-1.0, 1.0, shape=(6,)))
+
+    missing_stream = dict(_space().spaces)
+    del missing_stream["seq_m5"]
+    with pytest.raises(ValueError, match="require seq_m5 and mask_m5"):
+        observation_streams(spaces.Dict(missing_stream))
+
+    mismatched_mask = dict(_space().spaces)
+    mismatched_mask["mask_m5"] = spaces.Box(0.0, 1.0, shape=(99,))
+    with pytest.raises(ValueError, match="mask_m5 must match"):
+        observation_streams(spaces.Dict(mismatched_mask))
+
+    no_account = dict(_space().spaces)
+    del no_account["account"]
+    with pytest.raises(ValueError, match="account observation"):
+        observation_streams(spaces.Dict(no_account))
+
+    with pytest.raises(ValueError, match="mask length"):
+        batch_mask(torch.ones(1, 4), batch_size=1, timesteps=3)
+    with pytest.raises(ValueError, match="mask batch size"):
+        batch_mask(torch.ones(2, 3), batch_size=1, timesteps=3)
+    assert batch_mask(torch.tensor([1, 0, 1]), batch_size=2, timesteps=3).shape == (2, 3)
+
+
+def test_mtf_reasoning_output_rejects_invalid_dimensions_and_masks() -> None:
+    with pytest.raises(ValueError, match="divisible by attention_heads"):
+        MTFReasoningOutput(
+            _space(),
+            latent_dim=10,
+            account_dim=None,
+            attention_heads=4,
+            feedforward_dim=32,
+            dropout=0.0,
+        )
+
+    module = MTFReasoningOutput(
+        _space(),
+        latent_dim=8,
+        account_dim=None,
+        attention_heads=2,
+        feedforward_dim=16,
+        dropout=0.0,
+    )
+    with pytest.raises(ValueError, match="MTF tokens must have shape"):
+        module.finish(torch.zeros(2, 8, 8), torch.ones(2, 8, dtype=torch.bool), torch.zeros(2, 6))
+    with pytest.raises(ValueError, match="validity mask must have shape"):
+        module.finish(torch.zeros(2, 9, 8), torch.ones(2, 8, dtype=torch.bool), torch.zeros(2, 6))
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"dilations": ()}, {"dilations": (0,)}, {"channels": 0}, {"kernel_size": 0}],
+)
+def test_lite_tcn_rejects_empty_or_nonpositive_convolution_parameters(
+    kwargs: dict[str, Any],
+) -> None:
+    with pytest.raises(ValueError, match="LiteTCN"):
+        LiteTCNEncoder(_space(), **kwargs)
+
+
+def test_mtf_reasoning_encoder_rejects_incompatible_attention_width() -> None:
+    with pytest.raises(ValueError, match="divisible by attention_heads"):
+        MTFReasoningEncoder(
+            _space(),
+            latent_dim=10,
+            channels=(8, 8),
+            dropout=0.0,
+            attention_heads=4,
+        )
+
+
+@pytest.mark.parametrize(
+    ("spec", "exception", "message"),
+    [
+        (
+            spaces.Box(-1.0, 1.0, shape=(6,)),
+            TypeError,
+            "Dict observation space",
+        ),
+        (
+            spaces.Dict(
+                {
+                    "account": spaces.Box(-1.0, 1.0, shape=(6,)),
+                    "seq_m5": spaces.Box(-1.0, 1.0, shape=(4, 2)),
+                    "mask_m5": spaces.Box(0.0, 1.0, shape=(4,)),
+                }
+            ),
+            ValueError,
+            "M1 'seq' observation stream",
+        ),
+        (
+            spaces.Dict(
+                {
+                    "account": spaces.Box(-1.0, 1.0, shape=(6,)),
+                    "seq": spaces.Box(-1.0, 1.0, shape=(4, 2)),
+                }
+            ),
+            ValueError,
+            "missing mask observation",
+        ),
+        (
+            spaces.Dict(
+                {
+                    "account": spaces.Box(-1.0, 1.0, shape=(6,)),
+                    "seq": spaces.Box(-1.0, 1.0, shape=(2,)),
+                    "seq_mask": spaces.Box(0.0, 1.0, shape=(2,)),
+                }
+            ),
+            TypeError,
+            "seq must be a Box",
+        ),
+    ],
+)
+def test_mtf_encoder_rejects_invalid_observation_spaces(spec, exception, message) -> None:
+    with pytest.raises(exception, match=message):
+        MTFEncoder(spec, latent_dim=8, channels=(4,), dropout=0.0)
+
+
+def test_efficient_mtf_stream_contract_rejects_non_matrix_sequence() -> None:
+    observation_space = spaces.Dict(
+        {
+            "account": spaces.Box(-1.0, 1.0, shape=(6,)),
+            "seq": spaces.Box(-1.0, 1.0, shape=(60,)),
+            "seq_mask": spaces.Box(0.0, 1.0, shape=(60,)),
+        }
+    )
+
+    with pytest.raises(TypeError, match=r"seq must have a \(window, features\) shape"):
+        observation_streams(observation_space)
+
+
+def test_shared_tcn_core_requires_at_least_one_channel() -> None:
+    with pytest.raises(ValueError, match="channels must contain at least one width"):
+        _SharedTCNCore(4, 8, (), 3, 0.0)
+
+
+@pytest.mark.parametrize(
+    "encoder_type",
+    [
+        SharedTCNMTFReasoningEncoder,
+        M1TCNHTFLiteReasoningEncoder,
+        M1TCNHTFSnapshotReasoningEncoder,
+    ],
+)
+def test_efficient_mtf_encoders_reject_nonpositive_adapter_width(encoder_type) -> None:
+    with pytest.raises(ValueError, match="adapter_dim must be positive"):
+        encoder_type(
+            _space(),
+            latent_dim=16,
+            channels=(8, 8),
+            dropout=0.0,
+            attention_heads=4,
+            feedforward_dim=32,
+            adapter_dim=0,
+        )

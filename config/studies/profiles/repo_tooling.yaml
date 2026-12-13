@@ -50,7 +50,6 @@ api_paths:
 - scripts/research/analysis/evidence/verify_research_provenance_bytes.py
 - scripts/research/analysis/evidence/verify_result_manifest.py
 - scripts/research/analysis/features/__init__.py
-- scripts/research/analysis/features/audit_observation_warmup_validity_profiles.py
 - scripts/research/analysis/features/build_feature_causality_matrix.py
 - scripts/research/analysis/features/candidate_geometry_support.py
 - scripts/research/analysis/features/count_entry_idea_opportunities.py
@@ -99,7 +98,10 @@ api_paths:
 - tools/documentation/check_docs.py
 - tools/documentation/check_notebooks.py
 - tools/documentation/configuration_reference.py
-- tools/documentation/coverage.py
+- tools/documentation/evidence_index/build.py
+- tools/documentation/evidence_index/cli.py
+- tools/documentation/evidence_index/model.py
+- tools/documentation/evidence_index/render.py
 - tools/documentation/figures.py
 - tools/documentation/function_docstrings.py
 - tools/documentation/inventory.py
@@ -110,9 +112,29 @@ api_paths:
 - tools/quality/repository_audit.py
 - tools/quality/research_script_migration.py
 - tools/quality/test_overlap.py
+- tools/quality/local_checks/__init__.py
+- tools/quality/local_checks/quality_reporting.py
+- tools/quality/local_checks/scenario_registry.py
+- tools/quality/local_checks/analyzer_execution.py
+- tools/quality/local_checks/sbom.py
+- tools/quality/local_checks/analyzer_scope.py
+- tools/quality/local_checks/finding_history.py
+- tools/quality/local_checks/hosted_reporting.py
+- tools/quality/local_checks/impact.py
+- tools/quality/local_checks/mutation_results.py
+- tools/quality/local_checks/normalization.py
+- tools/quality/local_checks/product_oracles.py
+- tools/quality/local_checks/resources.py
+- tools/quality/local_checks/trace_comparison.py
+- tools/quality/local_checks/coverage_tools.py
+- tools/quality/local_checks/mutation_campaign.py
+- tools/quality/local_checks/receipts.py
+- tools/quality/local_checks/run_evidence.py
+- tools/quality/local_checks/test_scheduling.py
+- tools/quality/__init__.py
 caller_paths:
-- tests/architecture/test_module_size_gate.py
 - tests/architecture/test_documentation_contracts.py
+- tests/architecture/test_module_size_gate.py
 - tests/integration/backtest/test_local_tick_action_trace.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/test_ablation_oos_smoke.py
@@ -136,7 +158,6 @@ caller_paths:
 - tests/research/test_model_observation_action_artifact_inventory.py
 - tests/research/test_observation_validity_semantics.py
 - tests/research/test_observation_validity_summary.py
-- tests/research/test_observation_warmup_validity_profiles.py
 - tests/research/test_order_block_zone_event_ledger.py
 - tests/research/test_plot_trade_setup_opportunity_census.py
 - tests/research/test_po3_setup_lifecycle_ledger.py
@@ -156,7 +177,7 @@ caller_paths:
 - tests/unit/experiments/test_experiment_run_runtime_scaling.py
 - tests/unit/experiments/test_experiment_run_source_fidelity.py
 - tests/unit/features/test_entry_idea_opportunity_count.py
-- tests/unit/features/test_synthetic_entry_timing_examples.py
+- tests/integration/parity/test_synthetic_entry_timing_examples.py
 - tests/unit/research/test_candidate_limit_fill_packet_comparison.py
 - tests/unit/research/test_candidate_outcome_replay_comparison.py
 - tests/unit/research/test_deterministic_reanalysis.py
@@ -202,10 +223,22 @@ caller_paths:
 - tests/unit/tooling/test_dependency_security_gate.py
 - tests/unit/tooling/test_documentation_api_usage.py
 - tests/unit/tooling/test_documentation_inventory.py
+- tests/unit/tooling/test_evidence_index_branches.py
+- tests/unit/tooling/test_evidence_index_build.py
+- tests/unit/tooling/test_evidence_index_cli.py
+- tests/unit/tooling/test_evidence_index_model.py
+- tests/integration/parity/test_evidence_index_registry_figures.py
+- tests/unit/tooling/test_evidence_index_render.py
 - tests/unit/tooling/test_public_api.py
 - tests/unit/tooling/test_repository_audit.py
 - tests/unit/tooling/test_research_script_migration.py
 - tests/unit/tooling/test_test_overlap.py
+- tests/unit/tooling/test_local_quality_impact.py
+- tests/unit/tooling/test_local_quality_detector_controls.py
+- tests/unit/tooling/test_local_quality_normalization.py
+- tests/unit/tooling/test_local_quality_product_oracles.py
+- tests/unit/tooling/test_local_quality_self_validation.py
+- tests/unit/tooling/test_rust_ci.py
 source_scopes:
   - {path: tools/agent, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/check_fast.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
@@ -233,11 +266,11 @@ studies:
     type: code_check
     question: Do installed package contents, CLI entry points, and dependencies match the supported interface?
     source_paths: [tools/documentation/public_api.py, tools/documentation/package_dependency_model.py]
-    checks: [tests/unit/tooling/test_public_api.py, tests/unit/tooling/test_documentation_inventory.py]
+    checks: [tests/unit/tooling/test_public_api.py, tests/unit/tooling/test_documentation_inventory.py, tests/unit/tooling/test_evidence_index_cli.py]
     outputs: [package_and_cli_check]
   - id: repo_tooling.architecture_and_documentation_contracts
     type: code_check
     question: Do package boundaries, schemas, docs, and validation routing describe the current implementation?
     source_paths: [tools/agent/validate-rules, tools/agent/validate-profiles]
-    checks: [tests/architecture/test_dependency_rules.py, tests/unit/tooling/test_documentation_inventory.py]
+    checks: [tests/architecture/test_dependency_rules.py, tests/unit/tooling/test_documentation_inventory.py, tests/unit/tooling/test_evidence_index_build.py, tests/unit/tooling/test_evidence_index_branches.py, tests/unit/tooling/test_evidence_index_model.py]
     outputs: [architecture_and_documentation_check]

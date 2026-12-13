@@ -44,11 +44,40 @@ RISK_BAND_DIFFS = {
 }
 LOGGING_DIFFS = {"training.progress_log_every"}
 GROWTH_DIFFS = {"env.reward_mode"}
+V102_ECONOMIC_DIFFS = {
+    "env.reward_mode",
+    "env.vector_backend",
+}
+V102_SETUP_DIFFS = V102_ECONOMIC_DIFFS | {
+    "env.trade_setup_actions",
+    "features.entry_ideas.enabled",
+    "features.liquidity.timeframes",
+    "features.structure.timeframes",
+    "ppo.policy_distribution",
+}
 CONSTRAINT_DIFFS = {
     "constrained_rl.enabled",
     "constrained_rl.episode_cost_budget",
 }
 EXPECTED_DIFFS_BY_VARIANT = {
+    "price_only_m1": V102_ECONOMIC_DIFFS
+    | {
+        "env.direction_only_actions",
+        "features.htf_timeframes",
+        "features.structure.enabled",
+    },
+    "setup_m1": V102_SETUP_DIFFS
+    | {
+        "env.trade_setup_candidate_timeframes",
+        "features.entry_ideas.timeframes",
+        "features.htf_timeframes",
+        "features.ifvg_mtf.timeframes",
+        "features.po3_reference_timeframes",
+        "features.po3_state_mtf.timeframes",
+        "risk.target_timeframes",
+    },
+    "setup_mtf_masked_history": V102_SETUP_DIFFS | {"env.completed_htf_history_enabled"},
+    "setup_mtf_completed_history": V102_SETUP_DIFFS,
     "entry_execution_market_control": {"env.trade_setup_actions", "ppo.policy_distribution"},
     "entry_execution_policy_market_limit": {
         "env.agent_entry_execution",
@@ -134,7 +163,14 @@ def _new(name: str):
     return apply_overrides(cfg, resolved["overrides"])
 
 
-@pytest.mark.parametrize("name", [str(v["name"]) for v in load_experiments()["variants"]])
+@pytest.mark.parametrize(
+    "name",
+    [
+        str(v["name"])
+        for v in load_experiments()["variants"]
+        if not str(v["name"]).startswith("thesis_v102_")
+    ],
+)
 def test_resolver_matches_legacy_config(name: str) -> None:
     legacy = _flatten(_legacy(name))
     new = _flatten(_new(name))
@@ -161,3 +197,15 @@ def test_resolver_matches_legacy_config(name: str) -> None:
         # The baseline strategy-name override is intentional.
         assert diff == expected_diff
     assert resolved["strategy"] == new["strategy.name"]
+
+
+def test_trade_setup_variants_marginalize_execution_factors_for_no_trade() -> None:
+    for name in (
+        "setup_m1",
+        "setup_mtf_masked_history",
+        "setup_mtf_completed_history",
+    ):
+        resolved = resolve_variant(name, steps=STEPS)
+
+        assert resolved["policy_distribution"] == "trade_setup_conditioned_v1"
+        assert "ppo.policy_distribution=trade_setup_conditioned_v1" in resolved["overrides"]

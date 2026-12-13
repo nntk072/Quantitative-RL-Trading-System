@@ -12,7 +12,7 @@ import pytest
 from evaluation.reporting.account_state_trace_reconciliation import (
     reconcile_account_state_trace,
 )
-from market_data.loading.ticks import TickBook
+from market_data.loading.ticks import TickBook, TickExecutionUnavailable
 from simulation.backtest import run_backtest
 from simulation.environment.env import TradingEnv
 from trading.execution import CostModel
@@ -144,10 +144,10 @@ def _cost_model() -> CostModel:
             (100.1, 100.1, 100.1, 101.0, 100.1, 100.1),
             (99.9, 99.9, 99.9, 99.8, 99.8, 99.8),
             0.05,
-            "tp_close",
-            "structure_tp3",
-            "structure_tp",
-            0.5,
+            "forced_close",
+            "max_drawdown",
+            "max_drawdown",
+            0.0,
             id="same-bar-target-and-marked-loss",
         ),
     ],
@@ -163,11 +163,11 @@ def test_environment_and_backtest_apply_same_bar_protection_before_account_guard
     expected_reason: str,
     expected_pnl: float,
 ) -> None:
-    """Reconcile protective-exit precedence without claiming OHLC chronology.
+    """Reconcile protective exits and intrabar account-risk breaches in both engines.
 
-    Both engines process a touched SL/TP before account-level guardrails. A
-    bar can show that both levels were reached, but does not reveal their
-    within-bar order; this deterministic policy is not tick chronology.
+    A touched stop that keeps loss inside the account floor closes normally.
+    An adverse full-bar excursion that breaches the account floor remains a
+    breach even when the close recovers and a target was also touched.
     """
     bars = _bars(close, high, low)
     features = _features(bars.index, stop=99.5, target=100.5)
@@ -223,7 +223,11 @@ def test_environment_and_backtest_apply_same_bar_protection_before_account_guard
     assert env_exits[0]["type"] == expected_exit_type
     assert env_exits[0]["reason"] == expected_env_reason
     assert env_exits[0]["pnl"] == pytest.approx(expected_pnl)
-    assert env.breach_events == []
+    if expected_exit_type == "forced_close":
+        assert len(env.breach_events) == 1
+        assert env.breach_events[0]["reason"] == expected_env_reason
+    else:
+        assert env.breach_events == []
 
     backtest_exits = result["trades"].loc[
         result["trades"]["type"].isin(["forced_close", "stop_close", "tp_close"])
@@ -232,7 +236,11 @@ def test_environment_and_backtest_apply_same_bar_protection_before_account_guard
     assert backtest_exits.iloc[0]["type"] == expected_exit_type
     assert backtest_exits.iloc[0]["reason"] == expected_reason
     assert backtest_exits.iloc[0]["pnl"] == pytest.approx(expected_pnl)
-    assert result["breach_events"] == []
+    if expected_exit_type == "forced_close":
+        assert len(result["breach_events"]) == 1
+        assert result["breach_events"][0]["reason"] == expected_reason
+    else:
+        assert result["breach_events"] == []
 
 
 def test_environment_and_backtest_share_planned_risk_aware_adverse_close() -> None:
@@ -906,7 +914,7 @@ def test_recovered_annual_loss_breach_blocks_environment_and_backtest_for_rollou
     assert backtest_breach["time"] == bars.index[4] + pd.Timedelta(minutes=1)
     assert backtest_breach["session_id"] == 0
     assert backtest_breach["reason"] == expected_reason
-    assert backtest_breach["equity"] == pytest.approx(99_998.0)
+    assert backtest_breach["equity"] == pytest.approx(99_997.9)
 
 
 def test_daily_loss_breach_fails_full_evaluation() -> None:
@@ -1079,8 +1087,8 @@ def test_open_position_daily_breach_forced_close_reconciles_both_engines() -> No
         ]
         assert len(forced_closes) == 1
         assert float(forced_closes.iloc[0]["pnl"]) == pytest.approx(-2.0)
-        assert float(breach["equity"]) == pytest.approx(99_998.0)
-        assert float(breach["daily_loss"]) == pytest.approx(2.0)
+        assert float(breach["equity"]) == pytest.approx(99_997.9)
+        assert float(breach["daily_loss"]) == pytest.approx(2.1)
         assert float(breach_snapshot["daily_floor_equity"]) == pytest.approx(99_999.5)
         assert float(breach["equity"]) < float(breach_snapshot["daily_floor_equity"])
         assert int(breach["trade_event_count"]) < int(trace.iloc[-1]["trade_event_count"])
@@ -1101,6 +1109,307 @@ def test_open_position_daily_breach_forced_close_reconciles_both_engines() -> No
         assert suffix["type"].eq("forced_close").sum() == 1
         assert not suffix["type"].isin({"open", "order_fill"}).any()
         assert trace.loc[trace["session_id"].eq(1), "trade_event_count"].max() == len(ledger)
+
+
+@pytest.mark.parametrize(("direction", "env_action"), [(1, 1), (-1, 10)], ids=["long", "short"])
+@pytest.mark.parametrize(
+    "has_later_exit_tick", [True, False], ids=["one-hour-late-fill", "unresolved-exit-quote"]
+)
+def test_daily_risk_breach_requires_nearest_later_tick_for_fill_in_both_engines(
+    direction: int, env_action: int, has_later_exit_tick: bool
+) -> None:
+    bar_count = 66
+    close = (100.0,) * bar_count
+    high = [100.1] * bar_count
+    low = [99.9] * bar_count
+    if direction == 1:
+        low[3] = 80.0
+        entry_bid, entry_ask = 100.0, 100.2
+        exit_bid, exit_ask = 80.0, 80.2
+    else:
+        high[3] = 120.0
+        entry_bid, entry_ask = 99.8, 100.0
+        exit_bid, exit_ask = 120.0, 120.2
+    bars = _bars(close, tuple(high), tuple(low))
+    features = _features(bars.index, stop=70.0, target=130.0)
+    entry_tick = bars.index[2] + pd.Timedelta(milliseconds=100)
+    exit_tick = bars.index[64] + pd.Timedelta(milliseconds=100)
+    tick_times = [entry_tick.value]
+    tick_bids = [entry_bid]
+    tick_asks = [entry_ask]
+    if has_later_exit_tick:
+        tick_times.append(exit_tick.value)
+        tick_bids.append(exit_bid)
+        tick_asks.append(exit_ask)
+    tickbook = TickBook(
+        np.asarray(tick_times, dtype=np.int64),
+        np.asarray(tick_bids),
+        np.asarray(tick_asks),
+    )
+    cost_model = _cost_model()
+    guardrails = _guardrails(max_loss_limit=50_000.0, daily_loss_limit=0.5)
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        initial_balance=100_000.0,
+        cost_model=cost_model,
+        guardrail_kwargs=guardrails,
+        risk_frac_range=(0.001, 0.001),
+        rr_ratio_range=(1.0, 1.0),
+        min_lot=0.01,
+        max_lot=1.0,
+        contract_size=1.0,
+        max_loss_per_trade_usd=100.0,
+        tickbook=tickbook,
+        tick_execution_required=True,
+        max_tick_quote_wait_ms=5_000,
+        block_overnight=False,
+    )
+
+    def run_environment() -> None:
+        env.reset(seed=7)
+        for action in (env_action, *([0] * (bar_count - 1))):
+            env.step(action)
+
+    def run_backtest_case() -> dict[str, Any]:
+        actions: Iterator[int] = iter((direction, *([0] * (bar_count - 1))))
+        return run_backtest(
+            bars,
+            features,
+            lambda _observation: next(actions, 0),
+            obs_window=1,
+            cost_model=cost_model,
+            initial_balance=100_000.0,
+            guardrail_kwargs=guardrails,
+            risk_frac=0.001,
+            rr_ratio=1.0,
+            use_structure_sl_tp=True,
+            swing_buffer_pts=0.0,
+            min_lot=0.01,
+            max_lot=1.0,
+            contract_size=1.0,
+            max_loss_per_trade_usd=100.0,
+            hold_on_zero=True,
+            tickbook=tickbook,
+            tick_execution_required=True,
+            max_tick_quote_wait_ms=5_000,
+            block_overnight=False,
+        )
+
+    if not has_later_exit_tick:
+        with pytest.raises(TickExecutionUnavailable):
+            run_environment()
+        assert env.position is not None
+        assert not any(
+            event.get("type") in {"close", "forced_close", "eod_close"} for event in env.trade_log
+        )
+        with pytest.raises(TickExecutionUnavailable):
+            run_backtest_case()
+        return
+
+    run_environment()
+    result = run_backtest_case()
+
+    env_closes = [event for event in env.trade_log if event.get("type") == "forced_close"]
+    assert len(env_closes) == 1, (
+        direction,
+        [(event.get("type"), event.get("reason")) for event in env.trade_log],
+        env.breach_events,
+    )
+    env_close = env_closes[0]
+    backtest_close = result["trades"].loc[result["trades"]["type"].eq("forced_close")].iloc[0]
+    assert env.breach_events[0]["reason"] == "daily_loss"
+    assert result["breach_events"][0]["reason"] == "daily_loss"
+    assert pd.Timestamp(env_close["actual_tick_time"]) == exit_tick
+    assert pd.Timestamp(backtest_close["actual_tick_time"]) == exit_tick
+    assert pd.Timestamp(env_close["fill_time"]) == pd.Timestamp(backtest_close["fill_time"])
+    assert float(env_close["price"]) == pytest.approx(float(backtest_close["price"]))
+    assert float(env_close["pnl"]) == pytest.approx(float(backtest_close["pnl"]))
+    assert env.account.balance == pytest.approx(result["account"].balance)
+
+
+def test_randomized_entry_latency_does_not_cap_a_later_hard_risk_exit() -> None:
+    """Entry latency may be capped; a triggered hard-risk exit uses its later tick."""
+    bar_count = 66
+    close = (100.0,) * bar_count
+    high = [100.1] * bar_count
+    low = [99.9] * bar_count
+    low[3] = 80.0
+    bars = _bars(close, tuple(high), tuple(low))
+    features = _features(bars.index, stop=70.0, target=130.0)
+    entry_tick = bars.index[2] + pd.Timedelta(milliseconds=100)
+    exit_tick = bars.index[64] + pd.Timedelta(milliseconds=100)
+    tickbook = TickBook(
+        np.asarray([entry_tick.value, exit_tick.value], dtype=np.int64),
+        np.asarray([100.0, 80.0]),
+        np.asarray([100.2, 80.2]),
+    )
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        initial_balance=100_000.0,
+        cost_model=_cost_model(),
+        guardrail_kwargs=_guardrails(max_loss_limit=50_000.0, daily_loss_limit=0.5),
+        risk_frac_range=(0.001, 0.001),
+        rr_ratio_range=(1.0, 1.0),
+        min_lot=0.01,
+        max_lot=1.0,
+        contract_size=1.0,
+        max_loss_per_trade_usd=100.0,
+        tickbook=tickbook,
+        tick_execution_required=True,
+        randomized_fill_latency_ms=1.0,
+        max_tick_quote_wait_ms=5_000,
+        block_overnight=False,
+    )
+
+    env.reset(seed=7)
+    for action in (1, *([0] * (bar_count - 1))):
+        env.step(action)
+
+    forced_closes = [event for event in env.trade_log if event.get("type") == "forced_close"]
+    assert len(forced_closes) == 1
+    assert env.breach_events[0]["reason"] == "daily_loss"
+    assert pd.Timestamp(forced_closes[0]["actual_tick_time"]) == exit_tick
+
+
+@pytest.mark.parametrize("has_later_exit_tick", [True, False])
+def test_randomized_entry_latency_uses_later_stop_quote(
+    has_later_exit_tick: bool,
+) -> None:
+    bar_count = 66
+    close = (100.0,) * bar_count
+    high = [100.1] * bar_count
+    low = [99.9] * bar_count
+    low[3] = 94.0
+    bars = _bars(close, tuple(high), tuple(low))
+    features = _features(bars.index, stop=95.0, target=130.0)
+    entry_tick = bars.index[2] + pd.Timedelta(milliseconds=100)
+    exit_tick = bars.index[64] + pd.Timedelta(milliseconds=100)
+    tick_times = [entry_tick.value]
+    tick_bids = [100.0]
+    tick_asks = [100.2]
+    if has_later_exit_tick:
+        tick_times.append(exit_tick.value)
+        tick_bids.append(94.0)
+        tick_asks.append(94.2)
+    tickbook = TickBook(
+        np.asarray(tick_times, dtype=np.int64),
+        np.asarray(tick_bids),
+        np.asarray(tick_asks),
+    )
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        initial_balance=100_000.0,
+        cost_model=_cost_model(),
+        guardrail_kwargs=_guardrails(max_loss_limit=50_000.0),
+        risk_frac_range=(0.001, 0.001),
+        rr_ratio_range=(1.0, 1.0),
+        min_lot=0.01,
+        max_lot=1.0,
+        contract_size=1.0,
+        max_loss_per_trade_usd=100.0,
+        tickbook=tickbook,
+        tick_execution_required=True,
+        randomized_fill_latency_ms=1.0,
+        max_tick_quote_wait_ms=5_000,
+        block_overnight=False,
+    )
+
+    env.reset(seed=13)
+    for action in (1, *([0] * (bar_count - 1))):
+        env.step(action)
+
+    stop_closes = [event for event in env.trade_log if event.get("type") == "stop_close"]
+    assert len(stop_closes) == 1
+    assert stop_closes[0]["price"] <= 95.0 + 1e-9
+    assert stop_closes[0]["time_precision"] == "bar_interval"
+
+
+def test_reverse_action_closes_on_late_tick_before_capped_reentry() -> None:
+    bars = _bars((100.0,) * 6, (100.1,) * 6, (99.9,) * 6)
+    features = _features(bars.index, stop=90.0, target=110.0)
+    entry_tick = bars.index[3] + pd.Timedelta(milliseconds=100)
+    early_reentry_tick = bars.index[4] + pd.Timedelta(seconds=2)
+    exit_tick = bars.index[4] + pd.Timedelta(hours=1)
+    tickbook = TickBook(
+        np.asarray([entry_tick.value, early_reentry_tick.value, exit_tick.value], dtype=np.int64),
+        np.asarray([100.0, 99.0, 100.0]),
+        np.asarray([100.2, 99.2, 100.2]),
+    )
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        episodic=False,
+        reward_mode="pnl",
+        cost_model=_cost_model(),
+        guardrail_kwargs=_guardrails(max_loss_limit=50_000.0),
+        tickbook=tickbook,
+        tick_execution_required=True,
+        randomized_fill_latency_ms=1.0,
+        max_tick_quote_wait_ms=5_000,
+        block_overnight=False,
+    )
+
+    env.reset(seed=11)
+    env.step(0)
+    env.step(1)
+    assert env.position is not None, [
+        (
+            event.get("type"),
+            event.get("reason"),
+            event.get("entry_rejection_reason"),
+            event.get("expected_fill_time"),
+            event.get("order_submission_time"),
+        )
+        for event in env.trade_log
+    ]
+    env.step(10)
+
+    closes = [event for event in env.trade_log if event.get("type") == "close"]
+    assert len(closes) == 1, env.trade_log
+    assert pd.Timestamp(closes[0]["actual_tick_time"]) == early_reentry_tick, env.trade_log
+    assert env.position is None  # The later tick is too old for a new opening order.
+    assert not [
+        event
+        for event in env.trade_log
+        if event.get("type") == "open" and int(event.get("direction", 0)) == -1
+    ]
+
+    actions: Iterator[int] = iter((0, 1, -1, 0, 0, 0))
+    result = run_backtest(
+        bars,
+        features,
+        lambda _observation: next(actions, 0),
+        obs_window=1,
+        initial_balance=100_000.0,
+        cost_model=_cost_model(),
+        guardrail_kwargs=_guardrails(max_loss_limit=50_000.0),
+        risk_frac=0.001,
+        rr_ratio=1.0,
+        use_structure_sl_tp=True,
+        swing_buffer_pts=0.0,
+        min_lot=0.01,
+        max_lot=1.0,
+        lot_step=0.01,
+        contract_size=1.0,
+        max_loss_per_trade_usd=100.0,
+        hold_on_zero=True,
+        tickbook=tickbook,
+        tick_execution_required=True,
+        randomized_fill_latency_ms=1.0,
+        max_tick_quote_wait_ms=5_000,
+        block_overnight=False,
+    )
+    backtest_closes = result["trades"].loc[result["trades"]["type"].eq("close")]
+    assert len(backtest_closes) == 1
+    assert pd.Timestamp(backtest_closes.iloc[0]["actual_tick_time"]) == early_reentry_tick
+    assert not result["trades"].loc[result["trades"]["type"].eq("open"), "direction"].eq(-1).any()
 
 
 @pytest.mark.parametrize("randomized_fill_latency_ms", [0.0, 30.0])
@@ -1225,17 +1534,10 @@ def test_environment_and_backtest_share_tick_scheduled_session_close(
     minute_bids = (100.0, 100.0, 100.0, 100.0, 100.0, 101.0, 102.0, 103.0, 104.0)
     quote_rows = []
     for timestamp, bid in zip(minute_times, minute_bids, strict=True):
-        quote_rows.append((timestamp, bid, bid + 0.2))
+        if timestamp != bars.index[5]:
+            quote_rows.append((timestamp, bid, bid + 0.2))
         if timestamp == bars.index[5]:
-            quote_rows.extend(
-                (timestamp + pd.Timedelta(milliseconds=offset), price, price + 0.2)
-                for offset, price in (
-                    (5, 101.1),
-                    (10, 101.2),
-                    (20, 101.3),
-                    (25, 101.4),
-                )
-            )
+            quote_rows.append((timestamp + pd.Timedelta(seconds=6), 101.1, 101.3))
     quote_rows.sort(key=lambda quote: quote[0])
     tick_times = pd.DatetimeIndex([quote[0] for quote in quote_rows])
     tickbook = TickBook(

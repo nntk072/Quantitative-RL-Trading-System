@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `training.artifacts.aggreg
 
 **Purpose:** Aggregate per-seed results into a multi-seed training_log.json.
 
-**Exact API:** {py:obj}`training.artifacts.aggregation.aggregate_seed_results` · **Source:** [training/artifacts/aggregation.py:78](../../../../training/artifacts/aggregation.py#L78)
+**Exact API:** {py:obj}`training.artifacts.aggregation.aggregate_seed_results` · **Source:** [training/artifacts/aggregation.py:79](../../../../training/artifacts/aggregation.py#L79)
 
 **Inputs and outputs:**
 
@@ -39,7 +39,7 @@ This page contains 2 public callable records owned by `training.artifacts.aggreg
 
 **Observed usage:**
 
-1. [test fixture: `test_training_aggregation_requires_explicit_boolean_gate_passes`](../../../../tests/unit/training/test_train_rl_decomposition.py#L342)
+1. [test fixture: `test_training_aggregation_requires_explicit_boolean_gate_passes`](../../../../tests/unit/training/test_train_rl_decomposition.py#L433)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -84,7 +84,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Write per-seed artifacts for multi-seed mode.
 
-**Exact API:** {py:obj}`training.artifacts.aggregation.save_seed_artifacts` · **Source:** [training/artifacts/aggregation.py:29](../../../../training/artifacts/aggregation.py#L29)
+**Exact API:** {py:obj}`training.artifacts.aggregation.save_seed_artifacts` · **Source:** [training/artifacts/aggregation.py:30](../../../../training/artifacts/aggregation.py#L30)
 
 **Inputs and outputs:**
 

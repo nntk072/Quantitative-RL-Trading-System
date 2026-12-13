@@ -215,6 +215,54 @@ def test_tick_execution_force_closes_with_quote_after_known_order_submission() -
 
 
 @pytest.mark.unit
+def test_scheduled_close_ignores_entry_quote_wait_cap() -> None:
+    bars, features = _two_session_frame()
+    last_day_indices = np.flatnonzero(
+        pd.DatetimeIndex(bars.index).strftime("%Y-%m-%d") == "2025-01-06"
+    )
+    last_index = int(last_day_indices[-1])
+    order_time = pd.Timestamp(bars.index[last_index])
+    deadline = order_time + pd.Timedelta(minutes=1)
+    delayed_quote = order_time + pd.Timedelta(seconds=30)
+    book = TickBook(
+        np.array([delayed_quote.value], dtype=np.int64),
+        np.array([20000.0]),
+        np.array([20000.6]),
+    )
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        block_overnight=True,
+        tickbook=book,
+        tick_execution_required=True,
+        randomized_fill_latency_ms=0.0,
+        max_tick_quote_wait_ms=5_000,
+    )
+    env.reset(seed=0)
+    env.step_idx = last_index
+    env._ny_pos = int(np.flatnonzero(env._ny_indices == last_index)[0])
+    assert env._session_ids_arr is not None
+    env.position = env.broker.open_position(env.account, (20000.0, 20000.6), 0.1, 1)
+    assert env.position is not None
+
+    env._progress_market(
+        env._bar_at(last_index),
+        env._feature_row_at(last_index),
+        env._bar_time(last_index),
+        int(env._session_ids_arr[last_index]),
+        last_index + 1,
+    )
+
+    assert env.position is None
+    closed = next(row for row in env.trade_log if row.get("type") == "eod_close")
+    assert closed["order_submission_time"] == order_time
+    assert closed["actual_tick_time"] == delayed_quote
+    assert closed["actual_tick_time"] <= deadline
+    assert closed["fill_time"] == delayed_quote
+
+
+@pytest.mark.unit
 def test_tick_execution_force_close_rejects_quote_older_than_maximum_age() -> None:
     bars, features = _two_session_frame()
     last_day_indices = np.flatnonzero(

@@ -23,8 +23,13 @@ def latest_resumable_checkpoint(
     previous_attempt: int,
     fingerprint: str,
     max_steps: int | None = None,
+    resume_id: str | None = None,
 ) -> pathlib.Path | None:
     """Return the newest intact PPO checkpoint from a verified interrupted attempt.
+
+    When ``resume_id`` is given, the interrupted attempt must have recorded that same resume
+    identity in its provenance. A missing or different recorded identity refuses the checkpoint,
+    because a backend or performance-profile change makes exact resume invalid.
 
     Args:
         experiment_run_out: Text or path value identifying the experiment run out.
@@ -32,6 +37,7 @@ def latest_resumable_checkpoint(
         previous_attempt: Numeric value used for the previous attempt.
         fingerprint: Text or path value identifying the fingerprint.
         max_steps: Number specifying the max steps for this operation.
+        resume_id: Resume identity the resumed attempt must match; ``None`` skips the check.
 
     Returns:
         Path returned by ``latest_resumable_checkpoint``.
@@ -49,6 +55,8 @@ def latest_resumable_checkpoint(
         or provenance.get("run_key") != key
         or provenance.get("attempt") != previous_attempt
     ):
+        return None
+    if resume_id is not None and provenance.get("resume_id") != resume_id:
         return None
     checkpoints: list[tuple[int, pathlib.Path]] = []
     for path in attempt_out.rglob("ppo_ckpt_*_steps.zip"):
@@ -348,8 +356,12 @@ def choose_resume_checkpoint(
     previous_attempt: int | None,
     fingerprint: str,
     archived_bootstrap: dict[str, pathlib.Path],
+    resume_id: str | None = None,
 ) -> tuple[pathlib.Path | None, str | None]:
     """Prefer this experiment run's latest checkpoint, else its verified parent input.
+
+    An interrupted attempt is reused only when its recorded resume identity equals ``resume_id``.
+    Without a resume identity for the job, no interrupted-attempt checkpoint is reused.
 
     Args:
         experiment_run_out: Text or path value identifying the experiment run out.
@@ -357,13 +369,14 @@ def choose_resume_checkpoint(
         previous_attempt: Previous attempt used by the operation described above.
         fingerprint: Text or path value identifying the fingerprint.
         archived_bootstrap: Key-value data used for the archived bootstrap.
+        resume_id: Resume identity of the job, or ``None`` when the variant has none.
 
     Returns:
         Path returned by ``choose_resume_checkpoint``.
     """
-    if previous_attempt is not None:
+    if previous_attempt is not None and resume_id is not None:
         checkpoint = latest_resumable_checkpoint(
-            experiment_run_out, key, previous_attempt, fingerprint
+            experiment_run_out, key, previous_attempt, fingerprint, resume_id=resume_id
         )
         if checkpoint is not None:
             return checkpoint, "interrupted_experiment_run_attempt"

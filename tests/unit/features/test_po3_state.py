@@ -240,9 +240,9 @@ class TestIFVGZones:
             (100.0, 99.0, 99.5),
             (100.5, 99.5, 100.0),
             (101.2, 99.8, 100.0),
-            (102.5, 100.9, 102.0),  # FVG zone 100.5-100.9; wick passes through
-            (103.2, 100.6, 102.8),  # confirms beyond the prior passing wick
-            (103.5, 102.0, 103.0),
+            (102.5, 100.9, 102.0),  # FVG zone 100.5-100.9
+            (103.2, 100.4, 100.3),  # fully passes the zone after formation
+            (103.5, 102.0, 103.3),  # later close clears the pass wick
             (103.2, 102.0, 102.5),
             (103.0, 101.5, 101.8),
             (103.0, 100.6, 100.8),  # retest: close inside the zone

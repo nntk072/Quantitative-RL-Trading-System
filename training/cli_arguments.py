@@ -131,6 +131,8 @@ def build_train_parser() -> argparse.ArgumentParser:
         default=None,
         help="Run one resumable survival qualification work unit",
     )
+    parser.add_argument("--survival-campaign-id", default=None)
+    parser.add_argument("--expected-data-manifest-sha256", default=None)
     parser.add_argument(
         "--survival-campaign-seed",
         type=int,

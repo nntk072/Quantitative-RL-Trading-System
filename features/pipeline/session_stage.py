@@ -14,8 +14,72 @@ from features.context.session_levels import (
     range_quadrants,
     session_ohlc,
 )
+from features.pipeline.stage_nodes import StageRunner, new_columns, select_columns
 from features.technical.indicators import vwap_level
 from market_data.transforms.activity import activity_series
+
+# Range names whose high and low the session stage creates itself; any other quadrant range reads
+# the high and low columns already in the matrix.
+_SESSION_OWN_RANGES: frozenset[str] = frozenset({"yesterday", "lastweek"})
+
+
+def _session_incoming(feature_config: Any, features: pd.DataFrame) -> pd.DataFrame:
+    """Return the matrix columns the session stage reads from the matrix built before it.
+
+    Only quadrant ranges other than the stage's own prior-period ranges read the matrix, so only their
+    high and low columns are needed.
+
+    Args:
+        feature_config: The ``features`` configuration node.
+        features: Feature frame before the session stage.
+
+    Returns:
+        A copy of the needed columns that the frame carries, possibly none.
+    """
+    if not bool(getattr(feature_config, "include_session_ohlc", False)):
+        return select_columns(features, ())
+    ranges = [
+        str(name)
+        for name in list(feature_config.sessions.get("quadrant_ranges", ["yesterday", "lastweek"]))
+    ]
+    names = [
+        f"{name}_{side}"
+        for name in ranges
+        if name not in _SESSION_OWN_RANGES
+        for side in ("high", "low")
+    ]
+    return select_columns(features, names)
+
+
+def _session_params(feature_config: Any, cfg: DictConfig | None) -> dict[str, Any]:
+    """Return the configuration values the session stage reads, as JSON-serializable values.
+
+    Args:
+        feature_config: The ``features`` configuration node.
+        cfg: Run configuration, or None.
+
+    Returns:
+        The session mapping, the three switches and the source clock model.
+    """
+    sessions = getattr(feature_config, "sessions", None)
+    return {
+        "sessions": OmegaConf.to_container(sessions, resolve=True)
+        if sessions is not None
+        else None,
+        "include_session_ohlc": bool(getattr(feature_config, "include_session_ohlc", False)),
+        "include_previous_session_pd": bool(
+            getattr(feature_config, "include_previous_session_pd", False)
+        ),
+        "vwap_session": bool(getattr(feature_config, "vwap_session", False)),
+        "source_clock_model": str(
+            (
+                OmegaConf.select(cfg, "data.timestamp_clock", default="native")
+                if cfg is not None
+                else None
+            )
+            or "native"
+        ),
+    }
 
 
 def append_session_features(
@@ -23,24 +87,59 @@ def append_session_features(
     features: pd.DataFrame,
     cfg: DictConfig | None,
     feature_config: Any,
+    *,
+    stages: StageRunner | None = None,
 ) -> pd.DataFrame:
     """Add configured session levels and prior-session context.
 
     The source clock is resolved independently of the running-session feature
-    flag because previous-session context can be enabled on its own.
+    flag because previous-session context can be enabled on its own. The stage is one node: its
+    columns are computed from the primary bars, its configuration and the quadrant inputs it reads
+    from ``features``, and they are appended in the order the stage has always appended them.
 
     Args:
         primary: Tabular data used for the primary.
         features: Feature values supplied to the operation.
         cfg: Run configuration used by this operation.
         feature_config: Feature config used by the operation described above.
+        stages: Stage runner; the direct computation when omitted.
 
     Returns:
         DataFrame returned by ``append_session_features``.
     """
     if feature_config is None:
         return features
+    runner = StageRunner() if stages is None else stages
+    incoming = _session_incoming(feature_config, features)
+    added = runner.run(
+        "M1.session",
+        index=features.index,
+        sources={"bars": primary, "incoming": incoming},
+        params=_session_params(feature_config, cfg),
+        compute=lambda: new_columns(
+            _session_columns(primary, incoming.copy(), cfg, feature_config), incoming
+        ),
+    )
+    return pd.concat([features, added], axis=1)
 
+
+def _session_columns(
+    primary: pd.DataFrame,
+    features: pd.DataFrame,
+    cfg: DictConfig | None,
+    feature_config: Any,
+) -> pd.DataFrame:
+    """Append the configured session blocks to a working frame, as the stage always has.
+
+    Args:
+        primary: Tabular data used for the primary.
+        features: Working frame holding the quadrant inputs the stage reads.
+        cfg: Run configuration used by this operation.
+        feature_config: Feature config used by the operation.
+
+    Returns:
+        The working frame with the session columns appended.
+    """
     source_clock_model = str(
         (
             OmegaConf.select(cfg, "data.timestamp_clock", default="native")

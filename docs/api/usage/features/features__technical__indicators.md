@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.technical.indica
 
 **Purpose:** Calculate the exponentially smoothed average true range.
 
-**Exact API:** {py:obj}`features.technical.indicators.atr` · **Source:** [features/technical/indicators.py:111](../../../../features/technical/indicators.py#L111)
+**Exact API:** {py:obj}`features.technical.indicators.atr` · **Source:** [features/technical/indicators.py:120](../../../../features/technical/indicators.py#L120)
 
 **Inputs and outputs:**
 
@@ -63,7 +63,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute all indicators and return a wide feature DataFrame.
 
-**Exact API:** {py:obj}`features.technical.indicators.build_indicators` · **Source:** [features/technical/indicators.py:484](../../../../features/technical/indicators.py#L484)
+**Exact API:** {py:obj}`features.technical.indicators.build_indicators` · **Source:** [features/technical/indicators.py:573](../../../../features/technical/indicators.py#L573)
 
 **Inputs and outputs:**
 

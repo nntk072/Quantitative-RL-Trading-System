@@ -26,6 +26,11 @@ from omegaconf import OmegaConf
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_execution import replay_candidate_proposal
+from evaluation.candidate_outcomes import (
+    CandidateBinaryLabel,
+    candidate_supervised_label,
+    partition_candidate_labels,
+)
 from evaluation.candidate_proposals import CandidateProposal
 from evaluation.candidate_quote_coverage import CandidateQuoteCoverage
 from market_data.loading import build_tick_books
@@ -40,8 +45,10 @@ OUTCOME_SOURCE_FILES = (
     "evaluation/candidate_execution.py",
     "evaluation/candidate_outcomes.py",
     "evaluation/candidate_proposals.py",
+    "evaluation/candidate_proposal.py",
     "evaluation/candidate_quote_coverage.py",
     "market_data/loading/ticks.py",
+    "research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py",
     "scripts/research/analysis/evaluation/replay_candidate_proposal_outcomes.py",
     "trading/execution/quotes.py",
 )
@@ -87,6 +94,10 @@ def _proposal(record: dict[str, Any]) -> CandidateProposal:
         "causal_feature_availability",
     ):
         prepared[column] = _decode_sequence(prepared[column])
+    for column in ("selected_stop_choice", "selected_target_choice"):
+        value = prepared.get(column)
+        if value is not None:
+            prepared[column] = _decode_sequence(value)
     return CandidateProposal(**prepared)
 
 
@@ -120,6 +131,16 @@ def build_outcome_ledger(
     cfg.features.entry_ideas.enabled = True
     cfg.data.cache_dir = str(ROOT / "cache/trade_setup_opportunity_census")
     resolved_config = OmegaConf.to_yaml(cfg, resolve=True)
+    evaluation_role = str(cfg.evaluation.get("period_role", "final_report_only"))
+    training_start = cfg.data.split.get("train_start")
+    training_end = cfg.data.split.get("train_end")
+    validation_start = cfg.evaluation.get("development_start")
+    validation_end = cfg.evaluation.get("development_end")
+    persist_label_split = (
+        evaluation_role == "development_validation"
+        and all(value is not None for value in (training_start, training_end))
+        and all(value is not None for value in (validation_start, validation_end))
+    )
     proposal_manifest = json.loads(
         (proposal_dir / "proposal_ledger_manifest.json").read_text(encoding="utf-8")
     )
@@ -168,6 +189,7 @@ def build_outcome_ledger(
     outcome_count = 0
     batch: list[dict[str, Any]] = []
     processed = 0
+    labels: list[CandidateBinaryLabel] = []
     try:
         for record in proposals.to_dict(orient="records"):
             proposal = _proposal({str(key): value for key, value in record.items()})
@@ -177,27 +199,33 @@ def build_outcome_ledger(
             session_close = pd.Timestamp(proposal.session_close_time)
             replay_end = min(training_cutoff, session_close)
             coverage_cutoff = quote_coverage.first_incomplete_minute(start, replay_end)
-            for stop_choice, _stop_price in proposal.permissible_stop_choices:
-                for target_choice, _target_price in proposal.permissible_target_choices:
-                    outcome = replay_candidate_proposal(
-                        proposal,
-                        tickbook,
-                        stop_choice=stop_choice,
-                        target_choice=target_choice,
-                        observed_until=training_cutoff,
-                        exit_horizon=session_close,
-                        max_quote_wait_ms=max_quote_wait_ms,
-                        randomized_fill_latency_ms=randomized_latency_ms,
-                        limit_require_trade_through=limit_require_trade_through,
-                        tick_fill_slippage_points=slippage,
-                        commission_per_lot=commission,
-                        contract_size=contract_size,
-                        execution_seed=execution_seed,
-                        quote_coverage_cutoff=coverage_cutoff,
-                    )
-                    batch.append(outcome.to_record())
-                    status_counts[outcome.status] += 1
-                    outcome_count += 1
+            if proposal.selected_stop_choice is None or proposal.selected_target_choice is None:
+                raise ValueError(
+                    f"proposal {proposal.proposal_id} has no outcome-independent fixed bracket"
+                )
+            outcome = replay_candidate_proposal(
+                proposal,
+                tickbook,
+                stop_choice=proposal.selected_stop_choice[0],
+                target_choice=proposal.selected_target_choice[0],
+                observed_until=training_cutoff,
+                exit_horizon=session_close,
+                max_quote_wait_ms=max_quote_wait_ms,
+                randomized_fill_latency_ms=randomized_latency_ms,
+                limit_require_trade_through=limit_require_trade_through,
+                tick_fill_slippage_points=slippage,
+                commission_per_lot=commission,
+                contract_size=contract_size,
+                execution_seed=execution_seed,
+                quote_coverage_cutoff=coverage_cutoff,
+            )
+            batch.append(outcome.to_record())
+            if persist_label_split:
+                label = candidate_supervised_label(proposal, outcome)
+                if label is not None:
+                    labels.append(label)
+            status_counts[outcome.status] += 1
+            outcome_count += 1
             processed += 1
             if processed % batch_proposals == 0 or processed == len(proposals):
                 writer = _write_records(writer, temporary_path, batch)
@@ -214,14 +242,71 @@ def build_outcome_ledger(
         raise ValueError("no candidate proposals were replayed")
     os.replace(temporary_path, output_path)
 
+    split_manifest_path: Path | None = None
+    if persist_label_split:
+        timezone = str(cfg.data.tz)
+
+        def inclusive_local_day_bounds(start: str, end: str) -> tuple[str, str]:
+            """Expand inclusive local calendar dates to precise timezone bounds."""
+            parsed_start = pd.Timestamp(start)
+            parsed_end = pd.Timestamp(end)
+            if parsed_start.tzinfo is not None or parsed_end.tzinfo is not None:
+                raise ValueError("candidate split dates must be local calendar dates")
+            if (
+                parsed_start != parsed_start.normalize()
+                or parsed_end != parsed_end.normalize()
+                or str(parsed_start.date()) != start
+                or str(parsed_end.date()) != end
+            ):
+                raise ValueError("candidate split dates must use YYYY-MM-DD")
+            start_local = parsed_start.tz_localize(timezone)
+            end_exclusive_local = (parsed_end + pd.Timedelta(days=1)).tz_localize(timezone)
+            return start_local.isoformat(), (
+                end_exclusive_local - pd.Timedelta(nanoseconds=1)
+            ).isoformat()
+
+        training_bounds = inclusive_local_day_bounds(str(training_start), str(training_end))
+        validation_bounds = inclusive_local_day_bounds(str(validation_start), str(validation_end))
+        label_split = partition_candidate_labels(
+            tuple(labels),
+            training_start=training_bounds[0],
+            training_end=training_bounds[1],
+            validation_start=validation_bounds[0],
+            validation_end=validation_bounds[1],
+        )
+        split_manifest = {
+            "schema_version": 1,
+            "status": "resolved_labels_partitioned_training_and_development_only",
+            "timezone": timezone,
+            "evaluation_role": evaluation_role,
+            "label_resolution_status_counts": dict(sorted(status_counts.items())),
+            "resolved_label_count": len(labels),
+            "role_counts": {
+                "training": len(label_split.training),
+                "training_purged": len(label_split.purged_training),
+                "development_validation": len(label_split.validation),
+                "development_validation_purged": len(label_split.purged_validation),
+                "outside_window": len(label_split.outside_window),
+            },
+            "interval_split": label_split.interval_manifest,
+        }
+        split_manifest_path = output_dir / "candidate_label_split_manifest.json"
+        split_manifest_path.write_text(
+            json.dumps(split_manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    outcome_outputs = [output_path]
+    if split_manifest_path is not None:
+        outcome_outputs.append(split_manifest_path)
+
     manifest: dict[str, Any] = {
-        "schema_version": "training-candidate-conditional-outcomes-v1",
+        "schema_version": "training-candidate-conditional-outcomes-v2",
         "status": (
             "pilot_incomplete_not_evidence"
             if max_proposals is not None
             else "training_conditional_outcomes_with_coverage_dispositions"
         ),
         "estimand": "conditional_fixed_entry",
+        "fixed_bracket_selector": "production_structural_sl_fraction_0.5_tp_fraction_0.5",
         "policy_value_claim": False,
         "account_state_evaluated": False,
         "source_commit": subprocess.check_output(
@@ -258,8 +343,11 @@ def build_outcome_ledger(
         "proposal_rows_replayed": processed,
         "conditional_outcome_rows": outcome_count,
         "outcome_status_counts": dict(sorted(status_counts.items())),
+        "candidate_label_split_manifest_sha256": (
+            None if split_manifest_path is None else _sha256(split_manifest_path)
+        ),
         "source_sha256": {relative: _sha256(ROOT / relative) for relative in OUTCOME_SOURCE_FILES},
-        "output_sha256": {output_path.name: _sha256(output_path)},
+        "output_sha256": {path.name: _sha256(path) for path in outcome_outputs},
     }
     manifest_path = output_dir / "outcome_manifest.json"
     manifest_path.write_text(
@@ -268,12 +356,12 @@ def build_outcome_ledger(
     readme_path = output_dir / "README.md"
     readme_path.write_text(
         "# Candidate conditional outcomes\n\n"
-        "This training-only packet replays each statically eligible candidate proposal independently for every permitted stop/target pair. It is a conditional fixed-entry estimand and excludes account state, portfolio contention, policy action, and closed-loop policy value. Incomplete local quote coverage truncates the replay; those records are unresolved rather than labeled as no-touch or no-exit. Administrative censoring at the training cutoff remains right-censored.\n\n"
+        "This training-only packet replays each statically eligible candidate proposal using its registered fixed bracket. It is a conditional fixed-entry estimand and excludes account state, portfolio contention, policy action, and closed-loop policy value. Incomplete local quote coverage truncates the replay; those records are unresolved rather than labeled as no-touch or no-exit. Administrative censoring at the training cutoff remains right-censored.\n\n"
         "Limit fills respect the submitted price bound and record the configured exact-touch or strict trade-through assumption in the execution parameters. Market slippage applies only to market entries. Fixed Stop Loss and Take Profit levels are treated as already attached server-side protective orders and execute on the first source-ordered triggering quote without a second EA/network latency draw.\n\n"
-        "`outcome_manifest.json` identifies the proposal, coverage, config, TickBook, source, execution parameters, outcome counts, and output hash.\n",
+        "`outcome_manifest.json` identifies the proposal, coverage, config, TickBook, source, execution parameters, outcome counts, and output hashes. When the resolved config declares development validation dates, `candidate_label_split_manifest.json` records stable label identities and chronological inclusion/purge dispositions for training and development only.\n",
         encoding="utf-8",
     )
-    outputs = (output_path, manifest_path, readme_path)
+    outputs = (*outcome_outputs, manifest_path, readme_path)
     (output_dir / "OUTPUT_SHA256SUMS").write_text(
         "".join(f"{_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
     )

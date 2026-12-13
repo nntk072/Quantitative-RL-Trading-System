@@ -53,6 +53,7 @@ from artifacts.config_snapshot import write_config_snapshot
 from artifacts.layout import ArtifactLayout
 from decisioning.actions import build_action_schema_from_config
 from evaluation import PerformanceMetrics
+from evaluation.period_role import evaluation_period_role
 from evaluation.reporting.account_state_trace_reconciliation import (
     reconcile_account_state_trace,
 )
@@ -805,7 +806,7 @@ def _write_split(
         phase_timings[f"{phase_prefix}interactive_html"] = time.perf_counter() - phase_start
     phase_start = time.perf_counter()
     if not trades.empty and (save_plots or save_html):
-        from evaluation.plotting.trade_plots import write_trade_diagnostics
+        from evaluation.plotting.diagnostics.trade import write_trade_diagnostics
 
         write_trade_diagnostics(
             split_dir,
@@ -821,7 +822,7 @@ def _write_split(
         )
 
     if not trades.empty:
-        from evaluation.plotting.distribution_plots import write_distribution_artifacts
+        from evaluation.plotting.diagnostics.distributions import write_distribution_artifacts
         from evaluation.reporting.diagnostics import (
             write_bootstrap_cis,
             write_calibration_artifacts,
@@ -979,6 +980,7 @@ def save_run(
     report = {
         "schema_version": 1,
         "evaluation_scope": "development_only" if development_only else "all_configured_splits",
+        "evaluation_period_role": evaluation_period_role(cfg) if cfg is not None else None,
         "test_evaluation_status": "completed" if test_evaluated else "not_run",
         "action_schema": action_schema_manifest(cfg),
         "profile": report_profile,

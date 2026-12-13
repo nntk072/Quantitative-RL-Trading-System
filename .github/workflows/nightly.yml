@@ -1,6 +1,10 @@
 name: Nightly
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/nightly.yml'
   schedule:
     - cron: '0 2 * * *'  # 02:00 UTC daily
   workflow_dispatch:
@@ -17,8 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check research
 
   slow-tests:
@@ -26,6 +31,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
       - run: ./tools/check slow

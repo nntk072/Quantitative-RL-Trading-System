@@ -120,19 +120,46 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   Whether dynamic tp meets the requested condition.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `_expected_tp`](../../../../tests/integration/parity/test_native_entry_levels_fixture.py#L107)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = dynamic_tp(direction=..., entry_price=..., sl_price=..., reward_fraction=..., max_tp_distance=...)
+def _expected_tp(case: dict[str, Any]) -> dict[str, Any]:
+    target, rejected = dynamic_tp(
+        direction=case["direction"],
+        entry_price=case["entry_price"],
+        sl_price=case["sl_price"],
+        reward_fraction=case["reward_fraction"],
+        max_tp_distance=case["max_tp_distance"],
+    )
+    return {"target": target, "rejected": rejected}
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+2. [test fixture: `test_python_reference_answers_where_the_native_step_refuses`](../../../../tests/integration/parity/test_native_entry_levels_fixture.py#L166)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_python_reference_answers_where_the_native_step_refuses() -> None:
+    # Recorded divergence: the native steps refuse these inputs (fail closed). The reference does
+    # not refuse dynamic_tp, it returns a NaN target; select_index raises on NaN.
+    target, rejected = dynamic_tp(
+        direction=1,
+        entry_price=float("nan"),
+        sl_price=99.0,
+        reward_fraction=0.5,
+        max_tp_distance=None,
+    )
+    assert target is not None and math.isnan(target)
+    assert rejected is False
+    with pytest.raises(ValueError):
+        select_index(float("nan"), 3)
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

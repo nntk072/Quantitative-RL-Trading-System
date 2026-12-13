@@ -1,0 +1,79 @@
+{
+ "closed": true,
+ "entry": {
+  "balance": 100000.0,
+  "best": 0.0,
+  "commission_per_lot": 0.0,
+  "contract_size": 1.0,
+  "cost": {
+   "point_size": 0.01,
+   "slippage_points": 0.0,
+   "spread_points": 0.6
+  },
+  "entry_atr": 1.0,
+  "entry_bar_idx": 61,
+  "entry_ns": 1736173860000000000,
+  "entry_price": 20001.679001487006,
+  "entry_time_ns": 1736173860000000000,
+  "guard": {
+   "max_age_hours": 8.0,
+   "max_loss_usd": 1.0,
+   "planned_risk_mult": 1.1,
+   "progress_atr": 0.25,
+   "respect_planned_risk": false,
+   "stale_bars": 60
+  },
+  "last_progress": 0.0,
+  "mae": 0.0,
+  "mfe": 0.0,
+  "planned_risk_usd": 99.97480722124048,
+  "point_value": 1.0,
+  "size": 5.91,
+  "sl": 19984.762790451263,
+  "sl_mode": "fixed",
+  "stale": 0,
+  "tick_fill_slippage_points": 0.0,
+  "tp": 20018.59521252275
+ },
+ "source": "simulation.environment.env.TradingEnv step(0) on a golden-trace long opened by step(1); adverse-cut limit 1.0 USD, respect_planned_risk off",
+ "steps": [
+  {
+   "ask": 20001.905373107737,
+   "balance_after": 100000.0,
+   "bar_idx": 61,
+   "bar_time_ns": 1736173860000000000,
+   "bid": 20001.899373107735,
+   "close": 20001.899373107735,
+   "equity_after": 100001.30239627851,
+   "high": 20002.462173690907,
+   "low": 20001.75288098242,
+   "open": 20001.673001487005,
+   "open_after": true,
+   "raw_spread": 0.6
+  },
+  {
+   "ask": 20002.068126172842,
+   "balance_after": 100003.57367364547,
+   "bar_idx": 62,
+   "bar_time_ns": 1736173920000000000,
+   "bid": 20002.06212617284,
+   "close": {
+    "pnl": 3.573673645464187,
+    "price": 20002.28368399893,
+    "reason": "eod_max_loss",
+    "type": "eod_close"
+   },
+   "equity_after": 100003.57367364547,
+   "high": 20002.93394110255,
+   "low": 20001.41679351296,
+   "next_bar": {
+    "open": 20002.28368399893,
+    "raw_spread": 0.6
+   },
+   "open": 20001.653321199996,
+   "open_after": false,
+   "raw_spread": 0.6
+  }
+ ],
+ "version": 1
+}

@@ -1,0 +1,16 @@
+{
+ "instrument_id": "US100.cash",
+ "ledger": "DATA-QUERY residual 1; DATA-INGESTION quote path (full pre-2026 quote publish)",
+ "matches_reconciliation": true,
+ "part_files": 29,
+ "peak_rss_mb": 24005.3984375,
+ "publish_seconds": 326.08,
+ "published_identity": "585606682ae4d628b41aadc33bc7a98de2b3a93a5acf9834f0cc2127db7719bc",
+ "published_row_count": 56245046,
+ "read_seconds": 31.03,
+ "reconciliation_converted": 56245046,
+ "rows_published_readback": 56245046,
+ "rows_read": 56245046,
+ "scope": "counts, identities and timings only; no quote values",
+ "source_id": "mt5-tick"
+}

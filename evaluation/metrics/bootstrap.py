@@ -248,7 +248,8 @@ def win_rate_stat(trade_pnls: NDArray[np.float64]) -> float:
     pnls = np.asarray(trade_pnls, dtype=np.float64)
     if pnls.size == 0:
         return float("nan")
-    return _trade_stats(pnls)["win_rate"]
+    trade_stats, _, _ = _trade_stats(pnls)
+    return trade_stats["win_rate"]
 
 
 def metrics_with_ci(

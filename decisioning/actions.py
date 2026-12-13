@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 SCHEMA_VERSION = "overlay-action-v2"
 DISCRETE_TRADING_SCHEMA_VERSION = "discrete-trading-v1"
+DIRECTION_ACTION_SCHEMA_VERSION = "direction-action-v1"
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,18 @@ def build_discrete_trading_action_schema(n_actions: int = 20) -> DiscreteActionS
     )
     names.append("exit")
     return DiscreteActionSchema(tuple(names))
+
+
+def build_direction_action_schema() -> DiscreteActionSchema:
+    """Describe the flat/long/short categorical entry contract.
+
+    Returns:
+        Versioned schema with flat, long, and short categorical actions.
+    """
+    return DiscreteActionSchema(
+        ("flat", "long", "short"),
+        version=DIRECTION_ACTION_SCHEMA_VERSION,
+    )
 
 
 @dataclass(frozen=True)
@@ -228,17 +241,29 @@ def build_action_schema(
 
 def build_action_schema_from_config(
     env_config: Mapping[str, Any],
-) -> ActionSchema | TradeSetupActionSchema:
-    """Build the Box action schema shared by training, replay, and reports.
+) -> ActionSchema | DiscreteActionSchema | TradeSetupActionSchema:
+    """Build the configured action schema shared by training, replay, and reports.
 
     Args:
         env_config: Environment action settings from the resolved run config.
 
     Returns:
-        Scalar or trade-setup action schema matching the configured coordinates.
+        Discrete, continuous-coordinate, or trade-setup schema matching the configuration.
     """
     multi_tp = bool(env_config.get("allow_multi_tp", False))
     has_simplex = multi_tp and bool(env_config.get("allow_simplex", True))
+    if bool(env_config.get("direction_only_actions", False)):
+        if any(
+            bool(env_config.get(name, False))
+            for name in (
+                "strategy_actions",
+                "trade_setup_actions",
+                "agent_entry_execution",
+                "continuous_actions",
+            )
+        ):
+            raise ValueError("direction_only_actions cannot be combined with other action modes")
+        return build_direction_action_schema()
     if bool(env_config.get("trade_setup_actions", False)):
         from decisioning.trade_setup import build_trade_setup_action_schema
 

@@ -24,14 +24,25 @@ def test_periodic_checkpoint_uses_env_timesteps_not_vec_calls(tmp_path: Path) ->
     cb = PeriodicCheckpointCallback(save_freq=1000, save_path=tmp_path, verbose=0)
     model = _FakeModel()
     cb.init_callback(model)  # type: ignore[arg-type]
-    for t in range(64, 2500, 64):
+    for t in range(64, 2048 + 1, 64):
         model.num_timesteps = t
         cb.on_step()
+
+    assert model.saved == []
+
+    cb.on_rollout_start()
+    assert model.saved == ["ppo_ckpt_2048_steps", "ppo_latest"]
+
+    for t in range(2112, 4096 + 1, 64):
+        model.num_timesteps = t
+        cb.on_step()
+    assert model.saved == ["ppo_ckpt_2048_steps", "ppo_latest"]
+
+    cb.on_rollout_start()
     numbered = [n for n in model.saved if n.startswith("ppo_ckpt_")]
-    assert numbered[0] == "ppo_ckpt_1024_steps"
+    assert numbered == ["ppo_ckpt_2048_steps", "ppo_ckpt_4096_steps"]
     assert "ppo_latest" in model.saved
-    assert model.saved.count("ppo_ckpt_1024_steps") == 1
-    assert any(n.startswith("ppo_ckpt_2048") for n in numbered)
+    assert model.saved.count("ppo_latest") == 2
 
 
 def test_periodic_checkpoint_disabled_when_freq_zero(tmp_path: Path) -> None:

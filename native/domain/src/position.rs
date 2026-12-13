@@ -5,7 +5,7 @@
 //!   so a 2-lot long at 1000 plus 1 lot at 1010 averages 1003.333333 ticks, not a truncated
 //!   1003. Reductions keep the average exact; increases round it half away from zero at the
 //!   scale. [`Position::average_entry_ticks`] rounds half away from zero to whole ticks.
-//! - The open cost basis is kept exactly in whole cents (`price * lots * tick value`, signed
+//! - The open cost basis is kept exactly in whole money units (1/100 cent) (`price * lots * tick value`, signed
 //!   by side). A reduction removes its share of that basis, rounded half away from zero to
 //!   whole cents, and realizes `exit value - removed basis`. The basis is therefore the single
 //!   source for realized PnL, which keeps cash, PnL and open exposure reconciled exactly.

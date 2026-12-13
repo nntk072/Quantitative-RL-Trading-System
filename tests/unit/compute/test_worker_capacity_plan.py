@@ -81,3 +81,19 @@ def test_unbenchmarked_environment_counts_are_refused(n_envs: int) -> None:
         plan_worker_capacity(
             {"n1": _node(8, memory_gib=256)}, n_envs=n_envs, data_source="frames", gpus_per_node=1
         )
+
+
+def test_worker_memory_request_is_the_planner_estimate_times_the_safety_factor() -> None:
+    """R2b: the runner exports exactly the RAM budget the planner uses for admission."""
+    from compute.slurm.worker_resources import (
+        WORKER_MEMORY_SAFETY_FACTOR,
+        estimated_worker_gib,
+        worker_memory_request_bytes,
+    )
+
+    assert estimated_worker_gib(8, "bundle") == 19
+    assert estimated_worker_gib(64, "bundle") == 30
+    assert estimated_worker_gib(64, "other") == 132
+    expected = int(19 * WORKER_MEMORY_SAFETY_FACTOR * 1024**3)
+    assert worker_memory_request_bytes(8, "bundle", WORKER_MEMORY_SAFETY_FACTOR) == expected
+    assert worker_memory_request_bytes(8, "bundle", WORKER_MEMORY_SAFETY_FACTOR) > 0

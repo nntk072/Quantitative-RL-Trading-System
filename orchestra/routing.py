@@ -353,9 +353,7 @@ def should_auto_skip(
         return True
     if phase is Phase.CRITIQUE and effective_critic_count(data, 1) <= 0:
         return True
-    if phase is Phase.REVIEW_SYNTHESIS and reviewer_count <= 1:
-        return True
-    return False
+    return phase is Phase.REVIEW_SYNTHESIS and reviewer_count <= 1
 
 
 def substitute_auto_skips(

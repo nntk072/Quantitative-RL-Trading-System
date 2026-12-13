@@ -106,6 +106,8 @@ def _prepare_run_assets(
     best_features: pd.DataFrame | None = None
     dashboard_bars: pd.DataFrame | None = None
     dashboard_features: pd.DataFrame | None = None
+    if data_stage.feature_cache_mode == "memory_only" and data_source == "bundle":
+        raise ValueError("memory_only feature mode cannot materialize an environment bundle")
     if data_source == "bundle":
         from simulation.environment.bundles import build_env_bundle
         from simulation.environment.spec import EnvSpec

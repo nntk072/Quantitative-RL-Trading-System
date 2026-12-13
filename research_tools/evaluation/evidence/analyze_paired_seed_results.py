@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import itertools
 import json
 import math
 from datetime import UTC, datetime
@@ -26,6 +25,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from evaluation.metrics.inference import holm_adjust, paired_sign_flip_test
 from evaluation.metrics.matched_comparison import INTERVENTION_FIELDS, MATCH_FIELDS
 
 BOOTSTRAP_DRAWS = 10_000
@@ -371,60 +371,22 @@ def _validate_pair_input(
 def _sign_flip_p_value(
     differences: NDArray[np.float64], *, rng_seed: int, alternative: str = "two-sided"
 ) -> tuple[float, str]:
+    """Return the sign-flip p-value and label from the shared inference primitive."""
     if alternative not in {"two-sided", "greater", "less"}:
         raise ValueError("alternative must be two-sided, greater, or less")
-    observed_mean = float(differences.mean())
-    observed = abs(observed_mean) if alternative == "two-sided" else observed_mean
-    n = len(differences)
-    if alternative == "greater" and observed_mean <= 0.0:
-        return 1.0, "one-sided paired sign-flip (greater)"
-    if alternative == "less" and observed_mean >= 0.0:
-        return 1.0, "one-sided paired sign-flip (less)"
-
-    def is_extreme(mean: float) -> bool:
-        if alternative == "greater":
-            return mean >= observed - 1e-12
-        if alternative == "less":
-            return mean <= observed + 1e-12
-        return abs(mean) >= observed - 1e-12
-
-    if n <= EXACT_SIGN_FLIP_MAX_PAIRS:
-        extreme = sum(
-            is_extreme(float(np.mean(differences * signs)))
-            for signs in itertools.product((-1.0, 1.0), repeat=n)
-        )
-        label = (
-            "exact two-sided paired sign-flip"
-            if alternative == "two-sided"
-            else f"exact one-sided paired sign-flip ({alternative})"
-        )
-        return extreme / (2**n), label
-    rng = np.random.default_rng(rng_seed)
-    signs = rng.choice(np.array([-1.0, 1.0]), size=(MONTE_CARLO_SIGN_FLIP_DRAWS, n))
-    means = (signs * differences).mean(axis=1)
-    if alternative == "greater":
-        extreme = int(np.count_nonzero(means >= observed - 1e-12))
-    elif alternative == "less":
-        extreme = int(np.count_nonzero(means <= observed + 1e-12))
-    else:
-        extreme = int(np.count_nonzero(np.abs(means) >= observed - 1e-12))
-    label = (
-        "Monte Carlo two-sided paired sign-flip"
-        if alternative == "two-sided"
-        else f"Monte Carlo one-sided paired sign-flip ({alternative})"
+    result = paired_sign_flip_test(
+        differences,
+        alternative=alternative,  # type: ignore[arg-type]
+        exact_max_pairs=EXACT_SIGN_FLIP_MAX_PAIRS,
+        monte_carlo_draws=MONTE_CARLO_SIGN_FLIP_DRAWS,
+        rng_seed=rng_seed,
     )
-    return (extreme + 1) / (MONTE_CARLO_SIGN_FLIP_DRAWS + 1), label
+    return result.p_value, result.method_label
 
 
 def _holm_adjust(p_values: dict[str, float]) -> dict[str, float]:
-    ordered = sorted(p_values.items(), key=lambda item: item[1])
-    adjusted: dict[str, float] = {}
-    running = 0.0
-    count = len(ordered)
-    for rank, (name, value) in enumerate(ordered):
-        running = max(running, min(1.0, (count - rank) * value))
-        adjusted[name] = running
-    return adjusted
+    """Return Holm-adjusted p-values from the shared inference primitive."""
+    return holm_adjust(p_values)
 
 
 def analyze_paired_seed_metrics(

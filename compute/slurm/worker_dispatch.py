@@ -14,10 +14,13 @@ import subprocess
 import sys
 import time
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from artifacts.layout import ExperimentRunArtifactLayout
+from compute.slurm.admission import Headroom
+from compute.slurm.inventory import read_inventory
 from compute.slurm.thread_limits import thread_environment
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
 
@@ -46,6 +49,8 @@ ENV_KEYS = (
     "MKL_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",
 )
+# Optional per-worker RAM budget (bytes) exported by the requester; absent means no RAM admission.
+_MEMORY_REQUEST_ENV = "EXPERIMENT_RUN_WORKER_MEMORY_BYTES"
 # 128 + SIGTERM: the status a shim reports when it is cancelled.
 _CANCELLED_BEFORE_LAUNCH_RETURNCODE = 143
 
@@ -215,6 +220,9 @@ def _request() -> int:
         "job_id": os.environ.get("SLURM_JOB_ID"),
         "stdout_path": os.readlink("/proc/self/fd/1"),
     }
+    memory_bytes = _parse_memory_request(os.environ.get(_MEMORY_REQUEST_ENV))
+    if memory_bytes is not None:
+        payload["memory_bytes"] = memory_bytes
     temporary = request_path.with_suffix(".tmp")
     temporary.write_text(json.dumps(payload), encoding="utf-8")
     os.replace(temporary, request_path)
@@ -310,9 +318,7 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
         ]
         if not allocated_devices:
             raise RuntimeError("GPU worker manager has no Slurm CUDA_VISIBLE_DEVICES binding")
-        selected_device = _gpu_device_for_request(payload, allocated_devices)
-        if selected_device is None:
-            raise RuntimeError("GPU worker request resolved without a visible GPU")
+        selected_device = cast(str, _gpu_device_for_request(payload, allocated_devices))
         env["CUDA_VISIBLE_DEVICES"] = selected_device
         # The child sees the selected physical device as logical CUDA device zero.
         # The canonical variant launcher re-exports GPU_ID; pass the Slurm-visible token.
@@ -348,11 +354,123 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
     return process
 
 
-def _manager() -> int:
-    """Process the requested value.
+@dataclass(slots=True)
+class _Running:
+    """One child owned by this manager and the resources it holds until it exits."""
+
+    process: subprocess.Popen[bytes]
+    cpu_ids: frozenset[int]
+    memory_bytes: int
+    cancel_sent_at: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _Verdict:
+    """Outcome of admission for one claimed request: ``admit``, ``defer`` or ``reject``."""
+
+    action: str
+    reason: str
+
+
+def _parse_memory_request(value: str | None) -> int | None:
+    """Parse the optional per-worker RAM budget a requester exports to its shim.
+
+    Args:
+        value: Raw ``EXPERIMENT_RUN_WORKER_MEMORY_BYTES`` text, or ``None`` when unset.
 
     Returns:
-        Numeric result returned by ``_manager``.
+        The positive byte budget, or ``None`` when no budget was requested.
+
+    Raises:
+        ValueError: If the value is set but is not a positive integer.
+    """
+    if value is None or value.strip() == "":
+        return None
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise ValueError(f"{_MEMORY_REQUEST_ENV} must be a positive integer") from exc
+    if parsed < 1:
+        raise ValueError(f"{_MEMORY_REQUEST_ENV} must be a positive integer")
+    return parsed
+
+
+def _admission_verdict(
+    payload: dict[str, Any],
+    *,
+    running_cpus: frozenset[int],
+    reserved_memory_bytes: int,
+    memory_limit_bytes: int | None,
+    memory_current_bytes: int | None,
+    headroom_bytes: int,
+) -> _Verdict:
+    """Decide whether a claimed request may launch now, must wait, or can never run.
+
+    A request whose CPUs overlap a running child waits, so granted cores are never
+    shared. A request with a RAM budget waits while measured cgroup usage plus the
+    budgets of running children leave less than the request inside the limit minus
+    headroom. A budget above the limit minus headroom can never fit and is rejected, as
+    is any request whose memory limit or usage was not measured (fail closed).
+
+    Args:
+        payload: Claimed request; ``cpu_ids`` is required and ``memory_bytes`` is optional.
+        running_cpus: CPU IDs held by children this manager is still running.
+        reserved_memory_bytes: Sum of RAM budgets of those children.
+        memory_limit_bytes: Finite cgroup memory limit, or ``None`` when unmeasured.
+        memory_current_bytes: Measured cgroup usage, or ``None`` when unmeasured.
+        headroom_bytes: Memory kept back from every grant.
+
+    Returns:
+        The admission verdict with a short reason for the log.
+    """
+    raw_cpus = payload.get("cpu_ids")
+    if not isinstance(raw_cpus, list) or not all(
+        isinstance(cpu, int) and not isinstance(cpu, bool) for cpu in raw_cpus
+    ):
+        return _Verdict("reject", "invalid cpu_ids")
+    cpus = frozenset(raw_cpus)
+    requested = payload.get("memory_bytes")
+    if requested is not None and (
+        isinstance(requested, bool) or not isinstance(requested, int) or requested < 1
+    ):
+        return _Verdict("reject", "invalid memory request")
+    if cpus & running_cpus:
+        return _Verdict("defer", "cpu overlap with a running worker")
+    if requested is None:
+        return _Verdict("admit", "no memory budget requested")
+    if memory_limit_bytes is None:
+        return _Verdict("reject", "memory limit is unmeasured")
+    usable = memory_limit_bytes - headroom_bytes
+    if requested > usable:
+        return _Verdict("reject", f"memory request exceeds usable limit {usable}")
+    if memory_current_bytes is None:
+        return _Verdict("reject", "memory usage is unmeasured")
+    if requested > usable - memory_current_bytes - reserved_memory_bytes:
+        return _Verdict("defer", "memory headroom is currently insufficient")
+    return _Verdict("admit", "memory budget fits")
+
+
+def _memory_usage() -> tuple[int | None, int | None]:
+    """Read this manager's cgroup memory limit and current usage from live state.
+
+    Returns:
+        ``(limit_bytes, current_bytes)``; either is ``None`` when it cannot be measured.
+    """
+    try:
+        inventory = read_inventory()
+    except (OSError, ValueError):
+        return None, None
+    return inventory.memory_limit_bytes, inventory.memory_current_bytes
+
+
+def _manager() -> int:
+    """Run the persistent per-node manager until the allocation is done.
+
+    Requests are admitted in arrival order. A request that cannot run yet stays queued
+    in ``pending`` and is re-evaluated each loop; it is not resubmitted or retried.
+
+    Returns:
+        Zero when the allocation is done and no request remains.
     """
     queue_value = os.environ.get("EXPERIMENT_RUN_WORKER_QUEUE")
     node_value = os.environ.get("SLURMD_NODENAME") or socket.gethostname()
@@ -400,58 +518,114 @@ def _manager() -> int:
     )
     cancelled = claimed.parent / "cancelled"
     cancelled.mkdir(parents=True, exist_ok=True)
-    running: dict[str, tuple[subprocess.Popen[bytes], float | None]] = {}
+    running: dict[str, _Running] = {}
+    waiting: dict[str, tuple[Path, dict[str, Any]]] = {}
+    headroom_bytes = Headroom().memory_bytes
+
+    def handle(request_path: Path, payload: dict[str, Any]) -> bool:
+        """Launch, refuse, or close one queued request; return ``False`` to keep it waiting.
+
+        Args:
+            request_path: Pending request file, still in the pending directory.
+            payload: Parsed request for that file.
+
+        Returns:
+            ``True`` once the request is launched or closed, ``False`` when it must wait.
+        """
+        request_id = str(payload["request_id"])
+        claimed_path = claimed / request_path.name
+        if (cancelled / f"{request_id}.cancel").exists():
+            # The shim that owned this request was cancelled while it was queued and has
+            # already exited, so nothing is launched and the request is closed out.
+            os.replace(request_path, claimed_path)
+            print(
+                f"EXPERIMENT_RUN_NODE_CANCELLED_BEFORE_LAUNCH request={request_id}",
+                flush=True,
+            )
+            _write_result(results, request_id, _CANCELLED_BEFORE_LAUNCH_RETURNCODE)
+            os.replace(claimed_path, completed / claimed_path.name)
+            return True
+        memory_limit: int | None = None
+        memory_current: int | None = None
+        if payload.get("memory_bytes") is not None:
+            memory_limit, memory_current = _memory_usage()
+        verdict = _admission_verdict(
+            payload,
+            running_cpus=frozenset().union(*(entry.cpu_ids for entry in running.values())),
+            reserved_memory_bytes=sum(entry.memory_bytes for entry in running.values()),
+            memory_limit_bytes=memory_limit,
+            memory_current_bytes=memory_current,
+            headroom_bytes=headroom_bytes,
+        )
+        if verdict.action == "defer":
+            return False
+        os.replace(request_path, claimed_path)
+        if verdict.action == "reject":
+            print(
+                f"EXPERIMENT_RUN_NODE_ADMISSION_REFUSED request={request_id}"
+                f" reason={verdict.reason}",
+                file=sys.stderr,
+                flush=True,
+            )
+            _write_result(results, request_id, 127)
+            os.replace(claimed_path, completed / claimed_path.name)
+            return True
+        print(
+            f"EXPERIMENT_RUN_NODE_DISPATCH request={request_id}"
+            f" cpus={payload['cpu_ids']} gpu={bool(payload['gpu_count'])}"
+            f" gpu_id={payload['gpu_id']}"
+            f" argv={shlex.join(payload['argv'])}",
+            flush=True,
+        )
+        try:
+            process = _launch(payload, results)
+        except (OSError, RuntimeError, ValueError) as exc:
+            print(
+                f"EXPERIMENT_RUN_NODE_LAUNCH_FAILED request={request_id} error={exc}",
+                file=sys.stderr,
+                flush=True,
+            )
+            _write_result(results, request_id, 127)
+            os.replace(claimed_path, completed / claimed_path.name)
+            return True
+        running[request_id] = _Running(
+            process=process,
+            cpu_ids=frozenset(int(cpu) for cpu in payload["cpu_ids"]),
+            memory_bytes=int(payload.get("memory_bytes") or 0),
+        )
+        return True
+
     while True:
         for request_path in sorted(pending.glob("*.json")):
+            if request_path.name in waiting:
+                continue
             try:
                 payload = json.loads(request_path.read_text(encoding="utf-8"))
                 if _host_key(str(payload["node"])) != _host_key(node_value):
                     continue
-                claimed_path = claimed / request_path.name
-                os.replace(request_path, claimed_path)
             except (OSError, KeyError, json.JSONDecodeError):
                 continue
-            request_id = str(payload["request_id"])
-            if (cancelled / f"{request_id}.cancel").exists():
-                # The shim that owned this request was cancelled while it was queued and has
-                # already exited, so nothing is launched and the request is closed out.
-                print(
-                    f"EXPERIMENT_RUN_NODE_CANCELLED_BEFORE_LAUNCH request={request_id}",
-                    flush=True,
-                )
-                _write_result(results, request_id, _CANCELLED_BEFORE_LAUNCH_RETURNCODE)
-                os.replace(claimed_path, completed / claimed_path.name)
-                continue
-            print(
-                f"EXPERIMENT_RUN_NODE_DISPATCH request={request_id}"
-                f" cpus={payload['cpu_ids']} gpu={bool(payload['gpu_count'])}"
-                f" gpu_id={payload['gpu_id']}"
-                f" argv={shlex.join(payload['argv'])}",
-                flush=True,
-            )
-            try:
-                process = _launch(payload, results)
-            except (OSError, RuntimeError, ValueError) as exc:
-                print(
-                    f"EXPERIMENT_RUN_NODE_LAUNCH_FAILED request={request_id} error={exc}",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                _write_result(results, request_id, 127)
-                os.replace(claimed_path, completed / claimed_path.name)
-                continue
-            running[request_id] = (process, None)
+            waiting[request_path.name] = (request_path, payload)
 
-        for request_id, (process, cancel_sent_at) in list(running.items()):
+        for name, (request_path, payload) in list(waiting.items()):
+            try:
+                finished = handle(request_path, payload)
+            except OSError:
+                # The request file disappeared or could not be claimed; it is dropped.
+                finished = True
+            if finished:
+                del waiting[name]
+
+        for request_id, entry in list(running.items()):
+            process = entry.process
             cancel_path = cancelled / f"{request_id}.cancel"
-            if cancel_path.exists() and cancel_sent_at is None and process.poll() is None:
+            if cancel_path.exists() and entry.cancel_sent_at is None and process.poll() is None:
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(process.pid, signal.SIGTERM)
-                cancel_sent_at = time.monotonic()
-                running[request_id] = (process, cancel_sent_at)
+                entry.cancel_sent_at = time.monotonic()
             elif (
-                cancel_sent_at is not None
-                and time.monotonic() - cancel_sent_at >= 60
+                entry.cancel_sent_at is not None
+                and time.monotonic() - entry.cancel_sent_at >= 60
                 and process.poll() is None
             ):
                 with contextlib.suppress(ProcessLookupError):
@@ -468,7 +642,12 @@ def _manager() -> int:
             )
             del running[request_id]
 
-        if done_marker.exists() and not running and not list(pending.glob("*.json")):
+        if (
+            done_marker.exists()
+            and not running
+            and not waiting
+            and not list(pending.glob("*.json"))
+        ):
             return 0
         time.sleep(0.5)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -585,9 +586,7 @@ class SessionManager:
         if result.returncode != 0:
             return False
         flags = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-        if flags and all(flag == "1" for flag in flags):
-            return False
-        return True
+        return not (flags and all(flag == "1" for flag in flags))
 
     def _log_path(self, session_name: str) -> Path | None:
         """Process path.
@@ -755,10 +754,8 @@ class SessionManager:
                 pid = 0
             if pid > 0:
                 self._run(["pkill", "-TERM", "-P", str(pid)], timeout=5)
-                try:
+                with contextlib.suppress(ProcessLookupError):
                     os.kill(pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
         self.active_sessions.pop(session_name, None)
 
     def cleanup(

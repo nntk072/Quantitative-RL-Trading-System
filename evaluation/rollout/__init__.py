@@ -12,6 +12,7 @@ from .structure_priority_setup import (
     StructurePrioritySetupPolicy,
     StructurePrioritySetupRolloutModel,
 )
+from .technical_rule_setup import TechnicalRuleSetupPolicy, TechnicalRuleSetupRolloutModel
 from .trained_policy_rollout import evaluate_model, evaluate_provider, make_action_fn
 
 __all__ = [
@@ -21,6 +22,8 @@ __all__ = [
     "AlwaysNoTradeRolloutModel",
     "StructurePrioritySetupPolicy",
     "StructurePrioritySetupRolloutModel",
+    "TechnicalRuleSetupPolicy",
+    "TechnicalRuleSetupRolloutModel",
     "evaluate_model",
     "evaluate_provider",
     "make_action_fn",

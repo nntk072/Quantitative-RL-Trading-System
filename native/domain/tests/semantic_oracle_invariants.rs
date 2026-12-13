@@ -4,7 +4,7 @@
 //! functions, so the check is independent of the implementation. The seed is fixed, so a
 //! failure reproduces on every run. The same rules are pinned on the Python side by
 //! `native/python/tests/test_semantic_oracle_parity.py` and by the fixture file
-//! `planning/native_modernization/semantic_oracle/fixtures/semantic_oracle_fixtures.v2.json`.
+//! `tests/fixtures/parity/planning/semantic_oracle/semantic_oracle_fixtures.v2.json`.
 
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};

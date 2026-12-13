@@ -4,11 +4,18 @@ import hashlib
 import json
 from typing import Any
 
+import pandas as pd
 import pytest
+import research_tools.features.features.build_feature_configuration_inventory as inventory_module
 from omegaconf import OmegaConf
 from research_tools.features.features.build_feature_configuration_inventory import (
     build_inventory,
     load_profile_config,
+)
+from research_tools.features.features.verify_real_market_feature_prefix_invariance import (
+    apply_profile_config_overrides,
+    configured_dataset_windows,
+    configured_native_input_paths,
 )
 
 from configuration.paths import repository_root
@@ -89,3 +96,99 @@ def test_legacy_distribution_profile_hash_includes_runtime_strategy_overlay(
     assert hashlib.sha256(encoded).hexdigest() == profile["feature_config_sha256"]
     assert cfg.features.include_pd_context is True
     assert profile["source_paths"][-1]["path"] == "config/strategies/distribution.yaml"
+
+
+def test_experiment_run_feature_profile_applies_registered_split(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    root = tmp_path / "repo"
+    spec_path = root / "config/experiment_runs/custom.yaml"
+    spec_path.parent.mkdir(parents=True)
+    spec_path.write_text(
+        "split:\n"
+        "  train_start: '2025-01-02'\n"
+        "  train_end: '2025-10-17'\n"
+        "  test_start: '2025-10-27'\n"
+        "  test_end: '2025-12-23'\n",
+        encoding="utf-8",
+    )
+    base = OmegaConf.create(
+        {
+            "data": {
+                "split": {
+                    "train_start": "2024-12-30",
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+            "features": {},
+        }
+    )
+    monkeypatch.setattr(inventory_module, "ROOT", root)
+    monkeypatch.setattr(inventory_module, "load_config", lambda **_kwargs: base.copy())
+
+    resolved = load_profile_config("experiment_run/custom")
+
+    assert OmegaConf.to_container(resolved.data.split, resolve=True) == {
+        "train_start": "2025-01-02",
+        "train_end": "2025-10-17",
+        "test_start": "2025-10-27",
+        "test_end": "2025-12-23",
+    }
+
+
+def test_feature_prefix_audit_applies_split_overrides_to_each_profile() -> None:
+    cfg = OmegaConf.create(
+        {
+            "data": {"split": {"train_start": "2024-12-30", "train_end": "2025-12-31"}},
+            "evaluation": {"period_role": "final_report_only"},
+        }
+    )
+    profiles = [("base/default", cfg, {"profile_kind": "base"})]
+
+    resolved = apply_profile_config_overrides(
+        profiles,
+        [
+            "data.split.train_start=2025-01-02",
+            "data.split.train_end=2025-10-17",
+            "evaluation.period_role=development_validation",
+        ],
+    )
+
+    assert str(resolved[0][1].data.split.train_start) == "2025-01-02"
+    assert str(resolved[0][1].data.split.train_end) == "2025-10-17"
+    assert str(resolved[0][1].evaluation.period_role) == "development_validation"
+    assert resolved[0][2] == {"profile_kind": "base"}
+
+
+def test_native_feature_audit_includes_configured_htf_sources() -> None:
+    cfg = load_profile_config("base/default")
+
+    paths = configured_native_input_paths(cfg)
+
+    assert any(path.name.startswith("US100.cash_H1_") for path in paths)
+    assert all("_M1_" not in path.name for path in paths)
+
+
+def test_native_feature_audit_records_split_context_rows() -> None:
+    cfg = OmegaConf.create(
+        {
+            "data": {
+                "datasets": {
+                    "training": {"start_date": "2025-01-01", "end_date": "2025-01-02"},
+                    "testing": {"start_date": "2025-01-03", "end_date": "2025-01-04"},
+                }
+            }
+        }
+    )
+    frame = pd.DataFrame(
+        {"close": [1.0, 2.0, 3.0, 4.0]},
+        index=pd.date_range("2025-01-01", periods=4, freq="D", tz="Europe/Helsinki"),
+    )
+
+    windows = configured_dataset_windows(cfg, frame)
+
+    assert [item["rows"] for item in windows] == [2, 2]
+    assert windows[0]["actual_start"] == frame.index[0].isoformat()
+    assert windows[1]["actual_end"] == frame.index[-1].isoformat()

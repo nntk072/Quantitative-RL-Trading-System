@@ -12,6 +12,7 @@ from decisioning.actions import (
     ActionSchema,
     DiscreteActionSchema,
     build_action_schema,
+    build_direction_action_schema,
     build_discrete_trading_action_schema,
 )
 from decisioning.observations import requires_normalized_account_observation
@@ -43,6 +44,7 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
         limit_order_max_offset_atr: float,
         limit_order_max_ttl_bars: int,
         limit_order_require_trade_through: bool,
+        direction_only_actions: bool,
     ) -> None:
         # Action space: strategy actions, continuous, or discrete
         """Initialize action and episode contracts.
@@ -57,12 +59,14 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
             fill_latency_bars: Whole-M1-bar delay for entry orders after the initial next-bar fill.
             max_episode_steps: Number specifying the max episode steps for this operation.
             normalize_account: Whether to enable or require the normalize account.
+            direction_only_actions: Whether to use the flat/long/short action contract.
             agent_entry_execution: Whether the action schema includes market-versus-limit entry.
             limit_order_max_offset_atr: Maximum policy-selected limit distance in ATR units.
             limit_order_max_ttl_bars: Maximum lifetime of a policy-selected limit order in bars.
             limit_order_require_trade_through: Require quotes to trade through the limit to fill.
         """
         self.continuous_actions = continuous_actions
+        self.direction_only_actions = bool(direction_only_actions)
         self.max_risk_frac = (
             self.trading_policy.max_agent_risk_frac
             if self.repeated_payout_policy
@@ -74,6 +78,11 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
                 "(strategy_actions=true or continuous_actions=true)"
             )
         self.action_schema: ActionSchema | DiscreteActionSchema | TradeSetupActionSchema
+
+        if self.direction_only_actions and (
+            self.strategy_actions or self.trade_setup_actions or self.continuous_actions
+        ):
+            raise ValueError("direction_only_actions cannot be combined with other action modes")
 
         # VAE for narrative embedding
         self.use_vae = use_vae
@@ -141,7 +150,10 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
         if self.agent_entry_execution and not self.trade_setup_actions:
             raise ValueError("env.agent_entry_execution requires env.trade_setup_actions=true")
 
-        if self.trade_setup_actions:
+        if self.direction_only_actions:
+            self.action_schema = build_direction_action_schema()
+            self.action_space = spaces.Discrete(self.action_schema.width)
+        elif self.trade_setup_actions:
             self.action_schema = build_trade_setup_action_schema(
                 has_sl_mode=self.allow_agent_sl_mode,
                 has_tp_mode=self.allow_agent_tp_mode,

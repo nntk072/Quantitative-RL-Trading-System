@@ -150,6 +150,7 @@ def test_build_and_validate_initial_checkpoint_lineage(tmp_path: Path) -> None:
                 "run_key": "variant__seed42",
                 "attempt": 1,
                 "requested_timesteps": 20_000_000,
+                "resume_id": "resume-recorded",
             }
         ),
         encoding="utf-8",
@@ -160,9 +161,21 @@ def test_build_and_validate_initial_checkpoint_lineage(tmp_path: Path) -> None:
         1,
         "e" * 64,
         archived,
+        resume_id="resume-recorded",
     )
     assert selected == newer
     assert origin == "interrupted_experiment_run_attempt"
+
+    other_identity, other_origin = controller.choose_resume_checkpoint(
+        successor_dir,
+        "variant__seed42",
+        1,
+        "e" * 64,
+        archived,
+        resume_id="resume-changed",
+    )
+    assert other_identity == archived["variant__seed42"]
+    assert other_origin == "parent_experiment_run_checkpoint"
 
 
 def test_initial_checkpoint_validation_rejects_lineage_or_hash_mismatch(

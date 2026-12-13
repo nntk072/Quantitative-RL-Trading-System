@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import pandas as pd
 
 # Raw price-level suffixes the environment must exclude from the model
@@ -152,12 +154,14 @@ def select_legacy_obs_columns(
 def select_obs_columns(
     features: pd.DataFrame,
     raw_columns: tuple[str, ...] | list[str] = (),
+    observation_feature_allowlist: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """Select model columns, excluding raw prices and absolute metadata.
 
     Args:
         features: Feature values supplied to the operation.
         raw_columns: Items supplied for the raw columns, in input order.
+        observation_feature_allowlist: Optional exact ordered subset of sequence feature columns.
 
     Returns:
         DataFrame returned by ``select_obs_columns``.
@@ -168,4 +172,16 @@ def select_obs_columns(
         for column in legacy.columns
         if str(column).endswith(OBSERVATION_METADATA_SUFFIXES)
     ]
-    return legacy.drop(columns=metadata_cols)
+    selected = legacy.drop(columns=metadata_cols)
+    if observation_feature_allowlist is None:
+        return selected
+    requested = tuple(str(name) for name in observation_feature_allowlist)
+    if not requested or len(requested) != len(set(requested)):
+        raise ValueError("observation_feature_allowlist must be non-empty and unique")
+    missing = set(requested) - set(selected.columns)
+    if missing:
+        raise ValueError(
+            "observation feature allowlist contains missing or non-observation columns: "
+            f"{sorted(missing)[:10]}"
+        )
+    return selected.loc[:, list(requested)]

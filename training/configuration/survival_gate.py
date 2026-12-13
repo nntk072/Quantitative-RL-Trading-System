@@ -818,6 +818,19 @@ def validate_portfolio_gate(*, cfg: Any, args: Any) -> dict[str, Any] | None:
         if len(seeds) < MIN_SURVIVAL_SEEDS or len(set(seeds)) != len(seeds):
             raise SystemExit(f"survival qualification requires {MIN_SURVIVAL_SEEDS} unique seeds")
         return None
+    if not raw_path and cfg.training.get("require_survival_gate_for_portfolio", True) is False:
+        if reward_mode != "equity_log_growth":
+            raise SystemExit(
+                "direct optimization without a survival gate is restricted to "
+                "the registered equity_log_growth reward"
+            )
+        if cfg.env.get("strict_research_eligibility", False) is not True:
+            raise SystemExit("direct portfolio optimization requires strict research eligibility")
+        if bool(getattr(args, "allow_locked_oos_for_selection", False)):
+            raise SystemExit("portfolio training cannot select using exposed report-period data")
+        if args.algo not in {"ppo", "sac"}:
+            raise SystemExit("direct portfolio optimization requires PPO or SAC")
+        return None
     if not raw_path:
         raise SystemExit(
             "portfolio reward training is blocked until training.survival_gate_manifest "
@@ -957,24 +970,20 @@ def validate_portfolio_gate(*, cfg: Any, args: Any) -> dict[str, Any] | None:
 
 
 def validate_portfolio_data(
-    *, gate: dict[str, Any], dataset_records: dict[str, Any], feat_cache: Path
+    *, gate: dict[str, Any], dataset_records: dict[str, Any], feature_cache_hash: str
 ) -> None:
     """Require portfolio data and feature-cache identity to match qualification.
 
     Args:
         gate: Passing survival gate containing per-seed data identities.
         dataset_records: Dataset manifest records for the portfolio run.
-        feat_cache: Feature-cache path whose hash sidecar identifies its content.
+        feature_cache_hash: Content identity for the feature build used by both runs.
     """
     seeds = gate.get("evidence", [])
     if not seeds:
         raise SystemExit("survival gate has no per-seed data evidence")
-    try:
-        cache_hash = Path(str(feat_cache) + ".hash").read_text(encoding="utf-8").strip()
-    except OSError as exc:
-        raise SystemExit(f"portfolio feature-cache identity is unavailable: {exc}") from exc
     expected = seeds[0]
     if dataset_records != expected.get("datasets"):
         raise SystemExit("portfolio datasets differ from the survival-qualified datasets")
-    if cache_hash != expected.get("feature_cache_hash"):
+    if feature_cache_hash != expected.get("feature_cache_hash"):
         raise SystemExit("portfolio feature cache differs from survival-qualified features")

@@ -2,9 +2,13 @@
 //!
 //! Each property is checked on random operation sequences against an independent running
 //! total kept in the test, not against the production formulas.
+//!
+//! Determinism: every property runs with the fixed seed `SEED`, `CASES` generated cases and
+//! failure persistence off, so a rerun checks the same inputs and writes no regression files.
 
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::test_runner::{Config, RngSeed};
 
 use qrl_domain::order::ORDER_WIRE_LEN;
 use qrl_domain::position::POSITION_WIRE_LEN;
@@ -15,6 +19,21 @@ use qrl_domain::{
 
 /// Largest tick value used by the random sequences; magnitudes stay far inside i64.
 const MAX_TICK_VALUE: i64 = 10_000;
+
+/// Generated cases per property.
+const CASES: u32 = 256;
+
+/// Fixed RNG seed shared by every property in this file.
+const SEED: u64 = 0x5152_4c44_0001_0003;
+
+fn config() -> Config {
+    Config {
+        cases: CASES,
+        rng_seed: RngSeed::Fixed(SEED),
+        failure_persistence: None,
+        ..Config::default()
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 struct FillSpec {
@@ -82,6 +101,8 @@ fn order_step() -> impl Strategy<Value = OrderStep> {
 }
 
 proptest! {
+    #![proptest_config(config())]
+
     /// Cash, realized PnL, fees and open cost reconcile after every fill, accepted or refused.
     #[test]
     fn account_reconciles_after_every_fill(

@@ -71,7 +71,9 @@ def _chdir_repo_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.integration
 class TestBaselineAndReportScripts:
-    def test_run_baseline_eval(self, bars_csv: Path, tmp_path: Path) -> None:
+    def test_run_baseline_eval(
+        self, bars_csv: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         # Arrange
         out_dir = tmp_path / "runs"
         sys.argv = [
@@ -97,7 +99,10 @@ class TestBaselineAndReportScripts:
                 "last_swing_high",
             ]
             oos = report["out_of_sample"]
-            assert np.isfinite(oos["sharpe"])
+            if oos["sharpe"] is None:
+                assert oos["metric_availability"].get("sharpe")
+            else:
+                assert np.isfinite(oos["sharpe"])
             assert oos["n_trades"] >= 0
             assert "sweep_delay" in oos
             if name == "always_flat":
@@ -105,6 +110,9 @@ class TestBaselineAndReportScripts:
                 assert oos["total_pnl"] == 0.0
             elif name == "buy_and_hold":
                 assert oos["n_trades"] > 0, "stop-geometry failure must not pass as a flat baseline"
+        output = capsys.readouterr().out
+        assert "always_flat" in output
+        assert "sharpe=N/A (" in output
 
     def test_report_g3_reads_oos_block(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]

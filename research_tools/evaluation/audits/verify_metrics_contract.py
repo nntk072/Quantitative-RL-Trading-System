@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that final evaluation metric payloads use qrl.performance_metrics.v4."""
+"""Verify that final evaluation metric payloads use the current metric contract."""
 
 from __future__ import annotations
 

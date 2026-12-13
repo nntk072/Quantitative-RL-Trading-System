@@ -44,6 +44,24 @@ def artifact_id(kind: str, semantic_inputs: Any) -> ArtifactId:
     return ArtifactId(kind, hashlib.sha256(payload).hexdigest())
 
 
+def canonical_json_line(payload: Any) -> bytes:
+    """Serialize one value as the canonical JSON line used by logical digests.
+
+    Keys are sorted, separators carry no whitespace, non-finite floats are written
+    as their JSON extensions, and the line ends with a newline. Digests that feed
+    these lines in a fixed order are therefore independent of Python dict ordering.
+
+    Args:
+        payload: JSON-compatible value, such as a mapping, sequence, or scalar.
+
+    Returns:
+        UTF-8 bytes of the canonical line, including the trailing newline.
+    """
+    return (
+        json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=True) + "\n"
+    ).encode("utf-8")
+
+
 def file_sha256(path: str | Path) -> str:
     """Hash file contents in bounded memory for artifact provenance.
 

@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from configuration.paths import repository_root
+from evaluation import evaluation_input_end, evaluation_period_role, evaluation_period_start
 from market_data.loading import BAR_CACHE_VERSION
 
 ROOT = repository_root(__file__)
@@ -150,15 +151,22 @@ def audit_symbol(
     tick_cache_matches_source = _same_tickbook(cached_book, rebuilt_book)
 
     train_end, test_start = get_split_config(cfg)
+    input_end = evaluation_input_end(cfg)
+    evaluation_start = evaluation_period_start(cfg) or str(test_start)
+    period_role = evaluation_period_role(cfg)
     train_start = get_train_start_config(cfg)
-    m1_index = pd.DatetimeIndex(m1_cache.index)
+    coverage_m1_cache = m1_cache
+    if input_end is not None:
+        end_date = pd.Timestamp(input_end).date()
+        coverage_m1_cache = m1_cache.loc[pd.DatetimeIndex(m1_cache.index).date <= end_date]
+    m1_index = pd.DatetimeIndex(coverage_m1_cache.index)
     train_mask = make_train_mask(m1_index, train_end, train_start)
     coverage_cache = tick_execution_split_coverage(
         cached_book,
         m1_index,
         train_mask,
-        str(test_start),
-        session_labels=m1_cache["session"],
+        str(evaluation_start),
+        session_labels=coverage_m1_cache["session"],
         session_timezone=str(cfg.session.tz),
         source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
         max_latency_ns_exclusive=int(latency_ms * 1_000_000),
@@ -168,8 +176,8 @@ def audit_symbol(
         rebuilt_book,
         m1_index,
         train_mask,
-        str(test_start),
-        session_labels=m1_cache["session"],
+        str(evaluation_start),
+        session_labels=coverage_m1_cache["session"],
         session_timezone=str(cfg.session.tz),
         source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
         max_latency_ns_exclusive=int(latency_ms * 1_000_000),
@@ -177,6 +185,9 @@ def audit_symbol(
     )
 
     return {
+        "evaluation_period_role": period_role,
+        "evaluation_start": evaluation_start,
+        "evaluation_end": input_end or str(cfg.data.split.test_end),
         "is_configured_primary": symbol == str(cfg.data.primary),
         "m1_source": {
             "path": str(m1_source),

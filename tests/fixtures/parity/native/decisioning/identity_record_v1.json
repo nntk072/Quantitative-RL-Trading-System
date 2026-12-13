@@ -1,0 +1,4139 @@
+{
+ "schema_version": "native_identity_record.v1",
+ "semantics_version": "native-decisioning.identity-record.v1",
+ "generator": "tests/integration/parity/test_native_identity_record_fixture.py",
+ "seed": 5859829920104513537,
+ "version": "candidate-scoped-source-time-identity.v1",
+ "cases": [
+  {
+   "identity": null,
+   "record": {}
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      1667535522296568705
+     ],
+     [
+      "po3_reclaim_time_ns",
+      1648490784048361368
+     ],
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1646628594507896060
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1787373422303234290
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 1667535522296568705
+     },
+     {
+      "field": "po3_reclaim_time_ns",
+      "time_ns": 1648490784048361368
+     },
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1646628594507896060
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1787373422303234290
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 2,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_po3_sweep_time_ns",
+      1754467084124161614
+     ],
+     [
+      "M3_po3_reclaim_time_ns",
+      1700030447813269038
+     ],
+     [
+      "M3_ifvg_bull_confirmed_at_time_ns",
+      1662144272880483474
+     ],
+     [
+      "M3_po3_ifvg_fvg_origin_time_ns",
+      1878987168300730208
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_po3_sweep_time_ns",
+      "time_ns": 1754467084124161614
+     },
+     {
+      "field": "M3_po3_reclaim_time_ns",
+      "time_ns": 1700030447813269038
+     },
+     {
+      "field": "M3_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1662144272880483474
+     },
+     {
+      "field": "M3_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1878987168300730208
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 3,
+    "source_event_id": "src-3-3bddf5b0",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_po3_sweep_time_ns",
+      1824500448894252295
+     ],
+     [
+      "M5_po3_reclaim_time_ns",
+      1628048694130485271
+     ],
+     [
+      "M5_ifvg_bull_confirmed_at_time_ns",
+      1759581616573780109
+     ],
+     [
+      "M5_po3_ifvg_fvg_origin_time_ns",
+      1675880328761023865
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-3-3bddf5b0",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_po3_sweep_time_ns",
+      "time_ns": 1824500448894252295
+     },
+     {
+      "field": "M5_po3_reclaim_time_ns",
+      "time_ns": 1628048694130485271
+     },
+     {
+      "field": "M5_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1759581616573780109
+     },
+     {
+      "field": "M5_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1675880328761023865
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 4,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_po3_sweep_time_ns",
+      1815724983160588497
+     ],
+     [
+      "M10_po3_reclaim_time_ns",
+      1730110982518626692
+     ],
+     [
+      "M10_ifvg_bull_confirmed_at_time_ns",
+      1863840895741640415
+     ],
+     [
+      "M10_po3_ifvg_fvg_origin_time_ns",
+      1713758314843351209
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_po3_sweep_time_ns",
+      "time_ns": 1815724983160588497
+     },
+     {
+      "field": "M10_po3_reclaim_time_ns",
+      "time_ns": 1730110982518626692
+     },
+     {
+      "field": "M10_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1863840895741640415
+     },
+     {
+      "field": "M10_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1713758314843351209
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 5,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_po3_sweep_time_ns",
+      1846873374364337116
+     ],
+     [
+      "M15_po3_reclaim_time_ns",
+      1698770876375170279
+     ],
+     [
+      "M15_ifvg_bull_confirmed_at_time_ns",
+      1772263673971390093
+     ],
+     [
+      "M15_po3_ifvg_fvg_origin_time_ns",
+      1679714379024640272
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_po3_sweep_time_ns",
+      "time_ns": 1846873374364337116
+     },
+     {
+      "field": "M15_po3_reclaim_time_ns",
+      "time_ns": 1698770876375170279
+     },
+     {
+      "field": "M15_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1772263673971390093
+     },
+     {
+      "field": "M15_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1679714379024640272
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 6,
+    "source_event_id": "src-6-41c50854",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_po3_sweep_time_ns",
+      1789218551746666427
+     ],
+     [
+      "M30_po3_reclaim_time_ns",
+      1648182599120691529
+     ],
+     [
+      "M30_ifvg_bull_confirmed_at_time_ns",
+      1658029657614432388
+     ],
+     [
+      "M30_po3_ifvg_fvg_origin_time_ns",
+      1827538666319260114
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-6-41c50854",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_po3_sweep_time_ns",
+      "time_ns": 1789218551746666427
+     },
+     {
+      "field": "M30_po3_reclaim_time_ns",
+      "time_ns": 1648182599120691529
+     },
+     {
+      "field": "M30_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1658029657614432388
+     },
+     {
+      "field": "M30_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1827538666319260114
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 7,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_po3_sweep_time_ns",
+      1873921552889548301
+     ],
+     [
+      "H1_po3_reclaim_time_ns",
+      1815637093121331975
+     ],
+     [
+      "H1_ifvg_bull_confirmed_at_time_ns",
+      1775542565893359082
+     ],
+     [
+      "H1_po3_ifvg_fvg_origin_time_ns",
+      1759853761443547174
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_po3_sweep_time_ns",
+      "time_ns": 1873921552889548301
+     },
+     {
+      "field": "H1_po3_reclaim_time_ns",
+      "time_ns": 1815637093121331975
+     },
+     {
+      "field": "H1_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1775542565893359082
+     },
+     {
+      "field": "H1_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1759853761443547174
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 8,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_po3_sweep_time_ns",
+      1764920490394175546
+     ],
+     [
+      "H4_po3_reclaim_time_ns",
+      1729801327047194475
+     ],
+     [
+      "H4_ifvg_bull_confirmed_at_time_ns",
+      1642155497444022250
+     ],
+     [
+      "H4_po3_ifvg_fvg_origin_time_ns",
+      1773978181576898689
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_po3_sweep_time_ns",
+      "time_ns": 1764920490394175546
+     },
+     {
+      "field": "H4_po3_reclaim_time_ns",
+      "time_ns": 1729801327047194475
+     },
+     {
+      "field": "H4_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1642155497444022250
+     },
+     {
+      "field": "H4_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1773978181576898689
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 9,
+    "source_event_id": "src-9-640a1571",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_po3_sweep_time_ns",
+      1827013826158478113
+     ],
+     [
+      "D1_po3_reclaim_time_ns",
+      1668883650043340219
+     ],
+     [
+      "D1_ifvg_bull_confirmed_at_time_ns",
+      1804332382416022749
+     ],
+     [
+      "D1_po3_ifvg_fvg_origin_time_ns",
+      1624965167166056778
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-9-640a1571",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_po3_sweep_time_ns",
+      "time_ns": 1827013826158478113
+     },
+     {
+      "field": "D1_po3_reclaim_time_ns",
+      "time_ns": 1668883650043340219
+     },
+     {
+      "field": "D1_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1804332382416022749
+     },
+     {
+      "field": "D1_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1624965167166056778
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 10,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ob_bull_origin_time_ms",
+      1886426099312115677
+     ],
+     [
+      "ob_bull_retest_confirmed_at_time_ns",
+      1633528246843004024
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ob_bull_origin_time_ms",
+      "time_ns": 1886426099312115677
+     },
+     {
+      "field": "ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1633528246843004024
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 11,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_ob_bull_origin_time_ms",
+      1685580045854753338
+     ],
+     [
+      "M3_ob_bull_retest_confirmed_at_time_ns",
+      1727784704805115832
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_ob_bull_origin_time_ms",
+      "time_ns": 1685580045854753338
+     },
+     {
+      "field": "M3_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1727784704805115832
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 12,
+    "source_event_id": "src-12-6f0cf2af",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_ob_bull_origin_time_ms",
+      1667441799239700621
+     ],
+     [
+      "M5_ob_bull_retest_confirmed_at_time_ns",
+      1688872243670465879
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-12-6f0cf2af",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_ob_bull_origin_time_ms",
+      "time_ns": 1667441799239700621
+     },
+     {
+      "field": "M5_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1688872243670465879
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 13,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_ob_bull_origin_time_ms",
+      1843838506505642432
+     ],
+     [
+      "M10_ob_bull_retest_confirmed_at_time_ns",
+      1862241103527014408
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_ob_bull_origin_time_ms",
+      "time_ns": 1843838506505642432
+     },
+     {
+      "field": "M10_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1862241103527014408
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 14,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_ob_bull_origin_time_ms",
+      1760188878509379355
+     ],
+     [
+      "M15_ob_bull_retest_confirmed_at_time_ns",
+      1887409486749067886
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_ob_bull_origin_time_ms",
+      "time_ns": 1760188878509379355
+     },
+     {
+      "field": "M15_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1887409486749067886
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 15,
+    "source_event_id": "src-15-b283b145",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_ob_bull_origin_time_ms",
+      1738549736493790864
+     ],
+     [
+      "M30_ob_bull_retest_confirmed_at_time_ns",
+      1843062302952946100
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-15-b283b145",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_ob_bull_origin_time_ms",
+      "time_ns": 1738549736493790864
+     },
+     {
+      "field": "M30_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1843062302952946100
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 16,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_ob_bull_origin_time_ms",
+      1647379947821691706
+     ],
+     [
+      "H1_ob_bull_retest_confirmed_at_time_ns",
+      1848107579700232475
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_ob_bull_origin_time_ms",
+      "time_ns": 1647379947821691706
+     },
+     {
+      "field": "H1_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1848107579700232475
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 17,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_ob_bull_origin_time_ms",
+      1694847178416540663
+     ],
+     [
+      "H4_ob_bull_retest_confirmed_at_time_ns",
+      1667614916530156148
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_ob_bull_origin_time_ms",
+      "time_ns": 1694847178416540663
+     },
+     {
+      "field": "H4_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1667614916530156148
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 18,
+    "source_event_id": "src-18-b853a25a",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_ob_bull_origin_time_ms",
+      1638426464134365027
+     ],
+     [
+      "D1_ob_bull_retest_confirmed_at_time_ns",
+      1848621587064530185
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-18-b853a25a",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_ob_bull_origin_time_ms",
+      "time_ns": 1638426464134365027
+     },
+     {
+      "field": "D1_ob_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1848621587064530185
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 19,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "standard_deviation_leg_start_time_ns",
+      1864402055855957975
+     ],
+     [
+      "standard_deviation_leg_end_time_ns",
+      1872424997170158387
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "standard_deviation_leg_start_time_ns",
+      "time_ns": 1864402055855957975
+     },
+     {
+      "field": "standard_deviation_leg_end_time_ns",
+      "time_ns": 1872424997170158387
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 20,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_standard_deviation_leg_start_time_ns",
+      1787313055190742743
+     ],
+     [
+      "M3_standard_deviation_leg_end_time_ns",
+      1844874359515572293
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_standard_deviation_leg_start_time_ns",
+      "time_ns": 1787313055190742743
+     },
+     {
+      "field": "M3_standard_deviation_leg_end_time_ns",
+      "time_ns": 1844874359515572293
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 21,
+    "source_event_id": "src-21-cb051b3f",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_standard_deviation_leg_start_time_ns",
+      1778291443093097575
+     ],
+     [
+      "M5_standard_deviation_leg_end_time_ns",
+      1723208906674115262
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-21-cb051b3f",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_standard_deviation_leg_start_time_ns",
+      "time_ns": 1778291443093097575
+     },
+     {
+      "field": "M5_standard_deviation_leg_end_time_ns",
+      "time_ns": 1723208906674115262
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 22,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_standard_deviation_leg_start_time_ns",
+      1867856697985141447
+     ],
+     [
+      "M10_standard_deviation_leg_end_time_ns",
+      1643368777940267478
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_standard_deviation_leg_start_time_ns",
+      "time_ns": 1867856697985141447
+     },
+     {
+      "field": "M10_standard_deviation_leg_end_time_ns",
+      "time_ns": 1643368777940267478
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 23,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_standard_deviation_leg_start_time_ns",
+      1816105477147688400
+     ],
+     [
+      "M15_standard_deviation_leg_end_time_ns",
+      1830967073864941254
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_standard_deviation_leg_start_time_ns",
+      "time_ns": 1816105477147688400
+     },
+     {
+      "field": "M15_standard_deviation_leg_end_time_ns",
+      "time_ns": 1830967073864941254
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 24,
+    "source_event_id": "src-24-5178581e",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_standard_deviation_leg_start_time_ns",
+      1605041632148421275
+     ],
+     [
+      "M30_standard_deviation_leg_end_time_ns",
+      1704547441360120700
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-24-5178581e",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_standard_deviation_leg_start_time_ns",
+      "time_ns": 1605041632148421275
+     },
+     {
+      "field": "M30_standard_deviation_leg_end_time_ns",
+      "time_ns": 1704547441360120700
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 25,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_standard_deviation_leg_start_time_ns",
+      1697738826316608683
+     ],
+     [
+      "H1_standard_deviation_leg_end_time_ns",
+      1736986232226173755
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_standard_deviation_leg_start_time_ns",
+      "time_ns": 1697738826316608683
+     },
+     {
+      "field": "H1_standard_deviation_leg_end_time_ns",
+      "time_ns": 1736986232226173755
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 26,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_standard_deviation_leg_start_time_ns",
+      1653112225110148578
+     ],
+     [
+      "H4_standard_deviation_leg_end_time_ns",
+      1695953684175149444
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_standard_deviation_leg_start_time_ns",
+      "time_ns": 1653112225110148578
+     },
+     {
+      "field": "H4_standard_deviation_leg_end_time_ns",
+      "time_ns": 1695953684175149444
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 27,
+    "source_event_id": "src-27-aba71760",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_standard_deviation_leg_start_time_ns",
+      1833549027387557680
+     ],
+     [
+      "D1_standard_deviation_leg_end_time_ns",
+      1633293609426455393
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-27-aba71760",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_standard_deviation_leg_start_time_ns",
+      "time_ns": 1833549027387557680
+     },
+     {
+      "field": "D1_standard_deviation_leg_end_time_ns",
+      "time_ns": 1633293609426455393
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 28,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "fvg_bull_retest_confirmed_at_time_ns",
+      1802694152861800925
+     ],
+     [
+      "fvg_bull_retest_origin_time_ns",
+      1804043783258684232
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1802694152861800925
+     },
+     {
+      "field": "fvg_bull_retest_origin_time_ns",
+      "time_ns": 1804043783258684232
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 29,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_fvg_bull_retest_confirmed_at_time_ns",
+      1760508639445948916
+     ],
+     [
+      "M3_fvg_bull_retest_origin_time_ns",
+      1687798484703691680
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1760508639445948916
+     },
+     {
+      "field": "M3_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1687798484703691680
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 30,
+    "source_event_id": "src-30-b4e32b5d",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_fvg_bull_retest_confirmed_at_time_ns",
+      1671232888714526931
+     ],
+     [
+      "M5_fvg_bull_retest_origin_time_ns",
+      1816864977531750638
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-30-b4e32b5d",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1671232888714526931
+     },
+     {
+      "field": "M5_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1816864977531750638
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 31,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_fvg_bull_retest_confirmed_at_time_ns",
+      1734752403037697411
+     ],
+     [
+      "M10_fvg_bull_retest_origin_time_ns",
+      1882777488378399375
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1734752403037697411
+     },
+     {
+      "field": "M10_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1882777488378399375
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 32,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_fvg_bull_retest_confirmed_at_time_ns",
+      1699508713433380529
+     ],
+     [
+      "M15_fvg_bull_retest_origin_time_ns",
+      1676246944717449199
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1699508713433380529
+     },
+     {
+      "field": "M15_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1676246944717449199
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 33,
+    "source_event_id": "src-33-0e81ff08",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_fvg_bull_retest_confirmed_at_time_ns",
+      1602698799197127715
+     ],
+     [
+      "M30_fvg_bull_retest_origin_time_ns",
+      1691314485630040724
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-33-0e81ff08",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1602698799197127715
+     },
+     {
+      "field": "M30_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1691314485630040724
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 34,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_fvg_bull_retest_confirmed_at_time_ns",
+      1840967327684323616
+     ],
+     [
+      "H1_fvg_bull_retest_origin_time_ns",
+      1663261686056914941
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1840967327684323616
+     },
+     {
+      "field": "H1_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1663261686056914941
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 35,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_fvg_bull_retest_confirmed_at_time_ns",
+      1881171040204973866
+     ],
+     [
+      "H4_fvg_bull_retest_origin_time_ns",
+      1869689678522806329
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1881171040204973866
+     },
+     {
+      "field": "H4_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1869689678522806329
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 36,
+    "source_event_id": "src-36-97e40de2",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_fvg_bull_retest_confirmed_at_time_ns",
+      1739913071560479061
+     ],
+     [
+      "D1_fvg_bull_retest_origin_time_ns",
+      1671052050020849035
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-36-97e40de2",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_fvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1739913071560479061
+     },
+     {
+      "field": "D1_fvg_bull_retest_origin_time_ns",
+      "time_ns": 1671052050020849035
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 37,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1858978781582589102
+     ],
+     [
+      "ifvg_bull_retest_confirmed_at_time_ns",
+      1709776440260852283
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1748163773957760812
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1858978781582589102
+     },
+     {
+      "field": "ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1709776440260852283
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1748163773957760812
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 38,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_ifvg_bull_confirmed_at_time_ns",
+      1757767210824967715
+     ],
+     [
+      "M3_ifvg_bull_retest_confirmed_at_time_ns",
+      1629641482592303283
+     ],
+     [
+      "M3_ifvg_bull_fvg_origin_time_ns",
+      1884246050171340746
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1757767210824967715
+     },
+     {
+      "field": "M3_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1629641482592303283
+     },
+     {
+      "field": "M3_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1884246050171340746
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 39,
+    "source_event_id": "src-39-f040056e",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_ifvg_bull_confirmed_at_time_ns",
+      1655975965224754218
+     ],
+     [
+      "M5_ifvg_bull_retest_confirmed_at_time_ns",
+      1710957591443809401
+     ],
+     [
+      "M5_ifvg_bull_fvg_origin_time_ns",
+      1701904539386028865
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-39-f040056e",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1655975965224754218
+     },
+     {
+      "field": "M5_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1710957591443809401
+     },
+     {
+      "field": "M5_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1701904539386028865
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 40,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_ifvg_bull_confirmed_at_time_ns",
+      1657989633354505001
+     ],
+     [
+      "M10_ifvg_bull_retest_confirmed_at_time_ns",
+      1750374864455513765
+     ],
+     [
+      "M10_ifvg_bull_fvg_origin_time_ns",
+      1717982256075300648
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1657989633354505001
+     },
+     {
+      "field": "M10_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1750374864455513765
+     },
+     {
+      "field": "M10_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1717982256075300648
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 41,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_ifvg_bull_confirmed_at_time_ns",
+      1749582503277475427
+     ],
+     [
+      "M15_ifvg_bull_retest_confirmed_at_time_ns",
+      1779447421957544908
+     ],
+     [
+      "M15_ifvg_bull_fvg_origin_time_ns",
+      1835971566871051425
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1749582503277475427
+     },
+     {
+      "field": "M15_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1779447421957544908
+     },
+     {
+      "field": "M15_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1835971566871051425
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 42,
+    "source_event_id": "src-42-34cfd2b9",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_ifvg_bull_confirmed_at_time_ns",
+      1893176151259836879
+     ],
+     [
+      "M30_ifvg_bull_retest_confirmed_at_time_ns",
+      1723660714033308017
+     ],
+     [
+      "M30_ifvg_bull_fvg_origin_time_ns",
+      1835083854978586826
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-42-34cfd2b9",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1893176151259836879
+     },
+     {
+      "field": "M30_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1723660714033308017
+     },
+     {
+      "field": "M30_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1835083854978586826
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 43,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_ifvg_bull_confirmed_at_time_ns",
+      1880306737421313360
+     ],
+     [
+      "H1_ifvg_bull_retest_confirmed_at_time_ns",
+      1899913108785619078
+     ],
+     [
+      "H1_ifvg_bull_fvg_origin_time_ns",
+      1836581898030051978
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1880306737421313360
+     },
+     {
+      "field": "H1_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1899913108785619078
+     },
+     {
+      "field": "H1_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1836581898030051978
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 44,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_ifvg_bull_confirmed_at_time_ns",
+      1880457562907883166
+     ],
+     [
+      "H4_ifvg_bull_retest_confirmed_at_time_ns",
+      1859643209018042831
+     ],
+     [
+      "H4_ifvg_bull_fvg_origin_time_ns",
+      1672214842422983146
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1880457562907883166
+     },
+     {
+      "field": "H4_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1859643209018042831
+     },
+     {
+      "field": "H4_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1672214842422983146
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 45,
+    "source_event_id": "src-45-2a9bc4db",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_ifvg_bull_confirmed_at_time_ns",
+      1632959021067947064
+     ],
+     [
+      "D1_ifvg_bull_retest_confirmed_at_time_ns",
+      1720701119988312543
+     ],
+     [
+      "D1_ifvg_bull_fvg_origin_time_ns",
+      1754266242091206926
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-45-2a9bc4db",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1632959021067947064
+     },
+     {
+      "field": "D1_ifvg_bull_retest_confirmed_at_time_ns",
+      "time_ns": 1720701119988312543
+     },
+     {
+      "field": "D1_ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1754266242091206926
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 46,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1735733227624272742
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1786044648334761815
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1735733227624272742
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1786044648334761815
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 47,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1690255005938892544
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1633939400561121656
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1690255005938892544
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1633939400561121656
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 48,
+    "source_event_id": "src-48-561824a8",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1739591424878636983
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1887071262474941766
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-48-561824a8",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1739591424878636983
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1887071262474941766
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 49,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1699895712018007342
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1843995871358310884
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1699895712018007342
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1843995871358310884
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 50,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1881683918492976374
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1718027899041506960
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1881683918492976374
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1718027899041506960
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 51,
+    "source_event_id": "src-51-ee98eb08",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1622798461806893390
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1682051728480701964
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-51-ee98eb08",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1622798461806893390
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1682051728480701964
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 52,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1819609842641670808
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1738610028946193477
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1819609842641670808
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1738610028946193477
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 53,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1663478165174762382
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1742395003715598579
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1663478165174762382
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1742395003715598579
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 54,
+    "source_event_id": "src-54-9434fcb1",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1850418394088344172
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1733658393004570570
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-54-9434fcb1",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1850418394088344172
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1733658393004570570
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 55,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      1865175813193249954
+     ],
+     [
+      "po3_reclaim_time_ns",
+      1792309056113733058
+     ],
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1694350556353542626
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1747433478988794923
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 1865175813193249954
+     },
+     {
+      "field": "po3_reclaim_time_ns",
+      "time_ns": 1792309056113733058
+     },
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1694350556353542626
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1747433478988794923
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 56,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_po3_sweep_time_ns",
+      1695394363401246135
+     ],
+     [
+      "M3_po3_reclaim_time_ns",
+      1706752328725613727
+     ],
+     [
+      "M3_ifvg_bear_confirmed_at_time_ns",
+      1613636928615577336
+     ],
+     [
+      "M3_po3_ifvg_fvg_origin_time_ns",
+      1696324469815427643
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_po3_sweep_time_ns",
+      "time_ns": 1695394363401246135
+     },
+     {
+      "field": "M3_po3_reclaim_time_ns",
+      "time_ns": 1706752328725613727
+     },
+     {
+      "field": "M3_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1613636928615577336
+     },
+     {
+      "field": "M3_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1696324469815427643
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 57,
+    "source_event_id": "src-57-f1d7da34",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_po3_sweep_time_ns",
+      1827569698401002182
+     ],
+     [
+      "M5_po3_reclaim_time_ns",
+      1837600042912626158
+     ],
+     [
+      "M5_ifvg_bear_confirmed_at_time_ns",
+      1606675966161989567
+     ],
+     [
+      "M5_po3_ifvg_fvg_origin_time_ns",
+      1710452511042111551
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-57-f1d7da34",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_po3_sweep_time_ns",
+      "time_ns": 1827569698401002182
+     },
+     {
+      "field": "M5_po3_reclaim_time_ns",
+      "time_ns": 1837600042912626158
+     },
+     {
+      "field": "M5_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1606675966161989567
+     },
+     {
+      "field": "M5_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1710452511042111551
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 58,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_po3_sweep_time_ns",
+      1868977518655615835
+     ],
+     [
+      "M10_po3_reclaim_time_ns",
+      1776946541945671748
+     ],
+     [
+      "M10_ifvg_bear_confirmed_at_time_ns",
+      1697619125534068033
+     ],
+     [
+      "M10_po3_ifvg_fvg_origin_time_ns",
+      1788593459740079791
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_po3_sweep_time_ns",
+      "time_ns": 1868977518655615835
+     },
+     {
+      "field": "M10_po3_reclaim_time_ns",
+      "time_ns": 1776946541945671748
+     },
+     {
+      "field": "M10_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1697619125534068033
+     },
+     {
+      "field": "M10_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1788593459740079791
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 59,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_po3_sweep_time_ns",
+      1641021867624530226
+     ],
+     [
+      "M15_po3_reclaim_time_ns",
+      1821231290140891487
+     ],
+     [
+      "M15_ifvg_bear_confirmed_at_time_ns",
+      1703166925604405605
+     ],
+     [
+      "M15_po3_ifvg_fvg_origin_time_ns",
+      1869291341529204080
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_po3_sweep_time_ns",
+      "time_ns": 1641021867624530226
+     },
+     {
+      "field": "M15_po3_reclaim_time_ns",
+      "time_ns": 1821231290140891487
+     },
+     {
+      "field": "M15_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1703166925604405605
+     },
+     {
+      "field": "M15_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1869291341529204080
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 60,
+    "source_event_id": "src-60-0e2606e9",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_po3_sweep_time_ns",
+      1604627015627770560
+     ],
+     [
+      "M30_po3_reclaim_time_ns",
+      1692651113431249907
+     ],
+     [
+      "M30_ifvg_bear_confirmed_at_time_ns",
+      1798132254164475494
+     ],
+     [
+      "M30_po3_ifvg_fvg_origin_time_ns",
+      1693859500743376861
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-60-0e2606e9",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_po3_sweep_time_ns",
+      "time_ns": 1604627015627770560
+     },
+     {
+      "field": "M30_po3_reclaim_time_ns",
+      "time_ns": 1692651113431249907
+     },
+     {
+      "field": "M30_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1798132254164475494
+     },
+     {
+      "field": "M30_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1693859500743376861
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 61,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_po3_sweep_time_ns",
+      1855691279031356188
+     ],
+     [
+      "H1_po3_reclaim_time_ns",
+      1708720360094895326
+     ],
+     [
+      "H1_ifvg_bear_confirmed_at_time_ns",
+      1862426575375429894
+     ],
+     [
+      "H1_po3_ifvg_fvg_origin_time_ns",
+      1800045632341355561
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_po3_sweep_time_ns",
+      "time_ns": 1855691279031356188
+     },
+     {
+      "field": "H1_po3_reclaim_time_ns",
+      "time_ns": 1708720360094895326
+     },
+     {
+      "field": "H1_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1862426575375429894
+     },
+     {
+      "field": "H1_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1800045632341355561
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 62,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_po3_sweep_time_ns",
+      1638529207418584011
+     ],
+     [
+      "H4_po3_reclaim_time_ns",
+      1751211015037091214
+     ],
+     [
+      "H4_ifvg_bear_confirmed_at_time_ns",
+      1708696493474174358
+     ],
+     [
+      "H4_po3_ifvg_fvg_origin_time_ns",
+      1693117076362366772
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_po3_sweep_time_ns",
+      "time_ns": 1638529207418584011
+     },
+     {
+      "field": "H4_po3_reclaim_time_ns",
+      "time_ns": 1751211015037091214
+     },
+     {
+      "field": "H4_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1708696493474174358
+     },
+     {
+      "field": "H4_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1693117076362366772
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 63,
+    "source_event_id": "src-63-2347a88b",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_po3_sweep_time_ns",
+      1601498649834474404
+     ],
+     [
+      "D1_po3_reclaim_time_ns",
+      1824905956938753827
+     ],
+     [
+      "D1_ifvg_bear_confirmed_at_time_ns",
+      1836371360240519854
+     ],
+     [
+      "D1_po3_ifvg_fvg_origin_time_ns",
+      1850021114459862762
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-63-2347a88b",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_po3_sweep_time_ns",
+      "time_ns": 1601498649834474404
+     },
+     {
+      "field": "D1_po3_reclaim_time_ns",
+      "time_ns": 1824905956938753827
+     },
+     {
+      "field": "D1_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1836371360240519854
+     },
+     {
+      "field": "D1_po3_ifvg_fvg_origin_time_ns",
+      "time_ns": 1850021114459862762
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 64,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ob_bear_origin_time_ms",
+      1729795228819964196
+     ],
+     [
+      "ob_bear_retest_confirmed_at_time_ns",
+      1826093087500195702
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ob_bear_origin_time_ms",
+      "time_ns": 1729795228819964196
+     },
+     {
+      "field": "ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1826093087500195702
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 65,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_ob_bear_origin_time_ms",
+      1846165831293460499
+     ],
+     [
+      "M3_ob_bear_retest_confirmed_at_time_ns",
+      1602439880161142264
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_ob_bear_origin_time_ms",
+      "time_ns": 1846165831293460499
+     },
+     {
+      "field": "M3_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1602439880161142264
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 66,
+    "source_event_id": "src-66-7f793a88",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_ob_bear_origin_time_ms",
+      1689622397625202731
+     ],
+     [
+      "M5_ob_bear_retest_confirmed_at_time_ns",
+      1807507342570633634
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-66-7f793a88",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_ob_bear_origin_time_ms",
+      "time_ns": 1689622397625202731
+     },
+     {
+      "field": "M5_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1807507342570633634
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 67,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_ob_bear_origin_time_ms",
+      1716717939631930297
+     ],
+     [
+      "M10_ob_bear_retest_confirmed_at_time_ns",
+      1852001528594651154
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_ob_bear_origin_time_ms",
+      "time_ns": 1716717939631930297
+     },
+     {
+      "field": "M10_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1852001528594651154
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 68,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_ob_bear_origin_time_ms",
+      1740526659697359832
+     ],
+     [
+      "M15_ob_bear_retest_confirmed_at_time_ns",
+      1825311537918030912
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_ob_bear_origin_time_ms",
+      "time_ns": 1740526659697359832
+     },
+     {
+      "field": "M15_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1825311537918030912
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 69,
+    "source_event_id": "src-69-93b3a679",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_ob_bear_origin_time_ms",
+      1738764722746130845
+     ],
+     [
+      "M30_ob_bear_retest_confirmed_at_time_ns",
+      1787205378646365511
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-69-93b3a679",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_ob_bear_origin_time_ms",
+      "time_ns": 1738764722746130845
+     },
+     {
+      "field": "M30_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1787205378646365511
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 70,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_ob_bear_origin_time_ms",
+      1741759210658818491
+     ],
+     [
+      "H1_ob_bear_retest_confirmed_at_time_ns",
+      1656171704141853088
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_ob_bear_origin_time_ms",
+      "time_ns": 1741759210658818491
+     },
+     {
+      "field": "H1_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1656171704141853088
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 71,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_ob_bear_origin_time_ms",
+      1877407476182732393
+     ],
+     [
+      "H4_ob_bear_retest_confirmed_at_time_ns",
+      1769414596925195234
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_ob_bear_origin_time_ms",
+      "time_ns": 1877407476182732393
+     },
+     {
+      "field": "H4_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1769414596925195234
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 72,
+    "source_event_id": "src-72-af6ce139",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_ob_bear_origin_time_ms",
+      1667979587094345147
+     ],
+     [
+      "D1_ob_bear_retest_confirmed_at_time_ns",
+      1709557645438907273
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-72-af6ce139",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_ob_bear_origin_time_ms",
+      "time_ns": 1667979587094345147
+     },
+     {
+      "field": "D1_ob_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1709557645438907273
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 73,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "standard_deviation_leg_start_time_ns",
+      1779408849325742132
+     ],
+     [
+      "standard_deviation_leg_end_time_ns",
+      1728714712700371651
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "standard_deviation_leg_start_time_ns",
+      "time_ns": 1779408849325742132
+     },
+     {
+      "field": "standard_deviation_leg_end_time_ns",
+      "time_ns": 1728714712700371651
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 74,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_standard_deviation_leg_start_time_ns",
+      1834878786284146172
+     ],
+     [
+      "M3_standard_deviation_leg_end_time_ns",
+      1758414863661792220
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_standard_deviation_leg_start_time_ns",
+      "time_ns": 1834878786284146172
+     },
+     {
+      "field": "M3_standard_deviation_leg_end_time_ns",
+      "time_ns": 1758414863661792220
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 75,
+    "source_event_id": "src-75-6c4a8239",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_standard_deviation_leg_start_time_ns",
+      1701848921488432008
+     ],
+     [
+      "M5_standard_deviation_leg_end_time_ns",
+      1791446444138403956
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-75-6c4a8239",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_standard_deviation_leg_start_time_ns",
+      "time_ns": 1701848921488432008
+     },
+     {
+      "field": "M5_standard_deviation_leg_end_time_ns",
+      "time_ns": 1791446444138403956
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 76,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_standard_deviation_leg_start_time_ns",
+      1632660935170389111
+     ],
+     [
+      "M10_standard_deviation_leg_end_time_ns",
+      1639501437088798280
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_standard_deviation_leg_start_time_ns",
+      "time_ns": 1632660935170389111
+     },
+     {
+      "field": "M10_standard_deviation_leg_end_time_ns",
+      "time_ns": 1639501437088798280
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 77,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_standard_deviation_leg_start_time_ns",
+      1679243667230329995
+     ],
+     [
+      "M15_standard_deviation_leg_end_time_ns",
+      1626859725741618845
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_standard_deviation_leg_start_time_ns",
+      "time_ns": 1679243667230329995
+     },
+     {
+      "field": "M15_standard_deviation_leg_end_time_ns",
+      "time_ns": 1626859725741618845
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 78,
+    "source_event_id": "src-78-2cfffc19",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_standard_deviation_leg_start_time_ns",
+      1883412919268690330
+     ],
+     [
+      "M30_standard_deviation_leg_end_time_ns",
+      1891478662977270495
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-78-2cfffc19",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_standard_deviation_leg_start_time_ns",
+      "time_ns": 1883412919268690330
+     },
+     {
+      "field": "M30_standard_deviation_leg_end_time_ns",
+      "time_ns": 1891478662977270495
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 79,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_standard_deviation_leg_start_time_ns",
+      1693193095139089977
+     ],
+     [
+      "H1_standard_deviation_leg_end_time_ns",
+      1894716937642891746
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_standard_deviation_leg_start_time_ns",
+      "time_ns": 1693193095139089977
+     },
+     {
+      "field": "H1_standard_deviation_leg_end_time_ns",
+      "time_ns": 1894716937642891746
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 80,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_standard_deviation_leg_start_time_ns",
+      1681277903183181688
+     ],
+     [
+      "H4_standard_deviation_leg_end_time_ns",
+      1728032877676553776
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_standard_deviation_leg_start_time_ns",
+      "time_ns": 1681277903183181688
+     },
+     {
+      "field": "H4_standard_deviation_leg_end_time_ns",
+      "time_ns": 1728032877676553776
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 81,
+    "source_event_id": "src-81-47bd43f0",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_standard_deviation_leg_start_time_ns",
+      1668910981733046307
+     ],
+     [
+      "D1_standard_deviation_leg_end_time_ns",
+      1613483162160201060
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-81-47bd43f0",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_standard_deviation_leg_start_time_ns",
+      "time_ns": 1668910981733046307
+     },
+     {
+      "field": "D1_standard_deviation_leg_end_time_ns",
+      "time_ns": 1613483162160201060
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 82,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "fvg_bear_retest_confirmed_at_time_ns",
+      1629426672811024668
+     ],
+     [
+      "fvg_bear_retest_origin_time_ns",
+      1789869152109493304
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1629426672811024668
+     },
+     {
+      "field": "fvg_bear_retest_origin_time_ns",
+      "time_ns": 1789869152109493304
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 83,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_fvg_bear_retest_confirmed_at_time_ns",
+      1854034260042836414
+     ],
+     [
+      "M3_fvg_bear_retest_origin_time_ns",
+      1838224014430662362
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1854034260042836414
+     },
+     {
+      "field": "M3_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1838224014430662362
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 84,
+    "source_event_id": "src-84-2e9a9005",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_fvg_bear_retest_confirmed_at_time_ns",
+      1700827617626522130
+     ],
+     [
+      "M5_fvg_bear_retest_origin_time_ns",
+      1668651109545197754
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-84-2e9a9005",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1700827617626522130
+     },
+     {
+      "field": "M5_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1668651109545197754
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 85,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_fvg_bear_retest_confirmed_at_time_ns",
+      1719831627936026185
+     ],
+     [
+      "M10_fvg_bear_retest_origin_time_ns",
+      1749635449414021966
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1719831627936026185
+     },
+     {
+      "field": "M10_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1749635449414021966
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 86,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_fvg_bear_retest_confirmed_at_time_ns",
+      1820493644296769410
+     ],
+     [
+      "M15_fvg_bear_retest_origin_time_ns",
+      1742263950614517883
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1820493644296769410
+     },
+     {
+      "field": "M15_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1742263950614517883
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 87,
+    "source_event_id": "src-87-e4512a4c",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_fvg_bear_retest_confirmed_at_time_ns",
+      1740430393949374994
+     ],
+     [
+      "M30_fvg_bear_retest_origin_time_ns",
+      1881882040050456529
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-87-e4512a4c",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1740430393949374994
+     },
+     {
+      "field": "M30_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1881882040050456529
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 88,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_fvg_bear_retest_confirmed_at_time_ns",
+      1750799290147655806
+     ],
+     [
+      "H1_fvg_bear_retest_origin_time_ns",
+      1683739935160418685
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1750799290147655806
+     },
+     {
+      "field": "H1_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1683739935160418685
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 89,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_fvg_bear_retest_confirmed_at_time_ns",
+      1823092370405383033
+     ],
+     [
+      "H4_fvg_bear_retest_origin_time_ns",
+      1896723699890554852
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1823092370405383033
+     },
+     {
+      "field": "H4_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1896723699890554852
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 90,
+    "source_event_id": "src-90-677c4606",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_fvg_bear_retest_confirmed_at_time_ns",
+      1866910710171506919
+     ],
+     [
+      "D1_fvg_bear_retest_origin_time_ns",
+      1786793774076747331
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-90-677c4606",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_fvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1866910710171506919
+     },
+     {
+      "field": "D1_fvg_bear_retest_origin_time_ns",
+      "time_ns": 1786793774076747331
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 91,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1699311519840979855
+     ],
+     [
+      "ifvg_bear_retest_confirmed_at_time_ns",
+      1602280990468950786
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1738662197475107280
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1699311519840979855
+     },
+     {
+      "field": "ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1602280990468950786
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1738662197475107280
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 92,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M3_ifvg_bear_confirmed_at_time_ns",
+      1651347178178240051
+     ],
+     [
+      "M3_ifvg_bear_retest_confirmed_at_time_ns",
+      1820178785114010009
+     ],
+     [
+      "M3_ifvg_bear_fvg_origin_time_ns",
+      1739575992920072787
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M3_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1651347178178240051
+     },
+     {
+      "field": "M3_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1820178785114010009
+     },
+     {
+      "field": "M3_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1739575992920072787
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 93,
+    "source_event_id": "src-93-5ac84f46",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M5_ifvg_bear_confirmed_at_time_ns",
+      1869467064992767990
+     ],
+     [
+      "M5_ifvg_bear_retest_confirmed_at_time_ns",
+      1816345946312546901
+     ],
+     [
+      "M5_ifvg_bear_fvg_origin_time_ns",
+      1803122205432574147
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-93-5ac84f46",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M5_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1869467064992767990
+     },
+     {
+      "field": "M5_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1816345946312546901
+     },
+     {
+      "field": "M5_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1803122205432574147
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 94,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "M10_ifvg_bear_confirmed_at_time_ns",
+      1716971378484849485
+     ],
+     [
+      "M10_ifvg_bear_retest_confirmed_at_time_ns",
+      1675596729436604046
+     ],
+     [
+      "M10_ifvg_bear_fvg_origin_time_ns",
+      1605873024854895794
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M10_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1716971378484849485
+     },
+     {
+      "field": "M10_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1675596729436604046
+     },
+     {
+      "field": "M10_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1605873024854895794
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 95,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "M15_ifvg_bear_confirmed_at_time_ns",
+      1716449136264016359
+     ],
+     [
+      "M15_ifvg_bear_retest_confirmed_at_time_ns",
+      1825008556595938431
+     ],
+     [
+      "M15_ifvg_bear_fvg_origin_time_ns",
+      1781975330594337066
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M15_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1716449136264016359
+     },
+     {
+      "field": "M15_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1825008556595938431
+     },
+     {
+      "field": "M15_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1781975330594337066
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 96,
+    "source_event_id": "src-96-d9d3d03e",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "M30_ifvg_bear_confirmed_at_time_ns",
+      1668521132530271548
+     ],
+     [
+      "M30_ifvg_bear_retest_confirmed_at_time_ns",
+      1692783190833546425
+     ],
+     [
+      "M30_ifvg_bear_fvg_origin_time_ns",
+      1840646851673082432
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-96-d9d3d03e",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "M30_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1668521132530271548
+     },
+     {
+      "field": "M30_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1692783190833546425
+     },
+     {
+      "field": "M30_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1840646851673082432
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 97,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "H1_ifvg_bear_confirmed_at_time_ns",
+      1624712034105040865
+     ],
+     [
+      "H1_ifvg_bear_retest_confirmed_at_time_ns",
+      1862782504567149188
+     ],
+     [
+      "H1_ifvg_bear_fvg_origin_time_ns",
+      1610582516800002867
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H1_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1624712034105040865
+     },
+     {
+      "field": "H1_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1862782504567149188
+     },
+     {
+      "field": "H1_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1610582516800002867
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 98,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "H4_ifvg_bear_confirmed_at_time_ns",
+      1854329743060049593
+     ],
+     [
+      "H4_ifvg_bear_retest_confirmed_at_time_ns",
+      1813683863920671530
+     ],
+     [
+      "H4_ifvg_bear_fvg_origin_time_ns",
+      1824479543439040460
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "H4_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1854329743060049593
+     },
+     {
+      "field": "H4_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1813683863920671530
+     },
+     {
+      "field": "H4_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1824479543439040460
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 99,
+    "source_event_id": "src-99-9478a6f9",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "D1_ifvg_bear_confirmed_at_time_ns",
+      1857738602965847851
+     ],
+     [
+      "D1_ifvg_bear_retest_confirmed_at_time_ns",
+      1789653901942789896
+     ],
+     [
+      "D1_ifvg_bear_fvg_origin_time_ns",
+      1872338789147038646
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-99-9478a6f9",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "D1_ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1857738602965847851
+     },
+     {
+      "field": "D1_ifvg_bear_retest_confirmed_at_time_ns",
+      "time_ns": 1789653901942789896
+     },
+     {
+      "field": "D1_ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1872338789147038646
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 100,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1787919937901261167
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1814141075420519749
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1787919937901261167
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1814141075420519749
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 101,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1728019588566429686
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1675778317651006747
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1728019588566429686
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1675778317651006747
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 102,
+    "source_event_id": "src-102-1de95868",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1734384258741939196
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1844619145756391532
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-102-1de95868",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1734384258741939196
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1844619145756391532
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 103,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1744792488823012057
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1660266361981960908
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1744792488823012057
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1660266361981960908
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 104,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1692908822007824219
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1723714649622080765
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1692908822007824219
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1723714649622080765
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 105,
+    "source_event_id": "src-105-f08a1916",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1617066499929166895
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1682357378246877924
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-105-f08a1916",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1617066499929166895
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1682357378246877924
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 106,
+    "source_event_id": null,
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1805667687455597404
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1645873219707198943
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1805667687455597404
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1645873219707198943
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 107,
+    "source_event_id": null,
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1831570784617470762
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1742699913534097600
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1831570784617470762
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1742699913534097600
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 108,
+    "source_event_id": "src-108-790e57ce",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "ifvg_bear_confirmed_at_time_ns",
+      1748191419611391064
+     ],
+     [
+      "ifvg_bear_fvg_origin_time_ns",
+      1850722645727351359
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-108-790e57ce",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "ifvg_bear_confirmed_at_time_ns",
+      "time_ns": 1748191419611391064
+     },
+     {
+      "field": "ifvg_bear_fvg_origin_time_ns",
+      "time_ns": 1850722645727351359
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": "",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      1678413888413267443
+     ],
+     [
+      "po3_reclaim_time_ns",
+      1721326541263784103
+     ],
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1672261459748853752
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1654894924952132851
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 1678413888413267443
+     },
+     {
+      "field": "po3_reclaim_time_ns",
+      "time_ns": 1721326541263784103
+     },
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1672261459748853752
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1654894924952132851
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": null,
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      1678413888413267443
+     ],
+     [
+      "po3_reclaim_time_ns",
+      1721326541263784103
+     ],
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1672261459748853752
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1654894924952132851
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": null,
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 1678413888413267443
+     },
+     {
+      "field": "po3_reclaim_time_ns",
+      "time_ns": 1721326541263784103
+     },
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1672261459748853752
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1654894924952132851
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": "src",
+    "status": "identified",
+    "source_event_times_ns": []
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": []
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": "src",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      9223372036854775807
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 9223372036854775807
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": "src",
+    "status": "conflicting_source_event_times",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      -9223372036854775808
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src",
+    "trade_setup_source_event_identity_status": "conflicting_source_event_times",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": -9223372036854775808
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 1,
+    "source_event_id": "src",
+    "status": "missing_source_event_time",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      -1
+     ],
+     [
+      "po3_sweep_time_ns",
+      0
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src",
+    "trade_setup_source_event_identity_status": "missing_source_event_time",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": -1
+     },
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 0
+     }
+    ]
+   }
+  },
+  {
+   "identity": {
+    "candidate_id": 108,
+    "source_event_id": "src-max",
+    "status": "identified",
+    "source_event_times_ns": [
+     [
+      "po3_sweep_time_ns",
+      1678413888413267443
+     ],
+     [
+      "po3_reclaim_time_ns",
+      1721326541263784103
+     ],
+     [
+      "ifvg_bull_confirmed_at_time_ns",
+      1672261459748853752
+     ],
+     [
+      "ifvg_bull_fvg_origin_time_ns",
+      1654894924952132851
+     ]
+    ]
+   },
+   "record": {
+    "trade_setup_event_identity_version": "candidate-scoped-source-time-identity.v1",
+    "trade_setup_source_event_id": "src-max",
+    "trade_setup_source_event_identity_status": "identified",
+    "trade_setup_source_event_times_ns": [
+     {
+      "field": "po3_sweep_time_ns",
+      "time_ns": 1678413888413267443
+     },
+     {
+      "field": "po3_reclaim_time_ns",
+      "time_ns": 1721326541263784103
+     },
+     {
+      "field": "ifvg_bull_confirmed_at_time_ns",
+      "time_ns": 1672261459748853752
+     },
+     {
+      "field": "ifvg_bull_fvg_origin_time_ns",
+      "time_ns": 1654894924952132851
+     }
+    ]
+   }
+  }
+ ]
+}

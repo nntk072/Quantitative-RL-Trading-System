@@ -1,0 +1,8603 @@
+{
+ "cases": [
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.537038479274216,
+    "current_close": 20033.63475301666,
+    "current_stop_price": 20018.915569339282,
+    "direction": 1,
+    "swing_price": 20036.630783522436
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19948.68096071391,
+    "current_stop_price": 19932.752935681798,
+    "direction": 1,
+    "swing_price": 19951.7238492089
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 18.65644746212685,
+    "buffer_points": -2.0,
+    "current_stop_price": 20037.304906139547,
+    "direction": 1,
+    "entry_price": 20048.663869363492,
+    "initial_stop_price": 20048.663869363492,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19952.296755468422
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19969.55479465138,
+    "current_stop_price": 19943.69339218001,
+    "direction": 1,
+    "swing_price": 19952.296755468422
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.85121995716797,
+    "buffer_points": 2.0,
+    "current_stop_price": 20041.454616993116,
+    "direction": 1,
+    "entry_price": 20036.520068168218,
+    "initial_stop_price": 20039.520068168218,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 1.5632549360387324,
+    "buffer_points": -2.0,
+    "current_stop_price": 20004.862599598702,
+    "direction": 1,
+    "entry_price": 20008.116944324902,
+    "initial_stop_price": 19996.116944324902,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20004.638525497794
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20002.638525497794
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 17.412920395119354,
+    "buffer_points": -2.0,
+    "current_stop_price": 20011.291025408864,
+    "direction": 1,
+    "entry_price": 20024.106021995936,
+    "initial_stop_price": 20012.106021995936,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 26.835491382033574,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20017.0148980376,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20016.93413767991
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20017.92230259694,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20021.93413767991
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20019.146393987106,
+    "direction": -1,
+    "entry_price": 20020.18458524967
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 25.794322057158116,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19974.004089102506,
+    "initial_stop_price": 19979.004089102506,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 8.835286107914872,
+    "buffer_points": 0.0,
+    "current_stop_price": 19940.3490635889,
+    "direction": 1,
+    "entry_price": 19959.577543165393,
+    "initial_stop_price": null,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20043.974281235904,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20038.728980951895
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.550445242655226,
+    "buffer_points": 0.0,
+    "current_stop_price": 20008.60778171942,
+    "direction": 1,
+    "entry_price": 20026.020880332526,
+    "initial_stop_price": 20029.020880332526,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19965.733735643214
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19957.958453142583,
+    "direction": 1,
+    "entry_price": 19960.733735643214
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19979.454636447423,
+    "current_stop_price": 19978.75440859623,
+    "direction": 1,
+    "swing_price": 19973.624151622196
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19972.16085055393
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 20.677143557381473,
+    "buffer_points": 0.0,
+    "current_stop_price": 19995.51729600265,
+    "direction": 0,
+    "entry_price": 19995.51729600265,
+    "initial_stop_price": 19995.51729600265,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20057.86479615992,
+    "direction": -1,
+    "entry_price": 20039.095485981547
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19956.954691561255
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20070.12644573245
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20049.99799507683,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20065.12644573245
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 19935.4554688681,
+    "direction": 1,
+    "swing_price": 19934.974694853467
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 24.040695756764972,
+    "buffer_points": -2.0,
+    "current_stop_price": 20010.613843699513,
+    "direction": 1,
+    "entry_price": 20016.98780461942,
+    "initial_stop_price": 20011.98780461942,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20035.687999060217,
+    "current_stop_price": 20035.432519989074,
+    "direction": -1,
+    "swing_price": 20048.430162869077
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 16.821986098438483,
+    "buffer_points": 0.0,
+    "current_stop_price": 19972.58992415377,
+    "direction": 1,
+    "entry_price": 19971.092686172065,
+    "initial_stop_price": 19966.092686172065,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 24.88832372445495,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20023.571024370456,
+    "initial_stop_price": 20026.571024370456,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 25.977995634701006,
+    "buffer_points": 0.0,
+    "current_stop_price": 20048.62124086289,
+    "direction": -1,
+    "entry_price": 20034.639963170404,
+    "initial_stop_price": 20034.639963170404,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19951.637399871135
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": 19935.559114197215,
+    "direction": 1,
+    "swing_price": 19956.637399871135
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20020.826176196246,
+    "direction": -1,
+    "entry_price": 20006.140326893215
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.19754548080034,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20017.220536005767,
+    "initial_stop_price": 20020.220536005767,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.454939755671589,
+    "buffer_points": 0.0,
+    "current_stop_price": 20014.896357859856,
+    "direction": 1,
+    "entry_price": 20023.27489314355,
+    "initial_stop_price": 20023.27489314355,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19990.904978067505
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19990.904978067505
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19955.68802299935
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19960.68802299935
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19950.353458789392,
+    "current_stop_price": 19955.162792660496,
+    "direction": -1,
+    "swing_price": 0.7378347154971666
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20034.016304374374,
+    "current_stop_price": 20039.88806050629,
+    "direction": -1,
+    "swing_price": 20033.038950506114
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.19037845065935,
+    "buffer_points": -2.0,
+    "current_stop_price": 20026.173935349838,
+    "direction": 1,
+    "entry_price": 20040.053031743868,
+    "initial_stop_price": 20035.053031743868,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.299376334837532,
+    "buffer_points": -2.0,
+    "current_stop_price": 20013.451406888707,
+    "direction": 1,
+    "entry_price": 20021.72121517521,
+    "initial_stop_price": 20016.72121517521,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20030.32971410447
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20033.369331735554,
+    "direction": -1,
+    "entry_price": 20032.32971410447
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19993.90314738071
+   },
+   "input": {
+    "best_favorable_points": 18.804103889656524,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19991.90314738071,
+    "initial_stop_price": 19986.90314738071,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": null,
+    "current_stop_price": 19993.635546804773,
+    "direction": -1,
+    "swing_price": 20005.34945234781
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19972.984185622994
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19969.307177834824,
+    "direction": 1,
+    "entry_price": 19972.984185622994
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19973.036021219206
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19959.118364099726,
+    "direction": 1,
+    "entry_price": 19968.036021219206
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19990.255894351565,
+    "current_stop_price": 20003.99480238801,
+    "direction": -1,
+    "swing_price": 20021.579022293932
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19972.07552518949
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19985.566223559254,
+    "direction": -1,
+    "entry_price": 19974.07552518949
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.9070282220440429,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19969.60547862724,
+    "initial_stop_price": 19981.60547862724,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 16.896661115854943,
+    "buffer_points": 2.0,
+    "current_stop_price": 19959.3692493446,
+    "direction": -1,
+    "entry_price": 19950.46895853615,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19971.222788972307
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19986.243665740825,
+    "direction": -1,
+    "entry_price": 19973.222788972307
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19995.712356595337
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20014.23484391006,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20000.712356595337
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 6.7297172469222915,
+    "buffer_points": -2.0,
+    "current_stop_price": 19977.744910498222,
+    "direction": -1,
+    "entry_price": 19978.847474833645,
+    "initial_stop_price": 19978.847474833645,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20029.00356405261,
+    "current_stop_price": 20029.705971231004,
+    "direction": -1,
+    "swing_price": 20057.01961666917
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19985.474449189343
+   },
+   "input": {
+    "best_favorable_points": 16.623474462015622,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19983.474449189343,
+    "initial_stop_price": 19971.474449189343,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19964.90440233673
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19959.600927128653,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19962.90440233673
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19984.918307076565,
+    "current_stop_price": 19985.357388967805,
+    "direction": 1,
+    "swing_price": 19984.50627623425
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20036.881275745833
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20044.184776817783,
+    "direction": -1,
+    "entry_price": 20036.881275745833
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.725461103437672,
+    "buffer_points": 0.0,
+    "current_stop_price": 20031.96493413425,
+    "direction": 1,
+    "entry_price": 20049.420815787344,
+    "initial_stop_price": 20049.420815787344,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19997.04775561549
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19980.24771117781,
+    "direction": 1,
+    "entry_price": 19997.04775561549
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19995.34115292713,
+    "direction": -1,
+    "entry_price": 19988.02051219474
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19979.420813863497,
+    "current_stop_price": 19965.06430332752,
+    "direction": 1,
+    "swing_price": 19980.270666593235
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 9.811739999640551,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20032.841295703645,
+    "initial_stop_price": 20032.841295703645,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.6575442042157764,
+    "buffer_points": -2.0,
+    "current_stop_price": 19987.560109311926,
+    "direction": -1,
+    "entry_price": 19980.080517923823,
+    "initial_stop_price": 19985.080517923823,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20056.990279475882,
+    "direction": -1,
+    "entry_price": 20039.117597473145
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19999.42162450817,
+    "direction": 1,
+    "entry_price": 19995.39912556942
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 5.506209756203233,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19983.99020510362,
+    "initial_stop_price": 19980.99020510362,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": 19983.96419472413,
+    "direction": -1,
+    "swing_price": "-inf"
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 17.149194658059944,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20006.68521799186,
+    "initial_stop_price": 20006.68521799186,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 5.304921319582045,
+    "buffer_points": 2.0,
+    "current_stop_price": 20031.137971066324,
+    "direction": 1,
+    "entry_price": 20047.790356079415,
+    "initial_stop_price": 20035.790356079415,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19966.75714357601
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19961.75714357601
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 16.94837188991172,
+    "buffer_points": 2.0,
+    "current_stop_price": 19996.224404256576,
+    "direction": 1,
+    "entry_price": 19997.58506332814,
+    "initial_stop_price": 20000.58506332814,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20042.871142035623
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20040.978572884946,
+    "direction": 1,
+    "entry_price": 20042.871142035623
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 13.045165691549366,
+    "buffer_points": -2.0,
+    "current_stop_price": 20011.02396357656,
+    "direction": -1,
+    "entry_price": 19991.05090214034,
+    "initial_stop_price": 19996.05090214034,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 5.397737839189322,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20047.515481533,
+    "initial_stop_price": 20042.515481533,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19986.408720683095
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20001.403946157116,
+    "direction": -1,
+    "entry_price": 19986.408720683095
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19969.989668372895,
+    "direction": 1,
+    "entry_price": 19968.049435306126
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19960.927356413307
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19954.331798640287,
+    "direction": 1,
+    "entry_price": 19955.927356413307
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19997.079666552145
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20015.119949823005,
+    "direction": -1,
+    "entry_price": 20002.079666552145
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20029.236421321555
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20036.876579890497,
+    "direction": -1,
+    "entry_price": 20031.236421321555
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.893560727130463,
+    "buffer_points": 2.0,
+    "current_stop_price": 19974.34201238307,
+    "direction": 1,
+    "entry_price": 19976.366017224496,
+    "initial_stop_price": 19979.366017224496,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 19997.826804231532,
+    "direction": 1,
+    "swing_price": 19976.55875987105
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.92331123130558,
+    "buffer_points": 2.0,
+    "current_stop_price": 19964.130974808242,
+    "direction": -1,
+    "entry_price": 19960.723608214845,
+    "initial_stop_price": 19957.723608214845,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20054.064069785953,
+    "current_stop_price": 20051.875631626604,
+    "direction": -1,
+    "swing_price": 20073.65446944173
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.31560764144032,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19989.060195010712,
+    "initial_stop_price": 19989.060195010712,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19963.642777100238,
+    "direction": 1,
+    "entry_price": 19962.62799791571
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19998.548214584705,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19994.930147093226
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 1.8278659223507168,
+    "buffer_points": -2.0,
+    "current_stop_price": 19996.046278591915,
+    "direction": -1,
+    "entry_price": 19993.209898140038,
+    "initial_stop_price": 19998.209898140038,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19986.403084620943
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20006.109089913265,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19991.403084620943
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19974.21540691423
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19992.934872442904,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19976.21540691423
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 29.87345535757801,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20041.148025507882,
+    "initial_stop_price": 20041.148025507882,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19953.339955852443
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19974.06984702144,
+    "direction": -1,
+    "entry_price": 19955.339955852443
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20019.531245135753,
+    "direction": -1,
+    "entry_price": 20021.629697956432
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19983.256790388405,
+    "direction": -1,
+    "entry_price": 19984.740191410478
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 4.055458919949945,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19962.704791261,
+    "initial_stop_price": 19967.704791261,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20010.24294254215,
+    "current_stop_price": 20008.69283132491,
+    "direction": 1,
+    "swing_price": 20014.53924660908
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19951.819311932737
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19943.007032095364,
+    "direction": 1,
+    "entry_price": 19951.819311932737
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19996.847162968224,
+    "current_stop_price": 19989.318061660662,
+    "direction": 1,
+    "swing_price": 19979.96678659377
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 19.868419615267694,
+    "buffer_points": -2.0,
+    "current_stop_price": 20047.119219173997,
+    "direction": 1,
+    "entry_price": 20049.48241677718,
+    "initial_stop_price": 20049.48241677718,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19980.89080515959,
+    "direction": -1,
+    "entry_price": 19984.64580917603
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20012.584825433856,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20013.95228691235
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20006.23373002961
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20025.847996236123,
+    "direction": -1,
+    "entry_price": 20011.23373002961
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19959.90036689686
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19958.849113136046,
+    "direction": 1,
+    "entry_price": 19957.90036689686
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20045.717496297766
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20027.4878841923,
+    "direction": 1,
+    "entry_price": 20045.717496297766
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19956.440305924636
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19938.531444427936,
+    "direction": 1,
+    "entry_price": 19956.440305924636
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 29.306637311559932,
+    "buffer_points": -2.0,
+    "current_stop_price": 19968.279128054608,
+    "direction": -1,
+    "entry_price": 19956.983104517323,
+    "initial_stop_price": 19953.983104517323,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19954.464637550736
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19946.231210784244,
+    "direction": 1,
+    "entry_price": 19952.464637550736
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19977.21672056542
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19977.21672056542
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20019.47523793206,
+    "direction": -1,
+    "entry_price": 20016.428410068962
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.405270721514043,
+    "buffer_points": -2.0,
+    "current_stop_price": 20047.25000865455,
+    "direction": -1,
+    "entry_price": 20031.617224325033,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20016.166186992814,
+    "direction": 1,
+    "entry_price": 20021.365211499597
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20043.02516084185,
+    "direction": 1,
+    "entry_price": 20039.86074941914
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20023.582344851253,
+    "direction": 1,
+    "entry_price": 20032.426569442825
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20027.852922230784
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20029.30217711069,
+    "direction": -1,
+    "entry_price": 20029.852922230784
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.7693696892894,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20046.34575797883,
+    "initial_stop_price": 20058.34575797883,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.071138945189595,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20031.572871949033,
+    "initial_stop_price": 20043.572871949033,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 3.537376678523662,
+    "buffer_points": 2.0,
+    "current_stop_price": 19968.140790503097,
+    "direction": 1,
+    "entry_price": 19970.2908802631,
+    "initial_stop_price": 19973.2908802631,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19999.412101770016
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20015.435283294806,
+    "current_stop_price": 19978.741077214334,
+    "direction": 1,
+    "swing_price": 20004.412101770016
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.9291639202490336,
+    "current_close": null,
+    "current_stop_price": 19991.607858754578,
+    "direction": 1,
+    "swing_price": 19981.695192283416
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19984.841112570855,
+    "current_stop_price": 20008.818530194625,
+    "direction": -1,
+    "swing_price": 19982.602208486176
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20039.785809780966
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20038.317423218425,
+    "current_stop_price": 20066.913437244697,
+    "direction": -1,
+    "swing_price": 20037.785809780966
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19986.968010848985,
+    "current_stop_price": 19961.27017190327,
+    "direction": 1,
+    "swing_price": 19973.895233043746
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20020.18979833089
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20037.38623922558,
+    "current_stop_price": 20004.039524476164,
+    "direction": 1,
+    "swing_price": 20020.18979833089
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20021.010855918896,
+    "current_stop_price": 20001.207797755145,
+    "direction": 1,
+    "swing_price": 20016.65552025366
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19956.08647279004
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20049.496550868676
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 20060.800909602305,
+    "direction": -1,
+    "swing_price": 20049.496550868676
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20049.691674366666
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20019.33649573654
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20013.93405774127,
+    "direction": 1,
+    "entry_price": 20017.33649573654
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.827798823860498,
+    "buffer_points": 0.0,
+    "current_stop_price": 20024.086029177186,
+    "direction": 1,
+    "entry_price": 20028.437073616362,
+    "initial_stop_price": 20023.437073616362,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20011.05486469991,
+    "current_stop_price": 19981.766755032942,
+    "direction": 1,
+    "swing_price": 19979.20064447474
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19963.500863719397
+   },
+   "input": {
+    "best_favorable_points": 20.366341422344547,
+    "buffer_points": 0.0,
+    "current_stop_price": 19976.79085525709,
+    "direction": -1,
+    "entry_price": 19963.500863719397,
+    "initial_stop_price": 19968.500863719397,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20050.033106155883
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20048.459739647315,
+    "direction": 1,
+    "entry_price": 20045.033106155883
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.521926184889836,
+    "buffer_points": 2.0,
+    "current_stop_price": 19984.140771508788,
+    "direction": 1,
+    "entry_price": 19995.463706431732,
+    "initial_stop_price": 19983.463706431732,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19968.1034593683,
+    "current_stop_price": 19992.034557800536,
+    "direction": -1,
+    "swing_price": 19995.205861437855
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20032.589456228376
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20033.97637812152,
+    "direction": -1,
+    "entry_price": 20037.589456228376
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": 19991.266522502232,
+    "direction": -1,
+    "swing_price": 20007.789271428443
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.924003958573227,
+    "buffer_points": -2.0,
+    "current_stop_price": 20018.29464264356,
+    "direction": -1,
+    "entry_price": 19999.90047736616,
+    "initial_stop_price": 20004.90047736616,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19978.47371421668
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19982.846994561824,
+    "direction": -1,
+    "entry_price": 19983.47371421668
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 14.11836360538538,
+    "buffer_points": 0.0,
+    "current_stop_price": 19944.24854436125,
+    "direction": 1,
+    "entry_price": 19958.327988746696,
+    "initial_stop_price": 19958.327988746696,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 16.39357113653896,
+    "buffer_points": -2.0,
+    "current_stop_price": 19960.47011634636,
+    "direction": 1,
+    "entry_price": 19974.09401284952,
+    "initial_stop_price": 19969.09401284952,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.926344625039903,
+    "buffer_points": -2.0,
+    "current_stop_price": 19947.26416826272,
+    "direction": 1,
+    "entry_price": 19952.50296025286,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19974.643485045068
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19953.312390843337,
+    "direction": 1,
+    "entry_price": 19969.643485045068
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20022.65529027484
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20020.65529027484
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20039.21352386073
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20032.04557198304,
+    "current_stop_price": 20048.58931198046,
+    "direction": -1,
+    "swing_price": 20034.21352386073
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20009.974751732607
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19996.711074237333,
+    "current_stop_price": 20020.48970609101,
+    "direction": -1,
+    "swing_price": 20007.974751732607
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 20.252025678471878,
+    "buffer_points": -2.0,
+    "current_stop_price": 19994.10525467554,
+    "direction": 1,
+    "entry_price": 19989.51338263408,
+    "initial_stop_price": 19977.51338263408,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.6906867009455347,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20008.300438793332,
+    "initial_stop_price": 20013.300438793332,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 13.803574319600997,
+    "buffer_points": 2.0,
+    "current_stop_price": 19983.95132384563,
+    "direction": 1,
+    "entry_price": 19981.40203130333,
+    "initial_stop_price": 19976.40203130333,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19989.21223655426,
+    "direction": -1,
+    "entry_price": 19980.61526410528
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20007.058539440786
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19991.025613839724,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20005.058539440786
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20005.755867214382
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19996.105954882005,
+    "current_stop_price": 20010.612454887032,
+    "direction": -1,
+    "swing_price": 20005.755867214382
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19973.92118424835
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19960.06077828651,
+    "direction": 1,
+    "entry_price": 19973.92118424835
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.009560073550526,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19979.544386065725,
+    "initial_stop_price": 19967.544386065725,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19990.91142134205
+   },
+   "input": {
+    "best_favorable_points": 15.795776143285362,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19988.91142134205,
+    "initial_stop_price": 19976.91142134205,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19970.97532148657,
+    "current_stop_price": 19939.06385625602,
+    "direction": 1,
+    "swing_price": 19944.48200225294
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.947731364977146,
+    "buffer_points": 0.0,
+    "current_stop_price": 20006.20884214355,
+    "direction": 1,
+    "entry_price": 20015.108186608617,
+    "initial_stop_price": 20010.108186608617,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19990.701107787303
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19967.568164202625,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19988.701107787303
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19979.305771886422
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19979.75488171912,
+    "current_stop_price": 19960.335007760346,
+    "direction": 1,
+    "swing_price": 19979.305771886422
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20047.504556533553
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20038.926482902607,
+    "direction": 1,
+    "entry_price": 20047.504556533553
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20027.800711862277
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20028.7356602573,
+    "current_stop_price": 20007.107821741076,
+    "direction": 1,
+    "swing_price": 20029.800711862277
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20024.975134394062
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20026.975134394062
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20043.622196486613,
+    "current_stop_price": 20038.79770205885,
+    "direction": 1,
+    "swing_price": 20035.420177651315
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19979.393899077193,
+    "direction": -1,
+    "entry_price": 19961.88350144091
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 22.066393339951613,
+    "buffer_points": 0.0,
+    "current_stop_price": 19945.1058359596,
+    "direction": 1,
+    "entry_price": 19962.938590221536,
+    "initial_stop_price": 19950.938590221536,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 1.4184404809146716,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19982.59280316146,
+    "initial_stop_price": 19970.59280316146,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.212015107743609,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20049.85527508415,
+    "initial_stop_price": 20049.85527508415,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 20.02318841553446,
+    "buffer_points": 0.0,
+    "current_stop_price": 20007.85484270456,
+    "direction": -1,
+    "entry_price": 19993.378016099425,
+    "initial_stop_price": 19993.378016099425,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.326044889437075,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20039.840457150396,
+    "initial_stop_price": 20039.840457150396,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 4.960404418999268,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20039.123493491283,
+    "initial_stop_price": 20039.123493491283,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19959.851636180152
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19975.17987155193,
+    "current_stop_price": 19947.13920533134,
+    "direction": 1,
+    "swing_price": 19959.851636180152
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19959.1223205688
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19938.16947015215,
+    "direction": 1,
+    "entry_price": 19957.1223205688
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19959.98563134037
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19956.36609901488,
+    "direction": 1,
+    "entry_price": 19959.98563134037
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 14.304205830610364,
+    "buffer_points": 2.0,
+    "current_stop_price": 19998.918345663264,
+    "direction": -1,
+    "entry_price": 19992.37227728491,
+    "initial_stop_price": 19992.37227728491,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20015.74435888312,
+    "direction": 1,
+    "entry_price": 20012.96809801086
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.100890127034237,
+    "buffer_points": 2.0,
+    "current_stop_price": 20020.379758984996,
+    "direction": 1,
+    "entry_price": 20030.819551562658,
+    "initial_stop_price": 20025.819551562658,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20017.370446627523
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20044.713536917763,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20017.370446627523
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19955.7703796946,
+    "current_stop_price": 19973.104728902617,
+    "direction": -1,
+    "swing_price": 19965.988239544495
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.929908508836863,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19956.340461735646,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20033.830401453768
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20038.43445595242,
+    "direction": -1,
+    "entry_price": 20035.830401453768
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20003.210684801794
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20024.30200124657,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20003.210684801794
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19989.51682235022
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20009.72780928665,
+    "direction": -1,
+    "entry_price": 19991.51682235022
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19993.209761835606,
+    "current_stop_price": 19998.34776747608,
+    "direction": 1,
+    "swing_price": 20005.6742133557
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19954.68077717608,
+    "current_stop_price": 19952.240556272045,
+    "direction": 1,
+    "swing_price": 19961.224131721498
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.39739766711421853,
+    "buffer_points": 0.0,
+    "current_stop_price": 19957.136159257432,
+    "direction": 1,
+    "entry_price": 19957.43949265194,
+    "initial_stop_price": 19960.43949265194,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.127406714096393,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20035.820877231,
+    "initial_stop_price": 20047.820877231,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19955.801414623424
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19943.796643306352,
+    "direction": 1,
+    "entry_price": 19953.801414623424
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19961.365889614903
+   },
+   "input": {
+    "best_favorable_points": 10.186270144508415,
+    "buffer_points": 2.0,
+    "current_stop_price": 19970.599463056617,
+    "direction": -1,
+    "entry_price": 19963.365889614903,
+    "initial_stop_price": 19975.365889614903,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20013.201431244346
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19952.046861721934
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.4988967909717432,
+    "buffer_points": 0.0,
+    "current_stop_price": 19961.10581100676,
+    "direction": -1,
+    "entry_price": 19958.58748089844,
+    "initial_stop_price": 19955.58748089844,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19963.75588821176,
+    "direction": -1,
+    "entry_price": 19965.597991505856
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19932.297301764756
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19953.489092278694,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19932.297301764756
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19994.290494946163
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20019.35746490351,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19999.290494946163
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.522639212788484,
+    "buffer_points": -2.0,
+    "current_stop_price": 20001.470076482092,
+    "direction": 1,
+    "entry_price": 20019.76238662575,
+    "initial_stop_price": 20022.76238662575,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19971.771119561952
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19957.911488088383
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19962.911488088383
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19971.70445805911
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19986.158568652696,
+    "direction": -1,
+    "entry_price": 19976.70445805911
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20015.779887528697
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19989.302750000195,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20013.779887528697
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20009.851114168818
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20004.851114168818
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 24.306932864452072,
+    "buffer_points": 0.0,
+    "current_stop_price": 19995.764930855366,
+    "direction": 1,
+    "entry_price": 20008.300848353265,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19989.29290787238
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20009.14054094021,
+    "direction": -1,
+    "entry_price": 19991.29290787238
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20046.09404787542
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20048.09404787542
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20000.541913998914,
+    "direction": 1,
+    "entry_price": 20019.49640700573
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": 20058.366815481702,
+    "direction": -1,
+    "swing_price": 20062.645694517058
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20005.614292785347,
+    "current_stop_price": 20010.99175336192,
+    "direction": -1,
+    "swing_price": 20002.203624200716
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 3.551317325337939,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20045.480021918833,
+    "initial_stop_price": 20033.480021918833,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19985.381041941342
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19986.77643285683,
+    "direction": -1,
+    "entry_price": 19990.381041941342
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20029.6540557141
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20040.1107667078,
+    "direction": -1,
+    "entry_price": 20034.6540557141
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19961.278720388917
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19963.278720388917
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 18.156926882774172,
+    "buffer_points": 2.0,
+    "current_stop_price": 19979.564191647212,
+    "direction": -1,
+    "entry_price": 19973.559209389812,
+    "initial_stop_price": 19970.559209389812,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19984.13134011843
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19984.13134011843
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20016.812046911655
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20041.407323391926,
+    "direction": -1,
+    "entry_price": 20021.812046911655
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 11.803298633348506,
+    "buffer_points": -2.0,
+    "current_stop_price": 20003.78269448095,
+    "direction": -1,
+    "entry_price": 19988.31881531008,
+    "initial_stop_price": 19988.31881531008,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20025.70509426098
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19998.233472952135
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19964.509949311192,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19998.233472952135
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20045.404477338765
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20035.578301810918,
+    "direction": 1,
+    "entry_price": 20045.404477338765
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": 19971.88048610487,
+    "direction": 1,
+    "swing_price": 0.5902946516281382
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19951.104806377218,
+    "current_stop_price": null,
+    "direction": 0,
+    "swing_price": 19959.634787004885
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19972.030226676758
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19956.62651655878
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19960.00279618089,
+    "direction": -1,
+    "entry_price": 19958.62651655878
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20032.537201787956
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20030.984955272404,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20030.537201787956
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20016.422124501463,
+    "direction": 1,
+    "entry_price": 20019.1044326096
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19973.893061161212
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19969.504569330125,
+    "current_stop_price": 19983.56241530451,
+    "direction": -1,
+    "swing_price": 19973.893061161212
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 9.942707619300087,
+    "buffer_points": 0.0,
+    "current_stop_price": 20042.155988608072,
+    "direction": -1,
+    "entry_price": 20028.805063199023,
+    "initial_stop_price": 20028.805063199023,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19961.608778490176
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19951.141854702677,
+    "current_stop_price": 19968.92290977351,
+    "direction": -1,
+    "swing_price": 19956.608778490176
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 20.073841446344282,
+    "buffer_points": 0.0,
+    "current_stop_price": 19958.941869128303,
+    "direction": -1,
+    "entry_price": 19963.71349183625,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 20.366394088318742,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20018.50067079949,
+    "initial_stop_price": 20018.50067079949,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20012.056923758904
+   },
+   "input": {
+    "best_favorable_points": 13.477983743661069,
+    "buffer_points": 2.0,
+    "current_stop_price": 20017.794611953366,
+    "direction": -1,
+    "entry_price": 20014.056923758904,
+    "initial_stop_price": 20019.056923758904,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 3.2400548555258935,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20008.534012392065,
+    "initial_stop_price": 20020.534012392065,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19974.064931127956,
+    "current_stop_price": 19944.84429987867,
+    "direction": 1,
+    "swing_price": 19944.202711030215
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20022.111470049244
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20022.111470049244
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19951.427359232646,
+    "current_stop_price": 19943.897802357864,
+    "direction": 1,
+    "swing_price": 19960.03230165187
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": null,
+    "current_stop_price": 20055.81634259605,
+    "direction": -1,
+    "swing_price": 20041.616526702925
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20029.98298128788,
+    "direction": 1,
+    "entry_price": 20028.02512265524
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20014.170925151342
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20022.449419828135,
+    "direction": -1,
+    "entry_price": 20019.170925151342
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19969.55087583461,
+    "direction": 1,
+    "entry_price": 19976.291153418013
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 29.365871332113457,
+    "buffer_points": -2.0,
+    "current_stop_price": 20013.778653368376,
+    "direction": 1,
+    "entry_price": 20011.982795202835,
+    "initial_stop_price": 20006.982795202835,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 20043.16467576032,
+    "direction": 1,
+    "swing_price": 20016.545183274287
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 9.973407719663347,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19952.116224358255,
+    "initial_stop_price": 19947.116224358255,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 9.438233637369928,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19965.056427516152,
+    "initial_stop_price": null,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20037.139556224443
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20037.139556224443
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20021.450821407107,
+    "current_stop_price": 20038.64989959277,
+    "direction": -1,
+    "swing_price": 20051.41381830146
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20006.665803802338,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20012.284144087524
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19983.16620785322,
+    "direction": -1,
+    "entry_price": 19978.458712206408
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.2071766824752546,
+    "buffer_points": 0.0,
+    "current_stop_price": 20043.179898271126,
+    "direction": 1,
+    "entry_price": 20043.48312142617,
+    "initial_stop_price": 20046.48312142617,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19976.309425471092,
+    "direction": -1,
+    "entry_price": 19981.143419002314
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20044.719156935826,
+    "direction": 1,
+    "entry_price": 20041.725771955054
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.63923550114511,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19955.25457997569,
+    "initial_stop_price": 19958.25457997569,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.222411054240816,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20016.510551501782,
+    "initial_stop_price": 20016.510551501782,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20022.075873623504,
+    "direction": 1,
+    "entry_price": 20040.11129815864
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19999.503159784574
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20042.337269747284
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20042.337269747284
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20037.226299185557
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20043.89368967738,
+    "direction": -1,
+    "entry_price": 20039.226299185557
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20031.723814536777,
+    "direction": 1,
+    "entry_price": 20037.578429211506
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20014.146179902815,
+    "direction": 1,
+    "entry_price": 20009.67564508536
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20001.066191855964,
+    "direction": 1,
+    "entry_price": 20020.708493530128
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20053.50192868835
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20036.81741829673,
+    "direction": 1,
+    "entry_price": 20048.50192868835
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.3668436851792771,
+    "current_close": 19977.59527386674,
+    "current_stop_price": 19987.084689267704,
+    "direction": -1,
+    "swing_price": 20014.288477296985
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19987.493728617163,
+    "current_stop_price": 20002.671523105484,
+    "direction": -1,
+    "swing_price": 20000.953614585334
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19960.34181237631
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19974.412214526892,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19960.34181237631
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20059.25720237386
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20049.911538941516,
+    "current_stop_price": 20068.151734303498,
+    "direction": -1,
+    "swing_price": 20057.25720237386
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20043.714893584936
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20047.990348915126,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20048.714893584936
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.454162450345592,
+    "buffer_points": 2.0,
+    "current_stop_price": 19970.930124548086,
+    "direction": -1,
+    "entry_price": 19969.37824222384,
+    "initial_stop_price": 19966.37824222384,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19963.76466565728
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 19981.418381959527,
+    "direction": -1,
+    "swing_price": 19963.76466565728
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19951.43644412159,
+    "direction": 1,
+    "entry_price": 19950.286328379265
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20033.449251728583,
+    "current_stop_price": 20050.369175747597,
+    "direction": -1,
+    "swing_price": 20052.311955166508
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.438923899825145,
+    "buffer_points": 2.0,
+    "current_stop_price": 19997.883563487965,
+    "direction": 1,
+    "entry_price": 20015.364784064124,
+    "initial_stop_price": 20015.364784064124,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19965.490903850212
+   },
+   "input": {
+    "best_favorable_points": 29.823840932940406,
+    "buffer_points": 2.0,
+    "current_stop_price": 19976.52069291332,
+    "direction": -1,
+    "entry_price": 19967.490903850212,
+    "initial_stop_price": 19972.490903850212,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20049.223913414393
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.871607598026383,
+    "buffer_points": -2.0,
+    "current_stop_price": 19970.920962750457,
+    "direction": 1,
+    "entry_price": 19972.88805643079,
+    "initial_stop_price": 19975.88805643079,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20024.929285895865
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20024.929285895865
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19957.999391799964,
+    "current_stop_price": 19995.893065430777,
+    "direction": -1,
+    "swing_price": 19962.546356945557
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20006.676246338084,
+    "current_stop_price": 19984.83444222038,
+    "direction": 1,
+    "swing_price": 20012.381690195478
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.626369875769143,
+    "buffer_points": 2.0,
+    "current_stop_price": 19976.45876038403,
+    "direction": 1,
+    "entry_price": 19984.46889103873,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19945.71673038199
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19950.71673038199
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.00027793893804,
+    "buffer_points": 0.0,
+    "current_stop_price": 19996.890505105104,
+    "direction": -1,
+    "entry_price": 19993.37312927787,
+    "initial_stop_price": 20005.37312927787,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19963.895736749695,
+    "current_stop_price": 19961.732801627102,
+    "direction": 1,
+    "swing_price": 19940.403933289883
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20033.670444078965
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20036.41270940362,
+    "direction": -1,
+    "entry_price": 20038.670444078965
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.5037787486626084,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19976.417838613586,
+    "initial_stop_price": 19988.417838613586,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20035.927662609152,
+    "direction": 1,
+    "entry_price": 20033.52843790523
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19973.41699066262,
+    "direction": 1,
+    "entry_price": 19971.67024974887
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20014.73711718257
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20042.739698454512
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20054.092284665516,
+    "direction": -1,
+    "entry_price": 20044.739698454512
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 29.55207406427091,
+    "buffer_points": 2.0,
+    "current_stop_price": 19952.69759565245,
+    "direction": 1,
+    "entry_price": 19970.67241120144,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19948.541512309825
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20025.594829165275,
+    "direction": 1,
+    "entry_price": 20036.796517857583
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19972.541597743668,
+    "direction": 1,
+    "entry_price": 19978.856696380848
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19976.754058795304,
+    "current_stop_price": 19966.698295916674,
+    "direction": 1,
+    "swing_price": 19945.788224648823
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20050.592133391518,
+    "direction": -1,
+    "entry_price": 20046.913901648964
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20023.54414881766,
+    "direction": -1,
+    "entry_price": 20027.083949252756
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20001.870452399853,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20013.14642702518
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19961.186618635238
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19962.081782529476,
+    "direction": -1,
+    "entry_price": 19963.186618635238
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20051.043376090194
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20033.537666479082,
+    "direction": 1,
+    "entry_price": 20049.043376090194
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20006.590589108488
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20001.590589108488
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19996.67759482438
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20001.67759482438
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20021.140847566716
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20016.140847566716
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 14.552423618365323,
+    "buffer_points": 0.0,
+    "current_stop_price": 19981.671258463783,
+    "direction": -1,
+    "entry_price": 19975.74686280282,
+    "initial_stop_price": 19975.74686280282,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19946.428625771205,
+    "direction": 1,
+    "entry_price": 19965.223183334267
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19999.191003381857,
+    "current_stop_price": 20007.107575155613,
+    "direction": -1,
+    "swing_price": 20016.432028212977
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 8.288821460840985,
+    "buffer_points": 0.0,
+    "current_stop_price": 20006.294300594294,
+    "direction": 1,
+    "entry_price": 20024.250133827587,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 20011.22548920148,
+    "direction": -1,
+    "swing_price": 20018.55312324178
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20025.010217059207,
+    "current_stop_price": 20034.172122351527,
+    "direction": -1,
+    "swing_price": 20043.90974566
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19963.543201657583,
+    "direction": 0,
+    "entry_price": 19963.543201657583
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 26.636766186470915,
+    "buffer_points": 0.0,
+    "current_stop_price": 20023.24243450751,
+    "direction": 1,
+    "entry_price": 20024.379014554986,
+    "initial_stop_price": 20027.379014554986,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20027.836293931425
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20038.779051570717,
+    "current_stop_price": 20005.00519378916,
+    "direction": 1,
+    "swing_price": 20027.836293931425
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19991.576303514128,
+    "direction": 1,
+    "entry_price": 19991.55980387276
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19967.58568563805,
+    "direction": 1,
+    "entry_price": 19975.673806354826
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19959.137924127266,
+    "current_stop_price": 19966.672380928318,
+    "direction": -1,
+    "swing_price": 19970.020840842077
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19988.11030088594,
+    "direction": 1,
+    "entry_price": 19985.16912179353
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19947.15447581657,
+    "current_stop_price": 19949.85943945849,
+    "direction": 1,
+    "swing_price": 19930.165112129074
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19978.398312553716
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19978.398312553716
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20023.843578790467,
+    "current_stop_price": 20029.13064448398,
+    "direction": -1,
+    "swing_price": 20029.459711344876
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19953.986513754593
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19951.196489626233,
+    "direction": 1,
+    "entry_price": 19953.986513754593
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20008.608952968254
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": 20011.531194621002,
+    "direction": -1,
+    "swing_price": 20006.608952968254
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.898105126252452,
+    "current_close": 20001.83365003274,
+    "current_stop_price": 20008.539356441157,
+    "direction": -1,
+    "swing_price": 20018.34480236086
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20034.75568729377,
+    "current_stop_price": 20042.599726789464,
+    "direction": 0,
+    "swing_price": 20042.599726789464
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20052.175465094464
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20050.175465094464
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19994.794349031916
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20003.676785753585,
+    "direction": -1,
+    "entry_price": 19994.794349031916
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 19962.685925428952,
+    "direction": 1,
+    "swing_price": 19951.64533888314
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20021.663852144364,
+    "direction": -1,
+    "entry_price": 20026.621298632712
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19970.097418798123
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19970.097418798123
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 17.078263203593465,
+    "buffer_points": -2.0,
+    "current_stop_price": 20049.56122141535,
+    "direction": -1,
+    "entry_price": 20042.67822721845,
+    "initial_stop_price": null,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20036.12504443418,
+    "current_stop_price": 20008.4735196062,
+    "direction": 1,
+    "swing_price": 0.6499268971105031
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.7106701578206316,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19977.944530160916,
+    "initial_stop_price": null,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19978.801427103826
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19987.149086648664,
+    "current_stop_price": 19967.272345367946,
+    "direction": 1,
+    "swing_price": 19980.801427103826
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 25.073028061837466,
+    "buffer_points": 2.0,
+    "current_stop_price": 20013.13025122185,
+    "direction": -1,
+    "entry_price": 20015.216594207006,
+    "initial_stop_price": 20027.216594207006,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19939.085163454067
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 19926.064474799132,
+    "direction": 1,
+    "swing_price": 19939.085163454067
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20023.727076031202
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20018.290646391844,
+    "direction": 1,
+    "entry_price": 20023.727076031202
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19974.542160107023,
+    "direction": -1,
+    "entry_price": 19976.26572561194
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 4.209027457550653,
+    "buffer_points": 0.0,
+    "current_stop_price": 19989.551975476556,
+    "direction": -1,
+    "entry_price": 19970.206574229007,
+    "initial_stop_price": 19975.206574229007,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 24.567746095382894,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 0,
+    "entry_price": 19977.9535833645,
+    "initial_stop_price": 19977.9535833645,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.852619764821576,
+    "buffer_points": 0.0,
+    "current_stop_price": 20053.422359873388,
+    "direction": -1,
+    "entry_price": 20049.868650410277,
+    "initial_stop_price": 20049.868650410277,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19997.070031488376
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20005.090269420518,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19999.070031488376
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19955.948982720518,
+    "direction": -1,
+    "entry_price": 19957.031778977587
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20049.048732081024
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20052.482082293136,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20049.048732081024
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 18.21265933684342,
+    "buffer_points": 0.0,
+    "current_stop_price": 19994.927110507473,
+    "direction": 1,
+    "entry_price": 20001.88656142447,
+    "initial_stop_price": 20001.88656142447,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.754525586431466,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20028.33536212366,
+    "initial_stop_price": 20028.33536212366,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19955.610790699702
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19958.553932593288,
+    "direction": -1,
+    "entry_price": 19957.610790699702
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20008.14964249822
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19986.212937556156,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20008.14964249822
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20014.236350466937
+   },
+   "input": {
+    "best_favorable_points": 22.291144173500925,
+    "buffer_points": 2.0,
+    "current_stop_price": 20035.767946998112,
+    "direction": -1,
+    "entry_price": 20016.236350466937,
+    "initial_stop_price": 20028.236350466937,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20009.166402115385
+   },
+   "input": {
+    "best_favorable_points": 28.381341820015965,
+    "buffer_points": 2.0,
+    "current_stop_price": 19994.408636089298,
+    "direction": 1,
+    "entry_price": 20007.166402115385,
+    "initial_stop_price": 20002.166402115385,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 25.715400710314068,
+    "buffer_points": 0.0,
+    "current_stop_price": 19966.92316225922,
+    "direction": 1,
+    "entry_price": 19964.22012859854,
+    "initial_stop_price": 19967.22012859854,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19996.541753391346
+   },
+   "input": {
+    "best_favorable_points": 21.50392056176955,
+    "buffer_points": 2.0,
+    "current_stop_price": 19975.50897801725,
+    "direction": 1,
+    "entry_price": 19994.541753391346,
+    "initial_stop_price": 19982.541753391346,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19973.550926232227
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19957.764036145116,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19971.550926232227
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.8917516163570538,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20037.548674675632,
+    "initial_stop_price": 20040.548674675632,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.052410350308257,
+    "buffer_points": 0.0,
+    "current_stop_price": 20006.147767463117,
+    "direction": 1,
+    "entry_price": 20023.23260617623,
+    "initial_stop_price": 20023.23260617623,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 19959.44980720147,
+    "direction": -1,
+    "swing_price": 19982.125027474343
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 23.13553060792307,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19960.927638551857,
+    "initial_stop_price": 19960.927638551857,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 25.549050130275745,
+    "buffer_points": 0.0,
+    "current_stop_price": 20046.776541190815,
+    "direction": -1,
+    "entry_price": 20033.40664647346,
+    "initial_stop_price": 20033.40664647346,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20039.38938074965,
+    "current_stop_price": 20010.91757224405,
+    "direction": 1,
+    "swing_price": 20016.215533093793
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 25.579560404788182,
+    "buffer_points": -2.0,
+    "current_stop_price": 19970.870904710024,
+    "direction": 1,
+    "entry_price": 19971.016810746947,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20019.376884717818
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20002.417086737667,
+    "direction": 1,
+    "entry_price": 20014.376884717818
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20007.0220939961,
+    "direction": 1,
+    "entry_price": 20005.671250442192
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.8230971199694403,
+    "buffer_points": 0.0,
+    "current_stop_price": 19982.205425834538,
+    "direction": 1,
+    "entry_price": 19983.92257441869,
+    "initial_stop_price": 19978.92257441869,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19958.509895269402,
+    "direction": 1,
+    "entry_price": 19963.16324007134
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20039.764440724462,
+    "direction": -1,
+    "entry_price": 20042.095475598097
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19957.044332514408
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19975.964718310526,
+    "direction": -1,
+    "entry_price": 19959.044332514408
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 9.661214581506412,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19986.27737664337,
+    "initial_stop_price": 19981.27737664337,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19990.92133910959
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19980.269137364317,
+    "current_stop_price": 19999.22488814986,
+    "direction": -1,
+    "swing_price": 19988.92133910959
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20002.312752733385
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19987.34702154073,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20000.312752733385
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20052.583435700064,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20048.899405427594
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19968.135622138303
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19964.932241703336,
+    "direction": 1,
+    "entry_price": 19966.135622138303
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.5477610393686527,
+    "buffer_points": 2.0,
+    "current_stop_price": 19992.686979056693,
+    "direction": 1,
+    "entry_price": 20004.12812162434,
+    "initial_stop_price": 20007.12812162434,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.671850844139232,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19960.526617599793,
+    "initial_stop_price": 19960.526617599793,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19962.735601104952,
+    "current_stop_price": 19972.672314665102,
+    "direction": -1,
+    "swing_price": 19981.037968264365
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19960.56090531838
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19959.370143376327,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19960.56090531838
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19947.567404531706,
+    "current_stop_price": 19941.855522852566,
+    "direction": 1,
+    "swing_price": 19942.814695864367
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19963.127600106043,
+    "direction": 1,
+    "entry_price": 19965.286983619608
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.1041956625655756,
+    "buffer_points": 2.0,
+    "current_stop_price": 20023.485345379555,
+    "direction": -1,
+    "entry_price": 20011.529642387206,
+    "initial_stop_price": 20008.529642387206,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19996.783812183072,
+    "current_stop_price": 19962.838691145593,
+    "direction": 1,
+    "swing_price": 19962.579138515976
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20050.490720632515
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20045.490720632515
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19943.662269420543
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": null,
+    "current_stop_price": 19942.380329610463,
+    "direction": 1,
+    "swing_price": 19948.662269420543
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19990.914292701564
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19986.99009283674,
+    "current_stop_price": 20007.772981857128,
+    "direction": -1,
+    "swing_price": 19990.914292701564
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19977.917727046843
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19975.55790327992,
+    "direction": 1,
+    "entry_price": 19977.917727046843
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.287958064112061,
+    "buffer_points": -2.0,
+    "current_stop_price": 20021.826227558387,
+    "direction": 1,
+    "entry_price": 20017.687029295346,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 20.10385875058682,
+    "buffer_points": -2.0,
+    "current_stop_price": 20065.501996581846,
+    "direction": -1,
+    "entry_price": 20047.66567276171,
+    "initial_stop_price": 20059.66567276171,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 0,
+    "entry_price": 19983.889723665547
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19941.82112822167
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19943.571695835224,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19943.82112822167
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.759169893719465,
+    "buffer_points": 2.0,
+    "current_stop_price": 20007.592660716655,
+    "direction": 1,
+    "entry_price": 20005.07177567052,
+    "initial_stop_price": null,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20045.216265121075
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20030.791751701363,
+    "current_stop_price": 20065.996119364627,
+    "direction": -1,
+    "swing_price": 20040.216265121075
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.16965757662374,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19980.464979761862,
+    "initial_stop_price": 19980.464979761862,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 1.741435528563156,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20028.044027395266,
+    "initial_stop_price": 20023.044027395266,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19958.23343079666
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19956.13757232114,
+    "direction": 1,
+    "entry_price": 19958.23343079666
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 19.44689998187809,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19980.56316698646,
+    "initial_stop_price": 19985.56316698646,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19966.61281670195
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19963.91460953766,
+    "current_stop_price": 19975.701094371834,
+    "direction": -1,
+    "swing_price": 19966.61281670195
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": 19980.370275153757,
+    "direction": 1,
+    "swing_price": 19981.077743194583
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20031.89873660975
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20031.89873660975
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20043.47527489956,
+    "current_stop_price": 20046.322520276128,
+    "direction": -1,
+    "swing_price": 20064.454628053518
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20025.992524683475
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20025.992524683475
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20008.584606120396,
+    "current_stop_price": 20011.96509029309,
+    "direction": -1,
+    "swing_price": 20020.31688098558
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20015.041162527166
+   },
+   "input": {
+    "best_favorable_points": 13.084553424635772,
+    "buffer_points": 2.0,
+    "current_stop_price": 20025.591518557998,
+    "direction": -1,
+    "entry_price": 20017.041162527166,
+    "initial_stop_price": 20029.041162527166,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19987.796098779858,
+    "current_stop_price": 20020.028405230667,
+    "direction": -1,
+    "swing_price": 0.2778628203487873
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20052.83417077689,
+    "current_stop_price": 20048.2900756705,
+    "direction": -1,
+    "swing_price": 20048.585064357045
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20024.770837802218
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20026.770837802218
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20059.131568912217
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20038.398260675818,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20057.131568912217
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19965.38174784408
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19973.238867676424,
+    "direction": -1,
+    "entry_price": 19967.38174784408
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.823622821059189,
+    "buffer_points": 2.0,
+    "current_stop_price": 19951.433202346972,
+    "direction": 1,
+    "entry_price": 19959.677650636626,
+    "initial_stop_price": null,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20038.890267494553,
+    "current_stop_price": 20036.143726263053,
+    "direction": 1,
+    "swing_price": 20040.092790943454
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20058.555652608535
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20048.474686263613,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20056.555652608535
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.3862383618224,
+    "buffer_points": 2.0,
+    "current_stop_price": 19986.1325832322,
+    "direction": 1,
+    "entry_price": 20002.243145021217,
+    "initial_stop_price": 20005.243145021217,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20006.05846910774,
+    "current_stop_price": 20012.514966603594,
+    "direction": -1,
+    "swing_price": 20012.546593822237
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.470554003649063,
+    "buffer_points": -2.0,
+    "current_stop_price": 20041.15606053491,
+    "direction": 1,
+    "entry_price": 20047.3534610633,
+    "initial_stop_price": 20042.3534610633,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20048.431041580876
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20066.162638940878,
+    "direction": -1,
+    "entry_price": 20048.431041580876
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 3.210454262049816,
+    "buffer_points": 0.0,
+    "current_stop_price": 20006.919093427834,
+    "direction": 1,
+    "entry_price": 20002.91541704436,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20009.939870234248,
+    "current_stop_price": 20027.496840256812,
+    "direction": -1,
+    "swing_price": 20032.998263849375
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20047.710329000663
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20033.015216862015,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20047.710329000663
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20039.050454417735,
+    "direction": 1,
+    "entry_price": 20038.319044470656
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19961.78876909146,
+    "current_stop_price": 19940.25917269494,
+    "direction": 1,
+    "swing_price": 19944.27247846768
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.876928231857537,
+    "buffer_points": 2.0,
+    "current_stop_price": 19961.64069013599,
+    "direction": 1,
+    "entry_price": 19981.60439084171,
+    "initial_stop_price": 19969.60439084171,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 13.860173912516863,
+    "buffer_points": -2.0,
+    "current_stop_price": 19969.40994255719,
+    "direction": -1,
+    "entry_price": 19958.369012602034,
+    "initial_stop_price": 19955.369012602034,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19949.803939207384
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19954.803939207384
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 27.833565387805628,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19981.565079024298,
+    "initial_stop_price": 19978.565079024298,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 17.97780444585904,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19972.924706971608,
+    "initial_stop_price": 19975.924706971608,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20057.390616903256
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20051.7928860314,
+    "current_stop_price": 20060.576664914624,
+    "direction": -1,
+    "swing_price": 20055.390616903256
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.9230559810184439,
+    "buffer_points": -2.0,
+    "current_stop_price": 20041.378446427596,
+    "direction": -1,
+    "entry_price": 20026.206320749527,
+    "initial_stop_price": 20031.206320749527,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20004.99758471633,
+    "current_stop_price": 19986.02572159895,
+    "direction": 1,
+    "swing_price": 19980.098723992294
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20018.02270455334
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20030.549688358176,
+    "direction": -1,
+    "entry_price": 20020.02270455334
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19976.23512113477,
+    "current_stop_price": 19975.915571842208,
+    "direction": 1,
+    "swing_price": 19971.466428442724
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20017.402172865863
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20004.551892332445,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20012.402172865863
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.008917153789598342,
+    "buffer_points": 0.0,
+    "current_stop_price": 20047.639922491213,
+    "direction": 1,
+    "entry_price": 20044.76135600737,
+    "initial_stop_price": 20047.76135600737,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19981.826588798445
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19989.757828270034,
+    "direction": -1,
+    "entry_price": 19986.826588798445
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19973.58730960757,
+    "current_stop_price": 19965.066983757828,
+    "direction": 1,
+    "swing_price": 0.5792630252525123
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.836233305279904,
+    "buffer_points": 0.0,
+    "current_stop_price": 19983.605578036368,
+    "direction": -1,
+    "entry_price": 19965.468418179986,
+    "initial_stop_price": 19962.468418179986,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 8.712087705762181,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19984.933280269317,
+    "initial_stop_price": 19981.933280269317,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20003.87100412466
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20005.87100412466
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 22.738755534338466,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19976.577977620243,
+    "initial_stop_price": 19976.577977620243,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 15.185724123699032,
+    "buffer_points": 2.0,
+    "current_stop_price": 20008.45034787738,
+    "direction": -1,
+    "entry_price": 19998.15180666203,
+    "initial_stop_price": 19998.15180666203,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20022.329048581014
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20035.249442614353,
+    "direction": -1,
+    "entry_price": 20024.329048581014
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20033.790709390894
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20033.790709390894
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20050.769247753928
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20045.207676944705,
+    "direction": 1,
+    "entry_price": 20048.769247753928
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19944.565394176676
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19959.23642841119,
+    "current_stop_price": 19928.495048286837,
+    "direction": 1,
+    "swing_price": 19949.565394176676
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19943.95672762942,
+    "direction": 1,
+    "entry_price": 19957.229635841257
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.953779065340456,
+    "buffer_points": 2.0,
+    "current_stop_price": 20022.296358388885,
+    "direction": -1,
+    "entry_price": 20008.2070930973,
+    "initial_stop_price": 20008.2070930973,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20045.661228654077,
+    "current_stop_price": 20033.387348237025,
+    "direction": 1,
+    "swing_price": 20020.51238466455
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.4031526841479565,
+    "buffer_points": 2.0,
+    "current_stop_price": 19975.317694386882,
+    "direction": 1,
+    "entry_price": 19976.040374048716,
+    "initial_stop_price": 19979.040374048716,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20009.342391789985
+   },
+   "input": {
+    "best_favorable_points": 25.606693800234787,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20007.342391789985,
+    "initial_stop_price": 20002.342391789985,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19986.119506308645,
+    "direction": -1,
+    "entry_price": 19977.57118180514
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.3915889342567,
+    "buffer_points": 0.0,
+    "current_stop_price": 19972.713506535,
+    "direction": -1,
+    "entry_price": 19975.395760369094,
+    "initial_stop_price": 19987.395760369094,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19990.830968187813,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20008.462064663378
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.4918955337114739,
+    "buffer_points": 2.0,
+    "current_stop_price": 19956.854600367722,
+    "direction": 1,
+    "entry_price": 19971.659923928433,
+    "initial_stop_price": 19966.659923928433,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20024.471757371633,
+    "current_stop_price": 20043.1481650361,
+    "direction": -1,
+    "swing_price": 20039.586162094696
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20017.01091729847
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20020.416609595566,
+    "direction": -1,
+    "entry_price": 20019.01091729847
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20018.401636514325
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19982.84390010794
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19959.095845989326,
+    "current_stop_price": 19992.66514848639,
+    "direction": -1,
+    "swing_price": 19980.84390010794
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20037.33261839614
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20060.864153711304,
+    "direction": -1,
+    "entry_price": 20042.33261839614
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20011.856692378868,
+    "direction": 1,
+    "entry_price": 20020.961982043285
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19962.751717690826
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19960.751717690826
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19976.958634073897,
+    "current_stop_price": 19965.647377321584,
+    "direction": 1,
+    "swing_price": 19982.90402278688
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.452084457063393,
+    "buffer_points": -2.0,
+    "current_stop_price": 20017.83831543638,
+    "direction": -1,
+    "entry_price": 20011.381954441622,
+    "initial_stop_price": 20016.381954441622,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19984.49177791075
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19983.970373597847,
+    "direction": 1,
+    "entry_price": 19979.49177791075
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19978.31545339033
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19983.803485044693,
+    "direction": -1,
+    "entry_price": 19983.31545339033
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19963.35658681412
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19963.35658681412
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20006.38195308024
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20003.40642776489,
+    "direction": 1,
+    "entry_price": 20004.38195308024
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19960.269662344574,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19950.157671403467
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19999.77551726704,
+    "current_stop_price": 20012.66672491049,
+    "direction": -1,
+    "swing_price": 20029.025905978026
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.807441529756613,
+    "buffer_points": 0.0,
+    "current_stop_price": 19935.52779869965,
+    "direction": 1,
+    "entry_price": 19951.78242471504,
+    "initial_stop_price": 19946.78242471504,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19954.673690494354,
+    "current_stop_price": 19956.4650411372,
+    "direction": -1,
+    "swing_price": 19956.779421104948
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19945.34479214742,
+    "direction": 1,
+    "entry_price": 19954.521101303733
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20015.63214459666
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19994.792174264374,
+    "current_stop_price": 20024.02360265171,
+    "direction": -1,
+    "swing_price": 20015.63214459666
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20013.064887725526
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20004.334915429426,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20008.064887725526
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19949.952475064387,
+    "current_stop_price": 19984.502428665513,
+    "direction": -1,
+    "swing_price": 19960.82747641835
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19933.05094170041
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19956.410920637125,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19933.05094170041
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20013.05652918459,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20014.62536287544
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19969.492329454617
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19944.265299217845,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19969.492329454617
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 21.631115553616116,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19968.064745592867,
+    "initial_stop_price": 19980.064745592867,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.45975913242864697,
+    "buffer_points": 0.0,
+    "current_stop_price": 19961.37877421044,
+    "direction": 1,
+    "entry_price": 19968.918101556897,
+    "initial_stop_price": 19956.918101556897,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19962.974591966165,
+    "current_stop_price": 19959.41419488939,
+    "direction": 1,
+    "swing_price": 19958.581525521877
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19993.820434185352,
+    "current_stop_price": 20010.370898705947,
+    "direction": -1,
+    "swing_price": 20000.446168925773
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20000.154616722255
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20004.410501075963,
+    "direction": -1,
+    "entry_price": 20005.154616722255
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19975.40160925112
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19971.06319061398,
+    "direction": 1,
+    "entry_price": 19970.40160925112
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20025.04700366103
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20040.216433267284,
+    "direction": -1,
+    "entry_price": 20025.04700366103
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20030.299084171347
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20042.609928221034,
+    "direction": -1,
+    "entry_price": 20035.299084171347
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20023.665527443958,
+    "direction": -1,
+    "entry_price": 20020.414488798728
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19967.94312978575
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": null,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19965.94312978575
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 6.640680658624891,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20014.85476347998,
+    "initial_stop_price": 20014.85476347998,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19994.7696832223
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19986.70210603986,
+    "direction": 1,
+    "entry_price": 19989.7696832223
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 18.9775993321479,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20012.48266360155,
+    "initial_stop_price": 20007.48266360155,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19972.760396016114,
+    "current_stop_price": 19984.572473351935,
+    "direction": -1,
+    "swing_price": 19988.949173004894
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20030.445244846822
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20015.903379073887,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20030.445244846822
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20027.583125724614
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20012.451508123766,
+    "direction": 1,
+    "entry_price": 20027.583125724614
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 8.663802179449673,
+    "buffer_points": 2.0,
+    "current_stop_price": 20015.124464004748,
+    "direction": -1,
+    "entry_price": 20007.09969306716,
+    "initial_stop_price": 20012.09969306716,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 27.162162094038386,
+    "buffer_points": -2.0,
+    "current_stop_price": 19966.75368035521,
+    "direction": -1,
+    "entry_price": 19957.6016386512,
+    "initial_stop_price": 19969.6016386512,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 22.039314368452647,
+    "buffer_points": -2.0,
+    "current_stop_price": 20025.33062965601,
+    "direction": -1,
+    "entry_price": 20009.86782451051,
+    "initial_stop_price": 20009.86782451051,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19961.566309342743
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19979.515665736355,
+    "direction": -1,
+    "entry_price": 19961.566309342743
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 22.038194662709262,
+    "buffer_points": 2.0,
+    "current_stop_price": 19952.755916032158,
+    "direction": -1,
+    "entry_price": 19954.205474401217,
+    "initial_stop_price": 19951.205474401217,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 5.922884275507769,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20035.10463224048,
+    "initial_stop_price": 20032.10463224048,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20041.375609913088
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20047.470257583194,
+    "direction": -1,
+    "entry_price": 20041.375609913088
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 22.16138137556088,
+    "buffer_points": 2.0,
+    "current_stop_price": 20045.388275069137,
+    "direction": 1,
+    "entry_price": 20047.46491004502,
+    "initial_stop_price": 20042.46491004502,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19977.505860625784
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19979.505860625784
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19993.975951872188,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 0.5822163704659682
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20014.113285197902
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19991.09524406914,
+    "current_stop_price": 20018.18610357072,
+    "direction": -1,
+    "swing_price": 20009.113285197902
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.9995696334709203,
+    "buffer_points": 2.0,
+    "current_stop_price": 20030.90448819847,
+    "direction": 1,
+    "entry_price": 20046.41361149601,
+    "initial_stop_price": 20046.41361149601,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20017.504014812203,
+    "direction": -1,
+    "entry_price": 20020.492131620875
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19969.419744505733
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19969.47746511012,
+    "direction": -1,
+    "entry_price": 19969.419744505733
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 27.455252426863744,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20010.83506556206,
+    "initial_stop_price": null,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19965.52800294205
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 5.732094236981647,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19979.87121855929,
+    "initial_stop_price": 19991.87121855929,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20026.25832947705,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20010.11566960984
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19970.13444090745,
+    "direction": 1,
+    "entry_price": 19982.847678337832
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19992.156535884544
+   },
+   "input": {
+    "best_favorable_points": 25.6930177461571,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19990.156535884544,
+    "initial_stop_price": 19985.156535884544,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.376526949348861,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19996.34702196676,
+    "initial_stop_price": 19993.34702196676,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 19.290789929675746,
+    "buffer_points": -2.0,
+    "current_stop_price": 19978.03379210723,
+    "direction": 1,
+    "entry_price": 19973.168632288078,
+    "initial_stop_price": 19961.168632288078,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20023.110425447354
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20009.26092100725,
+    "direction": 1,
+    "entry_price": 20023.110425447354
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 17.457810015873317,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19992.91835807016,
+    "initial_stop_price": null,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20049.995655368086,
+    "current_stop_price": 20062.767259163193,
+    "direction": -1,
+    "swing_price": 20066.584322001367
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20017.747967090912,
+    "direction": -1,
+    "entry_price": 20005.162110458463
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19976.761187452015,
+    "current_stop_price": 19987.91543715429,
+    "direction": -1,
+    "swing_price": 19966.51806172456
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19954.332880923386,
+    "current_stop_price": 19946.255255590655,
+    "direction": 1,
+    "swing_price": 19937.06536368526
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19982.02447551908,
+    "current_stop_price": 19995.373593315715,
+    "direction": -1,
+    "swing_price": 19978.473658325725
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19994.664083549796,
+    "current_stop_price": 19978.42470412082,
+    "direction": 1,
+    "swing_price": 19965.99957320568
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20036.02007439776
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20022.093921744116,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20034.02007439776
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 14.702802057363431,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19977.556672772134,
+    "initial_stop_price": 19977.556672772134,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19983.030410126143
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19960.621929728964,
+    "direction": 1,
+    "entry_price": 19978.030410126143
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19973.41770590183,
+    "current_stop_price": 19966.79485238195,
+    "direction": 1,
+    "swing_price": 19954.037237770208
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 8.161025169688156,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20042.16000077516,
+    "initial_stop_price": 20045.16000077516,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 18.006757950679567,
+    "buffer_points": 2.0,
+    "current_stop_price": 20036.12703460443,
+    "direction": 1,
+    "entry_price": 20045.65920357492,
+    "initial_stop_price": 20040.65920357492,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19961.439642171503
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20032.878161828907
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20038.896559192082,
+    "direction": -1,
+    "entry_price": 20034.878161828907
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 29.69000540982453,
+    "buffer_points": 0.0,
+    "current_stop_price": 20031.642654173487,
+    "direction": 1,
+    "entry_price": 20030.756635944515,
+    "initial_stop_price": 20033.756635944515,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19946.94654838317
+   },
+   "input": {
+    "buffer_points": 0.15485144912880178,
+    "current_close": 19975.42055084767,
+    "current_stop_price": 19944.615469355304,
+    "direction": 1,
+    "swing_price": 19947.1013998323
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.186382334613238,
+    "buffer_points": 0.0,
+    "current_stop_price": 20017.28137351011,
+    "direction": 1,
+    "entry_price": 20028.95219060065,
+    "initial_stop_price": 20028.95219060065,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19961.010143400756
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19945.467572396312,
+    "current_stop_price": 19974.81938019618,
+    "direction": -1,
+    "swing_price": 19959.010143400756
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20034.27899626226
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 20032.346967297868,
+    "direction": 1,
+    "entry_price": 20034.27899626226
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 1.043144148286916,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 0,
+    "entry_price": 19969.021927953705,
+    "initial_stop_price": 19969.021927953705,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20032.712385575316
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20051.77555008023,
+    "direction": -1,
+    "entry_price": 20037.712385575316
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19961.603907008277,
+    "direction": 0,
+    "entry_price": 19961.603907008277
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.12374067739645433,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19972.93450932371,
+    "initial_stop_price": 19972.93450932371,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20030.648088448575
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 20021.76128069533,
+    "direction": 1,
+    "entry_price": 20025.648088448575
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20002.553119385197,
+    "current_stop_price": 20022.287540599747,
+    "direction": -1,
+    "swing_price": 20001.051462380423
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19955.795986811056
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19952.042256774537,
+    "current_stop_price": 19986.464804779713,
+    "direction": -1,
+    "swing_price": 19955.795986811056
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20021.524957192076
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20006.686875400603,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20016.524957192076
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19995.3709420538
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19976.35407860207,
+    "direction": 1,
+    "entry_price": 19995.3709420538
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19982.174415913447
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19979.8469802382,
+    "current_stop_price": 19988.31379883297,
+    "direction": -1,
+    "swing_price": 19982.174415913447
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20014.08729101336
+   },
+   "input": {
+    "best_favorable_points": 13.582559054292558,
+    "buffer_points": 2.0,
+    "current_stop_price": 20009.150247764795,
+    "direction": 1,
+    "entry_price": 20012.08729101336,
+    "initial_stop_price": 20007.08729101336,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20022.576203242315,
+    "direction": 1,
+    "entry_price": 20041.519776851794
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19986.359905899848,
+    "current_stop_price": 19991.382903723552,
+    "direction": -1,
+    "swing_price": 19986.870803500467
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20013.325339456922
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20018.325339456922
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 2.224983359596974,
+    "buffer_points": -2.0,
+    "current_stop_price": 20042.064456316835,
+    "direction": 1,
+    "entry_price": 20039.0708247334,
+    "initial_stop_price": 20042.0708247334,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20008.906305799217
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20025.841802906547,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20010.906305799217
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20034.75449234955
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20036.75449234955
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19997.998382582657
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 19997.998382582657
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20000.12294215566
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19978.932615515238,
+    "direction": 1,
+    "entry_price": 19998.12294215566
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 9.516489005970778,
+    "buffer_points": 0.0,
+    "current_stop_price": 19979.556852850597,
+    "direction": -1,
+    "entry_price": 19967.069265389266,
+    "initial_stop_price": 19967.069265389266,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20012.11561464851
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20033.18685785468,
+    "current_stop_price": 19996.067792425554,
+    "direction": 1,
+    "swing_price": 20017.11561464851
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.023515632060182,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19982.19363728327,
+    "initial_stop_price": 19970.19363728327,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20037.15597690392
+   },
+   "input": {
+    "best_favorable_points": 23.539199531341634,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20035.15597690392,
+    "initial_stop_price": 20023.15597690392,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20003.325463919227
+   },
+   "input": {
+    "best_favorable_points": 6.325862787175294,
+    "buffer_points": 0.0,
+    "current_stop_price": 20001.99243268848,
+    "direction": 1,
+    "entry_price": 20003.325463919227,
+    "initial_stop_price": 19991.325463919227,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19979.55749318418,
+    "current_stop_price": 19994.638469874273,
+    "direction": -1,
+    "swing_price": 19999.346183903202
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19996.408924688443
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 20031.49049443724,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19998.408924688443
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": -0.39549550113784504,
+    "buffer_points": 2.0,
+    "current_stop_price": 19989.058274650397,
+    "direction": 1,
+    "entry_price": 19991.796855960933,
+    "initial_stop_price": 19994.796855960933,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20033.367870209553,
+    "direction": 1,
+    "entry_price": 20042.338055578875
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 14.659384670763309,
+    "buffer_points": 0.0,
+    "current_stop_price": 19984.348119916114,
+    "direction": 1,
+    "entry_price": 19988.600537993647,
+    "initial_stop_price": 19991.600537993647,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.880143605191424,
+    "buffer_points": -2.0,
+    "current_stop_price": 20052.066553898498,
+    "direction": -1,
+    "entry_price": 20036.708354325496,
+    "initial_stop_price": 20033.708354325496,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19966.468872126785
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19981.151626059607,
+    "current_stop_price": 19965.763537846316,
+    "direction": 1,
+    "swing_price": 19968.468872126785
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 12.910899061142194,
+    "buffer_points": 0.0,
+    "current_stop_price": 19949.9378459859,
+    "direction": -1,
+    "entry_price": 19951.47247021979,
+    "initial_stop_price": 19948.47247021979,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19987.356491858503
+   },
+   "input": {
+    "buffer_points": 0.8635517215798006,
+    "current_close": 19986.31872631413,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 19986.492940136923
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 28.442263088852606,
+    "buffer_points": -2.0,
+    "current_stop_price": 20005.496399197476,
+    "direction": -1,
+    "entry_price": 19998.392190561935,
+    "initial_stop_price": 20003.392190561935,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19991.40920335346
+   },
+   "input": {
+    "best_favorable_points": 17.209708186765624,
+    "buffer_points": 2.0,
+    "current_stop_price": 19995.69556723361,
+    "direction": -1,
+    "entry_price": 19993.40920335346,
+    "initial_stop_price": 20005.40920335346,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20019.38934085382,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20020.205346996478
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 22.87876049556478,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20022.69527950244,
+    "initial_stop_price": 20017.69527950244,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20017.64676748312
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20017.64676748312
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19971.197386748812
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_stop_price": 19974.26496975317,
+    "direction": -1,
+    "entry_price": 19971.197386748812
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 16.155691082633293,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19994.982017675167,
+    "initial_stop_price": 19982.982017675167,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20028.00046420347
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 20044.549150066825,
+    "current_stop_price": 20027.24673424691,
+    "direction": 1,
+    "swing_price": 20028.00046420347
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 19.137739649166733,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20024.899939622876,
+    "initial_stop_price": 20036.899939622876,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 19942.706764577626,
+    "current_stop_price": 19965.404023993793,
+    "direction": -1,
+    "swing_price": 19974.200449322867
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19952.1911828022
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19957.65613374888,
+    "direction": -1,
+    "entry_price": 19957.1911828022
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 8.952653956298917,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20038.163570734465,
+    "initial_stop_price": 20038.163570734465,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.9535539328832664,
+    "buffer_points": 0.0,
+    "current_stop_price": 19932.315833396835,
+    "direction": 1,
+    "entry_price": 19951.998827793657,
+    "initial_stop_price": 19954.998827793657,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": null,
+    "current_stop_price": 20059.432255733333,
+    "direction": -1,
+    "swing_price": 20060.85893452459
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20026.48164827868,
+    "direction": -1,
+    "entry_price": 20011.675357259657
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19992.257610350152
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19993.566399358788,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 19994.257610350152
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 0.6016926448823471,
+    "buffer_points": -2.0,
+    "current_stop_price": 20041.08236072242,
+    "direction": -1,
+    "entry_price": 20032.168389682694,
+    "initial_stop_price": 20037.168389682694,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20040.572537675984
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 6.981327324895966,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19953.775437848657,
+    "initial_stop_price": 19941.775437848657,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 20043.746804588805,
+    "current_stop_price": null,
+    "direction": 1,
+    "swing_price": 20035.21391205878
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 29.648288037794945,
+    "buffer_points": 2.0,
+    "current_stop_price": 20027.100100761094,
+    "direction": 1,
+    "entry_price": 20042.476096700364,
+    "initial_stop_price": 20030.476096700364,
+    "trigger_r": 0.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_close": 19982.69134301369,
+    "current_stop_price": 19992.34990821271,
+    "direction": -1,
+    "swing_price": 20001.83705047217
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20033.953595732724,
+    "direction": -1,
+    "entry_price": 20034.67312979217
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20043.97380360115
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20025.314075345963,
+    "current_stop_price": null,
+    "direction": -1,
+    "swing_price": 20038.97380360115
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20013.90717439721,
+    "direction": -1,
+    "entry_price": 20013.88170465459
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 19971.380706893906,
+    "direction": 1,
+    "entry_price": 19978.534949283705
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 10.319238578643471,
+    "buffer_points": -2.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20034.798855463596,
+    "initial_stop_price": 20037.798855463596,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 16.209171565599153,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20005.753582781053,
+    "initial_stop_price": 20010.753582781053,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 23.885319003689457,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 19976.071872809407,
+    "initial_stop_price": 19979.071872809407,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 5.7467891780716,
+    "buffer_points": 2.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20006.495085480616,
+    "initial_stop_price": null,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 7.657146211388444,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": 1,
+    "entry_price": 20012.874900783205,
+    "initial_stop_price": 20012.874900783205,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19983.778890730475
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19994.212587606642,
+    "direction": -1,
+    "entry_price": 19985.778890730475
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19956.019190645537
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19961.652022282025,
+    "direction": -1,
+    "entry_price": 19961.019190645537
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 6.313422942962439,
+    "buffer_points": 0.0,
+    "current_stop_price": null,
+    "direction": -1,
+    "entry_price": 20030.353901566235,
+    "initial_stop_price": 20030.353901566235,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19983.584500347682
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_stop_price": 19977.584989765386,
+    "direction": 1,
+    "entry_price": 19978.584500347682
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20050.308453963484,
+    "current_stop_price": 20041.816362102436,
+    "direction": 1,
+    "swing_price": 20021.2164246796
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 5.0,
+    "current_close": 20055.350116685135,
+    "current_stop_price": 20050.210612245293,
+    "direction": -1,
+    "swing_price": 20076.801873957324
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 1.5113107897805254,
+    "buffer_points": 0.0,
+    "current_stop_price": 19980.972771088567,
+    "direction": -1,
+    "entry_price": 19983.586762888197,
+    "initial_stop_price": 19995.586762888197,
+    "trigger_r": 1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19963.024687170342,
+    "current_stop_price": 19962.921161575523,
+    "direction": 1,
+    "swing_price": 19943.74533286717
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20011.22874735768,
+    "direction": 1,
+    "entry_price": 20008.113363876724
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 0.0,
+    "current_close": 19963.346991686365,
+    "current_stop_price": 19953.605083294253,
+    "direction": 1,
+    "swing_price": 19939.87555062146
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 19944.13524647558
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_close": 19961.233575912476,
+    "current_stop_price": 19928.90219194947,
+    "direction": 1,
+    "swing_price": 19946.13524647558
+   },
+   "kind": "swing"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "best_favorable_points": 18.645281009144508,
+    "buffer_points": 0.0,
+    "current_stop_price": 20033.15430707683,
+    "direction": -1,
+    "entry_price": 20018.230058749843,
+    "initial_stop_price": 20023.230058749843,
+    "trigger_r": -1.0
+   },
+   "kind": "breakeven"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20024.713556069073
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 20041.383666144506,
+    "direction": -1,
+    "entry_price": 20026.713556069073
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": true,
+    "value": null
+   },
+   "input": {
+    "buffer_points": -1.0,
+    "current_stop_price": 20053.478442147647,
+    "direction": -1,
+    "entry_price": 20038.981021767937
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": null
+   },
+   "input": {
+    "buffer_points": 2.0,
+    "current_stop_price": 19951.78468636579,
+    "direction": -1,
+    "entry_price": 19956.430317082202
+   },
+   "kind": "tight"
+  },
+  {
+   "expected": {
+    "error": false,
+    "value": 20013.163713546848
+   },
+   "input": {
+    "best_favorable_points": 9.796785597391006,
+    "buffer_points": 2.0,
+    "current_stop_price": 20009.421703843374,
+    "direction": 1,
+    "entry_price": 20011.163713546848,
+    "initial_stop_price": 20006.163713546848,
+    "trigger_r": 0.5
+   },
+   "kind": "breakeven"
+  }
+ ],
+ "source": "trading.risk.stop_management (confirmed_swing_trailing_stop_price, tightened_breakeven_stop_price, breakeven_stop_price)",
+ "version": 1
+}

@@ -11,7 +11,8 @@ import pandas as pd
 import pytest
 
 import features
-from features import registry, source_identity
+from features import source_identity
+from features.pipeline import feature_registry as registry
 from features.pipeline.feature_cache_identity import feature_cache_content_hash
 
 REPO = Path(features.__file__).resolve().parents[1]

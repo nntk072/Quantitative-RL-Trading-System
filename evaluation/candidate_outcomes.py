@@ -5,9 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from bisect import bisect_right
+from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
+
+import pandas as pd
+
+from evaluation.candidate_proposals import CandidateProposal
+from market_data.splits import ChronologicalRole, split_chronological_intervals
 
 CONDITIONAL_OUTCOME_SCHEMA_VERSION = "candidate-conditional-outcome-v2"
 
@@ -41,6 +49,27 @@ def _timestamp(value: str, field: str) -> datetime:
     return parsed
 
 
+def _timestamp_ns(value: str, field: str) -> pd.Timestamp:
+    """Parse an ISO timestamp without discarding sub-microsecond precision.
+
+    Args:
+        value: ISO 8601 timestamp text.
+        field: Field name used in validation errors.
+
+    Returns:
+        Timezone-aware timestamp with nanosecond precision.
+    """
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a non-empty ISO timestamp")
+    try:
+        parsed = pd.Timestamp(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be an ISO timestamp") from exc
+    if pd.isna(parsed) or parsed.tzinfo is None:
+        raise ValueError(f"{field} must include a timezone")
+    return parsed
+
+
 def _finite(value: float | None, field: str) -> float | None:
     """Return a finite optional number or reject invalid evidence.
 
@@ -57,6 +86,33 @@ def _finite(value: float | None, field: str) -> float | None:
     if not math.isfinite(numeric):
         raise ValueError(f"{field} must be finite")
     return numeric
+
+
+def _integrated_interval_uniqueness(
+    times: Sequence[int],
+    cumulative_area: Sequence[float],
+    active_counts: Sequence[int],
+    until: int,
+) -> float:
+    """Integrate inverse interval concurrency through one timestamp.
+
+    Args:
+        times: Ordered event timestamps for active-label count changes.
+        cumulative_area: Integrated inverse concurrency before each event.
+        active_counts: Active interval counts immediately after each event.
+        until: Timestamp through which interval uniqueness is integrated.
+
+    Returns:
+        Integrated inverse concurrency through ``until``.
+    """
+    event_index = bisect_right(times, until) - 1
+    if event_index < 0:
+        return 0.0
+    result = cumulative_area[event_index]
+    active = active_counts[event_index]
+    if active > 0:
+        result += (until - times[event_index]) / active
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,8 +237,497 @@ class CandidateConditionalOutcome:
         return asdict(self)
 
 
+@dataclass(frozen=True, slots=True)
+class CandidateBinaryLabel:
+    """Resolved binary label with its decision and outcome-end timestamps."""
+
+    proposal_id: str
+    decision_at: str
+    outcome_end_at: str
+    target: int
+    net_r: float
+
+    def __post_init__(self) -> None:
+        """Reject labels with invalid identity, chronology, or target semantics."""
+        if not self.proposal_id.strip():
+            raise ValueError("proposal_id is required")
+        decision_at = _timestamp_ns(self.decision_at, "decision_at")
+        outcome_end_at = _timestamp_ns(self.outcome_end_at, "outcome_end_at")
+        if outcome_end_at < decision_at:
+            raise ValueError("outcome_end_at must not precede decision_at")
+        if isinstance(self.target, bool) or self.target not in (0, 1):
+            raise ValueError("target must be binary")
+        numeric_net_r = _finite(self.net_r, "net_r")
+        assert numeric_net_r is not None
+        if self.target != int(numeric_net_r > 0.0):
+            raise ValueError("target must match the resolved net return sign")
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateLabelSplit:
+    """Chronological candidate labels, retaining rows excluded by outcome timing."""
+
+    training: tuple[CandidateBinaryLabel, ...]
+    validation: tuple[CandidateBinaryLabel, ...]
+    purged_training: tuple[CandidateBinaryLabel, ...]
+    purged_validation: tuple[CandidateBinaryLabel, ...]
+    outside_window: tuple[CandidateBinaryLabel, ...]
+    interval_manifest: dict[str, object]
+
+
+def candidate_supervised_label(
+    proposal: CandidateProposal,
+    outcome: CandidateConditionalOutcome,
+) -> CandidateBinaryLabel | None:
+    """Create a label only when the fixed replay outcome is fully resolved.
+
+    Decision time is the earliest actionable proposal time. The label becomes
+    available only at the resolved exit; unfilled, censored, and unresolved
+    outcomes remain separate from the binary target.
+
+    Args:
+        proposal: Causal proposal whose features are observed at ``valid_from``.
+        outcome: Fixed-bracket replay outcome for that proposal.
+
+    Returns:
+        A binary label for a resolved outcome, or ``None`` for other statuses.
+    """
+    if proposal.proposal_id != outcome.proposal_id:
+        raise ValueError("proposal and outcome identities do not match")
+    if outcome.status != "filled_resolved":
+        return None
+    assert outcome.exit_time is not None and outcome.net_r is not None
+    decision_at = _timestamp_ns(proposal.valid_from, "valid_from")
+    outcome_end_at = _timestamp_ns(outcome.exit_time, "exit_time")
+    if outcome_end_at < decision_at:
+        raise ValueError("outcome cannot end before the proposal decision")
+    return CandidateBinaryLabel(
+        proposal_id=proposal.proposal_id,
+        decision_at=proposal.valid_from,
+        outcome_end_at=outcome.exit_time,
+        target=int(outcome.net_r > 0.0),
+        net_r=outcome.net_r,
+    )
+
+
+def partition_candidate_labels(
+    labels: tuple[CandidateBinaryLabel, ...],
+    *,
+    training_start: str,
+    training_end: str,
+    validation_start: str,
+    validation_end: str,
+) -> CandidateLabelSplit:
+    """Split resolved labels by decision time and purge any label ending past its horizon.
+
+    Args:
+        labels: Resolved candidate labels with decision and outcome-end times.
+        training_start: Inclusive training decision boundary.
+        training_end: Inclusive last time a training outcome may become available.
+        validation_start: Inclusive first validation decision boundary.
+        validation_end: Inclusive last time a validation outcome may become available.
+
+    Returns:
+        Split labels, including cross-boundary rows kept in explicit purge groups.
+    """
+    train_start = _timestamp_ns(training_start, "training_start")
+    train_end = _timestamp_ns(training_end, "training_end")
+    valid_start = _timestamp_ns(validation_start, "validation_start")
+    valid_end = _timestamp_ns(validation_end, "validation_end")
+    if train_start > train_end:
+        raise ValueError("training_start must not follow training_end")
+    if train_end >= valid_start:
+        raise ValueError("training_end must precede validation_start")
+    if valid_start > valid_end:
+        raise ValueError("validation_start must not follow validation_end")
+
+    interval_split = split_chronological_intervals(
+        [label.decision_at for label in labels],
+        [label.outcome_end_at for label in labels],
+        (
+            ChronologicalRole(
+                "training",
+                train_start,
+                pd.Timestamp(training_end) + pd.Timedelta(nanoseconds=1),
+            ),
+            ChronologicalRole(
+                "validation",
+                valid_start,
+                pd.Timestamp(validation_end) + pd.Timedelta(nanoseconds=1),
+            ),
+        ),
+    )
+    training: list[CandidateBinaryLabel] = []
+    validation: list[CandidateBinaryLabel] = []
+    purged_training: list[CandidateBinaryLabel] = []
+    purged_validation: list[CandidateBinaryLabel] = []
+    outside_window: list[CandidateBinaryLabel] = []
+    for label, assignment in zip(labels, interval_split.assignments, strict=True):
+        if assignment.role == "training":
+            destination = training if assignment.status == "included" else purged_training
+        elif assignment.role == "validation":
+            destination = validation if assignment.status == "included" else purged_validation
+        else:
+            destination = outside_window
+        destination.append(label)
+
+    return CandidateLabelSplit(
+        training=tuple(training),
+        validation=tuple(validation),
+        purged_training=tuple(purged_training),
+        purged_validation=tuple(purged_validation),
+        outside_window=tuple(outside_window),
+        interval_manifest=interval_split.to_manifest(
+            sample_ids=[label.proposal_id for label in labels]
+        ),
+    )
+
+
+def candidate_interval_uniqueness_weights(
+    labels: Sequence[CandidateBinaryLabel], *, strata: Sequence[str]
+) -> tuple[float, ...]:
+    """Measure each label's inverse-concurrency share within caller-frozen strata.
+
+    Each outcome interval is treated as half-open ``[decision_at, outcome_end_at)``.
+    The weight is the time-average of ``1 / concurrent_labels`` over that interval.
+    A zero-duration interval receives weight 1.0. Labels, including those with
+    identical intervals, remain present; this function returns weights only and
+    does not inspect targets or returns.
+
+    Args:
+        labels: Resolved labels carrying decision and outcome-end timestamps.
+        strata: Non-empty caller-defined stratum for each label, in matching order.
+
+    Returns:
+        Uniqueness weights aligned with ``labels``.
+    """
+    if len(labels) != len(strata) or any(
+        not isinstance(value, str) or not value.strip() for value in strata
+    ):
+        raise ValueError("provide one non-empty stratum per label")
+
+    def utc_nanoseconds(value: str, field: str) -> int:
+        """Convert a validated timestamp to UTC epoch nanoseconds.
+
+        Args:
+            value: Timezone-aware ISO timestamp.
+            field: Field name used in any validation error.
+
+        Returns:
+            Timestamp represented as UTC nanoseconds since the Unix epoch.
+        """
+        return int(_timestamp_ns(value, field).tz_convert("UTC").value)
+
+    groups: dict[str, list[tuple[int, int, int]]] = defaultdict(list)
+    for index, (label, stratum) in enumerate(zip(labels, strata, strict=True)):
+        start = utc_nanoseconds(label.decision_at, "decision_at")
+        end = utc_nanoseconds(label.outcome_end_at, "outcome_end_at")
+        if end < start:
+            raise ValueError("outcome_end_at must not precede decision_at")
+        groups[stratum].append((index, start, end))
+
+    weights = [1.0] * len(labels)
+    for intervals in groups.values():
+        events: dict[int, int] = defaultdict(int)
+        for _, start, end in intervals:
+            if end > start:
+                events[start] += 1
+                events[end] -= 1
+        times = sorted(events)
+        if not times:
+            continue
+
+        active_counts: list[int] = []
+        cumulative_area: list[float] = []
+        active = 0
+        area = 0.0
+        for event_index, current in enumerate(times):
+            active += events[current]
+            if active < 0:
+                raise ValueError("candidate label interval sweep produced negative concurrency")
+            active_counts.append(active)
+            cumulative_area.append(area)
+            if event_index + 1 < len(times) and active > 0:
+                area += (times[event_index + 1] - current) / active
+
+        for index, start, end in intervals:
+            if end > start:
+                weights[index] = min(
+                    1.0,
+                    max(
+                        0.0,
+                        (
+                            _integrated_interval_uniqueness(
+                                times, cumulative_area, active_counts, end
+                            )
+                            - _integrated_interval_uniqueness(
+                                times, cumulative_area, active_counts, start
+                            )
+                        )
+                        / (end - start),
+                    ),
+                )
+
+    return tuple(weights)
+
+
+SelectionDisposition = Literal["selected", "skipped_voluntary", "unavailable", "rejected"]
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateEpisodeSelectionRecord:
+    """One deduplicated candidate episode joined with policy choice and replay outcome."""
+
+    symbol: str
+    setup_family: str
+    direction: int
+    source_timeframe: str
+    source_event_id: str
+    decision_timestamp: str
+    disposition: SelectionDisposition
+    outcome_status: OutcomeStatus
+    net_r: float | None = None
+    outcome_end_at: str | None = None
+
+    def __post_init__(self) -> None:
+        """Validate episode identity, disposition, and outcome-status invariants."""
+        if (
+            not self.symbol.strip()
+            or not self.setup_family.strip()
+            or not self.source_timeframe.strip()
+        ):
+            raise ValueError("symbol, setup_family, and source_timeframe are required")
+        if not self.source_event_id.strip():
+            raise ValueError("source_event_id is required")
+        if int(self.direction) not in (-1, 1):
+            raise ValueError("direction must be -1 or 1")
+        _timestamp_ns(self.decision_timestamp, "decision_timestamp")
+        if self.outcome_end_at is not None:
+            _timestamp_ns(self.outcome_end_at, "outcome_end_at")
+        if self.outcome_status == "filled_resolved":
+            if _finite(self.net_r, "net_r") is None:
+                raise ValueError("filled_resolved outcomes require net_r")
+        elif self.net_r is not None:
+            raise ValueError("only filled_resolved outcomes may carry net_r")
+
+    @property
+    def event_key(self) -> tuple[str, str, int, str, str]:
+        """Stable event identity used for first-eligible deduplication.
+
+        Returns:
+            Tuple of ``(symbol, setup_family, direction, source_timeframe, source_event_id)``.
+        """
+        return (
+            self.symbol,
+            self.setup_family,
+            int(self.direction),
+            self.source_timeframe,
+            self.source_event_id,
+        )
+
+
+def deduplicate_first_eligible_episodes(
+    records: Sequence[CandidateEpisodeSelectionRecord],
+) -> tuple[tuple[CandidateEpisodeSelectionRecord, ...], int]:
+    """Keep the first eligible decision per distinct candidate event in chronological order.
+
+    Args:
+        records: Candidate episode selection records to deduplicate.
+
+    Returns:
+        Tuple of ``(kept_records, collapsed_count)``.
+    """
+    ordered = sorted(
+        records,
+        key=lambda rec: (
+            _timestamp_ns(rec.decision_timestamp, "decision_timestamp"),
+            rec.symbol,
+            rec.setup_family,
+            int(rec.direction),
+            rec.source_timeframe,
+            rec.source_event_id,
+        ),
+    )
+    seen: set[tuple[str, str, int, str, str]] = set()
+    kept: list[CandidateEpisodeSelectionRecord] = []
+    collapsed = 0
+    for rec in ordered:
+        key = rec.event_key
+        if key in seen:
+            collapsed += 1
+            continue
+        seen.add(key)
+        kept.append(rec)
+    return tuple(kept), collapsed
+
+
+def summarize_common_replay_selection(
+    records: Sequence[CandidateEpisodeSelectionRecord],
+    *,
+    deduplicate: bool = True,
+    unresolved_lower_r: float = -1.0,
+    unresolved_upper_r: float = 1.0,
+) -> dict[str, Any]:
+    """Compute RQ1 common-replay selection lift D_sel and explicit denominators.
+
+    Preserves voluntary abstention, unavailable, rejected, unfilled, censored,
+    and unresolved counts separately. Returns ``d_sel=None`` when either resolved
+    group is empty rather than fabricating zero.
+
+    Args:
+        records: Candidate episode selection records.
+        deduplicate: Whether to deduplicate by first eligible decision per event.
+        unresolved_lower_r: Lower bound for unresolved outcome sensitivity.
+        unresolved_upper_r: Upper bound for unresolved outcome sensitivity.
+
+    Returns:
+        Summary dictionary of counts, D_sel, and sensitivity bounds.
+    """
+    dedup_records, collapsed = (
+        deduplicate_first_eligible_episodes(records) if deduplicate else (tuple(records), 0)
+    )
+
+    def _summarize_group(items: Sequence[CandidateEpisodeSelectionRecord]) -> dict[str, Any]:
+        """Summarize outcome counts and net R metrics for a group of candidate records.
+
+        Args:
+            items: Subset of candidate episode records.
+
+        Returns:
+            Dictionary of resolved/unfilled/censored/unresolved counts and R stats.
+        """
+        n_total = len(items)
+        resolved = [
+            float(item.net_r)
+            for item in items
+            if item.outcome_status == "filled_resolved" and item.net_r is not None
+        ]
+        n_resolved = len(resolved)
+        n_unfilled = sum(item.outcome_status == "unfilled_expired" for item in items)
+        n_censored = sum(
+            item.outcome_status in ("censored_order_horizon", "censored_exit_horizon")
+            for item in items
+        )
+        n_unresolved = sum(item.outcome_status == "unresolved_data" for item in items)
+        mean_r = sum(resolved) / n_resolved if n_resolved > 0 else None
+        win_rate = (sum(val > 0.0 for val in resolved) / n_resolved) if n_resolved > 0 else None
+        return {
+            "n_total": n_total,
+            "n_resolved": n_resolved,
+            "n_unfilled": n_unfilled,
+            "n_censored": n_censored,
+            "n_unresolved_data": n_unresolved,
+            "mean_net_r": mean_r,
+            "win_rate": win_rate,
+        }
+
+    selected = [rec for rec in dedup_records if rec.disposition == "selected"]
+    skipped = [rec for rec in dedup_records if rec.disposition == "skipped_voluntary"]
+    unavailable = [rec for rec in dedup_records if rec.disposition == "unavailable"]
+    rejected = [rec for rec in dedup_records if rec.disposition == "rejected"]
+    eligible = selected + skipped
+
+    sel_stats = _summarize_group(selected)
+    skip_stats = _summarize_group(skipped)
+    all_stats = _summarize_group(eligible)
+
+    mean_sel = sel_stats["mean_net_r"]
+    mean_skip = skip_stats["mean_net_r"]
+    d_sel = (mean_sel - mean_skip) if (mean_sel is not None and mean_skip is not None) else None
+
+    # Sensitivity bounds when unresolved/censored episodes take adverse vs favorable outcomes.
+    sel_resolved_sum = sum(
+        float(rec.net_r)
+        for rec in selected
+        if rec.outcome_status == "filled_resolved" and rec.net_r is not None
+    )
+    skip_resolved_sum = sum(
+        float(rec.net_r)
+        for rec in skipped
+        if rec.outcome_status == "filled_resolved" and rec.net_r is not None
+    )
+    sel_missing = sel_stats["n_censored"] + sel_stats["n_unresolved_data"]
+    skip_missing = skip_stats["n_censored"] + skip_stats["n_unresolved_data"]
+    sel_denom = sel_stats["n_resolved"] + sel_missing
+    skip_denom = skip_stats["n_resolved"] + skip_missing
+    if sel_denom > 0 and skip_denom > 0:
+        d_sel_worst = (sel_resolved_sum + sel_missing * unresolved_lower_r) / sel_denom - (
+            skip_resolved_sum + skip_missing * unresolved_upper_r
+        ) / skip_denom
+        d_sel_best = (sel_resolved_sum + sel_missing * unresolved_upper_r) / sel_denom - (
+            skip_resolved_sum + skip_missing * unresolved_lower_r
+        ) / skip_denom
+    else:
+        d_sel_worst = None
+        d_sel_best = None
+
+    return {
+        "n_input_records": len(records),
+        "n_dedup_episodes": len(dedup_records),
+        "n_collapsed_reactivations": collapsed,
+        "n_eligible": len(eligible),
+        "n_unavailable": len(unavailable),
+        "n_rejected": len(rejected),
+        "selection_rate": (len(selected) / len(eligible)) if eligible else None,
+        "selected": sel_stats,
+        "skipped_voluntary": skip_stats,
+        "all_eligible": all_stats,
+        "d_sel": d_sel,
+        "d_sel_defined": d_sel is not None,
+        "d_sel_sensitivity_bounds": {
+            "worst_case": d_sel_worst,
+            "best_case": d_sel_best,
+            "unresolved_lower_r": unresolved_lower_r,
+            "unresolved_upper_r": unresolved_upper_r,
+        },
+    }
+
+
+def summarize_common_replay_by_stratum(
+    records: Sequence[CandidateEpisodeSelectionRecord],
+    *,
+    deduplicate: bool = True,
+) -> list[dict[str, Any]]:
+    """Compute RQ1 common-replay selection metrics stratified by setup family and timeframe.
+
+    Args:
+        records: Candidate episode selection records.
+        deduplicate: Whether to deduplicate by first eligible decision per event.
+
+    Returns:
+        List of per-stratum summary dictionaries.
+    """
+    dedup_records, _ = (
+        deduplicate_first_eligible_episodes(records) if deduplicate else (tuple(records), 0)
+    )
+    strata: dict[tuple[str, str], list[CandidateEpisodeSelectionRecord]] = defaultdict(list)
+    for rec in dedup_records:
+        strata[(rec.setup_family, rec.source_timeframe)].append(rec)
+    rows: list[dict[str, Any]] = []
+    for (family, tf), items in sorted(strata.items()):
+        summary = summarize_common_replay_selection(items, deduplicate=False)
+        rows.append(
+            {
+                "setup_family": family,
+                "source_timeframe": tf,
+                **summary,
+            }
+        )
+    return rows
+
+
 __all__ = [
     "CONDITIONAL_OUTCOME_SCHEMA_VERSION",
     "CandidateConditionalOutcome",
+    "CandidateBinaryLabel",
+    "CandidateEpisodeSelectionRecord",
+    "CandidateLabelSplit",
+    "SelectionDisposition",
+    "candidate_interval_uniqueness_weights",
+    "candidate_supervised_label",
+    "deduplicate_first_eligible_episodes",
+    "partition_candidate_labels",
+    "summarize_common_replay_by_stratum",
+    "summarize_common_replay_selection",
     "OutcomeStatus",
 ]

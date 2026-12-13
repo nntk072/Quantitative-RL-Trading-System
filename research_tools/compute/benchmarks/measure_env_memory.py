@@ -386,11 +386,25 @@ def main() -> None:
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
             "config_path": "config/base/default.yaml",
             "config_sha256": file_sha256(ROOT / "config/base/default.yaml"),
+            # Record an absent identity file as absent, never as a fabricated hash.
             "data_identity_reference": (
                 "evidence/research/pipeline_denominators/pipeline_denominator_register.json"
+                if (
+                    ROOT
+                    / "evidence/research/pipeline_denominators/pipeline_denominator_register.json"
+                ).exists()
+                else None
             ),
-            "data_identity_reference_sha256": file_sha256(
-                ROOT / "evidence/research/pipeline_denominators/pipeline_denominator_register.json"
+            "data_identity_reference_sha256": (
+                file_sha256(
+                    ROOT
+                    / "evidence/research/pipeline_denominators/pipeline_denominator_register.json"
+                )
+                if (
+                    ROOT
+                    / "evidence/research/pipeline_denominators/pipeline_denominator_register.json"
+                ).exists()
+                else None
             ),
             "benchmark_script_path": str(Path(__file__).resolve()),
             "benchmark_script_sha256": file_sha256(Path(__file__).resolve()),

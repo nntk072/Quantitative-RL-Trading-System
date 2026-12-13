@@ -16,6 +16,11 @@ from configuration.paths import repository_root
 ROOT = repository_root(__file__)
 
 from configuration import load_config  # noqa: E402
+from evaluation import (  # noqa: E402
+    evaluation_input_end,
+    evaluation_period_role,
+    evaluation_period_start,
+)
 from evaluation.rollout.baseline_features import ensure_baseline_stop_features  # noqa: E402
 from evaluation.rollout.episode_rollout import run_episode  # noqa: E402
 from features.technical.swings import TIMEFRAME_CONFIG  # noqa: E402
@@ -124,10 +129,17 @@ def _score(name: str, bars: pd.DataFrame) -> dict:
 
 def main() -> None:
     cfg = load_config([])
-    data = run_pipeline(cfg, force=False)
+    input_end = evaluation_input_end(cfg)
+    data = run_pipeline(
+        cfg,
+        force=False,
+        **({"end_inclusive": input_end} if input_end is not None else {}),
+    )
     bars = data[cfg.data.primary]["M1"]
     train_end, test_start = get_split_config(cfg)
-    train_bars, test_bars = split_bars(bars, train_end, test_start)
+    evaluation_start = evaluation_period_start(cfg) or str(test_start)
+    period_role = evaluation_period_role(cfg)
+    train_bars, test_bars = split_bars(bars, train_end, evaluation_start)
     report_scope = _period_scope(test_bars.index)
     report_period_key = str(report_scope["role"])
     out = ROOT / "outputs" / "rule_baselines"
@@ -162,6 +174,9 @@ def main() -> None:
     report["flat"] = {"train": flat, report_period_key: dict(flat)}
     report["scope"] = {
         "evaluation_period": report_scope,
+        "evaluation_period_role": period_role,
+        "evaluation_start": evaluation_start,
+        "evaluation_end": input_end or str(cfg.data.split.test_end),
         "selection_use": "prohibited",
         "reason": (
             "The inspected 2026 interval is exposed exploratory data; other "
