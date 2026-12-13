@@ -56,7 +56,13 @@ def _plan_steps(
     empirical_not_run: set[str] = set()
 
     def include(study_id: str) -> None:
-        """Add a study and its enabled prerequisites to the run set, recording blocked ones."""
+        """Add a study and its enabled prerequisites to the run set, recording blocked ones.
+
+        Args:
+            study_id: ID of a study in the plan. Empirical studies are recorded as not run.
+                Disabled studies are skipped. Each enabled prerequisite is included recursively,
+                and a prerequisite that is empirical or disabled is recorded in ``blocked_by``.
+        """
         study = studies[study_id]
         if study["type"] == "empirical":
             empirical_not_run.add(study_id)
@@ -80,7 +86,12 @@ def _plan_steps(
     visited: set[str] = set()
 
     def visit(study_id: str) -> None:
-        """Append a study after its prerequisites, visiting each study once."""
+        """Append a study after its prerequisites, visiting each study once.
+
+        Args:
+            study_id: Study to append to ``ordered``. Its prerequisites that are in ``required``
+                are appended first. Already visited studies are skipped.
+        """
         if study_id in visited:
             return
         for prerequisite_id in studies[study_id].get("prerequisites", []):
@@ -155,11 +166,30 @@ def run_study_checks(
 ) -> dict[str, Any]:
     """Run declared pytest checks for selected enabled non-empirical studies.
 
+    Args:
+        root: Repository root. The path is resolved before use.
+        master_path: Study master file. ``None`` uses the default location chosen by
+            ``build_study_plan``.
+        module_id: Select the enabled non-empirical studies of this module. Cannot be
+            combined with ``study_id``.
+        study_id: Select one study. Cannot be combined with ``module_id``.
+        dry_run: When ``True``, the selected steps are planned and reported without running
+            pytest.
+        output_dir: Directory for ``study-check-report.json``. When given, the report is
+            written there and its path is stored under ``report_path``.
+
+    Returns:
+        Report dictionary with ``schema_version`` 1, the repository path, the master file
+        SHA-256, ``execution`` (``"dry_run"`` or ``"completed"``), ``check_scope``, the
+        selected study IDs, the audit tools executed and the audit studies planned or
+        verified by pytest, and the pytest batches. ``status`` is ``"dry_run"`` for a dry
+        run. Otherwise it is ``"failed"`` when any step failed, ``"blocked"`` when any step
+        was blocked, and ``"passed"`` when neither applies.
+
     Raises:
-        StudyRunnerError: If both a module and a study are selected, no enabled non-empirical study
-            study is
-            requested, an audit tool is unregistered, or the selection or output directory is
-            invalid.
+        StudyRunnerError: If both ``module_id`` and ``study_id`` are given, no enabled
+            non-empirical study is selected, an audit tool ID is not registered, or the
+            selection or output directory is invalid.
     """
     if module_id is not None and study_id is not None:
         raise StudyRunnerError("select either a module or a study")

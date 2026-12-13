@@ -38,6 +38,22 @@ def audit_training_eligibility(
 ) -> dict[str, Any]:
     """Write a local-data census of NY/session/fill-bar eligibility.
 
+    Args:
+        config_path: Resolved research configuration. It sets the primary symbol, the
+            training window, the session, and the execution and environment controls.
+        output_dir: Packet directory to create. It must not already exist.
+
+    Returns:
+        The census summary dict. It holds ``status``, ``schema_version``, the primary
+        symbol, the training window, the M1 and NY-session row counts, the
+        action-eligible row count and fraction, the fill-position count, the reason
+        counts, the execution controls, a scope limit, the input file path, hash, and
+        size, the resolved-config hash, and the source and output hashes.
+
+        The function also writes ``training_action_eligibility_by_session.csv``,
+        ``training_action_eligibility_summary.json``, ``README.md``, and
+        ``OUTPUT_SHA256SUMS`` into ``output_dir``.
+
     Raises:
         FileExistsError: If ``output_dir`` already exists. Packets are never overwritten.
         ValueError: If the training M1 bars are empty, unsorted, or contain duplicate timestamps.

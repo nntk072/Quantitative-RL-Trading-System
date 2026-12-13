@@ -127,6 +127,19 @@ def build_outputs(
 ) -> dict[str, Any]:
     """Validate measured inputs and write final tables, narrative, limitations, and index.
 
+    Args:
+        spec: Final research input dict with ``schema_version`` ``qrl.final_research_input.v1``, the
+            40-character ``source_commit``, the readiness verdict, narrative sections, tables,
+            limitations, figures, and ``finalist_exists``.
+        contract: Output contract dict with ``required_tables``, ``required_limitations``, and the
+            table column definitions.
+        output_dir: New directory to create for the outputs. It must not exist.
+
+    Returns:
+        Output manifest dict with ``schema_version``, source commit, readiness verdict, finalist
+        flag, table paths and digests, figure records, limitations, and digests of every output
+        file. The same dict is written to ``FINAL_OUTPUT_MANIFEST.json``.
+
     Raises:
         ValueError: If the input schema, source commit (not 40 characters), readiness verdict,
             narrative sections, table contract, limitations, or figure registry is invalid, or a

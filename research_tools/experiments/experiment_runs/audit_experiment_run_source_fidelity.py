@@ -143,7 +143,14 @@ def build_audit(experiment_run_dir: Path) -> dict[str, Any]:
 
 
 def render_markdown(audit: dict[str, Any]) -> str:
-    """Render a source-fidelity audit as a Markdown report."""
+    """Render a source-fidelity audit as a Markdown report.
+
+    Args:
+        audit: Source-fidelity audit mapping. Uses ``generated_utc``, ``experiment_run_dir``, the attempt and inventory counts, the current-tree match, changed, and missing counts, ``replay_reproducible_from_current_tree``, and the ``changed_files`` and ``missing_files`` lists.
+
+    Returns:
+        Markdown document text (``str``) with a result summary and the changed and missing file lists.
+    """
     lines = [
         "# Experiment run source-fidelity audit",
         "",

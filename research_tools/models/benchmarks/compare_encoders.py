@@ -20,7 +20,17 @@ from simulation.environment.env import TradingEnv  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments."""
+    """Parse CLI arguments.
+
+    Returns:
+        Namespace with ``bars_csv``, the required OHLCV CSV path with a ``DatetimeIndex``;
+        ``features_csv``, an optional feature CSV path (``None`` uses the numeric bar
+        columns); ``config``, the environment configuration YAML path; ``steps``, the
+        training steps per architecture (default ``50000``); ``archs``, the encoder
+        architectures to compare (default ``gru`` and ``transformer``); ``algo``, ``"ppo"``
+        or ``"sac"``; ``seed``; ``train_end`` and ``test_start``, the in-sample end date and
+        out-of-sample start date as strings; and ``out``, the JSON output path.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bars-csv", required=True, help="OHLCV CSV with DatetimeIndex")
     parser.add_argument("--features-csv", help="Feature CSV; defaults to numeric bars columns")
@@ -43,7 +53,19 @@ def parse_args() -> argparse.Namespace:
 def evaluate_split(
     model: Any, algo: str, bars: pd.DataFrame, features: pd.DataFrame
 ) -> dict[str, Any]:
-    """Run one deterministic episode of *model* over *bars* and score it."""
+    """Run one deterministic episode of *model* over *bars* and score it.
+
+    Args:
+        model: Trained policy model. Its actions are produced by ``make_action_fn``.
+        algo: ``"sac"`` selects continuous actions. Any other value uses discrete actions.
+        bars: OHLCV bars for the evaluation split.
+        features: Feature frame aligned with ``bars``.
+
+    Returns:
+        Run report built by ``build_run_report`` from the episode metrics and the trade log
+        of the environment. The environment runs in non-episodic mode, so a risk breach
+        blocks further trading rather than ending the episode.
+    """
     env = TradingEnv(
         bars=bars,
         features=features,

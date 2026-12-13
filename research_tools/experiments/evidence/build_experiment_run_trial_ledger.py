@@ -143,7 +143,14 @@ def _resolved_seed_evidence(config_path: Path | None, log_path: Path) -> dict[st
             config = value
 
     def seed_int(value: Any) -> int | None:
-        """Return ``value`` as an integer seed, or ``None`` when it is not integer-valued."""
+        """Return ``value`` as an integer seed, or ``None`` when it is not integer-valued.
+
+        Args:
+            value: Seed value taken from a trial record.
+
+        Returns:
+            ``value`` unchanged when it is an ``int`` that is not a ``bool``; otherwise ``None``.
+        """
         return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     train_args = config.get("train_args")
@@ -301,7 +308,16 @@ def build_trial_ledger(
             observed_job_ids: Any = observed_job_ids,
             scheduler_cache: Any = scheduler_cache,
         ) -> str | None:
-            """Return the scheduler state of a job ID, or ``None`` when it is unknown."""
+            """Return the scheduler state of a job ID, or ``None`` when it is unknown.
+
+            Args:
+                job_id: Scheduler job ID. ``None`` returns ``None`` without a lookup.
+                observed_job_ids: Keyword-only set to which every queried job ID is added. Defaults to the enclosing set.
+                scheduler_cache: Keyword-only memo from job ID to scheduler state. Defaults to the enclosing mapping; a miss is filled from ``scheduler_states`` when provided, otherwise from a scheduler query.
+
+            Returns:
+                Scheduler state string for the job, or ``None`` when the job ID is missing or its state is unknown.
+            """
             if job_id is None:
                 return None
             observed_job_ids.add(job_id)

@@ -89,13 +89,23 @@ def _scan(path: Path, *, combined: Any | None = None) -> dict[str, Any]:
 def audit_partition(source: Path, training: Path, testing: Path) -> dict[str, Any]:
     """Require source bytes to equal train bytes followed by test rows and header.
 
+    Args:
+        source: Replacement export CSV that the partitions must reconstruct.
+        training: Training partition file, expected to begin on 2024-12-30 and to end on or
+            before 2025-12-31.
+        testing: Testing partition file, sharing the source header, starting on or after
+            2026-01-01, and ending no later than 2026-10-16.
+
+    Returns:
+        Dictionary with the scanned ``source``, ``training``, and ``testing`` records, and
+        ``ordered_partitions_reconstruct_source``, which is ``True`` when the function returns.
+
     Raises:
         FileNotFoundError: If the source or a partition file is missing.
-        ValueError: If the partition headers or row counts do not match the source, the training
-            partition does not begin on
-            2024-12-30 or crosses 2025-12-31, the testing partition is empty, starts before
-            2026-01-01, or extends beyond
-            2026-10-16, or the ordered partition bytes do not reconstruct the source.
+        ValueError: If the partition headers or row counts do not match the source, the
+            training partition does not begin on 2024-12-30 or crosses 2025-12-31, the testing
+            partition is empty, starts before 2026-01-01, or extends beyond 2026-10-16, or the
+            ordered partition bytes do not reconstruct the source.
     """
     if not source.is_file() or not training.is_file() or not testing.is_file():
         raise FileNotFoundError(f"missing source or partition for {source.name}")

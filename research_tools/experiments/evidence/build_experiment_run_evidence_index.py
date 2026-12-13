@@ -303,7 +303,13 @@ def build_experiment_run_evidence_index(experiment_run_dir: Path) -> dict[str, A
 
 
 def write_index(index: dict[str, Any], output_path: Path) -> None:
-    """Write an evidence index as JSON with sorted keys, creating parent directories as needed."""
+    """Write an evidence index as JSON with sorted keys, creating parent directories as needed.
+
+    Args:
+        index: JSON-serializable evidence index. NaN and infinite values are rejected.
+        output_path: Destination JSON file. It is replaced atomically through a
+            temporary file in the same directory, which is fsynced before the replace.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=output_path.parent, delete=False

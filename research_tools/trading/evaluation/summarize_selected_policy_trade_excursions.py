@@ -146,6 +146,13 @@ def summarize_arm(
     Each completed position is checked against its fills and the TickBook quotes at its entry and
     exit times.
 
+    Args:
+        name: Lowercase arm label, used in error messages.
+        positions_path: Arm ``positions.csv`` with one row per position. Rows with a true
+            ``completed`` value are summarized.
+        fills_path: Arm ``fills.csv`` event ledger, linked to positions by ``position_id``.
+        book: Production TickBook whose quotes are checked at each fill's exact tick time.
+
     Returns:
         A DataFrame with one row per completed position.
 

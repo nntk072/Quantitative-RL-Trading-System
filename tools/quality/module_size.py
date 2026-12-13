@@ -68,7 +68,19 @@ def find_oversized_modules(
     max_lines: int = 1000,
     packages: tuple[str, ...] = PRODUCT_PACKAGES,
 ) -> list[tuple[str, int]]:
-    """Return product modules above the limit without a README reason."""
+    """Return product modules above the limit without a README reason.
+
+    Args:
+        root: Repository root that contains the package directories.
+        max_lines: Line count above which a module is reported. Defaults to 1000.
+        packages: Top-level package directory names to scan. Defaults to ``PRODUCT_PACKAGES``.
+            Missing directories are skipped. Keyword-only.
+
+    Returns:
+        List of ``(repository-relative POSIX path, line count)`` tuples for modules above
+        ``max_lines`` that have no documented reason in their package README. The list is in package
+        order, then sorted path order.
+    """
     oversized: list[tuple[str, int]] = []
     for package in packages:
         package_root = root / package
@@ -82,7 +94,11 @@ def find_oversized_modules(
 
 
 def main() -> int:
-    """Print unexcepted oversized modules and return a CI-friendly status."""
+    """Print unexcepted oversized modules and return a CI-friendly status.
+
+    Returns:
+        ``1`` when any oversized module without a documented reason is printed, otherwise ``0``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root")
     parser.add_argument("--max-lines", type=int, default=1000, help="maximum source lines")

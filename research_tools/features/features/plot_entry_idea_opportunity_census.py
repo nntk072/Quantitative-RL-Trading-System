@@ -32,6 +32,16 @@ def _write_output_checksums(census_dir: Path) -> None:
 def plot_census(census_dir: Path) -> dict[str, Any]:
     """Render a monthly family/regime heatmap and record its input identity.
 
+    Args:
+        census_dir: Directory written by ``build_census``. It must contain
+            ``candidate_month_regime.csv``. The PNG, PDF, and ``plot_metadata.json`` outputs are
+            written here as well.
+
+    Returns:
+        Metadata dictionary, also written to ``plot_metadata.json``. It holds the input path and
+        SHA-256, the plotting script hash, the included and omitted regimes, the unit, and the
+        output file names.
+
     Raises:
         ValueError: If no supported candidate row is available to plot.
     """

@@ -23,7 +23,18 @@ def _sha256(path: Path) -> str:
 
 
 def build_packet(packet_dir: Path, partitions: tuple[str, ...] = PARTITIONS) -> dict[str, Any]:
-    """Verify child reports and build a machine-readable packet summary."""
+    """Verify child reports and build a machine-readable packet summary.
+
+    Args:
+        packet_dir: Directory with one subdirectory per partition. Each subdirectory must contain
+            ``evidence_manifest.json`` and ``selected_policy_trade_lifecycle.json``.
+        partitions: Partition subdirectory names to verify. Defaults to ``PARTITIONS``.
+
+    Returns:
+        Aggregate report dict with ``schema``, ``status`` (``matched``, ``mismatch``, or
+        ``incomplete``), per-partition reports, summed ``totals``, the ``failures`` list of
+        partition and reason pairs, the claim boundary, and the source evidence digests.
+    """
     partition_reports: dict[str, Any] = {}
     source_evidence: dict[str, Any] = {}
     failures: list[dict[str, str]] = []
@@ -169,7 +180,16 @@ def _render_markdown(report: dict[str, Any]) -> str:
 
 
 def write_packet(packet_dir: Path) -> dict[str, Any]:
-    """Write the verified aggregate JSON, Markdown, and packet manifest."""
+    """Write the verified aggregate JSON, Markdown, and packet manifest.
+
+    Args:
+        packet_dir: Packet directory containing the partition subdirectories. The aggregate report
+            and manifest are written into it.
+
+    Returns:
+        Aggregate report dict written by ``build_packet``, also saved as
+        ``selected_policy_trade_lifecycle.json``.
+    """
     report = build_packet(packet_dir)
     json_path = packet_dir / "selected_policy_trade_lifecycle.json"
     markdown_path = packet_dir / "selected_policy_trade_lifecycle.md"

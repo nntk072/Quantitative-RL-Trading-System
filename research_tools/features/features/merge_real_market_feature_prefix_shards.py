@@ -26,6 +26,18 @@ def merge_reports(
 ) -> dict[str, Any]:
     """Merge reports only when shard identity and group coverage are exact.
 
+    Args:
+        reports: Shard report dicts, each with a ``profile_group_shard`` entry giving its index and
+            the declared shard count.
+        expected_groups: Mapping from feature-builder group key to the set of profile IDs it must
+            cover exactly.
+        expected_cutoff_count: Number of cutoffs each feature-builder group must report.
+
+    Returns:
+        Merged report dict. It carries the shared shard metadata, the cutoffs and summary
+        concatenated across groups, the resolved profiles, and per-shard records, with
+        ``profile_group_shard`` set to ``merged_count``.
+
     Raises:
         ValueError: If no shard report is given, shards disagree on their shard count, metadata,
             audit-script hash, or input

@@ -300,6 +300,24 @@ def build_ledger(
 ) -> dict[str, Any]:
     """Build a training-only per-zone FVG retest packet by source timeframe.
 
+    Args:
+        cfg: Resolved research configuration. Its data and features sections select
+            the primary symbol, the training window, the source timeframes, and the
+            FVG settings.
+        output_dir: Directory the packet is written into. It holds the event and
+            collision CSVs, ``event_ledger.json``, ``resolved_config.yaml``,
+            ``README.md``, and ``OUTPUT_SHA256SUMS``.
+        config_path: Config file recorded in the summary. It is stored
+            repository-relative when it lies inside the repository.
+
+    Returns:
+        The summary dict also written to ``event_ledger.json``. It holds the status
+        and interpretation text, the source commit and source hashes, the training
+        period, the primary symbol, the source and derived timeframes, the FVG
+        configuration, per-timeframe counts, per-zone and scalar retest counts,
+        collision group counts, the session schedule identity, and the output file
+        list.
+
     Raises:
         ValueError: If the configured training-only M1 input is empty.
     """

@@ -128,9 +128,24 @@ def _generic_payload(payload: dict[str, Any], pairs: list[dict[str, Any]]) -> di
 def analyze_payload(payload: Any) -> dict[str, Any]:
     """Revalidate the source contract, then report C−B and survival separately.
 
-    Raises:
-        ValueError: If the representation payload does not use the fixed seed set, or differs from
+    Args:
+        payload: Representation paired-seed payload. It must match the payload rebuilt
             from its source-backed artifacts.
+
+    Returns:
+        A dict with the statistics schema, the comparison identity, the contrast
+        ``C_minus_B`` on ``net_return_initial_equity_pct``, the purpose and
+        evaluation exposure, the expected and valid pair seeds, the excluded
+        scientifically invalid pairs with their reasons, the survival co-outcome per
+        seed, ``n_valid_pairs``, and the mean and median of C minus B. The inference
+        fields are ``inference_status``, ``statistics``, ``bootstrap``, and
+        ``multiple_testing``. Bootstrap and multiple-testing results appear only for
+        development selection with all six pairs valid. Otherwise the status is
+        ``"descriptive_only_inference_not_performed"`` and ``statistics`` is ``None``.
+
+    Raises:
+        ValueError: If the representation payload does not use the fixed seed set, or
+            differs from its source-backed artifacts.
     """
     source = _source_spec(payload)
     if source["expected_seeds"] != list(EXPECTED_SEEDS):

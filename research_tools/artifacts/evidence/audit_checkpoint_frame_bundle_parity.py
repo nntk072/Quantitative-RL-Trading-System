@@ -155,7 +155,16 @@ def _equal(left: Any, right: Any) -> bool:
 
 
 def compare_results(frame_result: dict[str, Any], bundle_result: dict[str, Any]) -> dict[str, bool]:
-    """Compare the outputs that determine policy behavior and reported results."""
+    """Compare the outputs that determine policy behavior and reported results.
+
+    Args:
+        frame_result: Result dict from the frame-based evaluation, holding every compared field.
+        bundle_result: Result dict from replaying the saved bundle environment, with the same keys.
+
+    Returns:
+        Dict mapping each compared field name to whether its frame-based and bundle values are
+        equal. Equality is recursive and treats matching NaN floats as equal.
+    """
     fields = (
         "equity",
         "trades",
@@ -216,6 +225,20 @@ def select_split(
     evaluation_role: str = "final_report_only",
 ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
     """Choose the exact saved training or role-scoped evaluation split for parity.
+
+    Args:
+        split: ``"train"`` for the saved training split or ``"test"`` for the evaluation split.
+        train_bars: Training-period bar frame.
+        test_bars: Test-period bar frame.
+        train_features: Training-period feature frame aligned with ``train_bars``.
+        test_features: Test-period feature frame aligned with ``test_bars``.
+        evaluation_role: Role label for the test split. ``"development_validation"`` is returned as
+            is; any other value is labelled as a previously inspected selection test.
+
+    Returns:
+        Tuple of the selected bar frame, the selected feature frame, and a label for the evaluation
+        role: ``in_sample_training``, ``development_validation``, or
+        ``previously_inspected_selection_acknowledged_test``.
 
     Raises:
         ValueError: If ``split`` is not ``"train"`` or ``"test"``.

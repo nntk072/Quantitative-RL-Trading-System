@@ -313,7 +313,23 @@ def _source_manifest_errors(
 
 
 def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
-    """Require shared provenance and byte-identical numerical outputs."""
+    """Require shared provenance and byte-identical numerical outputs.
+
+    Args:
+        first_dir: First reanalysis package directory. It must hold the reanalysis manifest,
+            ``config.yaml``, and the split subdirectories with the numerical artifacts.
+        second_dir: Second reanalysis package directory, compared against the first. It is
+            expected to be a crossed replay of the same run, so ``PYTHONHASHSEED`` may differ
+            between the two while all other identity fields must match.
+
+    Returns:
+        Report dictionary with ``schema_version`` 1, ``status`` set to ``"passed"`` or
+        ``"failed"``, the resolved directories, the identity fields and hash-seed values of
+        both packages, the evaluated feature cache records, the per-artifact SHA-256 records
+        with an ``identical`` flag, and ``errors``, the list of every failed check. Errors
+        cover identity mismatches, unverified dataset parity or checkpoint hashes, changed
+        config snapshots, and numerical artifacts that are missing or differ byte for byte.
+    """
     first = first_dir.resolve()
     second = second_dir.resolve()
     first_manifest = _read_manifest(first)
@@ -714,6 +730,19 @@ def _train_only_source_errors(
 def compare_train_only_replays(first_dir: Path, second_dir: Path) -> dict[str, Any]:
     """Compare immutable train-only replay ledgers without evaluating test data.
 
+    Args:
+        first_dir: First train-only replay directory, read through ``_read_train_only_screen``.
+        second_dir: Second train-only replay directory. It must be a different directory
+            from ``first_dir``.
+
+    Returns:
+        Report dictionary with ``schema_version`` 1, ``status`` set to ``"passed"`` or
+        ``"failed"``, the resolved replay directories, ``test_split_evaluated`` set to
+        ``False``, the identity fields, the account-state and policy-decision
+        reconciliations from the first replay, the per-ledger comparison records, and
+        ``errors``. The report states that repeatability and reconciliation do not establish
+        strategy validity or out-of-sample evidence.
+
     Raises:
         ValueError: If the two replay directories are the same.
     """
@@ -772,7 +801,19 @@ def compare_train_only_replays(first_dir: Path, second_dir: Path) -> dict[str, A
 
 
 def write_report(report: dict[str, Any], output: Path) -> None:
-    """Create a new immutable JSON report without overwriting prior evidence."""
+    """Create a new immutable JSON report without overwriting prior evidence.
+
+    Args:
+        report: JSON-serializable report dictionary, written with indentation and sorted
+            keys and a trailing newline.
+        output: Destination JSON path. It is resolved, and its parent directory is created
+            if missing. The report is written to a temporary sibling file and hard-linked to
+            ``output``, so an existing file is never replaced.
+
+    Raises:
+        FileExistsError: If ``output`` already exists, raised by ``os.link``. The temporary
+            file is removed in either case.
+    """
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_name(f".{output.name}.{os.getpid()}.tmp")

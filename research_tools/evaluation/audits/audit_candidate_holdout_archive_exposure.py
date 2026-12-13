@@ -52,7 +52,14 @@ MAX_MATCHES = 500
 
 class _ReadableBinary(Protocol):
     def read(self, size: int = -1) -> bytes:
-        """Read up to ``size`` bytes, or everything when ``size`` is negative."""
+        """Read up to ``size`` bytes, or everything when ``size`` is negative.
+
+        Args:
+            size: Maximum number of bytes to read. A negative value reads everything.
+
+        Returns:
+            The bytes read (``bytes``).
+        """
         ...
 
 

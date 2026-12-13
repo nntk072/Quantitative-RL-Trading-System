@@ -58,6 +58,14 @@ def build_candidate_quote_coverage(
 ) -> dict[str, Any]:
     """Build the candidate quote coverage audit for one proposal packet and write its outputs.
 
+    Args:
+        config_path: Research config YAML supplying the timezone and the training end date.
+        proposal_dir: Candidate proposal packet directory, verified against its checksums before
+            use.
+        coverage_dir: Minute quote coverage packet directory, verified against its checksums before
+            use.
+        output_dir: New directory for the interval coverage outputs. It must not exist.
+
     Returns:
         The coverage summary dict.
 

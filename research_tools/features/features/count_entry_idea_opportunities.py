@@ -125,7 +125,14 @@ def _markdown_table(frame: pd.DataFrame) -> str:
     ]
 
     def render(row: list[str]) -> str:
-        """Render one Markdown table row from its cell strings."""
+        """Render one Markdown table row from its cell strings.
+
+        Args:
+            row: Cell strings for one table row, one per column.
+
+        Returns:
+            Markdown table row with each cell padded to its column width and enclosed in pipes.
+        """
         cells = [value.ljust(widths[index]) for index, value in enumerate(row)]
         return "| " + " | ".join(cells) + " |"
 
@@ -178,6 +185,10 @@ def _markdown(summary: pd.DataFrame, detail: pd.DataFrame, cache_path: Path) -> 
 
 def count_opportunities(cache_path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Count entry-idea opportunities in a feature cache.
+
+    Args:
+        cache_path: Feature parquet cache holding the ``datetime`` column and the entry-idea
+            columns.
 
     Returns:
         The per-candidate opportunity counts and the per-timeframe summary.

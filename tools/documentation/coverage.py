@@ -28,6 +28,9 @@ CELL_STATES = {"●": "dedicated", "◒": "partial", "—": "missing"}
 def build_coverage() -> dict[str, Any]:
     """Parse the reviewed Markdown matrix into a stable JSON representation.
 
+    Returns:
+        Dict with ``schema_version`` (``1``), ``source`` (the Markdown path, as a string), ``dimensions``, ``state_vocabulary`` (the mapping from Markdown state to stored value), ``subject_count``, and ``subjects``, a list of ``{"subject": str, "dimensions": dict}`` entries in table order.
+
     Raises:
         ValueError: If a coverage row has the wrong number of cells or an unknown state, the
             coverage matrix table is missing,
@@ -75,7 +78,11 @@ def build_coverage() -> dict[str, Any]:
 
 
 def main() -> int:
-    """Write the JSON audit or fail when its committed snapshot is stale."""
+    """Write the JSON audit or fail when its committed snapshot is stale.
+
+    Returns:
+        Process exit status (``int``). ``0`` after ``--write`` or when the committed JSON matches the parsed matrix; ``1`` when the committed snapshot is stale.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_mutually_exclusive_group(required=True)
     actions.add_argument("--write", action="store_true")

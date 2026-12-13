@@ -64,7 +64,15 @@ VALID_STATUSES = {"ok", "findings", "scope_limited", "not_applicable", "disabled
 def consolidate_hosted_reports(
     rows: list[dict[str, Any]], identity: dict[str, str]
 ) -> dict[str, Any]:
-    """Check identity, exact action counts, and receipts; preserve advisory findings."""
+    """Check identity, exact action counts, and receipts; preserve advisory findings.
+
+    Args:
+        rows: One report row per hosted group. Each row carries ``group``, its ``checks`` (with ``check`` and integer ``exit``), its ``manifests`` (with ``action``, ``status``, and ``source_commit``), and the identity fields. Duplicate, unknown, or identity-mismatched groups are recorded as invalid.
+        identity: Expected run identity, such as ``commit``. Every row must match each entry exactly.
+
+    Returns:
+        Dict with the identity fields plus ``status`` (``"ok"`` only when no group is missing, invalid, or incomplete), ``groups`` (accepted rows keyed by group), and the sorted lists ``missing_groups``, ``invalid_groups``, ``incomplete_groups``, ``scope_limited_groups``, ``findings_groups``, and ``unavailable_groups``. A Coverity group whose tool is missing with exit code 2 is reported as unavailable, not incomplete.
+    """
     groups: dict[str, Any] = {}
     invalid: list[str] = []
     incomplete: list[str] = []

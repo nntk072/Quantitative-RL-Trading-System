@@ -186,7 +186,16 @@ def _module_imports(module: str, path: Path, tree: ast.Module) -> dict[str, tupl
 
 
 def load_modules(root: Path = ROOT) -> dict[str, ModuleInfo]:
-    """Parse production Python files and capture their explicit exports."""
+    """Parse production Python files and capture their explicit exports.
+
+    Args:
+        root: Repository root whose production package directories are parsed.
+
+    Returns:
+        Mapping from dotted module name to ``ModuleInfo``, holding the path, parsed tree, explicit
+        ``__all__`` exports, top-level definitions, and imports of each production ``.py`` file.
+        ``__pycache__`` directories are skipped.
+    """
     modules: dict[str, ModuleInfo] = {}
     for package in _production_roots(root):
         for path in sorted((root / package).rglob("*.py")):
@@ -295,7 +304,17 @@ def _entry(
 
 
 def build_inventory(root: Path = ROOT) -> dict[str, Any]:
-    """Return all explicit exports and the methods exposed by exported classes."""
+    """Return all explicit exports and the methods exposed by exported classes.
+
+    Args:
+        root: Repository root whose production packages and ``pyproject.toml`` are inventoried.
+
+    Returns:
+        Inventory dict with ``schema_version``, ``source``, ``cli_commands`` (name, target, source
+        path, and classification of each console script), and ``entries``, one record per export, per
+        public class method, and per private top-level definition that is not exported, sorted by
+        package, exporting module, and name.
+    """
     modules = load_modules(root)
     entries: dict[tuple[str, str, str], ApiEntry] = {}
     classes: dict[tuple[str, str], tuple[ModuleInfo, ast.ClassDef, str]] = {}
@@ -439,7 +458,16 @@ def _has_owned_yield(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     """Return whether a function yields values directly or through yield from."""
 
     def visit(current: ast.AST) -> bool:
-        """Inspect this AST branch for yields owned by the target function."""
+        """Inspect this AST branch for yields owned by the target function.
+
+        Args:
+            current: AST node whose subtree is searched. Nested function and lambda bodies are
+                skipped, so only yields owned by the target function are seen.
+
+        Returns:
+            ``True`` when a ``Yield`` or ``YieldFrom`` owned by the target function is found in the
+            subtree, otherwise ``False``.
+        """
         if current is not node and isinstance(
             current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
         ):
@@ -479,17 +507,29 @@ def _production_function_docstring_gaps(root: Path = ROOT) -> list[str]:
                     self.scopes: list[str] = []
 
                 def visit_ClassDef(self, node: ast.ClassDef) -> None:
-                    """Visit a class body while marking its direct method scope."""
+                    """Visit a class body while marking its direct method scope.
+
+                    Args:
+                        node: Class definition node whose body is visited.
+                    """
                     self.scopes.append("class")
                     self.generic_visit(node)
                     self.scopes.pop()
 
                 def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-                    """Record a synchronous function's enclosing scope."""
+                    """Record a synchronous function's enclosing scope.
+
+                    Args:
+                        node: Synchronous function definition node to record.
+                    """
                     self._visit_function(node)
 
                 def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-                    """Record an asynchronous function's enclosing scope."""
+                    """Record an asynchronous function's enclosing scope.
+
+                    Args:
+                        node: Asynchronous function definition node to record.
+                    """
                     self._visit_function(node)
 
                 def _visit_function(

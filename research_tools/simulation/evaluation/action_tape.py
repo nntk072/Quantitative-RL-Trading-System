@@ -65,9 +65,15 @@ class ActionTape:
     def load(cls, path: Path) -> ActionTape:
         """Load and validate a versioned JSON action tape, retaining its file hash.
 
+        Args:
+            path: JSON action-tape file. Its raw bytes are hashed and the digest is kept on the returned tape.
+
+        Returns:
+            ``ActionTape`` with validated, strictly increasing UTC decision times and the SHA-256 digest of the file bytes.
+
         Raises:
             ValueError: If the tape is not valid JSON, has the wrong schema version or keys, or has
-                has no actions.
+                no actions.
         """
         raw = path.read_bytes()
         try:
@@ -99,9 +105,15 @@ class ActionTape:
     def next_action(self, decision_time_utc: str | datetime) -> int | list[float]:
         """Return the next action only when its timestamp matches exactly.
 
+        Args:
+            decision_time_utc: Decision timestamp as an ISO-8601 string or a timezone-aware datetime. It must match the next tape timestamp exactly after conversion to UTC.
+
+        Returns:
+            The action at the cursor: an ``int`` for a discrete action, or a list of floats for a vector action. The cursor advances by one only when the timestamp matches.
+
         Raises:
-            ValueError: If the tape is exhausted, or the decision timestamp is not timezone-aware
-                timezone-aware UTC, or does not match the next action.
+            ValueError: If the tape is exhausted, or the decision timestamp is not timezone-aware UTC,
+                or does not match the next action.
         """
         cursor = self._cursor[0]
         if cursor >= len(self.actions):

@@ -76,7 +76,23 @@ def build_study_plan(
     *,
     include_inventory: bool = False,
 ) -> dict[str, Any]:
-    """Resolve the enabled study plan and hashes without executing any study."""
+    """Resolve the enabled study plan and hashes without executing any study.
+
+    Args:
+        root: Repository root. ``None`` uses the default repository root.
+        master_path: Master study-plan YAML. ``None`` uses the default master file.
+            A relative path is resolved against ``root``.
+        include_inventory: When ``True`` and the master file names an evidence index,
+            also adds an ``inventory`` entry built by ``build_repository_inventory``.
+            The default is ``False``.
+
+    Returns:
+        A dict with ``schema_version`` (``1``), the master path and hash, the
+        workflow, the runtime config and its hash, the script migration status, the
+        catalog study IDs, the module records, the selected studies, and
+        ``execution``, which is always ``"not_started"``. The ``inventory`` entry is
+        present only when ``include_inventory`` is ``True``.
+    """
     repo = Path(root).resolve() if root is not None else repository_root(__file__)
     master_file = (
         Path(master_path).resolve()

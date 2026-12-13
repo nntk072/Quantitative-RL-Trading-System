@@ -19,7 +19,23 @@ from tools.quality.local_checks.run_evidence import (
 def collect_quality_history(
     branch: str | None, commit: str | None, action: str | None
 ) -> list[dict[str, Any]]:
-    """Read existing immutable run manifests; mark invalid evidence instead of treating it as clean."""
+    """Read existing immutable run manifests; mark invalid evidence instead of treating it as clean.
+
+    Args:
+        branch: Keep only manifests whose ``source_branch`` equals this value. ``None`` or an empty
+            string applies no branch filter.
+        commit: Keep only manifests whose ``source_commit`` equals this value. ``None`` or an empty
+            string applies no commit filter.
+        action: Keep only manifests whose ``action`` equals this value. ``None`` or an empty string
+            applies no action filter.
+
+    Returns:
+        One dictionary per ``OUTPUT/*/manifest.json`` file that passes the filters, in sorted path
+        order. A manifest that passes ``verify_quality_manifest`` contributes its fields with
+        ``integrity`` set to ``"verified"``. A manifest that cannot be read, verified, or parsed
+        contributes ``manifest``, ``integrity`` set to ``"invalid"``, ``execution_status`` set to
+        ``"unavailable"``, and ``error``.
+    """
     result = []
     for path in sorted(OUTPUT.glob("*/manifest.json")):
         try:
@@ -166,7 +182,25 @@ def _consolidate_domain_summaries(history: list[dict[str, Any]]) -> dict[str, An
 def generate_quality_dashboard(
     out: Path, branch: str | None, commit: str | None, action: str | None, parquet: bool
 ) -> dict[str, Any]:
-    """Generate static evidence reports and optional DuckDB/Parquet tables from actual results."""
+    """Generate static evidence reports and optional DuckDB/Parquet tables from actual results.
+
+    Args:
+        out: Directory for ``history.json``, ``metrics.json``, ``summaries.json``, and
+            ``index.html``. When ``parquet`` is true it also receives ``quality.duckdb``,
+            ``coverage.parquet``, and ``runs.parquet``.
+        branch: Branch filter passed to ``collect_quality_history``.
+        commit: Commit filter passed to ``collect_quality_history``.
+        action: Action filter passed to ``collect_quality_history``.
+        parquet: When ``True``, write the DuckDB database and Parquet copies of the coverage and run
+            tables. This requires the ``duckdb`` package.
+
+    Returns:
+        Dictionary with ``status`` ``"ok"`` and the counts ``runs``, ``metric_rows``, and
+        ``invalid_runs`` (runs whose integrity is not ``"verified"``), plus ``html`` (path of the
+        report) and ``parquet`` (the flag). When ``parquet`` is true but ``duckdb`` cannot be
+        imported, the status is ``"missing_tool"`` with ``html`` and ``reason``. The HTML and JSON
+        files are written before that check.
+    """
     history = collect_quality_history(branch, commit, action)
     metrics = _history_metric_rows(history)
     summaries = _consolidate_domain_summaries(history)
@@ -332,6 +366,21 @@ def compare_performance_evidence(
     before: Path, after: Path, metrics: dict[str, str], maximum_regression: float
 ) -> dict[str, Any]:
     """Compare explicitly named comparable benchmark metrics without launching benchmarks.
+
+    Args:
+        before: Imported JSON measurement file for the baseline.
+        after: Imported JSON measurement file for the candidate.
+        metrics: Mapping of metric key to direction, ``"higher"`` (larger is better) or ``"lower"``
+            (smaller is better). Any other direction is rejected.
+        maximum_regression: Largest tolerated fractional regression, in the range ``[0, 1)``.
+
+    Returns:
+        Dictionary with ``status`` (``"findings"`` when any metric's ``regressed`` flag is set,
+        otherwise ``"ok"``), ``comparisons`` (one record per metric with its unit, mean before and
+        after, sample counts, sample standard deviations, ``regression_fraction``, and
+        ``regressed``), and a ``qualification`` note that no benchmark was executed. The regression
+        fraction is ``(before - after) / before`` for higher-is-better metrics and ``(after -
+        before) / before`` for lower-is-better metrics.
 
     Raises:
         ValueError: If the performance policy is invalid, benchmark configuration, workload,

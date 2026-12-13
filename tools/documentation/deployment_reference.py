@@ -74,7 +74,18 @@ class WorkflowSummary:
 
 
 def env_reads(path: Path, root: Path = ROOT) -> list[EnvRead]:
-    """Return every literal environment read in one module, sorted by name."""
+    """Return every literal environment read in one module, sorted by name.
+
+    Args:
+        path: Python module to scan for literal environment reads.
+        root: Repository root used to make the recorded location relative. Defaults to ``ROOT``.
+
+    Returns:
+        List of ``EnvRead`` records for reads whose variable name matches the environment-name
+        pattern, sorted by name and then location. ``default`` is the source text of the default
+        argument, or ``"(no default)"`` when none is given or the read is a subscript. ``location``
+        is ``"<relative path>:<line number>"``.
+    """
     reads: list[EnvRead] = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
         name: str | None
@@ -93,13 +104,31 @@ def env_reads(path: Path, root: Path = ROOT) -> list[EnvRead]:
 
 
 def console_scripts(pyproject: Path) -> dict[str, str]:
-    """Return the installed console commands and their targets."""
+    """Return the installed console commands and their targets.
+
+    Args:
+        pyproject: Path to ``pyproject.toml``. It must contain a ``[project]`` table.
+
+    Returns:
+        Dictionary mapping each console command name to its target, sorted by name. Empty when the
+        project declares no scripts.
+    """
     project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
     return dict(sorted(project.get("scripts", {}).items()))
 
 
 def image_stages(dockerfile: Path) -> list[ImageStage]:
-    """Return each build stage with its base, final user, and entrypoint."""
+    """Return each build stage with its base, final user, and entrypoint.
+
+    Args:
+        dockerfile: Path to the Dockerfile to parse.
+
+    Returns:
+        List of ``ImageStage`` records in file order. ``name`` is the stage alias, or the base image
+        when the stage has no alias. ``user`` is the last ``USER`` in the stage, or ``"image
+        default"``. ``entrypoint`` is the stage's ``ENTRYPOINT`` text; when there is none it is
+        ``"inherited from <base>"`` if the base is an earlier stage, otherwise ``"image default"``.
+    """
     text = dockerfile.read_text(encoding="utf-8")
     starts = list(_IMAGE_STAGE.finditer(text))
     stages: list[ImageStage] = []
@@ -128,7 +157,16 @@ def image_stages(dockerfile: Path) -> list[ImageStage]:
 
 
 def workflow_summaries(root: Path) -> list[WorkflowSummary]:
-    """Return each GitHub workflow's triggers, jobs, quality profiles, and image targets."""
+    """Return each GitHub workflow's triggers, jobs, quality profiles, and image targets.
+
+    Args:
+        root: Repository root. Every ``*.yml`` file under ``.github/workflows`` is read in sorted
+            order.
+
+    Returns:
+        List of ``WorkflowSummary`` records, one per workflow file, holding its file name, workflow
+        name, trigger labels, and job summaries.
+    """
     summaries: list[WorkflowSummary] = []
     for path in sorted((root / ".github/workflows").glob("*.yml")):
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -184,6 +222,13 @@ def _trigger_label(name: object, spec: object) -> str:
 
 def render_deployment_reference(root: Path = ROOT) -> str:
     """Render the deployment reference as Markdown from the repository sources.
+
+    Args:
+        root: Repository root that holds the entrypoint modules, ``pyproject.toml``, the Dockerfile,
+            and ``.github/workflows``. Defaults to ``ROOT``.
+
+    Returns:
+        Markdown text for the deployment reference. It ends with a single newline.
 
     Raises:
         FileNotFoundError: If an entrypoint module is missing.
@@ -309,7 +354,17 @@ def _cell(text: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write the deployment reference, or fail when the committed page is stale."""
+    """Write the deployment reference, or fail when the committed page is stale.
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``. ``--write`` writes
+            the generated page to its committed location, and ``--check`` fails when that file is
+            missing or differs from the generated text. With neither flag the page is printed.
+
+    Returns:
+        ``0`` on success, including a successful ``--write`` or a current ``--check``; ``1`` when
+        ``--check`` finds a stale or missing page.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--write", action="store_true", help="write the generated reference")

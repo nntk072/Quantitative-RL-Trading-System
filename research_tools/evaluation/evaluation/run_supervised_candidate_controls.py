@@ -124,7 +124,11 @@ class SupervisedCandidateRolloutPolicy:
 
     @property
     def policy(self) -> SupervisedCandidateRolloutPolicy:
-        """Return self to match SB3 rollout provider interface."""
+        """Return self to match SB3 rollout provider interface.
+
+        Returns:
+            This policy instance, which exposes the ``predict`` method the rollout loop calls.
+        """
         return self
 
     def _encode_candidate_row(self, bar_idx: int, candidate_id: int) -> NDArray[np.float64]:
@@ -144,7 +148,24 @@ class SupervisedCandidateRolloutPolicy:
     def predict(
         self, observation: dict[str, Any], *, deterministic: bool = True
     ) -> tuple[NDArray[np.float32], None]:
-        """Choose the eligible candidate with highest calibrated P(win) >= threshold."""
+        """Choose the eligible candidate with highest calibrated P(win) >= threshold.
+
+        Each call advances an internal cursor by one. The cursor selects the NY bar index
+        used to encode the candidate features for that step.
+
+        Args:
+            observation: Observation dict. Its ``trade_setup_mask`` entry marks each
+                candidate as eligible when the value is greater than zero. The no-trade
+                candidate is never eligible.
+            deterministic: Accepted for the SB3 interface. It is not read; the choice is
+                always the argmax of calibrated probabilities.
+
+        Returns:
+            A tuple of the action array and ``None``. The action is a copy of the base
+            action with the trade-setup slot set to the selected candidate's center, or
+            to the no-trade center when no eligible candidate reaches ``threshold``. The
+            second element is ``None`` because the policy keeps no recurrent state.
+        """
         del deterministic
         mask = np.asarray(observation["trade_setup_mask"], dtype=np.float32).reshape(-1)
         eligible = [int(cid) for cid in np.flatnonzero(mask > 0.0) if int(cid) != NO_TRADE_ID]
@@ -410,6 +431,13 @@ def _build_candidate_samples(
 
 def main(argv: list[str] | None = None) -> int:
     """Run B/C-matched supervised meta-labeling controls and export their artifacts.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``.
+
+    Returns:
+        ``0`` after the controls and their artifacts are exported.
 
     Raises:
         FileNotFoundError: If the feature file is missing.

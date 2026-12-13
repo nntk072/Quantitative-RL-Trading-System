@@ -28,6 +28,12 @@ def _object(path: Path) -> dict[str, Any]:
 def verify_run(run_dir: Path) -> dict[str, Any]:
     """Verify one portfolio run's persisted hard-risk evidence.
 
+    Args:
+        run_dir: Portfolio run directory that holds ``evaluations/summary.json`` and ``evaluations/train_in_sample.json``.
+
+    Returns:
+        Dict with ``status`` (``"pass"`` only when training completed, the train-equity gate reports no hard-risk breach, the split completed, and there are zero breach events), the seed, training phase and completion, gate fields, breach count, resolved paths, and file SHA-256 digests.
+
     Raises:
         FileNotFoundError: If the run's summary or training equity file is missing.
         ValueError: If the summary has no ``train_equity_gate`` mapping.
@@ -71,6 +77,12 @@ def verify_run(run_dir: Path) -> dict[str, Any]:
 
 def verify_runs(run_dirs: list[Path]) -> dict[str, Any]:
     """Verify all configured portfolio seeds; one failure makes the candidate ineligible.
+
+    Args:
+        run_dirs: Portfolio run directories, one per seed. Each is expanded and resolved before verification.
+
+    Returns:
+        Dict with ``schema_version``, ``status`` (``"pass"`` only when every run passes), ``seed_count``, ``all_paths_hard_risk_safe``, ``runs`` (one ``verify_run`` result per directory), and ``interpretation``.
 
     Raises:
         ValueError: If no run directory is given, a run's seed is not an integer, or seeds repeat.

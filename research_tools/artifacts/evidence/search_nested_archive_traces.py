@@ -30,6 +30,13 @@ _ZIP_MAGIC = b"PK\x03\x04"
 def search_nested_archives(root: Path, *, max_nested_bytes: int) -> dict[str, Any]:
     """Inspect trace-like text headers in bounded nested ZIP members.
 
+    Args:
+        root: Directory to walk for outer ZIP archives. Symbolic links are not followed.
+        max_nested_bytes: Largest uncompressed size, in bytes, of a nested ZIP member that is opened and searched. Larger members are recorded as ``skipped_size_limit``.
+
+    Returns:
+        Dict with ``schema_version``, ``search_root``, archive and nested-ZIP counts, ``nested_archives`` (one record per nested member with its status), ``trace_matches``, ``read_errors``, and the fixed flags ``members_extracted`` and ``binary_members_deserialized``, which are always ``False``. Also includes the stated search limitations.
+
     Raises:
         NotADirectoryError: If ``root`` is not a directory.
     """

@@ -32,7 +32,14 @@ DATA_REBUILD_REPORT = (
 
 
 def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -42,6 +49,12 @@ def sha256(path: Path) -> str:
 
 def inventory(path: Path, *, train_end: str, test_start: str) -> dict[str, Any]:
     """Inventory one MT5 M1 export's coverage and timestamps at the split boundaries.
+
+    Args:
+        path: Tab-separated MT5 M1 export to summarize.
+        train_end: Last training date, inclusive, as a date string.
+        test_start: First report-only date as a date string. Rows from this date through 2026-10-16
+            are counted as report-only.
 
     Returns:
         The inventory dict for the export.

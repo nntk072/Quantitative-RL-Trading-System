@@ -575,13 +575,41 @@ def load_source_backed_arm(
 ) -> dict[str, Any]:
     """Verify persisted artifacts and derive policy/outcome identities from them.
 
+    Args:
+        run_dir: Run directory holding ``evaluation_manifest.json``,
+            ``run_manifest.json``, and ``config.yaml``, along with the evaluation
+            artifacts they link. The path is expanded and resolved.
+        partition: Evaluation partition to load. It must be listed in the evaluation
+            manifest.
+        arm_name: Arm label, named in seed-mismatch error messages. Arm ``C`` expects
+            higher-timeframe history to be enabled, and other arms expect it disabled.
+        seed: Seed the run manifest must record.
+        declared_interval: Evaluation ``(start, end)`` the caller declares. It must
+            equal ``allowed_interval``.
+        allowed_interval: Registered ``(start, end)`` exposure for the partition.
+
+    Returns:
+        A dict identifying the run and its evaluation. It holds ``run_id``,
+        ``run_dir``, ``partition``, ``scientific_status`` (``"valid"`` or
+        ``"invalid"``), ``invalid_reason`` (``"incomplete_evaluation"`` or ``None``),
+        ``history_availability`` (``"completed_htf"`` or ``"masked"``), the observed
+        evaluation start and end, ``source_identity_sha256``, the ``provenance`` map
+        of policy, cohort, and configuration digests, and ``source_artifacts`` with
+        the path and SHA-256 of each artifact read. A valid run also reports
+        ``outcome`` (``"completed_without_breach"``, ``"completed_after_hard_breach"``,
+        or ``"completed_after_liquidation"``), ``evaluation_complete``,
+        ``hard_risk_gate_passed``, the initial and ending equity, cumulative payouts,
+        ``trade_count``, and ``net_return_initial_equity_pct``.
+
     Raises:
-        ValueError: If the evaluation manifest schema is unsupported, the manifest does not link
-            ``run_manifest.json`` by checksum, the seed or config checksum differs, the requested
-            partition or declared interval is not registered, the run or evaluation manifest records
-            are missing or inconsistent, the account reconciliation is not matched, policy and
-            equity row counts disagree, metrics do not reconcile with the trade, equity, and account
-            records, or the action, observation, or sequence schemas are missing or invalid.
+        ValueError: If the evaluation manifest schema is unsupported, the manifest
+            does not link ``run_manifest.json`` by checksum, the seed or config
+            checksum differs, the requested partition or declared interval is not
+            registered, the run or evaluation manifest records are missing or
+            inconsistent, the account reconciliation is not matched, policy and
+            equity row counts disagree, metrics do not reconcile with the trade,
+            equity, and account records, or the action, observation, or sequence
+            schemas are missing or invalid.
         FileNotFoundError: If ``config.yaml`` is missing.
     """
     root = Path(run_dir).expanduser().resolve()

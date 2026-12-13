@@ -520,7 +520,14 @@ def _summaries(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write the train-split expectancy decomposition and gate artifacts."""
+    """Write the train-split expectancy decomposition and gate artifacts.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` parses ``sys.argv[1:]``.
+
+    Returns:
+        Process exit status (``int``). ``0`` after the identity, orders, drift, cells, gate, and summary artifacts are written under a new ``setup_expectancy_*`` directory in ``--output-root``.
+    """
     parser = argparse.ArgumentParser(description="Train-split setup expectancy decomposition.")
     parser.add_argument("--resolved-configs", type=Path, required=True)
     parser.add_argument("--variant", required=True, help="Key under 'variants'")

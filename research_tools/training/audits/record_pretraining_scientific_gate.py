@@ -24,7 +24,14 @@ SCHEMA_VERSION = "pretraining-scientific-gate-review-v1"
 
 
 def file_sha256(path: Path) -> str:
-    """Hash one file with bounded memory."""
+    """Hash one file with bounded memory.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -33,7 +40,11 @@ def file_sha256(path: Path) -> str:
 
 
 def current_source_sha() -> str:
-    """Return the current repository commit."""
+    """Return the current repository commit.
+
+    Returns:
+        Full 40-character hash of the current ``HEAD`` commit of the repository.
+    """
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
@@ -52,13 +63,36 @@ def build_gate_record(
 ) -> dict[str, Any]:
     """Build a fail-closed scientific gate review record.
 
+    Args:
+        gate_id: Identifier of the gate under review. It must not be blank.
+        status: Review outcome: ``pass``, ``fail`` or ``blocked``.
+        source_commit: Full 40-character hexadecimal Git commit SHA of the reviewed source.
+        reviewed_by: Reviewer name. It must not be blank.
+        reviewed_at_utc: ISO 8601 review timestamp with a UTC offset. A trailing ``Z`` is accepted.
+        evidence_paths: Evidence files to hash into the record. A passing review requires at least
+            one.
+        exposed_report_period_used_for_selection: True when the exposed report period was used for
+            selection. A passing review is rejected.
+        candidate_realized_outcomes_used_as_policy_inputs: True when candidate realized outcomes
+            were used as policy inputs. A passing review is rejected.
+        preregistered_thresholds_changed_post_hoc: True when preregistered thresholds were changed
+            after the fact. A passing review is rejected.
+        note: Reviewer note stored with the record. It must not be blank.
+
+    Returns:
+        Gate record dict with ``schema_version``, the stripped ``gate_id``, ``status``,
+        ``source_commit``, the stripped reviewer, the UTC ``reviewed_at_utc``, the hashed
+        ``evidence`` entries, the ``prohibited_states`` flags and the stripped ``note``.
+
     Raises:
-        ValueError: If the gate ID is empty, the status is not pass, fail, or blocked, the source
-            source commit is not a full
-            40-character SHA, the reviewer or note is empty, the review timestamp is not
-            offset-aware UTC, a passing
-            review has no evidence, or a passing review declares a prohibited scientific state.
-        FileNotFoundError: If an evidence file is missing.
+        ValueError: If ``gate_id`` is blank.
+        ValueError: If ``status`` is not ``pass``, ``fail`` or ``blocked``.
+        ValueError: If ``source_commit`` is not a full 40-character hexadecimal Git SHA.
+        ValueError: If ``reviewed_by`` or ``note`` is blank.
+        ValueError: If ``reviewed_at_utc`` is not an offset-aware UTC timestamp.
+        ValueError: If a passing review has no evidence file.
+        ValueError: If a passing review declares a prohibited scientific state.
+        FileNotFoundError: If an evidence file does not exist.
     """
     if not gate_id.strip():
         raise ValueError("gate_id must not be empty")

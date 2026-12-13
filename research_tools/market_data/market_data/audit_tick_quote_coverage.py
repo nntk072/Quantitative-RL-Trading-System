@@ -48,13 +48,20 @@ def build_coverage_audit(
 ) -> dict[str, Any]:
     """Audit tick quote coverage against the training M1 minutes for one symbol.
 
+    Args:
+        config_path: Research configuration YAML, loaded with ``load_config``. It defines the
+            training M1 and tick files and the training split dates.
+        output_dir: Directory to create for the outputs. It must not already exist.
+        symbol: Symbol to audit. ``None`` uses the configured primary symbol. Keyword-only.
+
     Returns:
-        The coverage audit dict.
+        Coverage summary dictionary, also written to ``coverage_manifest.json``. It holds the input
+        hashes, the minute counts that match or mismatch ``tickvol``, the quote-complete minute
+        counts, and the first mismatching and quote-incomplete minutes.
 
     Raises:
         ValueError: If the training M1 and tick files are not configured for the symbol, the
-            training interval has no M1 rows, or
-            the M1 index is not unique.
+            training interval has no M1 rows, or the M1 index is not unique.
     """
     cfg = load_config(config_path=config_path)
     dataset = cfg.data.datasets.training

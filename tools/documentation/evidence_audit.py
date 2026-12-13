@@ -13,7 +13,15 @@ RAW_MANIFEST = ROOT / "evidence/research/data_identity/raw_data_manifest.json"
 
 
 def render_audit(root: Path = ROOT) -> str:
-    """Report retained source identity and make absent empirical results explicit."""
+    """Report retained source identity and make absent empirical results explicit.
+
+    Args:
+        root: Repository root that contains the raw-data identity manifest.
+
+    Returns:
+        Markdown text of the audit page, stating the raw-data manifest status and that no prior
+        numerical results are carried forward.
+    """
     manifest_path = root / RAW_MANIFEST.relative_to(ROOT)
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -43,7 +51,12 @@ def render_audit(root: Path = ROOT) -> str:
 
 
 def main() -> int:
-    """Write the audit report or verify its committed copy is current."""
+    """Write the audit report or verify its committed copy is current.
+
+    Returns:
+        Process exit status: ``0`` after writing the report or when the committed copy is current,
+        and ``1`` when the committed copy is stale.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write", action="store_true")

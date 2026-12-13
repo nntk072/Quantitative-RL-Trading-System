@@ -72,7 +72,14 @@ def _write_tex_table(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Generate LaTeX tables, PDF figures, and campaign_artifact_map.tsv."""
+    """Generate LaTeX tables, PDF figures, and campaign_artifact_map.tsv.
+
+    Args:
+        argv: Command-line arguments without the program name. None reads ``sys.argv``.
+
+    Returns:
+        Process exit status. Always ``0`` on success; failures propagate as exceptions.
+    """
     parser = argparse.ArgumentParser(description="Export E09 campaign tables and figures.")
     parser.add_argument("--campaign-dir", type=Path, required=True)
     args = parser.parse_args(argv)

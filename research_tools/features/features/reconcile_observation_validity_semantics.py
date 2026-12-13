@@ -432,7 +432,15 @@ def _load_csv(path: Path) -> tuple[list[dict[str, str]], bytes]:
 
 
 def normalize_feature_name(feature: str) -> str:
-    """Return the feature name without its runtime prefixes, for matching the contract table."""
+    """Return the feature name without its runtime prefixes, for matching the contract table.
+
+    Args:
+        feature: Runtime feature name, which may carry a stream prefix from ``STREAM_PREFIXES``.
+
+    Returns:
+        The name with the first matching stream prefix removed, or the input unchanged when no
+        prefix matches.
+    """
     for prefix in STREAM_PREFIXES:
         if feature.startswith(prefix):
             return feature[len(prefix) :]
@@ -440,7 +448,16 @@ def normalize_feature_name(feature: str) -> str:
 
 
 def resolve_feature_contract(feature: str) -> FeatureContract | None:
-    """Return the contract for ``feature``, or ``None`` when no contract matches it."""
+    """Return the contract for ``feature``, or ``None`` when no contract matches it.
+
+    Args:
+        feature: Runtime feature name. It is normalized before matching.
+
+    Returns:
+        Contract dict with ``normalized_feature``, ``producer_function``, ``source_path``,
+        ``reviewed_missingness_semantics`` and ``validity_signal``, taken from the first
+        ``FEATURE_RULES`` pattern that matches. None when no rule matches.
+    """
     normalized = normalize_feature_name(feature)
     for pattern, function, source_path, missingness, validity_signal in FEATURE_RULES:
         if re.search(pattern, normalized):
@@ -493,6 +510,12 @@ def build_report(
     output_dir: Path = DEFAULT_OUTPUT,
 ) -> dict[str, Any]:
     """Reconcile the observation-validity triage counts against the feature-source matrix.
+
+    Args:
+        triage_path: Observation-validity triage CSV with per-feature nonfinite row counts.
+        matrix_path: Feature causality matrix CSV that supplies the reviewed producer contracts.
+        output_dir: Directory for the CSV, JSON, README and SHA256SUMS outputs. It is created when
+            missing.
 
     Returns:
         The reconciliation report dict.

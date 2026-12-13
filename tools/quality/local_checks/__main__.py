@@ -54,7 +54,12 @@ def _test_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def quality_parser() -> argparse.ArgumentParser:
-    """Build the local command interface without installing or invoking tools."""
+    """Build the local command interface without installing or invoking tools.
+
+    Returns:
+        ``argparse.ArgumentParser`` with the local quality subcommands and their options. Building
+        the parser installs and runs nothing.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=int, default=180, help="seconds per external process")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -582,6 +587,12 @@ def _dispatch_quality_action(
 
 def main() -> int:
     """Run a command and publish evidence; findings are advisory by default.
+
+    Returns:
+        Process exit status. ``0`` for ``ok``, ``disabled``, or ``not_applicable`` results, and for
+        findings or scope-limited results in advisory mode. ``1`` for findings in blocking mode.
+        ``2`` for errors, incomplete runs, source changes, and scope-limited results in blocking
+        mode.
 
     Raises:
         ValueError: If the timeout is not positive, or the enforcement mode is unsupported.

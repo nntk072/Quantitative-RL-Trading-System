@@ -16,7 +16,16 @@ TZ = "Etc/GMT-3"
 
 
 def tick_window(path: Path, start: pd.Timestamp) -> pd.DataFrame:
-    """Return the tick rows in a window that starts at ``start``."""
+    """Return the tick rows in a window that starts at ``start``.
+
+    Args:
+        path: Parquet tick file with ``ts_ns``, ``bid``, and ``ask`` columns.
+        start: Minute start timestamp. It is converted to UTC, and the window spans one minute from
+            it.
+
+    Returns:
+        DataFrame of ``ts_ns``, ``bid``, and ``ask`` rows with ``start <= ts_ns < start + 60 s``.
+    """
     start_ns = int(start.tz_convert("UTC").value)
     end_ns = start_ns + 60_000_000_000
     return cast(
@@ -30,7 +39,16 @@ def tick_window(path: Path, start: pd.Timestamp) -> pd.DataFrame:
 
 
 def tick_context(path: Path, start: pd.Timestamp) -> pd.DataFrame:
-    """Return the tick rows around ``start`` used as context for a reconstructed minute."""
+    """Return the tick rows around ``start`` used as context for a reconstructed minute.
+
+    Args:
+        path: Parquet tick file with ``ts_ns``, ``bid``, and ``ask`` columns.
+        start: Minute start timestamp, converted to UTC, around which the context is taken.
+
+    Returns:
+        DataFrame of ``ts_ns``, ``bid``, and ``ask`` rows from two minutes before ``start`` up to,
+        but not including, three minutes after it.
+    """
     start_ns = int(start.tz_convert("UTC").value) - 120_000_000_000
     end_ns = int(start.tz_convert("UTC").value) + 180_000_000_000
     return cast(

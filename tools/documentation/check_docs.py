@@ -188,7 +188,17 @@ MAINTAINED_DOCS = (
 
 
 def maintained_markdown(root: Path) -> tuple[Path, ...]:
-    """Return curated documentation, excluding machine evidence snapshots."""
+    """Return curated documentation, excluding machine evidence snapshots.
+
+    Args:
+        root: Repository root that each ``MAINTAINED_DOCS`` entry is resolved against.
+
+    Returns:
+        Sorted tuple of unique ``Path`` objects for the Markdown files named by
+        ``MAINTAINED_DOCS``. A directory entry contributes every ``.md`` file under it,
+        searched recursively. Entries that are neither a Markdown file nor a directory
+        under ``root`` are skipped.
+    """
     paths: set[Path] = set()
     for item in MAINTAINED_DOCS:
         candidate = root / item
@@ -200,7 +210,17 @@ def maintained_markdown(root: Path) -> tuple[Path, ...]:
 
 
 def outside_fenced_code(lines: list[str]) -> tuple[tuple[int, str], ...]:
-    """Return source lines outside Markdown fenced code examples."""
+    """Return source lines outside Markdown fenced code examples.
+
+    Args:
+        lines: Document lines without line terminators, in file order.
+
+    Returns:
+        Tuple of ``(line_number, line)`` pairs with 1-based line numbers. Fence delimiter
+        lines and every line between an opening fence and its closing fence are omitted.
+        A fence closes only on a delimiter that uses the same character and is at least
+        as long as the opening delimiter.
+    """
     visible: list[tuple[int, str]] = []
     fence_char: str | None = None
     fence_length = 0
@@ -220,7 +240,20 @@ def outside_fenced_code(lines: list[str]) -> tuple[tuple[int, str], ...]:
 
 
 def broken_links(document: Path) -> list[tuple[int, str]]:
-    """Find missing relative targets; external and fragment-only links are skipped."""
+    """Find missing relative targets; external and fragment-only links are skipped.
+
+    Args:
+        document: Markdown or Jupyter notebook (``.ipynb``) file to scan. For a notebook,
+            the source of every cell is flattened into one list of lines.
+
+    Returns:
+        List of ``(line_number, target)`` pairs for relative link targets that do not
+        resolve. A target resolves when it exists as written or with a ``.md``,
+        ``.ipynb``, or ``.rst`` suffix, or as ``index.md`` or ``index.rst`` inside it.
+        Links with a scheme or host are skipped, as are links with no path component.
+        Line numbers are positions in the scanned lines, which for a notebook is the
+        flattened source rather than the cell index. Links inside fenced code are ignored.
+    """
     failures: list[tuple[int, str]] = []
     if document.suffix == ".ipynb":
         notebook = json.loads(document.read_text(encoding="utf-8"))
@@ -256,7 +289,17 @@ def broken_links(document: Path) -> list[tuple[int, str]]:
 
 
 def missing_source_paths(document: Path) -> list[tuple[int, str]]:
-    """Find stale, explicit source/config paths in maintained prose."""
+    """Find stale, explicit source/config paths in maintained prose.
+
+    Args:
+        document: Markdown file whose lines outside fenced code are scanned.
+
+    Returns:
+        List of ``(line_number, token)`` pairs for inline code spans that name a file
+        under one of ``SOURCE_ROOTS`` with a suffix in ``SOURCE_SUFFIXES`` and that do not
+        exist under the repository root. Spans containing ``<``, ``>``, ``*``, or ``{``
+        are treated as templates and skipped.
+    """
     failures: list[tuple[int, str]] = []
     lines = document.read_text(encoding="utf-8").splitlines()
     for line_number, line in outside_fenced_code(lines):
@@ -284,7 +327,17 @@ IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def definition_spans(source: Path) -> tuple[tuple[str, int, int], ...]:
-    """List each named class, function, or assignment with the lines it spans."""
+    """List each named class, function, or assignment with the lines it spans.
+
+    Args:
+        source: Python source file to parse with ``ast``.
+
+    Returns:
+        Tuple of ``(name, start_line, end_line)`` triples, one for each class, function,
+        simple assignment, or annotated assignment anywhere in the module tree. The start
+        line of a class or function includes its decorator lines. Only plain ``Name``
+        assignment targets are recorded.
+    """
     spans: list[tuple[str, int, int]] = []
     for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -309,6 +362,16 @@ def stale_source_anchors(root: Path) -> list[str]:
     name appears on the same row; that covers definition lines and call sites inside a
     named caller. Generated pages carry these anchors from the AST, so a failure means
     the page was not rebuilt after the source moved. Rebuild it with --write.
+
+    Args:
+        root: Repository root. The ``docs/`` tree under it is scanned for Markdown pages,
+            skipping ``_build`` output.
+
+    Returns:
+        List of failure messages, each formatted as ``"<page>:<line>: <reason>"`` with the
+        page relative to ``root``. The reason is a missing source file, a stale anchor
+        (with the line or lines where the row's names start), or an anchor that is not
+        inside any definition the row names. An empty list means every anchor resolves.
     """
     failures: list[str] = []
     definitions: dict[Path, tuple[tuple[str, int, int], ...]] = {}
@@ -360,7 +423,16 @@ LEVEL_TWO_HEADING = re.compile(r"^## (.+?)\s*$")
 
 
 def module_page_gaps(document: Path) -> list[str]:
-    """Return required package-page sections that are missing or out of order."""
+    """Return required package-page sections that are missing or out of order.
+
+    Args:
+        document: Package reference page in Markdown.
+
+    Returns:
+        List of names from ``MODULE_PAGE_SECTIONS`` that are either absent from the page's
+        level-two headings or found only before the section matched ahead of them. The
+        list is empty when every section appears in the required order.
+    """
     lines = document.read_text(encoding="utf-8").splitlines()
     headings = [
         match.group(1)
@@ -409,7 +481,18 @@ RETIRED_DOCUMENT_PATHS = (
 
 
 def information_architecture_errors(root: Path) -> list[str]:
-    """Return layout failures: every page sits in a named section, and each section has an entry page."""
+    """Return layout failures: every page sits in a named section, and each section has an entry page.
+
+    Args:
+        root: Repository root whose ``docs/`` directory is checked.
+
+    Returns:
+        List of error strings. Each one names a ``docs/`` subdirectory that is not in
+        ``DOCUMENT_SECTIONS`` or has no ``README.md`` or ``index.md`` entry page, or a
+        top-level Markdown file other than ``README.md`` or ``index.md``. Directories whose
+        names start with ``_`` or ``.`` are ignored. The list is empty when the layout
+        conforms.
+    """
     errors: list[str] = []
     for path in sorted((root / "docs").iterdir()):
         if path.is_dir():
@@ -427,7 +510,17 @@ def information_architecture_errors(root: Path) -> list[str]:
 
 
 def retired_path_errors(root: Path) -> list[str]:
-    """Return references to documentation paths that the restructure retired."""
+    """Return references to documentation paths that the restructure retired.
+
+    Args:
+        root: Repository root. Its maintained Markdown documents, as selected by
+            ``maintained_markdown``, are searched.
+
+    Returns:
+        List of ``"<relative path>: references retired path <path>"`` messages, one for
+        each ``RETIRED_DOCUMENT_PATHS`` entry that occurs in a maintained document. The
+        list is empty when no retired path is referenced.
+    """
     errors: list[str] = []
     for document in maintained_markdown(root):
         text = document.read_text(encoding="utf-8")
@@ -438,7 +531,18 @@ def retired_path_errors(root: Path) -> list[str]:
 
 
 def validate(root: Path) -> list[str]:
-    """Return documentation contract failures for a repository tree."""
+    """Return documentation contract failures for a repository tree.
+
+    Args:
+        root: Repository root to validate.
+
+    Returns:
+        List of human-readable failure strings. The list covers package and subpackage
+        guides, local links and source paths in maintained Markdown, required sections of
+        package reference pages, the docs root index, notebook links, the information
+        architecture, retired paths, source anchors, and Mermaid blocks. An empty list means
+        every check passed.
+    """
     errors: list[str] = []
     for package in PACKAGES:
         readme = root / package / "README.md"
@@ -499,7 +603,13 @@ def validate(root: Path) -> list[str]:
 
 
 def main() -> int:
-    """Run the maintained documentation link and package-guide checks."""
+    """Run the maintained documentation link and package-guide checks.
+
+    Returns:
+        ``0`` when ``validate`` reports no errors for the repository root. Otherwise ``1``,
+        after printing each failure to standard output. On success the count of maintained
+        pages is printed instead.
+    """
     errors = validate(ROOT)
     if errors:
         print("Documentation checks failed:")

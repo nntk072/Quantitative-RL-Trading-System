@@ -619,6 +619,16 @@ def _observed_session_equity_risk_screen(
 def audit_recorded_equity_series(run_dir: Path) -> dict[str, Any]:
     """Check chronology and recompute endpoint return and maximum drawdown.
 
+    Args:
+        run_dir: Run directory containing ``equity.csv``, with a timestamp column and an ``equity``
+            column, and ``metrics.json``. Must exist.
+
+    Returns:
+        Audit dict with ``schema``, ``status`` (``matched``, ``mismatch``, or ``incomplete``),
+        ``scope`` flags, input file digests, observation, invalid-row, and chronology-failure
+        counts, the UTC time range, the equity range, the recalculated values, and the per-check
+        comparisons against the reported metrics.
+
     Raises:
         FileNotFoundError: If ``equity.csv`` or ``metrics.json`` is missing under the run directory.
         ValueError: If the equity CSV has no ``equity`` column or timestamp index, or contains no
@@ -684,7 +694,13 @@ def audit_recorded_equity_series(run_dir: Path) -> dict[str, Any]:
     checks: dict[str, dict[str, Any]] = {}
 
     def compare(name: str, actual: float | None, expected: float | None) -> None:
-        """Record a mismatch when ``actual`` and ``expected`` differ beyond the audit tolerance."""
+        """Record a mismatch when ``actual`` and ``expected`` differ beyond the audit tolerance.
+
+        Args:
+            name: Key under which the comparison is recorded in ``checks``.
+            actual: Recalculated value, or ``None`` when it is unavailable.
+            expected: Reported value from ``metrics.json``, or ``None`` when it is unavailable.
+        """
         difference = actual - expected if actual is not None and expected is not None else None
         matched = difference is not None and math.isclose(
             difference, 0.0, rel_tol=1e-10, abs_tol=1e-7

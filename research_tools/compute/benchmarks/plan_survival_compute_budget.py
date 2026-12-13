@@ -50,8 +50,21 @@ def full_path_equivalents_per_env(
 ) -> float:
     """Convert SB3 aggregate steps into terminal-signal paths per environment.
 
+    Args:
+        aggregate_timesteps: Total timesteps counted across all vector environments.
+            Must be a positive integer.
+        n_envs: Number of vector environments. Must be a positive integer.
+        decisions_per_full_path: Decision steps in one terminal-signal path. Must be
+            a positive integer.
+
+    Returns:
+        ``aggregate_timesteps / (n_envs * decisions_per_full_path)``, the number of
+        complete terminal-signal paths each environment runs.
+
     Raises:
-        ValueError: If ``n_envs`` or ``decisions_per_full_path`` is not a positive integer.
+        ValueError: If ``aggregate_timesteps``, ``n_envs``, or
+            ``decisions_per_full_path`` is not a positive integer. Booleans are
+            rejected.
     """
     for name, value in (
         ("aggregate_timesteps", aggregate_timesteps),
@@ -71,9 +84,20 @@ def minimum_aggregate_timesteps(
 ) -> int:
     """Return the aggregate step budget required for a terminal-signal path target.
 
+    Args:
+        n_envs: Number of vector environments. Must be a positive integer.
+        decisions_per_full_path: Decision steps in one terminal-signal path. Must be
+            a positive integer.
+        minimum_full_paths_per_env: Required complete paths per environment. Must be
+            finite and positive.
+
+    Returns:
+        ``ceil(n_envs * decisions_per_full_path * minimum_full_paths_per_env)`` as an
+        ``int``, the smallest aggregate timestep count that meets the target.
+
     Raises:
-        ValueError: If ``n_envs`` or ``decisions_per_full_path`` is not a positive integer, or
-            ``minimum_full_paths_per_env`` is not finite and positive.
+        ValueError: If ``n_envs`` or ``decisions_per_full_path`` is not a positive
+            integer, or ``minimum_full_paths_per_env`` is not finite and positive.
     """
     if isinstance(n_envs, bool) or n_envs < 1:
         raise ValueError("n_envs must be a positive integer")
@@ -94,9 +118,28 @@ def build_budget_table(
 ) -> list[BudgetRow]:
     """Build semantically matched budgets for candidate vector-environment shapes.
 
+    Args:
+        decisions_per_full_path: Decision steps in one terminal-signal path.
+        n_envs_values: Candidate vector-environment counts. Must be unique.
+        minimum_full_paths_per_env: Required complete paths per environment. The
+            default is ``2.0``.
+        supplied_aggregate_timesteps: Optional existing aggregate budget. When given,
+            each row reports the complete paths per environment that it provides and
+            whether that meets ``minimum_full_paths_per_env``, with a ``1e-12``
+            tolerance. ``None`` leaves those fields unset.
+        fps_by_n_envs: Optional measured steps per second, keyed by environment
+            count. When a count has a value, its row reports the estimated wall time
+            for the minimum budget.
+
+    Returns:
+        One ``BudgetRow`` per entry of ``n_envs_values``, in input order. Each row
+        holds the minimum aggregate timesteps, the supplied-budget fields (``None``
+        when no budget was supplied), and the FPS fields (``None`` when no FPS was
+        given for that environment count).
+
     Raises:
-        ValueError: If ``n_envs_values`` contains duplicates, or a supplied FPS is not finite and
-            positive.
+        ValueError: If ``n_envs_values`` contains duplicates after conversion to
+            ``int``, or a supplied FPS is not finite and positive.
     """
     if len(set(map(int, n_envs_values))) != len(n_envs_values):
         raise ValueError("n_envs values must be unique")

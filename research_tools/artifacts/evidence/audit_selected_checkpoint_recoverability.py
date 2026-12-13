@@ -21,7 +21,14 @@ SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in 8 MiB chunks."""
+    """Return the SHA-256 hex digest of ``path``, read in 8 MiB chunks.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes, read in 8 MiB chunks.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -31,6 +38,13 @@ def sha256(path: Path) -> str:
 
 def stable_sha256(path: Path) -> str:
     """Hash a checkpoint only when its identity and size stay stable while read.
+
+    Args:
+        path: Checkpoint archive file to hash.
+
+    Returns:
+        SHA-256 hex digest of the file, accepted only when its device, inode, size and mtime are
+        unchanged across the read.
 
     Raises:
         RuntimeError: If the file's device, inode, size, or mtime changed while it was hashed.
@@ -59,6 +73,16 @@ def build_report(
     archive_root: Path = DEFAULT_ARCHIVE_ROOT,
 ) -> dict[str, Any]:
     """Hash only ZIP candidates matching each frozen variant and seed.
+
+    Args:
+        freeze_path: Frozen checkpoint identity JSON holding exactly the ``control`` and
+            ``treatment`` run records.
+        archive_root: Archive directory searched recursively for ZIP files. A candidate must name
+            the frozen variant and seed in its path.
+
+    Returns:
+        Recoverability report dict with the schema, per-arm candidate records and exact SHA-256
+        match paths, scope limits, disposition and elapsed time.
 
     Raises:
         FileNotFoundError: If ``archive_root`` is not a directory.

@@ -18,7 +18,16 @@ OPTION = re.compile(r"^\s*:([A-Za-z][\w-]*):\s*(.*?)\s*$")
 
 
 def image_references(text: str) -> list[tuple[str, str]]:
-    """Return (alt text, target) for Markdown images and MyST figure or image directives."""
+    """Return (alt text, target) for Markdown images and MyST figure or image directives.
+
+    Args:
+        text: Markdown source of one page.
+
+    Returns:
+        A list of ``(alt, target)`` pairs. Markdown image links come first, in source
+        order. Each ``figure`` or ``image`` directive follows, with its ``:alt:``
+        option as ``alt``, or an empty string when the option is absent.
+    """
     references = list(IMAGE.findall(text))
     lines = text.splitlines()
     for index, line in enumerate(lines):
@@ -37,7 +46,18 @@ def image_references(text: str) -> list[tuple[str, str]]:
 
 
 def validate() -> list[str]:
-    """Return registry, source-page, local-asset, and alt-text failures."""
+    """Return registry, source-page, local-asset, and alt-text failures.
+
+    Returns:
+        A list of failure messages, empty when every check passes. The checks cover
+        the figure registry (unique IDs, the required ``kind``, ``source_page``,
+        ``description``, ``provenance``, and ``rights`` fields, the existence of the
+        source page, and that each asset exists and is referenced by its source page
+        unless the entry is Mermaid), image references in maintained Markdown (a
+        non-empty alt text, paths inside the repository, and existing files), and
+        agreement between the image assets the docs use and the assets the registry
+        names.
+    """
     data: dict[str, Any] = json.loads(REGISTRY.read_text(encoding="utf-8"))
     entries = data.get("entries", [])
     errors: list[str] = []
@@ -91,7 +111,12 @@ def validate() -> list[str]:
 
 
 def main() -> int:
-    """Print the figure audit result and return a CI-friendly status."""
+    """Print the figure audit result and return a CI-friendly status.
+
+    Returns:
+        ``1`` after printing each failure from ``validate`` when any check fails, and
+        ``0`` after printing the number of registered figures otherwise.
+    """
     errors = validate()
     if errors:
         print("Figure checks failed:")

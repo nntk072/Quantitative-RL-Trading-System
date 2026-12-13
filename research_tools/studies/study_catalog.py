@@ -369,6 +369,13 @@ def _parse_module_import_inventories(
     def imported_file(module: str) -> Path | None:
         """Return the repository file of an imported module, or ``None`` if there is none.
 
+        Args:
+            module: Dotted module name, such as ``package.subpackage.module``.
+
+        Returns:
+            Path to the module's ``__init__.py`` or ``.py`` file inside the repository, or ``None``
+            when neither exists.
+
         Raises:
             StudyCatalogError: If the resolved file lies outside the repository (from
                 ``_repo_path``).
@@ -558,6 +565,12 @@ def validate_study_catalog(
     master_path: str | Path | None = None,
 ) -> list[str]:
     """Validate module profiles, registered studies, and their source/test/config paths.
+
+    Args:
+        root: Repository root to validate. When None, the repository that contains this module is
+            used.
+        master_path: Study master YAML. A relative path is resolved under ``root``. When None,
+            ``config/studies/default.yaml`` is used. The file must lie inside the repository.
 
     Returns:
         Registered study IDs in module order.
@@ -824,6 +837,9 @@ def validate_study_catalog(
     def visit(study_id: str) -> None:
         """Visit one study and its prerequisites depth-first, rejecting cycles.
 
+        Args:
+            study_id: Registered study ID to visit. Its prerequisites are visited first.
+
         Raises:
             StudyCatalogError: If the traversal reaches a study already on the current path.
         """
@@ -864,7 +880,20 @@ def build_study_plan(
     *,
     include_inventory: bool = False,
 ) -> dict[str, Any]:
-    """Resolve the enabled study plan without executing it."""
+    """Resolve the enabled study plan without executing it.
+
+    Args:
+        root: Repository root. When None, the repository that contains this module is used.
+        master_path: Study master YAML, resolved as in ``validate_study_catalog``.
+        include_inventory: When True, add the repository inventory to the plan if an evidence index
+            is configured.
+
+    Returns:
+        Plan dict with ``schema_version``, the master path and digest, workflow and runtime config
+        identity, script migration counts, ``catalog_study_ids``, ``modules``, ``selected_studies``,
+        and ``execution`` set to ``not_started``. An ``inventory`` key is added when inventory is
+        requested.
+    """
     from research_tools.studies.study_plan import build_study_plan as build
 
     return build(root, master_path, include_inventory=include_inventory)

@@ -278,6 +278,16 @@ def verify_provenance_dag_bytes(
 ) -> dict[str, Any]:
     """Rehash every declared file node and verify each complete source snapshot.
 
+    Args:
+        dag_path: Provenance DAG JSON file, with schema ``research-provenance-dag-v1``.
+        root: Repository root against which relative node paths are resolved.
+        archive_root: Archive directory holding the source snapshot archives.
+
+    Returns:
+        Verification dict with ``status`` (overall result), the DAG path and digest, the verifier
+        identity, the number of declared hashed nodes and verified nodes, the embedded snapshot file
+        count, and per-node check results with a status for each node.
+
     Raises:
         ValueError: If the DAG schema is unsupported, its ``nodes`` are not a list, a source
             snapshot archive hash differs from its record, or a node fails verification.

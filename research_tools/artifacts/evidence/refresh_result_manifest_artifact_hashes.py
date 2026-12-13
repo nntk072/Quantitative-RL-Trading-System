@@ -33,7 +33,20 @@ def _sha256(path: Path) -> str:
 def refresh_repository_artifact_hashes(
     manifest: dict[str, Any], *, repo_root: Path = ROOT
 ) -> tuple[int, list[str]]:
-    """Update local artifact digests while leaving archived assets untouched."""
+    """Update local artifact digests while leaving archived assets untouched.
+
+    Rewrites the ``sha256`` field of each repository-scoped artifact record in ``manifest`` in
+    place. Records with another ``storage_scope`` are not touched.
+
+    Args:
+        manifest: Parsed result manifest, mutated in place as described above.
+        repo_root: Repository root that artifact paths are resolved against. Keyword-only. Defaults
+            to ``ROOT``.
+
+    Returns:
+        Tuple ``(updated, issues)``. ``updated`` is the number of digests that changed. ``issues``
+        lists repository artifacts whose path escapes ``repo_root`` or that are missing.
+    """
     updated = 0
     issues: list[str] = []
     root = repo_root.resolve()
@@ -56,7 +69,13 @@ def refresh_repository_artifact_hashes(
 
 
 def main() -> int:
-    """Refresh local hashes with ``--write`` or check them without mutation."""
+    """Refresh local hashes with ``--write`` or check them without mutation.
+
+    Returns:
+        ``0`` when ``--write`` refreshes the manifest, or when ``--check`` finds every repository
+        artifact hash current. ``1`` when structure validation fails, an artifact path escapes the
+        repository or is missing, or ``--check`` finds a stale hash.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "manifest", type=Path, help="versioned result manifest to verify or refresh"

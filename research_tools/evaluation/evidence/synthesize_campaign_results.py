@@ -202,7 +202,16 @@ def _breach_inventory(stage_dir: Path) -> pd.DataFrame:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Assemble the candidate selection, paired inference, and completion inventory synthesis."""
+    """Assemble the candidate selection, paired inference, and completion inventory synthesis.
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``. ``--campaign-dir``
+            is required and names the campaign directory. ``--symbol`` defaults to ``US100.cash``.
+
+    Returns:
+        ``0`` after the synthesis outputs are written under the campaign's ``stage5_synthesis``
+        directory.
+    """
     parser = argparse.ArgumentParser(description="Synthesize E08 campaign results.")
     parser.add_argument("--campaign-dir", type=Path, required=True)
     parser.add_argument("--symbol", default="US100.cash")

@@ -27,7 +27,13 @@ from typing import Any
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments."""
+    """Parse CLI arguments.
+
+    Returns:
+        An ``argparse.Namespace`` with ``runs_dir`` (default ``"outputs/rl_runs"``),
+        the base directory holding ``*/metrics.json`` or ``*/training_log.json``
+        run reports, and ``sharpe_threshold`` (float, default ``1.0``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--runs-dir",
@@ -40,10 +46,19 @@ def parse_args() -> argparse.Namespace:
 
 
 def iter_reports(runs_dir: Path) -> list[tuple[Path, dict[str, object]]]:
-    """Yield (run_dir, report) for every run under *runs_dir*.
+    """Return (run_dir, report) for every run under *runs_dir*.
 
     Prefers ``metrics.json`` when a run dir contains both (the richer,
     in/out-of-sample schema); falls back to flat ``training_log.json``.
+
+    Args:
+        runs_dir: Directory whose immediate subdirectories are run directories. A
+            path that is not a directory yields an empty list.
+
+    Returns:
+        A list of ``(run_dir, report)`` tuples, sorted by run directory name. Each
+        report is the parsed JSON of the preferred file. Run directories with
+        neither file are skipped.
     """
     found: list[tuple[Path, dict[str, object]]] = []
     if not runs_dir.is_dir():

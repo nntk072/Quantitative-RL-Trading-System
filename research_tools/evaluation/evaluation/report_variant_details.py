@@ -367,7 +367,15 @@ def _classify_trades(
             losers.append(trade)
 
     def typical(items: list[dict[str, Any]], center: float) -> list[dict[str, Any]]:
-        """Return the trades closest to the group's median outcome, in time order."""
+        """Return the trades closest to the group's median outcome, in time order.
+
+        Args:
+            items: Trades in one outcome group, each with ``net_pnl`` and ``entry_time``.
+            center: Target net PnL. The caller passes the group median.
+
+        Returns:
+            At most five trades whose ``net_pnl`` is closest to ``center``, ties broken by ``entry_time``, returned in ``entry_time`` order.
+        """
         ordered = sorted(
             items,
             key=lambda item: (abs(float(item["net_pnl"]) - center), str(item.get("entry_time"))),
@@ -552,7 +560,14 @@ def _split_report(
         outcomes[category].append(trade)
 
     def exit_outcomes(items: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
-        """Count trades by exit reason, keyed by outcome category."""
+        """Count trades by exit reason, keyed by outcome category.
+
+        Args:
+            items: Trades with ``net_pnl`` and ``exit_reason``. Trades with no ``net_pnl`` are skipped; a missing reason is counted as ``"unavailable"``.
+
+        Returns:
+            Mapping from outcome category (``"winning"``, ``"losing"``, ``"breakeven"``) to a dict of exit-reason counts sorted by reason. Categories follow the enclosing split's break-even tolerance and explicit break-even reason rule.
+        """
         result: dict[str, Counter[str]] = {name: Counter() for name in outcomes}
         for item in items:
             pnl = item.get("net_pnl")
@@ -573,7 +588,14 @@ def _split_report(
         return {name: dict(sorted(counts.items())) for name, counts in result.items()}
 
     def risk_by_outcome(key: str) -> dict[str, dict[str, float | int | None]]:
-        """Summarize the risk fields of the trades in each outcome category, keyed by ``key``."""
+        """Summarize the risk fields of the trades in each outcome category, keyed by ``key``.
+
+        Args:
+            key: Name of a field inside each trade's ``risk`` mapping, such as ``"requested_usd"`` or ``"approved_usd"``. Missing or non-numeric values are excluded.
+
+        Returns:
+            Mapping from outcome category (``"winning"``, ``"losing"``, ``"breakeven"``) to a distribution dict with ``count``, ``min``, ``median``, ``mean``, and ``max``. With no usable values the statistics are ``None`` and ``count`` is 0.
+        """
         result: dict[str, dict[str, float | int | None]] = {}
         for group, group_trades in outcomes.items():
             values = [_number(trade.get("risk", {}).get(key)) for trade in group_trades]
@@ -1779,6 +1801,12 @@ def build_report(
 ) -> dict[str, Any]:
     """Build the variant-details report for an experiment run.
 
+    Args:
+        experiment_run_dir: Experiment run directory that holds ``experiment_run.json`` and the per-attempt run artifacts under ``runs/attempts``.
+        be_tolerance: Break-even tolerance in account currency. Trades with an absolute net PnL at or below this value are classed as breakeven.
+        example_split: Split whose trades become chart examples: ``"training"``, ``"testing"``, or ``"both"``. Any other value leaves ``examples`` as ``None``.
+        report_dir: Directory the report will be written to. Figure links are made relative to it.
+
     Returns:
         The report dict for all variants.
 
@@ -1930,7 +1958,14 @@ def build_report(
     }
 
     def variant_order(item: dict[str, Any]) -> tuple[int, str]:
-        """Return a sort key that orders variants by their configured position, then by name."""
+        """Return a sort key that orders variants by their configured position, then by name.
+
+        Args:
+            item: Variant record whose ``variant`` name is split on underscores.
+
+        Returns:
+            Sort key ``(rank, variant)``. ``rank`` is the position of the first underscore-separated token found in the ladder order (``a0`` through ``a4b``); names with no ladder token rank last.
+        """
         parts = str(item["variant"]).split("_")
         rank = next(
             (ladder_order[part] for part in parts if part in ladder_order), len(ladder_order)
@@ -2262,7 +2297,16 @@ def _plot_variant_figures(
                 out_dir: Any = out_dir,
                 charts: Any = charts,
             ) -> None:
-                """Save one bar chart of ``counts`` to ``out_dir / filename``."""
+                """Save one bar chart of ``counts`` to ``out_dir / filename``.
+
+                Args:
+                    title: Chart title.
+                    counts: Mapping from label to count. Only the twelve largest entries are drawn, ties ordered by label.
+                    filename: Output file name written under ``out_dir``. Its stem is the key used in ``charts``.
+                    color: Bar color passed to matplotlib.
+                    out_dir: Directory that receives the PNG. Keyword-only; defaults to the enclosing variant and split directory.
+                    charts: Mapping updated in place with ``charts[Path(filename).stem] = path``. Keyword-only; defaults to the enclosing mapping.
+                """
                 fig, ax = plt.subplots(figsize=(10, 5.5))
                 items = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[:12]
                 if items:

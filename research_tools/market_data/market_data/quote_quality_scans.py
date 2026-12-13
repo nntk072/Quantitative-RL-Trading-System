@@ -11,7 +11,14 @@ import pandas as pd
 
 
 def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash, read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -20,7 +27,21 @@ def sha256_file(path: Path) -> str:
 
 
 def scan_tick_file(path: Path, expected_sha256: str) -> dict[str, Any]:
-    """Scan one tick file and return its monthly quote quality counts."""
+    """Scan one tick file and return its monthly quote quality counts.
+
+    Args:
+        path: Tab-separated MT5 tick export with ``<DATE>``, ``<TIME>``, ``<BID>``, and ``<ASK>``
+            columns. It is read in chunks of one million rows.
+        expected_sha256: Digest the file is expected to have. The result records whether it matches;
+            the function does not raise on a mismatch.
+
+    Returns:
+        Dict of row counts for invalid timestamps, non-finite, non-positive, crossed, and locked
+        quotes, raw order breaks and adjacent duplicate timestamps, naive minimum and maximum
+        timestamps, bid and ask minimum and maximum, the file SHA-256 digest, the expected digest
+        and match flag, and ``_observed_m1_minutes``, the set of epoch-minute integers with a usable
+        quote.
+    """
     columns = ["<DATE>", "<TIME>", "<BID>", "<ASK>"]
     rows = invalid_time = nonfinite = nonpositive = crossed = locked = 0
     order_breaks = duplicate_rows = 0
@@ -109,7 +130,15 @@ def scan_tick_file(path: Path, expected_sha256: str) -> dict[str, Any]:
 
 
 def load_m1_minutes(path: Path) -> set[int]:
-    """Read M1 bar-start minutes as epoch-minute integers, with bounded memory."""
+    """Read M1 bar-start minutes as epoch-minute integers, with bounded memory.
+
+    Args:
+        path: Tab-separated M1 export with ``<DATE>`` and ``<TIME>`` columns.
+
+    Returns:
+        Set of epoch-minute integers for the bar starts in the file. Rows with an unparseable
+        timestamp are skipped.
+    """
     result: set[int] = set()
     for chunk in pd.read_csv(
         path,

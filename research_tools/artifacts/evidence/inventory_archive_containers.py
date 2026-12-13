@@ -40,6 +40,16 @@ def inventory_archive_containers(
     The scan reads archive central directories only. It neither extracts nor
     hashes members and makes no claim about archives outside ``root``.
 
+    Args:
+        root: Directory searched for local ZIP archives. It is resolved first and must be a
+            directory.
+        name_hints: Substrings matched case-insensitively against nested member names. Empty values
+            are ignored.
+
+    Returns:
+        Dict with the schema version, the resolved root, archive and nested member counts by suffix,
+        the members matching a name hint, outer archive errors, and the limitations of the scan.
+
     Raises:
         NotADirectoryError: If ``root`` is not a directory.
     """

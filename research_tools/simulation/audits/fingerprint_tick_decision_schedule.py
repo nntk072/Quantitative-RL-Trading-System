@@ -38,7 +38,14 @@ from training.setup.tick_execution_preflight import tick_execution_split_schedul
 
 
 def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash, read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -47,7 +54,16 @@ def sha256_file(path: Path) -> str:
 
 
 def timestamp_fingerprint(values: pd.DatetimeIndex) -> dict[str, Any]:
-    """Return a SHA-256 fingerprint of a timestamp sequence."""
+    """Return a SHA-256 fingerprint of a timestamp sequence.
+
+    Args:
+        values: Timestamp sequence to fingerprint, in the order given.
+
+    Returns:
+        Dict with ``count``, the string forms of the first and last timestamps (``None`` when
+        empty), and ``sha256_utc_ns_little_endian``, the SHA-256 digest of the timestamps as
+        little-endian int64 nanosecond values.
+    """
     canonical = np.asarray(values, dtype="datetime64[ns]").view("<i8")
     return {
         "count": len(values),
@@ -58,13 +74,23 @@ def timestamp_fingerprint(values: pd.DatetimeIndex) -> dict[str, Any]:
 
 
 def position_fingerprint(values: np.ndarray[Any, Any]) -> str:
-    """Return a SHA-256 fingerprint of a position sequence."""
+    """Return a SHA-256 fingerprint of a position sequence.
+
+    Args:
+        values: Integer row positions to fingerprint, in the order given.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the positions as little-endian int64 values.
+    """
     canonical = np.asarray(values, dtype="<i8")
     return hashlib.sha256(canonical.tobytes()).hexdigest()
 
 
 def main() -> int:
     """Write the tick decision schedule fingerprint from the command line.
+
+    Returns:
+        Process exit status. Always ``0`` on success; failures propagate as exceptions.
 
     Raises:
         FileExistsError: If the output already exists.
@@ -96,6 +122,12 @@ def main() -> int:
 
     def repo_path(path: Path) -> Path:
         """Resolve ``path`` against the repository root.
+
+        Args:
+            path: Absolute path, or path relative to the repository root, to an existing file.
+
+        Returns:
+            Resolved absolute path to an existing regular file.
 
         Raises:
             FileNotFoundError: If the resolved path does not exist.

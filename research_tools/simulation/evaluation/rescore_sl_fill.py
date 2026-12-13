@@ -222,7 +222,22 @@ def _split_block(result: dict, metrics, closes: list[dict]) -> dict:
 
 
 def rescore_one(name: str, source: Path, out_root: Path) -> dict:
-    """Rescore one SL fill run and return its summary record."""
+    """Rescore one SL fill run and return its summary record.
+
+    Args:
+        name: Run label. It names the output subdirectory under ``out_root`` and is recorded in the
+            checklist.
+        source: Source run directory containing ``config.yaml``, ``model/ppo_final.zip``, and the
+            original ``training/trades.csv`` and ``testing/trades.csv`` files.
+        out_root: Root directory. Outputs are written to ``out_root / name``, and existing files
+            there are overwritten.
+
+    Returns:
+        Checklist dict with the run name, source path, reward mode, strategy-action flag, PPO batch
+        size, train and test split summaries, fill deltas against the original trades, the original
+        train and test PnL totals, and the April 20 long-trade summary. The same dict is written to
+        ``checklist.json``.
+    """
     cfg = OmegaConf.load(source / "config.yaml")
     ckpt = source / "model" / "ppo_final.zip"
     log.info("Loading %s from %s", name, ckpt)

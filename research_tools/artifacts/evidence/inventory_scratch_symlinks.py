@@ -40,7 +40,13 @@ def inventory_symlinks(root: Path, focus_names: set[str]) -> dict[str, Any]:
     other_root_counts: Counter[str] = Counter()
 
     def add_record(path: Path, is_directory_entry: bool) -> None:
-        """Record one symlink, detailed if its top-level name is focused, otherwise counted."""
+        """Record one symlink, detailed if its top-level name is focused, otherwise counted.
+
+        Args:
+            path: Symlink path to record. Its target is read with ``os.readlink``.
+            is_directory_entry: Whether the link was found as a directory entry. It is stored as
+                ``path_is_directory_symlink``.
+        """
         raw_target = os.readlink(path)
         resolved_target = (path.parent / raw_target).resolve(strict=False)
         try:

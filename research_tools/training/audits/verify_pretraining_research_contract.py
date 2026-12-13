@@ -81,10 +81,14 @@ def _without_policy_intervention(config: dict[str, Any]) -> dict[str, Any]:
 def verify(protocol_path: Path) -> dict[str, Any]:
     """Verify the pretraining research contract against its protocol.
 
+    Args:
+        protocol_path: Research protocol file, loaded with ``load_research_protocol``. Its policy
+            names the control, canonical, price-geometry, and Gate II ablation configurations.
+
     Returns:
-        A report with ``status`` set to ``"pass"`` when no failures were recorded, otherwise
-        ``"fail"``, plus the
-        failure list.
+        Report dictionary with ``schema_version``, ``status`` (``"pass"`` when no failures were
+        recorded, otherwise ``"fail"``), ``scope``, the ``does_not_establish`` list, ``failures``
+        (one message per failed check), and ``protocol`` (the protocol path as a string).
 
     Raises:
         ValueError: If the protocol or a referenced configuration is invalid.

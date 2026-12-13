@@ -26,7 +26,14 @@ PARITY = PACKET / "configured_timeframe_parity.json"
 
 
 def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 1 MiB chunks, so large files are not loaded into memory.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file's raw bytes (``str``, 64 characters).
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -36,6 +43,12 @@ def sha256(path: Path) -> str:
 
 def load_json(path: Path) -> dict[str, Any]:
     """Read a JSON file that must contain an object.
+
+    Args:
+        path: UTF-8 JSON file to read. Invalid JSON raises ``json.JSONDecodeError``, a ``ValueError`` subclass.
+
+    Returns:
+        The top-level JSON object as a ``dict[str, Any]``.
 
     Raises:
         ValueError: If the value is not a JSON object.
@@ -48,6 +61,13 @@ def load_json(path: Path) -> dict[str, Any]:
 
 def write_period_table(profile: dict[str, Any], path: Path) -> int:
     """Write the quality profile's period metrics table.
+
+    Args:
+        profile: Quality profile mapping. Its ``quality_counts_by_instrument_role_timeframe`` keys are ``role|instrument|timeframe`` and each value's ``by_period`` holds metric counts per granularity and wall-clock period label.
+        path: CSV destination. The file is overwritten with a header row and one row per granularity, period label, and metric.
+
+    Returns:
+        Number of data rows written (``int``).
 
     Raises:
         ValueError: If the quality profile contains no period metrics.
@@ -81,6 +101,13 @@ def write_period_table(profile: dict[str, Any], path: Path) -> int:
 
 def write_coverage_table(parity: dict[str, Any], path: Path) -> int:
     """Write the timeframe coverage table from the timeframe report.
+
+    Args:
+        parity: Configured timeframe parity report mapping. Its ``timeframes`` list holds one series per configured timeframe, with source-row coverage and availability counts.
+        path: CSV destination. The file is overwritten; the columns are taken from the first series.
+
+    Returns:
+        Number of series rows written (``int``).
 
     Raises:
         ValueError: If the timeframe report contains no series.
@@ -126,7 +153,12 @@ def write_coverage_table(parity: dict[str, Any], path: Path) -> int:
 
 
 def write_coverage_figure(rows: list[dict[str, Any]], path: Path) -> None:
-    """Write the timeframe coverage figure to ``output_path``."""
+    """Write the timeframe coverage figure to ``output_path``.
+
+    Args:
+        rows: Coverage table rows as dicts with ``role``, ``symbol``, ``timeframe``, ``expected_m1_grid_rows``, and ``observed_m1_rows``. Rows with a missing or non-positive expected count are skipped.
+        path: PNG destination written at 160 dpi through ``savefig``.
+    """
     timeframes = ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
     roles = ["training", "testing"]
     symbols = sorted({str(row["symbol"]) for row in rows})
@@ -173,7 +205,13 @@ def write_coverage_figure(rows: list[dict[str, Any]], path: Path) -> None:
 
 
 def write_dictionary(profile: dict[str, Any], path: Path, source_hashes: dict[str, str]) -> None:
-    """Write the data dictionary that describes the exported quality tables."""
+    """Write the data dictionary that describes the exported quality tables.
+
+    Args:
+        profile: Quality profile mapping. Its ``inputs`` list supplies the input roles and the example source paths.
+        path: Markdown destination, overwritten.
+        source_hashes: Mapping from repository-relative path to SHA-256 digest. Must contain ``market_data/loading/bars.py``, ``market_data/loading/ticks.py``, and the quality profile path, which are quoted in the output.
+    """
     raw_inputs = profile["inputs"]
     roles = sorted({str(item.get("role", "unknown")) for item in raw_inputs})
     timeframe_paths = sorted(
@@ -268,6 +306,10 @@ authoritative venue calendar.
 
 def export(root: Path, packet: Path) -> None:
     """Export the quality tables and figure from the profile and timeframe report.
+
+    Args:
+        root: Repository root. The quality profile, timeframe parity report, loader sources, and configuration files are resolved relative to it.
+        packet: Output directory. It is created if missing and receives the period and coverage CSVs, the coverage figure, the data dictionary, provenance JSON, an updated README, and ``SHA256SUMS``.
 
     Raises:
         ValueError: If the market data input manifest is not fully verified.

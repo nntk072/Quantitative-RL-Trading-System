@@ -108,15 +108,24 @@ def _update_packet_checksums(outcome_dir: Path, output_paths: tuple[Path, ...]) 
 def build_outcome_coverage_figure(*, proposal_dir: Path, outcome_dir: Path) -> dict[str, Any]:
     """Build the outcome coverage figure from a verified training replay packet.
 
+    Args:
+        proposal_dir: Directory holding ``candidate_proposals.parquet``, whose hash the
+            outcome manifest records.
+        outcome_dir: Outcome packet directory. It holds ``outcome_manifest.json``,
+            ``conditional_outcomes.parquet``, and ``independent_verification.json``.
+            The figures, CSV tables, and summary JSON are written here, and the
+            packet's ``OUTPUT_SHA256SUMS`` is updated with their hashes.
+
     Returns:
-        A summary dict for the figure outputs.
+        A summary dict for the figure outputs. It holds the status counts by entry
+        type and by signal month, the unresolved reason counts by month, the SHA-256
+        of each output file, and the hash of the plotting script.
 
     Raises:
-        ValueError: If the outcome packet is not the full training replay, its recorded hashes do
-            do not verify, proposal IDs
-            are missing or repeated, outcome rows reference unknown proposals, a proposal direction
-            is not -1 or +1, or an
-            unresolved outcome has no reason.
+        ValueError: If the outcome packet is not the full training replay, its
+            recorded hashes do not verify, proposal IDs are missing or repeated,
+            outcome rows reference unknown proposals, a proposal direction is not
+            ``-1`` or ``+1``, or an unresolved outcome has no reason.
     """
     proposal_path, outcome_path = _verify_inputs(proposal_dir, outcome_dir)
     outcome_manifest_path = outcome_dir / "outcome_manifest.json"

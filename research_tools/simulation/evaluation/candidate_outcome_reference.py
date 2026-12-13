@@ -179,13 +179,31 @@ def independently_replay_outcomes(
     approximated because its per-event random-key contract must be independently
     added and validated first.
 
+    Args:
+        proposals: Candidate proposal rows, one per ``proposal_id``. Each supplies direction, entry type, proposed entry price, validity and expiry times, optional session close time, and JSON-encoded permissible stop and target menus. Duplicate IDs are rejected.
+        outcomes: Outcome rows keyed by ``(proposal_id, stop_choice, target_choice)``. Every key implied by ``proposals`` must be present, and the row count must match the number of rows compared.
+        tick_times_ns: Quote timestamps in nanoseconds (``int64``), sorted ascending, from the TickBook.
+        bids: Bid price for each quote, aligned with ``tick_times_ns``.
+        asks: Ask price for each quote, aligned with ``tick_times_ns``.
+        coverage_cutoffs: Mapping from ``proposal_id`` to the first timestamp where local two-sided quote coverage is incomplete, or ``None`` when coverage is complete. Observation is truncated at this cutoff when it precedes the horizon.
+        training_cutoff: Last timestamp the replay may observe. Outcomes are not resolved beyond it.
+        slippage_points: Adverse slippage in price points applied to each entry and exit fill. Must be finite and non-negative.
+        commission_per_lot: Commission per lot in account currency. The R calculation charges it twice per round trip. Must be finite and non-negative.
+        contract_size: Units per lot used to convert commission into R. Must be finite and positive.
+        max_quote_wait_ms: Maximum wait in milliseconds for a timely quote after an order arrival or a stop or target trigger. Must be a positive integer.
+        randomized_fill_latency_ms: Randomized fill latency in milliseconds. Must be ``0.0``; other values are rejected.
+        limit_require_trade_through: When ``True``, a limit entry requires a quote strictly through the limit price. When ``False``, touching the limit is enough.
+        server_side_protective_orders: When ``True``, stop and target orders trigger on the exact source-ordered quote that crosses the level. When ``False``, they fill on the first quote at or after the trigger timestamp, within ``max_quote_wait_ms``.
+
+    Returns:
+        Dict with ``status`` (``"verified"`` when no row mismatches, otherwise ``"mismatch"``), ``rows_checked``, ``mismatch_rows``, ``mismatch_fields`` (mismatch count per field), ``expected_status_counts``, ``first_mismatch_examples`` (at most ten outcome IDs with mismatched fields), and ``scope`` (a text statement of what was recomputed).
+
     Raises:
-        ValueError: If the replay inputs are invalid: zero randomized latency is required, the quote
-            quote wait, slippage, commission, or
-            contract size is out of range, TickBook arrays are inconsistent or unordered, proposal
-            or outcome keys repeat, an entry type
-            is unsupported, a selected stop or target lies outside its menu, or an outcome key is
-            missing.
+        ValueError: If ``randomized_fill_latency_ms`` is nonzero, ``max_quote_wait_ms`` is not a
+            positive integer, slippage, commission, or contract size is out of range, TickBook
+            arrays are inconsistent or unordered, proposal or outcome keys repeat, an entry type
+            is unsupported, a selected stop or target lies outside its menu, the replay is missing
+            an outcome key, or the compared row count differs from the packet.
     """
     if randomized_fill_latency_ms != 0.0:
         raise ValueError("independent reference replay requires zero randomized latency")

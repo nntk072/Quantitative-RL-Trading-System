@@ -313,6 +313,9 @@ def _trace_pair(
 def main() -> int:
     """Audit that the real-market bundle matches its parity reference and write the evidence.
 
+    Returns:
+        Process exit status: 1 when any compared variant failed, otherwise 0.
+
     Raises:
         AssertionError: If the market data bundles differ in any compared field.
     """

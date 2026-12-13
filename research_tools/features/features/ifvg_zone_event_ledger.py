@@ -230,6 +230,14 @@ def build_ledger(
 ) -> dict[str, Any]:
     """Build the training-only IFVG per-zone and scalar-collision evidence packet.
 
+    Args:
+        cfg: Full configuration. ``cfg.data.cache_dir`` is overwritten in place with the trade-setup census cache, and the training window is ``cfg.data.split.train_start`` through ``train_end``.
+        output_dir: Packet directory. It is created if missing, and the CSV tables, README, resolved configuration, metadata JSON, and checksum file are written into it.
+        config_path: Configuration file path recorded in the metadata, relative to the repository root when it lies inside it.
+
+    Returns:
+        Metadata dict written to ``event_ledger.json``. It records the descriptive status, source and configuration identities, the training period and row count, per-zone and scalar confirmation counts, collision group counts and their side and size breakdowns, and the list of output files.
+
     Raises:
         ValueError: If the configured training-only M1 input is empty.
     """

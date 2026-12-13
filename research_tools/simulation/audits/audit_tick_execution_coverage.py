@@ -48,7 +48,14 @@ from training.setup.tick_execution_preflight import (  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes (``str``).
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -57,7 +64,14 @@ def sha256_file(path: Path) -> str:
 
 
 def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
-    """Return the SHA-256 hex digest of an array's dtype, shape, and bytes."""
+    """Return the SHA-256 hex digest of an array's dtype, shape, and bytes.
+
+    Args:
+        *arrays: NumPy arrays hashed in argument order. Each contributes its C-contiguous dtype string, shape, and raw bytes, so dtype and shape changes alter the digest.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the combined input (``str``).
+    """
     digest = hashlib.sha256()
     for array in arrays:
         contiguous = np.ascontiguousarray(array)
@@ -69,6 +83,12 @@ def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
 
 def tickbook_from_cache(path: Path) -> TickBook:
     """Load the TickBook from a cache file.
+
+    Args:
+        path: Parquet tick cache. It must contain the ``ts_ns``, ``bid``, and ``ask`` columns, which are passed to ``TickBook`` in that order.
+
+    Returns:
+        ``TickBook`` built from the ``ts_ns``, ``bid``, and ``ask`` columns of the cache, in stored order.
 
     Raises:
         ValueError: If the cache lacks a required array or its arrays are inconsistent.
@@ -87,7 +107,15 @@ def tickbook_from_cache(path: Path) -> TickBook:
 
 
 def m1_from_source(cfg: Any, symbol: str) -> pd.DataFrame:
-    """Load the M1 bars from a source file and return them as a frame indexed by minute."""
+    """Load the M1 bars from a source file and return them as a frame indexed by minute.
+
+    Args:
+        cfg: Loaded configuration. Supplies the training raw directory, the per-symbol M1 file name, the data and session time zones, and the timestamp clock model.
+        symbol: Configured symbol whose M1 file is looked up in ``cfg.data.datasets.training.m1_files``.
+
+    Returns:
+        Cleaned M1 bars as a ``pd.DataFrame`` indexed by minute, with session labels and session ids added.
+    """
     training_data = cfg.data.datasets.training
     raw_dir = (ROOT / str(training_data.raw_dir)).resolve()
     source = (raw_dir / str(training_data.m1_files[symbol])).resolve()
@@ -129,6 +157,12 @@ def audit_symbol(
     max_quote_wait_ms: int,
 ) -> dict[str, Any]:
     """Audit tick execution coverage for one symbol.
+
+    Args:
+        cfg: Loaded configuration. Supplies the training data paths, cache directory, split boundaries, session settings, and the primary symbol.
+        symbol: Configured symbol to audit. Its M1 and tick source files and training caches are checked.
+        latency_ms: Exclusive upper bound, in milliseconds, of the randomized fill latency interval ``[0, latency_ms)`` that every draw must have a valid cached quote for.
+        max_quote_wait_ms: Maximum wait, in milliseconds, for a valid cached quote at or after each arrival time.
 
     Returns:
         The per-symbol coverage record.
@@ -244,6 +278,9 @@ def audit_symbol(
 
 def main() -> int:
     """Write the tick execution coverage audit from the command line.
+
+    Returns:
+        Process exit status (``int``). Always ``0`` after the audit report is written; the disposition is recorded in the report, not in the exit status.
 
     Raises:
         FileExistsError: If the output already exists.

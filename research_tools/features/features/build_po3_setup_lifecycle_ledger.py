@@ -146,6 +146,15 @@ def build_ledger(
 ) -> dict[str, Any]:
     """Build and persist a hash-linked M1 PO3 lifecycle packet for training rows.
 
+    Args:
+        cfg: Resolved configuration. Its ``data.cache_dir`` is redirected to the PO3 cache in place.
+        output_dir: Evidence directory. It must be absent or empty, and is created when missing.
+        config_path: Configuration file path recorded in the metadata.
+
+    Returns:
+        Metadata dict for the packet: status, training window, symbols, source commit, config and
+        data hashes, source and training input hashes, summary counts and limitations.
+
     Raises:
         ValueError: If the PO3 phase mode is not ``reclaim_then_ifvg``, the training-only input is
             is empty, or the feature output

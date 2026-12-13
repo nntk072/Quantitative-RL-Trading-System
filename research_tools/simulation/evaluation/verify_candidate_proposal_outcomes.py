@@ -376,6 +376,13 @@ def verify_outcome_packet(
 ) -> dict[str, Any]:
     """Verify a candidate outcome packet against its proposal packet and replay sources.
 
+    Args:
+        config_path: Configuration used to rebuild the resolved-config hash and training cutoff.
+        proposal_dir: Candidate proposal packet directory that the outcomes reference.
+        coverage_dir: Quote-coverage packet directory that the outcomes reference.
+        outcome_dir: Outcome packet directory to verify. The verification report and checksums are
+            written there.
+
     Returns:
         The verification report dict.
 

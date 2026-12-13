@@ -112,6 +112,23 @@ def run_python_mutation(
 ) -> dict[str, Any]:
     """Run mutmut on a clean detached worktree and import results even after timeout.
 
+    Args:
+        out: Evidence directory for the run logs, the copied native mutmut report, and the summary.
+        timeout: Timeout in seconds for each subprocess run in the campaign.
+        scope: ``configured``, ``full``, or one of the named scopes in ``MUTATION_SCOPES``. Any
+            scope other than ``configured`` requires explicit tests.
+        tests: Pytest selectors for the unmutated baseline and test selection. An empty list skips
+            the baseline. Entries must not start with ``-``.
+        children: Requested maximum number of mutmut child processes, bounded by worker capacity
+            discovery.
+        include_uncovered: When True, mutmut also mutates lines that no test covers.
+        patterns: Additional mutmut selector patterns. Entries must not start with ``-``.
+
+    Returns:
+        Campaign result dict with ``status`` (``ok``, ``findings``, ``incomplete``, ``not_run``, or
+        ``insufficient_resources``), the worktree path, the stage results, the mutation ``summary``
+        when one was produced, and the qualification statement.
+
     Raises:
         ValueError: If the mutation scope or selector is invalid.
     """

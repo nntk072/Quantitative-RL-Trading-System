@@ -46,7 +46,14 @@ PROFILES = {
 
 
 def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash, read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
@@ -56,6 +63,16 @@ def sha256(path: Path) -> str:
 
 def fixed_offset_minutes(index: pd.DatetimeIndex, timezone: str) -> int:
     """Avoid assuming GMT offsets or silently mishandling DST.
+
+    Args:
+        index: Timezone-naive source-minute timestamps. The first, middle, and last entries are used
+            to derive the offset, so a zone change within the index is rejected.
+        timezone: Zone name used to localize the source timestamps, as configured in
+            ``cfg.data.tz``.
+
+    Returns:
+        Whole-minute offset from UTC to the source-local clock, in minutes. It is added to UTC
+        minute keys to obtain source-local minute keys.
 
     Raises:
         ValueError: If the source-minute index is empty or timezone-aware, the offset is not a whole
@@ -87,6 +104,18 @@ def book_minute_counts(
     Out-of-M1 book ticks are ignored but never treated as evidence of an M1 row.
     The same production TickBook instance used by conditional outcome replay is
     the sole source of reconstructed bid/ask observations.
+
+    Args:
+        book: Production TickBook whose timestamp, bid, and ask arrays are scanned in chunks.
+        source_minutes: Sorted, unique, minute-aligned timezone-naive source-minute index that the
+            counts are aligned to.
+        timezone: Zone name passed to ``fixed_offset_minutes``.
+        chunk_rows: Number of TickBook rows processed per chunk, which bounds memory use. Must be
+            positive.
+
+    Returns:
+        Tuple of two int64 arrays aligned to ``source_minutes``: the count of TickBook rows per
+        source minute, and the count of those rows that are non-finite, non-positive, or crossed.
 
     Raises:
         ValueError: If ``chunk_rows`` is not positive, the source-minute index is not sorted and
@@ -130,6 +159,17 @@ def classify_coverage(
     book_invalid: np.ndarray[Any, Any],
 ) -> pd.DataFrame:
     """Retain strict raw labels and add two independently named sensitivities.
+
+    Args:
+        original: Strict coverage frame with ``source_tick_rows``, ``m1_tickvol``,
+            ``valid_two_sided_quotes``, and ``quote_complete`` columns.
+        book_rows: TickBook row count per minute, aligned to the rows of ``original``.
+        book_invalid: Invalid TickBook row count per minute, aligned to the rows of ``original``.
+
+    Returns:
+        Copy of ``original`` with the strict label kept as ``strict_raw_quote_complete`` and added
+        columns ``production_tickbook_rows``, ``production_tickbook_invalid_rows``,
+        ``production_tickbook_complete``, and ``production_tickbook_count_checked``.
 
     Raises:
         ValueError: If the strict coverage file lacks fields, the TickBook counts do not match the
@@ -188,6 +228,20 @@ def build_packets(
     chunk_rows: int = 2_000_000,
 ) -> dict[str, Any]:
     """Write two immutable-by-convention sensitivity packets to a NEW directory.
+
+    Args:
+        config_path: Research config YAML supplying the symbol, timezone, training window, and raw
+            file names.
+        strict_coverage: Strict raw quote-coverage packet directory, verified against its checksums
+            and manifest.
+        proposal_dir: Candidate proposal ledger directory, verified against its checksums and
+            manifest.
+        output_root: New directory to create for the two profile packets. It must not exist.
+        chunk_rows: Number of TickBook rows processed per chunk when counting minutes. Must be
+            positive.
+
+    Returns:
+        Dict mapping each profile name to its coverage manifest summary.
 
     Raises:
         FileExistsError: If the output root already exists.
@@ -313,7 +367,14 @@ def main() -> None:
     args = parser.parse_args()
 
     def resolve(path: Path) -> Path:
-        """Resolve ``path`` against the repository root when it is relative."""
+        """Resolve ``path`` against the repository root when it is relative.
+
+        Args:
+            path: Path given on the command line, absolute or relative to the repository root.
+
+        Returns:
+            ``path`` unchanged when absolute, otherwise the path joined to the repository root.
+        """
         return path if path.is_absolute() else ROOT / path
 
     print(

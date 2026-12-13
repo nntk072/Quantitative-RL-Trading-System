@@ -188,6 +188,18 @@ def run_study_audit(
     Audit outputs are confined to the canonical role's task-log directory and
     are never written to durable evidence paths by this runner.
 
+    Args:
+        root: Repository root holding the study plan and the audit output tree.
+        study_id: Identifier of an enabled audit study in the plan.
+        master_path: Optional master plan file. ``None`` uses the plan's default location.
+        output_dir: Optional audit output directory. ``None`` uses the default location for the
+            study and tool.
+
+    Returns:
+        Result dict with the schema version, study, module and tool identifiers, the canonical role
+        and resource class, the effective input hash, the status, the diagnostic fields, any error
+        text, and ``report_path`` relative to the repository.
+
     Raises:
         StudyAuditError: If the study is not an enabled audit study, the audit tool is unregistered
             unregistered or

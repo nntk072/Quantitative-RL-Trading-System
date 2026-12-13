@@ -212,6 +212,16 @@ def build_ledger(
 ) -> dict[str, Any]:
     """Build a training-only per-zone order-block retest packet.
 
+    Args:
+        cfg: Resolved configuration. Its ``data.cache_dir`` is redirected to the order-block cache
+            in place.
+        output_dir: Evidence directory. It must be absent or empty.
+        config_path: Configuration file path recorded in the metadata.
+
+    Returns:
+        Metadata dict for the packet: status, interpretation, source commit and hashes, training
+        period, detector parameters, event counts and output checksums.
+
     Raises:
         ValueError: If the configured training-only M1 input is empty.
         FileExistsError: If ``output_dir`` exists and is not empty.

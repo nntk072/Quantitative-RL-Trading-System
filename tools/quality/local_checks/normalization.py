@@ -69,7 +69,31 @@ def make_quality_finding(
     confidence: Any = None,
     native_id: Any = None,
 ) -> dict[str, Any]:
-    """Use stable report-independent identities; do not copy secret matches."""
+    """Use stable report-independent identities; do not copy secret matches.
+
+    Args:
+        tool: Name of the analyzer that produced the finding.
+        checker: Rule or checker identifier within that analyzer.
+        message: Finding text. It is returned unchanged and is part of the
+            fingerprint.
+        root: Repository root used to normalize ``file`` to a repository-relative path.
+        file: Source path reported by the analyzer, or ``None``.
+        line: Reported line number. Values that are not positive integers, including
+            booleans, are stored as ``None``.
+        severity: Analyzer severity. It is lowercased when truthy, otherwise ``None``.
+        package: Owning package. Defaults to the first component of ``file``.
+        confidence: Analyzer confidence value, stored as given.
+        native_id: Analyzer's own finding identifier, stored as given and included in
+            the fingerprint.
+
+    Returns:
+        A dict with ``tool``, ``checker``, ``message``, ``file``, ``line``,
+        ``severity``, ``confidence``, ``package``, ``finding_id``, ``fingerprint``,
+        ``fingerprint_version`` (``2``), ``native_id``, and ``status`` (``"untriaged"``).
+        ``finding_id`` and ``fingerprint`` hold the same SHA-256 hex digest of the
+        tool, checker, normalized path, anchor from ``_finding_anchor``, package,
+        native ID, and message.
+    """
     path = _normalize_finding_location(file, root)
     location = line if isinstance(line, int) and not isinstance(line, bool) and line > 0 else None
     fingerprint = hashlib.sha256(
@@ -141,8 +165,23 @@ def partition_partial_report(
     The strict normalizers still reject partial input. Callers must mark the
     resulting scan incomplete whenever this partition contains skipped entries.
 
+    Args:
+        tool: Analyzer name. Supported values are ``bandit``, ``semgrep``, and
+            ``pip-audit``.
+        raw: Parsed analyzer report. It is copied and not modified.
+        root: Repository root used to normalize analyzer error file paths.
+
+    Returns:
+        A tuple of ``(result, skipped)``. ``result`` is a copy of ``raw`` with the
+        analyzer error list emptied for ``bandit`` and ``semgrep``, or with the
+        dependency list limited to assessed rows for ``pip-audit``. ``skipped`` lists
+        one ``{"file", "reason"}`` entry per analyzer error, with reason
+        ``"analyzer_reported_error"``, and one ``{"package", "reason"}`` entry per
+        dependency that has a ``skip_reason``, with reason
+        ``"dependency_not_assessed"``.
+
     Raises:
-        ValueError: If the partial report format is unsupported.
+        ValueError: If ``tool`` is not one of the supported partial report formats.
     """
     result = dict(raw)
     skipped: list[dict[str, Any]] = []
@@ -179,6 +218,19 @@ def classify_pypi_scope(
     The PyPI advisory service does not establish vulnerability coverage for
     the editable project itself or a wheel from a different registry.
     Unknown or mismatched skips remain execution incompleteness.
+
+    Args:
+        skipped: Skipped entries, each with a ``package`` name.
+        locked: Locked package records with ``name``, ``version``, and ``source``.
+        installed: Mapping from normalized package name to installed version.
+
+    Returns:
+        A copy of each skipped entry with ``version`` (the installed version, or
+        ``None``) and ``scope`` added. ``scope`` is ``"editable_project"`` when the
+        single matching locked record is the editable project,
+        ``"non_pypi_accelerator_registry"`` when it comes from the PyTorch cu130
+        index, and ``"unassessed"`` otherwise, including when no single record
+        matches the installed version.
     """
     classified = []
     for row in skipped:
@@ -450,7 +502,17 @@ def _normalize_other_findings(tool: str, raw: Any, root: Path) -> list[dict[str,
 
 
 def normalize_analyzer_findings(tool: str, raw: Any, root: Path) -> list[dict[str, Any]]:
-    """Dispatch supported structured reports; malformed input is never a clean scan."""
+    """Dispatch supported structured reports; malformed input is never a clean scan.
+
+    Args:
+        tool: Analyzer name, which selects the normalizer.
+        raw: Parsed report. A dict with SARIF version ``2.1.0`` is always read as
+            SARIF, whatever the tool.
+        root: Repository root used to normalize finding paths.
+
+    Returns:
+        A list of normalized finding dicts as built by ``make_quality_finding``.
+    """
     if isinstance(raw, dict) and raw.get("version") == "2.1.0":
         return _normalize_sarif(raw, tool, root)
     if tool in {"ruff", "semgrep", "bandit", "mypy", "shellcheck", "hadolint", "actionlint"}:
@@ -465,9 +527,19 @@ def normalize_analyzer_findings(tool: str, raw: Any, root: Path) -> list[dict[st
 def read_analyzer_report(tool: str, path: Path, root: Path) -> list[dict[str, Any]]:
     """Read JSON, mypy JSON lines, or Cppcheck XML; fail closed on format errors.
 
+    Args:
+        tool: Analyzer name. ``mypy`` reads JSON lines, ``cppcheck`` reads XML,
+            ``vulture`` reads text diagnostics, and every other tool reads JSON.
+        path: Report file, read as text.
+        root: Repository root used to normalize finding paths.
+
+    Returns:
+        A list of normalized finding dicts.
+
     Raises:
-        ValueError: If an analyzer report has an unsupported XML declaration, invalid Cppcheck XML,
-            XML, or an unrecognized Vulture diagnostic.
+        ValueError: If a Cppcheck report contains a ``DOCTYPE`` or ``ENTITY``
+            declaration, its root is not ``results`` or lacks an ``errors`` element,
+            or a Vulture line does not match the expected diagnostic format.
     """
     text = path.read_text()
     if tool == "mypy":

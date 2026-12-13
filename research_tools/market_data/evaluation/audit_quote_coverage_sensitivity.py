@@ -33,7 +33,14 @@ DEFAULT_COVERAGE = ROOT / "evidence/research/tick_quote_coverage"
 
 
 def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 8 MiB blocks, so large files are not loaded whole.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
@@ -43,6 +50,10 @@ def sha256(path: Path) -> str:
 
 def verify_packet_checksums(packet: Path) -> None:
     """Verify a packet's files against its checksum manifest.
+
+    Args:
+        packet: Packet directory containing ``OUTPUT_SHA256SUMS``. Every file listed there must
+            exist under the packet and hash to its recorded digest.
 
     Raises:
         ValueError: If the checksum manifest is missing or a file's checksum does not match.
@@ -155,6 +166,20 @@ def scan_raw_tick_source(
     context_minutes: set[str],
 ) -> dict[str, Any]:
     """Stream raw MT5 export once and retain bounded audit examples.
+
+    Args:
+        raw_tick_path: MT5 tab-separated raw tick export. The header must contain ``<DATE>``,
+            ``<TIME>``, and ``<FLAGS>``.
+        train_end_date_exclusive: Date string compared lexically with the export's date column.
+            Scanning stops at the first row whose date is not before it.
+        context_minutes: Minute keys in ``YYYY.MM.DD HH:MM:00`` form for which the first and last
+            rows are retained as context.
+
+    Returns:
+        Dict with ``training_source_rows_scanned``, ``flag_counts``, blank bid and ask counts,
+        one-sided and valid two-sided row counts, equal-timestamp adjacent row count, bounded
+        example lists for each category, and ``selected_minute_context`` keyed by the requested
+        minute keys.
 
     Raises:
         ValueError: If the raw tick header is not an MT5 header or a row is malformed.
@@ -294,6 +319,13 @@ def tickbook_context(
 ) -> tuple[dict[str, Any], str]:
     """Return the production TickBook context for the samples and verify its identity.
 
+    Args:
+        config_path: Research config YAML used to build the production training TickBook.
+        symbol: Primary symbol whose TickBook is loaded.
+        samples: Outcome rows with an ``outcome_id`` column and at least one auditable event time
+            column read by ``_anchor_time``.
+        expected_tickbook_sha256: Content digest the production TickBook must match.
+
     Returns:
         The context dict and the TickBook digest.
 
@@ -341,6 +373,20 @@ def build_audit(
     output_dir: Path,
 ) -> dict[str, Any]:
     """Build the quote coverage sensitivity audit and write its evidence.
+
+    Args:
+        config_path: Research config YAML supplying the primary symbol, timezone, and raw tick file
+            for the training dataset.
+        strict_dir: Strict reconstructed outcome packet, the reference for paired comparisons.
+        count_checked_dir: Outcome packet built with count checks, compared against the strict
+            packet.
+        tickbook_only_dir: Outcome packet built from the TickBook only, compared against the strict
+            packet.
+        proposal_dir: Candidate proposal ledger directory containing the proposal parquet and its
+            manifest.
+        coverage_dir: Tick quote coverage directory containing the minute coverage CSV and its
+            manifest.
+        output_dir: Directory to create for the audit output. It must not already exist.
 
     Returns:
         The audit summary dict.
@@ -392,6 +438,13 @@ def build_audit(
 
     def joined(frame: pd.DataFrame) -> pd.DataFrame:
         """Join outcome rows to their proposal metadata.
+
+        Args:
+            frame: Outcome rows with a ``proposal_id`` column.
+
+        Returns:
+            ``frame`` left-joined to the proposal metadata, with a ``month`` column (UTC ``YYYY-MM``
+            of ``valid_from``) added.
 
         Raises:
             ValueError: If an outcome cannot be joined to its proposal metadata.
@@ -614,7 +667,14 @@ def main() -> None:
     args = parser.parse_args()
 
     def resolve(path: Path) -> Path:
-        """Resolve ``path`` against the repository root when it is relative."""
+        """Resolve ``path`` against the repository root when it is relative.
+
+        Args:
+            path: Path given on the command line, absolute or relative to the repository root.
+
+        Returns:
+            ``path`` unchanged when absolute, otherwise the path joined to the repository root.
+        """
         return path if path.is_absolute() else ROOT / path
 
     report = build_audit(

@@ -33,10 +33,19 @@ def terminal_gae(
 ) -> NDArray[np.float64]:
     """Compute zero-value GAE for one terminal synthetic trajectory.
 
+    Args:
+        rewards: One-dimensional reward trajectory with at least two finite values, one per step.
+        gamma: Discount factor applied per step.
+        gae_lambda: GAE lambda. With the value baseline fixed at zero, each step discounts later
+            rewards by ``gamma * gae_lambda``.
+
+    Returns:
+        Float64 array the same length as ``rewards``. Element ``i`` is the discounted sum of the
+        rewards from step ``i`` onward.
+
     Raises:
         ValueError: If the reward trajectory has fewer than two entries, is not one-dimensional, or
-            or contains nonfinite
-            values.
+            contains nonfinite values.
     """
     if rewards.ndim != 1 or rewards.size < 2:
         raise ValueError("synthetic trajectory requires at least two rewards")
@@ -53,9 +62,17 @@ def terminal_gae(
 def clipped_policy_gradient(advantage: float) -> float:
     """Return one synthetic PPO clipped-loss gradient magnitude.
 
+    Args:
+        advantage: Advantage value. It must be finite and non-zero.
+
+    Returns:
+        Absolute gradient of the clipped PPO surrogate loss with respect to the sampled action's
+        logit, evaluated at a unit probability ratio.
+
     Raises:
-        ValueError: If the advantage is nonfinite or zero, the synthetic PPO gradient is
-            unavailable, or it is nonfinite.
+        ValueError: If the advantage is nonfinite or zero.
+        ValueError: If the synthetic PPO gradient is unavailable.
+        ValueError: If the synthetic PPO gradient is nonfinite.
     """
     if not math.isfinite(advantage) or advantage == 0.0:
         raise ValueError("advantage must be finite and non-zero")
@@ -81,6 +98,15 @@ def clipped_policy_gradient(advantage: float) -> float:
 
 def build_report(config_path: Path, *, path_length: int = 8) -> dict[str, Any]:
     """Validate current survival config and synthetic signal propagation.
+
+    Args:
+        config_path: Survival-mode configuration YAML. Its ``env.reward_mode`` and PPO ``gamma`` and
+            ``gae_lambda`` are checked.
+        path_length: Number of steps in each synthetic trajectory; at least two.
+
+    Returns:
+        Report dict with ``status`` (``pass`` or ``fail``), the reward mode and discount settings,
+        the success and breach advantages, and their policy-gradient magnitudes.
 
     Raises:
         ValueError: If ``path_length`` is below two, the reward mode is not ``survival``, or PPO
@@ -139,7 +165,11 @@ def build_report(config_path: Path, *, path_length: int = 8) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Run the synthetic PPO terminal-signal reachability preflight."""
+    """Run the synthetic PPO terminal-signal reachability preflight.
+
+    Returns:
+        Process exit status: 0 when the report status is ``pass``, otherwise 1.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config",

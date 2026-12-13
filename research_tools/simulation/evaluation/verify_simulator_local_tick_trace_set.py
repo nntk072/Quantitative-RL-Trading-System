@@ -41,7 +41,19 @@ def _same_source_decision_bar(
 
 
 def verify_report(report_path: Path) -> dict[str, Any]:
-    """Recompute artifact identities and consistency checks from the saved report."""
+    """Recompute artifact identities and consistency checks from the saved report.
+
+    Args:
+        report_path: Saved trace-set report JSON. Its relative input and generator paths are
+            resolved against the repository root.
+
+    Returns:
+        Verification dictionary. It holds the verifier path, the input files with recorded
+        and current SHA-256 values and a ``matches`` flag, the generator hash check, the
+        trace pair count, the number of source event identities checked, and ``checks``,
+        a mapping of named boolean checks. ``verification_passed`` is true only when every
+        check holds.
+    """
     report_path = report_path.resolve()
     report = json.loads(report_path.read_text(encoding="utf-8"))
     input_record = report.get("inputs", {})
@@ -236,7 +248,13 @@ def verify_report(report_path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Write a verification record beside the trace report."""
+    """Write a verification record beside the trace report.
+
+    Returns:
+        ``0`` when the verification passes, otherwise ``1``. The verification JSON is written
+        to ``--out``, or beside the report as ``<stem>_verification.json`` when that option is
+        not given, and a summary line is printed before returning.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, default=ROOT / DEFAULT_REPORT)
     parser.add_argument("--out", type=Path)

@@ -2841,7 +2841,20 @@ def _candidate_rows(
 def build_matrix(
     census_dir: Path = DEFAULT_CENSUS_DIR,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Build the function and setup-flag inventory with explicit open statuses."""
+    """Build the function and setup-flag inventory with explicit open statuses.
+
+    Args:
+        census_dir: Directory holding the candidate census artifacts, including
+            ``candidate_summary.csv`` and ``candidate_event_identity_summary.csv``.
+
+    Returns:
+        A tuple ``(rows, summary)``. ``rows`` has one row per public feature function
+        and upstream time or session transform, plus one row per setup-entry-idea
+        flag candidate, sorted by record type, source path, and feature or flag
+        name. ``summary`` is a dict of counts, the census artifact paths and SHA-256
+        hashes, and a fixed ``acceptance_status`` string that records the matrix as
+        incomplete.
+    """
     functions = _public_functions()
     rows = [_function_row(record_type, path, name) for record_type, path, name in functions]
     candidate_rows, candidate_sha256, identity_sha256, identity_totals = _candidate_rows(census_dir)
@@ -2919,8 +2932,15 @@ def build_matrix(
 def write_matrix(census_dir: Path = DEFAULT_CENSUS_DIR) -> dict[str, Any]:
     """Write the feature causality matrix built from the candidate census directory.
 
+    Writes the matrix CSV to ``MATRIX_PATH`` and the summary JSON to ``SUMMARY_PATH``,
+    creating ``OUTPUT_DIR`` if needed and overwriting any existing files.
+
+    Args:
+        census_dir: Directory of candidate census artifacts passed to ``build_matrix``.
+
     Returns:
-        The matrix summary dict.
+        The summary from ``build_matrix`` with ``matrix_sha256`` added, the SHA-256
+        of the written matrix CSV.
     """
     rows, summary = build_matrix(census_dir)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

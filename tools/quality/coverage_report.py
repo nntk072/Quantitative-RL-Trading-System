@@ -39,7 +39,20 @@ def _ratio(covered: int, total: int) -> float | None:
 
 
 def aggregate_coverage(report: dict[str, Any]) -> dict[str, Any]:
-    """Aggregate product-package coverage and retain an all-source summary."""
+    """Aggregate product-package coverage and retain an all-source summary.
+
+    Args:
+        report: Parsed coverage JSON with ``files``, keyed by repository-relative
+            source path and each holding a ``summary``, and ``totals``.
+
+    Returns:
+        A dict with ``overall``, the totals over packages in ``PRODUCT_PACKAGES``;
+        ``all_sources``, the summary of every measured file; and ``packages``, a
+        name-sorted mapping from top-level package to its file, statement, line,
+        and branch counts with ``line_ratio`` and ``branch_ratio``. Each summary
+        holds ratios computed by ``_summarize``, and a ratio is ``None`` when its
+        denominator is zero.
+    """
     packages: dict[str, dict[str, Any]] = {}
     for source_path, details in report["files"].items():
         package = Path(source_path).parts[0]
@@ -105,7 +118,18 @@ def _summarize(totals: dict[str, int], files: int) -> dict[str, Any]:
 
 
 def compare_baseline(current: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
-    """Return package/overall line-coverage regressions versus the main baseline."""
+    """Return package/overall line-coverage regressions versus the main baseline.
+
+    Args:
+        current: Aggregate from ``aggregate_coverage`` for the checked-out code.
+        baseline: Aggregate from the committed main-branch baseline, with
+            ``overall`` and ``packages`` keys.
+
+    Returns:
+        Messages for each regression: overall line ratio below the baseline or
+        unavailable, a baseline package missing from the current report, or a
+        package line ratio below its baseline. An empty list means no regression.
+    """
     errors: list[str] = []
     prior_overall = baseline["overall"]
     before_line = prior_overall["line_ratio"]
@@ -128,8 +152,12 @@ def compare_baseline(current: dict[str, Any], baseline: dict[str, Any]) -> list[
 def require_main_baseline(baseline_document: dict[str, Any]) -> None:
     """Reject coverage floors that were not measured from the main branch.
 
+    Args:
+        baseline_document: Parsed coverage baseline JSON. Its ``source_branch``
+            must be ``"main"``.
+
     Raises:
-        ValueError: If the coverage baseline is not captured from main.
+        ValueError: If the baseline's ``source_branch`` is not ``"main"``.
     """
     if baseline_document.get("source_branch") != "main":
         raise ValueError("coverage baseline must be captured from main")
@@ -156,7 +184,17 @@ def _current_branch() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Compare current package coverage with the frozen main-branch baseline."""
+    """Compare current package coverage with the frozen main-branch baseline.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. Options select the coverage JSON, the baseline file, a
+            branch label, and ``--no-ratchet`` to report without comparing.
+
+    Returns:
+        ``0`` when ``--no-ratchet`` is given or no regression is found, and ``1``
+        when at least one regression is printed.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coverage-json", type=Path, default=ROOT / "coverage.json")
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)

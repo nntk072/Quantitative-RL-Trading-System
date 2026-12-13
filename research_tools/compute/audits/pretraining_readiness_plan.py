@@ -52,7 +52,12 @@ class ReadinessPlan:
 
     @property
     def external_scientific_gates(self) -> tuple[str, ...]:
-        """Return all external gates in the legacy flat-list shape."""
+        """Return all external gates in the legacy flat-list shape.
+
+        Returns:
+            Tuple of the common external scientific gates followed by the price-specific external
+            scientific gates.
+        """
         return self.common_external_scientific_gates + self.price_external_scientific_gates
 
 
@@ -168,6 +173,9 @@ def _validate_dag(tasks: tuple[TaskSpec, ...]) -> None:
 
     def visit(task_id: str) -> None:
         """Visit one task and its dependencies depth-first, rejecting cycles.
+
+        Args:
+            task_id: Identifier of the task to visit. Its dependencies are visited first.
 
         Raises:
             ValueError: If the traversal reaches a task that is already on the current path.
@@ -439,7 +447,15 @@ def plan_summary(plan: ReadinessPlan) -> dict[str, Any]:
     by_task = {task.task_id: task for task in plan.tasks}
 
     def closure(barrier_ids: tuple[str, ...]) -> list[str]:
-        """Return task IDs reachable from the named barriers' required tasks via dependencies."""
+        """Return task IDs reachable from the named barriers' required tasks via dependencies.
+
+        Args:
+            barrier_ids: Barrier identifiers. The required tasks of each barrier seed the traversal.
+
+        Returns:
+            List of task IDs reachable from those required tasks through ``depends_on``, in the
+            order the tasks appear in the plan. Each task appears once.
+        """
         pending = [task for barrier_id in barrier_ids for task in by_barrier[barrier_id].requires]
         selected: set[str] = set()
         while pending:

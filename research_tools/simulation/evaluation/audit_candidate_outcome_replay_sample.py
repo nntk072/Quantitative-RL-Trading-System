@@ -81,15 +81,29 @@ def audit_sample(
 ) -> dict[str, Any]:
     """Audit a stratified sample of candidate outcomes by independently replaying it.
 
+    Args:
+        config_path: Configuration used to instantiate the replay. Entry ideas are enabled
+            and the cache directory is set to the trade-setup census cache.
+        proposal_dir: Proposal packet holding ``proposal_ledger_manifest.json`` and
+            ``candidate_proposals.parquet``. It is verified before use.
+        coverage_dir: Coverage packet, verified before use. Its ``minute_quote_coverage.csv``
+            is read as the quote-coverage input to the replay.
+        outcome_dir: Training conditional-outcome packet holding ``outcome_manifest.json`` and
+            ``conditional_outcomes.parquet``. Its manifest must reference the proposal
+            manifest and the source files it was replayed from.
+        per_stratum: Rows sampled from each stratum. Must be positive.
+
     Returns:
-        The sample audit record.
+        Sample audit record with schema ``candidate-outcome-replay-sample-verification-v1``,
+        the ``status`` (``"verified_stratified_replay_sample"`` when no field mismatches, else
+        ``"failed"``), the method, the per-stratum limit, the sampled row count, the exact
+        rows matched, the list of mismatches, and the stratum counts.
 
     Raises:
         ValueError: If ``per_stratum`` is not positive, the packet is not a complete training
-            replay, or references a different
-            proposal manifest, its parquet or source does not match its manifest, the sample has
-            unknown proposal IDs, the TickBook
-            differs, a proposal lacks replay timestamps, or any sampled field fails to reproduce.
+            replay, or references a different proposal manifest, its parquet or source does
+            not match its manifest, the sample has unknown proposal IDs, the TickBook differs,
+            a proposal lacks replay timestamps, or any sampled field fails to reproduce.
     """
     if per_stratum <= 0:
         raise ValueError("per_stratum must be positive")

@@ -53,7 +53,14 @@ IDENTICAL_INPUTS = (
 
 
 def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 8 MiB blocks.
+
+    Returns:
+        The lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
@@ -64,13 +71,19 @@ def sha256(path: Path) -> str:
 def load_packet(packet_dir: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Load one replay packet's outcome table after verifying its manifest and hashes.
 
+    Args:
+        packet_dir: Replay packet directory holding ``outcome_manifest.json`` and
+            ``conditional_outcomes.parquet``.
+
     Returns:
-        The outcome frame and the replay manifest.
+        A tuple of the outcome frame, read with the ``FIELDS`` columns, and the
+        parsed replay manifest.
 
     Raises:
-        ValueError: If the replay is incomplete or noncanonical, its output hash mismatches, or its
-            its row count or status totals do
-            not match the manifest.
+        ValueError: If the manifest status is not the canonical coverage-disposition
+            status, the Parquet file's hash does not match the manifest's
+            ``output_sha256``, the row count or ``outcome_id`` uniqueness does not
+            match the manifest, or the status totals do not match the manifest.
     """
     manifest_path = packet_dir / "outcome_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -119,13 +132,27 @@ def validate_paired_manifests(
 def compare_frames(strict: pd.DataFrame, alternative: pd.DataFrame) -> dict[str, Any]:
     """Compare strict and alternative outcome frames row by row.
 
+    Args:
+        strict: Outcome frame from the strict coverage replay.
+        alternative: Outcome frame from the relaxed coverage replay over the same
+            bracket population, joined to ``strict`` on ``outcome_id``.
+
     Returns:
-        The comparison summary.
+        A dict summarizing the comparison. It includes ``rows_compared``, the count
+        of status changes, unresolved-row counts for each replay, how many strict
+        ``unresolved_data`` rows moved to censored, filled, or unfilled outcomes, the
+        status transition counts, the reasons of reclassified rows, and the mean
+        ``net_r`` of newly filled outcomes (``None`` when there are none). Fields
+        that are always fixed, such as ``conditional_return_claim`` and
+        ``newly_resolved_mean_r_is_descriptive_only``, are included as constants.
 
     Raises:
-        ValueError: If the bracket populations differ, outcome IDs are not unique, the alternative
-            alternative changes the proposal population,
-            a completed strict outcome changes status, or an already-completed outcome changes.
+        ValueError: If the two frames differ in length, ``outcome_id`` is not
+            unique in either frame, the outer join shows that the alternative
+            changed the proposal or bracket population, a strict outcome that was
+            already ``filled_resolved`` or ``unfilled_expired`` changed status, or a
+            completed outcome's fill time, exit time, exit reason, fill price, exit
+            price, or ``net_r`` changed.
     """
     if len(strict) != len(alternative):
         raise ValueError("replays have unequal bracket populations")
@@ -210,12 +237,22 @@ def compare_packets(
 ) -> dict[str, Any]:
     """Compare the strict packet against each alternative coverage packet and write the comparison.
 
+    Args:
+        strict_dir: Replay packet directory for the strict coverage profile.
+        alternative_dirs: One replay packet directory per alternate coverage
+            profile. Each profile is labelled by its directory name.
+        output_dir: Directory to create for the outputs. It must not already exist.
+            The function writes ``comparison.json`` and ``OUTPUT_SHA256SUMS`` there.
+
     Returns:
-        The comparison dict keyed by profile.
+        The comparison report dict, keyed by profile under ``comparisons``. It also
+        records the manifest and Parquet hashes of the strict packet and of each
+        alternate packet, and the hash of this source file.
 
     Raises:
         FileExistsError: If ``output_dir`` already exists.
-        ValueError: If no alternative profile is given or a profile is duplicated.
+        ValueError: If no alternative profile is given, or two profiles share a
+            directory name.
     """
     if output_dir.exists():
         raise FileExistsError(f"output dir already exists: {output_dir}")
@@ -267,7 +304,14 @@ def main() -> None:
     args = parser.parse_args()
 
     def resolve(path: Path) -> Path:
-        """Resolve ``path`` against the repository root when it is relative."""
+        """Resolve ``path`` against the repository root when it is relative.
+
+        Args:
+            path: Absolute path, or a path relative to the repository root.
+
+        Returns:
+            ``path`` unchanged when it is absolute, otherwise ``ROOT / path``.
+        """
         return path if path.is_absolute() else ROOT / path
 
     result = compare_packets(

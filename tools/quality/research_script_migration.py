@@ -31,8 +31,22 @@ def rebase_repository_root_expressions(
 ) -> str:
     """Adjust indexed ``__file__`` parents after moving a script into a package.
 
+    Args:
+        source: Python source text of the script being moved.
+        legacy_path: Current location of the script. Root expressions are checked
+            against its parent chain.
+        target_path: Destination of the moved script. Must resolve inside ``root``.
+        root: Repository root that both paths are resolved against.
+
+    Returns:
+        The source text with the ``parents[N]`` index of every matched root
+        expression, direct or through an alias of ``__file__``, replaced by the
+        number of directory components between ``root`` and the target's parent.
+
     Raises:
-        MigrationPlanError: If a target path escapes the repository.
+        MigrationPlanError: If ``target_path`` resolves outside ``root``, or a
+            matched root expression does not resolve to ``root`` from
+            ``legacy_path``.
     """
     repository = root.resolve()
     legacy = legacy_path.resolve()
@@ -46,8 +60,14 @@ def rebase_repository_root_expressions(
     def check_root(index_text: str, source_path: Path, expression: str) -> None:
         """Verify a legacy root expression resolves to this repository.
 
+        Args:
+            index_text: Digits of the ``parents[N]`` index in the matched expression.
+            source_path: Legacy file whose parent chain is checked.
+            expression: Matched expression text, used only in the error message.
+
         Raises:
-            MigrationPlanError: If a root expression is invalid.
+            MigrationPlanError: If the index is outside ``source_path.parents`` or
+                ``source_path.parents[index]`` is not the repository root.
         """
         index = int(index_text)
         if index >= len(source_path.parents) or source_path.parents[index] != repository:
@@ -58,7 +78,16 @@ def rebase_repository_root_expressions(
     aliases = {match.group("name") for match in _SOURCE_PATH_ALIAS.finditer(source)}
 
     def replace_direct(match: re.Match[str]) -> str:
-        """Adjust a direct root expression to the moved module depth."""
+        """Adjust a direct root expression to the moved module depth.
+
+        Args:
+            match: Match from the direct root-expression pattern with named groups
+                ``expression``, ``index``, and ``close``.
+
+        Returns:
+            The matched expression with its index replaced by the target depth and
+            the closing bracket kept.
+        """
         check_root(match.group("index"), legacy, match.group("expression"))
         return f"{match.group('expression')}{target_index}{match.group('close')}"
 
@@ -69,7 +98,16 @@ def rebase_repository_root_expressions(
         )
 
         def replace_alias(match: re.Match[str]) -> str:
-            """Adjust an aliased root expression to the moved module depth."""
+            """Adjust an aliased root expression to the moved module depth.
+
+            Args:
+                match: Match from the alias-specific pattern with named groups
+                    ``expression``, ``index``, and ``close``.
+
+            Returns:
+                The matched expression with its index replaced by the target depth and
+                the closing bracket kept.
+            """
             check_root(match.group("index"), legacy, match.group("expression"))
             return f"{match.group('expression')}{target_index}{match.group('close')}"
 
@@ -80,9 +118,19 @@ def rebase_repository_root_expressions(
 def rebase_research_module_imports(source: str, module_targets: dict[str, str]) -> str:
     """Point imports between moved scripts at their research-tools modules.
 
+    Args:
+        source: Python source text of a script being moved.
+        module_targets: Mapping from legacy dotted module names under
+            ``scripts.research`` to their new dotted module names. Longer legacy
+            names are rewritten first.
+
+    Returns:
+        The source text with ``from <legacy>`` and ``import <legacy>`` statements
+        at the start of a line rewritten to the target module name.
+
     Raises:
-        MigrationPlanError: If a legacy module is outside ``scripts.research``, or the Python target
-            target module is invalid.
+        MigrationPlanError: If a legacy module is not under ``scripts.research.``,
+            or a target module is not a dotted lowercase name.
     """
     updated = source
     for old_module, target_module in sorted(module_targets.items(), key=lambda item: -len(item[0])):
@@ -104,8 +152,18 @@ def rebase_research_module_imports(source: str, module_targets: dict[str, str]) 
 def python_compatibility_wrapper(target: str, repository_root_index: int) -> str:
     """Build a small import-compatible wrapper that preserves direct CLI use.
 
+    Args:
+        target: Dotted module name the wrapper imports or runs.
+        repository_root_index: Index used in the generated ``parents[...]`` call
+            to reach the repository root from the wrapper's location.
+
+    Returns:
+        Python source text for a wrapper module. Run directly, it executes
+        ``target`` as ``__main__``. When imported, it re-exports the public names
+        of ``target`` and forwards attribute lookups and ``dir()`` to it.
+
     Raises:
-        MigrationPlanError: If the Python target module is invalid.
+        MigrationPlanError: If ``target`` is not a dotted lowercase module name.
     """
     if re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+", target) is None:
         raise MigrationPlanError(f"invalid Python target module: {target}")
@@ -140,8 +198,16 @@ else:
 def shell_compatibility_wrapper(target_relative_path: str) -> str:
     """Build a shell wrapper that forwards all arguments and exit status.
 
+    Args:
+        target_relative_path: Path of the moved shell script, relative to the
+            wrapper's directory.
+
+    Returns:
+        Bash source text that resolves its own directory and ``exec``s the target
+        with all arguments, so the target's exit status is returned.
+
     Raises:
-        MigrationPlanError: If the shell target is not a relative single-line path.
+        MigrationPlanError: If the path is absolute or contains a newline.
     """
     if Path(target_relative_path).is_absolute() or "\n" in target_relative_path:
         raise MigrationPlanError("shell target must be a relative single-line path")
@@ -185,10 +251,25 @@ def migrate_research_scripts(
     Existing target files and dirty legacy files are rejected. A dry run
     reports every planned path without writing any source or configuration.
 
+    Args:
+        root: Repository root. The manifest, legacy paths, and targets are
+            resolved under it.
+        manifest_path: Migration manifest YAML. Relative paths are resolved
+            against ``root``. Must not escape the repository.
+        dry_run: When ``True``, validate the plan and report it without writing
+            any file.
+
+    Returns:
+        A dict with ``source_count`` (number of planned scripts) and ``written``.
+        A dry run also includes ``targets``, the repository-relative target paths,
+        and sets ``written`` to ``False``. A real run sets ``written`` to ``True``
+        after writing the moved sources, wrappers, and the manifest state update.
+
     Raises:
-        MigrationPlanError: If the manifest or a script entry is invalid, a path escapes the
-            repository, a source or target is duplicated, missing, or existing, an entrypoint has
-            the wrong type, a source cannot be parsed, or legacy paths are not clean.
+        MigrationPlanError: If the manifest or a script entry is invalid, a path
+            escapes the repository, a source or target is duplicated, missing, or
+            already exists, an entrypoint has the wrong type, a source cannot be
+            parsed, or legacy paths are not clean in Git.
     """
     import yaml
 

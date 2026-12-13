@@ -28,7 +28,16 @@ FULL = Path("outputs/20260920_210733_rl_train_seed50")
 
 
 def make_env(cfg, bars, feat):
-    """Build a probe environment for one configuration, bar set, and feature set."""
+    """Build a probe environment for one configuration, bar set, and feature set.
+
+    Args:
+        cfg: Resolved configuration supplying the strategy and risk ranges.
+        bars: M1 bars for the environment.
+        feat: Feature frame aligned with ``bars``.
+
+    Returns:
+        ``TradingEnv`` built with the strategy and risk ranges from ``cfg``.
+    """
     strategy, strategy_reward, strategy_weight = strategy_from_cfg(cfg)
     risk_frac_range, rr_ratio_range = strategy_risk_ranges(cfg)
     return TradingEnv(
@@ -62,7 +71,16 @@ def make_env(cfg, bars, feat):
 
 
 def probe(run: Path, bars, feat, n_steps=2000):
-    """Step the probe environment for up to ``n_steps`` and return its open-position summary."""
+    """Step the probe environment and print its open-position diagnostics.
+
+    The function prints the results and returns nothing.
+
+    Args:
+        run: Run directory holding ``config.yaml`` and the ``model/ppo_final`` checkpoint.
+        bars: M1 bars for the probe environment.
+        feat: Feature frame aligned with ``bars``.
+        n_steps: Maximum number of environment steps to take.
+    """
     cfg = OmegaConf.load(run / "config.yaml")
     model = PPO.load(str(run / "model" / "ppo_final"), device="cuda")
     env = make_env(cfg, bars, feat)

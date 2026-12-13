@@ -409,6 +409,12 @@ def _run_backtest(
     def tape_policy(_observation: Any) -> int | np.ndarray[Any, Any]:
         """Return the next action from the frozen tape.
 
+        Args:
+            _observation: Observation supplied by the backtest. It is ignored because actions are taken from the frozen tape in order.
+
+        Returns:
+            The next action from the tape, converted for the backtest by ``_action_for_backtest`` (``int`` or NumPy array).
+
         Raises:
             ValueError: If the backtest requests more actions than the tape contains.
         """
@@ -446,7 +452,14 @@ def _canonical_order_event(event: Mapping[str, Any]) -> dict[str, Any]:
     event_type = str(event.get("type", ""))
 
     def optional_text(key: str) -> Any:
-        """Return ``value`` as text, or ``None`` when it is missing."""
+        """Return the event value for ``key`` unchanged, or ``None`` when it is missing or NaN.
+
+        Args:
+            key: Event field name to read.
+
+        Returns:
+            The event value unchanged, or ``None`` when the field is absent, ``None``, or NaN.
+        """
         value = event.get(key)
         missing = pd.isna(value)
         if value is None or (isinstance(missing, (bool, np.bool_)) and missing):
@@ -454,7 +467,14 @@ def _canonical_order_event(event: Mapping[str, Any]) -> dict[str, Any]:
         return value
 
     def optional_number(key: str) -> Any:
-        """Return ``value`` as a float, or ``None`` when it is missing."""
+        """Return the event value for ``key`` unchanged, or ``None`` when it is a non-finite number.
+
+        Args:
+            key: Event field name to read.
+
+        Returns:
+            The event value unchanged, or ``None`` when the field holds a non-finite number.
+        """
         value = event.get(key)
         if isinstance(value, (int, float, np.integer, np.floating)) and not np.isfinite(value):
             return None
@@ -669,6 +689,19 @@ def replay_simulator_action_tape(
 
     ``run_provenance`` must identify the frozen train-only input window and its
     bars, features, resolved configuration, and source revision hashes.
+
+    Args:
+        bars: Bar frame shared by both simulators. Its index must be aligned with ``features``, and every tape action timestamp must match one of its bars.
+        features: Feature frame with the same index as ``bars``.
+        tape_path: Frozen action tape that drives the environment replay, and the backtest unless ``backtest_tape_path`` is given.
+        environment_kwargs: Keyword arguments for the environment simulator. Settings that must match the backtest are checked by ``_validate_matched_settings``.
+        backtest_kwargs: Keyword arguments for the backtest simulator. Must agree with ``environment_kwargs`` on the matched settings, including ``obs_window``.
+        run_provenance: Provenance mapping that identifies the frozen train-only input window and the hashes of the bars, features, resolved configuration, and source revision. ``ticks_sha256`` is required when ``environment_kwargs`` sets a ``tickbook``.
+        seed: Random seed for the environment replay. It is recorded in the result and must match the matched-settings check.
+        backtest_tape_path: Optional separate action tape for the backtest. ``None`` reuses ``tape_path``.
+
+    Returns:
+        Dict with ``trace_passed`` (``True`` only when every entry in ``checks`` is ``True``), ``checks`` (boolean results for decision timing, lifecycle, event fields, order events, account-state trace, and final balance), the tape hashes and decision times for each simulator, the lifecycle and event records, the account-state parity counts, the final balances, and the environment's terminated and truncated flags.
     """
     provenance = _validated_provenance(run_provenance)
     _validate_matched_settings(environment_kwargs, backtest_kwargs, seed, run_provenance)

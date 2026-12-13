@@ -496,11 +496,25 @@ def build_census(
 ) -> dict[str, Any]:
     """Build and persist the training-only candidate census.
 
+    Args:
+        cfg: Resolved research configuration. Its ``data.cache_dir`` is overwritten with the census
+            cache directory before the training datasets are built.
+        output_dir: Directory to create or update. The CSV tables, ``resolved_config.yaml``,
+            ``README.md``, ``census.json``, and checksums are written into it.
+        config_path: Path of the configuration file. It is recorded in the metadata as
+            ``config_path`` and is not read; ``cfg`` supplies the configuration. Keyword-only.
+
+    Returns:
+        Metadata dictionary, also written to ``census.json``. It holds the source commit and hashes,
+        the config path and resolved-config hash, the training period, the M1 and feature row
+        counts, the candidate counts, the regime thresholds, the source-event identity fields, the
+        FVG event counts, and the SHA-256 digests of the training input files.
+
     Raises:
-        ValueError: If the training-only input is empty, or a manifest entry is missing, or its size
+        ValueError: If the training-only input is empty, a manifest entry is missing, or an input's
             size or mtime differs from the manifest.
         AssertionError: If the training slice includes rows after ``train_end``, or the candidate
-            candidate summary does not contain 108 candidates.
+            summary does not contain 108 candidates.
     """
     cfg.data.cache_dir = str(ROOT / "cache/trade_setup_opportunity_census")
     dataset = run_pipeline(cfg, datasets=["training"])

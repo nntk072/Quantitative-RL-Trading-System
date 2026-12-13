@@ -87,6 +87,12 @@ class _StepTimingWrapper(gym.Wrapper[Any, Any, Any, Any]):
         """Step the wrapped environment and add the elapsed time to the step timing.
 
         The first ``profile_steps`` steps run under ``cProfile`` when profiling is enabled.
+
+        Args:
+            action: Action passed unchanged to the wrapped environment's ``step`` method.
+
+        Returns:
+            The value returned by the wrapped environment's ``step``, unchanged.
         """
         started = time.perf_counter()
         profiler = self._step_profiler
@@ -106,11 +112,23 @@ class _StepTimingWrapper(gym.Wrapper[Any, Any, Any, Any]):
             self._step_count += 1
 
     def get_step_timing(self) -> dict[str, float | int]:
-        """Return the accumulated step seconds and step count."""
+        """Return the accumulated step seconds and step count.
+
+        Returns:
+            Dictionary with ``seconds`` (float, accumulated wall-clock time spent in the wrapped
+            environment's ``step``, including profiler overhead for profiled steps) and ``steps``
+            (int, number of calls).
+        """
         return {"seconds": self._step_seconds, "steps": self._step_count}
 
     def get_step_profile(self) -> dict[str, int | str]:
-        """Return a bounded cProfile summary for policy-driven environment steps."""
+        """Return a bounded cProfile summary for policy-driven environment steps.
+
+        Returns:
+            Dictionary with ``profiled_steps`` (int, number of steps run under the profiler) and
+            ``top_cumulative`` (str, text of the top 30 entries sorted by cumulative time). The text
+            is empty when no profiler is attached.
+        """
         stream = io.StringIO()
         if self._step_profiler is not None:
             pstats.Stats(self._step_profiler, stream=stream).sort_stats("cumulative").print_stats(
@@ -153,7 +171,15 @@ def _time_method_calls(instance: Any, method_name: str, samples: list[float]) ->
         instance_method = vars(instance)[method_name]
 
         def timed_instance(*args: Any, **kwargs: Any) -> Any:
-            """Time one override call and append its duration to ``samples``."""
+            """Time one override call and append its duration to ``samples``.
+
+            Args:
+                *args: Positional arguments forwarded to ``instance_method``.
+                **kwargs: Keyword arguments forwarded to ``instance_method``.
+
+            Returns:
+                The value returned by ``instance_method``.
+            """
             started = time.perf_counter()
             try:
                 return instance_method(*args, **kwargs)
@@ -171,7 +197,16 @@ def _time_method_calls(instance: Any, method_name: str, samples: list[float]) ->
     original_method = getattr(owner, method_name)
 
     def timed_method(target: Any, *args: Any, **kwargs: Any) -> Any:
-        """Time one call to the class method and record the duration in ``samples``."""
+        """Time one call to the class method and record the duration in ``samples``.
+
+        Args:
+            target: Instance passed as the first argument to ``original_method``.
+            *args: Positional arguments forwarded to ``original_method``.
+            **kwargs: Keyword arguments forwarded to ``original_method``.
+
+        Returns:
+            The value returned by ``original_method``.
+        """
         started = time.perf_counter()
         try:
             return original_method(target, *args, **kwargs)

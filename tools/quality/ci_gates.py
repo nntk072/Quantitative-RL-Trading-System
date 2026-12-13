@@ -55,7 +55,11 @@ class GateResult:
 
     @property
     def passed(self) -> bool:
-        """Whether the gate exited with status 0."""
+        """Whether the gate exited with status 0.
+
+        Returns:
+            ``True`` when ``returncode`` is 0, otherwise ``False``.
+        """
         return self.returncode == 0
 
 
@@ -164,7 +168,16 @@ def pinned_uv_version(action: Path = CI_ACTION) -> str:
 
 
 def uv_version(binary: str) -> str | None:
-    """Return the version that ``binary --version`` prints, or None when it cannot run."""
+    """Return the version that ``binary --version`` prints, or None when it cannot run.
+
+    Args:
+        binary: Executable name or path to run with ``--version``.
+
+    Returns:
+        The second whitespace-separated word of the command's standard output, usually the
+        version string. ``None`` when the command cannot be started, exits with a non-zero
+        status, or prints fewer than two words.
+    """
     try:
         completed = subprocess.run(
             [binary, "--version"], capture_output=True, text=True, check=True
@@ -292,7 +305,15 @@ def run_gates(
 
 
 def format_summary(results: Sequence[GateResult]) -> str:
-    """Render one PASS/FAIL line per gate followed by the pass count."""
+    """Render one PASS/FAIL line per gate followed by the pass count.
+
+    Args:
+        results: Gate results in the order they should be displayed.
+
+    Returns:
+        Multi-line text with one ``PASS`` or ``FAIL`` line per result, giving the gate name
+        and its log path, followed by a line such as ``"3 of 4 gates passed"``.
+    """
     lines = [f"{'PASS' if r.passed else 'FAIL'}  {r.gate.name}  {r.log}" for r in results]
     passed = sum(1 for r in results if r.passed)
     lines.append(f"{passed} of {len(results)} gates passed")

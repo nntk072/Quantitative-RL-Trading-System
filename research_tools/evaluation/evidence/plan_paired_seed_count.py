@@ -152,6 +152,24 @@ def plan_paired_seed_count(
     with Simpson's rule. It plans a fixed count only; confirmatory inference
     remains the preregistered paired sign-flip test and paired-seed bootstrap.
 
+    Args:
+        minimum_effect: Smallest paired mean difference to detect. Must be positive.
+        paired_standard_deviation: Standard deviation of the paired differences. Must be
+            non-negative.
+        minimum_effect_source: Non-empty reference stating where ``minimum_effect`` came from.
+        paired_standard_deviation_source: Non-empty reference stating where the paired standard
+            deviation came from.
+        target_power: Required power. Must lie strictly between ``alpha`` and one.
+        alpha: One-sided type I error rate. Must lie strictly between 0 and 0.5.
+        minimum_pairs: Smallest pair count considered. An integer of at least six.
+        maximum_pairs: Largest pair count searched. An integer no smaller than ``minimum_pairs``.
+
+    Returns:
+        Plan dict with the schema version, ``status`` set to ``planned``, the method and assumption,
+        the normalized inputs, the input provenance, ``planned_pair_count``,
+        ``estimated_power_at_planned_count``, the confirmatory test and interval names,
+        ``campaign_authorized`` (always False), and the limitations.
+
     Raises:
         ValueError: If the power inputs are not finite, the minimum effect is not positive, the
             provenance references are

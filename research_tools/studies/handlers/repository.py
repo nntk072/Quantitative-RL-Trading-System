@@ -16,6 +16,19 @@ def audit_script_migrations(
 ) -> dict[str, Any]:
     """Check manifest targets, wrappers, and owner counts without writing sources.
 
+    Args:
+        root: Repository root. The migration manifest and the wrappers and targets it names
+            are resolved relative to it.
+        study: Study mapping. Unused by this audit.
+        output_dir: Output directory. Unused by this audit, which writes nothing.
+
+    Returns:
+        Diagnostic dictionary with the ``diagnostic_status``, the manifest entry count, the
+        owner counts, the number of completed migrations, the ``errors`` list (each entry
+        holds a path and a reason), the ``unregistered_sources`` and ``stale_manifest_sources``
+        lists, and ``legacy_package_imports`` for imports that still reference the retired
+        ``scripts.research`` package.
+
     Raises:
         ValueError: If the migration manifest does not provide a ``scripts`` list.
     """

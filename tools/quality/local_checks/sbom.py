@@ -45,7 +45,19 @@ def generate_cyclonedx_sbom(
     lock_path: Path | None = None,
     site_paths: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Build a CycloneDX 1.5 JSON SBOM reconciling uv.lock and installed distributions."""
+    """Build a CycloneDX 1.5 JSON SBOM reconciling uv.lock and installed distributions.
+
+    Args:
+        out: Directory that receives ``sbom.cdx.json``.
+        lock_path: Lockfile to reconcile. ``None`` uses ``uv.lock`` at the repository root.
+        site_paths: Site-packages directories scanned for installed distributions. ``None`` uses
+            ``site.getsitepackages()``.
+
+    Returns:
+        Status dict. It is ``missing_resource`` when the lockfile is absent. Otherwise it reports
+        ``scope_limited`` or ``ok``, the SBOM path and hash, the lockfile hash, package counts, and
+        the packages that could not be represented.
+    """
     lock = lock_path or (ROOT / "uv.lock")
     if not lock.is_file():
         return {"status": "missing_resource", "reason": f"Missing lockfile: {lock}"}

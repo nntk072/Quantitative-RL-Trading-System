@@ -38,7 +38,17 @@ QUOTED = re.compile(r'"[^"]*"')
 
 
 def blocks(text: str) -> list[tuple[int, list[str]]]:
-    """Return (1-based line of the opening fence, body lines) for each Mermaid block."""
+    """Return (1-based line of the opening fence, body lines) for each Mermaid block.
+
+    Args:
+        text: Markdown source to scan.
+
+    Returns:
+        A list with one ``(line, body)`` tuple per Mermaid block, in document order.
+        ``line`` is the 1-based number of the opening fence that ``FENCE_OPEN``
+        matched, and ``body`` holds the lines between the fences, excluding the
+        fences themselves.
+    """
     found: list[tuple[int, list[str]]] = []
     current: list[str] | None = None
     start = 0
@@ -55,7 +65,18 @@ def blocks(text: str) -> list[tuple[int, list[str]]]:
 
 
 def lint_block(body: list[str]) -> list[str]:
-    """Return problems with one Mermaid block; an empty list means it passes."""
+    """Return problems with one Mermaid block; an empty list means it passes.
+
+    Args:
+        body: Lines of one Mermaid block, without its fences.
+
+    Returns:
+        Human-readable problem strings. Blank lines and ``%%`` comment lines are
+        ignored. Problems are an empty diagram, an unknown diagram type, unequal
+        ``subgraph`` and ``end`` counts in flowcharts and graphs, unbalanced bracket
+        pairs outside quoted labels, an odd number of double quotes, and a semicolon
+        in a sequence diagram.
+    """
     content = [line for line in body if line.strip() and not line.strip().startswith("%%")]
     if not content:
         return ["empty diagram"]
@@ -84,6 +105,16 @@ def document_errors(path: Path, root: Path = ROOT) -> list[str]:
 
     Both the plain ``mermaid`` fence and the directive form render as diagrams on the site,
     but GitHub renders only the plain fence, so the directive form is rejected.
+
+    Args:
+        path: Markdown page to check.
+        root: Repository root. Reported paths are relative to it.
+
+    Returns:
+        A list of ``file:line: problem`` strings. It has one entry for each
+        directive-form fence and one for each problem that ``lint_block`` reports
+        for a block, located at the block's opening fence. The list is empty when
+        the page passes.
     """
     errors: list[str] = []
     text = path.read_text(encoding="utf-8")
@@ -100,7 +131,15 @@ def document_errors(path: Path, root: Path = ROOT) -> list[str]:
 
 
 def hand_written_pages(root: Path = ROOT) -> list[Path]:
-    """Every docs page a reader sees, excluding the generated API tree and build output."""
+    """Every docs page a reader sees, excluding the generated API tree and build output.
+
+    Args:
+        root: Repository root that contains ``docs/``.
+
+    Returns:
+        The sorted ``.md`` paths under ``root/docs``, excluding ``docs/api/`` and
+        ``docs/_build/``.
+    """
     pages = []
     for path in sorted((root / "docs").rglob("*.md")):
         relative = path.relative_to(root).as_posix()
@@ -110,7 +149,15 @@ def hand_written_pages(root: Path = ROOT) -> list[Path]:
 
 
 def validate(root: Path = ROOT) -> list[str]:
-    """Return every Mermaid failure in the hand-written docs."""
+    """Return every Mermaid failure in the hand-written docs.
+
+    Args:
+        root: Repository root that contains ``docs/``.
+
+    Returns:
+        The ``document_errors`` entries for every hand-written page, in page order.
+        The list is empty when all diagrams pass.
+    """
     errors: list[str] = []
     for page in hand_written_pages(root):
         errors.extend(document_errors(page, root))
@@ -118,7 +165,15 @@ def validate(root: Path = ROOT) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Lint every hand-written docs page and report the diagrams that fail."""
+    """Lint every hand-written docs page and report the diagrams that fail.
+
+    Args:
+        argv: Accepted for entry-point compatibility. The value is ignored.
+
+    Returns:
+        ``1`` after printing each error when any hand-written page fails, otherwise
+        ``0`` after printing the number of blocks checked.
+    """
     del argv
     errors = validate(ROOT)
     if errors:

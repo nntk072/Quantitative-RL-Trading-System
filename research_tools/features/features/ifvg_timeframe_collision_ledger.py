@@ -318,6 +318,22 @@ def build_ledger(
 ) -> dict[str, Any]:
     """Build a training-only per-zone and cross-timeframe IFVG packet.
 
+    The configuration's ``data.cache_dir`` is replaced in place with the trade-setup census
+    cache before the training pipeline runs.
+
+    Args:
+        cfg: Resolved configuration. Its primary symbol and training split bounds select the
+            M1 and higher-timeframe bars. Mutated in place as described above.
+        output_dir: Packet directory. It receives the event and collision CSVs, the event
+            ledger JSON, the resolved configuration, a README, and checksums.
+        config_path: Configuration file recorded in the packet summary. Paths inside the
+            repository are stored relative to the repository root.
+
+    Returns:
+        Summary dictionary written into the packet. It holds the descriptive status and
+        interpretation, the source commit and hashes, the config path, and the per-timeframe
+        event and collision counts.
+
     Raises:
         ValueError: If the configured training-only M1 input is empty.
     """

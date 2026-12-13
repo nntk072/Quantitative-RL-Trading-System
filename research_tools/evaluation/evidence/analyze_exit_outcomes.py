@@ -622,6 +622,9 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Write the exit-outcome analysis for an experiment run.
 
+    Args:
+        argv: Command-line arguments. ``None`` reads ``sys.argv``.
+
     Returns:
         The process exit status.
 

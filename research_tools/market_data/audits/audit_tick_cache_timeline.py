@@ -34,8 +34,20 @@ def _logical_hash(*arrays: np.ndarray[Any, Any]) -> str:
 def audit_tick_cache(path: Path) -> dict[str, Any]:
     """Read a cache and report its interval, integrity summaries, and content hash.
 
+    Args:
+        path: Parquet tick cache with ``ts_ns`` (UTC nanoseconds since the epoch),
+            ``bid``, and ``ask`` columns.
+
+    Returns:
+        A dict with the resolved ``path``, file ``bytes``, ``file_sha256``, ``rows``,
+        ISO-8601 UTC ``first_tick_utc`` and ``last_tick_utc``,
+        ``strictly_increasing_timestamps``, ``finite_bid_ask_rows``,
+        ``positive_bid_ask_rows``, ``uncrossed_rows`` (bid not above ask), and
+        ``logical_sha256``. The logical hash covers the timestamps and the bid and
+        ask values cast to ``float32``, so it does not depend on the file bytes.
+
     Raises:
-        ValueError: If the cache lacks required columns or contains no ticks.
+        ValueError: If a required column is missing, or the cache contains no ticks.
     """
     frame = pd.read_parquet(path, columns=["ts_ns", "bid", "ask"])
     missing = {"ts_ns", "bid", "ask"}.difference(frame.columns)
@@ -63,7 +75,18 @@ def audit_tick_cache(path: Path) -> dict[str, Any]:
 
 
 def audit_caches(paths: list[Path]) -> dict[str, Any]:
-    """Audit requested paths and identify identical logical caches per symbol."""
+    """Audit requested paths and identify identical logical caches per symbol.
+
+    Args:
+        paths: Parquet tick cache paths. The symbol is the file name before ``_ticks``.
+
+    Returns:
+        A dict with ``schema_version`` (``"tick-cache-timeline-audit-v1"``),
+        ``entries`` (one ``audit_tick_cache`` record per path, in input order),
+        ``comparisons_to_first_path_per_symbol`` (each later path of a symbol
+        compared with the first one given for it on row count, logical hash, and
+        first and last tick), and ``scope_note``.
+    """
     entries = [audit_tick_cache(path) for path in paths]
     grouped: dict[str, list[dict[str, Any]]] = {}
     for entry in entries:
@@ -96,7 +119,12 @@ def audit_caches(paths: list[Path]) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Audit the tick cache timeline from the command line and return its exit status."""
+    """Audit the tick cache timeline from the command line and return its exit status.
+
+    Returns:
+        ``0`` after writing the JSON report to ``--out``. Argument errors exit through
+        argparse instead of returning.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path, required=True)

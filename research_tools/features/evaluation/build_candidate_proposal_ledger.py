@@ -256,7 +256,27 @@ def build_ledger(
 ) -> dict[str, Any]:
     """Generate training-only candidate proposals and a coverage/refusal census.
 
+    Args:
+        cfg: Resolved configuration. It is changed in place: ``entry_ideas`` is enabled and the
+            cache directory is redirected to the census cache.
+        output_dir: Directory for the proposal packet. It must not already exist; it is created.
+        config_path: Path of the configuration file, recorded relative to the repository.
+        ttl_minutes: Proposal time-to-live in minutes. It must be positive.
+
+    Returns:
+        Manifest dict for the packet, with its status and schema version, the input and source
+        hashes, the decision and eligibility contracts, event and proposal counts, and the output
+        file hashes.
+
     Raises:
+        FileExistsError: If ``output_dir`` already exists.
+        ValueError: If ``ttl_minutes`` is not positive.
+        ValueError: If the configuration does not enable ``env.strategy_actions``.
+        ValueError: If the training M1 bars are empty, have duplicate timestamps, or lack session
+            labels or IDs.
+        ValueError: If the training feature matrix does not align uniquely to the M1 index.
+        ValueError: If the features lack ``atr_5``, which production structural geometry requires.
+        ValueError: If the configured training TickBook is missing.
         AssertionError: If a candidate with catalog members lacks its semantic metadata.
     """
     if output_dir.exists():
@@ -403,7 +423,21 @@ def build_ledger(
                 _row: pd.Series = row,
                 _position: int = int(position),
             ) -> CandidateProposalGeometry | None:
-                """Return the production geometry for one entry price."""
+                """Return the production geometry for one entry price.
+
+                Args:
+                    price: Entry price at which the production geometry is evaluated.
+                    _candidate: Catalog candidate captured from the enclosing loop as a default
+                        value.
+                    _row: Decision-time feature row captured from the enclosing loop as a default
+                        value.
+                    _position: Position of the row in the bar index, captured from the enclosing
+                        loop. It selects the reachable distance.
+
+                Returns:
+                    Production ``CandidateProposalGeometry`` for the entry price, or None when no
+                    geometry is available.
+                """
                 geometry = _production_menus(
                     cfg=cfg,
                     strategy=strategy,

@@ -43,11 +43,21 @@ def _sha256(path: Path) -> str:
 def verify() -> dict[str, Any]:
     """Cross-check packet counts and source identities against canonical reports.
 
+    Returns:
+        A dict with ``status`` (``"verified"``), ``tick_inputs`` (``4``), the observed
+        local quote-fact counts (``input_rows``, ``timestamp_parse_failures``,
+        ``adjacent_timestamp_reversals``, ``adjacent_timestamp_tie_groups``,
+        ``tie_groups_with_changed_quote``, ``tie_groups_with_missing_quote``,
+        ``tie_groups_with_identical_quote``, and
+        ``raw_rows_with_missing_or_nonpositive_quote_side``), the number of source
+        identities verified, and the carry-forward rows retained and dropped.
+
     Raises:
-        ValueError: If the packet schema is unexpected, a source identity or hash differs, the tick
-            tick inputs are not the four current
-            hash-verified inputs, a packet count or carry-forward value differs, or a configured
-            behavior marker is missing.
+        ValueError: If the packet schema is unexpected, a source identity hash
+            differs from the current bytes, the tick inputs are not the four
+            hash-verified inputs, a packet count or carry-forward total differs from
+            the declared value, or a configured behavior marker is missing from its
+            source file.
     """
     packet = _read_json(PACKET)
     profile = _read_json(PROFILE)
@@ -137,7 +147,12 @@ def verify() -> dict[str, Any]:
 
 
 def main() -> int:
-    """Verify the local timestamp limits packet from the command line and return its exit status."""
+    """Verify the local timestamp limits packet from the command line and return its exit status.
+
+    Returns:
+        ``0`` after printing the ``verify()`` result as JSON. A failed verification
+        raises ``ValueError`` from ``verify`` rather than returning a status.
+    """
     print(json.dumps(verify(), indent=2, sort_keys=True))
     return 0
 

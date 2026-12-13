@@ -199,6 +199,11 @@ def _summarize_fill_ledger(path: Path, decision_ids: set[str] | None = None) -> 
 def build_summary(root: Path, bundle: Path) -> dict[str, Any]:
     """Build the matched-baseline flow summary from a draft result manifest and its arm bundles.
 
+    Args:
+        root: Repository root. Manifest, bundle and generator paths are recorded relative to it.
+        bundle: Matched-baseline bundle directory holding ``result_manifest.json`` and one
+            subdirectory per arm.
+
     Returns:
         The summary dict.
 

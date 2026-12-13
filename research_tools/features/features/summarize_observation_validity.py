@@ -106,6 +106,18 @@ def _parse_row(row: dict[str, str], *, row_number: int) -> dict[str, Any]:
 def summarize_rows(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
     """Aggregate one observation-validity row per profile-group/feature key.
 
+    Args:
+        rows: Observation-validity rows as read by ``csv.DictReader``. Each row is parsed by
+            ``_parse_row`` and must be unique per profile group, timeframe, and feature.
+
+    Returns:
+        List with one aggregate dictionary per ``(timeframe, feature)`` pair. Each holds the summed
+        row counts, group counts, ``nonfinite_fraction`` (non-finite rows over sampled rows, or
+        ``0.0`` when none were sampled), and ``triage_flags``. The list is sorted so that fully
+        non-finite features in every group come first, then interior missing values, then
+        missing-versus-finite-zero collisions, then descending ``nonfinite_fraction``, then
+        timeframe and feature.
+
     Raises:
         ValueError: If a profile-group feature key repeats.
     """
@@ -213,6 +225,17 @@ def _atomic_write(path: Path, data: bytes) -> None:
 
 def build_report(input_path: Path, output_dir: Path) -> dict[str, Any]:
     """Summarize an observation-validity CSV and write the report to ``output_dir``.
+
+    Args:
+        input_path: Observation-validity CSV. It must contain the required columns and be UTF-8.
+        output_dir: Directory for ``feature_validity_priorities.csv``,
+            ``feature_validity_priorities.json``, ``README.md``, and ``SHA256SUMS``. It is created
+            if missing, and existing files are replaced atomically.
+
+    Returns:
+        The report dictionary that is also written to the JSON file. It includes the input and
+        analyzer SHA-256 digests, the feature-timeframe and profile-group counts, the triage flag
+        totals, the per-feature summaries, and an interpretation limit.
 
     Raises:
         ValueError: If the input is missing required columns, or a row is invalid (from

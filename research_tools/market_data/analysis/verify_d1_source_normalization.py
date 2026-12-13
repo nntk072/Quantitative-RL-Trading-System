@@ -94,6 +94,10 @@ def _availability(
 def verify(run_dir: Path, output_path: Path) -> dict[str, Any]:
     """Verify the D1 source normalization for a run and write the verification report.
 
+    Args:
+        run_dir: Training run directory that contains ``config.yaml``, ``run_manifest.json``, and ``training/trades.csv``.
+        output_path: JSON report destination. Parent directories are created and an existing file is overwritten.
+
     Returns:
         The verification report dict.
 
@@ -173,7 +177,11 @@ def verify(run_dir: Path, output_path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Run the D1 source normalization verification and return its exit status."""
+    """Run the D1 source normalization verification and return its exit status.
+
+    Returns:
+        Process exit status (``int``). ``0`` after the verification report has been written and printed to stdout.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

@@ -104,7 +104,13 @@ def _symbols(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
 
     def visit(body: list[ast.stmt], prefix: str = "") -> None:
-        """Append a row per class and function in ``body``, recursing with a dotted prefix."""
+        """Append a row per class and function in ``body``, recursing with a dotted prefix.
+
+        Args:
+            body: Statements to scan, such as a module or class body. Only class and
+                function definitions are recorded.
+            prefix: Dotted name of the enclosing scope. Empty at module level.
+        """
         for node in body:
             if not isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
@@ -247,7 +253,14 @@ def _config_inventory(
     }
 
     def add_owner(path: str, module_id: str, study_id: str | None = None) -> None:
-        """Record that a config path is owned by a module and, optionally, a study."""
+        """Record that a config path is owned by a module and, optionally, a study.
+
+        Args:
+            path: Config path, used as the key of ``owners_by_path``.
+            module_id: Identifier of the owning module, added to the path's module set.
+            study_id: Identifier of the owning study, added to the path's study set. It
+                is ignored when ``None`` or empty.
+        """
         row = owners_by_path.setdefault(path, {"modules": set(), "studies": set()})
         row["modules"].add(module_id)
         if study_id:
@@ -370,7 +383,21 @@ def build_repository_inventory(
     profiles: Mapping[str, Mapping[str, Any]],
     evidence_index_path: str,
 ) -> dict[str, Any]:
-    """Return detailed static inventories without reading run data or output caches."""
+    """Return detailed static inventories without reading run data or output caches.
+
+    Args:
+        root: Repository root. Other paths are resolved against it.
+        profiles: Study profile mappings. They are passed to the source, config, and
+            test inventory builders.
+        evidence_index_path: Repository-relative path of the evidence index YAML. The
+            index is hashed, and each of its ``items`` is hashed and sized.
+
+    Returns:
+        A dict with ``schema_version`` (``1``), ``source``, ``config``, and ``tests``
+        from the static inventory builders, and ``evidence``. ``evidence`` holds
+        ``index_path``, ``index_sha256``, ``file_count``, and ``files``, where each
+        file record is the index item plus its ``sha256`` and ``size_bytes``.
+    """
     repo = Path(root).resolve()
     evidence_index = repo / evidence_index_path
     evidence_catalog = yaml.load(evidence_index.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)

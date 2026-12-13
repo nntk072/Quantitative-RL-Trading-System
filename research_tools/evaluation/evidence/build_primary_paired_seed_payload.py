@@ -137,9 +137,21 @@ def _arm(
 def build_payload(spec: dict[str, Any]) -> dict[str, Any]:
     """Build an analyzer-ready aalto.paired_seed_metrics.v2 payload.
 
+    Args:
+        spec: Primary pair source specification with schema ``qrl.primary_pair_sources.v1``.
+            It must use development evaluation exposure, list exactly the expected seeds
+            ``42`` through ``47``, and give one control and one treatment arm per seed.
+
+    Returns:
+        Paired-seed payload dictionary. Its ``pairs`` entries hold, for each seed, the built
+        control and treatment arms. The payload fixes the primary contrast as treatment
+        against the always-no-trade control, measured by ``net_return_initial_equity_pct``
+        with a ``greater`` alternative.
+
     Raises:
-        ValueError: If the source schema, evaluation exposure, seed set, pair count, pair seeds, or
-            or arm provenance is invalid.
+        ValueError: If the source schema, evaluation exposure, seed set, pair count, pair
+            seeds, or arm provenance is invalid. Provenance is invalid when a matched field
+            differs between control and treatment or when the two policy hashes are equal.
     """
     if spec.get("schema_version") != "qrl.primary_pair_sources.v1":
         raise ValueError("unsupported primary pair source schema")

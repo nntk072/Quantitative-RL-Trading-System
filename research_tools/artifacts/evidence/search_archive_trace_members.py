@@ -35,9 +35,21 @@ _TRACE_MEMBER_PATTERNS = (
 def scan_archive_roots(roots: list[Path]) -> dict[str, Any]:
     """Inventory matching ZIP member names under explicit filesystem roots.
 
+    Args:
+        roots: Filesystem roots to walk. Each is expanded, resolved strictly, and
+            de-duplicated. Directory symlinks are not followed.
+
+    Returns:
+        A dict describing the search. It holds the resolved roots, the archive and
+        member counts, readable and unreadable archive counts, the member-name
+        matches against the trace-name patterns, a per-archive record (size, mtime,
+        read status, member count, and any error), the scanner path and hash, and
+        the limitations. The dict states that archive bytes were not hashed and no
+        member was extracted.
+
     Raises:
-        ValueError: If no search root is given.
-        NotADirectoryError: If any search root is not a directory.
+        ValueError: If ``roots`` is empty.
+        NotADirectoryError: If any resolved root is not a directory.
     """
     resolved_roots = sorted({root.expanduser().resolve(strict=True) for root in roots})
     if not resolved_roots:
@@ -135,7 +147,16 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Search explicitly supplied roots and write the machine-readable report."""
+    """Search explicitly supplied roots and write the machine-readable report.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. ``--root`` may be repeated, and ``--out`` names the JSON
+            report to write atomically.
+
+    Returns:
+        ``0`` after the report is written and its summary line is printed.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path, required=True)

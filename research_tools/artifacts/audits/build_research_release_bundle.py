@@ -34,6 +34,13 @@ REQUIRED_FILES = (
 def build_release_bundle(root: Path, *, verdict: str) -> dict[str, Any]:
     """Require every final package component and record its exact bytes.
 
+    Args:
+        root: Release directory. Each required relative file is looked up under it and, when present, hashed.
+        verdict: Final readiness verdict. Must be ``"READY"``, ``"READY WITH SCIENTIFIC LIMITATIONS"``, or ``"BLOCKED / NEGATIVE RESULT"``.
+
+    Returns:
+        Dict with ``schema_version``, the resolved ``release_root``, ``verdict``, ``status`` (``"pass"`` only when no required file is missing), ``required_file_count``, ``artifact_count``, ``missing`` (relative paths), and ``artifacts`` (relative path to its ``path``, ``sha256``, and ``bytes``).
+
     Raises:
         ValueError: If ``verdict`` is not one of the three allowed readiness verdicts.
     """
@@ -70,6 +77,9 @@ def main() -> int:
 
     Returns ``0`` when every required file is present and ``1`` otherwise. The payload is
     printed to stdout in either case.
+
+    Returns:
+        Process exit status (``int``): ``0`` when every required file is present, otherwise ``1``.
 
     Raises:
         SystemExit: If argument parsing fails, including a verdict outside the allowed choices.

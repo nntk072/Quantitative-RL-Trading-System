@@ -129,14 +129,29 @@ def build_outcome_ledger(
 ) -> dict[str, Any]:
     """Replay the candidate proposals and build the outcome ledger.
 
+    Args:
+        config_path: Research config YAML, loaded with ``load_config``. Its resolved form is hashed
+            and compared with the proposal packet's resolved config.
+        proposal_dir: Proposal packet directory. It is verified before use and must contain
+            ``candidate_proposals.parquet`` and ``proposal_ledger_manifest.json``.
+        coverage_dir: Quote-coverage packet directory. It is verified before use and must contain
+            ``minute_quote_coverage.csv`` and ``coverage_manifest.json``.
+        output_dir: Directory to create for the outputs. It must not already exist.
+        max_proposals: Replay only the first this-many proposals. ``None`` replays all of them. When
+            set, the manifest status records an incomplete pilot rather than evidence.
+        batch_proposals: Number of replayed proposals per Parquet write, which is also the progress
+            print interval. Defaults to 128.
+
     Returns:
-        The outcome ledger and its summary.
+        Outcome manifest dictionary, also written to ``outcome_manifest.json`` in ``output_dir``. It
+        records the schema version, status, estimand, execution parameters, the packet and source
+        hashes, the replayed proposal count, the outcome count, and the outcome status counts. The
+        manifest sets ``policy_value_claim`` and ``account_state_evaluated`` to ``False``.
 
     Raises:
-        ValueError: If the batch or proposal limit is not positive, the training TickBook is missing
-            missing or does not match the proposal packet,
-            a proposal lacks replay timestamps, no proposal was replayed, or the proposal table is
-            otherwise invalid.
+        ValueError: If ``batch_proposals`` or ``max_proposals`` is not positive, the training
+            TickBook is missing or does not match the proposal packet, a proposal lacks replay
+            timestamps or a fixed bracket, or no proposal was replayed.
     """
     if batch_proposals <= 0:
         raise ValueError("batch_proposals must be positive")
@@ -264,6 +279,14 @@ def build_outcome_ledger(
 
         def inclusive_local_day_bounds(start: str, end: str) -> tuple[str, str]:
             """Expand inclusive local calendar dates to precise timezone bounds.
+
+            Args:
+                start: First local calendar date, in ``YYYY-MM-DD`` form.
+                end: Last local calendar date, in ``YYYY-MM-DD`` form. The day is included in full.
+
+            Returns:
+                Tuple of two ISO 8601 strings in the configured timezone: the start of ``start`` and
+                the last nanosecond of ``end``.
 
             Raises:
                 ValueError: If a split date is not a local calendar date in ``YYYY-MM-DD`` format.

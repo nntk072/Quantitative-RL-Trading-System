@@ -193,7 +193,13 @@ def _candidate_geometry_summary(
         high: np.ndarray[Any, Any],
         valid: np.ndarray[Any, Any],
     ) -> None:
-        """Collect raw widths and, when possible, close/ATR-scaled geometry."""
+        """Collect raw widths and, when possible, close/ATR-scaled geometry.
+
+        Args:
+            low: Lower source-zone bound for one candidate, one value per feature row.
+            high: Upper source-zone bound, aligned with ``low``.
+            valid: Boolean mask of rows with a usable bound pair. Only these rows contribute, and the widths and distances are appended to the enclosing accumulators.
+        """
         nonlocal normalized_rows
         widths.append(high[valid] - low[valid])
         if reference_close is None or atr is None:
@@ -359,6 +365,14 @@ def build_report(
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
     """Build a training-only source-zone availability packet.
+
+    Args:
+        cfg: Full configuration. ``cfg.data.cache_dir`` is overwritten in place with the trade-setup census cache. The primary and secondary symbols and the training split come from this configuration.
+        output_dir: Packet directory. It is created if missing and must not already contain files.
+        config_path: Configuration file path recorded in the metadata, relative to the repository root when it lies inside it.
+
+    Returns:
+        Metadata dict written to ``geometry_support.json``. It records the training-only status, schema version, training period and row count, the candidate count, input and source hashes, and the output hashes, and it also writes the CSV table, README, and checksum file to ``output_dir``.
 
     Raises:
         FileExistsError: If ``output_dir`` already contains files.

@@ -28,7 +28,14 @@ ROOT = repository_root(__file__)
 
 
 def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash, read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file contents.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -37,7 +44,15 @@ def sha256_file(path: Path) -> str:
 
 
 def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
-    """Return the SHA-256 hex digest of an array's dtype, shape, and bytes."""
+    """Return the SHA-256 hex digest of an array's dtype, shape, and bytes.
+
+    Args:
+        *arrays: NumPy arrays hashed in the order given. Each is made C-contiguous, and its dtype
+            string, shape, and raw bytes are added to the digest.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest covering all arrays in order.
+    """
     digest = hashlib.sha256()
     for array in arrays:
         contiguous = np.ascontiguousarray(array)
@@ -54,13 +69,21 @@ def audit_symbol(
 ) -> dict[str, Any]:
     """Audit the tick tie policy for one symbol.
 
+    Args:
+        root: Repository root. The tick cache path recorded in the coverage report must resolve
+            under it.
+        symbol: Symbol key in ``coverage["symbols"]`` to audit.
+        coverage: Parsed coverage report. Its ``symbols[symbol]["tick_cache"]`` entry supplies the
+            cache ``path``, ``sha256``, and expected ``rows``.
+
     Returns:
-        The per-symbol tie-policy record.
+        The per-symbol tie-policy record: tick cache identity, the count of unique and duplicate
+        timestamp groups, and SHA-256 digests of the first and last source-order duplicate quotes.
 
     Raises:
-        ValueError: If the tick cache hash or row count differs from the raw/cache audit, its
-            timestamps are not nondecreasing, or the
-            left-sided lookup does not select the first tie row.
+        ValueError: If the tick cache hash differs from the raw/cache audit, its row count differs,
+            its timestamps are not nondecreasing, or the left-sided lookup does not select the first
+            tie row.
     """
     cache_info = coverage["symbols"][symbol]["tick_cache"]
     cache_path = Path(str(cache_info["path"])).resolve()
@@ -122,11 +145,14 @@ def audit_symbol(
 def main() -> int:
     """Write the tick tie policy audit from the command line.
 
+    Returns:
+        ``0`` after the audit JSON is written to ``--out``.
+
     Raises:
         FileNotFoundError: If the coverage or tie report is missing.
         FileExistsError: If the output already exists.
-        ValueError: If the tick coverage report does not establish complete primary input or tick
-            tick source/cache parity.
+        ValueError: If the tick coverage report does not establish complete primary input parity, or
+            does not establish tick source/cache parity.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coverage-report", type=Path, required=True)

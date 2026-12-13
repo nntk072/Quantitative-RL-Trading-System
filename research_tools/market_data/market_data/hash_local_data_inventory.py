@@ -108,12 +108,16 @@ def _manifest_diff(expected: dict[str, Any], observed: dict[str, Any]) -> dict[s
 def main() -> int:
     """Hash or verify the local data inventory from the command line.
 
+    Returns:
+        ``0`` after the inventory is written with ``--write``, or after it is
+        verified with ``--check``.
+
     Raises:
         FileExistsError: If the manifest already exists when writing.
         FileNotFoundError: If the manifest is missing when checking.
-        RuntimeError: If an input changes while it is hashed, a selected campaign hash differs, or
-            or the current inventory does not match
-            its checksum manifest.
+        RuntimeError: If an input changes while it is hashed, its size differs from
+            the inventory, a selected campaign hash differs, or the current inventory
+            does not match its checksum manifest.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

@@ -21,6 +21,13 @@ def _impact_git(root: Path, *args: str) -> str:
 def changed_paths(root: Path, base: str) -> tuple[str, list[str]]:
     """Include committed, staged, unstaged and untracked paths; keep rename endpoints.
 
+    Args:
+        root: Repository root. All git commands run here.
+        base: Base ref. The merge base of ``base`` and ``HEAD`` is the comparison point. Values starting with ``-`` are rejected.
+
+    Returns:
+        Tuple of the merge-base commit id (``str``) and the sorted, de-duplicated repository-relative paths changed since it (``list[str]``). The list covers committed, staged, unstaged, and untracked files; renames contribute both endpoints.
+
     Raises:
         ValueError: If the base ref is invalid.
     """
@@ -89,7 +96,14 @@ def _has_dynamic_import(source: str) -> bool:
 
 
 def reverse_imports(sources: dict[str, str]) -> dict[str, set[str]]:
-    """Build a reverse file dependency graph without executing imported modules."""
+    """Build a reverse file dependency graph without executing imported modules.
+
+    Args:
+        sources: Mapping from repository-relative Python file path to its source text. Parsed with ``ast`` only; the imported modules are not executed.
+
+    Returns:
+        Mapping from each imported file path to the set of files that import it. Self-imports are omitted, and files that are never imported do not appear.
+    """
     by_module = {_python_module_name(path): path for path in sources}
     reverse: dict[str, set[str]] = defaultdict(set)
     for path, source in sources.items():
@@ -101,7 +115,15 @@ def reverse_imports(sources: dict[str, str]) -> dict[str, set[str]]:
 
 
 def transitive_import_dependants(graph: dict[str, set[str]], changed: set[str]) -> set[str]:
-    """Return transitive import dependants, including the changed files."""
+    """Return transitive import dependants, including the changed files.
+
+    Args:
+        graph: Reverse import graph from ``reverse_imports``, mapping an imported file to its importers.
+        changed: Starting file paths. They are included in the result even when nothing imports them.
+
+    Returns:
+        Set containing ``changed`` and every file that imports one of them directly or transitively.
+    """
     result = set(changed)
     pending = list(changed)
     while pending:
@@ -115,9 +137,16 @@ def transitive_import_dependants(graph: dict[str, set[str]], changed: set[str]) 
 def coverage_contexts(root: Path, data_path: Path) -> dict[str, set[str]]:
     """Map covered source files to pytest module paths, retaining fixture contexts.
 
+    Args:
+        root: Repository root. Measured file paths are resolved against it and must stay inside it.
+        data_path: Coverage data file to read. Only contexts of the form ``tests/...py::<test>`` are kept.
+
+    Returns:
+        Mapping from repository-relative source file to the set of pytest test module paths (``tests/...py``) whose coverage contexts touched that file.
+
     Raises:
         ValueError: If coverage data is missing, contains paths outside the checkout, or records no
-            no pytest coverage contexts.
+            pytest coverage contexts.
     """
     if not data_path.is_file():
         raise ValueError("Coverage data does not exist")
@@ -146,6 +175,15 @@ def select_impacted_tests(
     contexts: dict[str, set[str]],
 ) -> dict[str, Any]:
     """Select tests conservatively; unknown changes explicitly require full validation.
+
+    Args:
+        changed: Repository-relative paths changed since the merge base.
+        sources: Mapping from repository-relative Python file path to source text, used to build the import graph.
+        tests: Test module paths, ``tests/...py``, from the collected test inventory.
+        contexts: Mapping from source file to the test modules that cover it, as returned by ``coverage_contexts``. An empty mapping means no validated coverage.
+
+    Returns:
+        Dict with ``mode`` (``"full"`` when any fallback reason applies, otherwise ``"impacted"``), ``tests`` (sorted test paths to run; the whole inventory in full mode), ``affected`` (sorted changed plus transitively dependent paths), ``reasons`` (why full validation is required, empty when none), ``advisory`` (always ``True``), and ``required_full_gate_unchanged`` (always ``True``).
 
     Raises:
         ValueError: If the test inventory is empty.
@@ -192,6 +230,16 @@ def plan_impacted_tests(
     receipt: Path,
 ) -> dict[str, Any]:
     """Use only coverage evidence bound to the exact merge base and inventory digest.
+
+    Args:
+        root: Repository root.
+        base: Base ref whose merge base with ``HEAD`` must equal the coverage evidence's source commit.
+        inventory: JSON list of collected test items, each with a ``nodeid``. Its SHA-256 must match the receipt.
+        data_path: Coverage data file. Its SHA-256 must match the receipt.
+        receipt: Quality-run receipt JSON. It is verified with ``verify_quality_manifest`` before use.
+
+    Returns:
+        The ``select_impacted_tests`` result plus ``merge_base`` (str), ``changed`` (list of str), and ``evidence_valid`` (bool). Coverage contexts are used only when ``evidence_valid`` is ``True``, which requires a clean source tree at the merge base and matching coverage and inventory digests.
 
     Raises:
         ValueError: If the collected test inventory is invalid.

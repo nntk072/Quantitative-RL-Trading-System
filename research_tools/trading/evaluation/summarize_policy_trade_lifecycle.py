@@ -616,6 +616,16 @@ def _cashflow_equity_reconciliation(
 def summarize_trade_lifecycle(run_dir: Path) -> dict[str, Any]:
     """Build a descriptive, position-ID-based reconciliation from recorded CSVs.
 
+    Args:
+        run_dir: Run directory with ``trades.csv``, ``fills.csv`` and ``positions.csv``. Metrics,
+            payout, cycle, breach and diagnostic files are read when present.
+
+    Returns:
+        Descriptive reconciliation dict built from the recorded CSVs. It holds decision and fill
+        counts, position exit reasons, holding times, lifecycle and PnL check counts, aggregate PnL,
+        payout, cycle and account-equity reconciliations, an integrity failure count, and the source
+        file hashes.
+
     Raises:
         FileNotFoundError: If required lifecycle inputs are missing.
         ValueError: If more than one payout file exists, or a ledger lacks required columns.
@@ -1089,6 +1099,11 @@ def _render_markdown(report: dict[str, Any]) -> str:
 
 def write_report(run_dir: Path, output_dir: Path) -> dict[str, Any]:
     """Write the trade lifecycle summary for a run into ``output_dir``.
+
+    Args:
+        run_dir: Run directory passed to ``summarize_trade_lifecycle``.
+        output_dir: Directory that receives the JSON and Markdown summaries and an evidence
+            manifest. It is created when missing.
 
     Returns:
         The summary dict that was written.

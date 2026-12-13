@@ -40,7 +40,11 @@ WHITE = "#ffffff"
 
 @figure_style
 def architecture_figure() -> Figure:
-    """Conceptual package layout; the generated dependency graph is authoritative."""
+    """Conceptual package layout; the generated dependency graph is authoritative.
+
+    Returns:
+        Matplotlib ``Figure`` drawing the conceptual package layout with boxes and arrows.
+    """
     fig, ax = canvas(
         11.5,
         5.0,
@@ -90,7 +94,11 @@ def architecture_figure() -> Figure:
 
 @figure_style
 def trade_lifecycle_figure() -> Figure:
-    """Trade lifecycle flowchart from docs/concepts/trade_lifecycle.md."""
+    """Trade lifecycle flowchart from docs/concepts/trade_lifecycle.md.
+
+    Returns:
+        Matplotlib ``Figure`` drawing the trade lifecycle flowchart.
+    """
     fig, ax = canvas(8.0, 7.0, "Trade lifecycle")
     ax.set_ylim(-0.06, 1.0)
     bw, bh, cx = 0.26, 0.065, 0.5
@@ -176,7 +184,12 @@ def trade_lifecycle_figure() -> Figure:
 
 @figure_style
 def observation_to_order_figure() -> Figure:
-    """Causal observation to proposed, then accepted or rejected, order (observations_and_actions.md)."""
+    """Causal observation to proposed, then accepted or rejected, order (observations_and_actions.md).
+
+    Returns:
+        Matplotlib ``Figure`` drawing the flow from causal observation to a proposed order and its
+        accepted or rejected outcome.
+    """
     fig, ax = canvas(
         11.5,
         3.8,
@@ -223,7 +236,11 @@ def observation_to_order_figure() -> Figure:
 
 @figure_style
 def htf_alignment_figure() -> Figure:
-    """Higher-timeframe values become visible only after their bar closes (no backward fill)."""
+    """Higher-timeframe values become visible only after their bar closes (no backward fill).
+
+    Returns:
+        Matplotlib ``Figure`` illustrating forward-only higher-timeframe alignment.
+    """
     with plt.rc_context(FIGURE_RC):
         fig, ax = plt.subplots(figsize=figure_size(11.0, 2.6))
     ax.set_xlim(0, 4)
@@ -254,7 +271,11 @@ def htf_alignment_figure() -> Figure:
 
 @figure_style
 def reverification_flow_figure() -> Figure:
-    """Artifact admission and reverification: what is written, and what is left unchanged."""
+    """Artifact admission and reverification: what is written, and what is left unchanged.
+
+    Returns:
+        Matplotlib ``Figure`` drawing the artifact reverification flow.
+    """
     fig, ax = canvas(
         11.5, 3.4, "Artifact admission and reverification (what changed, and what did not)"
     )
@@ -292,7 +313,15 @@ PUBLISHED: dict[str, Callable[[], Figure]] = {
 
 
 def render_svg(builder: Callable[[], Figure]) -> bytes:
-    """Return the SVG bytes of one schematic; the output is byte-identical across runs."""
+    """Return the SVG bytes of one schematic; the output is byte-identical across runs.
+
+    Args:
+        builder: Zero-argument callable that returns a Matplotlib ``Figure``.
+
+    Returns:
+        SVG document as bytes. Rendering uses fixed style settings and omits the date metadata, so
+        repeated runs produce identical bytes. The figure is closed after rendering.
+    """
     figure = builder()
     buffer = io.BytesIO()
     with plt.rc_context(SVG_RC):
@@ -302,7 +331,18 @@ def render_svg(builder: Callable[[], Figure]) -> bytes:
 
 
 def main(argv: list[str] | None = None, *, directory: Path = FIGURE_DIR) -> int:
-    """Write the published schematics (--write) or fail when a committed SVG has drifted (--check)."""
+    """Write the published schematics (--write) or fail when a committed SVG has drifted (--check).
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``. Exactly one of
+            ``--write`` (write the SVG files) or ``--check`` (compare against the committed files)
+            is required.
+        directory: Keyword-only directory that holds the SVG files. Defaults to ``FIGURE_DIR``.
+
+    Returns:
+        ``0`` when the SVG files were written or are current. ``1`` when ``--check`` finds a
+        committed SVG that is missing or differs; the drifted paths are printed.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="write the SVG files")

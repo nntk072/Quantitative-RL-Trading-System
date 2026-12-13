@@ -182,7 +182,18 @@ def _build_scenario(stratum: str, idx: int) -> dict[str, Any]:
 
 
 def run_stratified_parity_suite(scenarios_per_stratum: int = 24) -> dict[str, Any]:
-    """Run >=200 stratified scenarios on both TradingEnv and run_backtest."""
+    """Run >=200 stratified scenarios on both TradingEnv and run_backtest.
+
+    Args:
+        scenarios_per_stratum: Scenarios generated for each of the nine strata, so the suite runs
+            ``9 * scenarios_per_stratum`` scenarios.
+
+    Returns:
+        Dict with ``generated_at_utc``, ``total_scenarios``, ``passed_scenarios``,
+        ``failed_scenarios``, ``stratum_counts``, the first 20 ``mismatches`` and
+        ``overall_status``. The status is ``PASS`` only when there are no mismatches and at least
+        200 scenarios ran.
+    """
     strata = (
         "sl_hit",
         "tp_hit",
@@ -412,6 +423,15 @@ def run_stratified_parity_suite(scenarios_per_stratum: int = 24) -> dict[str, An
 def build_worked_real_trade_example(config_path: Path) -> dict[str, Any]:
     """Generate one deterministic real-data trade trace on US100.cash without outcome selection.
 
+    Args:
+        config_path: Configuration YAML whose training split supplies the M1 bars and TickBook for
+            the primary symbol.
+
+    Returns:
+        Dict with the symbol, the start and end of the replayed NY window, initial and final balance
+        and equity, and the trade event log from a deterministic replay of the first training NY
+        bars.
+
     Raises:
         RuntimeError: If the real-data trace lacks the training NY bars or TickBook.
     """
@@ -476,7 +496,14 @@ def build_worked_real_trade_example(config_path: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Execute >=200-scenario parity oracle and optional real-data trace."""
+    """Execute >=200-scenario parity oracle and optional real-data trace.
+
+    Args:
+        argv: Command-line arguments. ``None`` reads ``sys.argv``.
+
+    Returns:
+        Process exit status: 0 when the parity suite's ``overall_status`` is ``PASS``, otherwise 1.
+    """
     parser = argparse.ArgumentParser(description="Run E01 account/execution parity oracle.")
     parser.add_argument("--output-parity", type=Path, required=True)
     parser.add_argument("--scenarios-per-stratum", type=int, default=24)

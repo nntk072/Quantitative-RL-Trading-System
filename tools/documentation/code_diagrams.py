@@ -47,7 +47,16 @@ def _node_id(text: str) -> str:
 
 
 def command_surface(pyproject: Path, root: Path = ROOT) -> str:
-    """Flowchart from each installed command and each entrypoint script to the code it runs."""
+    """Flowchart from each installed command and each entrypoint script to the code it runs.
+
+    Args:
+        pyproject: ``pyproject.toml`` whose console scripts are listed.
+        root: Repository root. Defaults to the module ``ROOT``.
+
+    Returns:
+        Mermaid ``flowchart LR`` source text with one node per installed command, one per
+        repository entrypoint, and one per target module they run, joined by arrows.
+    """
     lines = ["flowchart LR", '    subgraph installed["Installed commands"]']
     scripts = console_scripts(pyproject)
     for command in scripts:
@@ -82,7 +91,16 @@ def _leaf_count(value: Any) -> int:
 
 
 def configuration_mindmap(default: Path) -> str:
-    """Mindmap of the top-level configuration sections with their leaf-key counts."""
+    """Mindmap of the top-level configuration sections with their leaf-key counts.
+
+    Args:
+        default: YAML configuration file whose top-level mapping gives the sections, such
+            as ``config/base/default.yaml``.
+
+    Returns:
+        Mermaid ``mindmap`` source text with one node per top-level section, labelled with
+        its leaf-key count.
+    """
     data = yaml.safe_load(default.read_text(encoding="utf-8"))
     lines = ["mindmap", "  root((default.yaml))"]
     for section, value in data.items():
@@ -101,7 +119,20 @@ def _is_dataclass_decorator(decorator: ast.expr) -> bool:
 
 
 def contract_classes(paths: Sequence[Path], root: Path = ROOT) -> list[ContractClass]:
-    """Every dataclass declared at module level in the given files, in file order."""
+    """Every dataclass declared at module level in the given files, in file order.
+
+    Args:
+        paths: Python source files to parse. Each file is read as text and parsed with
+            ``ast``; nothing is imported.
+        root: Repository root. Each class's module name is its file path relative to this
+            root, in POSIX form.
+
+    Returns:
+        List of ``ContractClass`` values, one per module-level dataclass, in the order the
+        files and their class definitions appear. Each carries the class name, module name,
+        and ``(field_name, annotation)`` pairs for its annotated fields. ``ClassVar``
+        fields are excluded.
+    """
     classes: list[ContractClass] = []
     for path in paths:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -130,7 +161,16 @@ def _mermaid_type(annotation: str) -> str:
 
 
 def contract_class_diagram(classes: Sequence[ContractClass]) -> str:
-    """Class diagram of the contract dataclasses, with an association where one field names another."""
+    """Class diagram of the contract dataclasses, with an association where one field names another.
+
+    Args:
+        classes: Contract dataclasses as returned by ``contract_classes``.
+
+    Returns:
+        Mermaid ``classDiagram`` source text. It has one class block per contract with its
+        fields, plus an arrow from a contract to another contract whenever one of its field
+        annotations names the other as a whole word.
+    """
     names = {contract.name for contract in classes}
     lines = ["classDiagram"]
     for contract in classes:
@@ -147,7 +187,17 @@ def contract_class_diagram(classes: Sequence[ContractClass]) -> str:
 
 
 def render_generated_views(root: Path = ROOT) -> str:
-    """Return the full generated reference page."""
+    """Return the full generated reference page.
+
+    Args:
+        root: Repository root. The contract modules, ``pyproject.toml``, and
+            ``config/base/default.yaml`` are read relative to it.
+
+    Returns:
+        Markdown text for the generated views page. It has three sections, each holding a
+        Mermaid block: the command surface, the configuration sections, and the contract
+        model.
+    """
     classes = contract_classes([root / path for path in CONTRACT_MODULES], root)
     parts = [
         "# Generated views",
@@ -190,7 +240,19 @@ def render_generated_views(root: Path = ROOT) -> str:
 
 
 def main(argv: list[str] | None = None, *, output: Path = OUTPUT, root: Path = ROOT) -> int:
-    """Write the generated page (--write) or fail when it differs from the code (--check)."""
+    """Write the generated page (--write) or fail when it differs from the code (--check).
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. Exactly one of ``--write`` or ``--check`` is required.
+        output: Generated page path that is written or compared.
+        root: Repository root used to render the page and to report relative paths.
+
+    Returns:
+        ``0`` after writing the page, or when the committed page already matches the code.
+        ``1`` in ``--check`` mode when the committed page is missing or differs from the
+        rendered text.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="write the generated page")

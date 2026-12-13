@@ -422,7 +422,17 @@ def _sign_flip_p_value(
         return 1.0, "one-sided paired sign-flip (less)"
 
     def is_extreme(mean: float) -> bool:
-        """Return whether a sign-flipped mean is at least as extreme as the observed mean."""
+        """Return whether a sign-flipped mean is at least as extreme as the observed mean.
+
+        Args:
+            mean: Mean of one sign-flipped draw to compare against the observed mean.
+
+        Returns:
+            ``True`` when ``mean`` is at least as extreme as ``observed`` for the configured
+            ``alternative``: ``mean >= observed`` for ``"greater"``, ``mean <= observed`` for
+            ``"less"``, and ``abs(mean) >= observed`` otherwise. A tolerance of ``1e-12`` is
+            applied.
+        """
         if alternative == "greater":
             return mean >= observed - 1e-12
         if alternative == "less":

@@ -30,7 +30,14 @@ TECHNICAL_D1_FEATURES = (
 
 
 def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes, read in 1 MiB blocks.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -40,6 +47,15 @@ def sha256_file(path: Path) -> str:
 
 def build_completed_daily_context(daily_bars: pd.DataFrame) -> pd.DataFrame:
     """Build simple daily states and mark when each completed bar is usable.
+
+    Args:
+        daily_bars: Daily bars with a ``close`` column and a timezone-aware ``DatetimeIndex``.
+
+    Returns:
+        DataFrame with one row per daily bar in time order. It holds the 5, 20 and 60 day log
+        returns, 20 day realized volatility, trend and volatility regime labels, ``available_at``
+        (the bar's close time, after which it may be used), and ``daily_bar_open``. Regime labels
+        are ``warmup`` until enough history exists.
 
     Raises:
         ValueError: If the daily bars lack a ``close`` column, or their index is not a
@@ -83,7 +99,17 @@ def build_completed_daily_context(daily_bars: pd.DataFrame) -> pd.DataFrame:
 
 
 def attach_completed_context(timestamps: pd.Series, daily_context: pd.DataFrame) -> pd.DataFrame:
-    """As-of join the last completed daily state to each decision timestamp."""
+    """As-of join the last completed daily state to each decision timestamp.
+
+    Args:
+        timestamps: Decision timestamps. Values that cannot be parsed are dropped from the result.
+        daily_context: Output of ``build_completed_daily_context``.
+
+    Returns:
+        DataFrame with one row per parseable input timestamp, in input order. Each row carries the
+        context of the latest daily bar whose ``available_at`` is at or before the decision time.
+        Decisions earlier than every ``available_at`` have missing context.
+    """
     decisions = pd.to_datetime(timestamps, utc=True, errors="coerce")
     available = daily_context.copy()
     available["available_at"] = pd.to_datetime(available["available_at"], utc=True)

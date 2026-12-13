@@ -26,14 +26,30 @@ ROOT = repository_root(__file__)
 
 
 def observation_shapes(observation: Any) -> dict[str, list[int]]:
-    """Return the shape of each observation component, keyed by component name."""
+    """Return the shape of each observation component, keyed by component name.
+
+    Args:
+        observation: Reset observation: a dict of component arrays, or a single array.
+
+    Returns:
+        Dict mapping each component name to its shape as a list of ints. A single array is keyed
+        ``observation``.
+    """
     if isinstance(observation, dict):
         return {str(key): list(np.asarray(value).shape) for key, value in observation.items()}
     return {"observation": list(np.asarray(observation).shape)}
 
 
 def gym_space_shapes(space: Any) -> dict[str, list[int]]:
-    """Return the shape of each sub-space of a Gym ``Dict`` space, keyed by name."""
+    """Return the shape of each sub-space of a Gym ``Dict`` space, keyed by name.
+
+    Args:
+        space: Gym space. A ``Dict`` space exposes its sub-spaces through ``spaces``.
+
+    Returns:
+        Dict mapping each sub-space name to its shape as a list of ints. A space without sub-spaces
+        is keyed ``observation``.
+    """
     children = getattr(space, "spaces", None)
     if isinstance(children, dict):
         return {str(key): list(child.shape) for key, child in children.items()}

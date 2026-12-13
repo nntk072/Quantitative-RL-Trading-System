@@ -22,6 +22,16 @@ def collect_test_inventory(
 ) -> dict[str, Any]:
     """Collect exact node IDs with the project-owned pytest marker rules.
 
+    Args:
+        out: Output directory that receives the collection log and ``test-inventory.json``.
+        timeout: Wall-clock limit in seconds for the pytest collection process.
+        paths: Explicit test paths passed to pytest. Must be non-empty, and no entry may start with ``-``.
+        marker: pytest marker expression passed with ``-m`` to select the project-owned test set.
+        env: Extra environment variables for the collection process. ``QRL_LOCAL_INVENTORY`` is always set to the inventory path and overrides any entry with the same name.
+
+    Returns:
+        Dict with ``status`` ``"ok"``, plus ``inventory`` (the collected rows) and ``count``. When collection does not succeed, ``status`` is ``"incomplete"`` and ``collection`` holds the failed run record.
+
     Raises:
         ValueError: If explicit test paths are not given.
     """
@@ -54,6 +64,12 @@ def collect_test_inventory(
 def read_test_duration_history(receipts: list[Path]) -> dict[str, float]:
     """Compute median total per-test durations across distinct supplied executions.
 
+    Args:
+        receipts: JSON-lines execution receipt files. Each file is one execution, and each row carries ``nodeid``, ``seconds``, and an optional ``subtest_index``.
+
+    Returns:
+        Mapping from node ID to the median of that test's total duration across the receipt files. Subtest rows are excluded because the parent call duration already includes them.
+
     Raises:
         ValueError: If a test duration is invalid.
     """
@@ -80,9 +96,17 @@ def balance_test_shards(
 ) -> list[dict[str, Any]]:
     """Use longest-first balancing; keep file-level fixtures together on request.
 
+    Args:
+        rows: Collected inventory rows, each with a unique ``nodeid``.
+        durations: Historical seconds per node ID. Nodes without history use the median of the known durations, or ``1.0`` when there is no history.
+        count: Requested shard count, at least 1. Fewer shards are returned when there are fewer groups than requested.
+        affinity: When ``True``, all tests in one file share a shard so file-level fixtures stay together. When ``False``, each node is its own group.
+
+    Returns:
+        List of shard dicts, each with ``nodes`` (node IDs) and ``seconds`` (estimated total). Groups are assigned longest-first to the least-loaded shard.
+
     Raises:
-        ValueError: If the inventory or shard count is invalid, historical durations are invalid, or
-            invalid, or the shard inventory does not match.
+        ValueError: If the inventory or shard count is invalid, historical durations are invalid, or the shard inventory does not match.
     """
     nodes = [row["nodeid"] for row in rows]
     if not nodes or len(nodes) != len(set(nodes)) or count < 1:
@@ -186,7 +210,23 @@ def run_balanced_test_shards(
     affinity: bool,
     env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Collect, plan and run with affinity/cgroup/memory limits and isolated receipts."""
+    """Collect, plan and run with affinity/cgroup/memory limits and isolated receipts.
+
+    Args:
+        out: Output directory for the collection log, the shard plan, the resource budget, and each shard's directory.
+        timeout: Wall-clock limit in seconds for the collection and for each shard process.
+        paths: Explicit test paths passed to pytest.
+        marker: pytest marker expression selecting the project-owned test set.
+        count: Requested shard count.
+        workers: Requested number of concurrent shard workers. The effective number is limited by the discovered worker capacity.
+        memory_mib: Memory budget in MiB per worker, used by the capacity check.
+        history: Execution receipt files used to estimate per-test durations.
+        affinity: Keep file-level groups together when planning shards.
+        env: Extra environment variables for the collection and shard processes.
+
+    Returns:
+        Dict with ``status`` (``"insufficient_resources"`` when no worker fits, ``"incomplete"`` when collection fails or a shard is neither ok nor findings, ``"findings"`` when a shard reports findings, otherwise ``"ok"``), ``shards``, ``capacity``, and ``runs`` (one record per shard). A failed collection returns its own collection record instead.
+    """
     collected = collect_test_inventory(out, timeout, paths, marker, env)
     if collected["status"] != "ok":
         return collected

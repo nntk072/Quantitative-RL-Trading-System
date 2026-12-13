@@ -120,9 +120,15 @@ def _pair(pair: Any, *, seed: int, interval: tuple[str, str]) -> dict[str, Any]:
 def build_payload(spec: dict[str, Any], *, study_path: Path | None = None) -> dict[str, Any]:
     """Build a payload from checksummed persisted run artifacts, not supplied metrics.
 
+    Args:
+        spec: Source specification mapping. Only ``schema_version``, ``comparison_id``, ``evaluation_exposure`` (``development`` or ``exposed_report_only``), ``purpose`` (``selection`` or ``report_only``), ``declared_interval``, ``expected_seeds``, and ``pairs`` are accepted, so metric values cannot be supplied directly. Each pair references persisted run directories.
+        study_path: Representation study YAML. ``None`` uses ``config/research/representation_study.yaml`` under the repository root.
+
+    Returns:
+        Payload dict with ``schema``, ``comparison_id``, ``contrast`` (``"C_minus_B"``), ``intervention_field``, ``purpose``, ``evaluation_exposure``, ``declared_interval``, ``expected_seeds``, the valid economic outcome and scientific invalid reason vocabularies, ``pairs`` built from the run artifacts, and ``protocol_schema_version``.
+
     Raises:
-        ValueError: If the source schema, exposure, purpose, period, seed set, pair fields, or run
-            run directories are invalid.
+        ValueError: If the source schema, exposure, purpose, period, seed set, pair fields, or run directories are invalid.
     """
     if spec.get("schema_version") != SOURCE_SCHEMA:
         raise ValueError("unsupported representation pair source schema")

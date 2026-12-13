@@ -25,7 +25,14 @@ def _svg(body: str, title: str) -> str:
 
 
 def render_fixture_a(data: dict[str, object]) -> str:
-    """Return the SVG for the first synthetic entry-timing fixture."""
+    """Return the SVG for the first synthetic entry-timing fixture.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Must contain ``fixture_a_confirmed_long`` with ``bars`` (OHLC dicts), ``stop``, ``target``, and the ``*_at`` timestamp labels shown in the caption.
+
+    Returns:
+        SVG document text (``str``) for the confirmed PO3-IFVG long entry-timing diagram.
+    """
     fixture = data["fixture_a_confirmed_long"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -35,7 +42,14 @@ def render_fixture_a(data: dict[str, object]) -> str:
     pmin, pmax = 90.0, 155.0
 
     def y(price: float) -> float:
-        """Map a price to its SVG y coordinate."""
+        """Map a price to its SVG y coordinate.
+
+        Args:
+            price: Price in the same units as the fixture bars.
+
+        Returns:
+            SVG y coordinate in pixels (``float``), linear in ``price`` on the fixed 90 to 155 price scale of the enclosing function.
+        """
         return high_y + (pmax - price) / (pmax - pmin) * (low_y - high_y)
 
     marks: list[str] = []
@@ -75,7 +89,14 @@ def render_fixture_a(data: dict[str, object]) -> str:
 
 
 def render_incorrect_same_bar_entry(data: dict[str, object]) -> str:
-    """Return the SVG for the same-bar entry case that the timing rules reject."""
+    """Return the SVG for the same-bar entry case that the timing rules reject.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Reads ``fixture_a_confirmed_long`` for the confirmation bar open timestamp and ``earliest_fill_at``.
+
+    Returns:
+        SVG document text (``str``) showing the same-bar fill that the timing rules reject.
+    """
     fixture = data["fixture_a_confirmed_long"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -100,7 +121,14 @@ def render_incorrect_same_bar_entry(data: dict[str, object]) -> str:
 
 
 def render_fixture_b(data: dict[str, object]) -> str:
-    """Return the SVG for the second synthetic entry-timing fixture."""
+    """Return the SVG for the second synthetic entry-timing fixture.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Reads ``fixture_b_idea2_gate`` for the previous completed session high, low, midpoint, label, and decision close.
+
+    Returns:
+        SVG document text (``str``) for the previous-session premium-gate diagram.
+    """
     fixture = data["fixture_b_idea2_gate"]
     assert isinstance(fixture, dict)
     session = fixture["previous_completed_session"]
@@ -111,7 +139,14 @@ def render_fixture_b(data: dict[str, object]) -> str:
     y_top, y_bottom = 120, 420
 
     def y(price: float) -> float:
-        """Map a price to its SVG y coordinate."""
+        """Map a price to its SVG y coordinate.
+
+        Args:
+            price: Price in the same units as the session levels.
+
+        Returns:
+            SVG y coordinate in pixels (``float``), linear between the session low (y=420) and high (y=120) of the enclosing function.
+        """
         return y_bottom - (price - lo) / (hi - lo) * (y_bottom - y_top)
 
     body = [
@@ -130,7 +165,14 @@ def render_fixture_b(data: dict[str, object]) -> str:
 
 
 def render_retest(data: dict[str, object]) -> str:
-    """Return the SVG for the retest entry-timing fixture."""
+    """Return the SVG for the retest entry-timing fixture.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Reads ``fixture_a_confirmed_long.optional_retest_example`` for the touch price, touch bar, and earliest fill bar.
+
+    Returns:
+        SVG document text (``str``) for the optional confirmed-retest diagram, drawn separately from the main entry.
+    """
     fixture = data["fixture_a_confirmed_long"]
     assert isinstance(fixture, dict)
     retest = fixture["optional_retest_example"]
@@ -149,7 +191,14 @@ def render_retest(data: dict[str, object]) -> str:
 
 
 def render_swing_confirmation(data: dict[str, object]) -> str:
-    """Return the SVG for the swing-confirmation entry-timing fixture."""
+    """Return the SVG for the swing-confirmation entry-timing fixture.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Reads ``swing_confirmation`` for the five ``bars`` (``high`` and ``time``), the pivot time, confirmation time, and decision timestamps.
+
+    Returns:
+        SVG document text (``str``) for the swing pivot confirmation diagram.
+    """
     fixture = data["swing_confirmation"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -185,7 +234,14 @@ def render_swing_confirmation(data: dict[str, object]) -> str:
 
 
 def render_order_block_retest(data: dict[str, object]) -> str:
-    """Return the SVG for the order-block retest entry-timing fixture."""
+    """Return the SVG for the order-block retest entry-timing fixture.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Reads ``order_block_retest`` for the four ``bars`` (``time``), zone creation time, overlap and confirmation labels.
+
+    Returns:
+        SVG document text (``str``) for the order-block retest diagram.
+    """
     fixture = data["order_block_retest"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -218,7 +274,14 @@ def render_order_block_retest(data: dict[str, object]) -> str:
 
 
 def render_smt_missing_secondary_bar(data: dict[str, object]) -> str:
-    """Return the SVG for the SMT fixture with a missing secondary bar."""
+    """Return the SVG for the SMT fixture with a missing secondary bar.
+
+    Args:
+        data: Parsed synthetic fixture mapping loaded by ``main``. Values are illustrative, not market observations. Reads ``smt_missing_secondary_bar`` for the previous and next secondary source times, the primary decision time, and the secondary close values.
+
+    Returns:
+        SVG document text (``str``) for the SMT forward-fill availability diagram.
+    """
     fixture = data["smt_missing_secondary_bar"]
     assert isinstance(fixture, dict)
     body = [
@@ -240,7 +303,11 @@ def render_smt_missing_secondary_bar(data: dict[str, object]) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Write every synthetic entry-timing example figure to the output directory."""
+    """Write every synthetic entry-timing example figure to the output directory.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads ``sys.argv[1:]``. Supports ``--fixture`` (synthetic fixture JSON path) and ``--output-dir`` (directory that receives the seven SVG files).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)

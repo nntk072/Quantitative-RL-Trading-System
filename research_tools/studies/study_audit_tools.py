@@ -13,7 +13,18 @@ from research_tools.studies.study_plan import build_study_plan
 def audit_registered_configs(
     root: Path, study: Mapping[str, Any], output_dir: Path
 ) -> dict[str, Any]:
-    """Return the resolved question/config inventory without launching studies."""
+    """Return the resolved question/config inventory without launching studies.
+
+    Args:
+        root: Repository root used to build the study plan.
+        study: Study mapping. It is accepted for the audit interface and is not read.
+        output_dir: Output directory. It is accepted for the audit interface and is not written.
+
+    Returns:
+        Inventory dict with ``diagnostic_status`` (``validated``), module and study counts, study
+        type counts, the IDs of registered empirical studies that were not run, and one disposition
+        row per study with its source paths, config paths, and effective input digest.
+    """
     del study, output_dir
     plan = build_study_plan(root)
     type_counts = Counter(item["type"] for module in plan["modules"] for item in module["studies"])

@@ -286,6 +286,17 @@ def _terminal_reward_check(bars: pd.DataFrame, features: pd.DataFrame, cfg: Any)
 def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False) -> dict[str, Any]:
     """Run bounded policy learning, checkpoint reload, and evaluator replay.
 
+    Args:
+        config_path: Survival-objective configuration YAML. Its observation schema must be
+            account-state-v2.
+        output_dir: Fresh output directory. It must not exist and is created.
+        require_cuda: When True, fail unless a CUDA device is available and the source tree is
+            clean.
+
+    Returns:
+        Smoke summary dict, also written as ``smoke_summary.json``. It covers the bounded fit,
+        checkpoint reload and continuation, evaluator replay, and terminal-reward checks.
+
     Raises:
         FileExistsError: If ``output_dir`` already exists.
         RuntimeError: If CUDA is required but unavailable, the observation or trade-setup schema is

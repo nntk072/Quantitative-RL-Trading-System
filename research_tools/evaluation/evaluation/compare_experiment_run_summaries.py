@@ -105,7 +105,18 @@ def _fmt_delta(value: float, *, kind: str) -> str:
 
 
 def render_comparison(control_path: Path, treatment_path: Path) -> str:
-    """Return a compact train/test comparison with treatment-minus-control deltas."""
+    """Return a compact train/test comparison with treatment-minus-control deltas.
+
+    Args:
+        control_path: Experiment summary JSON for the control arm.
+        treatment_path: Experiment summary JSON for the treatment arm. Its settings must match the
+            control summary.
+
+    Returns:
+        Markdown text. It holds the run identity table for both arms, the matched settings, and
+        train and test metric tables in which each delta is the treatment minus the control. It also
+        lists coverage and the interpretation limits of a single-seed comparison.
+    """
     variant = "sustainable_growth_ppo_dsr"
     control = _load_summary(control_path, variant=variant)
     treatment = _load_summary(treatment_path, variant=variant)

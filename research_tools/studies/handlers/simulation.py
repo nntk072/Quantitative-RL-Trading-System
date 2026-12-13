@@ -12,6 +12,14 @@ from typing import Any
 def run_parity_checks(root: Path, study: Mapping[str, Any], output_dir: Path) -> dict[str, Any]:
     """Execute declared simulator parity pytest paths as one bounded process.
 
+    Args:
+        root: Repository root. The pytest process runs with this as its working directory.
+        study: Registered study mapping. Its ``checks`` entry must be a non-empty list of pytest paths.
+        output_dir: Directory that receives ``pytest.stdout.txt`` and ``pytest.stderr.txt``.
+
+    Returns:
+        Dict with ``diagnostic_status`` (``"passed"`` or ``"failed"`` from the pytest return code), the executed ``command``, ``returncode``, the sorted unique ``checks``, and the relative names of the stdout and stderr files.
+
     Raises:
         ValueError: If the study does not register pytest paths for the parity checks.
     """

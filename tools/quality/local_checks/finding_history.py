@@ -27,7 +27,18 @@ def _finding_index(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 def compare_finding_rows(
     before: list[dict[str, Any]], after: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    """Classify new, existing, resolved, moved and severity-changed findings."""
+    """Classify new, existing, resolved, moved and severity-changed findings.
+
+    Args:
+        before: Normalized finding rows from the earlier scan. Each row needs a version 2
+            ``fingerprint`` and may carry ``line`` and ``severity``.
+        after: Normalized finding rows from the later scan, with the same fields as ``before``.
+
+    Returns:
+        Dict of sorted fingerprint lists: ``new``, ``resolved``, ``existing``, ``moved`` (existing
+        findings whose line changed), and ``severity_changed`` (existing findings whose severity
+        changed).
+    """
     old, new = _finding_index(before), _finding_index(after)
     common = old.keys() & new.keys()
     return {
@@ -42,7 +53,18 @@ def compare_finding_rows(
 
 
 def comparable_scan(before: dict[str, Any], after: dict[str, Any]) -> bool:
-    """Require equal verified scope, actual tool version and scanner configuration."""
+    """Require equal verified scope, actual tool version and scanner configuration.
+
+    Args:
+        before: Scan summary row for the earlier run, with ``status``, ``version_sha256``,
+            ``config_sha256``, and ``scope`` keys.
+        after: Scan summary row for the later run, with the same keys as ``before``.
+
+    Returns:
+        ``True`` when both runs have status ``ok`` or ``findings``, equal non-empty tool and
+        configuration digests, complete inventories, and equal non-empty assessed and equal intended
+        scopes. ``False`` otherwise.
+    """
     if any(row.get("status") not in {"ok", "findings"} for row in (before, after)):
         return False
     if any(
@@ -62,6 +84,16 @@ def comparable_scan(before: dict[str, Any], after: dict[str, Any]) -> bool:
 
 def compare_finding_manifests(before: Path, after: Path) -> dict[str, Any]:
     """Validate source-identified scan artifacts and compare only comparable tools.
+
+    Args:
+        before: Verified static-analysis quality manifest for the earlier source.
+        after: Verified static-analysis quality manifest for the later source.
+
+    Returns:
+        Dict with ``status`` (``scope_limited``, ``findings``, or ``ok``), the ``before`` and
+        ``after`` source commits, ``tools`` mapping each analyzer to its comparison, and a
+        ``qualification`` statement. Each analyzer entry is either ``compared`` with counts and
+        changes, or ``incomparable`` with a reason.
 
     Raises:
         ValueError: If the manifests are not source-identified static analysis manifests, the

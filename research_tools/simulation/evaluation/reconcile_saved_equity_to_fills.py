@@ -386,8 +386,17 @@ def audit_saved_equity_to_fills(
 ) -> dict[str, Any]:
     """Audit the saved equity series of every run against its fills.
 
+    Args:
+        packet_root: Evidence packet directory whose ``evidence_manifest.json`` lists the reports to
+            audit.
+        identity_path: Input identity JSON. Its hash is recorded in the payload.
+        output: JSON path that receives the audit payload. Parent directories are created.
+        abs_tolerance: Absolute tolerance for matching the reconstructed and saved equity values.
+
     Returns:
-        The audit report dict keyed by run.
+        Audit payload dict with ``status`` (``exact_reconstruction`` when every partition
+        reconciles, otherwise ``reconciliation_mismatch``), the analysis script and input identity
+        hashes, and the per-partition ``results``.
     """
     packet = json.loads((packet_root / "evidence_manifest.json").read_text(encoding="utf-8"))
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -441,7 +450,11 @@ def audit_saved_equity_to_fills(
 
 
 def main() -> int:
-    """Reconcile saved equity against fills from the command line."""
+    """Reconcile saved equity against fills from the command line.
+
+    Returns:
+        Process exit status: 0 when the audit status is ``exact_reconstruction``, otherwise 1.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--packet-root",

@@ -227,7 +227,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="stage", required=True)
 
     def common(p: argparse.ArgumentParser) -> None:
-        """Add the arguments shared by every stage to subparser ``p``."""
+        """Add the arguments shared by every stage to subparser ``p``.
+
+        Args:
+            p: Subparser to which the options shared by every stage are added.
+        """
         p.add_argument(
             "--resolved-configs",
             type=Path,

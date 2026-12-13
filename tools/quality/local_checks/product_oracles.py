@@ -11,7 +11,11 @@ import pandas as pd
 
 
 def oracle_risk_capacity(data: bytes) -> None:
-    """Compare account and risk calculations against exact integer-cent arithmetic."""
+    """Compare account and risk calculations against exact integer-cent arithmetic.
+
+    Args:
+        data: Fuzzer input bytes, zero-padded to 12 bytes and read as six little-endian uint16 values: account capacity (USD), equity offset, daily loss limit, risk fraction and agent cap numerators (divided by 65536), and the execution reserve (USD).
+    """
     from trading.account.limits import canonical_daily_loss, daily_floor, remaining_daily_capacity
     from trading.risk.budget import approve_dynamic_risk
 
@@ -35,7 +39,11 @@ def oracle_risk_capacity(data: bytes) -> None:
 
 
 def oracle_action_geometry(data: bytes) -> None:
-    """Exercise versioned action coordinates and candidate geometry round trips."""
+    """Exercise versioned action coordinates and candidate geometry round trips.
+
+    Args:
+        data: Fuzzer input bytes, zero-padded to 5 bytes. Byte 0 bits set the action-schema flags (direction, stop-loss mode, take-profit mode, multi-TP, simplex). Bytes 1 to 4 index the trade-setup idea, setup timeframe, direction, and candidate-geometry entry type.
+    """
     from decisioning.actions import build_action_schema
     from decisioning.trade_setup import (
         CANDIDATE_GEOMETRY_ENTRY_TYPES,
@@ -82,7 +90,11 @@ def oracle_action_geometry(data: bytes) -> None:
 
 
 def oracle_tick_lookup(data: bytes) -> None:
-    """Compare source-order quote lookup and limit crossing with linear search."""
+    """Compare source-order quote lookup and limit crossing with linear search.
+
+    Args:
+        data: Fuzzer input bytes. The first 76 bytes build a synthetic tick book of up to 24 quotes (nanosecond gaps, bid and ask in eighths above 100). The leading bytes choose the query time, side, strict-crossing flag, and expiry window.
+    """
     from market_data.loading.ticks import TickBook
 
     raw = data.ljust(4, b"\0")[:76]
@@ -113,7 +125,14 @@ def oracle_tick_lookup(data: bytes) -> None:
     expiry = query + (raw[3] % 30) * 1000000
 
     def crosses_limit(row: tuple[int, float, float]) -> bool:
-        """Apply the independent bid/ask crossing definition."""
+        """Apply the independent bid/ask crossing definition.
+
+        Args:
+            row: Tuple of ``(time_ns, bid, ask)`` from the synthetic tick book.
+
+        Returns:
+            ``True`` when the row crosses ``limit`` for the enclosing ``side`` (ask for a buy, bid for a sell). Strict mode uses ``<`` and ``>``; otherwise ``<=`` and ``>=``.
+        """
         if side == 1:
             return row[2] < limit if strict else row[2] <= limit
         return row[1] > limit if strict else row[1] >= limit
@@ -126,7 +145,11 @@ def oracle_tick_lookup(data: bytes) -> None:
 
 
 def oracle_temporal_integrity(data: bytes) -> None:
-    """Check purged fold geometry and higher-timeframe causal visibility."""
+    """Check purged fold geometry and higher-timeframe causal visibility.
+
+    Args:
+        data: Fuzzer input bytes, zero-padded to 4 bytes. They set the series length, fold count, purge length, embargo length, and the M3, M5, or M10 timeframe used for higher-timeframe alignment.
+    """
     from market_data.splits.walkforward import purged_walk_forward
     from market_data.transforms.align import align_timeframes
 
@@ -152,7 +175,11 @@ def oracle_temporal_integrity(data: bytes) -> None:
 
 
 def oracle_fill_and_drawdown(data: bytes) -> None:
-    """Compare costs and drawdown with independently calculated finite inputs."""
+    """Compare costs and drawdown with independently calculated finite inputs.
+
+    Args:
+        data: Fuzzer input bytes, zero-padded to 3 and truncated to 40 bytes. The first two bytes set the spread and commission per lot (in eighths). The third byte sets the lot count for ``total_cost``. The remaining bytes form the equity curve for the drawdown check.
+    """
     from evaluation.metrics.performance import max_drawdown
     from trading.execution.costs import CostModel
 
@@ -173,6 +200,9 @@ def oracle_artifact_and_config(data: bytes) -> None:
 
     Raises:
         AssertionError: If an unknown optimizer config key is accepted.
+
+    Args:
+        data: Fuzzer input bytes. The first 32 bytes are hex-encoded into the artifact identity payload and into an unknown optimizer config key.
     """
     from artifacts.identity import artifact_id
     from configuration.configuration_loader import load_config
@@ -211,6 +241,11 @@ ORACLE_MODULES = {
 
 
 def exercise_product_oracles(data: bytes, target: str) -> None:
-    """Run one bounded oracle or every registered product oracle."""
+    """Run one bounded oracle or every registered product oracle.
+
+    Args:
+        data: Fuzzer input bytes. Only the first 128 bytes are passed to each oracle.
+        target: Name of one entry in ``PRODUCT_ORACLES``, or ``"all"`` to run every registered oracle.
+    """
     for name in PRODUCT_ORACLES if target == "all" else [target]:
         PRODUCT_ORACLES[name](data[:128])
