@@ -492,7 +492,7 @@ is read by every listed package.
 | `strategy.risk.max_stop_setup_atr_mult` | `number` | `0.0` | `trading/strategies` |
 | `strategy.risk.min_stop_setup_atr_mult` | `number` | `0.0` | `trading/strategies` |
 | `strategy.risk.risk_frac_range` | `array` | `[0.0,0.01]` | `trading/strategies` |
-| `strategy.risk.rr_range` | `array` | `[1.5,5.0]` | `trading/strategies` |
+| `strategy.risk.rr_range` | `array` | `[1.0,5.0]` | `trading/strategies` |
 | `strategy.risk.sl_buffer_pts` | `number` | `1.0` | `trading/strategies` |
 | `strategy.risk.sl_mode` | `string` | `"fixed"` | `trading/strategies` |
 | `strategy.risk.structural_exits` | `boolean` | `false` | `trading/strategies` |

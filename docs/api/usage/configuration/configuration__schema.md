@@ -12,7 +12,7 @@ This page contains 1 public callable records owned by `configuration.schema`. St
 
 **Observed usage:**
 
-1. [production caller: `reject_unknown_keys`](../../../../configuration/schema.py#L60)
+1. [production caller: `reject_unknown_keys`](../../../../configuration/schema.py#L69)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -93,22 +93,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Size the stop exposure so stop risk plus per-lot costs fit the budget.
 
-**Exact API:** {py:obj}`trading.risk.sizing.compute_lots_with_execution_reserve` · **Source:** [trading/risk/sizing.py:151](../../../../trading/risk/sizing.py#L151)
+**Exact API:** {py:obj}`trading.risk.sizing.compute_lots_with_execution_reserve` · **Source:** [trading/risk/sizing.py:152](../../../../trading/risk/sizing.py#L152)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  total_risk_budget_usd: Numeric value used for the total risk budget usd.
+  total_risk_budget_usd: Total dollar budget for stop risk plus execution reserve.
   equity: Current account equity in account currency.
-  risk_frac: Numeric value used for the risk frac.
-  entry_price: Price at which the position was opened.
-  sl_price: Numeric value used for the sl price.
-  contract_size: Number specifying the contract size for this operation.
-  execution_reserve_per_lot: Numeric value used for the execution reserve per lot.
-  min_lot: Numeric value used for the min lot.
-  max_lot: Numeric value used for the max lot.
+  risk_frac: Equity risk fraction passed through to ``compute_lots``
+      (ignored there because an explicit dollar risk is supplied).
+  entry_price: Proposed entry price.
+  sl_price: Stop price.
+  contract_size: Units represented by one lot.
+  execution_reserve_per_lot: Modeled execution cost per lot in dollars.
+  min_lot: Smallest tradable size.
+  max_lot: Largest tradable size.
   point_value: Account-currency value of one price unit per contract-size unit.
   lot_step: Broker volume increment. The result is rounded down to this step.
   ```
@@ -116,7 +117,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``compute_lots_with_execution_reserve``.
+  Affordable lots rounded down to ``lot_step``; ``0.0`` when the budget,
+  stop distance or all-in risk is not positive, or the result is below ``min_lot``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``lot_step`` is not finite and positive.
   ```
 
 **Observed usage:**
@@ -362,15 +370,15 @@ print(
 
   ```text
   stop_distance: Entry-to-stop distance in price units.
-  lots: Numeric value used for the lots.
-  contract_size: Number specifying the contract size for this operation.
-  point_value: Numeric value used for the point value.
+  lots: Position size in lots.
+  contract_size: Units represented by one lot.
+  point_value: Account-currency value per price unit per contract-size unit.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``stop_loss_risk_usd``.
+  ``abs(stop_distance) * lots * contract_size * point_value``, never negative.
   ```
 
 **Observed usage:**

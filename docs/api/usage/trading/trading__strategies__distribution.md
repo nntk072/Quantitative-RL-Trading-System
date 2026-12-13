@@ -8,7 +8,7 @@ This page contains 10 public callable records owned by `trading.strategies.distr
 
 **Purpose:** Distribution is caught after an opposing fair-value gap fails.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy` · **Source:** [trading/strategies/distribution.py:69](../../../../trading/strategies/distribution.py#L69)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy` · **Source:** [trading/strategies/distribution.py:73](../../../../trading/strategies/distribution.py#L73)
 
 **Observed usage:**
 
@@ -58,14 +58,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve inverse-gap stop columns once for the step loop.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.bind_columns` · **Source:** [trading/strategies/distribution.py:141](../../../../trading/strategies/distribution.py#L141)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.bind_columns` · **Source:** [trading/strategies/distribution.py:151](../../../../trading/strategies/distribution.py#L151)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  columns: Items supplied for the columns, in input order.
+  columns: Column labels of the feature frame the environment will serve.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -94,20 +94,20 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Long when the up bias and the long distribution leg are both on.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.context_direction` · **Source:** [trading/strategies/distribution.py:259](../../../../trading/strategies/distribution.py#L259)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.context_direction` · **Source:** [trading/strategies/distribution.py:276](../../../../trading/strategies/distribution.py#L276)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``context_direction``.
+  ``1`` when long distribution is ready, else ``-1`` when short is, else ``0``.
   ```
 
 **Observed usage:**
@@ -158,26 +158,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** True on a distribution bar after the matching inverse gap printed.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.distribution_ready` · **Source:** [trading/strategies/distribution.py:277](../../../../trading/strategies/distribution.py#L277)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.distribution_ready` · **Source:** [trading/strategies/distribution.py:294](../../../../trading/strategies/distribution.py#L294)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Whether distribution ready meets the requested condition.
+  True when the distribution leg is ready; False for any other
+  ``direction``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `validate_entry`](../../../../trading/strategies/distribution.py#L164)
+1. [production caller: `validate_entry`](../../../../trading/strategies/distribution.py#L175)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -188,7 +189,7 @@ def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
     return self.previous_session_pd_eligible(row, direction)
 ```
 
-2. [production caller: `context_direction`](../../../../trading/strategies/distribution.py#L273)
+2. [production caller: `context_direction`](../../../../trading/strategies/distribution.py#L290)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -212,7 +213,7 @@ def context_direction(self, row: pd.Series) -> int:
 
 **Purpose:** Return the premium/discount rejection label for this entry.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.entry_rejection_reason` · **Source:** [trading/strategies/distribution.py:168](../../../../trading/strategies/distribution.py#L168)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.entry_rejection_reason` · **Source:** [trading/strategies/distribution.py:179](../../../../trading/strategies/distribution.py#L179)
 
 **Inputs and outputs:**
 
@@ -220,13 +221,16 @@ def context_direction(self, row: pd.Series) -> int:
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``entry_rejection_reason``.
+  ``missing_previous_session`` when the midpoint or decision close is
+  not finite, ``premium_block`` for a long at or above the midpoint,
+  ``discount_block`` for a short at or below it, else ``entry_gate``.
+  Only the previous-session gate yields the first three labels.
   ```
 
 **Observed usage:**
@@ -281,26 +285,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Per-entry strict discount/premium check; equality is ineligible.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.previous_session_pd_eligible` · **Source:** [trading/strategies/distribution.py:189](../../../../trading/strategies/distribution.py#L189)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.previous_session_pd_eligible` · **Source:** [trading/strategies/distribution.py:203](../../../../trading/strategies/distribution.py#L203)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Whether previous session pd eligible meets the requested condition.
+  True when the gate is off; otherwise True only for a long strictly
+  below, or a short strictly above, the previous session midpoint,
+  and False when either value is not finite or ``direction`` is invalid.
   ```
 
 **Observed usage:**
 
-1. [production caller: `validate_entry`](../../../../trading/strategies/distribution.py#L166)
+1. [production caller: `validate_entry`](../../../../trading/strategies/distribution.py#L177)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -322,7 +328,7 @@ def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
 
 **Purpose:** Structural SL ladder (sweep extremes instead of manip).
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.sl_candidates` · **Source:** [trading/strategies/distribution.py:314](../../../../trading/strategies/distribution.py#L314)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.sl_candidates` · **Source:** [trading/strategies/distribution.py:338](../../../../trading/strategies/distribution.py#L338)
 
 **Inputs and outputs:**
 
@@ -330,13 +336,16 @@ def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``sl_candidates``, in the declared order.
+  ``(name, price)`` finite stop levels: swing, sweep and session
+  extremes, live inverse-gap zone edges, and, outside legacy mode,
+  the inverse-gap far edge and through-zone extreme. Empty for any
+  other ``direction``.
   ```
 
 **Observed usage:**
@@ -374,7 +383,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the swept low for longs or swept high for shorts.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.sl_reference` · **Source:** [trading/strategies/distribution.py:209](../../../../trading/strategies/distribution.py#L209)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.sl_reference` · **Source:** [trading/strategies/distribution.py:225](../../../../trading/strategies/distribution.py#L225)
 
 **Inputs and outputs:**
 
@@ -382,13 +391,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Selected swept level for the trade direction.
+  The sweep low level for a long, else the sweep high level; ``None`` when not finite.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -417,7 +426,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Named structural targets; the TP resolver validates each side.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.target_candidates` · **Source:** [trading/strategies/distribution.py:226](../../../../trading/strategies/distribution.py#L226)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.target_candidates` · **Source:** [trading/strategies/distribution.py:242](../../../../trading/strategies/distribution.py#L242)
 
 **Inputs and outputs:**
 
@@ -425,13 +434,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``float`` values.
+  Mode name mapped to a level (NaN when missing): liquidity at the
+  sweep level and the previous-day extreme on the profit side.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -460,7 +470,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Distribution after the opposing gap fails, when the gate is enforced.
 
-**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.validate_entry` · **Source:** [trading/strategies/distribution.py:154](../../../../trading/strategies/distribution.py#L154)
+**Exact API:** {py:obj}`trading.strategies.distribution.DistributionStrategy.validate_entry` · **Source:** [trading/strategies/distribution.py:164](../../../../trading/strategies/distribution.py#L164)
 
 **Inputs and outputs:**
 
@@ -468,13 +478,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Whether validate entry meets the requested condition.
+  True when the distribution gate (if enforced) and the previous-session
+  premium/discount gate (if enabled) both pass.
   ```
 
 **Observed usage:**

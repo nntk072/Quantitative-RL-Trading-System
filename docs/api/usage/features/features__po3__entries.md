@@ -15,20 +15,30 @@ This page contains 1 public callable records owned by `features.po3.entries`. St
 - **Args:**
 
   ```text
-  index: Position or label identifying the requested item.
-  session_start: Text or path value identifying the session start.
-  session_end: Text or path value identifying the session end.
+  index: Bar timestamps. The session window is read in the index's own timezone.
+  session_start: Session start as ``HH:MM``.
+  session_end: Session end as ``HH:MM``; must be later than ``session_start``.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``build_po3_phase_features``.
+  A DataFrame indexed like ``index``. Its ``po3_phase`` column is -1
+  outside the session and 0/1/2 for accumulation, manipulation, and
+  distribution while active. Its ``session_progress`` column is the fraction
+  of session elapsed, clipped to [0, 1]; the phase sentinel distinguishes
+  clipped out-of-session values from active session boundaries.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``session_end`` is not later than ``session_start``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L528)
+1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L550)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -46,9 +56,9 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             )
             feat = pd.concat([feat, po3], axis=1)
 
-            # FVG zones cover the primary timeframe and configured higher timeframes.
-            # build_fvg_zone_features is TF-agnostic, so this is purely what goes
-            # into the loop: ["M1"] + htf_timeframes (config-overridable via
+        # FVG zones cover M1 and the configured higher timeframes (``fvg_timeframes``
+        # overrides), giving M1_fvg_*/M5_fvg_*/... columns.
+        if bool(getattr(feat_cfg, "include_fvg_ifvg", False)):
 # … caller assertions omitted …
 ```
 

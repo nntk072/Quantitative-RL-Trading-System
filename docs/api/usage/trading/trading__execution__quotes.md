@@ -8,7 +8,7 @@ This page contains 10 public callable records owned by `trading.execution.quotes
 
 **Purpose:** Uncapped adverse move, in points, of a tick fill against its reference price.
 
-**Exact API:** {py:obj}`trading.execution.quotes.adverse_points_vs_reference` · **Source:** [trading/execution/quotes.py:46](../../../../trading/execution/quotes.py#L46)
+**Exact API:** {py:obj}`trading.execution.quotes.adverse_points_vs_reference` · **Source:** [trading/execution/quotes.py:52](../../../../trading/execution/quotes.py#L52)
 
 **Inputs and outputs:**
 
@@ -24,7 +24,14 @@ This page contains 10 public callable records owned by `trading.execution.quotes
 - **Returns:**
 
   ```text
-  Non-negative adverse distance in price points.
+  Non-negative adverse distance in price points; favorable moves give 0.0.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1`` or ``reference``
+      is not finite.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -68,7 +75,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Adjusted bid/ask pair with the untouched side preserved.
+  Adjusted bid/ask pair with the untouched side preserved. Opening a long
+  raises the ask, opening a short lowers the bid, closing a long lowers
+  the bid, and closing a short raises the ask.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1``, or
+      ``slippage_points`` is non-finite or negative.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -96,7 +112,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Price a bar stop at its level or at a worse opening quote.
 
-**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_fill_quote` · **Source:** [trading/execution/quotes.py:245](../../../../trading/execution/quotes.py#L245)
+**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_fill_quote` · **Source:** [trading/execution/quotes.py:276](../../../../trading/execution/quotes.py#L276)
 
 **Inputs and outputs:**
 
@@ -104,16 +120,17 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  stop_price: Numeric value used for the stop price.
-  bar_open: Numeric value used for the bar open.
-  raw_spread_points: Raw spread points used by the operation described above.
-  cost_model: Cost model used by the operation described above.
+  stop_price: Stop level.
+  bar_open: Bar open price (bid).
+  raw_spread_points: Raw broker spread in points for the bar, or
+      ``None`` to use the cost model's default spread.
+  cost_model: Supplies the point size, default spread, and slippage.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``bar_stop_fill_quote``, in the declared order.
+  ``(bid, ask)`` from ``protective_level_fill_quote`` at the trigger price.
   ```
 
 **Observed usage:**
@@ -143,9 +160,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.execution.quotes`
 
-**Purpose:** Account for a bar opening through its protective stop.
+**Purpose:** Return the price at which a protective stop triggers, allowing for a gap.
 
-**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_trigger_price` · **Source:** [trading/execution/quotes.py:222](../../../../trading/execution/quotes.py#L222)
+**Exact API:** {py:obj}`trading.execution.quotes.bar_stop_trigger_price` · **Source:** [trading/execution/quotes.py:248](../../../../trading/execution/quotes.py#L248)
 
 **Inputs and outputs:**
 
@@ -153,20 +170,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  stop_price: Numeric value used for the stop price.
-  bar_open: Numeric value used for the bar open.
-  opening_spread: Numeric value used for the opening spread.
+  stop_price: Stop level.
+  bar_open: Bar open price (bid).
+  opening_spread: Spread at the open, in price units.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``bar_stop_trigger_price``.
+  Trigger price in price units.
   ```
 
 **Observed usage:**
 
-1. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L267)
+1. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L299)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -196,7 +213,7 @@ def bar_stop_fill_quote(
 
 **Purpose:** Return low/high OHLC bounds on the position's executable exit side.
 
-**Exact API:** {py:obj}`trading.execution.quotes.exit_side_bar_range` · **Source:** [trading/execution/quotes.py:168](../../../../trading/execution/quotes.py#L168)
+**Exact API:** {py:obj}`trading.execution.quotes.exit_side_bar_range` · **Source:** [trading/execution/quotes.py:188](../../../../trading/execution/quotes.py#L188)
 
 **Inputs and outputs:**
 
@@ -215,6 +232,12 @@ def bar_stop_fill_quote(
 
   ```text
   The low and high prices for the position's executable exit side.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -242,7 +265,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Build a bid/ask quote that executes a protective level with adverse slippage.
 
-**Exact API:** {py:obj}`trading.execution.quotes.protective_level_fill_quote` · **Source:** [trading/execution/quotes.py:200](../../../../trading/execution/quotes.py#L200)
+**Exact API:** {py:obj}`trading.execution.quotes.protective_level_fill_quote` · **Source:** [trading/execution/quotes.py:223](../../../../trading/execution/quotes.py#L223)
 
 **Inputs and outputs:**
 
@@ -250,14 +273,17 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  hit_price: Numeric value used for the hit price.
-  cost_model: Cost model used by the operation described above.
+  hit_price: Protective level price that was reached.
+  cost_model: Supplies the spread and the slippage applied to the level.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``protective_level_fill_quote``, in the declared order.
+  ``(bid, ask)``. A long exit fills at ``bid = hit_price - slippage``
+  with the ask above it by the spread. Any other direction value is
+  treated as a short: ``ask = hit_price + slippage`` with the bid below
+  it by the spread.
   ```
 
 **Observed usage:**
@@ -276,7 +302,7 @@ def test_trading_quote_contract_owns_protective_and_bar_stop_fills() -> None:
     assert bar_stop_fill_quote(-1, 100.0, 102.0, 80.0, model) == (107.2, 107.8)
 ```
 
-2. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L268)
+2. [production caller: `bar_stop_fill_quote`](../../../../trading/execution/quotes.py#L300)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -308,22 +334,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build a quote from a bar price and raw broker spread points.
 
-**Exact API:** {py:obj}`trading.execution.quotes.quote_from_bar_price` · **Source:** [trading/execution/quotes.py:151](../../../../trading/execution/quotes.py#L151)
+**Exact API:** {py:obj}`trading.execution.quotes.quote_from_bar_price` · **Source:** [trading/execution/quotes.py:170](../../../../trading/execution/quotes.py#L170)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cost_model: Cost model used by the operation described above.
-  price: Numeric value used for the price.
-  spread_points: Spread points used by the operation described above.
+  cost_model: Supplies the point size and the fallback spread.
+  price: Bar price, treated as the bid.
+  spread_points: Raw broker spread in points, or ``None`` to use the
+      cost model's default spread.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``quote_from_bar_price``, in the declared order.
+  ``(bid, ask)`` with ``bid = price`` and ``ask = price + spread``.
   ```
 
 **Observed usage:**
@@ -355,21 +382,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Convert a broker-reported spread to price units, preserving missing values.
 
-**Exact API:** {py:obj}`trading.execution.quotes.raw_spread_to_price` · **Source:** [trading/execution/quotes.py:135](../../../../trading/execution/quotes.py#L135)
+**Exact API:** {py:obj}`trading.execution.quotes.raw_spread_to_price` · **Source:** [trading/execution/quotes.py:153](../../../../trading/execution/quotes.py#L153)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  raw_spread_points: Raw spread points used by the operation described above.
-  point_size: Number specifying the point size for this operation.
+  raw_spread_points: Broker-reported spread in points, or ``None`` if missing.
+  point_size: Price increment of one point.
   ```
 
 - **Returns:**
 
   ```text
-  Result of convert a broker-reported spread to price units, preserving missing values.
+  ``raw_spread_points * point_size`` in price units, or ``None`` when the
+  input is ``None`` or non-finite.
   ```
 
 **Observed usage:**
@@ -388,7 +416,7 @@ def test_bar_quote_contract_converts_raw_spread_and_uses_default_when_missing() 
     assert quote_from_bar_price(model, 100.0, None) == (100.0, 100.6)
 ```
 
-2. [production caller: `quote_from_bar_price`](../../../../trading/execution/quotes.py#L164)
+2. [production caller: `quote_from_bar_price`](../../../../trading/execution/quotes.py#L184)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -413,7 +441,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Undo a modeled protective-level adjustment applied to the whole quote.
 
-**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_quote_level_slippage` · **Source:** [trading/execution/quotes.py:111](../../../../trading/execution/quotes.py#L111)
+**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_quote_level_slippage` · **Source:** [trading/execution/quotes.py:125](../../../../trading/execution/quotes.py#L125)
 
 **Inputs and outputs:**
 
@@ -430,6 +458,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Bid and ask before the modeled quote-level shift.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1``, or
+      ``slippage_points`` is non-finite or negative.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -457,7 +492,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Recover the executable quote before an already-applied adverse adjustment.
 
-**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_tick_slippage_quote` · **Source:** [trading/execution/quotes.py:79](../../../../trading/execution/quotes.py#L79)
+**Exact API:** {py:obj}`trading.execution.quotes.undo_adverse_tick_slippage_quote` · **Source:** [trading/execution/quotes.py:89](../../../../trading/execution/quotes.py#L89)
 
 **Inputs and outputs:**
 
@@ -474,6 +509,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Bid and ask before the modeled slippage adjustment.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1``, or
+      ``slippage_points`` is non-finite or negative.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

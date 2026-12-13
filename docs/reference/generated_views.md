@@ -9,6 +9,7 @@ Installed commands from `pyproject.toml`, the repository entrypoints the deploym
 ```mermaid
 flowchart LR
     subgraph installed["Installed commands"]
+        cmd_qrl["qrl"]
         cmd_qrl_compute["qrl-compute"]
         cmd_qrl_data["qrl-data"]
         cmd_qrl_evaluate["qrl-evaluate"]
@@ -29,9 +30,11 @@ flowchart LR
         target_integrations_mt5_cli_single_symbol_demo_py["integrations/mt5/cli/single_symbol_demo.py"]
         target_live_trading_rl_py["live_trading_rl.py"]
         target_market_data_cli_main["market_data.cli:main"]
+        target_qrl_cli_main["qrl.cli:main"]
         target_research_tools_studies_study_cli_main["research_tools.studies.study_cli:main"]
         target_training_cli_main["training.cli:main"]
     end
+    cmd_qrl --> target_qrl_cli_main
     cmd_qrl_compute --> target_compute_cli_main
     cmd_qrl_data --> target_market_data_cli_main
     cmd_qrl_evaluate --> target_evaluation_cli_main

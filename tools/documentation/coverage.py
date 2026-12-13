@@ -26,7 +26,13 @@ CELL_STATES = {"●": "dedicated", "◒": "partial", "—": "missing"}
 
 
 def build_coverage() -> dict[str, Any]:
-    """Parse the reviewed Markdown matrix into a stable JSON representation."""
+    """Parse the reviewed Markdown matrix into a stable JSON representation.
+
+    Raises:
+        ValueError: If a coverage row has the wrong number of cells or an unknown state, the
+            coverage matrix table is missing,
+            or it contains duplicate subjects.
+    """
     rows: list[dict[str, Any]] = []
     in_table = False
     for line in SOURCE.read_text(encoding="utf-8").splitlines():

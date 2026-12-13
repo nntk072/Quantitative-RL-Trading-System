@@ -6,9 +6,9 @@ This page contains 2 public callable records owned by `trading.orders.levels`. S
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.orders.levels`
 
-**Purpose:** Find projected levels extended from the latest candle around a swing range.
+**Purpose:** Project swing-range multiples that fall near the latest candle.
 
-**Exact API:** {py:obj}`trading.orders.levels.deviation_levels` · **Source:** [trading/orders/levels.py:29](../../../../trading/orders/levels.py#L29)
+**Exact API:** {py:obj}`trading.orders.levels.deviation_levels` · **Source:** [trading/orders/levels.py:35](../../../../trading/orders/levels.py#L35)
 
 **Inputs and outputs:**
 
@@ -24,7 +24,8 @@ This page contains 2 public callable records owned by `trading.orders.levels`. S
 - **Returns:**
 
   ```text
-  Eligible projected prices in configured order.
+  ``(k, price)`` pairs in ``DEVIATION_KS`` order; empty when either
+  swing endpoint is non-finite or ``swing_high <= swing_low``.
   ```
 
 **Observed usage:**
@@ -53,7 +54,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether a price level is within a padded candle range.
 
-**Exact API:** {py:obj}`trading.orders.levels.level_near_candles` · **Source:** [trading/orders/levels.py:8](../../../../trading/orders/levels.py#L8)
+**Exact API:** {py:obj}`trading.orders.levels.level_near_candles` · **Source:** [trading/orders/levels.py:10](../../../../trading/orders/levels.py#L10)
 
 **Inputs and outputs:**
 
@@ -69,7 +70,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  True when the level is inside the padded range.
+  True when the level is inside the padded range; False for any
+  non-finite input.
   ```
 
 **Observed usage:**
@@ -86,7 +88,7 @@ def test_candle_proximity_uses_half_span_padding_and_rejects_nonfinite_levels() 
     assert not level_near_candles(12.0, 10.0, float("inf"))
 ```
 
-2. [production caller: `deviation_levels`](../../../../trading/orders/levels.py#L51)
+2. [production caller: `deviation_levels`](../../../../trading/orders/levels.py#L61)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

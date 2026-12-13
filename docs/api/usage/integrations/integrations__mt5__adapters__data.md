@@ -33,7 +33,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.data`
 
-**Purpose:** Fetch market bars for the adapter's configured symbol.
+**Purpose:** Fetch the latest bars for the adapter's configured symbol.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.data.TradingData.get_data` · **Source:** [integrations/mt5/adapters/data.py:10](../../../../integrations/mt5/adapters/data.py#L10)
 
@@ -42,7 +42,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  DataFrame returned by ``get_data``.
+  Bar frame ordered oldest to newest.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -69,16 +69,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.data`
 
-**Purpose:** Return the symbol configured for this data source.
+**Purpose:** Return the broker symbol that this data source serves.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.data.TradingData.get_symbol` · **Source:** [integrations/mt5/adapters/data.py:19](../../../../integrations/mt5/adapters/data.py#L19)
+**Exact API:** {py:obj}`integrations.mt5.adapters.data.TradingData.get_symbol` · **Source:** [integrations/mt5/adapters/data.py:23](../../../../integrations/mt5/adapters/data.py#L23)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Text returned by ``get_symbol``.
+  Broker symbol name.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

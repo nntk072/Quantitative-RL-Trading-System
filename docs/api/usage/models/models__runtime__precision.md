@@ -6,7 +6,7 @@ This page contains 1 public callable records owned by `models.runtime.precision`
 
 **Kind:** function · **Status:** stable · **Owner:** `models.runtime.precision`
 
-**Purpose:** Apply a caller-selected autocast dtype to an encoder; return fp32 features.
+**Purpose:** Replace ``extractor.forward`` in place with a wrapper that runs under the given autocast dtype.
 
 **Exact API:** {py:obj}`models.runtime.precision.enable_extractor_autocast` · **Source:** [models/runtime/precision.py:13](../../../../models/runtime/precision.py#L13)
 
@@ -15,8 +15,8 @@ This page contains 1 public callable records owned by `models.runtime.precision`
 - **Args:**
 
   ```text
-  extractor: Extractor used by the operation described above.
-  dtype: Dtype used by the operation described above.
+  extractor: Encoder whose ``forward`` attribute is replaced.
+  dtype: Autocast dtype (for example ``torch.float16``), or ``None`` to leave the extractor unchanged.
   ```
 
 **Observed usage:**
@@ -36,7 +36,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert getattr(encoder, "_amp_wrapped", False) is False
 ```
 
-2. [production caller: `_finalize_cuda_policy`](../../../../learning/rl/agent.py#L827)
+2. [production caller: `_finalize_cuda_policy`](../../../../learning/rl/agent.py#L886)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

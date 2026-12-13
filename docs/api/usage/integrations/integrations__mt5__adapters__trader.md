@@ -42,14 +42,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  *args: Parsed command-line arguments for this operation.
-  **kwargs: Kwargs used by the operation described above.
+  *args: Adapter-specific positional arguments, such as the symbol and stop.
+  **kwargs: Adapter-specific keyword arguments, such as the risk fraction.
   ```
 
 - **Returns:**
 
   ```text
-  Result of calculate a broker-compatible position size for a stop distance.
+  Position size in broker lots.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -76,7 +76,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.trader`
 
-**Purpose:** Close positions selected by adapter-specific filters.
+**Purpose:** Close the open positions that match the adapter-specific filters.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.close_positions` · **Source:** [integrations/mt5/adapters/trader.py:22](../../../../integrations/mt5/adapters/trader.py#L22)
 
@@ -85,14 +85,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  *args: Parsed command-line arguments for this operation.
-  **kwargs: Kwargs used by the operation described above.
+  *args: Adapter-specific positional filter arguments.
+  **kwargs: Adapter-specific keyword filter arguments.
   ```
 
 - **Returns:**
 
   ```text
-  Result of close positions selected by adapter-specific filters.
+  Adapter-defined result of the close requests.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -119,7 +119,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.trader`
 
-**Purpose:** Return all positions visible through the adapter.
+**Purpose:** Return every open position that the adapter can see.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.get_all_positions` · **Source:** [integrations/mt5/adapters/trader.py:48](../../../../integrations/mt5/adapters/trader.py#L48)
 
@@ -128,14 +128,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  *args: Parsed command-line arguments for this operation.
-  **kwargs: Kwargs used by the operation described above.
+  *args: Adapter-specific positional arguments.
+  **kwargs: Adapter-specific keyword arguments.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return all positions visible through the adapter.
+  Adapter-defined collection of open positions.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -162,7 +162,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.trader`
 
-**Purpose:** Return open positions matching adapter-specific filters.
+**Purpose:** Return the open positions that match the adapter-specific filters.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.get_opened_positions` · **Source:** [integrations/mt5/adapters/trader.py:35](../../../../integrations/mt5/adapters/trader.py#L35)
 
@@ -171,14 +171,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  *args: Parsed command-line arguments for this operation.
-  **kwargs: Kwargs used by the operation described above.
+  *args: Adapter-specific positional filter arguments.
+  **kwargs: Adapter-specific keyword filter arguments.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return open positions matching adapter-specific filters.
+  Adapter-defined pair of match count or volume and the matching positions.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -205,7 +205,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.trader`
 
-**Purpose:** Open a position; returns the broker result object or None on failure.
+**Purpose:** Open a position and return the broker result.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.open_position` · **Source:** [integrations/mt5/adapters/trader.py:9](../../../../integrations/mt5/adapters/trader.py#L9)
 
@@ -214,14 +214,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  *args: Parsed command-line arguments for this operation.
-  **kwargs: Kwargs used by the operation described above.
+  *args: Adapter-specific positional arguments, such as symbol, volume, and order type.
+  **kwargs: Adapter-specific keyword arguments, such as stop-loss and take-profit prices.
   ```
 
 - **Returns:**
 
   ```text
-  Result of open a position; returns the broker result object or None on failure.
+  Broker result object, or ``None`` when the order was not sent or failed.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -248,7 +248,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.trader`
 
-**Purpose:** Adjust selected positions to their break-even stop level.
+**Purpose:** Move the stop-loss of the selected positions to their break-even price.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.send_to_break_even` · **Source:** [integrations/mt5/adapters/trader.py:61](../../../../integrations/mt5/adapters/trader.py#L61)
 
@@ -257,14 +257,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  *args: Parsed command-line arguments for this operation.
-  **kwargs: Kwargs used by the operation described above.
+  *args: Adapter-specific positional arguments, such as the position frame.
+  **kwargs: Adapter-specific keyword arguments, such as the profit threshold.
   ```
 
 - **Returns:**
 
   ```text
-  Result of adjust selected positions to their break-even stop level.
+  Adapter-defined result of the stop-loss modifications.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

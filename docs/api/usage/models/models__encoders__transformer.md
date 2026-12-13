@@ -8,23 +8,25 @@ This page contains 2 public callable records owned by `models.encoders.transform
 
 **Purpose:** Causal Transformer encoder (standard PyTorch ``TransformerEncoderLayer``).
 
-**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder` · **Source:** [models/encoders/transformer.py:52](../../../../models/encoders/transformer.py#L52)
+**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder` · **Source:** [models/encoders/transformer.py:54](../../../../models/encoders/transformer.py#L54)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  seq_len: Maximum configured observation window in bars.
+  seq_len: Window length in bars used to precompute the causal mask. Longer windows
+      are masked on demand.
   n_features: Number of input features per bar.
   latent_dim: Width of the encoded sequence representation.
-  d_model: Width of the Transformer token embeddings, divisible by ``nhead``.
+  d_model: Width of the Transformer token embeddings. Must be divisible by ``nhead``
+      and even.
   nhead: Number of attention heads per Transformer layer.
   num_layers: Number of stacked Transformer encoder layers.
   dim_feedforward: Width of the feed-forward network in each layer.
   dropout: Dropout probability used inside Transformer layers.
-  account_dim: Optional width of account inputs; inferred from the observation
-      space when omitted.
+  account_dim: Expected account width, validated against the observation space.
+      ``None`` infers the width from the observation space.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -50,22 +52,23 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.transformer`
 
-**Purpose:** Encode sequence and account observations with self-attention.
+**Purpose:** Encode sequence and account observations with causal self-attention.
 
-**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder.forward` · **Source:** [models/encoders/transformer.py:142](../../../../models/encoders/transformer.py#L142)
+**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder.forward` · **Source:** [models/encoders/transformer.py:150](../../../../models/encoders/transformer.py#L150)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+  observations: Mapping with ``seq`` ``[batch, time, features]`` and
+      ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
   ```
 
 - **Returns:**
 
   ```text
-  Concatenated latent sequence representation and account embedding.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

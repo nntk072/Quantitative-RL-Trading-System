@@ -7,6 +7,19 @@ description: "Use when designing or changing tests and selecting test scope."
 
 Applies to this repo's pytest setup (`tests/`).
 
+## Where pytest runs
+
+- Never run pytest or full-tree mypy on the Triton login node. Run them on a CPU
+  or GPU allocation. Ruff on a few files is light enough for the login node.
+- Reuse an existing allocation first (`squeue -u $USER`), and check its time left
+  before starting a long run; an allocation can end mid-run.
+- If none exists, request one from a named tmux session with
+  `srun --immediate=60 ...`. Only if no resources are granted within 60 seconds
+  may pytest run on the login node.
+- Write logs under the worktree's git-ignored `logs/agents/<role>/<date>_<task>/`,
+  because compute nodes do not see the session scratchpad under `/tmp`.
+- Subagents follow the same rule. Brief them with it.
+
 ## Coverage baseline
 
 ```bash

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -277,6 +278,72 @@ def missing_source_paths(document: Path) -> list[tuple[int, str]]:
     return failures
 
 
+SOURCE_LINE_LINK = re.compile(r"\]\(([^)\s#]+\.py)#L(\d+)\)")
+LINK_TARGET = re.compile(r"\]\([^)]*\)")
+IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def definition_spans(source: Path) -> tuple[tuple[str, int, int], ...]:
+    """List each named class, function, or assignment with the lines it spans."""
+    spans: list[tuple[str, int, int]] = []
+    for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            # Decorators sit above ``lineno``; parametrize cases live there and belong to the test.
+            start = min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
+            spans.append((node.name, start, node.end_lineno or node.lineno))
+        elif isinstance(node, ast.Assign):
+            spans.extend(
+                (target.id, node.lineno, node.end_lineno or node.lineno)
+                for target in node.targets
+                if isinstance(target, ast.Name)
+            )
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            spans.append((node.target.id, node.lineno, node.end_lineno or node.lineno))
+    return tuple(spans)
+
+
+def stale_source_anchors(root: Path) -> list[str]:
+    """Find `source.py#Lnn` links that no longer land inside a definition the row names.
+
+    An anchor passes when its line lies within a class, function, or assignment whose
+    name appears on the same row; that covers definition lines and call sites inside a
+    named caller. Generated pages carry these anchors from the AST, so a failure means
+    the page was not rebuilt after the source moved. Rebuild it with --write.
+    """
+    failures: list[str] = []
+    definitions: dict[Path, tuple[tuple[str, int, int], ...]] = {}
+    for document in sorted((root / "docs").rglob("*.md")):
+        if "_build" in document.parts:
+            continue
+        where = document.relative_to(root)
+        lines = document.read_text(encoding="utf-8").splitlines()
+        for line_number, line in outside_fenced_code(lines):
+            for match in SOURCE_LINE_LINK.finditer(line):
+                source_path, anchor = match.group(1), int(match.group(2))
+                target = (document.parent / source_path).resolve()
+                if not target.is_file():
+                    failures.append(f"{where}:{line_number}: missing source file {source_path}")
+                    continue
+                if target not in definitions:
+                    definitions[target] = definition_spans(target)
+                spans = definitions[target]
+                names = set(IDENTIFIER.findall(LINK_TARGET.sub("]", line)))
+                if any(name in names and start <= anchor <= end for name, start, end in spans):
+                    continue
+                found = sorted({start for name, start, _ in spans if name in names})
+                if found:
+                    failures.append(
+                        f"{where}:{line_number}: stale source anchor {source_path}#L{anchor}; "
+                        f"the row's names start at line(s) {', '.join(map(str, found))}"
+                    )
+                else:
+                    failures.append(
+                        f"{where}:{line_number}: source anchor {source_path}#L{anchor} is not "
+                        "inside any definition the row names"
+                    )
+    return failures
+
+
 MODULE_PAGE_SECTIONS = (
     "Purpose",
     "Inputs and outputs",
@@ -426,6 +493,7 @@ def validate(root: Path) -> list[str]:
             )
     errors.extend(information_architecture_errors(root))
     errors.extend(retired_path_errors(root))
+    errors.extend(stale_source_anchors(root))
     errors.extend(validate_mermaid(root))
     return errors
 

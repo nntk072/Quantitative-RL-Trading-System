@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `trading.risk.stop_managem
 
 **Purpose:** Return a tighter breakeven stop when the favorable-R trigger is reached.
 
-**Exact API:** {py:obj}`trading.risk.stop_management.breakeven_stop_price` · **Source:** [trading/risk/stop_management.py:117](../../../../trading/risk/stop_management.py#L117)
+**Exact API:** {py:obj}`trading.risk.stop_management.breakeven_stop_price` · **Source:** [trading/risk/stop_management.py:130](../../../../trading/risk/stop_management.py#L130)
 
 **Inputs and outputs:**
 
@@ -33,7 +33,10 @@ This page contains 3 public callable records owned by `trading.risk.stop_managem
 - **Raises:**
 
   ```text
-  ValueError: If direction, prices, or management settings are invalid.
+  ValueError: If ``direction`` is not ``-1`` or ``1``, a numeric input is
+      non-finite or boolean, ``best_favorable_points`` or ``buffer_points``
+      is negative, or ``initial_stop_price`` is not beyond entry on the
+      adverse side.
   ```
 
 **Observed usage:**
@@ -111,6 +114,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Tighter protective stop price, or ``None`` when it is not valid.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``1``, a numeric input is
+      non-finite or boolean, or ``buffer_points`` is negative.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_confirmed_swing_trailing_stop_is_tighter_and_protective`](../../../../tests/unit/trading/test_stop_management.py#L47)
@@ -171,7 +181,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a buffered breakeven stop only when it tightens the current stop.
 
-**Exact API:** {py:obj}`trading.risk.stop_management.tightened_breakeven_stop_price` · **Source:** [trading/risk/stop_management.py:67](../../../../trading/risk/stop_management.py#L67)
+**Exact API:** {py:obj}`trading.risk.stop_management.tightened_breakeven_stop_price` · **Source:** [trading/risk/stop_management.py:76](../../../../trading/risk/stop_management.py#L76)
 
 **Inputs and outputs:**
 
@@ -187,7 +197,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Improved breakeven stop price, or ``None`` if it would not tighten.
+  Improved breakeven stop price, or ``None`` if it would not strictly tighten.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``1``, a numeric input is
+      non-finite or boolean, or ``buffer_points`` is negative.
   ```
 
 **Observed usage:**

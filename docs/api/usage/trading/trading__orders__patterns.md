@@ -8,7 +8,7 @@ This page contains 5 public callable records owned by `trading.orders.patterns`.
 
 **Purpose:** Return whether a trade matches at least one configured pattern.
 
-**Exact API:** {py:obj}`trading.orders.patterns.pattern_allowed` · **Source:** [trading/orders/patterns.py:258](../../../../trading/orders/patterns.py#L258)
+**Exact API:** {py:obj}`trading.orders.patterns.pattern_allowed` · **Source:** [trading/orders/patterns.py:269](../../../../trading/orders/patterns.py#L269)
 
 **Inputs and outputs:**
 
@@ -28,7 +28,15 @@ This page contains 5 public callable records owned by `trading.orders.patterns`.
 - **Returns:**
 
   ```text
-  True when at least one pattern matches every key it lists.
+  True when at least one pattern matches every key it lists. A
+  ``stop_atr`` band is the half-open interval ``[lo, hi)`` in M15 ATR units.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``+1`` or ``-1``, ``time`` is
+      timezone-naive, or ``patterns`` fail validation.
   ```
 
 **Observed usage:**
@@ -132,7 +140,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether a trade could match a pattern once its stop distance is known.
 
-**Exact API:** {py:obj}`trading.orders.patterns.pattern_possible_before_stop` · **Source:** [trading/orders/patterns.py:310](../../../../trading/orders/patterns.py#L310)
+**Exact API:** {py:obj}`trading.orders.patterns.pattern_possible_before_stop` · **Source:** [trading/orders/patterns.py:326](../../../../trading/orders/patterns.py#L326)
 
 **Inputs and outputs:**
 
@@ -151,6 +159,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   True when at least one pattern matches every stop-independent key it lists.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``+1`` or ``-1``, ``time`` is
+      timezone-naive, or ``patterns`` fail validation.
   ```
 
 **Observed usage:**
@@ -200,7 +215,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  The session label.
+  The session label: ``first`` before 10:30, ``middle`` from 10:30 to
+  before 13:00, ``last`` from 13:00 (America/Chicago).
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``time`` is timezone-naive.
   ```
 
 **Observed usage:**
@@ -224,7 +246,7 @@ def test_session_boundaries_follow_the_chicago_clock() -> None:
         session_of(pd.Timestamp("2026-01-05 11:00"))
 ```
 
-2. [production caller: `pattern_allowed`](../../../../trading/orders/patterns.py#L290)
+2. [production caller: `pattern_allowed`](../../../../trading/orders/patterns.py#L306)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -253,7 +275,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Validate configured patterns and normalise their values; unknown keys raise.
 
-**Exact API:** {py:obj}`trading.orders.patterns.validate_trade_patterns` · **Source:** [trading/orders/patterns.py:151](../../../../trading/orders/patterns.py#L151)
+**Exact API:** {py:obj}`trading.orders.patterns.validate_trade_patterns` · **Source:** [trading/orders/patterns.py:155](../../../../trading/orders/patterns.py#L155)
 
 **Inputs and outputs:**
 
@@ -266,7 +288,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  The normalised patterns.
+  The normalised patterns: ``timeframe`` upper-cased, ``setup`` as text,
+  and ``stop_atr`` as a ``(lo, hi)`` float pair with ``hi`` possibly ``None``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If a pattern is not a mapping, has a key outside
+      ``PATTERN_KEYS``, or has an invalid ``direction``, ``session``,
+      ``h1_trend`` or ``stop_atr`` (``lo`` must be finite and ``hi``
+      null or finite and strictly greater than ``lo``).
   ```
 
 **Observed usage:**
@@ -281,7 +313,7 @@ def test_malformed_pattern_definitions_are_rejected(bad: list[Any]) -> None:
         validate_trade_patterns(bad)
 ```
 
-2. [production caller: `pattern_allowed`](../../../../trading/orders/patterns.py#L306)
+2. [production caller: `pattern_allowed`](../../../../trading/orders/patterns.py#L322)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

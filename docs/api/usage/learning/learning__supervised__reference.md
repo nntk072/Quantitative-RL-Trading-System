@@ -8,11 +8,11 @@ This page contains 7 public callable records owned by `learning.supervised.refer
 
 **Purpose:** Fit a small categorical classifier and persist a self-describing artifact.
 
-**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchLearner` · **Source:** [learning/supervised/reference.py:145](../../../../learning/supervised/reference.py#L145)
+**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchLearner` · **Source:** [learning/supervised/reference.py:156](../../../../learning/supervised/reference.py#L156)
 
 **Observed usage:**
 
-1. [production caller: `build_reference_torch_learner`](../../../../learning/supervised/reference.py#L323)
+1. [production caller: `build_reference_torch_learner`](../../../../learning/supervised/reference.py#L354)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -43,11 +43,11 @@ def build_reference_torch_learner(
 
 **Purpose:** Wrap a fitted Torch classifier as a backend-neutral decision provider.
 
-**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchProvider` · **Source:** [learning/supervised/reference.py:78](../../../../learning/supervised/reference.py#L78)
+**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchProvider` · **Source:** [learning/supervised/reference.py:80](../../../../learning/supervised/reference.py#L80)
 
 **Observed usage:**
 
-1. [production caller: `fit`](../../../../learning/supervised/reference.py#L230)
+1. [production caller: `fit`](../../../../learning/supervised/reference.py#L254)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -71,7 +71,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `load_reference_torch_provider`](../../../../learning/supervised/reference.py#L298)
+2. [production caller: `load_reference_torch_provider`](../../../../learning/supervised/reference.py#L329)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -98,30 +98,30 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `learning.supervised.reference`
 
-**Purpose:** Construct the optional supervised reference backend.
+**Purpose:** Return a ``ReferenceTorchLearner`` for the given arrays.
 
-**Exact API:** {py:obj}`learning.supervised.reference.build_reference_torch_learner` · **Source:** [learning/supervised/reference.py:305](../../../../learning/supervised/reference.py#L305)
+**Exact API:** {py:obj}`learning.supervised.reference.build_reference_torch_learner` · **Source:** [learning/supervised/reference.py:336](../../../../learning/supervised/reference.py#L336)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Observations to evaluate, in input order.
-  labels: Labels used by the operation described above.
-  checkpoint_path: Path or filename identifying the checkpoint.
-  learning_rate: Numeric value used for the learning rate.
+  observations: Mapping with ``seq`` ``[N, T, F]`` and ``account`` ``[N, A]`` arrays.
+  labels: Integer class index for each observation, shape ``[N]``.
+  checkpoint_path: File that ``fit`` writes the artifact to.
+  learning_rate: Adam learning rate.
   ```
 
 - **Returns:**
 
   ```text
-  Result of construct the optional supervised reference backend.
+  ``ReferenceTorchLearner`` that implements the ``Learner`` protocol.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_learner`](../../../../learning/learner_factory.py#L27)
+1. [production caller: `build_learner`](../../../../learning/learner_factory.py#L32)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -149,20 +149,30 @@ def build_learner(backend: str, **options: Any) -> Learner:
 
 **Purpose:** Load a reference artifact and validate its declared schemas before use.
 
-**Exact API:** {py:obj}`learning.supervised.reference.load_reference_torch_provider` · **Source:** [learning/supervised/reference.py:249](../../../../learning/supervised/reference.py#L249)
+**Exact API:** {py:obj}`learning.supervised.reference.load_reference_torch_provider` · **Source:** [learning/supervised/reference.py:273](../../../../learning/supervised/reference.py#L273)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
+  path: Artifact written by ``ReferenceTorchLearner.fit``. It is loaded with ``weights_only=True``.
   ```
 
 - **Returns:**
 
   ```text
-  Result of load a reference artifact and validate its declared schemas before use.
+  ``ReferenceTorchProvider`` wrapping the restored classifier.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the payload is not a mapping, its model family or paradigm is not the
+      reference classifier, its metadata is incomplete or invalid, or its action schema is
+      empty, has no version or key, or is not discrete.
+  RuntimeError: If the stored ``state_dict`` does not match the declared shapes, as raised
+      by ``load_state_dict``.
   ```
 
 **Observed usage:**
@@ -215,22 +225,32 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `learning.supervised.reference`
 
-**Purpose:** Fit the reference PyTorch policy on the supplied supervised examples.
+**Purpose:** Train with full-batch Adam for ``requested_steps`` steps, then save the classifier.
 
-**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchLearner.fit` · **Source:** [learning/supervised/reference.py:170](../../../../learning/supervised/reference.py#L170)
+**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchLearner.fit` · **Source:** [learning/supervised/reference.py:183](../../../../learning/supervised/reference.py#L183)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  request: Arrays, split information, and learner configuration.
+  request: Fit request. ``seed`` seeds torch, and ``requested_steps`` is the number of
+      full-batch optimizer steps.
   ```
 
 - **Returns:**
 
   ```text
-  Fitted provider and training metadata.
+  FitResult whose artifact is the saved file, with its SHA-256 digest. Its
+  ``training_steps`` equals ``requested_steps``, not a cumulative count.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the observation arrays are not aligned ``[N, T, F]`` and ``[N, A]``,
+      the labels do not hold one class per observation, a label is outside the declared
+      action schema, or any observation is not finite.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -257,16 +277,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `learning.supervised.reference`
 
-**Purpose:** Return schema and provenance metadata for the fitted model.
+**Purpose:** Return the schema and provenance metadata for the wrapped model.
 
-**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchProvider.metadata` · **Source:** [learning/supervised/reference.py:105](../../../../learning/supervised/reference.py#L105)
+**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchProvider.metadata` · **Source:** [learning/supervised/reference.py:107](../../../../learning/supervised/reference.py#L107)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Result of return schema and provenance metadata for the fitted model.
+  ``PredictorMetadata`` naming the provider, model family, input schema version, and action schema.
   ```
 
 **Observed usage:**
@@ -291,12 +311,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `predict`](../../../../learning/supervised/reference.py#L124)
+2. [production caller: `predict`](../../../../learning/supervised/reference.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-        del deterministic  # Classification uses deterministic argmax inference.
+        del deterministic
         if input.schema_version != self.metadata.input_schema_version:
             raise ValueError("decision input schema does not match the fitted predictor")
         sequence = np.asarray(input.observation["seq"], dtype=np.float32)
@@ -319,21 +339,30 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Predict one action from a versioned observation.
 
-**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchProvider.predict` · **Source:** [learning/supervised/reference.py:113](../../../../learning/supervised/reference.py#L113)
+**Exact API:** {py:obj}`learning.supervised.reference.ReferenceTorchProvider.predict` · **Source:** [learning/supervised/reference.py:115](../../../../learning/supervised/reference.py#L115)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  input: Versioned observation and schema identity.
-  deterministic: Use the deterministic action when supported.
+  input: Versioned observation and schema identity. Its ``observation`` must hold a
+      ``seq`` ``[time, features]`` array and an ``account`` vector.
+  deterministic: Accepted for interface compatibility. Has no effect.
   ```
 
 - **Returns:**
 
   ```text
-  Action output with matching schema metadata.
+  ``Decision`` whose action is the argmax class, with the provider's action schema.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the input schema version does not match the fitted predictor, the
+      observation shapes are not one sequence and one account vector, or the argmax
+      index is outside the declared action schema.
   ```
 
 **Observed usage:**

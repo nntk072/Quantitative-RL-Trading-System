@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `market_data.loading.marke
 
 **Purpose:** Load, resample, clean, label and cache all symbols / timeframes.
 
-**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:141](../../../../market_data/loading/market_data_ingestion.py#L141)
+**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:156](../../../../market_data/loading/market_data_ingestion.py#L156)
 
 **Inputs and outputs:**
 
@@ -24,12 +24,24 @@ This page contains 2 public callable records owned by `market_data.loading.marke
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
+  Mapping of symbol to timeframe to bars, with each timeframe's dataset partitions
+  concatenated in time order. ``source_diagnostics`` counts are summed in ``frame.attrs``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the bar timestamp convention is not ``open``, a requested dataset is not
+      configured, a dataset's ``start_date`` is after its ``end_date``, or the dataset
+      partitions overlap.
+  FileNotFoundError: If a configured native timeframe source is missing, or a native source
+      is required for a timeframe that is not declared as intentionally M1-derived.
+  RuntimeError: If a source file changes during parsing or does not match its cache identity.
   ```
 
 **Observed usage:**
 
-1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L282)
+1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L286)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -69,7 +81,7 @@ def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:
 
 **Purpose:** Load, resample, clean, label and cache all symbols / timeframes.
 
-**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:141](../../../../market_data/loading/market_data_ingestion.py#L141)
+**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:156](../../../../market_data/loading/market_data_ingestion.py#L156)
 
 **Inputs and outputs:**
 
@@ -85,12 +97,24 @@ def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
+  Mapping of symbol to timeframe to bars, with each timeframe's dataset partitions
+  concatenated in time order. ``source_diagnostics`` counts are summed in ``frame.attrs``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the bar timestamp convention is not ``open``, a requested dataset is not
+      configured, a dataset's ``start_date`` is after its ``end_date``, or the dataset
+      partitions overlap.
+  FileNotFoundError: If a configured native timeframe source is missing, or a native source
+      is required for a timeframe that is not declared as intentionally M1-derived.
+  RuntimeError: If a source file changes during parsing or does not match its cache identity.
   ```
 
 **Observed usage:**
 
-1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L282)
+1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L286)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

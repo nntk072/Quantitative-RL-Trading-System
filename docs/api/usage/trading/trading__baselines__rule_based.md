@@ -15,9 +15,9 @@ This page contains 4 public callable records owned by `trading.baselines.rule_ba
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  fast: Numeric value used for the fast.
-  slow: Numeric value used for the slow.
+  bars: Market bars with a ``close`` column.
+  fast: Fast EMA span.
+  slow: Slow EMA span.
   atr_period: Legacy compatibility argument; unused by the signal.
   atr_stop_mult: Legacy compatibility argument; unused by the signal.
   ```
@@ -60,7 +60,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.baselines.rule_based`
 
-**Purpose:** MACD histogram sign → signal.
+**Purpose:** Return the sign of the MACD histogram as a per-bar position signal.
 
 **Exact API:** {py:obj}`trading.baselines.rule_based.macd_baseline` · **Source:** [trading/baselines/rule_based.py:60](../../../../trading/baselines/rule_based.py#L60)
 
@@ -69,13 +69,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
+  bars: Market bars with a ``close`` column.
   ```
 
 - **Returns:**
 
   ```text
-  Result of mACD histogram sign → signal.
+  Integer series aligned to ``bars.index``: ``+1`` where the histogram is
+  positive, ``-1`` where negative, ``0`` otherwise.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -103,25 +104,27 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** MACD+EMA50 baseline with cross-only entry/exit and 5-bar cooldown.
 
-**Exact API:** {py:obj}`trading.baselines.rule_based.macd_ema50_baseline` · **Source:** [trading/baselines/rule_based.py:76](../../../../trading/baselines/rule_based.py#L76)
+**Exact API:** {py:obj}`trading.baselines.rule_based.macd_ema50_baseline` · **Source:** [trading/baselines/rule_based.py:77](../../../../trading/baselines/rule_based.py#L77)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  fast: Numeric value used for the fast.
-  slow: Numeric value used for the slow.
-  signal_period: Numeric value used for the signal period.
-  ema50_period: Numeric value used for the ema50 period.
-  cooldown_bars: Market bar or price data used for mACD+EMA50 baseline with cross-only entry/exit and 5-bar cooldown.
+  bars: Market bars with a ``close`` column.
+  fast: Fast EMA span of the MACD line.
+  slow: Slow EMA span of the MACD line.
+  signal_period: SMA window of the MACD signal line.
+  ema50_period: Span of the trend-filter EMA.
+  cooldown_bars: Bars after an exit before the next entry is allowed;
+      the earliest re-entry is this many bars after the exit bar.
   ```
 
 - **Returns:**
 
   ```text
-  Result of mACD+EMA50 baseline with cross-only entry/exit and 5-bar cooldown.
+  Integer event series aligned to ``bars.index`` with values in
+  ``{-1, 0, 1, 2}`` as listed above.
   ```
 
 **Observed usage:**
@@ -170,17 +173,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return an RSI mean-reversion signal with a neutral-zone exit.
 
-**Exact API:** {py:obj}`trading.baselines.rule_based.rsi_mean_reversion` · **Source:** [trading/baselines/rule_based.py:176](../../../../trading/baselines/rule_based.py#L176)
+**Exact API:** {py:obj}`trading.baselines.rule_based.rsi_mean_reversion` · **Source:** [trading/baselines/rule_based.py:169](../../../../trading/baselines/rule_based.py#L169)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  period: Numeric value used for the period.
-  oversold: Numeric value used for the oversold.
-  overbought: Numeric value used for the overbought.
+  bars: Market bars with a ``close`` column.
+  period: RSI lookback in bars.
+  oversold: Enter long when RSI is strictly below this level.
+  overbought: Enter short when RSI is strictly above this level.
   atr_period: Legacy compatibility argument; unused by the signal.
   ```
 

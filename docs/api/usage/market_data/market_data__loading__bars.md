@@ -6,16 +6,16 @@ This page contains 3 public callable records owned by `market_data.loading.bars`
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.loading.bars`
 
-**Purpose:** Parse a raw MT5 bar CSV into a DataFrame with a UTC-aware DatetimeIndex.
+**Purpose:** Parse a raw MT5 bar CSV into a DataFrame with a timezone-naive DatetimeIndex.
 
-**Exact API:** {py:obj}`market_data.loading.bars.load_bars` · **Source:** [market_data/loading/bars.py:74](../../../../market_data/loading/bars.py#L74)
+**Exact API:** {py:obj}`market_data.loading.bars.load_bars` · **Source:** [market_data/loading/bars.py:78](../../../../market_data/loading/bars.py#L78)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
+  path: Tab-separated MT5 bar export with the intraday or daily header.
   start_inclusive: Optional inclusive timestamp bound in the source's local clock.
   end_exclusive: Optional exclusive timestamp bound in the source's local clock.
   ```
@@ -23,7 +23,14 @@ This page contains 3 public callable records owned by `market_data.loading.bars`
 - **Returns:**
 
   ```text
-  DataFrame returned by ``load_bars``.
+  Bars indexed by ``datetime``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the header is unsupported, a timestamp cannot be parsed, any spread is
+      negative or non-finite, or any OHLC row is invalid.
   ```
 
 **Observed usage:**
@@ -79,15 +86,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Stream a raw MT5 tick CSV in bounded-size chunks.
 
-**Exact API:** {py:obj}`market_data.loading.bars.iter_ticks_chunks` · **Source:** [market_data/loading/bars.py:192](../../../../market_data/loading/bars.py#L192)
+**Exact API:** {py:obj}`market_data.loading.bars.iter_ticks_chunks` · **Source:** [market_data/loading/bars.py:204](../../../../market_data/loading/bars.py#L204)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
-  chunksize: Numeric value used for the chunksize.
+  path: Tab-separated MT5 tick export.
+  chunksize: Rows per chunk.
   start_inclusive: Optional inclusive timestamp bound in the source's local clock.
   end_exclusive: Optional exclusive timestamp bound in the source's local clock.
   ```
@@ -98,7 +105,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Raw ``DataFrame`` chunks with ``date``, ``time``, ``bid``, and ``ask``
   columns. Date and time remain strings so callers can carry forward-fill
   state across chunk boundaries while parsing timestamps.
-  The value managed within the operation's context.
+  ```
+
+- **Raises:**
+
+  ```text
+  UnorderedTickSourceError: If a bound is given and the timestamps are not in chronological
+      order, within a chunk or across chunk boundaries.
   ```
 
 **Observed usage:**
@@ -153,16 +166,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.loading.bars`
 
-**Purpose:** Parse a raw MT5 bar CSV into a DataFrame with a UTC-aware DatetimeIndex.
+**Purpose:** Parse a raw MT5 bar CSV into a DataFrame with a timezone-naive DatetimeIndex.
 
-**Exact API:** {py:obj}`market_data.loading.bars.load_bars` · **Source:** [market_data/loading/bars.py:74](../../../../market_data/loading/bars.py#L74)
+**Exact API:** {py:obj}`market_data.loading.bars.load_bars` · **Source:** [market_data/loading/bars.py:78](../../../../market_data/loading/bars.py#L78)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
+  path: Tab-separated MT5 bar export with the intraday or daily header.
   start_inclusive: Optional inclusive timestamp bound in the source's local clock.
   end_exclusive: Optional exclusive timestamp bound in the source's local clock.
   ```
@@ -170,7 +183,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``load_bars``.
+  Bars indexed by ``datetime``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the header is unsupported, a timestamp cannot be parsed, any spread is
+      negative or non-finite, or any OHLC row is invalid.
   ```
 
 **Observed usage:**

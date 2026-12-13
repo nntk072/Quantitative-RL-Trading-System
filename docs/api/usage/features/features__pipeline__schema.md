@@ -8,26 +8,27 @@ This page contains 4 public callable records owned by `features.pipeline.schema`
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:188](../../../../features/pipeline/schema.py#L188)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:186](../../../../features/pipeline/schema.py#L186)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  features: Feature values supplied to the operation.
-  raw_columns: Items supplied for the raw columns, in input order.
+  features: Feature matrix; it is not modified.
+  raw_columns: Exact raw column names to drop; columns that match a raw multi-timeframe stem
+      are dropped as well.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``select_legacy_obs_columns``.
+  Numeric columns that remain after the drops.
   ```
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L230)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L236)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -52,22 +53,29 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Select model columns, excluding raw prices, price levels and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:215](../../../../features/pipeline/schema.py#L215)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:214](../../../../features/pipeline/schema.py#L214)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  features: Feature values supplied to the operation.
-  raw_columns: Items supplied for the raw columns, in input order.
+  features: Feature matrix; it is not modified.
+  raw_columns: Exact raw column names to drop.
   observation_feature_allowlist: Optional exact ordered subset of sequence feature columns.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``select_obs_columns``.
+  The selected numeric columns, or exactly the allowlisted columns in the allowlist order.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the allowlist is empty, has duplicates, or names a column that is not an
+      observation column.
   ```
 
 **Observed usage:**
@@ -124,26 +132,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:188](../../../../features/pipeline/schema.py#L188)
+**Exact API:** {py:obj}`features.pipeline.schema.select_legacy_obs_columns` · **Source:** [features/pipeline/schema.py:186](../../../../features/pipeline/schema.py#L186)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  features: Feature values supplied to the operation.
-  raw_columns: Items supplied for the raw columns, in input order.
+  features: Feature matrix; it is not modified.
+  raw_columns: Exact raw column names to drop; columns that match a raw multi-timeframe stem
+      are dropped as well.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``select_legacy_obs_columns``.
+  Numeric columns that remain after the drops.
   ```
 
 **Observed usage:**
 
-1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L230)
+1. [production caller: `select_obs_columns`](../../../../features/pipeline/schema.py#L236)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -168,22 +177,29 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Select model columns, excluding raw prices, price levels and absolute metadata.
 
-**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:215](../../../../features/pipeline/schema.py#L215)
+**Exact API:** {py:obj}`features.pipeline.schema.select_obs_columns` · **Source:** [features/pipeline/schema.py:214](../../../../features/pipeline/schema.py#L214)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  features: Feature values supplied to the operation.
-  raw_columns: Items supplied for the raw columns, in input order.
+  features: Feature matrix; it is not modified.
+  raw_columns: Exact raw column names to drop.
   observation_feature_allowlist: Optional exact ordered subset of sequence feature columns.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``select_obs_columns``.
+  The selected numeric columns, or exactly the allowlisted columns in the allowlist order.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the allowlist is empty, has duplicates, or names a column that is not an
+      observation column.
   ```
 
 **Observed usage:**

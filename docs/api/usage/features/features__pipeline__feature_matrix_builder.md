@@ -15,7 +15,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 - **Args:**
 
   ```text
-  primary: Cleaned, session-filtered M1 DataFrame (US100).
+  primary: Cleaned, session-labelled M1 DataFrame (US100) with every bar kept.
   secondary: US500 M1 DataFrame for SMT divergence (optional but recommended).
   cfg: Full OmegaConf config; ``cfg.features`` sub-node is used.
   train_mask: Boolean Series aligned to primary index; True = training bar.
@@ -32,7 +32,24 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 - **Returns:**
 
   ```text
-  DataFrame returned by ``build_features``.
+  Feature matrix indexed like ``primary``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``fit_state_path`` and ``fitted_normalization_state`` are both given, a
+      required
+      cache is combined with ``force`` or has no path, a fit state is requested without a
+      training
+      mask, the supplied fit state does not match the schema, configuration, mode or window or
+      lacks
+      a stage fit, a required cache fails validation, the entry-idea retracement bounds or
+      timeframes
+      are invalid, or a configured PO3 mode is unsupported.
+  FileNotFoundError: If ``cache_required`` is set and the cache file does not exist.
+  RuntimeError: If the build finishes without capturing the matrix normalization fit it must
+      persist.
   ```
 
 **Observed usage:**
@@ -109,7 +126,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  primary: Cleaned, session-filtered M1 DataFrame (US100).
+  primary: Cleaned, session-labelled M1 DataFrame (US100) with every bar kept.
   secondary: US500 M1 DataFrame for SMT divergence (optional but recommended).
   cfg: Full OmegaConf config; ``cfg.features`` sub-node is used.
   train_mask: Boolean Series aligned to primary index; True = training bar.
@@ -126,7 +143,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``build_features``.
+  Feature matrix indexed like ``primary``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``fit_state_path`` and ``fitted_normalization_state`` are both given, a
+      required
+      cache is combined with ``force`` or has no path, a fit state is requested without a
+      training
+      mask, the supplied fit state does not match the schema, configuration, mode or window or
+      lacks
+      a stage fit, a required cache fails validation, the entry-idea retracement bounds or
+      timeframes
+      are invalid, or a configured PO3 mode is unsupported.
+  FileNotFoundError: If ``cache_required`` is set and the cache file does not exist.
+  RuntimeError: If the build finishes without capturing the matrix normalization fit it must
+      persist.
   ```
 
 **Observed usage:**

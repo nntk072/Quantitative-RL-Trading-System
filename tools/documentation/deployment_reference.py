@@ -183,7 +183,11 @@ def _trigger_label(name: object, spec: object) -> str:
 
 
 def render_deployment_reference(root: Path = ROOT) -> str:
-    """Render the deployment reference as Markdown from the repository sources."""
+    """Render the deployment reference as Markdown from the repository sources.
+
+    Raises:
+        FileNotFoundError: If an entrypoint module is missing.
+    """
     for files in ENTRYPOINTS.values():
         for file in files:
             if not (root / file).is_file():

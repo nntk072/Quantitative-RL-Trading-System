@@ -220,6 +220,7 @@ caller_paths:
 - tests/unit/tooling/test_code_diagrams.py
 - tests/unit/tooling/test_documentation_api_usage.py
 - tests/unit/tooling/test_documentation_inventory.py
+- tests/unit/tooling/test_documentation_source_anchors.py
 - tests/unit/tooling/test_figure_references.py
 - tests/unit/tooling/test_mermaid_lint.py
 - tests/unit/tooling/test_public_api.py

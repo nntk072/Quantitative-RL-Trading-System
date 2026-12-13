@@ -72,14 +72,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  direction: Signed trade direction; ignored.
+  row: Feature row at the decision bar; ignored.
   ```
 
 - **Returns:**
 
   ```text
-  Result of no structural stop: baseline keeps its existing SL behaviour.
+  Always ``None``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -115,14 +115,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  direction: Signed trade direction; ignored.
+  row: Feature row at the decision bar; ignored.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``float`` values.
+  Always an empty mapping.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -158,14 +158,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  direction: Signed trade direction; ignored.
+  row: Feature row at the decision bar; ignored.
   ```
 
 - **Returns:**
 
   ```text
-  Whether validate entry meets the requested condition.
+  Always ``True``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

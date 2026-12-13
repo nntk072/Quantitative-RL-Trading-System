@@ -69,7 +69,12 @@ def render_graph(root: Path) -> str:
 
 
 def replace_generated_block(document: str, rendered: str) -> str:
-    """Replace exactly one marked generated block, preserving human commentary."""
+    """Replace exactly one marked generated block, preserving human commentary.
+
+    Raises:
+        ValueError: If the page does not contain exactly one pair of generation markers, or the
+            markers are out of order.
+    """
     if document.count(START) != 1 or document.count(END) != 1:
         raise ValueError("dependency model page must contain exactly one pair of markers")
     start = document.index(START) + len(START)

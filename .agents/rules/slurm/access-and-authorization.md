@@ -22,6 +22,10 @@ description: "Use for Triton access rules: working directory, Slurm authorizatio
 - **Never use `srun --test-only`**, scheduler forecasts, or dry-run variants of
   `srun` to check availability. Inspect live node inventory, then make the
   planned substantive request directly.
+- **Run pytest only on a CPU or GPU allocation, never on the login node.**
+  Reuse an existing allocation first. If none exists, `srun --immediate=60`
+  from a tmux session; only when resources are not granted within 60 seconds
+  may pytest run on the login node. See `testing-rules.md`, "Where pytest runs".
 - **Run every new `srun` from a named, persistent tmux session on the login
   node.** Start or attach to that tmux session first, then issue the bounded
   `srun` there. Do not launch `srun` directly from a transient Codex/SSH

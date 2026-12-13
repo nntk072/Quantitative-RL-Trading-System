@@ -8,14 +8,14 @@ This page contains 3 public callable records owned by `market_data.transforms.se
 
 **Purpose:** Add a ``session_id`` integer column: unique per calendar date.
 
-**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_id` · **Source:** [market_data/transforms/sessions.py:243](../../../../market_data/transforms/sessions.py#L243)
+**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_id` · **Source:** [market_data/transforms/sessions.py:264](../../../../market_data/transforms/sessions.py#L264)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bars indexed by timestamp. It is not modified.
   session_tz: Timezone used to derive each row's calendar-session date.
   source_clock_model: Interpretation of source-index wall labels.
   ```
@@ -23,7 +23,7 @@ This page contains 3 public callable records owned by `market_data.transforms.se
 - **Returns:**
 
   ```text
-  DataFrame returned by ``add_session_id``.
+  A copy of ``df`` with the ``session_id`` column added.
   ```
 
 **Observed usage:**
@@ -70,16 +70,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.transforms.sessions`
 
-**Purpose:** Add a ``session`` column (asia/london/ny/closed) using :func:`get_session`.
+**Purpose:** Add a ``session`` column (asia/london/ny/closed) using the configured session windows.
 
-**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_labels` · **Source:** [market_data/transforms/sessions.py:179](../../../../market_data/transforms/sessions.py#L179)
+**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_labels` · **Source:** [market_data/transforms/sessions.py:197](../../../../market_data/transforms/sessions.py#L197)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bars indexed by timestamp. It is not modified.
   tz: Session timezone.
   ny_end: Inclusive NY-session end.
   source_clock_model: Interpretation of source-index wall labels.
@@ -88,7 +88,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``add_session_labels``.
+  A copy of ``df`` with the ``session`` column added.
   ```
 
 **Observed usage:**
@@ -138,26 +138,34 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.transforms.sessions`
 
-**Purpose:** Boolean mask of bars whose clock time falls in the tradable NY window.
+**Purpose:** Return a mask of bars whose clock time falls in the tradable NY window.
 
-**Exact API:** {py:obj}`market_data.transforms.sessions.ny_session_mask` · **Source:** [market_data/transforms/sessions.py:136](../../../../market_data/transforms/sessions.py#L136)
+**Exact API:** {py:obj}`market_data.transforms.sessions.ny_session_mask` · **Source:** [market_data/transforms/sessions.py:146](../../../../market_data/transforms/sessions.py#L146)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  index: Position or label identifying the requested item.
+  index: Bar timestamps, aligned with the returned mask.
   start: Session start as HH:MM. Defaults to the selected exchange clock.
   end: Session end as HH:MM. Defaults to the selected exchange clock.
-  session_tz: IANA timezone for boundaries; ``None`` preserves legacy behavior.
+  session_tz: IANA timezone for boundaries; ``None`` preserves legacy behavior, using the
+      index wall-clock times and ``16:30`` to ``23:00`` as defaults.
   source_clock_model: Interpretation of source-index wall labels.
   ```
 
 - **Returns:**
 
   ```text
-  Result of boolean mask of bars whose clock time falls in the tradable NY window.
+  Boolean series indexed by ``index``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``session_tz`` is set, the index is naive, and ``source_clock_model`` is not
+      ``"native"``.
   ```
 
 **Observed usage:**

@@ -20,30 +20,30 @@ uses when the variable is unset.
 
 | Variable | Command | Default | Read at |
 |---|---|---|---|
-| `DEMO_LOT_SIZE` | `demo_trading.py` | `'0.1'` | `integrations/mt5/cli/single_symbol_demo.py:41` |
-| `DEMO_SYMBOL` | `demo_trading.py` | `'EURUSD'` | `integrations/mt5/cli/single_symbol_demo.py:40` |
-| `LOGIN` | `demo_trading.py` | `''` | `integrations/mt5/cli/single_symbol_demo.py:37` |
-| `LOGIN` | `live_trading.py` | `''` | `integrations/mt5/cli/multi_symbol_trading.py:38` |
+| `DEMO_LOT_SIZE` | `demo_trading.py` | `'0.1'` | `integrations/mt5/cli/single_symbol_demo.py:40` |
+| `DEMO_SYMBOL` | `demo_trading.py` | `'EURUSD'` | `integrations/mt5/cli/single_symbol_demo.py:39` |
+| `LOGIN` | `demo_trading.py` | `''` | `integrations/mt5/cli/single_symbol_demo.py:36` |
+| `LOGIN` | `live_trading.py` | `''` | `integrations/mt5/cli/multi_symbol_trading.py:46` |
 | `LOGIN` | `live_trading_rl.py` | `(no default)` | `live_trading_rl.py:237` |
-| `MAX_SYMBOLS` | `live_trading.py` | `'2'` | `integrations/mt5/cli/multi_symbol_trading.py:44` |
-| `MT5_TERMINAL_PATH` | `demo_trading.py` | `'C:\\Program Files\\MetaTrader 5\\terminal64.exe'` | `integrations/mt5/cli/single_symbol_demo.py:36` |
-| `MT5_TERMINAL_PATH` | `live_trading.py` | `'C:\\Program Files\\MetaTrader 5\\terminal64.exe'` | `integrations/mt5/cli/multi_symbol_trading.py:37` |
-| `PAPER_TRADING` | `demo_trading.py` | `'true'` | `integrations/mt5/cli/single_symbol_demo.py:42` |
-| `PAPER_TRADING` | `live_trading.py` | `'true'` | `integrations/mt5/cli/multi_symbol_trading.py:46` |
+| `MAX_SYMBOLS` | `live_trading.py` | `'2'` | `integrations/mt5/cli/multi_symbol_trading.py:51` |
+| `MT5_TERMINAL_PATH` | `demo_trading.py` | `'C:\\Program Files\\MetaTrader 5\\terminal64.exe'` | `integrations/mt5/cli/single_symbol_demo.py:35` |
+| `MT5_TERMINAL_PATH` | `live_trading.py` | `'C:\\Program Files\\MetaTrader 5\\terminal64.exe'` | `integrations/mt5/cli/multi_symbol_trading.py:45` |
+| `PAPER_TRADING` | `demo_trading.py` | `'true'` | `integrations/mt5/cli/single_symbol_demo.py:41` |
+| `PAPER_TRADING` | `live_trading.py` | `'true'` | `integrations/mt5/cli/multi_symbol_trading.py:53` |
 | `PAPER_TRADING` | `live_trading_rl.py` | `'true'` | `live_trading_rl.py:235` |
-| `PASSWORD` | `demo_trading.py` | `''` | `integrations/mt5/cli/single_symbol_demo.py:38` |
-| `PASSWORD` | `live_trading.py` | `''` | `integrations/mt5/cli/multi_symbol_trading.py:39` |
+| `PASSWORD` | `demo_trading.py` | `''` | `integrations/mt5/cli/single_symbol_demo.py:37` |
+| `PASSWORD` | `live_trading.py` | `''` | `integrations/mt5/cli/multi_symbol_trading.py:47` |
 | `PASSWORD` | `live_trading_rl.py` | `(no default)` | `live_trading_rl.py:238` |
 | `RL_CONFIG_PATH` | `live_trading_rl.py` | `(no default)` | `live_trading_rl.py:177` |
 | `RL_MODEL_PATH` | `live_trading_rl.py` | `(no default)` | `live_trading_rl.py:171` |
 | `RL_SECONDARY_SYMBOL` | `live_trading_rl.py` | `'US500'` | `live_trading_rl.py:187` |
 | `RL_SYMBOL` | `live_trading_rl.py` | `'US100'` | `live_trading_rl.py:182` |
-| `SERVER` | `demo_trading.py` | `''` | `integrations/mt5/cli/single_symbol_demo.py:39` |
-| `SERVER` | `live_trading.py` | `''` | `integrations/mt5/cli/multi_symbol_trading.py:40` |
+| `SERVER` | `demo_trading.py` | `''` | `integrations/mt5/cli/single_symbol_demo.py:38` |
+| `SERVER` | `live_trading.py` | `''` | `integrations/mt5/cli/multi_symbol_trading.py:48` |
 | `SERVER` | `live_trading_rl.py` | `(no default)` | `live_trading_rl.py:239` |
-| `STRATEGY_TYPE` | `live_trading.py` | `'combined'` | `integrations/mt5/cli/multi_symbol_trading.py:45` |
+| `STRATEGY_TYPE` | `live_trading.py` | `'combined'` | `integrations/mt5/cli/multi_symbol_trading.py:52` |
 | `TERMINAL_PATH` | `live_trading_rl.py` | `'C:\\Program Files\\MetaTrader 5\\terminal64.exe'` | `live_trading_rl.py:240` |
-| `TRADING_INTERVAL_MINUTES` | `live_trading.py` | `'60'` | `integrations/mt5/cli/multi_symbol_trading.py:43` |
+| `TRADING_INTERVAL_MINUTES` | `live_trading.py` | `'60'` | `integrations/mt5/cli/multi_symbol_trading.py:50` |
 
 ## Documented convention variables
 
@@ -57,6 +57,7 @@ Named in the deployment procedure. No code reads these; they are shell conventio
 
 | Command | Target |
 |---|---|
+| `qrl` | `qrl.cli:main` |
 | `qrl-compute` | `compute.cli:main` |
 | `qrl-data` | `market_data.cli:main` |
 | `qrl-evaluate` | `evaluation.cli:main` |

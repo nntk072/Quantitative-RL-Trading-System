@@ -12,7 +12,7 @@ This page contains 6 public callable records owned by `simulation.environment.di
 
 **Observed usage:**
 
-1. [production caller: `note_debug_step`](../../../../simulation/environment/diagnostics/errors.py#L96)
+1. [production caller: `note_debug_step`](../../../../simulation/environment/diagnostics/errors.py#L102)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -36,7 +36,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `transition`](../../../../simulation/environment/env.py#L579)
+2. [production caller: `transition`](../../../../simulation/environment/env.py#L603)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -71,20 +71,20 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Convert nested NumPy values into finite JSON-compatible values.
 
-**Exact API:** {py:obj}`simulation.environment.diagnostics.errors.jsonable` · **Source:** [simulation/environment/diagnostics/errors.py:224](../../../../simulation/environment/diagnostics/errors.py#L224)
+**Exact API:** {py:obj}`simulation.environment.diagnostics.errors.jsonable` · **Source:** [simulation/environment/diagnostics/errors.py:234](../../../../simulation/environment/diagnostics/errors.py#L234)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  value: Value to process.
+  value: Value to convert; dicts, lists, tuples and arrays are converted recursively.
   ```
 
 - **Returns:**
 
   ```text
-  Result of convert nested NumPy values into finite JSON-compatible values.
+  Converted value; non-finite floats become ``None`` and NumPy scalars become Python numbers.
   ```
 
 **Observed usage:**
@@ -105,7 +105,7 @@ def test_jsonable_converts_nested_numpy_values_and_non_finite_numbers() -> None:
     assert result == {"4": [[1.0, None], [None, None]], "integer": 7}
 ```
 
-2. [production caller: `note_debug_step`](../../../../simulation/environment/diagnostics/errors.py#L99)
+2. [production caller: `note_debug_step`](../../../../simulation/environment/diagnostics/errors.py#L105)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -141,7 +141,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Fresh counter window with all counts at zero.
   ```
 
 **Observed usage:**
@@ -187,7 +187,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `simulation.environment.diagnostics.errors`
 
-**Purpose:** Update counters. A non-finite reward raises :class:`DebugStepError`.
+**Purpose:** Accumulate one step's counters into ``window`` in place.
 
 **Exact API:** {py:obj}`simulation.environment.diagnostics.errors.note_debug_step` · **Source:** [simulation/environment/diagnostics/errors.py:68](../../../../simulation/environment/diagnostics/errors.py#L68)
 
@@ -196,16 +196,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  window: Key-value data used for the window.
-  reward: Numeric value used for the reward.
-  reward_parts: Key-value data used for the reward parts.
-  opened: Whether to enable or require the opened.
-  entered: Whether to enable or require the entered.
-  risk_frac: Numeric value used for the risk frac.
-  close_reason: Text or path value identifying the close reason.
-  action: Action to apply to the current state.
-  position: Whether to enable or require the position.
-  position_direction: Numeric value used for the position direction.
+  window: Rollout window created by ``new_debug_window``; mutated in place.
+  reward: Step reward.
+  reward_parts: Reward components by name.
+  opened: Whether a position opened on this step.
+  entered: Whether an entry was accepted on this step.
+  risk_frac: Risk fraction of the entry, summed when ``entered``.
+  close_reason: Close reason recorded on this step, empty if none.
+  action: Policy action, included in the error snapshot.
+  position: Whether a position is open.
+  position_direction: Direction of the open position.
+  ```
+
+- **Raises:**
+
+  ```text
+  DebugStepError: If ``reward`` is not finite.
   ```
 
 **Observed usage:**
@@ -276,22 +282,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `simulation.environment.diagnostics.errors`
 
-**Purpose:** Turn one env window into a JSON-ready summary.
+**Purpose:** Turn one rollout window into a JSON-ready summary.
 
-**Exact API:** {py:obj}`simulation.environment.diagnostics.errors.summarize_window` · **Source:** [simulation/environment/diagnostics/errors.py:142](../../../../simulation/environment/diagnostics/errors.py#L142)
+**Exact API:** {py:obj}`simulation.environment.diagnostics.errors.summarize_window` · **Source:** [simulation/environment/diagnostics/errors.py:148](../../../../simulation/environment/diagnostics/errors.py#L148)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  window: Key-value data used for the window.
+  window: Counters accumulated by :func:`note_debug_step`.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Dict of counts and sums, ``nonzero`` (share of rewards with magnitude above 1e-8) and
+  ``spike_share``.
   ```
 
 **Observed usage:**
@@ -343,20 +350,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reward and risk settings the train env was built with.
 
-**Exact API:** {py:obj}`simulation.environment.diagnostics.errors.wiring_from_env` · **Source:** [simulation/environment/diagnostics/errors.py:175](../../../../simulation/environment/diagnostics/errors.py#L175)
+**Exact API:** {py:obj}`simulation.environment.diagnostics.errors.wiring_from_env` · **Source:** [simulation/environment/diagnostics/errors.py:182](../../../../simulation/environment/diagnostics/errors.py#L182)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  env: Environment whose state is read or updated.
+  env: Environment whose reward function and risk settings are read.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Mapping of reward and risk setting names to values.
   ```
 
 **Observed usage:**

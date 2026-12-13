@@ -15,13 +15,21 @@ This page contains 1 public callable records owned by `compute.environment.capab
 - **Args:**
 
   ```text
-  device_hint: Device hint used by the operation described above.
+  device_hint: Torch device string; ``None`` or ``auto`` selects CUDA when available, else CPU.
   ```
 
 - **Returns:**
 
   ```text
-  Result of describe the selected visible accelerator without exposing model policy.
+  Host architecture plus, for a CUDA or ROCm device, its count, total memory
+  in bytes, name, compute capability, and bfloat16 support; accelerator
+  fields are empty or zero for CPU.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``device_hint`` is not a valid torch device string.
   ```
 
 **Observed usage:**

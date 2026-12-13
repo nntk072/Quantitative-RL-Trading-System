@@ -8,7 +8,7 @@ This page contains 14 public callable records owned by `evaluation.rollout.rando
 
 **Purpose:** Return the versioned NO_TRADE action for every environment decision.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradePolicy` · **Source:** [evaluation/rollout/random_eligible_setup.py:207](../../../../evaluation/rollout/random_eligible_setup.py#L207)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradePolicy` · **Source:** [evaluation/rollout/random_eligible_setup.py:215](../../../../evaluation/rollout/random_eligible_setup.py#L215)
 
 **Observed usage:**
 
@@ -72,7 +72,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Run the always-flat control through the shared policy evaluator.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradeRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:252](../../../../evaluation/rollout/random_eligible_setup.py#L252)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradeRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:260](../../../../evaluation/rollout/random_eligible_setup.py#L260)
 
 **Observed usage:**
 
@@ -199,7 +199,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Adapt the seeded baseline to the shared trained-policy rollout API.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:142](../../../../evaluation/rollout/random_eligible_setup.py#L142)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:150](../../../../evaluation/rollout/random_eligible_setup.py#L150)
 
 **Observed usage:**
 
@@ -264,7 +264,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the versioned NO_TRADE action for every environment decision.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradePolicy` · **Source:** [evaluation/rollout/random_eligible_setup.py:207](../../../../evaluation/rollout/random_eligible_setup.py#L207)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradePolicy` · **Source:** [evaluation/rollout/random_eligible_setup.py:215](../../../../evaluation/rollout/random_eligible_setup.py#L215)
 
 **Observed usage:**
 
@@ -328,7 +328,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Run the always-flat control through the shared policy evaluator.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradeRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:252](../../../../evaluation/rollout/random_eligible_setup.py#L252)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradeRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:260](../../../../evaluation/rollout/random_eligible_setup.py#L260)
 
 **Observed usage:**
 
@@ -455,7 +455,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Adapt the seeded baseline to the shared trained-policy rollout API.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:142](../../../../evaluation/rollout/random_eligible_setup.py#L142)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel` · **Source:** [evaluation/rollout/random_eligible_setup.py:150](../../../../evaluation/rollout/random_eligible_setup.py#L150)
 
 **Observed usage:**
 
@@ -520,7 +520,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Identify this policy as the always-flat accounting control.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradePolicy.metadata` · **Source:** [evaluation/rollout/random_eligible_setup.py:232](../../../../evaluation/rollout/random_eligible_setup.py#L232)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.AlwaysNoTradePolicy.metadata` · **Source:** [evaluation/rollout/random_eligible_setup.py:240](../../../../evaluation/rollout/random_eligible_setup.py#L240)
 
 **Inputs and outputs:**
 
@@ -556,7 +556,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return settings that identify and reproduce this policy instance.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupPolicy.metadata` · **Source:** [evaluation/rollout/random_eligible_setup.py:109](../../../../evaluation/rollout/random_eligible_setup.py#L109)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupPolicy.metadata` · **Source:** [evaluation/rollout/random_eligible_setup.py:117](../../../../evaluation/rollout/random_eligible_setup.py#L117)
 
 **Inputs and outputs:**
 
@@ -615,7 +615,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the exact action-coordinate names used by the baseline.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.hybrid_action_coordinates` · **Source:** [evaluation/rollout/random_eligible_setup.py:168](../../../../evaluation/rollout/random_eligible_setup.py#L168)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.hybrid_action_coordinates` · **Source:** [evaluation/rollout/random_eligible_setup.py:176](../../../../evaluation/rollout/random_eligible_setup.py#L176)
 
 **Inputs and outputs:**
 
@@ -651,7 +651,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Expose the semantic action coordinates used by rollout diagnostics.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.policy` · **Source:** [evaluation/rollout/random_eligible_setup.py:159](../../../../evaluation/rollout/random_eligible_setup.py#L159)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.policy` · **Source:** [evaluation/rollout/random_eligible_setup.py:167](../../../../evaluation/rollout/random_eligible_setup.py#L167)
 
 **Inputs and outputs:**
 
@@ -694,7 +694,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return seed and action semantics for a future result manifest.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.policy_metadata` · **Source:** [evaluation/rollout/random_eligible_setup.py:177](../../../../evaluation/rollout/random_eligible_setup.py#L177)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.policy_metadata` · **Source:** [evaluation/rollout/random_eligible_setup.py:185](../../../../evaluation/rollout/random_eligible_setup.py#L185)
 
 **Inputs and outputs:**
 
@@ -723,7 +723,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     )
 ```
 
-2. [production caller: `evaluate_tier0_setup_baselines`](../../../../evaluation/rollout/matched_setup_baselines.py#L476)
+2. [production caller: `evaluate_tier0_setup_baselines`](../../../../evaluation/rollout/matched_setup_baselines.py#L481)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -756,7 +756,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a schema-compatible random action and empty recurrent state.
 
-**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.predict` · **Source:** [evaluation/rollout/random_eligible_setup.py:185](../../../../evaluation/rollout/random_eligible_setup.py#L185)
+**Exact API:** {py:obj}`evaluation.rollout.random_eligible_setup.RandomEligibleSetupRolloutModel.predict` · **Source:** [evaluation/rollout/random_eligible_setup.py:193](../../../../evaluation/rollout/random_eligible_setup.py#L193)
 
 **Inputs and outputs:**
 

@@ -6,19 +6,19 @@ This page contains 2 public callable records owned by `training.reporting.traini
 
 **Kind:** function · **Status:** stable · **Owner:** `training.reporting.training_curves`
 
-**Purpose:** Chart the dashboard CSV written during ``learn()``.
+**Purpose:** Write the dashboard PNG and HTML charts from the CSV log written during ``learn()``.
 
-**Exact API:** {py:obj}`training.reporting.training_curves.save_dashboard_plots` · **Source:** [training/reporting/training_curves.py:746](../../../../training/reporting/training_curves.py#L746)
+**Exact API:** {py:obj}`training.reporting.training_curves.save_dashboard_plots` · **Source:** [training/reporting/training_curves.py:767](../../../../training/reporting/training_curves.py#L767)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  log_path: Path or filename identifying the log.
-  out_dir: Out dir used by the operation described above.
-  dpi: Resolution of generated plots, in dots per inch.
-  save_html: Whether to enable or require the save html.
+  log_path: Dashboard CSV log.
+  out_dir: Output directory, created if absent.
+  dpi: Resolution of the PNG charts, in dots per inch.
+  save_html: Whether to also write the Plotly HTML charts.
   ```
 
 **Observed usage:**
@@ -70,19 +70,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.reporting.training_curves`
 
-**Purpose:** Generate all training-progress charts from *log_path* CSV into *out_dir*.
+**Purpose:** Write the training-progress PNG charts from a CSV log into ``out_dir``.
 
-**Exact API:** {py:obj}`training.reporting.training_curves.save_training_plots` · **Source:** [training/reporting/training_curves.py:522](../../../../training/reporting/training_curves.py#L522)
+**Exact API:** {py:obj}`training.reporting.training_curves.save_training_plots` · **Source:** [training/reporting/training_curves.py:536](../../../../training/reporting/training_curves.py#L536)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  log_path: Path or filename identifying the log.
-  out_dir: Out dir used by the operation described above.
-  dpi: Resolution of generated plots, in dots per inch.
-  save_html: Whether to enable or require the save html.
+  log_path: CSV training log.
+  out_dir: Output directory, created if absent.
+  dpi: Resolution of the PNG charts, in dots per inch.
+  save_html: Whether to also write the Plotly HTML charts.
   ```
 
 **Observed usage:**

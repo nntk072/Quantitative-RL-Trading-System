@@ -6,7 +6,7 @@ This page contains 3 public callable records owned by `integrations.mt5.domain.s
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.combined_strategy`
 
-**Purpose:** Combined Strategy that uses multiple strategies and requires consensus.
+**Purpose:** Vote over several MetaTrader strategies and emit a single consensus signal.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.combined_strategy.CombinedStrategy` · **Source:** [integrations/mt5/domain/strategies/combined_strategy.py:10](../../../../integrations/mt5/domain/strategies/combined_strategy.py#L10)
 
@@ -57,7 +57,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.combined_strategy`
 
-**Purpose:** Combined Strategy that uses multiple strategies and requires consensus.
+**Purpose:** Vote over several MetaTrader strategies and emit a single consensus signal.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.combined_strategy.CombinedStrategy` · **Source:** [integrations/mt5/domain/strategies/combined_strategy.py:10](../../../../integrations/mt5/domain/strategies/combined_strategy.py#L10)
 
@@ -108,16 +108,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.combined_strategy`
 
-**Purpose:** Generate trading signal based on combined strategies.
+**Purpose:** Combine the member signals into one consensus signal.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.combined_strategy.CombinedStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/combined_strategy.py:51](../../../../integrations/mt5/domain/strategies/combined_strategy.py#L51)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.combined_strategy.CombinedStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/combined_strategy.py:52](../../../../integrations/mt5/domain/strategies/combined_strategy.py#L52)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Tuple of (symbol, signal)
+  Tuple of (symbol, signal). NONE when there are no members or no member responds.
   ```
 
 **Observed usage:**

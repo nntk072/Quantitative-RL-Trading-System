@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 MAX_NOTEBOOK_BYTES = 300_000
 MAX_NOTEBOOK_SECONDS = 60.0
-PRIVATE_PATH = re.compile(r"(?:/scratch/work/nguyenl37|/home/nguyenl37|C:\\Users\\)", re.IGNORECASE)
+PRIVATE_PATH = re.compile(
+    r"(?:/scratch/work/[^/\s\"']+|/home/[^/\s\"']+|C:\\Users\\)", re.IGNORECASE
+)
 SECRET_HINT = re.compile(
     r"(?i)(api[_-]?key|password|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9_./+-]{16,}"
 )

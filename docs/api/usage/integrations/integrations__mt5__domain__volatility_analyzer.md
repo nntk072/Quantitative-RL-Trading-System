@@ -6,13 +6,13 @@ This page contains 6 public callable records owned by `integrations.mt5.domain.v
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.volatility_analyzer`
 
-**Purpose:** Analyze symbol volatility using ATR and related metrics.
+**Purpose:** Rank MetaTrader symbols by ATR-based and return-based volatility.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:11](../../../../integrations/mt5/domain/volatility_analyzer.py#L11)
 
 **Observed usage:**
 
-1. [production caller: `select_volatile_symbols`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L106)
+1. [production caller: `select_volatile_symbols`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L121)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -24,32 +24,32 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             login=LOGIN, server=SERVER, password=PASSWORD, terminal_path=TERMINAL_PATH
         )
 
-        # Get volatility config
         config = load_config()
         volatility_config = config.get("volatility_config", {})
         min_threshold = volatility_config.get("min_volatility_threshold", 0.5)
+
 # … caller assertions omitted …
 ```
 
-2. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L210)
+2. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L229)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+        terminal_path=TERMINAL_PATH,
         symbols=selected_symbols,
         timeframe=timeframe,
     )
 
-    # Update volatility metrics
     analyzer = VolatilityAnalyzer(
         login=LOGIN, server=SERVER, password=PASSWORD, terminal_path=TERMINAL_PATH
     )
     symbol_manager.update_volatility_metrics(analyzer)
 
-    # Create strategies for each symbol
     strategies: dict[str, TradingStrategy] = {}
     for symbol in selected_symbols:
+        data_source = symbol_manager.get_data_source(symbol)
 # … caller assertions omitted …
 ```
 
@@ -62,42 +62,43 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.volatility_analyzer`
 
-**Purpose:** Calculate Average True Range (ATR) for the given dataframe.
+**Purpose:** Compute the average true range over the trailing lookback window.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_atr` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:50](../../../../integrations/mt5/domain/volatility_analyzer.py#L50)
+**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_atr` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:55](../../../../integrations/mt5/domain/volatility_analyzer.py#L55)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: DataFrame with OHLC data
+  df: Bar frame with ``high``, ``low``, and ``close`` columns, oldest first.
   ```
 
 - **Returns:**
 
   ```text
-  Average ATR value over the lookback period
+  Mean ATR in price units. ``0.0`` when ``df`` has fewer than
+  ``atr_period + 1`` rows.
   ```
 
 **Observed usage:**
 
-1. [production caller: `calculate_volatility_metrics`](../../../../integrations/mt5/domain/volatility_analyzer.py#L120)
+1. [production caller: `calculate_volatility_metrics`](../../../../integrations/mt5/domain/volatility_analyzer.py#L149)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+
             if len(df) < self.atr_period + self.lookback_period:
                 logger.warning(f"Insufficient data for {symbol}")
                 return None
 
-                # Calculate ATR
             atr = self.calculate_atr(df)
 
-            # Calculate price range volatility (standard deviation of returns)
             returns = df["close"].pct_change().dropna()
-            volatility = returns.std() * np.sqrt(252) if len(returns) > 0 else 0.0  # Annualized
+            # Warning: sqrt(252) assumes one return per day. Intraday bars understate the scale.
+            volatility = returns.std() * np.sqrt(252) if len(returns) > 0 else 0.0
 
 # … caller assertions omitted …
 ```
@@ -111,28 +112,28 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.volatility_analyzer`
 
-**Purpose:** Calculate volatility metrics for a symbol.
+**Purpose:** Fetch recent bars for one symbol and compute its volatility metrics.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_volatility_metrics` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:88](../../../../integrations/mt5/domain/volatility_analyzer.py#L88)
+**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_volatility_metrics` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:97](../../../../integrations/mt5/domain/volatility_analyzer.py#L97)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol
-  timeframe: MT5 timeframe
+  symbol: Trading symbol.
+  timeframe: MetaTrader ``TIMEFRAME_*`` constant for the bars.
   ```
 
 - **Returns:**
 
   ```text
-  Dictionary with volatility metrics
+  Dictionary of the metrics above, or ``None`` when no metrics can be computed.
   ```
 
 **Observed usage:**
 
-1. [production caller: `update_volatility_metrics`](../../../../integrations/mt5/domain/multi_symbol_manager.py#L101)
+1. [production caller: `update_volatility_metrics`](../../../../integrations/mt5/domain/multi_symbol_manager.py#L112)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -147,7 +148,7 @@ def update_volatility_metrics(self, analyzer: VolatilityAnalyzer) -> None:
             logger.error(f"Error updating volatility metrics for {symbol}: {e}")
 ```
 
-2. [production caller: `rank_symbols_by_volatility`](../../../../integrations/mt5/domain/volatility_analyzer.py#L164)
+2. [production caller: `rank_symbols_by_volatility`](../../../../integrations/mt5/domain/volatility_analyzer.py#L194)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -162,7 +163,6 @@ def rank_symbols_by_volatility(
         if metrics:
             results.append(metrics)
 
-            # Sort by combined score (highest volatility first)
     results.sort(key=lambda x: x["score"], reverse=True)
 
     return results
@@ -177,22 +177,24 @@ def rank_symbols_by_volatility(
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.volatility_analyzer`
 
-**Purpose:** Get basic information about a symbol.
+**Purpose:** Return the broker metadata for a symbol.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.get_symbol_info` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:206](../../../../integrations/mt5/domain/volatility_analyzer.py#L206)
+**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.get_symbol_info` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:236](../../../../integrations/mt5/domain/volatility_analyzer.py#L236)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol
+  symbol: Trading symbol.
   ```
 
 - **Returns:**
 
   ```text
-  Dictionary with symbol information
+  Dictionary with ``symbol``, ``name``, ``description``, ``currency_base``,
+  ``currency_profit``, ``trade_mode``, ``visible``, and ``select``, or
+  ``None`` when the symbol is unknown or the lookup raises.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -206,7 +208,7 @@ instance = VolatilityAnalyzer(...)
 result = instance.get_symbol_info(symbol=...)
 ```
 
-**Lifecycle context:** This callable participates in `VolatilityAnalyzer`: Analyze symbol volatility using ATR and related metrics. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_atr`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_volatility_metrics`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.rank_symbols_by_volatility`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.select_top_volatile_symbols`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.get_symbol_info`
+**Lifecycle context:** This callable participates in `VolatilityAnalyzer`: Rank MetaTrader symbols by ATR-based and return-based volatility. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_atr`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.calculate_volatility_metrics`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.rank_symbols_by_volatility`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.select_top_volatile_symbols`, {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.get_symbol_info`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -219,28 +221,29 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.volatility_analyzer`
 
-**Purpose:** Rank symbols by volatility (highest first).
+**Purpose:** Compute metrics for each symbol and sort by score, highest first.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.rank_symbols_by_volatility` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:149](../../../../integrations/mt5/domain/volatility_analyzer.py#L149)
+**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.rank_symbols_by_volatility` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:176](../../../../integrations/mt5/domain/volatility_analyzer.py#L176)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbols: List of symbols to analyze
-  timeframe: MT5 timeframe for analysis
+  symbols: Symbols to analyze.
+  timeframe: MetaTrader ``TIMEFRAME_*`` constant used for every symbol.
   ```
 
 - **Returns:**
 
   ```text
-  List of symbol metrics sorted by volatility score (highest first)
+  Metric dictionaries from ``calculate_volatility_metrics``, sorted by
+  ``score`` in descending order.
   ```
 
 **Observed usage:**
 
-1. [production caller: `select_top_volatile_symbols`](../../../../integrations/mt5/domain/volatility_analyzer.py#L191)
+1. [production caller: `select_top_volatile_symbols`](../../../../integrations/mt5/domain/volatility_analyzer.py#L222)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -254,7 +257,6 @@ def select_top_volatile_symbols(
 ) -> list[str]:
     ranked = self.rank_symbols_by_volatility(symbols, timeframe)
 
-    # Filter by threshold and take top N
     filtered = [r["symbol"] for r in ranked if r["score"] >= min_volatility_threshold]
     selected = filtered[:max_symbols]
 
@@ -277,40 +279,40 @@ def select_top_volatile_symbols(
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.volatility_analyzer`
 
-**Purpose:** Select top N most volatile symbols.
+**Purpose:** Return up to ``max_symbols`` symbols whose score meets the threshold, highest first.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.select_top_volatile_symbols` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:173](../../../../integrations/mt5/domain/volatility_analyzer.py#L173)
+**Exact API:** {py:obj}`integrations.mt5.domain.volatility_analyzer.VolatilityAnalyzer.select_top_volatile_symbols` · **Source:** [integrations/mt5/domain/volatility_analyzer.py:202](../../../../integrations/mt5/domain/volatility_analyzer.py#L202)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbols: List of symbols to analyze
-  max_symbols: Maximum number of symbols to select (default: 3)
-  min_volatility_threshold: Minimum volatility score threshold
-  timeframe: MT5 timeframe for analysis
+  symbols: Symbols to analyze.
+  max_symbols: Maximum number of symbols to return.
+  min_volatility_threshold: Minimum ``score`` a symbol needs to be selected.
+  timeframe: MetaTrader ``TIMEFRAME_*`` constant used for the analysis.
   ```
 
 - **Returns:**
 
   ```text
-  List of top volatile symbol names
+  Selected symbol names, possibly fewer than ``max_symbols`` or empty.
   ```
 
 **Observed usage:**
 
-1. [production caller: `select_volatile_symbols`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L116)
+1. [production caller: `select_volatile_symbols`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L129)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+
         config = load_config()
         volatility_config = config.get("volatility_config", {})
         min_threshold = volatility_config.get("min_volatility_threshold", 0.5)
 
-        # Select top volatile symbols
         selected = analyzer.select_top_volatile_symbols(
             symbols=candidates, max_symbols=max_symbols, min_volatility_threshold=min_threshold
         )

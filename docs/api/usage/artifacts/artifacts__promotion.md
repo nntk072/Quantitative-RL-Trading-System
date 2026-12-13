@@ -35,23 +35,36 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Validate and atomically publish an artifact as a baseline directory.
 
-**Exact API:** {py:obj}`artifacts.promotion.promote_to_baseline` · **Source:** [artifacts/promotion.py:99](../../../../artifacts/promotion.py#L99)
+**Exact API:** {py:obj}`artifacts.promotion.promote_to_baseline` · **Source:** [artifacts/promotion.py:106](../../../../artifacts/promotion.py#L106)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  source: Path or filename identifying the source.
-  destination: Destination used by the operation described above.
-  manifest: Manifest used by the operation described above.
-  validate: Validate used by the operation described above.
+  source: File or directory to promote.
+  destination: New baseline directory; it must not exist yet.
+  manifest: Provenance record; must be baseline-promotable, list a parent,
+      and carry ``provenance["source_revision"]``.
+  validate: Callback run on the staged payload copy that returns ``BaselineValidation``
+      only when every check passed.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``promote_to_baseline``.
+  The resolved ``destination`` directory.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the manifest is not baseline-promotable, lacks a parent or
+      source revision, the source is not a regular file or directory, or
+      the validator modifies the staged payload.
+  FileNotFoundError: If ``source`` does not exist.
+  FileExistsError: If ``destination`` already exists.
+  TypeError: If the validator does not return ``BaselineValidation``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -79,14 +92,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return validation results as a JSON-compatible mapping.
 
-**Exact API:** {py:obj}`artifacts.promotion.BaselineValidation.to_dict` · **Source:** [artifacts/promotion.py:31](../../../../artifacts/promotion.py#L31)
+**Exact API:** {py:obj}`artifacts.promotion.BaselineValidation.to_dict` · **Source:** [artifacts/promotion.py:35](../../../../artifacts/promotion.py#L35)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``object`` values.
+  Mapping with ``accepted`` set to ``True``, the command, and the checks list.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

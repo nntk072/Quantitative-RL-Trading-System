@@ -62,13 +62,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Args:**
 
   ```text
-  trade_log: Tabular data used for the trade log.
+  trade_log: Trade-log table.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``list[float]`` values.
+  Trade PnL lists keyed by regime.
   ```
 
 **Observed usage:**

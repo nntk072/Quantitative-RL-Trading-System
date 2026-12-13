@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `features.pipeline.normali
 
 **Purpose:** Apply a serialized train-only fit state without refitting on ``df``.
 
-**Exact API:** {py:obj}`features.pipeline.normalization.apply_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:106](../../../../features/pipeline/normalization.py#L106)
+**Exact API:** {py:obj}`features.pipeline.normalization.apply_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:117](../../../../features/pipeline/normalization.py#L117)
 
 **Inputs and outputs:**
 
@@ -23,6 +23,15 @@ This page contains 3 public callable records owned by `features.pipeline.normali
 
   ```text
   Normalized frame with the same rows and columns as ``df``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the state schema, mode, or window is unsupported, its columns differ from
+      ``df``,
+      the mean and scale mappings are missing or do not match the columns, one of a column's
+      statistics is missing, or a statistic is non-finite or the scale is not positive.
   ```
 
 **Observed usage:**
@@ -73,7 +82,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Capture the final train-only rolling statistics for inference.
 
-**Exact API:** {py:obj}`features.pipeline.normalization.fit_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:40](../../../../features/pipeline/normalization.py#L40)
+**Exact API:** {py:obj}`features.pipeline.normalization.fit_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:45](../../../../features/pipeline/normalization.py#L45)
 
 **Inputs and outputs:**
 
@@ -90,6 +99,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Serializable schema-versioned fit state with final means and scales.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``mode`` is unknown, ``window`` is not a positive integer, feature column
+      names
+      are not unique strings, or the mask is invalid (see ``_aligned_training_mask``).
   ```
 
 **Observed usage:**
@@ -140,7 +157,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Apply a rolling z-score to each column.
 
-**Exact API:** {py:obj}`features.pipeline.normalization.rolling_zscore` · **Source:** [features/pipeline/normalization.py:158](../../../../features/pipeline/normalization.py#L158)
+**Exact API:** {py:obj}`features.pipeline.normalization.rolling_zscore` · **Source:** [features/pipeline/normalization.py:177](../../../../features/pipeline/normalization.py#L177)
 
 **Inputs and outputs:**
 
@@ -162,7 +179,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Normalised DataFrame (same shape as input).:
+  Normalised DataFrame (same shape as input). A zero standard deviation is replaced by 1.0, so
+  constant windows map to zero.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``mode`` is unknown, ``frozen_fold`` has no ``train_mask``, or the mask is
+      invalid (see ``_aligned_training_mask``).
   ```
 
 **Observed usage:**

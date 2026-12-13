@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
 
 **Purpose:** Persist a complete train + test run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_artifact_writer.save_run` · **Source:** [evaluation/reporting/run_artifact_writer.py:851](../../../../evaluation/reporting/run_artifact_writer.py#L851)
+**Exact API:** {py:obj}`evaluation.reporting.run_artifact_writer.save_run` · **Source:** [evaluation/reporting/run_artifact_writer.py:850](../../../../evaluation/reporting/run_artifact_writer.py#L850)
 
 **Inputs and outputs:**
 
@@ -43,6 +43,13 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
 
   ```text
   Path to the directory containing the saved run artifacts.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the report profile is unknown, or a development-only run would write report-
+      only test artifacts.
   ```
 
 **Observed usage:**

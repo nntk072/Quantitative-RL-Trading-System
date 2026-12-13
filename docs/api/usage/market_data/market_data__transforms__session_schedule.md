@@ -15,18 +15,28 @@ This page contains 1 public callable records owned by `market_data.transforms.se
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
+  cfg: Run configuration; ``data.session_schedule_file`` names the CSV schedule. Relative
+      paths resolve against the repository root.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``str`` values.
+  Mapping of ``session_date`` to ``scheduled_ny_close_broker_time``; empty when ``cfg`` is
+  ``None`` or no schedule file is configured.
+  ```
+
+- **Raises:**
+
+  ```text
+  FileNotFoundError: If the configured schedule file does not exist.
+  ValueError: If the schedule lacks the ``session_date`` or ``scheduled_ny_close_broker_time``
+      column.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L361)
+1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L384)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

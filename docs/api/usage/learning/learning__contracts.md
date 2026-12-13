@@ -10,6 +10,8 @@ This page contains 4 public callable records owned by `learning.contracts`. Stat
 
 **Exact API:** {py:obj}`learning.contracts.FitRequest` · **Source:** [learning/contracts.py:14](../../../../learning/contracts.py#L14)
 
+**Inputs and outputs:**
+
 **Observed usage:**
 
 1. [test fixture: `_request`](../../../../tests/unit/learning/test_learning_contracts.py#L27)
@@ -67,7 +69,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Backend-neutral evidence produced by one fitting run.
 
-**Exact API:** {py:obj}`learning.contracts.FitResult` · **Source:** [learning/contracts.py:42](../../../../learning/contracts.py#L42)
+**Exact API:** {py:obj}`learning.contracts.FitResult` · **Source:** [learning/contracts.py:60](../../../../learning/contracts.py#L60)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -92,7 +96,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         )
 ```
 
-2. [production caller: `fit`](../../../../learning/rl/learner.py#L86)
+2. [production caller: `fit`](../../../../learning/rl/learner.py#L94)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -128,7 +132,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Fits model parameters from a stable request and returns artifact identity.
 
-**Exact API:** {py:obj}`learning.contracts.Learner` · **Source:** [learning/contracts.py:65](../../../../learning/contracts.py#L65)
+**Exact API:** {py:obj}`learning.contracts.Learner` · **Source:** [learning/contracts.py:97](../../../../learning/contracts.py#L97)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -155,7 +159,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Fit a learner from the data and parameters in a fit request.
 
-**Exact API:** {py:obj}`learning.contracts.Learner.fit` · **Source:** [learning/contracts.py:68](../../../../learning/contracts.py#L68)
+**Exact API:** {py:obj}`learning.contracts.Learner.fit` · **Source:** [learning/contracts.py:100](../../../../learning/contracts.py#L100)
 
 **Inputs and outputs:**
 
@@ -168,7 +172,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Fitted model or provider together with training metadata.
+  FitResult that identifies the written artifact and records the step counts and history.
   ```
 
 **Observed usage:**
