@@ -36,7 +36,7 @@ strategy:
     sl_mode: "exact"
     sl_buffer_pts: 1.0
     risk_frac_range: [0.0, 0.01]
-    rr_range: [1.5, 5.0]
+    rr_range: [1.0, 5.0]
   tp:
     mode: "agent"
     allowed_targets:

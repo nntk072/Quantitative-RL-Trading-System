@@ -192,7 +192,7 @@ def _production_menus(
         float(cfg.risk.get("min_sl_atr_mult", 0.5)) * atr,
     )
     max_tp_distance = float(reachable_distance)
-    rr_values = tuple(float(value) for value in cfg.risk.get("rr_range", (1.5, 5.0)))
+    rr_values = tuple(float(value) for value in cfg.risk.get("rr_range", (1.0, 5.0)))
     if len(rr_values) != 2:
         raise ValueError("risk.rr_range must contain exactly two values")
     rr_bounds = (rr_values[0], rr_values[1])

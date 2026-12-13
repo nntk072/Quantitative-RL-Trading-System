@@ -260,7 +260,10 @@ def missing_source_paths(document: Path) -> list[tuple[int, str]]:
     lines = document.read_text(encoding="utf-8").splitlines()
     for line_number, line in outside_fenced_code(lines):
         for match in INLINE_CODE.finditer(line):
-            token = match.group(1).strip().split(maxsplit=1)[0].rstrip(".,;)")
+            words = match.group(1).split(maxsplit=1)
+            if not words:
+                continue
+            token = words[0].rstrip(".,;)")
             token = token.split("::", maxsplit=1)[0]
             if ":" in token:
                 token = token.split(":", maxsplit=1)[0]

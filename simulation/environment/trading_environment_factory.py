@@ -38,7 +38,7 @@ def strategy_risk_ranges(cfg: Any) -> tuple[tuple[float, float], tuple[float, fl
             if hasattr(getattr(cfg, "strategy", {}), "get")
             else {}
         )
-        rr = list(rr_block.get("rr_range", [1.5, 5.0]))
+        rr = list(rr_block.get("rr_range", [1.0, 5.0]))
         return (0.0, policy.max_agent_risk_frac), (float(rr[0]), float(rr[1]))
     if bool(cfg.env.get("direction_only_actions", False)):
         risk = float(cfg.risk.default_risk_frac)
@@ -48,7 +48,7 @@ def strategy_risk_ranges(cfg: Any) -> tuple[tuple[float, float], tuple[float, fl
         risk_cfg = getattr(cfg, "strategy", None)
         risk_block = risk_cfg.get("risk", {}) if risk_cfg is not None else {}
         rfr = list(risk_block.get("risk_frac_range", [0.005, 0.01]))
-        rr = list(risk_block.get("rr_range", [1.5, 5.0]))
+        rr = list(risk_block.get("rr_range", [1.0, 5.0]))
         return (float(rfr[0]), float(rfr[1])), (float(rr[0]), float(rr[1]))
     return (
         (cfg.risk.default_risk_frac * 0.5, cfg.risk.default_risk_frac * 2.0),

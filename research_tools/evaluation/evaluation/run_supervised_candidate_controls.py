@@ -181,7 +181,7 @@ def _build_candidate_samples(
     max_wait_ms = int(cfg.execution.get("max_tick_quote_wait_ms", 5000))
     max_wait_s = float(max_wait_ms) / 1000.0
     max_ttl_bars = int(cfg.execution.get("limit_order_max_ttl_bars", 60))
-    rr_values = tuple(float(v) for v in cfg.risk.get("rr_range", (1.5, 5.0)))
+    rr_values = tuple(float(v) for v in cfg.risk.get("rr_range", (1.0, 5.0)))
     rr_bounds = (rr_values[0], rr_values[1])
     target_tfs = tuple(str(v) for v in cfg.risk.get("target_timeframes", ("M5", "M15", "H1")))
 

@@ -190,7 +190,7 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
     elif policy.repeated_payout:
         strategy_risk = _block(cfg, "strategy").get("risk", {}) or {}
         risk_frac_range = (0.0, policy.max_agent_risk_frac)
-        rr_values = tuple(float(x) for x in strategy_risk.get("rr_range", [1.5, 5.0]))
+        rr_values = tuple(float(x) for x in strategy_risk.get("rr_range", [1.0, 5.0]))
         if len(rr_values) != 2:
             raise ValueError("strategy.risk.rr_range must contain two values")
         rr_ratio_range = (rr_values[0], rr_values[1])
@@ -203,7 +203,7 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         if len(risk_frac_values) != 2:
             raise ValueError("strategy.risk.risk_frac_range must contain two values")
         risk_frac_range = (risk_frac_values[0], risk_frac_values[1])
-        rr_values = tuple(float(x) for x in strategy_risk.get("rr_range", [1.5, 5.0]))
+        rr_values = tuple(float(x) for x in strategy_risk.get("rr_range", [1.0, 5.0]))
         if len(rr_values) != 2:
             raise ValueError("strategy.risk.rr_range must contain two values")
         rr_ratio_range = (rr_values[0], rr_values[1])

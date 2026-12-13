@@ -235,7 +235,7 @@ def _process_session(session_id: Any) -> dict[str, Any]:
     point = float(cfg.costs.point_size)
     max_wait_ms = int(cfg.execution.get("max_tick_quote_wait_ms", 5000))
     ttl = pd.Timedelta(minutes=int(cfg.execution.get("limit_order_max_ttl_bars", 60)))
-    rr = tuple(float(v) for v in cfg.risk.get("rr_range", (1.5, 5.0)))
+    rr = tuple(float(v) for v in cfg.risk.get("rr_range", (1.0, 5.0)))
     targets = tuple(str(v) for v in cfg.risk.get("target_timeframes", ("M5", "M15", "H1")))
     session_close = bars_utc[indices[-1]] + pd.Timedelta(minutes=1)
     ema_exits = {
