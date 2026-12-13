@@ -1,0 +1,34 @@
+{
+ "diagnostics_level": "benchmark",
+ "episode_bars": 20000,
+ "ledger": "BATCHED-ENVIRONMENT throughput, thread and soak sweep (items 1, 2)",
+ "peak_rss_mb": 460.9609375,
+ "scope": "timings, rates and memory only; synthetic walk episode; no market values",
+ "soak": {
+  "peak_rss_mb_process": 460.9609375,
+  "rss_growth_mb": 347.8,
+  "rss_mb_first_minute": 116.5,
+  "rss_mb_last": 464.3,
+  "rss_samples_mb": [
+   116.5,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3,
+   464.3
+  ],
+  "seconds": 900.0,
+  "steps": 9970361
+ },
+ "sweep": []
+}

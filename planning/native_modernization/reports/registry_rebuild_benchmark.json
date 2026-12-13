@@ -1,0 +1,25 @@
+{
+ "ledger": "RESULT-REGISTRY item 7 (rebuild cost)",
+ "peak_rss_mb": 258.84765625,
+ "scope": "synthetic fixture runs; timings only; not scientific evidence",
+ "sizes": [
+  {
+   "median_seconds": 0.6704,
+   "repeats": 3,
+   "runs": 50,
+   "seconds_per_run_ms": 13.408
+  },
+  {
+   "median_seconds": 0.9626,
+   "repeats": 3,
+   "runs": 200,
+   "seconds_per_run_ms": 4.813
+  },
+  {
+   "median_seconds": 2.3039,
+   "repeats": 3,
+   "runs": 500,
+   "seconds_per_run_ms": 4.608
+  }
+ ]
+}

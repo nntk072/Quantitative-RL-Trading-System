@@ -1,0 +1,6001 @@
+{
+ "bars_sha256": "0d1a11fb5d9ae642c42fb4f01953c3e8431ed528a1beb7f7ba3ef05b059d3d16",
+ "config": {
+  "breach_reward": -10.0,
+  "contract_size": 1.0,
+  "daily_loss_limit": 18.0,
+  "initial_balance": 100000.0,
+  "lots": 1.0,
+  "margin_pct": 0.02,
+  "max_loss_limit": 10000.0,
+  "point_size": 0.01,
+  "point_value": 1.0,
+  "spread_points": 0.6,
+  "stop_distance": 15.0,
+  "target_distance": 10.0
+ },
+ "engine": "minimal_event_engine",
+ "n_steps": 119,
+ "records": [
+  {
+   "action": -1,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 100000.0,
+   "fills": [],
+   "keys": [
+    [
+     0,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.00018,
+    0.0,
+    0.0
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 0
+  },
+  {
+   "action": 1,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99993.55,
+   "fills": [
+    {
+     "cost": 0.0,
+     "direction": 1,
+     "key": [
+      1,
+      2,
+      0
+     ],
+     "lots": 1.0,
+     "price": 20001.51,
+     "reason": "entry"
+    }
+   ],
+   "keys": [
+    [
+     1,
+     2,
+     0
+    ],
+    [
+     1,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -6.44999999999709e-05,
+    -6.44999999999709e-05,
+    0.0001155000000000291,
+    0.0,
+    -0.0002925294744303247
+   ],
+   "open_pnl": -6.44999999999709,
+   "reward": -6.450208021447257e-05,
+   "risk": [
+    {
+     "action": 1,
+     "capacity": 18.0,
+     "key": [
+      1,
+      2,
+      0
+     ],
+     "outcome": "accepted",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 1
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99992.6,
+   "fills": [],
+   "keys": [
+    [
+     2,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -7.399999999994179e-05,
+    -7.399999999997818e-05,
+    0.00010600000000005821,
+    0.0,
+    -4.751286411688297e-05
+   ],
+   "open_pnl": -7.399999999997817,
+   "reward": -9.500657920588981e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      2,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 2
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99994.93,
+   "fills": [],
+   "keys": [
+    [
+     3,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -5.070000000006985e-05,
+    -5.069999999999709e-05,
+    0.00012929999999993015,
+    0.0,
+    0.00011652752976066831
+   ],
+   "open_pnl": -5.069999999999709,
+   "reward": 2.3301452846445953e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      3,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 3
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99996.33,
+   "fills": [],
+   "keys": [
+    [
+     4,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -3.6699999999982535e-05,
+    -3.6699999999982535e-05,
+    0.00014330000000001747,
+    0.0,
+    7.001001146033832e-05
+   ],
+   "open_pnl": -3.6699999999982538,
+   "reward": 1.4000611827125155e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      4,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 4
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99998.97,
+   "fills": [],
+   "keys": [
+    [
+     5,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -1.0299999999988358e-05,
+    -1.0299999999988358e-05,
+    0.00016970000000001163,
+    0.0,
+    0.00013200554442456804
+   ],
+   "open_pnl": -1.0299999999988358,
+   "reward": 2.6400620416039342e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      5,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 5
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99996.93,
+   "fills": [],
+   "keys": [
+    [
+     6,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -3.070000000006985e-05,
+    -3.069999999999709e-05,
+    0.00014929999999993015,
+    0.0,
+    -0.00010200275416280297
+   ],
+   "open_pnl": -3.069999999999709,
+   "reward": -2.040041820940097e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      6,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 6
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99995.87,
+   "fills": [],
+   "keys": [
+    [
+     7,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -4.130000000004657e-05,
+    -4.1299999999973804e-05,
+    0.00013869999999995344,
+    0.0,
+    -5.300553909117658e-05
+   ],
+   "open_pnl": -4.129999999997381,
+   "reward": -1.0600381613834667e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      7,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 7
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99997.11,
+   "fills": [],
+   "keys": [
+    [
+     8,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -2.889999999999418e-05,
+    -2.889999999999418e-05,
+    0.00015110000000000581,
+    0.0,
+    6.200620063981295e-05
+   ],
+   "open_pnl": -2.889999999999418,
+   "reward": 1.2400435255415738e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      8,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 8
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99995.57,
+   "fills": [],
+   "keys": [
+    [
+     9,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -4.429999999993015e-05,
+    -4.429999999996653e-05,
+    0.00013570000000006984,
+    0.0,
+    -7.700827842787958e-05
+   ],
+   "open_pnl": -4.429999999996653,
+   "reward": -1.5400563660826935e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      9,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 9
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99998.96,
+   "fills": [],
+   "keys": [
+    [
+     10,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -1.0399999999935971e-05,
+    -1.0399999999972352e-05,
+    0.00016960000000006402,
+    0.0,
+    0.00016951038291672084
+   ],
+   "open_pnl": -1.0399999999972351,
+   "reward": 3.3900927193538206e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      10,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 10
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 100000.91,
+   "fills": [],
+   "keys": [
+    [
+     11,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    9.100000000034924e-06,
+    9.099999999998544e-06,
+    0.00018910000000003493,
+    0.0,
+    9.749295621103763e-05
+   ],
+   "open_pnl": 0.9099999999998545,
+   "reward": 1.9500012675575558e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      11,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 11
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99997.4,
+   "fills": [],
+   "keys": [
+    [
+     12,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -2.6000000000058207e-05,
+    -2.599999999998545e-05,
+    0.00015399999999994178,
+    0.0,
+    -0.00017549416526938097
+   ],
+   "open_pnl": -2.599999999998545,
+   "reward": -3.5100296601212645e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      12,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 12
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99997.75,
+   "fills": [],
+   "keys": [
+    [
+     13,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -2.25e-05,
+    -2.25e-05,
+    0.0001575,
+    0.0,
+    1.7500800662024692e-05
+   ],
+   "open_pnl": -2.25,
+   "reward": 3.5000848770577073e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      13,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 13
+  },
+  {
+   "action": 0,
+   "balance": 100000.0,
+   "breach": null,
+   "equity": 99998.42,
+   "fills": [],
+   "keys": [
+    [
+     14,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -1.5800000000017464e-05,
+    -1.5799999999981082e-05,
+    0.00016419999999998255,
+    0.0,
+    3.3500678392048314e-05
+   ],
+   "open_pnl": -1.5799999999981083,
+   "reward": 6.700128307415065e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      14,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 14
+  },
+  {
+   "action": 3,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 99998.42,
+   "fills": [
+    {
+     "cost": 0.0,
+     "direction": 1,
+     "key": [
+      15,
+      2,
+      0
+     ],
+     "lots": 1.0,
+     "price": 19999.93,
+     "reason": "flatten"
+    }
+   ],
+   "keys": [
+    [
+     15,
+     2,
+     0
+    ],
+    [
+     15,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -1.5800000000017464e-05,
+    0.0,
+    0.00016419999999998255,
+    0.0,
+    9.44958658761204e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      15,
+      2,
+      0
+     ],
+     "outcome": "accepted",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 15
+  },
+  {
+   "action": 2,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 99999.23,
+   "fills": [
+    {
+     "cost": 0.0,
+     "direction": -1,
+     "key": [
+      16,
+      2,
+      0
+     ],
+     "lots": 1.0,
+     "price": 20001.82,
+     "reason": "entry"
+    }
+   ],
+   "keys": [
+    [
+     16,
+     2,
+     0
+    ],
+    [
+     16,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    -7.700000000040745e-06,
+    8.100000000013097e-06,
+    0.00017229999999995925,
+    0.0,
+    -7.049606987325265e-05
+   ],
+   "open_pnl": 0.8100000000013097,
+   "reward": 8.100095176054223e-06,
+   "risk": [
+    {
+     "action": 2,
+     "capacity": 16.419999999998254,
+     "key": [
+      16,
+      2,
+      0
+     ],
+     "outcome": "accepted",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 16
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100001.83,
+   "fills": [],
+   "keys": [
+    [
+     17,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    1.8300000000017463e-05,
+    3.4099999999998545e-05,
+    0.00019830000000001745,
+    0.0,
+    -0.00013000578544050833
+   ],
+   "open_pnl": 3.4099999999998545,
+   "reward": 2.599986220214595e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      17,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 17
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100002.83,
+   "fills": [],
+   "keys": [
+    [
+     18,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    2.8300000000017463e-05,
+    4.4099999999998544e-05,
+    0.00020830000000001745,
+    0.0,
+    -5.0006725915000726e-05
+   ],
+   "open_pnl": 4.4099999999998545,
+   "reward": 9.999767005499893e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      18,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 18
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100000.45,
+   "fills": [],
+   "keys": [
+    [
+     19,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    4.499999999970896e-06,
+    2.030000000002474e-05,
+    0.0001844999999999709,
+    0.0,
+    0.00011901190133055939
+   ],
+   "open_pnl": 2.030000000002474,
+   "reward": -2.3799609687576423e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      19,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 19
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 99997.88,
+   "fills": [],
+   "keys": [
+    [
+     20,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    -2.1199999999953434e-05,
+    -5.399999999972351e-06,
+    0.00015880000000004658,
+    0.0,
+    0.00012849694837434384
+   ],
+   "open_pnl": -0.5399999999972351,
+   "reward": -2.5700214598102412e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      20,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 20
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100000.64,
+   "fills": [],
+   "keys": [
+    [
+     21,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    6.399999999994179e-06,
+    2.2200000000011643e-05,
+    0.00018639999999999418,
+    0.0,
+    -0.00013799737826876595
+   ],
+   "open_pnl": 2.220000000001164,
+   "reward": 2.7600204243151136e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      21,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 21
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 99998.57,
+   "fills": [],
+   "keys": [
+    [
+     22,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    -1.429999999993015e-05,
+    1.5000000000145519e-06,
+    0.00016570000000006984,
+    0.0,
+    0.00010349981896764688
+   ],
+   "open_pnl": 0.1500000000014552,
+   "reward": -2.0700081765949085e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      22,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 22
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 99999.5,
+   "fills": [],
+   "keys": [
+    [
+     23,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    -5e-06,
+    1.0800000000017462e-05,
+    0.000175,
+    0.0,
+    -4.649859342589867e-05
+   ],
+   "open_pnl": 1.0800000000017462,
+   "reward": 9.300089745971951e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      23,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 23
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100000.59,
+   "fills": [],
+   "keys": [
+    [
+     24,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    5.899999999965075e-06,
+    2.1700000000018918e-05,
+    0.00018589999999996508,
+    0.0,
+    -5.450110366084823e-05
+   ],
+   "open_pnl": 2.1700000000018917,
+   "reward": 1.0899995095166673e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      24,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 24
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100002.0,
+   "fills": [],
+   "keys": [
+    [
+     25,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    2e-05,
+    3.5800000000017465e-05,
+    0.0002,
+    0.0,
+    -7.050583438693973e-05
+   ],
+   "open_pnl": 3.5800000000017462,
+   "reward": 1.40998174076689e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      25,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 25
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100000.66,
+   "fills": [],
+   "keys": [
+    [
+     26,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    6.600000000034924e-06,
+    2.2400000000016008e-05,
+    0.00018660000000003492,
+    0.0,
+    6.700566200341449e-05
+   ],
+   "open_pnl": 2.2400000000016007,
+   "reward": -1.3399821782525648e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      26,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 26
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100000.9,
+   "fills": [],
+   "keys": [
+    [
+     27,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    8.999999999941792e-06,
+    2.4799999999995636e-05,
+    0.0001889999999999418,
+    0.0,
+    -1.2000684039025128e-05
+   ],
+   "open_pnl": 2.4799999999995634,
+   "reward": 2.3999812801156557e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      27,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 27
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100004.87,
+   "fills": [],
+   "keys": [
+    [
+     28,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    4.869999999995343e-05,
+    6.450000000000727e-05,
+    0.00022869999999995344,
+    0.0,
+    -0.00019853221250356855
+   ],
+   "open_pnl": 6.450000000000728,
+   "reward": 3.969885469326848e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      28,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 28
+  },
+  {
+   "action": 0,
+   "balance": 99998.42,
+   "breach": null,
+   "equity": 100006.0,
+   "fills": [],
+   "keys": [
+    [
+     29,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    -1.0,
+    1.0,
+    6e-05,
+    7.580000000001747e-05,
+    0.00024,
+    0.0,
+    -5.651637563495162e-05
+   ],
+   "open_pnl": 7.580000000001746,
+   "reward": 1.1299385878482923e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      29,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 29
+  },
+  {
+   "action": 3,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100006.0,
+   "fills": [
+    {
+     "cost": 0.0,
+     "direction": -1,
+     "key": [
+      30,
+      2,
+      0
+     ],
+     "lots": 1.0,
+     "price": 19994.239999999998,
+     "reason": "flatten"
+    }
+   ],
+   "keys": [
+    [
+     30,
+     2,
+     0
+    ],
+    [
+     30,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    6e-05,
+    0.0,
+    0.00024,
+    0.0,
+    0.00011052904161820562
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      30,
+      2,
+      0
+     ],
+     "outcome": "accepted",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 30
+  },
+  {
+   "action": 1,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100004.38,
+   "fills": [
+    {
+     "cost": 0.0,
+     "direction": 1,
+     "key": [
+      31,
+      2,
+      0
+     ],
+     "lots": 1.0,
+     "price": 19996.449999999997,
+     "reason": "entry"
+    }
+   ],
+   "keys": [
+    [
+     31,
+     2,
+     0
+    ],
+    [
+     31,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    4.380000000004657e-05,
+    -1.6199999999953434e-05,
+    0.00022380000000004656,
+    0.0,
+    -5.1011885780264583e-05
+   ],
+   "open_pnl": -1.6199999999953434,
+   "reward": -1.61991592639444e-05,
+   "risk": [
+    {
+     "action": 1,
+     "capacity": 24.0,
+     "key": [
+      31,
+      2,
+      0
+     ],
+     "outcome": "accepted",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 31
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100005.68000000001,
+   "fills": [],
+   "keys": [
+    [
+     32,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    5.680000000007567e-05,
+    -3.19999999996071e-06,
+    0.00023680000000007566,
+    0.0,
+    6.501469334358655e-05
+   ],
+   "open_pnl": -0.319999999996071,
+   "reward": 1.29993461331831e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      32,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 32
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100005.9,
+   "fills": [],
+   "keys": [
+    [
+     33,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    5.899999999994179e-05,
+    -9.999999999854481e-07,
+    0.0002389999999999418,
+    0.0,
+    1.1002068388942496e-05
+   ],
+   "open_pnl": -0.09999999999854481,
+   "reward": 2.1998726272937915e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      33,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 33
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100005.97,
+   "fills": [],
+   "keys": [
+    [
+     34,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    5.970000000001164e-05,
+    -2.9999999998835847e-07,
+    0.00023970000000001165,
+    0.0,
+    3.5006327393384416e-06
+   ],
+   "open_pnl": -0.029999999998835847,
+   "reward": 6.999584575837033e-07,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      34,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 34
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100006.51000000001,
+   "fills": [],
+   "keys": [
+    [
+     35,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    6.510000000009313e-05,
+    5.100000000020372e-06,
+    0.00024510000000009313,
+    0.0,
+    2.700446924134562e-05
+   ],
+   "open_pnl": 0.5100000000020373,
+   "reward": 5.3996630610327165e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      35,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 35
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100009.02,
+   "fills": [],
+   "keys": [
+    [
+     36,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    9.020000000004075e-05,
+    3.0200000000040745e-05,
+    0.0002702000000000407,
+    0.0,
+    0.000125511202039556
+   ],
+   "open_pnl": 3.0200000000040745,
+   "reward": 2.5098051137600704e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      36,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 36
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100007.1,
+   "fills": [],
+   "keys": [
+    [
+     37,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    7.100000000005821e-05,
+    1.1000000000021828e-05,
+    0.0002510000000000582,
+    0.0,
+    -9.60071526066876e-05
+   ],
+   "open_pnl": 1.1000000000021828,
+   "reward": -1.91984526053125e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      37,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 37
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100002.97,
+   "fills": [],
+   "keys": [
+    [
+     38,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    2.9700000000011642e-05,
+    -3.029999999998836e-05,
+    0.00020970000000001163,
+    0.0,
+    -0.0002065466286355472
+   ],
+   "open_pnl": -3.029999999998836,
+   "reward": -4.129792065561659e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      38,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 38
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 99999.92,
+   "fills": [],
+   "keys": [
+    [
+     39,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -8.000000000174623e-07,
+    -6.079999999998108e-05,
+    0.00017919999999998254,
+    0.0,
+    -0.00015256182597574785
+   ],
+   "open_pnl": -6.079999999998108,
+   "reward": -3.0499559283790894e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      39,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 39
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 100005.91,
+   "fills": [],
+   "keys": [
+    [
+     40,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    5.9100000000034925e-05,
+    -8.999999999650754e-07,
+    0.00023910000000003492,
+    0.0,
+    0.0002995993943393246
+   ],
+   "open_pnl": -0.08999999999650754,
+   "reward": 5.9898253983770066e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      40,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 40
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 99999.51000000001,
+   "fills": [],
+   "keys": [
+    [
+     41,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -4.8999999999068676e-06,
+    -6.489999999997962e-05,
+    0.00017510000000009313,
+    0.0,
+    -0.00032010948017480823
+   ],
+   "open_pnl": -6.489999999997963,
+   "reward": -6.399826566880997e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      41,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 41
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 99998.26000000001,
+   "fills": [],
+   "keys": [
+    [
+     42,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -1.7399999999906866e-05,
+    -7.739999999997963e-05,
+    0.00016260000000009313,
+    0.0,
+    -6.253334592710215e-05
+   ],
+   "open_pnl": -7.739999999997963,
+   "reward": -1.250013937672569e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      42,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 42
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 99998.73000000001,
+   "fills": [],
+   "keys": [
+    [
+     43,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -1.2699999999895226e-05,
+    -7.269999999996798e-05,
+    0.00016730000000010476,
+    0.0,
+    2.3512996810227227e-05
+   ],
+   "open_pnl": -7.269999999996799,
+   "reward": 4.700070735978314e-06,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      43,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 43
+  },
+  {
+   "action": 0,
+   "balance": 100006.0,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     44,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    true
+   ],
+   "observation": [
+    1.0,
+    1.0,
+    -6.289999999993598e-05,
+    -0.00012289999999997236,
+    0.00011710000000006402,
+    0.0,
+    -0.0002511674043946229
+   ],
+   "open_pnl": -12.289999999997235,
+   "reward": -5.0201897642302634e-05,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      44,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 44
+  },
+  {
+   "action": 3,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [
+    {
+     "cost": 0.0,
+     "direction": 1,
+     "key": [
+      45,
+      2,
+      0
+     ],
+     "lots": 1.0,
+     "price": 19984.16,
+     "reason": "flatten"
+    }
+   ],
+   "keys": [
+    [
+     45,
+     2,
+     0
+    ],
+    [
+     45,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0002651748843891017
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      45,
+      2,
+      0
+     ],
+     "outcome": "accepted",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 45
+  },
+  {
+   "action": 2,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     46,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -7.50423614482249e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 2,
+     "capacity": 11.710000000006403,
+     "key": [
+      46,
+      2,
+      0
+     ],
+     "outcome": "rejected_capacity",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 46
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     47,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0003196413641136032
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      47,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 47
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     48,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0001355474757108338
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      48,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 48
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     49,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -6.002527063826566e-06
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      49,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 49
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     50,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -6.803115829673455e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      50,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 50
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     51,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0002370885536850347
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      51,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 51
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     52,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    4.301004285153247e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      52,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 52
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     53,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00016602141714415963
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      53,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 53
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     54,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    2.750088690527065e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      54,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 54
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     55,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00025847137573427255
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      55,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 55
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     56,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00021892348711608514
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      56,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 56
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     57,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    9.645107526697916e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      57,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 57
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     58,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -2.4486697602788834e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      58,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 58
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     59,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    9.644413480961748e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      59,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 59
+  },
+  {
+   "action": 3,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     60,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00012642866279544802
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      60,
+      2,
+      0
+     ],
+     "outcome": "rejected_flat",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 60
+  },
+  {
+   "action": 1,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     61,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00013742170420033445
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 1,
+     "capacity": 11.710000000006403,
+     "key": [
+      61,
+      2,
+      0
+     ],
+     "outcome": "rejected_capacity",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 61
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     62,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -7.245636318701106e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      62,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 62
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     63,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00020036650648605066
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      63,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 63
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     64,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -3.347490219531475e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      64,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 64
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     65,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    1.349002075737648e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      65,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 65
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     66,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.000281250462382929
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      66,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 66
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     67,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -8.841302374560083e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      67,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 67
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     68,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00010940320562311155
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      68,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 68
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     69,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00015938042517353064
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      69,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 69
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     70,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -7.944988702562746e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      70,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 70
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     71,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0002633790446969457
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      71,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 71
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     72,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00019295542789494455
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      72,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 72
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     73,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00017549179620882812
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      73,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 73
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     74,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0002594769728745169
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      74,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 74
+  },
+  {
+   "action": 3,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     75,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    6.498368911688336e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      75,
+      2,
+      0
+     ],
+     "outcome": "rejected_flat",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 75
+  },
+  {
+   "action": 2,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     76,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00020596282443840515
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 2,
+     "capacity": 11.710000000006403,
+     "key": [
+      76,
+      2,
+      0
+     ],
+     "outcome": "rejected_capacity",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 76
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     77,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -8.349701503015195e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      77,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 77
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     78,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    2.3499864876733165e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      78,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 78
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     79,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0001080039422488376
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      79,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 79
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     80,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00042194916138719725
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      80,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 80
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     81,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00011446860710957827
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      81,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 81
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     82,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00016697770886388866
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      82,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 82
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     83,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00026152111932071403
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      83,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 83
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     84,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00016654909072943012
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      84,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 84
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     85,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -4.40176070497748e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      85,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 85
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     86,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    2.300944537840247e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      86,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 86
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     87,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    2.6510226321251638e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      87,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 87
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     88,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0002636329384354181
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      88,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 88
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     89,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0001295740193397953
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      89,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 89
+  },
+  {
+   "action": 3,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     90,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00015809256352505047
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      90,
+      2,
+      0
+     ],
+     "outcome": "rejected_flat",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 90
+  },
+  {
+   "action": 1,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     91,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0002601390457863173
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 1,
+     "capacity": 11.710000000006403,
+     "key": [
+      91,
+      2,
+      0
+     ],
+     "outcome": "rejected_capacity",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 91
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     92,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0002615716067182318
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      92,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 92
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     93,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    1.0001380190495275e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      93,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 93
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     94,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0001765390597252665
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      94,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 94
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     95,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00017553892620738782
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      95,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 95
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     96,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00010950867867210548
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      96,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 96
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     97,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -7.750490222385745e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      97,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 97
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     98,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00010501622510322474
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      98,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 98
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     99,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0001005258603623091
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      99,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 99
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     100,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0001735383090171421
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      100,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 100
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     101,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    1.1001413681862666e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      101,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 101
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     102,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0003095859899808032
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      102,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 102
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     103,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00022157129146931694
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      103,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 103
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     104,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -8.552170118378073e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      104,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 104
+  },
+  {
+   "action": 3,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     105,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    3.5009767728889925e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 3,
+     "capacity": 0.0,
+     "key": [
+      105,
+      2,
+      0
+     ],
+     "outcome": "rejected_flat",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 105
+  },
+  {
+   "action": 2,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     106,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -2.200599663489592e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 2,
+     "capacity": 11.710000000006403,
+     "key": [
+      106,
+      2,
+      0
+     ],
+     "outcome": "rejected_capacity",
+     "requested_risk": 15.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 106
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     107,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00015905773829417785
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      107,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 107
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     108,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00011155558268485353
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      108,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 108
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     109,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    1.5008303344192983e-06
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      109,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 109
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     110,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00012656192058848573
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      110,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 110
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     111,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.0003006732652328959
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      111,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 111
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     112,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    1.6011504266199865e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      112,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 112
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     113,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00024019948682772502
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      113,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 113
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     114,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    7.857159840942499e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      114,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 114
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     115,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    8.00695003276098e-06
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      115,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 115
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     116,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.00010558565646181752
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      116,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 116
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     117,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    0.0001140800272627534
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      117,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 117
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     118,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -0.00010557361129854575
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      118,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 118
+  },
+  {
+   "action": 0,
+   "balance": 99993.71,
+   "breach": null,
+   "equity": 99993.71,
+   "fills": [],
+   "keys": [
+    [
+     119,
+     4,
+     0
+    ]
+   ],
+   "latched": false,
+   "mask": [
+    true,
+    false,
+    false,
+    false
+   ],
+   "observation": [
+    0.0,
+    0.0,
+    -6.289999999993598e-05,
+    0.0,
+    0.00011710000000006402,
+    0.0,
+    -5.904602639476858e-05
+   ],
+   "open_pnl": 0.0,
+   "reward": 0.0,
+   "risk": [
+    {
+     "action": 0,
+     "capacity": 0.0,
+     "key": [
+      119,
+      2,
+      0
+     ],
+     "outcome": "no_trade",
+     "requested_risk": 0.0
+    }
+   ],
+   "session_start_equity": 100000.0,
+   "terminated": false,
+   "truncated": false,
+   "valuation_bar": 119
+  }
+ ],
+ "scenario": "main_structured_floor18",
+ "schema_version": "engine-reuse-run.v1",
+ "step_seconds_total": 0.0034784809686243534,
+ "tape_sha256": "6284b2f2daae59b243453c3099d6380293a220d5b0b6bc6379f43713fcbe24f8"
+}
