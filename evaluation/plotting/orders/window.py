@@ -35,11 +35,11 @@ def _align_ts(ts: pd.Timestamp, index: pd.DatetimeIndex) -> pd.Timestamp:
     """Localize/convert ``ts`` to match ``index`` timezone.
 
     Args:
-        ts: Ts used by the operation described above.
-        index: Position or label identifying the requested item.
+        ts: Timestamp to convert.
+        index: Timestamp index of the bars.
 
     Returns:
-        Result of localize/convert ``ts`` to match ``index`` timezone.
+        ``ts`` localised or converted to the timezone of ``index``.
     """
     out = pd.Timestamp(ts)
     if pd.isna(out):
@@ -59,10 +59,10 @@ def _event_timestamp(row: pd.Series, index: pd.DatetimeIndex) -> pd.Timestamp | 
 
     Args:
         row: Row index or record being processed.
-        index: Position or label identifying the requested item.
+        index: Timestamp index of the bars.
 
     Returns:
-        Result of resolve an event time from its timestamps, then its recorded bar.
+        Timestamp of the event from its recorded times, falling back to its recorded bar, or ``None``.
     """
     for column in ("time", "actual_tick_time", "fill_time", "effective_time"):
         value = row.get(column)
@@ -94,12 +94,12 @@ def _ny_session_positions(
     """Integer positions of NY bars on calendar days spanned by the trade.
 
     Args:
-        index: Position or label identifying the requested item.
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
+        index: Timestamp index of the bars.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
 
     Returns:
-        Array returned by ``_ny_session_positions``.
+        Integer positions of the bars inside the NY session that contains the trade.
     """
     from market_data.transforms.sessions import ny_session_mask
 
@@ -122,11 +122,11 @@ def _session_end_pos(idx: pd.DatetimeIndex, i: int) -> int:
     itself an NY bar, so callers fall back to their own bounds.
 
     Args:
-        idx: Idx used by the operation described above.
+        idx: Position of the candidate in its setup list.
         i: Numeric value used for the i.
 
     Returns:
-        Numeric result returned by ``_session_end_pos``.
+        Position of the last bar of the session that contains position ``i``.
     """
     from market_data.transforms.sessions import ny_session_mask
 
@@ -147,10 +147,10 @@ def _session_end_positions(idx: pd.DatetimeIndex) -> np.ndarray[Any, Any]:
     """Map each NY-session bar to its session end, scanning the index once.
 
     Args:
-        idx: Idx used by the operation described above.
+        idx: Position of the candidate in its setup list.
 
     Returns:
-        Array returned by ``_session_end_positions``.
+        Position of the last bar of the session for every bar in ``idx``.
     """
     from market_data.transforms.sessions import ny_session_mask
 
@@ -190,13 +190,13 @@ def _extract_window(
 
     Args:
         bars: Market bars to process.
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
         context: Context values required to resolve the operation.
-        session_end_positions: Session end positions used by the operation described above.
+        session_end_positions: Position of the last bar of each session.
 
     Returns:
-        DataFrame returned by ``_extract_window``.
+        Bars of the trade window with ``context`` bars before the open and after the close.
     """
     idx = pd.DatetimeIndex(bars.index)
     i_o = int(idx.get_indexer(pd.Index([_align_ts(t_open, idx)]), method="nearest")[0])
@@ -235,12 +235,12 @@ def _structure_anchors(
     """Pivot times of swings, sweeps, and SMT that touch the trade.
 
     Args:
-        events: Events used by the operation described above.
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
+        events: Overlay events for the chart.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
 
     Returns:
-        Values returned by ``_structure_anchors``, in the declared order.
+        Timestamps of the structure events that anchor the trade window.
     """
     anchors: list[pd.Timestamp] = []
     for ray in events.swings:
@@ -264,11 +264,11 @@ def _on_trade_or_previous_day(ts: pd.Timestamp, t_open: pd.Timestamp) -> bool:
     """True when ``ts`` is on the trade's calendar day or the day before.
 
     Args:
-        ts: Ts used by the operation described above.
-        t_open: T open used by the operation described above.
+        ts: Timestamp to convert.
+        t_open: Entry timestamp of the trade.
 
     Returns:
-        Whether on trade or previous day meets the requested condition.
+        ``True`` when ``ts`` falls on the trade's day or the previous day.
     """
     ref = pd.Timestamp(t_open)
     cur = pd.Timestamp(ts)
@@ -293,13 +293,13 @@ def _extend_trade_window(
 
     Args:
         bars: Market bars to process.
-        window: Tabular data used for the window.
-        anchors: Items supplied for the anchors, in input order.
-        t_open: T open used by the operation described above.
+        window: Bars in the plotted window.
+        anchors: Structure anchor timestamps.
+        t_open: Entry timestamp of the trade.
         pad: Numeric value used for the pad.
 
     Returns:
-        DataFrame returned by ``_extend_trade_window``.
+        Trade window extended by ``pad`` bars to include the structure anchors.
     """
     if window.empty or not anchors:
         return window
@@ -365,28 +365,28 @@ def prepare_order_chart(
 
     Args:
         bars: Market bars to process.
-        open_row: Tabular data used for the open row.
-        close_row: Tabular data used for the close row.
-        overlay_events: Overlay events used by the operation described above.
-        full_overlays: Tabular data used for the full overlays.
-        context_bars: Market bar or price data used for build the window, metrics, clipped events, and position box for one trade.
-        max_loss_per_trade_usd: Max loss per trade usd used by the operation described above.
-        take_profit_per_trade_usd: Take profit per trade usd used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
+        close_row: Trade-close row from the trade ledger.
+        overlay_events: Overlay events for the trade's chart.
+        full_overlays: Overlay series over the full history, keyed by name.
+        context_bars: Number of bars kept before the trade.
+        max_loss_per_trade_usd: Maximum loss per trade in USD.
+        take_profit_per_trade_usd: Take-profit per trade in USD.
         lots: Numeric value used for the lots.
         contract_size: Number specifying the contract size for this operation.
         show_mae_mfe: Whether to enable or require the show mae mfe.
         show_sl_tp: Whether to enable or require the show sl tp.
-        features: Feature values supplied to the operation.
-        order_block_timeframes: Items supplied for the order block timeframes, in input order.
-        fvg_timeframes: Items supplied for the fvg timeframes, in input order.
-        ifvg_timeframes: Items supplied for the ifvg timeframes, in input order.
-        swing_timeframes: Items supplied for the swing timeframes, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        order_block_timeframes: Timeframe labels for order-block zones, for example ``'M5'``.
+        fvg_timeframes: Timeframe labels for FVG zones, for example ``'M5'``.
+        ifvg_timeframes: Timeframe labels for IFVG zones, for example ``'M5'``.
+        swing_timeframes: Timeframe labels for swing levels, for example ``'M5'``.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
-        confirmed_events: Confirmed events used by the operation described above.
-        session_end_positions: Session end positions used by the operation described above.
+        confirmed_events: Overlay events with only the confirmed pivots, or ``None`` to confirm them from ``overlay_events``.
+        session_end_positions: Position of the last bar of each session.
 
     Returns:
-        Result of build the window, metrics, clipped events, and position box for one trade.
+        Window, metrics, clipped events and position box for one trade's chart.
     """
     entry_time = open_row.get("actual_tick_time")
     if pd.isna(entry_time) or not str(entry_time).strip():

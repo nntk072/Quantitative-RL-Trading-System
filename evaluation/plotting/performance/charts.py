@@ -48,12 +48,12 @@ def plot_daily_pnl(
 
     Args:
         equity: Current account equity in account currency.
-        daily_loss_limit: Daily loss limit used by the operation described above.
-        out_path: Path or filename identifying the out.
+        daily_loss_limit: Daily loss cap in account currency (USD).
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of per-session P&L bars with the FTMO daily-loss dollar cap.
+        Figure with per-session PnL bars and the FTMO daily-loss dollar cap.
     """
     _apply_style()
     pnl = daily_pnl(equity)
@@ -94,12 +94,12 @@ def plot_trade_pnl_hist(
     """Histogram of per-trade PnL with win / loss colour split.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        out_path: Path or filename identifying the out.
+        trades: Trade table, one row per trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of histogram of per-trade PnL with win / loss colour split.
+        Figure with the per-trade PnL histogram, split into wins and losses.
     """
     _apply_style()
     if "pnl" not in trades.columns or trades["pnl"].dropna().empty:
@@ -149,12 +149,12 @@ def plot_direction_summary(
     """Plot completed-trade counts and PnL distributions by direction.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        out_path: Path or filename identifying the out.
+        trades: Trade table, one row per trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of plot completed-trade counts and PnL distributions by direction.
+        Figure with completed-trade counts and PnL distributions by direction.
     """
     _apply_style()
     pairs = _pair_trades(trades)
@@ -224,11 +224,11 @@ def plot_returns_dist(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of bar-return distribution with normal overlay.
+        Figure with the bar-return distribution and a normal overlay.
     """
     _apply_style()
     rets = equity.pct_change().dropna()
@@ -244,7 +244,6 @@ def plot_returns_dist(
         label="Returns",
     )
 
-    # Normal overlay
     mu, sigma = rets.mean() * 100, rets.std() * 100
     if sigma > 0:
         x = np.linspace(mu - 5 * sigma, mu + 5 * sigma, 300)
@@ -274,11 +273,11 @@ def plot_monthly_returns_heatmap(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of calendar heatmap of monthly returns.
+        Figure with a calendar heatmap of monthly returns.
     """
     _apply_style()
     monthly = equity.resample("ME").last().pct_change().dropna() * 100

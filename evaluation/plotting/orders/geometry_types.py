@@ -36,7 +36,7 @@ class ZoneBand:
         """Return the center price of this chart zone.
 
         Returns:
-            Numeric result returned by ``midpoint``.
+            Midpoint of the band.
         """
         return (self.low + self.high) / 2.0
 

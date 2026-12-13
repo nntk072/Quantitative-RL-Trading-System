@@ -40,6 +40,10 @@ class RandomEligibleSetupPolicy:
                 when at least one non-NO_TRADE candidate is eligible.
             normalized_risk: Position within the environment's configured risk
                 interval, from zero (minimum) to one (maximum).
+
+        Raises:
+            ValueError: If the seed is negative, the trade probability or normalized risk is outside
+                [0, 1], or the action schema lacks the trade-setup or risk coordinates.
         """
         if isinstance(seed, bool) or seed < 0:
             raise ValueError("seed must be non-negative")
@@ -82,6 +86,10 @@ class RandomEligibleSetupPolicy:
 
         Returns:
             A float32 action vector matching the configured action schema.
+
+        Raises:
+            ValueError: If the observation lacks a finite ``trade_setup_mask`` of the expected
+                shape, or NO_TRADE is not eligible.
         """
         if "trade_setup_mask" not in observation:
             raise ValueError("observation is missing trade_setup_mask")

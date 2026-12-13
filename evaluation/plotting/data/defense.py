@@ -36,14 +36,14 @@ _EVENT_FLAGS = (
 
 
 def _first_col(df: pd.DataFrame, names: tuple[str, ...]) -> str | None:
-    """Process col.
+    """Return the first of ``names`` that is a column of ``df``, or ``None``.
 
     Args:
         df: Input DataFrame supplying the rows used by this calculation.
-        names: Items supplied for the names, in input order.
+        names: Column names to match.
 
     Returns:
-        Result of process col.
+        First name in ``names`` that is a column of ``df``, or ``None``.
     """
     for name in names:
         if name in df.columns:
@@ -55,14 +55,14 @@ def _first_col(df: pd.DataFrame, names: tuple[str, ...]) -> str | None:
 
 
 def _flag_union(features: pd.DataFrame, names: tuple[str, ...]) -> pd.Series:
-    """Process union.
+    """Return the union of the named boolean flags.
 
     Args:
-        features: Feature values supplied to the operation.
-        names: Items supplied for the names, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        names: Column names to match.
 
     Returns:
-        Result of process union.
+        Boolean series that is true wherever any of the named flags is true.
     """
     acc: pd.Series | None = None
     for name in names:
@@ -77,13 +77,13 @@ def _flag_union(features: pd.DataFrame, names: tuple[str, ...]) -> pd.Series:
 
 
 def _ny_mask(index: pd.DatetimeIndex) -> NDArray[np.bool_]:
-    """Process mask.
+    """Return the mask of bars inside the NY window.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Timestamp index of the bars.
 
     Returns:
-        Whether ny mask meets the requested condition.
+        Boolean mask of the index entries inside the NY session window.
     """
     return np.asarray(ny_session_mask(index), dtype=bool)
 
@@ -92,8 +92,8 @@ def _normal_qq(ax: Any, vals: NDArray[np.float64]) -> None:
     """QQ against N(0,1) using stdlib inverse CDF (no scipy).
 
     Args:
-        ax: Ax used by the operation described above.
-        vals: Vals used by the operation described above.
+        ax: Matplotlib axes to draw on.
+        vals: Values to plot.
     """
     x = np.sort(np.asarray(vals, dtype=float))
     n = int(x.size)
@@ -118,11 +118,11 @@ def plot_coverage_with_gaps(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of daily bar counts plus missing minutes vs a 1440-bar weekday.
+        Figure with the daily bar counts and the missing minutes against a full weekday.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -163,11 +163,11 @@ def plot_spread_regime(
     Args:
         bars: Market bars to process.
         point_size: Number specifying the point size for this operation.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of spread in price units: NY vs off-hours.
+        Figure comparing the spread in price units inside and outside the NY window.
     """
     _apply_style()
     fig, ax = plt.subplots(figsize=figure_size(10, 4))
@@ -204,11 +204,11 @@ def plot_activity_24h(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of mean tick-count activity by minute-of-day; NY window shaded.
+        Figure with mean tick-count activity by minute of the day, with the NY window shaded.
     """
     _apply_style()
     fig, ax = plt.subplots(figsize=figure_size(12, 4))
@@ -251,11 +251,11 @@ def plot_ny_return_tails(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of nY M1 log returns: log-y histogram + normal QQ.
+        Figure with the NY M1 log-return histogram on a log scale and a normal QQ plot.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -292,12 +292,12 @@ def plot_curated_feature_hists(
     """Clipped histograms for a small observation subset (NY bars).
 
     Args:
-        features: Feature values supplied to the operation.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of clipped histograms for a small observation subset (NY bars).
+        Figure with clipped histograms of a curated feature subset on NY bars.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -332,12 +332,12 @@ def _split_mask(
     """Split mask.
 
     Args:
-        index: Position or label identifying the requested item.
-        train_end: Text or path value identifying the train end.
-        test_start: Text or path value identifying the test start.
+        index: Timestamp index of the bars.
+        train_end: Last timestamp of the training period.
+        test_start: First timestamp of the locked test period.
 
     Returns:
-        Whether split mask meets the requested condition.
+        Boolean masks of the train rows and the test rows, in that order.
     """
     te = pd.Timestamp(train_end)
     ts = pd.Timestamp(test_start)
@@ -361,14 +361,14 @@ def plot_event_rates(
     """Percent of NY minutes with IFVG / PO3 / entry flags, train vs test.
 
     Args:
-        features: Feature values supplied to the operation.
-        train_end: Text or path value identifying the train end.
-        test_start: Text or path value identifying the test start.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        train_end: Last timestamp of the training period.
+        test_start: First timestamp of the locked test period.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of percent of NY minutes with IFVG / PO3 / entry flags, train vs test.
+        Figure with the percentage of NY minutes flagged for IFVG, PO3 and entries, train against test.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -409,13 +409,13 @@ def plot_ifvg_occupancy_monthly(
     """Monthly % of NY minutes inside IFVG, with locked-OOS line.
 
     Args:
-        features: Feature values supplied to the operation.
-        test_start: Text or path value identifying the test start.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        test_start: First timestamp of the locked test period.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of monthly % of NY minutes inside IFVG, with locked-OOS line.
+        Figure with the monthly percentage of NY minutes inside an IFVG, with the locked-OOS line.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -463,15 +463,15 @@ def plot_ifvg_event_study(
 
     Args:
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        train_end: Text or path value identifying the train end.
+        features: Feature DataFrame indexed by bar timestamp.
+        train_end: Last timestamp of the training period.
         horizon: Numeric value used for the horizon.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
         seed: Random seed used to make sampling reproducible.
 
     Returns:
-        Result of purged train-only forward returns after IFVG+distribution vs random NY.
+        Figure with purged train-only forward returns after IFVG and distribution events against random NY minutes.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -514,13 +514,13 @@ def _mean_path(
     """Mean relative return path; skip onsets within *purge* bars of a prior pick.
 
     Args:
-        close: Close used by the operation described above.
-        onset: Onset used by the operation described above.
+        close: Close price per bar.
+        onset: Boolean mask of the bars where the event starts.
         horizon: Numeric value used for the horizon.
         purge: Numeric value used for the purge.
 
     Returns:
-        Array returned by ``_mean_path``.
+        Mean forward close path after each onset, over ``horizon`` bars.
     """
     acc = np.zeros(horizon + 1, dtype=float)
     n_used = 0
@@ -555,15 +555,15 @@ def plot_pca_ifvg(
     """2-D PCA of technical columns, coloured by in-IFVG (NY train subsample).
 
     Args:
-        features: Feature values supplied to the operation.
-        train_end: Text or path value identifying the train end.
+        features: Feature DataFrame indexed by bar timestamp.
+        train_end: Last timestamp of the training period.
         max_points: Numeric value used for the max points.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
         seed: Random seed used to make sampling reproducible.
 
     Returns:
-        Result of 2-D PCA of technical columns, coloured by in-IFVG (NY train subsample).
+        Figure with a 2-D PCA of the technical columns, coloured by in-IFVG state, on the NY train subsample.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)

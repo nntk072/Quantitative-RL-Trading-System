@@ -34,7 +34,6 @@ OKABE_ITO = (
     "#000000",
 )
 
-# Type scale in points. Modules name these instead of writing literal sizes.
 SUPTITLE_SIZE = 12
 WATERMARK_SIZE = 18
 TITLE_SIZE = 11
@@ -44,8 +43,6 @@ LEGEND_SIZE = 9
 NOTE_SIZE = 8
 DENSE_SIZE = 7
 
-# Print widths in inches. A figure wider than 8 in is set to the full width; narrower ones to the
-# column width. Heights follow each figure's aspect ratio, with a floor so panels keep their titles.
 COLUMN_WIDTH_IN = 6.5
 FULL_WIDTH_IN = 9.0
 MIN_HEIGHT_IN = 2.8

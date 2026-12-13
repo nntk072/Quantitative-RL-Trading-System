@@ -52,10 +52,10 @@ def _load_run_config(run_dir: Path) -> Any:
     This keeps split boundaries and account settings aligned with its trades.csv.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
 
     Returns:
-        Result of prefer the run's own configuration snapshot.
+        Configuration snapshot of the run, preferring the run's own snapshot.
     """
     cfg_path = run_dir / "config.yaml"
     if cfg_path.exists():
@@ -112,7 +112,7 @@ def _load_split_bars(
 
     Args:
         cfg: Run configuration used by this operation.
-        split: Text or path value identifying the split.
+        split: Split name, for example ``'train'`` or ``'test'``.
         force: Whether to enable or require the force.
 
     Returns:
@@ -154,15 +154,15 @@ def _chart_feature_config(
 
     Args:
         cfg: Run configuration used by this operation.
-        order_block_timeframes: Items supplied for the order block timeframes, in input order.
-        fvg_timeframes: Items supplied for the fvg timeframes, in input order.
-        ifvg_timeframes: Items supplied for the ifvg timeframes, in input order.
-        swing_timeframes: Items supplied for the swing timeframes, in input order.
-        standard_deviation_timeframes: Items supplied for the standard deviation timeframes, in input order.
-        entry_idea_timeframes: Items supplied for the entry idea timeframes, in input order.
+        order_block_timeframes: Timeframe labels for order-block zones, for example ``'M5'``.
+        fvg_timeframes: Timeframe labels for FVG zones, for example ``'M5'``.
+        ifvg_timeframes: Timeframe labels for IFVG zones, for example ``'M5'``.
+        swing_timeframes: Timeframe labels for swing levels, for example ``'M5'``.
+        standard_deviation_timeframes: Timeframe labels for standard-deviation context.
+        entry_idea_timeframes: Timeframe labels for entry-idea context.
 
     Returns:
-        Result of enable only selected context families on a disposable chart config.
+        Copy of the configuration with only the selected context families enabled.
     """
     copied = OmegaConf.create(OmegaConf.to_container(cfg, resolve=True))
     features = copied.setdefault("features", OmegaConf.create())
@@ -175,7 +175,7 @@ def _chart_feature_config(
             *values: Values to process, in input order.
 
         Returns:
-            Values returned by ``merge_timeframes``, in the declared order.
+            De-duplicated timeframe labels from all ``values``, in first-seen order.
         """
         ladder = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
         found: set[str] = set()
@@ -227,10 +227,10 @@ def _entry_idea_timeframes(trades: pd.DataFrame) -> dict[str, tuple[str, ...]]:
     """Union only the timeframes recorded on open rows for each entry idea.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        Mapping from ``str`` keys to ``tuple[str, ...]`` values.
+        Timeframes recorded on the open rows for each entry idea.
     """
     ladder = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
     selected: dict[str, set[str]] = defaultdict(set)
@@ -276,10 +276,10 @@ def _standard_deviation_timeframes(trades: pd.DataFrame) -> tuple[str, ...]:
     """Find retracement timeframes recorded on trades that used that idea.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        Values returned by ``_standard_deviation_timeframes``, in the declared order.
+        Timeframes with a standard-deviation column in ``trades``.
     """
     if not {"type", "entry_ideas", "entry_idea_timeframes"}.issubset(trades.columns):
         return ()
@@ -310,13 +310,13 @@ def _standard_deviation_timeframes(trades: pd.DataFrame) -> tuple[str, ...]:
 
 
 def _load_equity(split_dir: Path) -> pd.Series | None:
-    """Load equity.
+    """Return the equity series saved with the split, or ``None`` when absent.
 
     Args:
-        split_dir: Text or path value identifying the split dir.
+        split_dir: Split directory that holds the saved equity file.
 
     Returns:
-        Result of load equity.
+        Equity series saved with the split, or ``None`` when the file is absent.
     """
     path = split_dir / "equity.csv"
     if not path.exists():
@@ -334,10 +334,10 @@ def _replot_split_summary(
     """Refresh equity / drawdown / daily-PnL charts from the saved equity.csv.
 
     Args:
-        split_dir: Text or path value identifying the split dir.
+        split_dir: Split directory that holds the run's artifacts.
         cfg: Run configuration used by this operation.
         dpi: Resolution of generated plots, in dots per inch.
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
     """
     equity = _load_equity(split_dir)
     if equity is None or equity.empty:
@@ -409,22 +409,22 @@ def _replot_split(
     ema_timeframes: tuple[str, ...] = (),
     swing_timeframes: tuple[str, ...] = ("M1",),
 ) -> None:
-    """Process split.
+    """Regenerate the order charts for one split.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
         cfg: Run configuration used by this operation.
-        split: Text or path value identifying the split.
+        split: Split name, for example ``'train'`` or ``'test'``.
         dpi: Resolution of generated plots, in dots per inch.
         force: Whether to enable or require the force.
         save_html: Whether to enable or require the save html.
         max_charts: Numeric value used for the max charts.
         output_root: Root directory for generated outputs.
-        order_block_timeframes: Items supplied for the order block timeframes, in input order.
-        fvg_timeframes: Items supplied for the fvg timeframes, in input order.
-        ifvg_timeframes: Items supplied for the ifvg timeframes, in input order.
-        ema_timeframes: Items supplied for the ema timeframes, in input order.
-        swing_timeframes: Items supplied for the swing timeframes, in input order.
+        order_block_timeframes: Timeframe labels for order-block zones, for example ``'M5'``.
+        fvg_timeframes: Timeframe labels for FVG zones, for example ``'M5'``.
+        ifvg_timeframes: Timeframe labels for IFVG zones, for example ``'M5'``.
+        ema_timeframes: Timeframe labels for EMA overlays.
+        swing_timeframes: Timeframe labels for swing levels, for example ``'M5'``.
     """
     source_split_dir = run_dir / split
     split_dir = (output_root or run_dir) / split
@@ -471,10 +471,10 @@ def _replot_split(
         """Localize or convert a trade timestamp to the bar-index timezone.
 
         Args:
-            value: Value to process.
+            value: Value to convert.
 
         Returns:
-            Result of localize or convert a trade timestamp to the bar-index timezone.
+            Trade timestamp converted to the bar-index timezone.
         """
         timestamp = pd.Timestamp(value)
         if bar_tz is None:
@@ -555,7 +555,11 @@ def _replot_split(
 
 
 def main() -> None:
-    """Regenerate charts for an existing run without retraining or replaying."""
+    """Regenerate charts for an existing run without retraining or replaying.
+
+    Raises:
+        SystemExit: If the run directory does not exist or a chart timeframe is unsupported.
+    """
     parser = argparse.ArgumentParser(
         description="Regenerate order charts and equity/drawdown/daily-PnL figures "
         "for an existing run (no retraining, no backtest re-run)."
@@ -641,10 +645,10 @@ def main() -> None:
         """Parse a chart timeframe option and reject unsupported values.
 
         Args:
-            value: Value to process.
+            value: Comma-separated timeframe labels, or ``'all'`` for the full ladder.
 
         Returns:
-            Values returned by ``selected_timeframes``, in the declared order.
+            Timeframe labels parsed from the option value.
         """
         if not value.strip():
             return ()

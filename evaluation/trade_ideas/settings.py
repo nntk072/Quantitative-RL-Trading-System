@@ -1,7 +1,7 @@
 """Settings and shared inputs of the trade-idea report.
 
 Every value is read from ``evaluation.trade_idea_report`` plus the session, cost and risk blocks of the
-resolved config. The defaults in ``config/base/default.yaml`` are the v103 study's settings.
+resolved config. The defaults in ``config/base/default.yaml`` supply every value.
 """
 
 from __future__ import annotations

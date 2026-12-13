@@ -27,10 +27,10 @@ def _load_run_config(run_dir: Path) -> DictConfig:
     """Require the original run snapshot for checkpoint evaluation parity.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
 
     Returns:
-        Result of require the original run snapshot for checkpoint evaluation parity.
+        Configuration snapshot of the original run.
     """
     cfg_path = run_dir / "config.yaml"
     if not cfg_path.is_file():
@@ -62,7 +62,7 @@ def _validate_reanalysis_request(
     """Require holdout acknowledgement and an entirely new output location.
 
     Args:
-        source: Path or filename identifying the source.
+        source: Path of the source file.
         output: Output value produced by the preceding operation.
         allow_historical: Whether to enable or require the allow historical.
     """
@@ -92,15 +92,15 @@ def _feature_build_scope(
         bars: Market bars to process.
         cfg: Run configuration used by this operation.
         cache_dir: Directory used to store or read cached data.
-        symbol: Text or path value identifying the symbol.
-        train_end: Text or path value identifying the train end.
-        secondary: Secondary used by the operation described above.
-        train_start: Train start used by the operation described above.
-        timeframe_bars: Market bar or price data used for reproduce the mask and content-hashed cache identity of training.
-        secondary_timeframe_bars: Market bar or price data used for reproduce the mask and content-hashed cache identity of training.
+        symbol: Instrument symbol.
+        train_end: Last timestamp of the training period.
+        secondary: Secondary-symbol bars used for SMT comparison, or ``None``.
+        train_start: First timestamp of the training period.
+        timeframe_bars: Primary-timeframe bars used to reproduce the training mask and the content-hashed cache identity.
+        secondary_timeframe_bars: Secondary-timeframe bars used to reproduce the training mask and the content-hashed cache identity, or ``None``.
 
     Returns:
-        Path returned by ``_feature_build_scope``.
+        Path of the feature cache that the rebuild scope identifies.
     """
     mask = make_train_mask(cast(Any, bars.index), train_end, train_start)
     prebuilt_value = OmegaConf.select(cfg, "data.prebuilt_feature_cache", default=None)
@@ -163,12 +163,12 @@ def _validate_reanalysis_feature_cache(
     both the content-derived cache identity and the cache's recorded digest.
 
     Args:
-        source_feature_cache: Source feature cache used by the operation described above.
-        evaluated_cache_path: Path or filename identifying the evaluated cache.
+        source_feature_cache: Source feature-cache record.
+        evaluated_cache_path: Path of the evaluated feature cache.
         allow_legacy: Whether to enable or require the allow legacy.
 
     Returns:
-        Values returned by ``_validate_reanalysis_feature_cache``, in the declared order.
+        ``(identity, content_hash, path)`` of the validated feature cache.
     """
     hash_path = Path(f"{evaluated_cache_path}.hash")
     if not hash_path.is_file():
@@ -236,11 +236,11 @@ def _load_exact_source_feature_cache(
     still verify the train/test feature fingerprints against the run manifest.
 
     Args:
-        source_feature_cache: Source feature cache used by the operation described above.
-        cache_path: Path or filename identifying the cache.
+        source_feature_cache: Source feature-cache record.
+        cache_path: Path of the cache file.
 
     Returns:
-        DataFrame returned by ``_load_exact_source_feature_cache``.
+        Feature frame, its path, identity and content hash, from the exact source cache.
     """
     if not isinstance(source_feature_cache, dict):
         raise ValueError("exact source-cache replay requires a feature_cache manifest object")
@@ -272,13 +272,13 @@ def _validate_reanalysis_datasets(
     """Require the evaluation bars/features/ticks to match the training record.
 
     Args:
-        source_datasets: Source datasets used by the operation described above.
+        source_datasets: Source-run dataset records.
         evaluated_datasets: Key-value data used for the evaluated datasets.
         allow_legacy: Whether to enable or require the allow legacy.
         train_only: Whether to enable or require the train only.
 
     Returns:
-        Text returned by ``_validate_reanalysis_datasets``.
+        Disposition string recording how the source and evaluated datasets compare.
     """
     if source_datasets is None:
         if not allow_legacy:
@@ -341,16 +341,16 @@ def _evaluation_dataset_records(
     """Fingerprint the exact frames and ticks consumed by checkpoint evaluation.
 
     Args:
-        train_bars: Market bar or price data used for fingerprint the exact frames and ticks consumed by checkpoint evaluation.
-        train_features: Train features used by the operation described above.
-        test_bars: Market bar or price data used for fingerprint the exact frames and ticks consumed by checkpoint evaluation.
-        test_features: Test features used by the operation described above.
-        train_secondary: Train secondary used by the operation described above.
-        test_secondary: Test secondary used by the operation described above.
-        primary_ticks: Primary ticks used by the operation described above.
+        train_bars: Training-split bars used to fingerprint the exact frames and ticks that checkpoint evaluation consumes.
+        train_features: Train-split feature frame.
+        test_bars: Test-split bars used to fingerprint the exact frames and ticks that checkpoint evaluation consumes.
+        test_features: Test-split feature frame.
+        train_secondary: Train-split secondary-symbol bars, or ``None``.
+        test_secondary: Test-split secondary-symbol bars, or ``None``.
+        primary_ticks: Primary-symbol tick data.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, Any]`` values.
+        Dataset fingerprint records, keyed by split name.
     """
     records = {
         "train_bars": dataset_record(train_bars),
@@ -393,11 +393,11 @@ def _reanalysis_backend_disposition(
     """Label whether report-only reanalysis uses the training execution backend.
 
     Args:
-        source_protocol: Source protocol used by the operation described above.
-        evaluation_backend: Text or path value identifying the evaluation backend.
+        source_protocol: Source-run protocol record.
+        evaluation_backend: Name of the evaluation backend.
 
     Returns:
-        Values returned by ``_reanalysis_backend_disposition``, in the declared order.
+        ``(disposition, backend)`` describing how the evaluation backend relates to the source protocol.
     """
     if not isinstance(source_protocol, dict):
         return "unknown", "legacy_unverified"

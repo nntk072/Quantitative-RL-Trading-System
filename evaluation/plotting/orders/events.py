@@ -40,7 +40,7 @@ class SwingRay:
         """Candle that printed the swing, falling back to the visible start.
 
         Returns:
-            Result of candle that printed the swing, falling back to the visible start.
+            Timestamp of the candle that printed the swing, or the visible start when that candle is not shown.
         """
         return self.origin if self.origin is not None else self.t0
 
@@ -85,11 +85,11 @@ class OverlayEvents:
         be trimmed to ``end`` so the ray does not leave the axis.
 
         Args:
-            start: Start used by the operation described above.
-            end: End used by the operation described above.
+            start: Start of the interval, inclusive.
+            end: End of the interval, inclusive.
 
         Returns:
-            Result of keep events whose pivot candles lie inside ``[start, end]``.
+            Copy of the events whose pivot candles lie inside ``[start, end]``.
         """
         swings: list[SwingRay] = []
         for r in self.swings:
@@ -134,12 +134,12 @@ def candidate_sweep_line(
 
     Args:
         bars: Market bars to process.
-        open_row: Tabular data used for the open row.
-        features: Feature values supplied to the operation.
-        events: Events used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
+        features: Feature DataFrame indexed by bar timestamp.
+        events: Overlay events for the chart.
 
     Returns:
-        Result of return only the sweep that created this entry candidate, if recorded.
+        Sweep line for the candidate entry, or ``None`` when no sweep was recorded for it.
     """
     raw_types = open_row.get("entry_setup_types", ())
     if isinstance(raw_types, str):
@@ -165,7 +165,7 @@ def candidate_sweep_line(
         """Find the recorded sweep event matching this candidate line.
 
         Returns:
-            Result of find the recorded sweep event matching this candidate line.
+            Sweep line of the recorded event that matches this candidate, or ``None``.
         """
         if events is None:
             return None
@@ -314,10 +314,10 @@ def _bar_pad(index: pd.DatetimeIndex) -> pd.Timedelta:
     """Extend sweep lines ~0.75 bars past each of the two candles.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Timestamp index of the bars.
 
     Returns:
-        Result of extend sweep lines ~0.75 bars past each of the two candles.
+        Horizontal pad that extends a sweep line about 0.75 bars past each of its two candles.
     """
     if len(index) < 2:
         return pd.Timedelta("45s")
@@ -331,11 +331,11 @@ def _align_origin_ts(ts: pd.Timestamp, index: pd.DatetimeIndex) -> pd.Timestamp:
     """Match ``ts`` to the timezone of ``index``.
 
     Args:
-        ts: Ts used by the operation described above.
-        index: Position or label identifying the requested item.
+        ts: Timestamp to convert.
+        index: Timestamp index of the bars.
 
     Returns:
-        Result of match ``ts`` to the timezone of ``index``.
+        ``ts`` converted to the timezone of ``index``.
     """
     out = pd.Timestamp(ts)
     if index.tz is None:
@@ -359,14 +359,14 @@ def _swing_origins(
     is missing.
 
     Args:
-        levels: Tabular data used for the levels.
-        wick: Tabular data used for the wick.
-        index: Position or label identifying the requested item.
+        levels: Swing-level frame with the pivot prices per bar.
+        wick: Wick price per bar.
+        index: Timestamp index of the bars.
         swing_period: Numeric value used for the swing period.
-        side: Side used by the operation described above.
+        side: Pivot side: ``'high'`` or ``'low'``.
 
     Returns:
-        Values returned by ``_swing_origins``, in the declared order.
+        ``(bar_position, price)`` pairs for the confirmed swing pivots on ``side``.
     """
     pcol = "last_swing_high" if side == "high" else "last_swing_low"
     tcol = "last_swing_high_time" if side == "high" else "last_swing_low_time"
@@ -408,16 +408,16 @@ def _rays_from_origins(
     side: Side,
     bars: pd.DataFrame,
 ) -> list[SwingRay]:
-    """Process from origins.
+    """Return the swing rays drawn from each origin to the bars where its level is taken.
 
     Args:
-        index: Position or label identifying the requested item.
-        origins: Items supplied for the origins, in input order.
-        side: Side used by the operation described above.
+        index: Timestamp index of the bars.
+        origins: ``(bar_position, price)`` pairs for the swing pivots.
+        side: Pivot side: ``'high'`` or ``'low'``.
         bars: Market bars to process.
 
     Returns:
-        Values returned by ``_rays_from_origins``, in the declared order.
+        Swing rays drawn from each pivot to the bars where the level is taken.
     """
     last_i = len(index) - 1
     wick = bars["high" if side == "high" else "low"].to_numpy(dtype=float)
@@ -455,17 +455,17 @@ def _sweep_lines(
     side: Side,
     pad: pd.Timedelta,
 ) -> list[SweepLine]:
-    """Process lines.
+    """Return the liquidity-sweep lines, each joining its pivot candle to the candle that swept it.
 
     Args:
-        index: Position or label identifying the requested item.
-        sweeps: Tabular data used for the sweeps.
-        origins: Items supplied for the origins, in input order.
-        side: Side used by the operation described above.
-        pad: Pad used by the operation described above.
+        index: Timestamp index of the bars.
+        sweeps: Sweep table of recorded liquidity sweeps.
+        origins: ``(bar_position, price)`` pairs for the swing pivots.
+        side: Pivot side: ``'high'`` or ``'low'``.
+        pad: Padding, in bars.
 
     Returns:
-        Values returned by ``_sweep_lines``, in the declared order.
+        Liquidity-sweep lines joining each pivot candle to the candle that swept it.
     """
     col = "sweep_high" if side == "high" else "sweep_low"
     lvl_col = "sweep_high_level" if side == "high" else "sweep_low_level"
@@ -523,18 +523,18 @@ def _smt_segments(
     swing_period: int,
     side: Side,
 ) -> list[SmtSegment]:
-    """Process segments.
+    """Return the SMT divergence segments between primary and secondary pivots on ``side``.
 
     Args:
-        index: Position or label identifying the requested item.
-        smt: Tabular data used for the smt.
-        origins: Items supplied for the origins, in input order.
+        index: Timestamp index of the bars.
+        smt: SMT divergence table between the primary and secondary symbols.
+        origins: ``(bar_position, price)`` pairs for the swing pivots.
         prices: Price values used by the calculation.
         swing_period: Numeric value used for the swing period.
-        side: Side used by the operation described above.
+        side: Pivot side: ``'high'`` or ``'low'``.
 
     Returns:
-        Values returned by ``_smt_segments``, in the declared order.
+        SMT divergence segments between the primary and secondary swing pivots on ``side``.
     """
     col = "smt_bearish" if side == "high" else "smt_bullish"
     label = "SMT divergence (M1)"
@@ -573,11 +573,11 @@ def build_overlay_events(
 
     Args:
         bars: Market bars to process.
-        secondary: Tabular data used for the secondary.
+        secondary: Secondary-symbol bars used for SMT comparison, or ``None``.
         swing_period: Numeric value used for the swing period.
 
     Returns:
-        Result of compute swing rays, liquidity-sweep lines, and SMT segments on ``bars``.
+        Swing rays, liquidity-sweep lines and SMT segments computed from ``bars``.
     """
     if bars.empty or len(bars) < swing_period * 2 + 2:
         return OverlayEvents()
@@ -610,12 +610,12 @@ def confirmed_pivots(
     The ray itself stays. A clipped window must not grow a dot on its first bar.
 
     Args:
-        events: Events used by the operation described above.
+        events: Overlay events for the chart.
         bars: Market bars to process.
         atol: Numeric value used for the atol.
 
     Returns:
-        Result of drop the pivot dot when that candle's high or low is not the ray price.
+        Copy of ``events`` with only the pivots whose candle high or low matches the ray price.
     """
     if bars.empty:
         return events

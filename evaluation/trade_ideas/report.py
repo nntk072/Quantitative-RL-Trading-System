@@ -311,7 +311,6 @@ class TradeIdeaPages:
             )
         return rows
 
-    # --- front matter -----------------------------------------------------------------------------
     def front_text(
         self,
         pdf: PdfPages,
@@ -552,7 +551,6 @@ class TradeIdeaPages:
         pdf.savefig(fig)
         plt.close(fig)
 
-    # --- per idea ---------------------------------------------------------------------------------
     def idea_cover(self, pdf: PdfPages, setup_id: str) -> None:
         """Write one idea's cover page: its name, description and a sketch of the setup.
 
@@ -819,7 +817,6 @@ class TradeIdeaPages:
             if mask.any():
                 ax.plot(when[mask], total[mask], color=YEAR_COLOURS[i % len(YEAR_COLOURS)], lw=1.3)
 
-    # --- sample orders ----------------------------------------------------------------------------
     def pick_orders(self, setup_id: str) -> list[pd.Series]:
         """Orders chosen by position, not by result: from the middle of each timeframe's trades, per year.
 

@@ -51,15 +51,15 @@ def _apply_style() -> None:
 
 @figure_style
 def _save(fig: Figure, path: Path | str, dpi: int = 150) -> Figure:
-    """Save the requested value.
+    """Save ``fig`` to ``path`` at ``dpi`` and return it.
 
     Args:
-        fig: Fig used by the operation described above.
-        path: Path to the input file or directory.
+        fig: Figure to draw on.
+        path: Destination file path.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of save the requested value.
+        The same figure, after it has been written to ``path``.
     """
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(str(path), dpi=dpi, bbox_inches="tight")

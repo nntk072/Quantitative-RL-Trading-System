@@ -50,6 +50,9 @@ def parse_sacct_jobs(
 
     Returns:
         The drawable jobs and the ids skipped because they never started.
+
+    Raises:
+        ValueError: If a line has fewer than four ``|``-separated fields.
     """
     names = dict(labels or {})
     rows: list[dict[str, object]] = []

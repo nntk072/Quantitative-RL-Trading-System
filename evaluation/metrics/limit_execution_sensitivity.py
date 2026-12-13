@@ -316,6 +316,9 @@ def compare_limit_execution_sensitivity(
 
     Returns:
         Paired sensitivity report covering contracts, decisions, orders, and outcomes.
+
+    Raises:
+        ValueError: If the exact-touch or trade-through policy decisions are not DataFrames.
     """
     exact_contract = _contract(exact_touch_result, expected_trade_through=False)
     strict_contract = _contract(trade_through_result, expected_trade_through=True)

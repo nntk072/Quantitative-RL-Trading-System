@@ -107,7 +107,7 @@ def _extract_ftmo_limits(cfg: Any) -> tuple[float | None, float | None, float | 
         cfg: Run configuration used by this operation.
 
     Returns:
-        Values returned by ``_extract_ftmo_limits``, in the declared order.
+        ``(daily_loss, max_loss, profit_target)`` limits from the configuration, each ``None`` when absent.
     """
     daily_loss_limit = max_loss_limit = profit_target = None
     if cfg is not None:
@@ -131,7 +131,7 @@ def action_schema_manifest(cfg: Any) -> dict[str, Any] | None:
         cfg: Run configuration used by this operation.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Serialised overlay coordinates of the action schema, or ``None`` when there are none.
     """
     if cfg is None:
         return None
@@ -152,12 +152,12 @@ def _extract_trade_chart_config(cfg: Any) -> dict[str, Any]:
         cfg: Run configuration used by this operation.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Trade chart configuration read from the OmegaConf config.
     """
     config: dict[str, Any] = {
         "max_loss_per_trade_usd": None,
         "take_profit_per_trade_usd": None,
-        "lots": 1.0,  # fallback only (per-trade lots are in trade log)
+        "lots": 1.0,
         "contract_size": 1.0,
         "show_mae_mfe": True,
         "show_sl_tp": True,
@@ -168,8 +168,7 @@ def _extract_trade_chart_config(cfg: Any) -> dict[str, Any]:
         try:
             config["max_loss_per_trade_usd"] = cfg.backtest.validation.max_loss_per_trade_usd
             config["take_profit_per_trade_usd"] = cfg.backtest.validation.take_profit_per_trade_usd
-            # Note: when structure SL/TP is used, per-trade lots are in trade log
-            # This fallback is only used for legacy fixed-USD-TP mode
+            # Structure SL/TP runs record per-trade lots in the trade log; this value is the fixed-USD-TP fallback.
             if hasattr(cfg.account, "lots"):
                 config["lots"] = cfg.account.lots
             config["contract_size"] = (
@@ -226,29 +225,29 @@ def _write_split(
     """Write all data + charts for one split into *split_dir*.
 
     Args:
-        split_dir: Text or path value identifying the split dir.
+        split_dir: Split directory the artifacts are written to.
         result: Key-value data used for the result.
-        metrics: Metrics used by the operation described above.
+        metrics: Performance metrics for one split.
         bars: Market bars to process.
-        daily_loss_limit: Daily loss limit used by the operation described above.
-        max_loss_limit: Max loss limit used by the operation described above.
+        daily_loss_limit: Daily loss cap in account currency (USD).
+        max_loss_limit: Maximum total loss cap in account currency (USD).
         save_plots: Whether to enable or require the save plots.
         save_html: Whether to enable or require the save html.
         save_csv: Whether to enable or require the save csv.
         dpi: Resolution of generated plots, in dots per inch.
         max_order_charts: Numeric value used for the max order charts.
-        profit_target: Profit target used by the operation described above.
-        max_loss_per_trade_usd: Max loss per trade usd used by the operation described above.
-        take_profit_per_trade_usd: Take profit per trade usd used by the operation described above.
+        profit_target: Profit target in account currency (USD).
+        max_loss_per_trade_usd: Maximum loss per trade in USD.
+        take_profit_per_trade_usd: Take-profit per trade in USD.
         lots: Numeric value used for the lots.
         contract_size: Number specifying the contract size for this operation.
         show_mae_mfe: Whether to enable or require the show mae mfe.
         show_sl_tp: Whether to enable or require the show sl tp.
         breakeven_buffer_pts: Numeric value used for the breakeven buffer pts.
-        secondary_bars: Market bar or price data used for write all data + charts for one split into *split_dir*.
-        features: Feature values supplied to the operation.
+        secondary_bars: Secondary-symbol bars for the split's charts, or ``None``.
+        features: Feature DataFrame indexed by bar timestamp.
         phase_timings: Key-value data used for the phase timings.
-        phase_prefix: Text or path value identifying the phase prefix.
+        phase_prefix: Prefix of the phase name for the written files.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
     """
     split_dir.mkdir(parents=True, exist_ok=True)
@@ -898,6 +897,10 @@ def save_run(
 
     Returns:
         Path to the directory containing the saved run artifacts.
+
+    Raises:
+        ValueError: If the report profile is unknown, or a development-only run would write report-
+            only test artifacts.
     """
     if run_dir is None:
         run_dir = ArtifactLayout(Path(out_dir)).timestamped_run(name)

@@ -105,10 +105,10 @@ def _fill_events(trades: pd.DataFrame) -> pd.DataFrame:
     """Return actual execution events, excluding rejects and order-only records.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        DataFrame returned by ``_fill_events``.
+        Fill-event table, one row per fill.
     """
     if trades.empty or "type" not in trades.columns:
         return pd.DataFrame(columns=_EMPTY_TRADE_COLUMNS)
@@ -119,10 +119,10 @@ def _position_summaries(trades: pd.DataFrame) -> pd.DataFrame:
     """Reconstruct position-level rows from identified raw fill events.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        DataFrame returned by ``_position_summaries``.
+        Position-summary table, one row per position.
     """
     fills = _fill_events(trades)
     if fills.empty:

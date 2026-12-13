@@ -47,7 +47,7 @@ GAP_IDEAS = (
     "ifvg_retest",
     "ifvg_unretested",
     "po3",
-)  # setups built on FVG/IFVG zones
+)
 REPLAY_FILTERS = {"entry_type": "market", "exit_mode": "structural", "status": "filled_resolved"}
 
 
@@ -178,6 +178,10 @@ def trade_rule_outcomes(
 
     Returns:
         One row per signal, with its stop, target choices and R.
+
+    Raises:
+        ValueError: If the configured minimum reward:risk is not 1R.
+        AssertionError: If a signal's stop from the order differs from the stop menu.
     """
     strategy = strategy_from_cfg(cfg)[0]
     if strategy.min_reward_risk != 1.0:
@@ -202,7 +206,7 @@ def trade_rule_outcomes(
     day = wall.normalize()
     minute = (wall.hour * 60 + wall.minute).to_numpy()
     years = wall.year.to_numpy()
-    # Round-trip cost in points, recovered from the replay's gross and net results (replaced by tick_costs).
+    # Round-trip cost in points, recovered from the replay's gross and net results.
     g0, n0 = o.gross_r.to_numpy(float), o.net_1_r.to_numpy(float)
     cost = o.stop_points.to_numpy(float) * (g0 - n0) / (1.0 + n0 / 2.0)
 
@@ -337,9 +341,7 @@ def trade_rule_outcomes(
         setup = SimpleNamespace(idea=str(o.setup_family.iat[i]), setup_timeframe=tf)
         own = row.get("atr_points" if tf == "M1" else f"{tf}_atr_points", np.nan)
         own_ok = bool(np.isfinite(own))
-        floor = max(
-            min_stop, min_stop_atr * own if own_ok else np.inf
-        )  # one ATR of the setup's timeframe
+        floor = max(min_stop, min_stop_atr * own if own_ok else np.inf)
         ceiling = max_stop_atr * own if own_ok else 0.0
         # The swing stop of every signal, also of those with no target (the product's own rule).
         zone = setup_zone_bounds(row, setup.idea, tf, d)
@@ -380,7 +382,7 @@ def trade_rule_outcomes(
                 near_name[i], near_level[i] = (
                     str(menu_levels[0][0]),
                     float(menu_levels[0][1]),
-                )  # a price, as on the swing path
+                )
             continue
         menu = dict(
             strategy=strategy,

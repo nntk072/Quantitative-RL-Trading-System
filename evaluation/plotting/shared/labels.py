@@ -14,30 +14,26 @@ import re
 from collections.abc import Callable
 
 RUN_LABELS: dict[str, str] = {
-    # Four-arm study (v103): the arm key -> what the agent is given and how it acts.
+    # Arm key -> what the agent is given and how it acts.
     "price_only_m1": "Price-only, M1 bars (control)",
     "setup_m1": "Setup actions, M1 bars",
     "setup_mtf_masked_history": "Setup actions, multi-timeframe, HTF history masked",
     "setup_mtf_completed_history": "Setup actions, multi-timeframe, completed HTF history",
-    # v102 pilot variants (docs/reference/model_variants.md, the "Changes" column).
     "ladder_a0_flat": "Reference policy, no learned stops",
     "ladder_a1_sl": "Learned stop-loss",
     "ladder_a2_tp": "Learned take-profit",
     "ladder_a3_multi_tp": "Learned multiple take-profits",
     "ladder_a4b_entry_fsm": "Entry state machine, visible state",
     "ladder_a4a_entry_fsm_hidden": "Entry state machine, hidden state",
-    # Supervised meta-labelling controls: feature set (B = M1 only, C = all timeframes) and model.
     "b_logistic": "Logistic regression, M1 features",
     "b_gbdt": "Gradient boosting, M1 features",
     "c_logistic": "Logistic regression, all timeframes",
     "c_gbdt": "Gradient boosting, all timeframes",
-    # Non-learning baselines.
     "always_no_trade": "Always no trade",
     "buy_and_hold": "Buy and hold",
     "ema_macd_rsi": "EMA, MACD and RSI rules",
     "random_eligible_setup": "Random eligible setup",
     "session_momentum": "Session momentum",
-    # Trade-idea setup families (the entry ideas the replay names).
     "po3": "PO3",
     "order_block": "Order block",
     "standard_deviation": "Swing retracement",
@@ -49,23 +45,18 @@ RUN_LABELS: dict[str, str] = {
     "equity_growth_per_1k": "Equity growth per 1,000 steps",
     "survival_per_1k": "Survival reward per 1,000 steps",
     "breach_per_1k": "Breaches per 1,000 steps",
-    # Survival campaigns.
     "canonical": "Canonical campaign",
     "control": "Control campaign",
-    # Gate statuses shown in tables and legends.
     "PASS_ACTIVE": "passes gate, active",
     "FAIL_SURVIVAL": "fails survival gate",
     "not_run": "not run",
-    # Trade direction and the feature family with no timeframe prefix.
     "entry_long": "Long entry",
     "entry_short": "Short entry",
     "none": "No timeframe prefix",
-    # Architecture diagram packages.
     "market_data": "Market data",
     "integrations / mt5": "Integrations (MT5)",
 }
 
-# Words used when a feature name is built from tokens.
 TERMS: dict[str, str] = {
     "fvg": "FVG",
     "ifvg": "IFVG",
@@ -136,8 +127,8 @@ _NUMBERED = re.compile(r"^(?P<head>.+?) (?P<seed>\d{1,3})$")
 _SEED_ONLY = re.compile(r"^seed ?(?P<seed>\d+)$")
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+$")
 
-# Feature names with a fixed reading. The legacy ``swing_{high,low}_{1,2,3}`` columns are the
-# v102 cache's price levels; slot 1 is read as the newest, as in the current candidate slots.
+# Feature names with a fixed reading. The legacy ``swing_{high,low}_{1,2,3}`` columns hold price levels;
+# slot 1 is read as the newest, as in the current candidate slots.
 _EXACT_FEATURES: dict[str, str] = {
     "dist_to_swing_high_atr": "distance to swing high (ATR)",
     "dist_to_swing_low_atr": "distance to swing low (ATR)",

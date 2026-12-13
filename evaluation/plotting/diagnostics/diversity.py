@@ -17,8 +17,8 @@ def render_decision_diversity_figures(report: DiversityReport, directory: Path, 
     """Write stop, target, risk-reward, and conditioning diversity charts.
 
     Args:
-        report: Report used by the operation described above.
-        directory: Text or path value identifying the directory.
+        report: Report object to render.
+        directory: Directory the output files are written to.
         dpi: Resolution of generated plots, in dots per inch.
     """
     import matplotlib
@@ -42,12 +42,12 @@ def render_decision_diversity_figures(report: DiversityReport, directory: Path, 
 
 @figure_style
 def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
-    """Process the requested value.
+    """Draw the share bars and save the figure to ``path``.
 
     Args:
-        shares: Tabular data used for the shares.
-        path: Path to the input file or directory.
-        title: Text or path value identifying the title.
+        shares: Share of trades per label.
+        path: Destination file path.
+        title: Plot or section title.
         dpi: Resolution of generated plots, in dots per inch.
     """
     import matplotlib.pyplot as plt
@@ -66,11 +66,11 @@ def _bar(shares: pd.Series, path: Path, title: str, dpi: int) -> None:
 
 @figure_style
 def _rr_hist(rr: pd.Series, path: Path, dpi: int) -> None:
-    """Process hist.
+    """Draw the reward:risk histogram and save the figure to ``path``.
 
     Args:
-        rr: Tabular data used for the rr.
-        path: Path to the input file or directory.
+        rr: Reward:risk ratio per trade.
+        path: Destination file path.
         dpi: Resolution of generated plots, in dots per inch.
     """
     import matplotlib.pyplot as plt
@@ -88,11 +88,11 @@ def _rr_hist(rr: pd.Series, path: Path, dpi: int) -> None:
 
 @figure_style
 def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
-    """Process the requested value.
+    """Draw the SL and TP rank heatmap and save the figure to ``path``.
 
     Args:
-        opens: Tabular data used for the opens.
-        path: Path to the input file or directory.
+        opens: Table of trade opens with the stop, target and exit labels.
+        path: Destination file path.
         dpi: Resolution of generated plots, in dots per inch.
     """
     import matplotlib.pyplot as plt
@@ -114,11 +114,11 @@ def _heatmap(opens: pd.DataFrame, path: Path, dpi: int) -> None:
 
 @figure_style
 def _manipulation(table: pd.DataFrame, path: Path, dpi: int) -> None:
-    """Process the requested value.
+    """Draw the SL family share by manipulation and save the figure to ``path``.
 
     Args:
-        table: Tabular data used for the table.
-        path: Path to the input file or directory.
+        table: Table of trade rows for the chart or report.
+        path: Destination file path.
         dpi: Resolution of generated plots, in dots per inch.
     """
     import matplotlib.pyplot as plt
@@ -135,13 +135,13 @@ def _manipulation(table: pd.DataFrame, path: Path, dpi: int) -> None:
 
 @figure_style
 def _staircase(opens: pd.DataFrame, x_name: str, y_name: str, path: Path, dpi: int) -> None:
-    """Process the requested value.
+    """Draw the rank staircase and save the figure to ``path``.
 
     Args:
-        opens: Tabular data used for the opens.
-        x_name: Text or path value identifying the x name.
-        y_name: Text or path value identifying the y name.
-        path: Path to the input file or directory.
+        opens: Table of trade opens with the stop, target and exit labels.
+        x_name: Name of the column on the x axis.
+        y_name: Name of the column on the y axis.
+        path: Destination file path.
         dpi: Resolution of generated plots, in dots per inch.
     """
     import matplotlib.pyplot as plt

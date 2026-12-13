@@ -46,6 +46,9 @@ def __getattr__(name: str) -> Any:
 
     Returns:
         The symbol from its owning module.
+
+    Raises:
+        AttributeError: If ``name`` is not a lazily exported symbol of this package.
     """
     module_name = _EXPORT_MODULES.get(name)
     if module_name is None:

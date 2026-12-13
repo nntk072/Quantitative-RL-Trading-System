@@ -95,7 +95,7 @@ def tick_costs(
     ].reset_index(drop=True)
     entry = np.searchsorted(
         bt, pd.DatetimeIndex(r.dec).to_numpy(dtype="datetime64[ns]").view("i8"), side="right"
-    )  # next M1 bar after the signal
+    )
     side = np.sign(r.direction.to_numpy(float)).astype(int)
     stop_dist = r.stop_points.to_numpy(float)
     gross = r.near_gross.to_numpy(float)

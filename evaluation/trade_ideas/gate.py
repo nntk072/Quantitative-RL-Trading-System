@@ -1,4 +1,4 @@
-"""Cell expectancy gate on tick-costed trades (plan G0).
+"""Cell expectancy gate on tick-costed trades.
 
 A cell is one stop rule x setup family x source timeframe x direction. Refused entries (raw spread
 plus adverse move above the slippage cap) and trades without a tick quote are left out. The pass rule

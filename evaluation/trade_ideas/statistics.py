@@ -44,6 +44,9 @@ def prepare_signals(
 
     Returns:
         The live signals: costed, not refused, and inside the signal window.
+
+    Raises:
+        ValueError: If ``tick_costs`` has more than one row for a trade key.
     """
     bidx = pd.DatetimeIndex(bars.index).tz_convert("UTC")
     bt = bidx.to_numpy(dtype="datetime64[ns]").view("i8")
@@ -60,7 +63,7 @@ def prepare_signals(
     rule = rule.copy()
     rule["wall"] = wall_clock(pd.DatetimeIndex(rule.dec), settings.wall_clock_tz)
     rule["real_rr"] = rule.near_rr
-    # Trades with no quote are left out, as the study did; entries above the fill cap are refused, not opened.
+    # Trades with no quote are left out; entries above the fill cap are refused, not opened.
     rule = rule[rule.net_tick.notna() & rule.refused.fillna(1).eq(0)].copy()
     rule["near_net"] = rule.net_tick
     local = pd.DatetimeIndex(rule.dec).tz_convert(settings.session_tz)
@@ -245,7 +248,8 @@ class Overlap:
     other_timeframe: float
     opposite: float
     identical: int
-    matrix: NDArray[Any]  # share of the row idea's moments where the column idea also signals
+    #: Share of the row idea's moments where the column idea also signals.
+    matrix: NDArray[Any]
 
 
 def overlap(live: pd.DataFrame, settings: TradeIdeaSettings) -> Overlap:

@@ -42,7 +42,6 @@ _HIST_CONTINUOUS = (
     "realized_vol",
     "atr_norm_price",
 )
-# Binary / event-style flags shown as rate bars rather than 40-bin hists.
 _HIST_FLAGS = (
     "entry_long",
     "entry_short",
@@ -78,11 +77,11 @@ def plot_coverage_calendar(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of daily bar counts with NY vs full-day breakdown.
+        Figure with daily bar counts, split into NY and full-day breakdowns.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -131,11 +130,11 @@ def plot_log_return_dist(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of m1 log-return histogram with normal overlay (fat-tail check).
+        Figure with the M1 log-return histogram and a normal overlay, for the fat-tail check.
     """
     _apply_style()
     close = bars["close"].astype(float)
@@ -171,7 +170,7 @@ def _volume_series(df: pd.DataFrame) -> pd.Series | None:
         df: Input DataFrame supplying the rows used by this calculation.
 
     Returns:
-        Result of tick-count activity; ignores all-zero CFD ``vol`` / ``volume``.
+        Tick-count series from the first non-zero volume column, or ``None`` when every volume is zero.
     """
     from market_data.transforms.activity import activity_series
 
@@ -179,13 +178,13 @@ def _volume_series(df: pd.DataFrame) -> pd.Series | None:
 
 
 def _minute_to_hhmm(minute: float) -> str:
-    """Process to hhmm.
+    """Return the ``HH:MM`` label for a minute of the day.
 
     Args:
         minute: Numeric value used for the minute.
 
     Returns:
-        Text returned by ``_minute_to_hhmm``.
+        ``HH:MM`` label for a minute of the day.
     """
     m = int(minute) % (24 * 60)
     return f"{m // 60:02d}:{m % 60:02d}"
@@ -201,11 +200,11 @@ def plot_session_profile(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of mean range and volume by minute-of-day inside the NY window.
+        Figure with the mean range and volume by minute of the day inside the NY window.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -255,17 +254,16 @@ def plot_split_overlay(
 
     Args:
         bars: Market bars to process.
-        train_end: Train end used by the operation described above.
-        test_start: Test start used by the operation described above.
-        out_path: Path or filename identifying the out.
+        train_end: Last timestamp of the training period.
+        test_start: First timestamp of the locked test period.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of close price with train/test split shading.
+        Figure with the close price and the train and test periods shaded.
     """
     _apply_style()
     close = bars["close"].astype(float)
-    # Downsample for readability on long histories.
     step = max(1, len(close) // 5000)
     plot_close = close.iloc[::step]
     te = pd.Timestamp(train_end)
@@ -315,11 +313,11 @@ def _select_hist_columns(numeric: pd.DataFrame, max_cols: int) -> list[str]:
     """Curated continuous + flag columns present in ``numeric``.
 
     Args:
-        numeric: Tabular data used for the numeric.
+        numeric: Numeric columns of the feature frame.
         max_cols: Numeric value used for the max cols.
 
     Returns:
-        Values returned by ``_select_hist_columns``, in the declared order.
+        Up to ``max_cols`` numeric column names chosen for histograms.
     """
     cols: list[str] = []
     for name in _HIST_CONTINUOUS:
@@ -343,13 +341,13 @@ def plot_feature_histograms(
     """Grid of histograms for curated observation feature columns (NY bars).
 
     Args:
-        features: Feature values supplied to the operation.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
         max_cols: Numeric value used for the max cols.
 
     Returns:
-        Result of grid of histograms for curated observation feature columns (NY bars).
+        Figure with a grid of histograms for the curated observation feature columns on NY bars.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -405,11 +403,11 @@ def _signal_columns(features: pd.DataFrame, names: tuple[str, ...]) -> list[str]
     """Match exact names plus ``{TF}_``-prefixed variants present in features.
 
     Args:
-        features: Feature values supplied to the operation.
-        names: Items supplied for the names, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        names: Column names to match.
 
     Returns:
-        Values returned by ``_signal_columns``, in the declared order.
+        Names of the signal columns in ``features`` among ``names``.
     """
     found: list[str] = []
     for name in names:
@@ -430,12 +428,12 @@ def plot_signal_counts(
     """Daily counts of PO3/FVG signals: events vs state flags in two panels.
 
     Args:
-        features: Feature values supplied to the operation.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of daily counts of PO3/FVG signals: events vs state flags in two panels.
+        Figure with daily PO3 and FVG signal counts in two panels: events and state flags.
     """
     _apply_style()
     event_cols = _signal_columns(features, _EVENT_SIGNAL_NAMES)
@@ -444,12 +442,12 @@ def plot_signal_counts(
     days = pd.DatetimeIndex(features.index).normalize()
 
     def _draw(ax: Any, cols: list[str], title: str) -> None:
-        """Process the requested value.
+        """Draw the histogram panels for ``cols`` on ``ax``.
 
         Args:
-            ax: Ax used by the operation described above.
-            cols: Items supplied for the cols, in input order.
-            title: Text or path value identifying the title.
+            ax: Matplotlib axes to draw on.
+            cols: Column names to plot.
+            title: Plot or section title.
         """
         if not cols:
             ax.text(
@@ -493,13 +491,13 @@ def plot_signals_for_day(
     """NY-session timeline of event/state flags for one calendar day.
 
     Args:
-        features: Feature values supplied to the operation.
-        day: Day used by the operation described above.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        day: Calendar day to draw.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of nY-session timeline of event/state flags for one calendar day.
+        Figure with the NY-session timeline of event and state flags for one calendar day.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -591,7 +589,7 @@ def _ny_session_days(bars: pd.DataFrame) -> list[pd.Timestamp]:
         bars: Market bars to process.
 
     Returns:
-        Values returned by ``_ny_session_days``, in the declared order.
+        Calendar days that have bars inside the NY session, in order.
     """
     idx = pd.DatetimeIndex(bars.index)
     mask = ny_session_mask(idx)
@@ -605,8 +603,8 @@ def _write_signals_by_day(features: pd.DataFrame, out_dir: Path, dpi: int) -> No
     """One NY-session signal timeline PNG per calendar day.
 
     Args:
-        features: Feature values supplied to the operation.
-        out_dir: Text or path value identifying the out dir.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_dir: Directory the per-day charts are written to.
         dpi: Resolution of generated plots, in dots per inch.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -628,11 +626,11 @@ def _slice_ny_day(
 
     Args:
         bars: Market bars to process.
-        day: Day used by the operation described above.
-        lookback_bars: Market bar or price data used for return (plot_bars for NY window, lookback_bars for signal detection).
+        day: Calendar day to draw.
+        lookback_bars: Bars of look-back before the day, used for signal detection.
 
     Returns:
-        DataFrame returned by ``_slice_ny_day``.
+        Bars of the NY session for ``day``, and the same bars with the lookback prepended.
     """
     idx = pd.DatetimeIndex(bars.index)
     day_norm = pd.Timestamp(day).normalize()
@@ -662,11 +660,11 @@ def _slice_calendar_day(
 
     Args:
         bars: Market bars to process.
-        day: Day used by the operation described above.
-        lookback_bars: Market bar or price data used for return (full calendar-day bars, lookback+day spine for zone geometry).
+        day: Calendar day to draw.
+        lookback_bars: Bars of look-back before the day, used for the zone geometry.
 
     Returns:
-        DataFrame returned by ``_slice_calendar_day``.
+        Bars of the calendar day ``day``, and the same bars with the lookback prepended.
     """
     idx = pd.DatetimeIndex(bars.index)
     day_norm = pd.Timestamp(day).normalize()
@@ -692,7 +690,7 @@ def _write_po3_charts(
 
     Args:
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
+        features: Feature DataFrame indexed by bar timestamp.
         out: Destination directory for generated output files.
         dpi: Resolution of generated plots, in dots per inch.
     """
@@ -729,17 +727,16 @@ def _write_po3_charts(
     by_day.mkdir(parents=True, exist_ok=True)
 
     def _plot_day(day: pd.Timestamp, path: Path) -> None:
-        """Process day.
+        """Save the per-day signal chart for ``day`` to ``path``.
 
         Args:
-            day: Day used by the operation described above.
-            path: Path to the input file or directory.
+            day: Calendar day to draw.
+            path: Destination file path.
         """
         plot_bars, lookback = _slice_calendar_day(bars, day)
         if plot_bars.empty:
             return
         day_signals = signals.reindex(lookback.index).fillna(0)
-        # Full broker day (~24h). 5min → ≤288 candles; allow headroom.
         plot_fvg_signals(
             lookback,
             day_signals,
@@ -749,8 +746,6 @@ def _write_po3_charts(
             out_path=path,
             dpi=dpi,
         )
-
-        # Overview = most recent trading day (full calendar day).
 
     try:
         _plot_day(days[-1], out / "po3_fvg_sample.png")

@@ -150,12 +150,12 @@ def plot_holding_time_hist(
     """Histogram of per-trade holding times in minutes.
 
     Args:
-        holding_s: Items supplied for the holding s, in input order.
-        path: Path to the input file or directory.
+        holding_s: Per-trade holding times, in seconds.
+        path: Destination file path.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of histogram of per-trade holding times in minutes.
+        Figure with the histogram of per-trade holding times in minutes.
     """
     _apply_style()
     values = np.asarray(holding_s, dtype=float)

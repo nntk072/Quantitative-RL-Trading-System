@@ -16,10 +16,10 @@ def _as_records(trade_log: list[dict[str, Any]] | pd.DataFrame) -> list[dict[str
     """Normalise a trade log to a list of row dicts.
 
     Args:
-        trade_log: Tabular data used for the trade log.
+        trade_log: Trade-log table.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        Trade-log rows as a list of dictionaries.
     """
     if isinstance(trade_log, pd.DataFrame):
         if trade_log.empty:
@@ -34,10 +34,10 @@ def _entry_exit_pairs(
     """Pair each open with the next close (same state machine as plot pairing).
 
     Args:
-        trade_log: Tabular data used for the trade log.
+        trade_log: Trade-log table.
 
     Returns:
-        Mapping from ``str`` keys to ``Any], dict[str, Any]]`` values.
+        Each open paired with the next close, as ``(open, close)`` dictionaries.
     """
     records = _as_records(trade_log)
     if not records:
@@ -110,10 +110,10 @@ def _completed_trade_records(
     """Pair each close with its open, carrying PnL, direction and level.
 
     Args:
-        trade_log: Tabular data used for the trade log.
+        trade_log: Trade-log table.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        Completed-trade records, each with its PnL, direction and level.
     """
     completed: list[dict[str, Any]] = []
     for open_row, close_row in _entry_exit_pairs(trade_log):
@@ -139,10 +139,10 @@ def conditional_pnl_groups(
     """Return raw PnL lists grouped by regime for box plots.
 
     Args:
-        trade_log: Tabular data used for the trade log.
+        trade_log: Trade-log table.
 
     Returns:
-        Mapping from ``str`` keys to ``list[float]`` values.
+        Trade PnL lists keyed by regime.
     """
     trades = _completed_trade_records(trade_log)
     return {

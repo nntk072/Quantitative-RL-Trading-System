@@ -101,24 +101,24 @@ def load_checkpoint(path: Path, *, legacy_layout_key: str | None, algo: str = "p
     """Compatibility entry point; SB3 checkpoint loading belongs to its adapter.
 
     Args:
-        path: Path to the input file or directory.
-        legacy_layout_key: Legacy layout key used by the operation described above.
+        path: Destination file path.
+        legacy_layout_key: Legacy layout key used to load old checkpoints, or ``None``.
         algo: Stable-Baselines3 algorithm recorded for the source checkpoint.
 
     Returns:
-        Result of compatibility entry point; SB3 checkpoint loading belongs to its adapter.
+        Loaded checkpoint object, through the checkpoint adapter for ``algo``.
     """
     return load_sb3_checkpoint(path, legacy_layout_key=legacy_layout_key, algo=algo)
 
 
 def _source_final_evaluation_metadata(run_dir: Path) -> dict[str, Any]:
-    """Process final evaluation metadata.
+    """Return the final evaluation metadata saved with the source run.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Final evaluation metadata saved with the source run.
     """
     metadata_path = run_dir / "evaluations" / "test_report_only.json"
     try:
@@ -132,11 +132,11 @@ def resolve_reanalysis_action_mode(run_dir: Path, requested_stochastic: bool | N
     """Use an explicit CLI mode or inherit the source run's final test mode.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
-        requested_stochastic: Requested stochastic used by the operation described above.
+        run_dir: Run directory that holds the run artifacts.
+        requested_stochastic: Whether the caller requested stochastic actions, or ``None``.
 
     Returns:
-        Whether resolve reanalysis action mode meets the requested condition.
+        Whether actions are sampled stochastically: the requested mode, or the source run's recorded mode.
     """
     if requested_stochastic is not None:
         return requested_stochastic
@@ -149,12 +149,12 @@ def resolve_reanalysis_action_seed(
     """Use an explicit seed or inherit the source run's sampled-action seed.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
-        requested_seed: Requested seed used by the operation described above.
+        run_dir: Run directory that holds the run artifacts.
+        requested_seed: Seed requested by the caller, or ``None`` for the recorded seed.
         stochastic: Whether to enable or require the stochastic.
 
     Returns:
-        Result of use an explicit seed or inherit the source run's sampled-action seed.
+        Seed for sampled actions: the explicit seed, or the source run's recorded seed when none was given.
     """
     if requested_seed is not None:
         return requested_seed
@@ -173,6 +173,9 @@ def validate_train_only_action_mode(
         train_only_screen: Whether the requested evaluation is a train-only screen.
         stochastic: Whether policy actions are sampled stochastically.
         action_rng_seed: Recorded or explicitly supplied action-sampling seed.
+
+    Raises:
+        ValueError: If a stochastic train-only screen has neither a recorded nor an explicit seed.
     """
     if train_only_screen and stochastic and action_rng_seed is None:
         raise ValueError(
@@ -185,12 +188,12 @@ def evaluate_checkpoint_split(provider: Any, *, stochastic: bool, **kwargs: Any)
     """Replay one final split using the explicitly selected policy action mode.
 
     Args:
-        provider: Provider used by the operation described above.
+        provider: Decision provider that maps observations to actions.
         stochastic: Whether to enable or require the stochastic.
-        **kwargs: Kwargs used by the operation described above.
+        **kwargs: Keyword arguments forwarded to the provider.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Evaluation output of the final replay of the split.
     """
     if hasattr(provider, "metadata") and hasattr(provider, "predict"):
         return evaluate_provider(provider, deterministic=not stochastic, **kwargs)
@@ -207,7 +210,7 @@ def resolve_replay_eod_risk(
         disable_peak_eod_dd_policy: Whether to enable or require the disable peak eod dd policy.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Copy of the replay end-of-day risk settings.
     """
     resolved = dict(eod_risk)
     if disable_peak_eod_dd_policy:
@@ -231,11 +234,11 @@ def evaluate_train_split(
     """Evaluate only the supplied training split and calculate its metrics.
 
     Args:
-        provider: Provider used by the operation described above.
+        provider: Decision provider that maps observations to actions.
         stochastic: Whether to enable or require the stochastic.
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        tickbook: Tickbook used by the operation described above.
+        features: Feature DataFrame indexed by bar timestamp.
+        tickbook: Tick-quote book used to fill orders.
         legacy_sequence_columns: Whether to enable or require the legacy sequence columns.
         eval_common: Key-value data used for the eval common.
         initial_balance: Numeric value used for the initial balance.
@@ -244,7 +247,7 @@ def evaluate_train_split(
             schema.
 
     Returns:
-        Mapping from ``str`` keys to ``Any], Any`` values.
+        Metrics of the training split and the replay result, as a pair.
     """
     result = evaluate_checkpoint_split(
         provider,
@@ -445,12 +448,12 @@ def write_train_only_screen_report(
     """Write the minimal train-only candidate screen into a new directory.
 
     Args:
-        output_dir: Text or path value identifying the output dir.
+        output_dir: Directory the output files are written to.
         report: Key-value data used for the report.
         replay_result: Optional complete training replay ledgers to export alongside the report.
 
     Returns:
-        Path returned by ``write_train_only_screen_report``.
+        Path of the written train-only screen report.
     """
     report["evaluation_provenance"] = build_evaluation_provenance(repository_root(__file__))
     output_dir.mkdir(parents=True, exist_ok=False)
@@ -462,7 +465,14 @@ def write_train_only_screen_report(
 
 
 def main() -> None:
-    """Re-evaluate a retained checkpoint against the requested run data."""
+    """Re-evaluate a retained checkpoint against the requested run data.
+
+    Raises:
+        SystemExit: If an option combination is invalid, or the run directory does not exist.
+        ValueError: If the source run manifest lacks feature-cache or dataset identities, its
+            sections have the wrong type, the checkpoint algorithm is unsupported, or a tick-fill
+            override is invalid.
+    """
     args = build_reanalysis_parser().parse_args()
     if args.export_replay_ledger and not args.train_only_screen:
         raise SystemExit("--export-replay-ledger requires --train-only-screen")

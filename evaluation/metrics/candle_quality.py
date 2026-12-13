@@ -16,7 +16,7 @@ def ohlc_ok_mask(bars: pd.DataFrame) -> NDArray[np.bool_]:
         bars: Market bars to process.
 
     Returns:
-        Whether ohlc ok mask meets the requested condition.
+        Boolean mask of bars whose open, high, low and close are finite and ordered.
     """
     o = pd.to_numeric(bars["open"], errors="coerce").to_numpy(dtype=float)
     h = pd.to_numeric(bars["high"], errors="coerce").to_numpy(dtype=float)
@@ -40,7 +40,7 @@ def isolated_spike_mask(bars: pd.DataFrame, atr_mult: float = _SPIKE_ATR) -> NDA
         atr_mult: Numeric value used for the atr mult.
 
     Returns:
-        Whether isolated spike mask meets the requested condition.
+        Boolean mask of one-bar prints that both neighbours reject.
     """
     n = len(bars)
     spike = np.zeros(n, dtype=bool)
@@ -70,7 +70,7 @@ def tradable_mask(bars: pd.DataFrame) -> NDArray[np.bool_]:
         bars: Market bars to process.
 
     Returns:
-        Whether tradable mask meets the requested condition.
+        Boolean mask of bars that may set MAE/MFE or the price-axis limit: valid OHLC and not an isolated spike.
     """
     if bars.empty:
         return np.zeros(0, dtype=bool)
@@ -83,10 +83,10 @@ def wick_time(bars: pd.DataFrame, price: float, column: str) -> pd.Timestamp | N
     Args:
         bars: Market bars to process.
         price: Numeric value used for the price.
-        column: Text or path value identifying the column.
+        column: Name of the column to read.
 
     Returns:
-        Result of timestamp of the bar whose ``column`` printed ``price``, if any.
+        Timestamp of the bar whose ``column`` printed ``price``, or ``None`` when no bar did.
     """
     if bars.empty or column not in bars.columns or not np.isfinite(price):
         return None

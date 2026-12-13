@@ -36,12 +36,12 @@ def plot_baseline_comparison(
     """Overlay normalized equity curves for multiple strategies.
 
     Args:
-        equity_dict: Tabular data used for the equity dict.
-        out_path: Path or filename identifying the out.
+        equity_dict: Equity series keyed by strategy name.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of overlay normalized equity curves for multiple strategies.
+        Figure with the normalised equity curves of several strategies overlaid.
     """
     _apply_style()
     colors = [EQUITY_COLOR, LONG_COLOR, SHORT_COLOR, CLOSE_COLOR, "#ce93d8", "#80cbc4"]

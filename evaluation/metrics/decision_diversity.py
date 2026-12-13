@@ -52,7 +52,7 @@ def thresholds_from_mapping(raw: dict[str, Any] | None) -> DiversityThresholds:
         raw: Key-value data used for the raw.
 
     Returns:
-        Result of build thresholds from ``training.dashboard.diversity``.
+        Diversity thresholds built from the configured mapping, with defaults for missing keys.
     """
     base = DiversityThresholds()
     if not raw:
@@ -68,10 +68,10 @@ def reference_family(name: object) -> str:
     swing is not counted as the M1 swing.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
+        name: Setup-family name, possibly with a reference prefix.
 
     Returns:
-        Text returned by ``reference_family``.
+        Setup-family name with any reference prefix removed.
     """
     text = "" if name is None or (isinstance(name, float) and np.isnan(name)) else str(name)
     head = text.split("|", 1)[0].strip().lower()
@@ -103,11 +103,11 @@ def candidate_rank(index: object, count: object) -> float:
     A missing index, including an EMA exit, is NaN.
 
     Args:
-        index: Position or label identifying the requested item.
-        count: Count used by the operation described above.
+        index: Candidate slot index.
+        count: Number of candidate slots.
 
     Returns:
-        Numeric result returned by ``candidate_rank``.
+        Rank of the candidate slot ``index`` among ``count`` slots, or NaN when either is missing.
     """
     try:
         idx = float(index)  # type: ignore[arg-type]
@@ -125,10 +125,10 @@ def shannon_entropy(labels: pd.Series) -> float:
     """Entropy in nats. A single label has entropy 0.
 
     Args:
-        labels: Tabular data used for the labels.
+        labels: Label per trade, as strings.
 
     Returns:
-        Numeric result returned by ``shannon_entropy``.
+        Shannon entropy of the label distribution in nats.
     """
     clean = labels.astype(str)
     clean = clean[clean.ne("") & clean.ne("nan")]
@@ -160,11 +160,11 @@ def diversity_report(
     """Summarize open rows. Empty input still returns a report.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        thresholds: Thresholds used by the operation described above.
+        trades: Trade table, one row per trade.
+        thresholds: Diversity thresholds. ``None`` uses the defaults.
 
     Returns:
-        Result of summarize open rows. Empty input still returns a report.
+        Diversity report with the SL, TP and exit shares, rank statistics, joint tables and warnings.
     """
     limits = thresholds or DiversityThresholds()
     opens = _opens(trades)
@@ -217,11 +217,11 @@ def format_diversity_text(
     """Terminal block for one trade log.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        thresholds: Thresholds used by the operation described above.
+        trades: Trade table, one row per trade.
+        thresholds: Diversity thresholds. ``None`` uses the defaults.
 
     Returns:
-        Text returned by ``format_diversity_text``.
+        Plain-text diversity report for ``trades``.
     """
     return diversity_report(trades, thresholds).text
 
@@ -236,11 +236,11 @@ def active_prior_names(
     Rank evidence uses only rows with a real menu (``n >= 2``).
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        thresholds: Thresholds used by the operation described above.
+        trades: Trade table, one row per trade.
+        thresholds: Diversity thresholds. ``None`` uses the defaults.
 
     Returns:
-        Result of names whose interval of opens is a recognized collapse.
+        Names of the priors whose open interval shows a recognised collapse.
     """
     limits = thresholds or DiversityThresholds()
     opens = _opens(trades)
@@ -271,10 +271,10 @@ def risk_mean_collapsed(
     Args:
         mean_u: Numeric value used for the mean u.
         n: Numeric value used for the n.
-        thresholds: Thresholds used by the operation described above.
+        thresholds: Diversity thresholds. ``None`` uses the defaults.
 
     Returns:
-        Whether risk mean collapsed meets the requested condition.
+        Whether the mean risk action is at or below the entry floor, given enough training steps.
     """
     limits = thresholds or DiversityThresholds()
     if int(n) < int(limits.min_prior_risk_steps):
@@ -288,11 +288,14 @@ def choice_rank_median(trades: pd.DataFrame, side: str) -> float:
     """Median rank on multi-candidate rows. EMA exits are left out of target.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        side: Text or path value identifying the side.
+        trades: Trade table, one row per trade.
+        side: Which rank to take: ``'sl'`` for the stop or ``'tp'`` for the target.
 
     Returns:
-        Numeric result returned by ``choice_rank_median``.
+        Median rank of the chosen candidate for ``side``, or NaN when no trade has a rank.
+
+    Raises:
+        ValueError: If ``side`` is neither ``'sl'`` nor ``'tp'``.
     """
     opens = _opens(trades)
     if side == "sl":
@@ -310,14 +313,14 @@ def choice_rank_median(trades: pd.DataFrame, side: str) -> float:
 
 
 def _label(frame: pd.DataFrame, column: str) -> pd.Series:
-    """Process the requested value.
+    """Return the label column as strings, with missing values left blank.
 
     Args:
-        frame: Input data frame to process.
-        column: Text or path value identifying the column.
+        frame: Table of rows with the columns this helper reads.
+        column: Name of the column to read.
 
     Returns:
-        Result of process the requested value.
+        Label column as strings, with missing values replaced by an empty string.
     """
     if column not in frame.columns:
         return pd.Series("", index=frame.index)
@@ -325,15 +328,15 @@ def _label(frame: pd.DataFrame, column: str) -> pd.Series:
 
 
 def _ranks(frame: pd.DataFrame, index_name: str, count_name: str) -> list[float]:
-    """Process the requested value.
+    """Return the candidate ranks of the rows that have both an index and a count.
 
     Args:
-        frame: Input data frame to process.
-        index_name: Text or path value identifying the index name.
-        count_name: Text or path value identifying the count name.
+        frame: Table of rows with the columns this helper reads.
+        index_name: Name of the index column.
+        count_name: Name of the count column.
 
     Returns:
-        Values returned by ``_ranks``, in the declared order.
+        Candidate ranks for the rows that have both an index and a count, as floats.
     """
     idx = frame[index_name] if index_name in frame.columns else pd.Series(np.nan, index=frame.index)
     count = (
@@ -343,13 +346,13 @@ def _ranks(frame: pd.DataFrame, index_name: str, count_name: str) -> list[float]
 
 
 def _opens(trades: pd.DataFrame) -> pd.DataFrame:
-    """Process the requested value.
+    """Return the entry-decision rows, one per open, with their labels.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        DataFrame returned by ``_opens``.
+        Rows of the entry decisions, one per open, with the SL and TP labels attached.
     """
     if trades.empty or "sl_ref" not in trades.columns:
         return pd.DataFrame()
@@ -359,13 +362,13 @@ def _opens(trades: pd.DataFrame) -> pd.DataFrame:
 
 
 def _shares(labels: pd.Series) -> pd.Series:
-    """Process the requested value.
+    """Return the share of each non-empty label, summing to one.
 
     Args:
-        labels: Tabular data used for the labels.
+        labels: Label per trade, as strings.
 
     Returns:
-        Result of process the requested value.
+        Share of each non-empty label, summing to one.
     """
     clean = labels.astype(str)
     clean = clean[clean.ne("") & clean.ne("nan")]
@@ -375,13 +378,13 @@ def _shares(labels: pd.Series) -> pd.Series:
 
 
 def _exit_shares(frame: pd.DataFrame) -> pd.Series:
-    """Process shares.
+    """Return the share of trades per exit mode.
 
     Args:
-        frame: Input data frame to process.
+        frame: Table of rows with the columns this helper reads.
 
     Returns:
-        Result of process shares.
+        Share of trades per exit mode, summing to one.
     """
     if "exit_mode" not in frame.columns:
         return pd.Series(dtype=float)
@@ -393,13 +396,13 @@ def _exit_shares(frame: pd.DataFrame) -> pd.Series:
 
 
 def _structural_mask(frame: pd.DataFrame) -> pd.Series:
-    """Process mask.
+    """Return the mask of rows that carry a structural stop or target.
 
     Args:
-        frame: Input data frame to process.
+        frame: Table of rows with the columns this helper reads.
 
     Returns:
-        Result of process mask.
+        Boolean mask of the rows that carry a structural stop or target.
     """
     if "exit_mode" not in frame.columns:
         return pd.Series(True, index=frame.index)
@@ -414,12 +417,12 @@ def _choice_rows(
     """Rows with a real menu. ``n == 1`` is not a collapse.
 
     Args:
-        frame: Input data frame to process.
-        count_name: Text or path value identifying the count name.
-        extra: Tabular data used for the extra.
+        frame: Table of rows with the columns this helper reads.
+        count_name: Name of the count column.
+        extra: Extra values to add to the range.
 
     Returns:
-        DataFrame returned by ``_choice_rows``.
+        Count table of the chosen candidates, one row per level.
     """
     if frame.empty or count_name not in frame.columns:
         return frame.iloc[0:0]
@@ -431,15 +434,15 @@ def _choice_rows(
 
 
 def _std_below(frame: pd.DataFrame, column: str, limit: float) -> bool:
-    """Process below.
+    """Return whether the standard deviation of ``column`` is below ``limit``.
 
     Args:
-        frame: Input data frame to process.
-        column: Text or path value identifying the column.
+        frame: Table of rows with the columns this helper reads.
+        column: Name of the column to read.
         limit: Numeric value used for the limit.
 
     Returns:
-        Whether std below meets the requested condition.
+        Whether the standard deviation of ``column`` is below ``limit``, given at least two values.
     """
     if column not in frame.columns or frame.empty:
         return False
@@ -450,16 +453,16 @@ def _std_below(frame: pd.DataFrame, column: str, limit: float) -> bool:
 
 
 def _rank_parked(frame: pd.DataFrame, index_name: str, count_name: str, edge: float) -> bool:
-    """Process parked.
+    """Return whether the candidate ranks are concentrated at one end of the scale.
 
     Args:
-        frame: Input data frame to process.
-        index_name: Text or path value identifying the index name.
-        count_name: Text or path value identifying the count name.
+        frame: Table of rows with the columns this helper reads.
+        index_name: Name of the index column.
+        count_name: Name of the count column.
         edge: Numeric value used for the edge.
 
     Returns:
-        Whether rank parked meets the requested condition.
+        Whether the candidate ranks are concentrated at one end of the scale.
     """
     ranks = np.asarray(_ranks(frame, index_name, count_name), dtype=float)
     finite = ranks[np.isfinite(ranks)]
@@ -473,11 +476,11 @@ def _stop_prior(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
     """Stop prior.
 
     Args:
-        opens: Tabular data used for the opens.
-        limits: Limits used by the operation described above.
+        opens: Table of trade opens with the stop, target and exit labels.
+        limits: Diversity thresholds to test against.
 
     Returns:
-        Whether stop prior meets the requested condition.
+        Whether the stop choices collapse onto one prior.
     """
     rows = _choice_rows(opens, "n_sl")
     if len(rows) < int(limits.min_prior_sl_choices):
@@ -488,14 +491,14 @@ def _stop_prior(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
 
 
 def _target_prior(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
-    """Process prior.
+    """Return whether the target choices collapse onto one prior.
 
     Args:
-        opens: Tabular data used for the opens.
-        limits: Limits used by the operation described above.
+        opens: Table of trade opens with the stop, target and exit labels.
+        limits: Diversity thresholds to test against.
 
     Returns:
-        Whether target prior meets the requested condition.
+        Whether the target choices collapse onto one prior.
     """
     rows = _choice_rows(opens, "n_tp", _structural_mask(opens))
     if len(rows) < int(limits.min_prior_tp_choices):
@@ -509,11 +512,11 @@ def _exit_collapsed(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
     """Same band as the printed EXIT COLLAPSE warning.
 
     Args:
-        opens: Tabular data used for the opens.
-        limits: Limits used by the operation described above.
+        opens: Table of trade opens with the stop, target and exit labels.
+        limits: Diversity thresholds to test against.
 
     Returns:
-        Whether exit collapsed meets the requested condition.
+        Whether the exit-mode choices collapse onto one mode.
     """
     shares = _exit_shares(opens)
     if shares.empty:
@@ -525,14 +528,14 @@ def _exit_collapsed(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
 
 
 def _direction_prior(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
-    """Process prior.
+    """Return whether the direction choices collapse onto one prior.
 
     Args:
-        opens: Tabular data used for the opens.
-        limits: Limits used by the operation described above.
+        opens: Table of trade opens with the stop, target and exit labels.
+        limits: Diversity thresholds to test against.
 
     Returns:
-        Whether direction prior meets the requested condition.
+        Whether the direction choices collapse onto one prior.
     """
     if "direction" not in opens.columns or len(opens) < int(limits.min_prior_trades):
         return False
@@ -549,13 +552,13 @@ def _direction_prior(opens: pd.DataFrame, limits: DiversityThresholds) -> bool:
 
 
 def _joint(frame: pd.DataFrame) -> pd.DataFrame:
-    """Process the requested value.
+    """Return the joint count table of the SL and TP families.
 
     Args:
-        frame: Input data frame to process.
+        frame: Table of rows with the columns this helper reads.
 
     Returns:
-        DataFrame returned by ``_joint``.
+        Joint count table of the SL and TP families.
     """
     if frame.empty:
         return pd.DataFrame()
@@ -568,14 +571,14 @@ def _joint(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _conditional_counts(frame: pd.DataFrame, column: str) -> pd.DataFrame:
-    """Process counts.
+    """Return the count table of ``column`` levels within each setup family.
 
     Args:
-        frame: Input data frame to process.
-        column: Text or path value identifying the column.
+        frame: Table of rows with the columns this helper reads.
+        column: Name of the column to read.
 
     Returns:
-        DataFrame returned by ``_conditional_counts``.
+        Count table of ``column`` levels conditioned on the setup family.
     """
     group = frame[column]
     if group is None:
@@ -595,18 +598,18 @@ def _warnings(
     rr: pd.Series,
     limits: DiversityThresholds,
 ) -> list[str]:
-    """Process the requested value.
+    """Return the warning messages for every diversity limit the trades breach.
 
     Args:
-        frame: Input data frame to process.
-        sl_shares: Tabular data used for the sl shares.
-        tp_shares: Tabular data used for the tp shares.
-        exit_shares: Tabular data used for the exit shares.
-        rr: Tabular data used for the rr.
-        limits: Limits used by the operation described above.
+        frame: Table of rows with the columns this helper reads.
+        sl_shares: Share of trades per stop-loss family.
+        tp_shares: Share of trades per take-profit family.
+        exit_shares: Share of trades per exit mode.
+        rr: Reward:risk ratio per trade.
+        limits: Diversity thresholds to test against.
 
     Returns:
-        Values returned by ``_warnings``, in the declared order.
+        Warning messages for every diversity limit that the trades breach.
     """
     found: list[str] = []
     if not sl_shares.empty and float(sl_shares.iloc[0]) > limits.sl_top_share:
@@ -647,19 +650,19 @@ def _format(
     warnings: list[str],
     grouped: dict[str, pd.DataFrame],
 ) -> str:
-    """Format the requested value.
+    """Return the full diversity report text.
 
     Args:
-        frame: Input data frame to process.
-        sl_shares: Tabular data used for the sl shares.
-        tp_shares: Tabular data used for the tp shares.
-        exit_shares: Tabular data used for the exit shares.
-        rr: Tabular data used for the rr.
-        warnings: Items supplied for the warnings, in input order.
-        grouped: Tabular data used for the grouped.
+        frame: Table of rows with the columns this helper reads.
+        sl_shares: Share of trades per stop-loss family.
+        tp_shares: Share of trades per take-profit family.
+        exit_shares: Share of trades per exit mode.
+        rr: Reward:risk ratio per trade.
+        warnings: Warning messages to print.
+        grouped: Per-conditioner count tables keyed by name.
 
     Returns:
-        Text returned by ``_format``.
+        Formatted diversity report text.
     """
     lines = ["TRADE DECISION DIVERSITY", _block("SL", frame["sl_family"], sl_shares)]
     if "exit_mode" in frame.columns:
@@ -703,15 +706,15 @@ def _format(
 
 
 def _block(title: str, labels: pd.Series, shares: pd.Series) -> str:
-    """Process the requested value.
+    """Return a titled text block listing each label with its share.
 
     Args:
-        title: Text or path value identifying the title.
-        labels: Tabular data used for the labels.
-        shares: Tabular data used for the shares.
+        title: Plot or section title.
+        labels: Label per trade, as strings.
+        shares: Share of trades per label.
 
     Returns:
-        Text returned by ``_block``.
+        Titled text block listing each label with its share.
     """
     clean = labels.astype(str)
     clean = clean[clean.ne("") & clean.ne("nan")]
@@ -726,13 +729,13 @@ def _block(title: str, labels: pd.Series, shares: pd.Series) -> str:
 
 
 def _rr_text(rr: pd.Series) -> str:
-    """Process text.
+    """Return the reward:risk percentiles as one line of text.
 
     Args:
-        rr: Tabular data used for the rr.
+        rr: Reward:risk ratio per trade.
 
     Returns:
-        Text returned by ``_rr_text``.
+        Text summary of the reward:risk percentiles.
     """
     if rr.empty:
         return "n/a"
@@ -742,13 +745,13 @@ def _rr_text(rr: pd.Series) -> str:
 
 
 def _rank_text(ranks: pd.Series) -> str:
-    """Process text.
+    """Return the candidate-rank percentiles as one line of text.
 
     Args:
-        ranks: Tabular data used for the ranks.
+        ranks: Candidate-rank values.
 
     Returns:
-        Text returned by ``_rank_text``.
+        Text summary of the candidate-rank percentiles.
     """
     values = pd.to_numeric(ranks, errors="coerce").dropna()
     if values.empty:

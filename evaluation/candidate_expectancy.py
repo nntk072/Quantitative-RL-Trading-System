@@ -55,6 +55,10 @@ def cost_scenarios(multipliers: Sequence[float]) -> tuple[CostScenario, ...]:
 
     Returns:
         ``gross``, ``spread``, then one ``net_<k>`` scenario per multiplier.
+
+    Raises:
+        ValueError: If ``1.0`` is missing from ``multipliers``, or any multiplier
+            is not a positive finite number.
     """
     values = tuple(float(value) for value in multipliers)
     if 1.0 not in values or any(not math.isfinite(v) or v <= 0.0 for v in values):

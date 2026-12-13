@@ -110,7 +110,13 @@ class CandidateProposal:
     schema_version: str = CANDIDATE_PROPOSAL_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
-        """Validate causal chronology and executable price geometry."""
+        """Validate causal chronology and executable price geometry.
+
+        Raises:
+            ValueError: If any identity, price-grid, timing, stop and target menu, source-zone,
+                cost, or policy-eligibility field is missing or inconsistent. Each failing check
+                names its field in the message.
+        """
         if self.schema_version != CANDIDATE_PROPOSAL_SCHEMA_VERSION:
             raise ValueError("unsupported candidate proposal schema version")
         if isinstance(self.candidate_id, bool) or int(self.candidate_id) <= 0:

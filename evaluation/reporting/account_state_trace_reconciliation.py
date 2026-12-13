@@ -167,6 +167,9 @@ def reconcile_account_state_trace(
 
     Returns:
         Reconciliation status, arithmetic checks, and any incomplete or failed rows.
+
+    Raises:
+        ValueError: If ``tolerance`` is not finite and positive.
     """
     result: dict[str, Any] = {
         "schema_version": ACCOUNT_STATE_RECONCILIATION_SCHEMA,
@@ -1144,7 +1147,6 @@ def reconcile_account_state_trace(
                 )
                 for breach in v2_breaches:
                     if breach is primary_v2:
-                        # The main path below validates this event.
                         continue
                     single = reconcile_account_state_trace(
                         trace,

@@ -62,18 +62,18 @@ def plot_equity_curve(
 
     Args:
         equity: Current account equity in account currency.
-        breaches: Items supplied for the breaches, in input order.
-        breach_events: Items supplied for the breach events, in input order.
+        breaches: Breach labels to mark on the chart.
+        breach_events: Breach event records to mark on the chart.
         initial_balance: Numeric value used for the initial balance.
-        daily_loss_limit: Daily loss limit used by the operation described above.
-        max_loss_limit: Max loss limit used by the operation described above.
-        profit_target: Profit target used by the operation described above.
-        trades: Trade records used to calculate the requested report or metric.
-        out_path: Path or filename identifying the out.
+        daily_loss_limit: Daily loss cap in account currency (USD).
+        max_loss_limit: Maximum total loss cap in account currency (USD).
+        profit_target: Profit target in account currency (USD).
+        trades: Trade table, one row per trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of equity over time with peak line, FTMO threshold lines, and breach markers.
+        Figure with the equity over time, the peak line, FTMO threshold lines and breach markers.
     """
     _apply_style()
     fig, ax = plt.subplots(figsize=figure_size(14, 5))
@@ -181,8 +181,6 @@ def plot_equity_curve(
                     label="Payout reset" if i == 0 else None,
                 )
 
-                # User preference: do not draw breach vertical lines on equity chart.
-
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     if not per_trade:
         apply_mpl_date_axis(ax, tz=pd.DatetimeIndex(equity.index).tz)
@@ -211,19 +209,19 @@ def _draw_dd_panel(
     constraint_label: str | None = None,
     y_locator: Any | None = None,
 ) -> None:
-    """Process dd panel.
+    """Draw one drawdown panel with its floor and optional constraint line.
 
     Args:
-        ax: Ax used by the operation described above.
-        series: Tabular data used for the series.
-        title: Text or path value identifying the title.
+        ax: Matplotlib axes to draw on.
+        series: Series to plot.
+        title: Plot or section title.
         floor: Numeric value used for the floor.
-        color: Text or path value identifying the color.
-        ylabel: Text or path value identifying the ylabel.
-        y_formatter: Y formatter used by the operation described above.
-        constraint: Constraint used by the operation described above.
-        constraint_label: Constraint label used by the operation described above.
-        y_locator: Y locator used by the operation described above.
+        color: Matplotlib colour of the element.
+        ylabel: Y-axis label.
+        y_formatter: Matplotlib tick formatter for the y axis.
+        constraint: Constraint level to draw as a reference line.
+        constraint_label: Legend label of the constraint line.
+        y_locator: Matplotlib tick locator for the y axis.
     """
     ax.fill_between(series.index, series.to_numpy(), 0, color=color, alpha=0.55, label=title)
     ax.plot(series.index, series.to_numpy(), color=color, linewidth=0.8)
@@ -260,12 +258,12 @@ def plot_drawdown(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
-        daily_loss_limit: Daily loss limit used by the operation described above.
+        daily_loss_limit: Daily loss cap in account currency (USD).
 
     Returns:
-        Result of two-panel chart: peak-to-trough DD (%) and daily DD (USD).
+        Figure with two panels: peak-to-trough drawdown in percent and daily drawdown in USD.
     """
     _apply_style()
     max_dd = max_drawdown_pct(equity)
