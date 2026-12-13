@@ -18,10 +18,13 @@ from stable_baselines3.common.type_aliases import DictRolloutBufferSamples
 
 
 def install_single_copy_add(buffer: Any) -> None:
-    """Replace ``buffer.add`` so each observation is copied once.
+    """Replace ``buffer.add`` on this instance with the single-copy insert.
+
+    Does nothing when the replacement is already installed or when the buffer's observations are
+    not a dict. The buffer is modified in place.
 
     Args:
-        buffer: Buffer used by the operation described above.
+        buffer: Dict rollout buffer whose ``add`` method is replaced.
     """
     if getattr(buffer, "_single_copy_add", False):
         return
@@ -32,10 +35,15 @@ def install_single_copy_add(buffer: Any) -> None:
 
 
 def install_pinned_rollout_obs(model: Any) -> None:
-    """Use pinned host staging and non-blocking H2D copies during ``collect_rollouts``.
+    """Stage observations through pinned host memory with non-blocking copies during collection.
+
+    Only applies when the model is on CUDA and SB3's ``on_policy_algorithm`` module imports. It is
+    a no-op when already installed. Otherwise it wraps ``model.collect_rollouts``. During each
+    wrapped call, the module-level ``obs_as_tensor`` in SB3's ``on_policy_algorithm`` is swapped
+    for a pinned-buffer version, and it is restored afterward even when collection raises.
 
     Args:
-        model: PPO model whose ``collect_rollouts`` method is wrapped on CUDA.
+        model: PPO model whose ``collect_rollouts`` is wrapped. Modified in place.
     """
     if getattr(model, "_pinned_rollout_obs", False):
         return
@@ -53,14 +61,16 @@ def install_pinned_rollout_obs(model: Any) -> None:
     device_pool: dict[str, torch.Tensor] = {}
 
     def _pinned_obs_as_tensor(obs: Any, target_device: Any) -> Any:
-        """Copy NumPy observation dicts to CUDA via persistent pinned host buffers.
+        """Copy an observation dict to CUDA through reusable pinned host buffers.
+
+        Non-dict observations, and targets that are not CUDA, go to the original function.
 
         Args:
             obs: Observation array or dict of observation arrays.
             target_device: Target PyTorch device.
 
         Returns:
-            Device tensor or dict of device tensors.
+            Device tensor, or a dict of device tensors keyed like ``obs``.
         """
         if not isinstance(obs, dict):
             return original_obs_as_tensor(obs, target_device)
@@ -93,14 +103,14 @@ def install_pinned_rollout_obs(model: Any) -> None:
         return out
 
     def _collect_with_pinned_obs(*args: Any, **kwargs: Any) -> Any:
-        """Collect rollouts with pinned async observation transfers enabled.
+        """Run ``collect_rollouts`` with the pinned observation transfer installed.
 
         Args:
             *args: Positional arguments forwarded to ``collect_rollouts``.
             **kwargs: Keyword arguments forwarded to ``collect_rollouts``.
 
         Returns:
-            Result returned by ``collect_rollouts``.
+            Whatever ``collect_rollouts`` returns.
         """
         opa.obs_as_tensor = _pinned_obs_as_tensor  # type: ignore[attr-defined,assignment]
         try:
@@ -121,16 +131,23 @@ def _single_copy_add(
     value: Any,
     log_prob: Any,
 ) -> None:
-    """Process copy add.
+    """Write one vector step into the buffer at ``self.pos`` with one copy per observation.
+
+    Observations are copied straight into the buffer slot. Scalar ``log_prob`` values are reshaped
+    to ``(-1, 1)``. After the write, ``pos`` advances and ``full`` is set once ``buffer_size`` is
+    reached. The method does not reset the buffer.
 
     Args:
-        self: Rollout buffer whose storage is updated.
-        obs: Key-value data used for the obs.
-        action: Action to apply to the current state.
-        reward: Reward used by the operation described above.
-        episode_start: Episode start used by the operation described above.
-        value: Value to process.
-        log_prob: Log prob used by the operation described above.
+        self: Rollout buffer to write into.
+        obs: Observation dict for the current step, keyed like ``self.observations``.
+        action: Actions for every environment in this step.
+        reward: Rewards for every environment in this step.
+        episode_start: Episode-start flags for every environment in this step.
+        value: Value estimates as a tensor. Copied to CPU as NumPy.
+        log_prob: Log-probabilities as a tensor. Copied to CPU as NumPy.
+
+    Raises:
+        IndexError: If called when ``pos`` is already ``buffer_size``, from the NumPy slot index.
     """
     if len(log_prob.shape) == 0:
         log_prob = log_prob.reshape(-1, 1)
@@ -166,7 +183,10 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
     """
 
     def reset(self) -> None:
-        """Discard staged device tensors before resetting the NumPy rollout."""
+        """Discard staged device tensors, then reset the NumPy rollout.
+
+        ``_device_rollout`` is recreated empty before the parent reset runs.
+        """
         self._device_rollout: dict[str, torch.Tensor] = {}
         super().reset()
 
@@ -177,15 +197,21 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         *,
         target_dtype: torch.dtype | None = None,
     ) -> torch.Tensor:
-        """Copy one NumPy array to ``self.device`` using pinned async staging on CUDA.
+        """Copy one NumPy array to ``self.device``, staging through pinned memory on CUDA.
+
+        On CUDA, the array is copied into a pinned host buffer, then into a device buffer with a
+        non-blocking copy. Both buffers are reused across calls for the same ``cache_key`` while
+        their shape and dtype match, and are reallocated otherwise. Off CUDA the array is moved
+        with ``torch.as_tensor``.
 
         Args:
             cache_key: Stable key identifying the staged tensor slot.
             array: Source NumPy array to transfer.
-            target_dtype: Optional target dtype on the destination device.
+            target_dtype: Optional dtype of the returned tensor. Defaults to the source dtype.
 
         Returns:
-            Staged tensor on ``self.device``.
+            Tensor on ``self.device``. On CUDA it is a reused buffer, so a later call with the same
+            key overwrites it.
         """
         if self.device.type != "cuda":
             tensor = torch.as_tensor(array, device=self.device)
@@ -220,10 +246,20 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         return dst
 
     def stage_to_device(self) -> dict[str, torch.Tensor]:
-        """Flatten and stage the complete rollout onto ``self.device`` once.
+        """Flatten the complete rollout and stage it on ``self.device``, once per rollout.
+
+        Side effects: ``self.observations`` and the rollout fields ``actions``, ``values``,
+        ``log_probs``, ``advantages``, and ``returns`` are replaced in place by their flattened
+        NumPy arrays. ``actions`` is cast to float32. When autocast is bfloat16, observation keys
+        named ``seq`` or starting with ``seq_`` are staged as bfloat16. Later calls return the
+        cached dict until ``reset`` runs.
 
         Returns:
-            Mapping of staged device tensors keyed by observation and rollout field.
+            Staged tensors keyed ``observation:<key>`` for each observation and by name for
+            ``actions``, ``values``, ``log_probs``, ``advantages``, and ``returns``.
+
+        Raises:
+            AssertionError: If the buffer is not full.
         """
         assert self.full, ""
         if self.generator_ready and self._device_rollout:
@@ -251,14 +287,22 @@ class DeviceDictRolloutBuffer(DictRolloutBuffer):
         return self._device_rollout
 
     def get(self, batch_size: int | None = None) -> Generator[DictRolloutBufferSamples, None, None]:  # type: ignore[override]
-        """Yield shuffled PPO minibatches from the staged device-side rollout.
+        """Yield shuffled PPO minibatches indexed on the learner device.
+
+        The permutation comes from ``np.random.permutation`` over all ``buffer_size * n_envs``
+        transitions, so the shuffle order matches ``DictRolloutBuffer``. The rollout is staged on
+        the first call.
 
         Args:
-            batch_size: Transitions per batch; defaults to the full rollout.
+            batch_size: Transitions per minibatch. None yields the whole rollout as one batch.
 
         Yields:
-            Dict observations and PPO targets indexed on the learner device.
-            The value managed within the operation's context.
+            ``DictRolloutBufferSamples`` whose tensors live on ``self.device``. Advantages and
+            returns are flattened.
+
+        Raises:
+            AssertionError: If the buffer is not full.
+            ValueError: If ``batch_size`` is less than 1.
         """
         assert self.full, ""
         sample_count = self.buffer_size * self.n_envs

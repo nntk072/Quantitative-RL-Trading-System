@@ -6,15 +6,18 @@ from typing import Any
 
 
 def _integer(value: Any, name: str, *, minimum: int) -> int:
-    """Parse an integer-like value and enforce its inclusive lower bound.
+    """Parse an integer-valued number and enforce its inclusive lower bound.
 
     Args:
-        value: Value to validate as an integer.
+        value: Value to validate as an integer. Booleans are rejected even though ``bool`` is an ``int`` subclass.
         name: Field name used in any validation error.
         minimum: Inclusive minimum allowed value.
 
     Returns:
         The validated integer value.
+
+    Raises:
+        ValueError: If ``value`` is a bool, is not integer-valued, or is below ``minimum``.
     """
     if isinstance(value, bool):
         raise ValueError(f"{name} must be an integer >= {minimum}")
@@ -35,20 +38,29 @@ def ppo_rollout_geometry_manifest(
     initial_timesteps: int = 0,
     optimizer_updates_before: int = 0,
 ) -> dict[str, Any]:
-    """Record effective vector rollout geometry and actual transition accounting.
+    """Record the effective vector rollout geometry and the transition and update counts of one fit.
+
+    The rollout size is ``n_envs * n_steps``. The predicted fit length rounds the requested
+    steps up to whole rollouts. ``ppo_epoch_updates`` is ``None`` when the model has no
+    ``_n_updates`` attribute.
 
     Args:
-        model: Trained or partially trained PPO model.
-        configured_n_steps: Aggregate rollout setting supplied by configuration.
+        model: Trained or partially trained PPO model. Read for ``n_envs``, ``n_steps``,
+            ``batch_size``, ``n_epochs``, ``num_timesteps``, and optionally ``_n_updates``.
+        configured_n_steps: Aggregate rollout setting supplied by configuration. Compared with the
+            effective rollout size.
         requested_fit_steps: Additional transitions requested for this fit.
         initial_timesteps: Model transition count before this fit, including resume state.
         optimizer_updates_before: PPO epoch update count before this fit.
 
     Returns:
-        JSON-compatible geometry and observed fit counts.
+        JSON-compatible dict of rollout geometry, minibatch counts, predicted and observed fit
+        lengths, and PPO epoch-update counts.
 
     Raises:
-        ValueError: If the model or requested geometry contains invalid values.
+        ValueError: If any count is not an integer at or above its minimum, if
+            ``num_timesteps`` is below ``initial_timesteps``, or if ``model._n_updates`` is below
+            ``optimizer_updates_before``.
     """
     n_envs = _integer(getattr(model, "n_envs", None), "n_envs", minimum=1)
     per_env_horizon = _integer(getattr(model, "n_steps", None), "n_steps", minimum=1)

@@ -16,11 +16,18 @@ from learning.rl.ppo import _layout_key
 
 
 def bind_discrete_action_schema(model: Any, schema: DiscreteActionSchema) -> None:
-    """Persist a categorical schema on both SB3 model and policy metadata.
+    """Record a categorical action schema on the SB3 model and its policy.
+
+    Sets the version, layout key, and manifest attributes on ``model`` and, when present, on
+    ``model.policy``. Both objects are modified in place.
 
     Args:
-        model: Model used for this operation.
-        schema: Schema used by the operation described above.
+        model: SB3 model whose ``action_space`` must be a ``Discrete`` space.
+        schema: Categorical schema whose width matches the action space.
+
+    Raises:
+        ValueError: If the action space is not ``Discrete`` or its size differs from
+            ``schema.width``.
     """
     action_space = getattr(model, "action_space", None)
     if not isinstance(action_space, spaces.Discrete) or action_space.n != schema.width:
@@ -37,11 +44,22 @@ def bind_discrete_action_schema(model: Any, schema: DiscreteActionSchema) -> Non
 
 
 def persist_action_schema(model: Any, env: Any) -> None:
-    """Persist the environment's action semantics on an SB3 model and policy.
+    """Record the environment's action semantics on the SB3 model and its policy.
+
+    A ``Box`` action space needs a declared ``ActionSchema`` or ``TradeSetupActionSchema`` on the
+    environment. The one exception is a width-1 Box in directional mode (``strategy_actions``
+    off), which is recorded with the legacy layout key and no manifest. A ``Discrete`` action space
+    needs a declared ``DiscreteActionSchema``. Attributes are written in place on ``model`` and
+    its policy.
 
     Args:
-        model: Model used for this operation.
-        env: Environment whose state is read or updated.
+        model: SB3 model to annotate.
+        env: Environment whose ``action_space`` and ``action_schema`` are read.
+
+    Raises:
+        ValueError: If a declared Box schema's width disagrees with the action space, a Box action
+            space has no declared schema and is not the width-1 directional case, or a Discrete
+            action space has no ``DiscreteActionSchema``.
     """
     action_space = env.action_space
     policy = getattr(model, "policy", None)
@@ -57,8 +75,7 @@ def persist_action_schema(model: Any, env: Any) -> None:
             layout_key = schema.key
             schema_manifest = schema.to_dict()
         elif width == 1 and not bool(getattr(env, "strategy_actions", False)):
-            # The scalar Box belongs to the continuous directional action mode,
-            # not to the strategy-overlay coordinate schema.
+            # A width-1 Box is the continuous directional mode, not the overlay schema.
             layout_key = _layout_key(width)
             schema_manifest = None
         else:
@@ -93,7 +110,7 @@ def validate_model_action_schema(
     allow_legacy: bool = False,
     legacy_layout_key: str | None = None,
 ) -> str | None:
-    """Validate action semantics before using a checkpoint for evaluation.
+    """Validate a loaded checkpoint's Box action semantics against the run's schema.
 
     SB3 reconstructs the policy when loading, so its constructor default key
     cannot prove the saved layout. Versioned metadata belongs on the PPO model
@@ -104,23 +121,33 @@ def validate_model_action_schema(
     current 5D base layout, with a structural-exit coordinate appended at
     inference time.
 
+    On success the validated manifest is written to ``model`` and its policy. A versioned
+    checkpoint has its layout key restored to the policy, which SB3 rebuilt with a default.
+
     Args:
-        model: Model used for this operation.
-        expected_schema: Expected schema used by the operation described above.
-        allow_legacy: Whether to enable or require the allow legacy.
-        legacy_layout_key: Legacy layout key used by the operation described above.
+        model: Loaded SB3 model to validate. Its metadata attributes are updated in place.
+        expected_schema: Schema required by the run.
+        allow_legacy: Permit an unversioned checkpoint. Only True enables the legacy path.
+        legacy_layout_key: Layout the unversioned checkpoint is declared to use. Required on the
+            legacy path. ``legacy4_no_exit_v1`` selects the one supported width migration.
 
     Returns:
-        Result of validate action semantics before using a checkpoint for evaluation.
+        ``"legacy4_no_exit_v1_to_overlay-action-v2-5"`` when the 4D legacy checkpoint is
+        migrated, otherwise None.
+
+    Raises:
+        ValueError: If an unversioned checkpoint lacks the legacy opt-in or layout key, the legacy
+            layout or width disagrees with the run, a trade-setup schema is required but
+            unversioned metadata was supplied, or a versioned checkpoint's width, version, or
+            layout differs from the expected schema.
     """
     shape = getattr(getattr(model, "action_space", None), "shape", None)
     actual_width = int(shape[0]) if shape and len(shape) == 1 else None
     policy = getattr(model, "policy", None)
     version = getattr(model, "_action_schema_version", None)
     layout = getattr(model, "_action_layout_key", None)
-    # Accept policy-only metadata from lightweight compatibility adapters;
-    # a freshly reconstructed SB3 policy's default key has no version and is
-    # therefore never trusted as proof of its original layout.
+    # Fall back to policy metadata for lightweight adapters. An unversioned SB3 policy carries no
+    # version, so its default key never proves the layout.
     if version is None:
         version = getattr(policy, "_action_schema_version", None)
         if version is not None and layout is None:
@@ -175,13 +202,13 @@ def validate_model_action_schema(
         )
     if layout != expected_schema.key:
         raise ValueError(f"action layout {layout!r} differs from {expected_schema.key!r}")
-        # The policy rebuilt by SB3 starts with a constructor default. Restore
-        # the validated layout for correct mode-prior coordinates after loading.
+    # SB3 rebuilt the policy with a constructor default. Restore the validated layout so mode-prior
+    # coordinates are correct after loading.
     if policy is not None:
         policy._action_layout_key = layout
         policy._action_schema_version = version
-        # The validated decoder contract is useful to dashboards and exports;
-        # it does not change the serialized policy's action coordinates.
+    # The manifest is metadata for dashboards and exports and does not change the policy's action
+    # coordinates.
     manifest = expected_schema.to_dict()
     manifest["checkpoint_metadata"] = "versioned"
     model._action_schema = manifest
@@ -198,17 +225,31 @@ def validate_model_discrete_action_schema(
     allow_legacy: bool = False,
     legacy_layout_key: str | None = None,
 ) -> str:
-    """Validate the ordered categorical action meaning for a discrete checkpoint.
+    """Validate a loaded checkpoint's ordered categorical action meaning against the run's schema.
+
+    Checks the action count, then the source run manifest, then the checkpoint's own metadata.
+    A checkpoint without metadata, or a manifest that is missing, is accepted only on the
+    explicit legacy path, which requires the exact layout key. On success the manifest is
+    written to ``model`` and its policy, and the schema is bound with ``bind_discrete_action_schema``.
 
     Args:
-        model: Model used for this operation.
-        expected_schema: Expected schema used by the operation described above.
-        source_schema: Key-value data used for the source schema.
-        allow_legacy: Whether to enable or require the allow legacy.
-        legacy_layout_key: Legacy layout key used by the operation described above.
+        model: Loaded SB3 model with a ``Discrete`` action space. Modified in place.
+        expected_schema: Categorical schema required by the run.
+        source_schema: Schema recorded in the source run manifest, or None when the manifest has
+            none.
+        allow_legacy: Permit legacy checkpoints. Only True enables the legacy path.
+        legacy_layout_key: Exact layout key that the legacy path requires.
 
     Returns:
-        Text returned by ``validate_model_discrete_action_schema``.
+        ``"verified"`` when the source manifest matches the run schema, or
+        ``"legacy_unverified"`` when the legacy path was taken.
+
+    Raises:
+        ValueError: If the action space is not ``Discrete`` or its size differs from the run's
+            schema. Also raised when the source manifest is missing without the legacy opt-in or
+            the exact layout key, when the manifest differs from the run config, when an
+            unversioned checkpoint lacks the legacy opt-in or layout key, or when the checkpoint's
+            version, layout key, or manifest differs from the run config.
     """
     action_space = getattr(model, "action_space", None)
     if not isinstance(action_space, spaces.Discrete) or action_space.n != expected_schema.width:
@@ -266,12 +307,18 @@ def validate_model_observation_schema(
     *,
     allow_legacy_v1: bool = False,
 ) -> None:
-    """Reject checkpoints whose account-state coordinate meanings differ.
+    """Reject a checkpoint whose account-state coordinate meanings differ from the expected schema.
+
+    The expected schema's dict form is written to ``model._observation_schema`` on success.
 
     Args:
-        model: Model used for this operation.
-        expected_schema: Expected schema used by the operation described above.
-        allow_legacy_v1: Whether to enable or require the allow legacy v1.
+        model: Loaded SB3 model. Its ``_observation_schema`` is read and then replaced in place.
+        expected_schema: Observation schema required by the run. Must provide ``to_dict()``.
+        allow_legacy_v1: Permit the legacy v1 observation schema. Only True enables that path.
+
+    Raises:
+        Exception: Whatever ``validate_observation_schema`` raises when the stored schema does not
+            match the expected one.
     """
     from decisioning.observations import validate_observation_schema
 
@@ -283,11 +330,14 @@ def validate_model_observation_schema(
 def validate_model_trade_setup_observation_schema(
     model: Any, expected_schema: dict[str, Any] | None
 ) -> None:
-    """Validate the checkpoint's canonical trade-setup mask metadata.
+    """Validate the checkpoint's stored trade-setup mask metadata.
 
     Args:
-        model: Model used for this operation.
-        expected_schema: Key-value data used for the expected schema.
+        model: Loaded SB3 model carrying ``_trade_setup_observation_schema``.
+        expected_schema: Trade-setup mask schema required by the configured environment, or None.
+
+    Raises:
+        Exception: Whatever ``validate_trade_setup_observation_schema`` raises on a mismatch.
     """
     actual = getattr(model, "_trade_setup_observation_schema", None)
     validate_trade_setup_observation_schema(actual, expected_schema)
@@ -296,11 +346,15 @@ def validate_model_trade_setup_observation_schema(
 def validate_model_candidate_geometry_observation_schema(
     model: Any, expected_schema: dict[str, Any] | None
 ) -> None:
-    """Validate checkpoint metadata for the price-aware candidate observation.
+    """Validate the checkpoint's stored candidate-geometry observation metadata.
 
     Args:
         model: Loaded model carrying the persisted candidate schema.
-        expected_schema: Candidate schema required by the configured environment.
+        expected_schema: Candidate schema required by the configured environment, or None.
+
+    Raises:
+        Exception: Whatever ``validate_candidate_geometry_observation_schema`` raises on a
+            mismatch.
     """
     actual = getattr(model, "_candidate_geometry_observation_schema", None)
     validate_candidate_geometry_observation_schema(actual, expected_schema)

@@ -11,13 +11,17 @@ from models.encoders.transformer import TransformerEncoder
 
 
 def enable_extractor_autocast(extractor: nn.Module, dtype: torch.dtype | None) -> None:
-    """Apply a caller-selected autocast dtype to an encoder; return fp32 features.
+    """Replace ``extractor.forward`` in place with a wrapper that runs under the given autocast dtype.
+
+    The wrapper always returns float32 features. Nothing is wrapped when ``dtype`` is
+    ``None``, when the extractor is already wrapped, or when it is a ``TransformerEncoder``.
+    A successful wrap sets ``_amp_wrapped`` on the extractor.
 
     Args:
-        extractor: Extractor used by the operation described above.
-        dtype: Dtype used by the operation described above.
+        extractor: Encoder whose ``forward`` attribute is replaced.
+        dtype: Autocast dtype (for example ``torch.float16``), or ``None`` to leave the extractor unchanged.
     """
-    # Transformer attention in bf16 can NaN under PPO's large rollout batches.
+    # Transformer attention in bf16 can NaN under PPO's large rollout batches; never wrap it.
     if isinstance(extractor, TransformerEncoder):
         return
     if getattr(extractor, "_amp_wrapped", False):
@@ -27,22 +31,24 @@ def enable_extractor_autocast(extractor: nn.Module, dtype: torch.dtype | None) -
     original_forward = extractor.forward
 
     def forward_amp(*args: Any, **kwargs: Any) -> torch.Tensor:
-        """Run encoder inference under the selected autocast policy.
+        """Run the wrapped extractor and return float32 features.
 
-        ``float16`` updates stay in fp32 because SB3 does not use GradScaler;
-        non-finite no-grad fp16 output is retried once in fp32.
+        With ``float16`` and gradients enabled, the extractor runs in fp32 without autocast.
+        Otherwise it runs under CUDA autocast, and a non-finite ``float16`` result is
+        recomputed once in fp32.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional inputs forwarded to the original ``forward``.
+            **kwargs: Keyword inputs forwarded to the original ``forward``.
 
         Returns:
-            Result of run encoder inference under the selected autocast policy.
+            Float32 features from the wrapped extractor.
+
+        Raises:
+            TypeError: If the original ``forward`` does not return a ``torch.Tensor``.
+            FloatingPointError: If the fp32 recomputation is still non-finite.
         """
-        # SB3's PPO optimizer calls backward/step without GradScaler. Running
-        # V100 fp16 encoder ops with autograd can therefore overflow gradients
-        # and corrupt actor logits. Keep PPO updates in fp32 until its optimizer
-        # path owns a GradScaler; retain fp16 for no-grad rollout/inference.
+        # SB3's PPO step has no GradScaler, so fp16 autograd can overflow gradients and corrupt actor logits.
         if dtype == torch.float16 and torch.is_grad_enabled():
             output = original_forward(*args, **kwargs)
             if not isinstance(output, torch.Tensor):
@@ -53,9 +59,7 @@ def enable_extractor_autocast(extractor: nn.Module, dtype: torch.dtype | None) -
         if not isinstance(output, torch.Tensor):
             raise TypeError("autocast feature extractors must return a torch.Tensor")
         if dtype == torch.float16 and not torch.isfinite(output).all().item():
-            # V100 fp16 has a narrow exponent range. If a trained encoder
-            # overflows during no-grad rollout inference, retry that pass in
-            # fp32 so one bad autocast result cannot poison the policy logits.
+            # V100 fp16 has a narrow exponent range; retry the pass in fp32 before it reaches the logits.
             output = original_forward(*args, **kwargs)
             if not isinstance(output, torch.Tensor):
                 raise TypeError("autocast feature extractors must return a torch.Tensor")

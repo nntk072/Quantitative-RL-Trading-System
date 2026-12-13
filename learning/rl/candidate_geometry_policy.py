@@ -39,7 +39,14 @@ _EXECUTION_CATEGORICAL_COORDINATES = {"sl_mode", "tp_mode", "exit"}
 
 
 class CandidateGeometryConditionedActorHeads(nn.Module):
-    """Select a 217-slot entry hypothesis then parameterize its execution controls."""
+    """Select one fixed candidate slot, then parameterize that slot's execution controls.
+
+    The selector scores every slot of the candidate set, slot 0 being no-trade. The execution
+    heads read the market latent together with the selected slot's shared hidden representation.
+    The setup and entry coordinates are set deterministically from the slot. The limit-offset and
+    TTL coordinates are also deterministic, and they come from the slot's geometry features.
+    Continuous controls and the categorical execution coordinates are stochastic.
+    """
 
     def __init__(
         self,
@@ -50,14 +57,20 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
         embedding_dim: int = 32,
         hidden_dim: int = 128,
     ) -> None:
-        """Initialize candidate scoring and selected-candidate execution heads.
+        """Build the candidate selector and the execution heads for the given action coordinates.
 
         Args:
             latent_dim: Width of the encoded market state.
-            coordinates: Ordered continuous and categorical action coordinates.
-            thresholds: Categorical defer thresholds keyed by coordinate name.
+            coordinates: Ordered action coordinate names, including ``trade_setup``,
+                ``entry_execution``, ``limit_offset_atr``, and ``limit_ttl_bars``.
+            thresholds: Defer thresholds keyed by coordinate name. Used for the categorical
+                execution coordinates present in ``coordinates``. Missing names default to 0.0.
             embedding_dim: Width of setup and geometry embeddings.
-            hidden_dim: Width of candidate and execution hidden layers.
+            hidden_dim: Width of the execution hidden layers.
+
+        Raises:
+            ValueError: If a required coordinate is missing, or no continuous stochastic execution
+                coordinate remains after the deterministic and categorical ones are removed.
         """
         super().__init__()
         self.coordinates = tuple(str(value) for value in coordinates)
@@ -119,7 +132,14 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
         self.reset_parameters()
 
     def reset_parameters(self) -> None:
-        """Initialize execution heads with stable orthogonal weights."""
+        """Initialize the execution heads: orthogonal hidden layers (gain 1), and small output layers.
+
+        The continuous mean and the categorical logits use orthogonal weights with gain 0.01. All
+        biases are zero. The selector initializes itself in its own constructor.
+
+        Raises:
+            TypeError: If a categorical execution head is not a ``Linear`` layer.
+        """
         for module in self.execution_body:
             if isinstance(module, nn.Linear):
                 nn.init.orthogonal_(module.weight, gain=1.0)
@@ -138,15 +158,15 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
         candidate_ids: torch.Tensor,
         candidate_features: torch.Tensor,
     ) -> torch.Tensor:
-        """Score entry hypotheses with market state and causal price geometry.
+        """Score every candidate slot from the market state and its causal price geometry.
 
         Args:
-            market_latent: Encoded market state for each batch row.
-            candidate_ids: Stable semantic IDs for all fixed candidate slots.
-            candidate_features: Causal geometry features for every slot.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
+            candidate_ids: Stable semantic IDs for all fixed slots, shape ``[batch, slots]``.
+            candidate_features: Causal geometry features with shape ``[batch, slots, features]``.
 
         Returns:
-            Unmasked selector logits for each candidate slot.
+            Unmasked selector logits with shape ``[batch, slots]``.
         """
         scores, _ = self.selector(
             market_latent,
@@ -162,16 +182,18 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
         candidate_features: torch.Tensor,
         selected_slots: torch.Tensor,
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-        """Condition execution controls on the selected candidate geometry.
+        """Condition the execution controls on the selected candidate's shared representation.
 
         Args:
-            market_latent: Encoded market state for each batch row.
-            candidate_ids: Stable semantic IDs for all fixed candidate slots.
-            candidate_features: Causal geometry features for every slot.
-            selected_slots: Chosen candidate slot for each batch row.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
+            candidate_ids: Stable semantic IDs for all fixed slots, shape ``[batch, slots]``.
+            candidate_features: Causal geometry features with shape ``[batch, slots, features]``.
+            selected_slots: Selected slot index for each batch row, shape ``[batch]``.
 
         Returns:
-            Continuous means and named categorical logits for execution controls.
+            ``(means, logits)``. ``means`` has shape ``[batch, continuous]``, the mean of each
+            stochastic continuous control. ``logits`` maps each categorical execution coordinate
+            name to logits of shape ``[batch, classes]``.
         """
         encoded = self.selector.encode_candidates(
             market_latent,
@@ -191,7 +213,12 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
 
 
 class CandidateGeometryHybridBoxDistribution(SB3Distribution):
-    """Hierarchical distribution over candidate slot and conditional execution."""
+    """Hierarchical distribution over the candidate slot and its conditional execution controls.
+
+    The joint log-probability of an action is the selector's log-probability of its slot, plus, for
+    trade slots only, the conditional log-probabilities of the continuous and categorical controls
+    given that slot. Call ``proba_distribution`` to bind inputs before sampling or evaluating.
+    """
 
     def __init__(
         self,
@@ -201,13 +228,19 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         max_limit_offset_atr: float,
         max_limit_ttl_bars: int,
     ) -> None:
-        """Create a hierarchical candidate and execution distribution.
+        """Store the actor and the encoding bounds used to pack the limit-order controls.
 
         Args:
             actor: Network that scores candidates and parameterizes execution.
             action_width: Width of the environment's hybrid Box action.
-            max_limit_offset_atr: Maximum encoded passive-entry offset in ATRs.
-            max_limit_ttl_bars: Maximum encoded limit-order lifetime in bars.
+            max_limit_offset_atr: Largest passive-entry offset, in ATR units, that the encoding maps
+                to the top of its range. Must be positive.
+            max_limit_ttl_bars: Largest limit-order lifetime, in bars, that the encoding maps to the
+                top of its range. Must be at least 1.
+
+        Raises:
+            ValueError: If ``max_limit_offset_atr`` is not positive or ``max_limit_ttl_bars`` is
+                less than 1.
         """
         super().__init__()  # type: ignore[no-untyped-call]
         if max_limit_offset_atr <= 0.0:
@@ -227,14 +260,14 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         self.categorical: dict[str, Categorical] = {}
 
     def proba_distribution_net(self, *args: Any, **kwargs: Any) -> nn.Module:
-        """Reject SB3's flat-head construction path for this hierarchical policy.
+        """Reject SB3's flat-head construction, because this policy builds its heads itself.
 
         Args:
             *args: Positional arguments supplied by the SB3 distribution API.
             **kwargs: Keyword arguments supplied by the SB3 distribution API.
 
-        Returns:
-            A neural module; this implementation raises because heads are policy-owned.
+        Raises:
+            NotImplementedError: Always.
         """
         del args, kwargs
         raise NotImplementedError("candidate-geometry hierarchical heads are built by the policy")
@@ -247,17 +280,30 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         candidate_features: torch.Tensor,
         candidate_mask: torch.Tensor,
     ) -> CandidateGeometryHybridBoxDistribution:
-        """Bind current policy inputs and create the masked candidate selector.
+        """Bind the current inputs and build the masked categorical over candidate slots.
+
+        Ineligible slots are masked before the selector distribution is built. The fixed
+        slot semantics are checked against ``candidate_ids``.
 
         Args:
-            market_latent: Encoded market state for each batch row.
-            log_std: Log standard deviation for stochastic continuous controls.
-            candidate_ids: Stable semantic IDs for the fixed candidate slots.
-            candidate_features: Causal geometry features for each slot.
-            candidate_mask: Boolean eligibility mask with no-trade enabled.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
+            log_std: Log standard deviation for the stochastic continuous controls.
+            candidate_ids: Stable semantic IDs for the fixed slots, shape ``[batch, slots]``. Must
+                equal the versioned slot semantics.
+            candidate_features: Causal geometry features with shape ``[batch, slots, features]``.
+                Must be finite.
+            candidate_mask: Boolean eligibility mask of shape ``[batch, slots]``. The no-trade
+                slot must remain eligible.
 
         Returns:
-            This distribution with selector probabilities bound to the inputs.
+            This distribution, with the selector and bound inputs set.
+
+        Raises:
+            ValueError: If ``candidate_ids`` does not have the versioned ``[batch, slots]`` layout,
+                is not an integer tensor, or does not match the fixed slot semantics. Also raised
+                when ``candidate_mask`` is not boolean, ``candidate_features`` does not match the
+                versioned geometry schema or contains non-finite values, the logits and mask shapes
+                differ, or a row has no eligible slot.
         """
         if candidate_ids.ndim != 2 or candidate_ids.shape[1] != candidate_geometry_slot_count():
             raise ValueError("candidate_ids must have the versioned [batch, 217] layout")
@@ -304,10 +350,13 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
     def _require_context(
         self,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return bound market and candidate tensors or raise before use.
+        """Return the bound market and candidate tensors.
 
         Returns:
-            Market latent, log standard deviation, candidate IDs, and features.
+            Market latent, log standard deviation, candidate IDs, and candidate features.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if (
             self.market_latent is None
@@ -326,13 +375,16 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
     def _selected_distributions(
         self, selected_slots: torch.Tensor
     ) -> tuple[Normal, dict[str, Categorical]]:
-        """Build execution distributions conditioned on each selected slot.
+        """Build the execution distributions for each row's selected slot.
+
+        Also stores the categorical distributions in ``self.categorical``.
 
         Args:
-            selected_slots: Candidate slot index for each batch row.
+            selected_slots: Selected slot index for each batch row.
 
         Returns:
-            Continuous control distribution and named categorical distributions.
+            Normal distribution over the continuous controls and a dict of categorical
+            distributions keyed by execution coordinate name.
         """
         market, log_std, candidate_ids, candidate_features = self._require_context()
         means, logits = self.actor.execution(
@@ -345,13 +397,16 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
 
     @staticmethod
     def _setup_and_entry_ids(selected_slots: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """Decode candidate slot indices into stable setup and entry IDs.
+        """Decode slot indices into setup IDs and entry IDs.
+
+        Slot 0 (no-trade) maps to setup 0 and entry 0. Slot ``s > 0`` maps to setup
+        ``(s - 1) // 2 + 1`` and entry ``(s - 1) % 2``.
 
         Args:
             selected_slots: Fixed candidate slot indices, including no-trade zero.
 
         Returns:
-            Setup IDs and market/limit entry IDs as integer tensors.
+            Setup IDs and entry IDs as ``int64`` tensors of the same shape as ``selected_slots``.
         """
         nonzero = selected_slots > 0
         setup_ids = torch.where(
@@ -367,13 +422,17 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return setup_ids.long(), entry_ids.long()
 
     def _slot_ids_from_actions(self, actions: torch.Tensor) -> torch.Tensor:
-        """Recover selected slots from encoded setup and entry coordinates.
+        """Recover the selected slot of each packed action.
+
+        The setup and entry coordinates are matched to the nearest encoded center. A setup of 0
+        gives slot 0. Otherwise the slot is ``1 + (setup - 1) * 2 + entry``, the inverse of
+        ``_setup_and_entry_ids``.
 
         Args:
-            actions: Packed hybrid action tensor.
+            actions: Packed hybrid action tensor with shape ``[batch, action_width]``.
 
         Returns:
-            Candidate slot index for each action row.
+            Candidate slot index for each row, as ``int64``.
         """
         setup_index = self.actor.coordinate_indices["trade_setup"]
         entry_index = self.actor.coordinate_indices["entry_execution"]
@@ -394,13 +453,13 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         ).long()
 
     def _execution_class_ids(self, actions: torch.Tensor) -> dict[str, torch.Tensor]:
-        """Decode categorical execution coordinates to their nearest class IDs.
+        """Decode each categorical execution coordinate to its nearest class ID.
 
         Args:
-            actions: Packed hybrid action tensor.
+            actions: Packed hybrid action tensor with shape ``[batch, action_width]``.
 
         Returns:
-            Categorical class IDs keyed by execution coordinate name.
+            Class IDs keyed by execution coordinate name, each of shape ``[batch]``.
         """
         result: dict[str, torch.Tensor] = {}
         for name, index in self.actor.execution_categorical_indices.items():
@@ -414,15 +473,23 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         continuous: torch.Tensor,
         classes: dict[str, torch.Tensor],
     ) -> torch.Tensor:
-        """Pack selected candidate and conditional controls into Box actions.
+        """Pack the selected slot and its execution controls into one Box action per row.
+
+        Setup and entry coordinates are set from the slot. The limit-offset and TTL coordinates are
+        set from the selected slot's ``entry_price_offset_atr`` and ``limit_ttl_fraction`` features,
+        for every row, including no-trade rows. The stochastic continuous controls and the
+        categorical execution coordinates are zeroed for no-trade rows.
 
         Args:
-            selected_slots: Candidate slot index for each batch row.
-            continuous: Sampled or modal continuous execution controls.
-            classes: Categorical execution class IDs keyed by coordinate.
+            selected_slots: Selected slot index for each row.
+            continuous: Continuous control values, sampled or modal, of shape ``[batch, continuous]``.
+            classes: Categorical class IDs keyed by execution coordinate name.
 
         Returns:
-            Environment action tensor with deterministic slot values encoded.
+            Packed action tensor of shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         market, _, _, candidate_features = self._require_context()
         output = market.new_zeros((market.shape[0], self.action_width))
@@ -474,10 +541,13 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return output
 
     def sample(self) -> torch.Tensor:
-        """Sample a candidate and its conditional stochastic execution controls.
+        """Sample a candidate slot, then sample its conditional execution controls.
 
         Returns:
-            Packed stochastic action tensor.
+            Packed stochastic action tensor of shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if self.candidate is None:
             raise RuntimeError("call proba_distribution before sampling")
@@ -490,10 +560,13 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return self._pack(slots, normal.rsample(), classes)
 
     def mode(self) -> torch.Tensor:
-        """Select selector and conditional execution modes deterministically.
+        """Pick the most probable slot, then its most probable execution controls.
 
         Returns:
-            Packed deterministic action tensor.
+            Packed deterministic action tensor of shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if self.candidate is None:
             raise RuntimeError("call proba_distribution before selecting a mode")
@@ -505,13 +578,13 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return self._pack(slots, normal.mean, classes)
 
     def get_actions(self, deterministic: bool = False) -> torch.Tensor:
-        """Choose deterministic mode or stochastic sample according to the flag.
+        """Return the mode when ``deterministic`` is set, otherwise a sample.
 
         Args:
-            deterministic: Whether to return the distribution mode.
+            deterministic: Return the distribution mode instead of a sample.
 
         Returns:
-            Packed hybrid action tensor.
+            Packed hybrid action tensor of shape ``[batch, action_width]``.
         """
         return self.mode() if deterministic else self.sample()
 
@@ -524,18 +597,18 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         candidate_mask: torch.Tensor,
         deterministic: bool = False,
     ) -> torch.Tensor:
-        """Bind distribution parameters and produce an action.
+        """Bind the distribution parameters, then return an action.
 
         Args:
-            market_latent: Encoded market state for each batch row.
-            log_std: Log standard deviation for continuous execution controls.
-            candidate_ids: Stable semantic IDs for the fixed candidate slots.
-            candidate_features: Causal geometry features for each candidate.
-            candidate_mask: Boolean candidate eligibility mask.
-            deterministic: Whether to choose distribution modes.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
+            log_std: Log standard deviation for the stochastic continuous controls.
+            candidate_ids: Stable semantic IDs for the fixed slots, shape ``[batch, slots]``.
+            candidate_features: Causal geometry features with shape ``[batch, slots, features]``.
+            candidate_mask: Boolean eligibility mask with shape ``[batch, slots]``.
+            deterministic: Return the distribution mode instead of a sample.
 
         Returns:
-            Packed hybrid action tensor.
+            Packed hybrid action tensor of shape ``[batch, action_width]``.
         """
         self.proba_distribution(
             market_latent,
@@ -554,17 +627,18 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         candidate_features: torch.Tensor,
         candidate_mask: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Sample from supplied parameters and compute the joint action log probability.
+        """Sample an action from the given parameters and compute its joint log-probability.
 
         Args:
-            market_latent: Encoded market state for each batch row.
-            log_std: Log standard deviation for continuous execution controls.
-            candidate_ids: Stable semantic IDs for the fixed candidate slots.
-            candidate_features: Causal geometry features for each candidate.
-            candidate_mask: Boolean candidate eligibility mask.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
+            log_std: Log standard deviation for the stochastic continuous controls.
+            candidate_ids: Stable semantic IDs for the fixed slots, shape ``[batch, slots]``.
+            candidate_features: Causal geometry features with shape ``[batch, slots, features]``.
+            candidate_mask: Boolean eligibility mask with shape ``[batch, slots]``.
 
         Returns:
-            Sampled action and its joint log probability.
+            ``(actions, log_prob)``. ``actions`` is the sampled packed action and ``log_prob`` is
+            its joint log-probability, one value per row.
         """
         actions = self.actions_from_params(
             market_latent,
@@ -576,13 +650,20 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return actions, self.log_prob(actions)
 
     def log_prob(self, actions: torch.Tensor) -> torch.Tensor:
-        """Evaluate selector and active conditional-control log probabilities.
+        """Evaluate the joint log-probability of packed actions.
+
+        The selector term applies to every row. The conditional term, covering the continuous
+        controls and each categorical execution coordinate, applies only to rows whose slot is a
+        trade slot.
 
         Args:
-            actions: Packed actions whose joint likelihood is evaluated.
+            actions: Packed actions with shape ``[batch, action_width]``.
 
         Returns:
-            One joint log probability per batch row.
+            One joint log-probability per row.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if self.candidate is None:
             raise RuntimeError("call proba_distribution before evaluating actions")
@@ -610,20 +691,29 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return result + torch.where(slots > 0, conditional_log_prob, 0.0)
 
     def trade_setup_entropy(self) -> torch.Tensor:
-        """Return entropy of the joint setup and entry candidate selector.
+        """Return the entropy of the candidate-slot selector.
 
         Returns:
-            Selector entropy for each batch row.
+            One selector entropy per row, in nats.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if self.candidate is None:
             raise RuntimeError("call proba_distribution before reading entropy")
         return cast(torch.Tensor, self.candidate.entropy())  # type: ignore[no-untyped-call]
 
     def trade_setup_probabilities(self) -> torch.Tensor:
-        """Aggregate joint candidate probabilities to stable setup IDs.
+        """Aggregate slot probabilities to setup IDs.
+
+        Column 0 is the no-trade probability. Column ``k`` for ``k >= 1`` is the sum of the two
+        entry slots for setup ``k``.
 
         Returns:
-            Probability for each of the 109 setup IDs, including no-trade.
+            Probabilities of shape ``[batch, TRADE_SETUP_CATEGORY_COUNT]``, including no-trade.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if self.candidate is None:
             raise RuntimeError("call proba_distribution before reading probabilities")
@@ -637,13 +727,17 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return result
 
     def categorical_coordinate_entropy(self, name: str) -> torch.Tensor | None:
-        """Return entropy for an action categorical coordinate when available.
+        """Return the entropy of a categorical action coordinate, when it is tracked.
+
+        For ``entry_execution`` this is the entropy of the market-versus-limit choice over trade
+        slots, normalized to exclude the no-trade mass. For the execution categorical coordinates it
+        is the conditional entropy from the most recent ``_selected_distributions`` call.
 
         Args:
             name: Categorical action coordinate name.
 
         Returns:
-            Coordinate entropy, or ``None`` when the coordinate is not tracked.
+            Entropy per row, or None when the coordinate is not tracked or no distribution is bound.
         """
         if name == "entry_execution":
             if self.candidate is None:
@@ -662,10 +756,16 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
         return cast(torch.Tensor, distribution.entropy())  # type: ignore[no-untyped-call]
 
     def entropy(self) -> torch.Tensor:
-        """Compute joint selector and candidate-weighted conditional entropy.
+        """Compute the joint entropy: selector entropy plus the expected conditional entropy.
+
+        The conditional entropy of each trade slot's execution controls is weighted by that slot's
+        probability. The weighted sums are added per row to the selector entropy.
 
         Returns:
-            One hierarchical entropy value per batch row.
+            One hierarchical entropy value per row.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not bound the inputs yet.
         """
         if (
             self.candidate is None
@@ -699,7 +799,7 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
 
 
 class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPolicy):
-    """PPO policy whose primary categorical choice is a causal 217-slot candidate."""
+    """PPO policy whose primary categorical choice is a causal fixed-slot candidate."""
 
     def __init__(
         self,
@@ -713,17 +813,22 @@ class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPoli
         max_limit_ttl_bars: int = 60,
         **kwargs: Any,
     ) -> None:
-        """Configure PPO with candidate observation keys and geometry bounds.
+        """Store the candidate observation keys and encoding bounds, then build the base policy.
+
+        The attributes are set before ``super().__init__`` because SB3 calls ``_build`` during
+        that call.
 
         Args:
             *args: Positional constructor arguments forwarded to the base policy.
-            candidate_ids_key: Observation key for stable candidate IDs.
-            candidate_features_key: Observation key for candidate geometry vectors.
-            candidate_mask_key: Observation key for boolean candidate eligibility.
-            candidate_embedding_dim: Width of candidate semantic embeddings.
-            candidate_execution_hidden_dim: Hidden width of conditional execution heads.
-            max_limit_offset_atr: Maximum passive-entry offset encoded in ATRs.
-            max_limit_ttl_bars: Maximum passive-entry lifetime encoded in bars.
+            candidate_ids_key: Observation key for the stable candidate IDs.
+            candidate_features_key: Observation key for the candidate geometry vectors.
+            candidate_mask_key: Observation key for the boolean candidate eligibility mask.
+            candidate_embedding_dim: Width of the candidate semantic embedding.
+            candidate_execution_hidden_dim: Hidden width of the conditional execution heads.
+            max_limit_offset_atr: Largest passive-entry offset, in ATR units, that the encoding
+                maps to the top of its range.
+            max_limit_ttl_bars: Largest passive-entry lifetime, in bars, that the encoding maps to
+                the top of its range.
             **kwargs: Additional base-policy constructor options.
         """
         self.candidate_ids_key = str(candidate_ids_key)
@@ -738,10 +843,19 @@ class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPoli
         super().__init__(*args, **kwargs)
 
     def _build(self, lr_schedule: Any) -> None:
-        """Build candidate-conditioned heads and register optimizer parameters.
+        """Replace the action heads with the candidate-conditioned actor and register its parameters.
+
+        Calls the grandparent's ``_build`` directly, which skips the hybrid policy's head
+        construction. Then it replaces ``action_net`` and ``log_std``, a new parameter sized to the
+        continuous coordinates and initialized to ``log_std_init``. The old parameters are removed
+        from the optimizer and the new ones are added at ``lr_schedule(1)``.
 
         Args:
-            lr_schedule: Callable producing the learning rate at a progress value.
+            lr_schedule: Callable that returns the learning rate for a progress value.
+
+        Raises:
+            ValueError: If the action space is not one-dimensional, or its width differs from the
+                number of hybrid action coordinates.
         """
         super(HybridClampedStdMultiInputPolicy, self)._build(lr_schedule)
         action_shape = getattr(self.action_space, "shape", None)
@@ -781,10 +895,13 @@ class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPoli
         )
 
     def _set_distribution_mask(self, obs: Any) -> None:
-        """Bind candidate IDs, features, and eligibility from observations.
+        """Bind the candidate IDs, features, and eligibility mask from an observation dict.
 
         Args:
-            obs: Dict observation containing the configured candidate keys.
+            obs: Dict observation that contains the three configured candidate keys.
+
+        Raises:
+            ValueError: If ``obs`` is not a dict, or any configured candidate key is missing.
         """
         if not isinstance(obs, dict):
             raise ValueError("candidate-geometry policy requires Dict observations")
@@ -805,13 +922,20 @@ class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPoli
     def _get_action_dist_from_latent(
         self, latent_pi: torch.Tensor
     ) -> CandidateGeometryHybridBoxDistribution:
-        """Build the hierarchical action distribution for encoded observations.
+        """Clip the log standard deviation, bind the observation inputs, and build the distribution.
+
+        Also stores the detached selector entropy and per-setup probabilities on the policy as
+        ``last_trade_setup_entropy`` and ``last_trade_setup_probabilities``.
 
         Args:
             latent_pi: Policy latent representing the current market state.
 
         Returns:
-            Candidate selector and conditional execution distribution.
+            The candidate selector and conditional execution distribution, bound to these inputs.
+
+        Raises:
+            RuntimeError: If the policy has not been built, or its observations were not bound by
+                ``_set_distribution_mask``.
         """
         clip_policy_log_std(self, self.log_std_min, self.log_std_max)
         if self.candidate_actor is None or self.candidate_distribution is None:
@@ -830,10 +954,10 @@ class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPoli
         return distribution
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
-        """Return constructor settings needed to reconstruct a saved policy.
+        """Return the base-policy and candidate-geometry settings needed to rebuild this policy.
 
         Returns:
-            Base-policy and candidate-geometry constructor parameters.
+            Constructor keyword arguments for ``CandidateGeometryClampedStdMultiInputPolicy``.
         """
         data = super(HybridClampedStdMultiInputPolicy, self)._get_constructor_parameters()
         data.update(

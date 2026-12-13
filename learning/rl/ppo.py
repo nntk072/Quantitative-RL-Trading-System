@@ -17,11 +17,8 @@ except ImportError:
     MultiInputActorCriticPolicy = object  # type: ignore[assignment,misc]
     _SB3_AVAILABLE = False
 
-    # Layout keys: width plus which optional dims are present.
-    #   5      -> [intensity, stop, risk, target, exit]
-    #   6_dir  -> [direction, intensity, stop, risk, target, exit]
-    #   6_sl   -> [intensity, stop, risk, target, sl_mode, exit]
-    #   7      -> [direction, intensity, stop, risk, target, sl_mode, exit]
+#: Column index of each mode-prior name, keyed by action layout key. Rows are added below for every
+#: flag combination that ``build_action_schema`` accepts.
 _MODE_INDEX: dict[str, dict[str, int]] = {
     "5": {"stop": 1, "risk": 2, "target": 3, "exit": 4},
     "6_dir": {"direction": 0, "stop": 2, "risk": 3, "target": 4, "exit": 5},
@@ -79,6 +76,7 @@ _MODE_INDEX: dict[str, dict[str, int]] = {
         "exit": 10,
     },
 }
+#: Order in which the mode-prior names are applied and reported.
 _PRIOR_ORDER: tuple[str, ...] = (
     "direction",
     "stop",
@@ -88,10 +86,6 @@ _PRIOR_ORDER: tuple[str, ...] = (
     "tp_mode",
     "exit",
 )
-
-
-# Keep legacy bare-width lookups for existing callers and checkpoints, but use
-# flag-derived keys whenever the caller supplies a non-default feature set.
 
 _LAYOUT_BY_FLAGS: dict[tuple[bool, bool, bool, bool, bool], str] = {}
 for _values in product((False, True), repeat=5):
@@ -119,24 +113,32 @@ def _layout_key(
     has_multi_tp: bool = False,
     has_simplex: bool = False,
 ) -> str:
-    """Process key.
+    """Return the action layout key for the given width and optional-dimension flags.
+
+    With all flags off, a bare width is accepted for backward compatibility: 6 maps to ``6_sl``, and
+    any width that is a key of ``_MODE_INDEX`` maps to that key. Those bare-width lookups are
+    ambiguous (6 could be several layouts), so new model construction should pass the flags.
+    Other combinations are looked up in the schema table, and the width is checked against it.
 
     Args:
-        width: Numeric value used for the width.
-        has_direction: Whether to enable or require the has direction.
-        has_sl_mode: Whether to enable or require the has sl mode.
-        has_tp_mode: Whether to enable or require the has tp mode.
-        has_multi_tp: Whether to enable or require the has multi tp.
-        has_simplex: Whether to enable or require the has simplex.
+        width: Action-space width.
+        has_direction: Whether the layout includes the direction coordinate.
+        has_sl_mode: Whether the layout includes the stop-loss mode coordinate.
+        has_tp_mode: Whether the layout includes the take-profit mode coordinate.
+        has_multi_tp: Whether the layout includes multiple take-profit selectors.
+        has_simplex: Whether the take-profit selectors form a simplex. Requires ``has_multi_tp``.
 
     Returns:
-        Text returned by ``_layout_key``.
+        Layout key, such as ``"5"`` or ``"6_dir"``.
+
+    Raises:
+        ValueError: If the flag combination is not a supported layout, or ``width`` differs from the
+            width of the schema the flags describe.
     """
     flags = (has_direction, has_sl_mode, has_tp_mode, has_multi_tp, has_simplex)
     if width == 1 and flags == (False,) * 5:
         return "1"
-        # Compatibility with older tests/users passing a bare width: this is
-        # inherently ambiguous and should not be used for new model construction.
+    # Bare-width lookup is inherently ambiguous (6 means 6_sl here). Do not use it for new models.
     if flags == (False,) * 5 and width != 5:
         if width == 6:
             return "6_sl"
@@ -166,19 +168,22 @@ def mode_index(
     has_multi_tp: bool = False,
     has_simplex: bool = False,
 ) -> int:
-    """Column of one prior name.
+    """Return the column index of a mode-prior name in the layout selected by width and flags.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        width: Numeric value used for the width.
-        has_direction: Whether to enable or require the has direction.
-        has_sl_mode: Whether to enable or require the has sl mode.
-        has_tp_mode: Whether to enable or require the has tp mode.
-        has_multi_tp: Whether to enable or require the has multi tp.
-        has_simplex: Whether to enable or require the has simplex.
+        name: Mode-prior name, such as ``"stop"`` or ``"exit"``.
+        width: Action-space width.
+        has_direction: Whether the layout includes the direction coordinate.
+        has_sl_mode: Whether the layout includes the stop-loss mode coordinate.
+        has_tp_mode: Whether the layout includes the take-profit mode coordinate.
+        has_multi_tp: Whether the layout includes multiple take-profit selectors.
+        has_simplex: Whether the take-profit selectors form a simplex.
 
     Returns:
-        Numeric result returned by ``mode_index``.
+        Column index of ``name`` in the action vector.
+
+    Raises:
+        ValueError: If the layout is unknown, or ``name`` is not a mode-prior name of that layout.
     """
     key = _layout_key(
         width,
@@ -199,16 +204,21 @@ def attach_mode_prior(
     coef: float,
     dims: tuple[int, ...],
 ) -> None:
-    """Add the gradient of ``coef * sum(mean(mu_d)^2)`` on ``dims`` only.
+    """Register a gradient hook that adds the gradient of ``coef * sum(mean(mu_d)^2)`` on ``dims``.
 
-    The penalty is the square of each batch mean, so a state that wants -1
-    and a state that wants +1 can cancel. An empty ``dims`` or a zero coef
-    adds nothing.
+    The penalty is the square of each batch mean, so a state that wants -1 and a state that wants
+    +1 can cancel. The hook is registered on ``mean_actions`` and runs during backward. It adds
+    nothing when ``coef`` is zero, ``dims`` is empty, the tensor does not require grad, or the
+    tensor is not a non-empty 2-D tensor.
 
     Args:
-        mean_actions: Mean actions used by the operation described above.
-        coef: Numeric value used for the coef.
-        dims: Items supplied for the dims, in input order.
+        mean_actions: Policy mean with shape ``[batch, action_dim]``. The hook is attached to this
+            tensor.
+        coef: Penalty weight.
+        dims: Column indices that receive the penalty. Each must lie in ``[0, action_dim)``.
+
+    Raises:
+        ValueError: If a column in ``dims`` is outside the action width.
     """
     scale_coef = float(coef)
     if scale_coef == 0.0 or not dims or not mean_actions.requires_grad:
@@ -222,13 +232,13 @@ def attach_mode_prior(
     batch = float(mean_actions.shape[0])
 
     def _hook(grad: torch.Tensor | None) -> torch.Tensor | None:
-        """Process the requested value.
+        """Add the mode-prior gradient to the incoming gradient.
 
         Args:
-            grad: Grad used by the operation described above.
+            grad: Gradient arriving at ``mean_actions``, or None.
 
         Returns:
-            Result of process the requested value.
+            The adjusted gradient, or None when no gradient arrives.
         """
         if grad is None:
             return None
@@ -243,25 +253,27 @@ def attach_mode_prior(
 
 
 def install_post_update_std_clip(model: Any, log_std_min: float, log_std_max: float) -> None:
-    """Clamp ``log_std`` after ``model.train`` and log the post-clamp std.
+    """Clamp ``log_std`` when ``model.train`` returns and record the clamped std.
 
-    Rollout samples are already clamped inside the distribution build. SB3
-    records ``train/std`` from the parameter immediately after the optimizer
-    step, before that next forward. This clip runs when ``train`` returns, so
-    the entropy bonus does not keep a value outside the band, and the logged
-    number is the one the next rollout will use.
-
-    Mode-mean stats accumulated during ``train`` are recorded on the same return.
+    Rollout samples are already clamped inside the distribution build. SB3 records ``train/std``
+    from the parameter immediately after the optimizer step, before the next forward pass. The
+    clamp runs once ``train`` returns, so the entropy bonus never sees a value outside the band,
+    and the logged value is the one the next rollout uses. Mode-prior statistics accumulated during
+    ``train`` are logged on the same return. The wrapped ``train`` is replaced on ``model``.
 
     Args:
-        model: Model used for this operation.
-        log_std_min: Numeric value used for the log std min.
-        log_std_max: Numeric value used for the log std max.
+        model: PPO model whose ``train`` method is replaced in place.
+        log_std_min: Lower clamp for ``log_std``.
+        log_std_max: Upper clamp for ``log_std``.
     """
     orig = model.train
 
     def _train() -> None:
-        """Train the requested value."""
+        """Reset mode-prior stats, run the original train, then clamp and log.
+
+        Logs ``train/std`` only when the clamp was applied, which requires ``log_std`` and a logger.
+        Mode-prior metrics are logged when the policy reports them.
+        """
         policy = model.policy
         reset = getattr(policy, "reset_mode_prior_stats", None)
         if callable(reset):
@@ -281,15 +293,15 @@ def install_post_update_std_clip(model: Any, log_std_min: float, log_std_max: fl
 
 
 def clip_policy_log_std(policy: Any, log_std_min: float, log_std_max: float) -> bool:
-    """Clamp ``policy.log_std`` in-place. Returns False when the param is absent.
+    """Clamp ``policy.log_std`` in place to ``[log_std_min, log_std_max]``.
 
     Args:
-        policy: Policy used to select or evaluate actions.
-        log_std_min: Numeric value used for the log std min.
-        log_std_max: Numeric value used for the log std max.
+        policy: Policy whose ``log_std`` parameter, when present, is clamped in place.
+        log_std_min: Lower clamp bound.
+        log_std_max: Upper clamp bound.
 
     Returns:
-        Whether clip policy log std meets the requested condition.
+        True when ``log_std`` exists and was clamped, False when the policy has no ``log_std``.
     """
     log_std = getattr(policy, "log_std", None)
     if log_std is None:
@@ -300,14 +312,13 @@ def clip_policy_log_std(policy: Any, log_std_min: float, log_std_max: float) -> 
 
 
 class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
-    """Multi-input PPO policy that clamps Gaussian ``log_std`` on every dist build.
+    """Multi-input PPO policy that clamps Gaussian ``log_std`` on every distribution build.
 
-    SB3's entropy bonus on ``Box[-1, 1]`` overlay actions otherwise drives
-    ``std`` to thousands (seed 50 at 20M) and saturates tanh/env clipping.
+    Without the clamp, the entropy bonus on ``Box[-1, 1]`` overlay actions can drive ``std`` far
+    above the action range, which saturates tanh and the env's clipping.
 
-    ``account_value_weight`` is a zero-start linear read of the raw account
-    vector, added to the value MLP. Open PnL tracks the return target, and the
-    shared embedding plus value MLP were collapsing to a constant.
+    The account vector also feeds a zero-initialized linear term that is added to the value
+    estimate, so the critic can read account state directly. The term starts with no effect.
     """
 
     def __init__(
@@ -318,14 +329,23 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         mode_prior_coef: float = 1e-3,
         **kwargs: Any,
     ) -> None:
-        """Initialize ClampedStdMultiInputPolicy and its owned state.
+        """Set the clamp bounds and mode-prior weight, build the base policy, and add the account term.
+
+        The account term's parameter is added to the existing optimizer group. It is created after
+        ``super().__init__``, because the optimizer is built inside that call. A parameter missing
+        from the optimizer would never update.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            log_std_min: Numeric value used for the log std min.
-            log_std_max: Numeric value used for the log std max.
-            mode_prior_coef: Numeric value used for the mode prior coef.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to ``MultiInputActorCriticPolicy``.
+            log_std_min: Lower clamp for ``log_std``, applied on every distribution build.
+            log_std_max: Upper clamp for ``log_std``, applied on every distribution build.
+            mode_prior_coef: Weight of the penalty that pulls each active mode mean toward zero.
+                0.0 disables it.
+            **kwargs: Keyword arguments forwarded to ``MultiInputActorCriticPolicy``.
+
+        Raises:
+            ImportError: If stable-baselines3 is not installed.
+            ValueError: If the observation space has no vector ``account`` Box.
         """
         if not _SB3_AVAILABLE:
             raise ImportError("stable-baselines3 is required for ClampedStdMultiInputPolicy")
@@ -336,8 +356,8 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         self._action_layout_key = "5"
         super().__init__(*args, **kwargs)
         self.reset_mode_prior_stats()
-        # Optimizer is built inside super().__init__, so a parameter created
-        # after that has to join the existing Adam group or it never moves.
+        # The optimizer is built inside super().__init__, so a parameter created after that has to join
+        # the existing Adam group or it never moves.
         account_space = self.observation_space.spaces.get("account")  # type: ignore[attr-defined]
         if account_space is None or account_space.shape is None:
             raise ValueError("policy observation space must define a vector 'account' Box")
@@ -350,13 +370,14 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         self.optimizer.add_param_group(group)
 
     def _account_value(self, obs: Any) -> torch.Tensor:
-        """Process value.
+        """Return the account-state contribution to the value estimate.
 
         Args:
-            obs: Obs used by the operation described above.
+            obs: Observation dict with an ``account`` entry, or an object with an ``account``
+                attribute. Non-tensor values are converted to float32 on this policy's device.
 
         Returns:
-            Result of process value.
+            Tensor of shape ``[batch, 1]`` to be added to the value estimate.
         """
         account = obs["account"] if isinstance(obs, dict) else obs.account
         if not isinstance(account, torch.Tensor):
@@ -368,49 +389,53 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
     def forward(
         self, obs: Any, deterministic: bool = False
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Predict actions and critic values with the clamped Box distribution.
+        """Sample actions and compute values with the clamped Box distribution.
 
         Args:
-            obs: Obs used by the operation described above.
-            deterministic: Whether to enable or require the deterministic.
+            obs: Observation dict or batch for the base policy.
+            deterministic: Use the distribution mean instead of a sample.
 
         Returns:
-            Values returned by ``forward``, in the declared order.
+            ``(actions, values, log_prob)``. ``values`` includes the account-state term.
         """
         actions, values, log_prob = super().forward(obs, deterministic=deterministic)
         return actions, values + self._account_value(obs), log_prob
 
     def predict_values(self, obs: Any) -> torch.Tensor:
-        """Evaluate critic values and add the account-state value component.
+        """Return the critic value, including the account-state term.
 
         Args:
-            obs: Obs used by the operation described above.
+            obs: Observation dict or batch for the base policy.
 
         Returns:
-            Result of evaluate critic values and add the account-state value component.
+            Value estimates of shape ``[batch, 1]``.
         """
         return super().predict_values(obs) + self._account_value(obs)
 
     def evaluate_actions(
         self, obs: Any, actions: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
-        """Evaluate actions and add the account-state value component.
+        """Return the value, log-probability, and entropy of the given actions.
 
         Args:
-            obs: Obs used by the operation described above.
-            actions: Actions to apply, in input order.
+            obs: Observation dict or batch for the base policy.
+            actions: Actions whose likelihood is evaluated.
 
         Returns:
-            Values returned by ``evaluate_actions``, in the declared order.
+            ``(values, log_prob, entropy)``. ``values`` includes the account-state term. ``entropy``
+            is None when the distribution does not provide it.
         """
         values, log_prob, entropy = super().evaluate_actions(obs, actions)
         return values + self._account_value(obs), log_prob, entropy
 
     def set_active_prior(self, names: set[str] | frozenset[str]) -> None:
-        """Replace the names the next update will pull toward zero.
+        """Replace the set of mode-prior names that the next update pulls toward zero.
 
         Args:
-            names: Names used by the operation described above.
+            names: Names from the mode-prior order. An empty set disables the penalty.
+
+        Raises:
+            ValueError: If any name is not a known mode-prior name.
         """
         cleaned = {str(name) for name in names}
         unknown = cleaned.difference(_PRIOR_ORDER)
@@ -419,16 +444,17 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         self._active_prior = frozenset(cleaned)
 
     def reset_mode_prior_stats(self) -> None:
-        """Clear the prior terms accumulated since the last PPO update.
+        """Clear the mode-prior totals accumulated since the last PPO update.
 
-        The accumulators are device tensors updated in place, so a captured update step
-        keeps writing to the same storage after a reset.
+        The accumulators are device tensors that are zeroed in place. A captured update step keeps
+        writing to the same storage after a reset. They are reallocated when they are missing or
+        live on a different device from the policy.
         """
         device = next(self.parameters()).device
         sums = getattr(self, "_mode_term_sum", None)
         prior_sum = getattr(self, "_mode_prior_sum", None)
         if sums is None or prior_sum is None or prior_sum.device != device:
-            # Created before the policy moved to its device, or never created: (re)allocate on it.
+            # Created before the policy moved to its device, or never created: allocate on this device.
             self._mode_term_sum = {name: torch.zeros((), device=device) for name in _PRIOR_ORDER}
             self._mode_prior_sum = torch.zeros((), device=device)
             self._mode_batches = torch.zeros((), device=device)
@@ -437,10 +463,12 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
             tensor.zero_()
 
     def mode_prior_metrics(self) -> dict[str, float]:
-        """Prior value, 0/1 active flags, and a term for each active name.
+        """Summarize the mode-prior penalty since the last reset.
 
         Returns:
-            Mapping from ``str`` keys to ``float`` values.
+            Empty when no batches were recorded. Otherwise ``train/mode_prior`` (the mean penalty per
+            batch), a ``prior_active_<name>`` flag (0.0 or 1.0) for every prior name, and
+            ``train/mode_prior_<name>`` (the mean per-batch term) for each active name.
         """
         batches = float(self._mode_batches.item())
         if batches <= 0:
@@ -454,13 +482,14 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         return metrics
 
     def _prior_dims(self, width: int) -> tuple[int, ...]:
-        """Process dims.
+        """Return the action columns that receive the mode penalty in the current layout.
 
         Args:
-            width: Numeric value used for the width.
+            width: Action width. Not used; the layout comes from ``_action_layout_key``.
 
         Returns:
-            Values returned by ``_prior_dims``, in the declared order.
+            Column indices of the active names, in ``_PRIOR_ORDER``. Empty when no name is active or
+            the layout key is unknown.
         """
         if not self._active_prior:
             return ()
@@ -473,10 +502,13 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         )
 
     def _note_mode_means(self, mean_actions: torch.Tensor) -> None:
-        """Process mode means.
+        """Accumulate the mode-prior penalty for the current batch of policy means.
+
+        Each active prior adds ``mode_prior_coef * mean(mu_d)^2`` to its total, where ``mu_d`` is the
+        batch mean of that column. Does nothing for an empty batch or an unknown layout.
 
         Args:
-            mean_actions: Mean actions used by the operation described above.
+            mean_actions: Policy mean with shape ``[batch, action_dim]``. Detached before use.
         """
         width = int(mean_actions.shape[1])
         if width < 1 or mean_actions.shape[0] == 0:
@@ -503,10 +535,10 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         self._mode_batches.add_(1.0)
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
-        """Return constructor parameters.
+        """Return the base constructor parameters plus the clamp bounds and mode-prior weight.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Keyword arguments that rebuild this policy when passed to its constructor.
         """
         data = super()._get_constructor_parameters()
         data.update(
@@ -517,13 +549,16 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         return data
 
     def _get_action_dist_from_latent(self, latent_pi: torch.Tensor) -> Any:
-        """Return action dist from latent.
+        """Clamp ``log_std``, build the base distribution, and attach the mode-prior penalty.
+
+        When the distribution mean is two-dimensional, its statistics are recorded and the penalty
+        hook is attached to it.
 
         Args:
-            latent_pi: Latent pi used by the operation described above.
+            latent_pi: Policy latent for the current observations.
 
         Returns:
-            Result of return action dist from latent.
+            The base action distribution.
         """
         clip_policy_log_std(self, self.log_std_min, self.log_std_max)
         dist = super()._get_action_dist_from_latent(latent_pi)
@@ -535,7 +570,7 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
 
 
 class LegacyClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
-    """Pre-account-value-head policy for explicit archived checkpoint loading."""
+    """Policy without the account-value term, used only to load archived checkpoints."""
 
     def __init__(
         self,
@@ -544,13 +579,16 @@ class LegacyClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         log_std_max: float = 0.0,
         **kwargs: Any,
     ) -> None:
-        """Initialize LegacyClampedStdMultiInputPolicy and its owned state.
+        """Set the clamp bounds and build the base policy.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            log_std_min: Numeric value used for the log std min.
-            log_std_max: Numeric value used for the log std max.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to ``MultiInputActorCriticPolicy``.
+            log_std_min: Lower clamp for ``log_std``.
+            log_std_max: Upper clamp for ``log_std``.
+            **kwargs: Keyword arguments forwarded to ``MultiInputActorCriticPolicy``.
+
+        Raises:
+            ImportError: If stable-baselines3 is not installed.
         """
         if not _SB3_AVAILABLE:
             raise ImportError("stable-baselines3 is required for legacy policy loading")
@@ -559,23 +597,23 @@ class LegacyClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         super().__init__(*args, **kwargs)
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
-        """Return constructor parameters.
+        """Return the base constructor parameters plus the clamp bounds.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Keyword arguments that rebuild this policy when passed to its constructor.
         """
         data = super()._get_constructor_parameters()
         data.update(log_std_min=self.log_std_min, log_std_max=self.log_std_max)
         return data
 
     def _get_action_dist_from_latent(self, latent_pi: torch.Tensor) -> Any:
-        """Return action dist from latent.
+        """Clamp ``log_std`` and return the base action distribution.
 
         Args:
-            latent_pi: Latent pi used by the operation described above.
+            latent_pi: Policy latent for the current observations.
 
         Returns:
-            Result of return action dist from latent.
+            The base action distribution.
         """
         clip_policy_log_std(self, self.log_std_min, self.log_std_max)
         return super()._get_action_dist_from_latent(latent_pi)

@@ -18,11 +18,11 @@ from models.encoders.sequence_encoder_components import (
 
 
 class GRUEncoder(BaseFeaturesExtractor):
-    """GRU-based sequence encoder for RL.
+    """Unidirectional GRU encoder that reads a bar window and emits its last hidden state.
 
-    A 2-layer Gated Recurrent Unit that processes the last N volume bars.
-    Simpler and more stable than Transformer but may suffer from memory decay
-    and delayed reaction to sudden spikes.
+    Each row is run through the GRU over its valid suffix only, so left padding is not
+    processed. The unidirectional GRU keeps every output causal. The final hidden state
+    is projected to ``latent_dim``.
 
     Args:
         seq_len: Observation window length in bars.
@@ -30,9 +30,9 @@ class GRUEncoder(BaseFeaturesExtractor):
         latent_dim: Width of the encoded sequence representation.
         hidden_size: Width of the GRU hidden state.
         num_layers: Number of stacked GRU layers.
-        dropout: Dropout probability between GRU layers when multiple layers are used.
-        account_dim: Optional width of account inputs; inferred from the observation
-            space when omitted.
+        dropout: Dropout probability between GRU layers; ignored when ``num_layers`` is 1.
+        account_dim: Expected account width, validated against the observation space.
+            ``None`` infers the width from the observation space.
     """
 
     def __init__(
@@ -46,17 +46,18 @@ class GRUEncoder(BaseFeaturesExtractor):
         dropout: float = 0.1,
         account_dim: int | None = None,
     ) -> None:
-        """Initialize GRUEncoder and its owned state.
+        """Build the GRU, the account embedding, and the latent projection.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            seq_len: Number of consecutive bars in each input sequence.
-            n_features: Number of feature columns in each observation.
-            latent_dim: Number of dimensions in the learned latent representation.
-            hidden_size: Number specifying the hidden size for this operation.
-            num_layers: Numeric value used for the num layers.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
+            observation_space: Dict observation space with a 1-D ``account`` Box.
+            seq_len: Bars per input window. Stored on the module; no layer is sized from it.
+            n_features: Feature count per bar, which is the GRU input width.
+            latent_dim: Width of the projected latent from the final GRU state.
+            hidden_size: Width of each GRU layer's hidden state.
+            num_layers: Number of stacked GRU layers.
+            dropout: Dropout probability between GRU layers; ignored when ``num_layers`` is 1.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
         """
         super().__init__(observation_space, features_dim=latent_dim + ACCOUNT_EMB_DIM)
         self.seq_len = seq_len
@@ -81,23 +82,24 @@ class GRUEncoder(BaseFeaturesExtractor):
         """Encode sequence and account observations into one policy feature vector.
 
         Args:
-            observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+            observations: Mapping with ``seq`` ``[batch, time, features]`` and
+                ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
 
         Returns:
-            Concatenated latent sequence representation and account embedding.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
         """
-        seq = observations["seq"]  # [B, T, F]
-        account = observations["account"]  # [B, A]
+        seq = observations["seq"]
+        account = observations["account"]
         lengths = _valid_lengths(seq, observations)
 
         def _encode(valid: torch.Tensor) -> torch.Tensor:
-            """Process GRUEncoder.
+            """Encode one group of valid suffixes into latent vectors.
 
             Args:
-                valid: Valid used by the operation described above.
+                valid: Valid suffixes ``[rows, length, features]``, all of one length.
 
             Returns:
-                Result of process GRUEncoder.
+                Latent vectors ``[rows, latent_dim]``.
             """
             hidden, _ = self.gru(valid)
             return cast(torch.Tensor, self.proj(hidden[:, -1, :]))

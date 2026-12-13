@@ -14,6 +14,14 @@ _WARMUP_ITERATIONS = 3
 
 @dataclass
 class _Captured:
+    """One captured CUDA graph with its static input buffers and output tensor.
+
+    Attributes:
+        graph: Captured graph to replay.
+        inputs: Static observation buffers that the graph reads. Callers copy new values into them.
+        output: Static output tensor that each replay writes.
+    """
+
     graph: torch.cuda.CUDAGraph
     inputs: dict[str, torch.Tensor]
     output: torch.Tensor
@@ -22,6 +30,7 @@ class _Captured:
 class FeatureGraphCache:
     """Capture one extractor forward per input shape and replay it with fresh inputs.
 
+    Captures are keyed by the extractor's identity and the shapes of the observation tensors.
     The run callable must be free of host synchronisation and must read only the observation
     tensors it is given, so a replay reproduces an eager call exactly.
     """
@@ -30,13 +39,16 @@ class FeatureGraphCache:
         """Store the eager forward that is captured.
 
         Args:
-            run: Eager forward taking (observation tensors, feature extractor) and returning features.
+            run: Eager forward called as ``run(obs, extractor)`` that returns the features.
         """
         self._run = run
         self._captured: dict[tuple[Any, ...], _Captured] = {}
 
     def __call__(self, obs: dict[str, torch.Tensor], extractor: Any) -> torch.Tensor:
         """Return features for ``obs`` by replaying the captured graph for its shapes.
+
+        The first call for a key captures the graph. Later calls copy ``obs`` into the static
+        buffers and replay.
 
         Args:
             obs: Observation tensors already on the CUDA device.
@@ -60,6 +72,8 @@ class FeatureGraphCache:
 
     def _capture(self, obs: dict[str, torch.Tensor], extractor: Any) -> _Captured:
         """Record the eager forward into a CUDA graph with private static inputs.
+
+        Runs ``_WARMUP_ITERATIONS`` eager passes on a side stream before the capture.
 
         Args:
             obs: Observation tensors whose shapes the graph is fixed to.
@@ -86,6 +100,14 @@ __all__ = ["FeatureGraphCache", "GraphedForwardCache"]
 
 @dataclass
 class _CapturedForward:
+    """One captured CUDA graph for a forward that returns several tensors.
+
+    Attributes:
+        graph: Captured graph to replay.
+        inputs: Static observation buffers that the graph reads. Callers copy new values into them.
+        outputs: Static output tensors, in the order returned by the run callable.
+    """
+
     graph: torch.cuda.CUDAGraph
     inputs: dict[str, torch.Tensor]
     outputs: tuple[torch.Tensor, ...]
@@ -107,7 +129,7 @@ class GraphedForwardCache:
         """Store the forward to capture and the context used while capturing it.
 
         Args:
-            run: Forward taking (observation tensors, *extra) and returning a tuple of tensors.
+            run: Forward called as ``run(obs, *extra)`` that returns a tuple of tensors.
             capture_context: Factory for the context entered around warm-up and capture.
         """
         self._run = run
@@ -119,7 +141,7 @@ class GraphedForwardCache:
 
         Args:
             obs: Observation tensors already on the CUDA device.
-            *extra: Hashable extra arguments, such as the deterministic flag.
+            *extra: Hashable extra arguments, such as the deterministic flag. They are part of the cache key.
 
         Returns:
             Fresh tensors holding the forward's outputs.

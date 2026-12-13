@@ -17,7 +17,13 @@ from models.encoders.mtf_efficiency_components import (
 
 
 class M1TCNHTFSnapshotReasoningEncoder(MTFReasoningOutput):
-    """Keep D's M1 TCN and encode only each HTF's latest valid feature row."""
+    """M1 TCN plus one snapshot token per higher timeframe, built from its latest valid row.
+
+    Each higher-timeframe stream is projected per timestep by its own linear adapter. Only
+    the latest valid projected row enters the shared MLP that forms its token. A stream with
+    no valid timestep is run through the MLP from a zero input, then excluded from attention
+    and pooling.
+    """
 
     encoder_id = "mtf_m1_tcn_htf_snapshot_reasoning"
 
@@ -33,18 +39,25 @@ class M1TCNHTFSnapshotReasoningEncoder(MTFReasoningOutput):
         feedforward_dim: int = 256,
         adapter_dim: int = 32,
     ) -> None:
-        """Initialize M1TCNHTFSnapshotReasoningEncoder and its owned state.
+        """Build the M1 TCN, per-timeframe adapters, the shared snapshot MLP, and the attention head.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
-            attention_heads: Numeric value used for the attention heads.
-            feedforward_dim: Numeric value used for the feedforward dim.
-            adapter_dim: Numeric value used for the adapter dim.
+            observation_space: Dict observation space with the M1 ``seq`` pair, any higher-timeframe
+                ``seq_<tf>``/``mask_<tf>`` pairs, and ``account``.
+            latent_dim: Width of the M1 token, the snapshot tokens, and the pooled market vector.
+            channels: Output width of each block in the M1 TCN.
+            kernel_size: Temporal convolution kernel width for the M1 TCN.
+            dropout: Dropout probability in the M1 TCN and the attention layer.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+            attention_heads: Number of attention heads. Must divide ``latent_dim``.
+            feedforward_dim: Feed-forward width of the attention layer.
+            adapter_dim: Output width of each higher-timeframe adapter, which is the snapshot
+                MLP input width.
+
+        Raises:
+            ValueError: If ``adapter_dim`` is below 1, or if ``latent_dim`` is not divisible by
+                ``attention_heads``. The stream checks in ``observation_streams`` also apply.
         """
         if adapter_dim < 1:
             raise ValueError("adapter_dim must be positive")
@@ -77,10 +90,12 @@ class M1TCNHTFSnapshotReasoningEncoder(MTFReasoningOutput):
 
     @property
     def encoder_provenance(self) -> dict[str, Any]:
-        """Return architecture identifiers and snapshot-stream details for checkpoint provenance.
+        """Describe this encoder's architecture and snapshot stream for checkpoint provenance.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Dict with ``encoder_id``, ``adapter_width``, ``branch_count``, ``shared_core``,
+            ``token_dim``, ``latent_dim``, ``attention_heads``, ``attention_feedforward_dim``,
+            and ``htf_summary_type`` (``"latest_valid_snapshot_shared_mlp"``).
         """
         return {
             "encoder_id": self.encoder_id,
@@ -95,13 +110,19 @@ class M1TCNHTFSnapshotReasoningEncoder(MTFReasoningOutput):
         }
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Encode M1 history and aligned higher-timeframe snapshots.
+        """Encode the M1 history and attend over the M1 and higher-timeframe snapshot tokens.
+
+        A stream is valid for a row when its mask has at least one valid timestep. The M1
+        token is valid when any M1 timestep is valid.
 
         Args:
-            observations: Mapping of sequence, snapshot, mask, and account tensors.
+            observations: Mapping with the M1 ``seq`` ``[batch, time, features]`` and
+                ``seq_mask`` pair, each higher-timeframe ``seq_<tf>``/``mask_<tf>`` pair, and
+                ``account`` ``[batch, account_dim]``.
 
         Returns:
-            Fused policy feature tensor for the observation batch.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the fused token latent followed by the
+            account embedding.
         """
         m1_key, m1_mask_key, _, _ = self.streams[0]
         m1_token = self.m1_tcn(observations[m1_key], observations[m1_mask_key])
