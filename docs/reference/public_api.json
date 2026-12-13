@@ -1252,7 +1252,7 @@
       "name": "_gpu_device_for_request",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 279,
+      "source_line": 283,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -1276,7 +1276,7 @@
       "name": "_launch",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 303,
+      "source_line": 307,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -1288,7 +1288,7 @@
       "name": "_log_path",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 243,
+      "source_line": 247,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -1300,7 +1300,7 @@
       "name": "_manager",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 371,
+      "source_line": 375,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -1348,7 +1348,7 @@
       "name": "_write_result",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 265,
+      "source_line": 269,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -19276,7 +19276,7 @@
       "name": "TradingData.get_symbol",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 23,
+      "source_line": 26,
       "source_module": "integrations.mt5.adapters.data",
       "source_path": "integrations/mt5/adapters/data.py"
     },
@@ -19300,7 +19300,7 @@
       "name": "Trader.calculate_position_size",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 74,
+      "source_line": 89,
       "source_module": "integrations.mt5.adapters.trader",
       "source_path": "integrations/mt5/adapters/trader.py"
     },
@@ -19312,7 +19312,7 @@
       "name": "Trader.close_positions",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 22,
+      "source_line": 25,
       "source_module": "integrations.mt5.adapters.trader",
       "source_path": "integrations/mt5/adapters/trader.py"
     },
@@ -19324,7 +19324,7 @@
       "name": "Trader.get_all_positions",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 48,
+      "source_line": 57,
       "source_module": "integrations.mt5.adapters.trader",
       "source_path": "integrations/mt5/adapters/trader.py"
     },
@@ -19336,7 +19336,7 @@
       "name": "Trader.get_opened_positions",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 35,
+      "source_line": 41,
       "source_module": "integrations.mt5.adapters.trader",
       "source_path": "integrations/mt5/adapters/trader.py"
     },
@@ -19360,7 +19360,7 @@
       "name": "Trader.send_to_break_even",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 61,
+      "source_line": 73,
       "source_module": "integrations.mt5.adapters.trader",
       "source_path": "integrations/mt5/adapters/trader.py"
     },
@@ -19684,7 +19684,7 @@
       "name": "RiskManager.check_risk_limits",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 599,
+      "source_line": 604,
       "source_module": "integrations.mt5.domain.risk_manager",
       "source_path": "integrations/mt5/domain/risk_manager.py"
     },
@@ -19732,7 +19732,7 @@
       "name": "RiskManager.get_volatility_multiplier",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 700,
+      "source_line": 705,
       "source_module": "integrations.mt5.domain.risk_manager",
       "source_path": "integrations/mt5/domain/risk_manager.py"
     },
@@ -21040,7 +21040,7 @@
       "name": "HybridActorHeads",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 184,
+      "source_line": 190,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21052,7 +21052,7 @@
       "name": "HybridBoxDistribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 296,
+      "source_line": 302,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21064,7 +21064,7 @@
       "name": "HybridClampedStdMultiInputPolicy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 620,
+      "source_line": 626,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21076,7 +21076,7 @@
       "name": "TradeSetupConditionedActorHeads",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 986,
+      "source_line": 992,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21088,7 +21088,7 @@
       "name": "TradeSetupConditionedClampedStdMultiInputPolicy",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1510,
+      "source_line": 1516,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21100,7 +21100,7 @@
       "name": "TradeSetupConditionedHybridBoxDistribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1151,
+      "source_line": 1157,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21112,7 +21112,7 @@
       "name": "_CATEGORICAL_COORDINATES",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 114,
+      "source_line": 120,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21148,7 +21148,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 1651,
+      "source_line": 1657,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21160,7 +21160,7 @@
       "name": "_categorical_distribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 133,
+      "source_line": 139,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21172,7 +21172,7 @@
       "name": "_eligibility_mask",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 64,
+      "source_line": 70,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21184,7 +21184,7 @@
       "name": "_encoded_centers",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 148,
+      "source_line": 154,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21196,7 +21196,7 @@
       "name": "_normal_distribution",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 117,
+      "source_line": 123,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -21208,7 +21208,7 @@
       "name": "_trade_setup_logits_width",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 92,
+      "source_line": 98,
       "source_module": "learning.rl.hybrid",
       "source_path": "learning/rl/hybrid.py"
     },
@@ -24760,7 +24760,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "models",
-      "source_line": 76,
+      "source_line": 82,
       "source_module": "models.runtime.precision",
       "source_path": "models/runtime/precision.py"
     },
@@ -24784,7 +24784,7 @@
       "name": "_help",
       "numpy_style": false,
       "package": "qrl",
-      "source_line": 159,
+      "source_line": 164,
       "source_module": "qrl.cli",
       "source_path": "qrl/cli.py"
     },
@@ -24796,7 +24796,7 @@
       "name": "_match",
       "numpy_style": false,
       "package": "qrl",
-      "source_line": 129,
+      "source_line": 134,
       "source_module": "qrl.cli",
       "source_path": "qrl/cli.py"
     },
@@ -24808,7 +24808,7 @@
       "name": "_resolve",
       "numpy_style": false,
       "package": "qrl",
-      "source_line": 145,
+      "source_line": 150,
       "source_module": "qrl.cli",
       "source_path": "qrl/cli.py"
     },
@@ -27808,7 +27808,7 @@
       "name": "closed_window",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 718,
+      "source_line": 724,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27820,7 +27820,7 @@
       "name": "closed_window_raw",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 175,
+      "source_line": 178,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27844,7 +27844,7 @@
       "name": "prepare_observation_feature_channels_many",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 677,
+      "source_line": 680,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27856,7 +27856,7 @@
       "name": "run_starts",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 124,
+      "source_line": 127,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27880,7 +27880,7 @@
       "name": "split_obs_columns",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 88,
+      "source_line": 91,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27892,7 +27892,7 @@
       "name": "timeframe_starts",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 145,
+      "source_line": 148,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27916,7 +27916,7 @@
       "name": "_PreparedRollingWindowCacheEntry",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 271,
+      "source_line": 274,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27928,7 +27928,7 @@
       "name": "_PreparedWindowPrefixCacheEntry",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 222,
+      "source_line": 225,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27940,7 +27940,7 @@
       "name": "_fast_visible_end",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 237,
+      "source_line": 240,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27952,7 +27952,7 @@
       "name": "_prepare_and_pad_closed_window",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 513,
+      "source_line": 516,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27964,7 +27964,7 @@
       "name": "_prepare_closed_window_with_prefix_cache",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 374,
+      "source_line": 377,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -27976,7 +27976,7 @@
       "name": "_prepare_rolling_window_with_cache",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 283,
+      "source_line": 286,
       "source_module": "simulation.environment.observations.schema",
       "source_path": "simulation/environment/observations/schema.py"
     },
@@ -32740,7 +32740,7 @@
       "name": "_append_jsonl",
       "numpy_style": false,
       "package": "training",
-      "source_line": 626,
+      "source_line": 633,
       "source_module": "training.callbacks.debug_trace",
       "source_path": "training/callbacks/debug_trace.py"
     },
@@ -32752,7 +32752,7 @@
       "name": "_corr",
       "numpy_style": false,
       "package": "training",
-      "source_line": 600,
+      "source_line": 607,
       "source_module": "training.callbacks.debug_trace",
       "source_path": "training/callbacks/debug_trace.py"
     },
@@ -32764,7 +32764,7 @@
       "name": "_flush_env_stats",
       "numpy_style": false,
       "package": "training",
-      "source_line": 552,
+      "source_line": 559,
       "source_module": "training.callbacks.debug_trace",
       "source_path": "training/callbacks/debug_trace.py"
     },
@@ -32776,7 +32776,7 @@
       "name": "_monte_carlo",
       "numpy_style": false,
       "package": "training",
-      "source_line": 572,
+      "source_line": 579,
       "source_module": "training.callbacks.debug_trace",
       "source_path": "training/callbacks/debug_trace.py"
     },
@@ -32788,7 +32788,7 @@
       "name": "_walk",
       "numpy_style": false,
       "package": "training",
-      "source_line": 638,
+      "source_line": 645,
       "source_module": "training.callbacks.debug_trace",
       "source_path": "training/callbacks/debug_trace.py"
     },
@@ -33388,7 +33388,7 @@
       "name": "_complete_breach_free_path",
       "numpy_style": false,
       "package": "training",
-      "source_line": 448,
+      "source_line": 443,
       "source_module": "training.configuration.survival_gate",
       "source_path": "training/configuration/survival_gate.py"
     },
@@ -33400,7 +33400,7 @@
       "name": "_data_identity",
       "numpy_style": false,
       "package": "training",
-      "source_line": 387,
+      "source_line": 382,
       "source_module": "training.configuration.survival_gate",
       "source_path": "training/configuration/survival_gate.py"
     },
@@ -33424,7 +33424,7 @@
       "name": "_has_full_split_cap_conflict",
       "numpy_style": false,
       "package": "training",
-      "source_line": 430,
+      "source_line": 425,
       "source_module": "training.configuration.survival_gate",
       "source_path": "training/configuration/survival_gate.py"
     },
@@ -33436,7 +33436,7 @@
       "name": "_has_training_abort_conflict",
       "numpy_style": false,
       "package": "training",
-      "source_line": 408,
+      "source_line": 403,
       "source_module": "training.configuration.survival_gate",
       "source_path": "training/configuration/survival_gate.py"
     },
@@ -33448,7 +33448,7 @@
       "name": "_read_json",
       "numpy_style": false,
       "package": "training",
-      "source_line": 369,
+      "source_line": 367,
       "source_module": "training.configuration.survival_gate",
       "source_path": "training/configuration/survival_gate.py"
     },
@@ -33532,7 +33532,7 @@
       "name": "_validate_qualification_manifest",
       "numpy_style": false,
       "package": "training",
-      "source_line": 468,
+      "source_line": 463,
       "source_module": "training.configuration.survival_gate",
       "source_path": "training/configuration/survival_gate.py"
     },

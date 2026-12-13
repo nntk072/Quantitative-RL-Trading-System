@@ -35,7 +35,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Calculate a broker-compatible position size for a stop distance.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.calculate_position_size` · **Source:** [integrations/mt5/adapters/trader.py:74](../../../../integrations/mt5/adapters/trader.py#L74)
+**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.calculate_position_size` · **Source:** [integrations/mt5/adapters/trader.py:89](../../../../integrations/mt5/adapters/trader.py#L89)
 
 **Inputs and outputs:**
 
@@ -50,6 +50,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Position size in broker lots.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; adapters must override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -78,7 +84,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Close the open positions that match the adapter-specific filters.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.close_positions` · **Source:** [integrations/mt5/adapters/trader.py:22](../../../../integrations/mt5/adapters/trader.py#L22)
+**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.close_positions` · **Source:** [integrations/mt5/adapters/trader.py:25](../../../../integrations/mt5/adapters/trader.py#L25)
 
 **Inputs and outputs:**
 
@@ -93,6 +99,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Adapter-defined result of the close requests.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; adapters must override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -121,7 +133,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return every open position that the adapter can see.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.get_all_positions` · **Source:** [integrations/mt5/adapters/trader.py:48](../../../../integrations/mt5/adapters/trader.py#L48)
+**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.get_all_positions` · **Source:** [integrations/mt5/adapters/trader.py:57](../../../../integrations/mt5/adapters/trader.py#L57)
 
 **Inputs and outputs:**
 
@@ -136,6 +148,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Adapter-defined collection of open positions.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; adapters must override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -164,7 +182,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the open positions that match the adapter-specific filters.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.get_opened_positions` · **Source:** [integrations/mt5/adapters/trader.py:35](../../../../integrations/mt5/adapters/trader.py#L35)
+**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.get_opened_positions` · **Source:** [integrations/mt5/adapters/trader.py:41](../../../../integrations/mt5/adapters/trader.py#L41)
 
 **Inputs and outputs:**
 
@@ -179,6 +197,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Adapter-defined pair of match count or volume and the matching positions.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; adapters must override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -224,6 +248,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
   Broker result object, or ``None`` when the order was not sent or failed.
   ```
 
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; adapters must override it.
+  ```
+
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
 **Invocation shape (placeholders):**
@@ -250,7 +280,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Move the stop-loss of the selected positions to their break-even price.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.send_to_break_even` · **Source:** [integrations/mt5/adapters/trader.py:61](../../../../integrations/mt5/adapters/trader.py#L61)
+**Exact API:** {py:obj}`integrations.mt5.adapters.trader.Trader.send_to_break_even` · **Source:** [integrations/mt5/adapters/trader.py:73](../../../../integrations/mt5/adapters/trader.py#L73)
 
 **Inputs and outputs:**
 
@@ -265,6 +295,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Adapter-defined result of the stop-loss modifications.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; adapters must override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

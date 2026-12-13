@@ -532,7 +532,7 @@ def test_timestamped_run_path_keeps_existing_layout_without_creating_directory(
     assert not run_path.exists()
 ```
 
-2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L906)
+2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L907)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1376,7 +1376,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_manager`](../../../../compute/slurm/worker_dispatch.py#L423)
+2. [production caller: `_manager`](../../../../compute/slurm/worker_dispatch.py#L427)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

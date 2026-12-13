@@ -45,6 +45,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
   Bar frame ordered oldest to newest.
   ```
 
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always, in this abstract base method. Concrete adapters override it.
+  ```
+
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
 **Invocation shape (placeholders):**
@@ -71,7 +77,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the broker symbol that this data source serves.
 
-**Exact API:** {py:obj}`integrations.mt5.adapters.data.TradingData.get_symbol` · **Source:** [integrations/mt5/adapters/data.py:23](../../../../integrations/mt5/adapters/data.py#L23)
+**Exact API:** {py:obj}`integrations.mt5.adapters.data.TradingData.get_symbol` · **Source:** [integrations/mt5/adapters/data.py:26](../../../../integrations/mt5/adapters/data.py#L26)
 
 **Inputs and outputs:**
 
@@ -79,6 +85,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Broker symbol name.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always, in this abstract base method. Concrete adapters override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

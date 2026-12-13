@@ -172,7 +172,7 @@
       "links": [
         "../../../../artifacts/config_snapshot.py#L13",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L89",
-        "../../../../evaluation/reporting/run_artifact_writer.py#L922"
+        "../../../../evaluation/reporting/run_artifact_writer.py#L923"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/artifacts/artifacts__config_snapshot.md",
@@ -232,7 +232,7 @@
         "../../../../artifacts/layout.py#L55",
         "../../../../artifacts/layout.py#L57",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L48",
-        "../../../../evaluation/reporting/run_artifact_writer.py#L906",
+        "../../../../evaluation/reporting/run_artifact_writer.py#L907",
         "../../../../artifacts/layout.py#L301",
         "../../../../experiments/runs/cache_failure_recovery.py#L121",
         "../../../../experiments/runs/checkpoint_lineage.py#L39",
@@ -269,7 +269,7 @@
         "../../../../experiments/runs/reporting.py#L527",
         "../../../../artifacts/layout.py#L256",
         "../../../../tests/unit/compute/test_worker_dispatch_parsing.py#L579",
-        "../../../../compute/slurm/worker_dispatch.py#L423",
+        "../../../../compute/slurm/worker_dispatch.py#L427",
         "../../../../artifacts/layout.py#L318",
         "../../../../experiments/runs/status.py#L357",
         "../../../../artifacts/layout.py#L198",
@@ -1255,8 +1255,8 @@
     {
       "links": [
         "../../../../market_data/splits/walkforward.py#L22",
-        "../../../../market_data/splits/walkforward.py#L85",
-        "../../../../market_data/splits/walkforward.py#L136",
+        "../../../../market_data/splits/walkforward.py#L89",
+        "../../../../market_data/splits/walkforward.py#L144",
         "../../../../market_data/splits/walkforward.py#L36",
         "../../../../tests/unit/market_data/test_walkforward.py#L16",
         "../../../../tests/unit/market_data/test_walkforward.py#L28"
@@ -1490,10 +1490,10 @@
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
         "../../../../tests/unit/features/test_fold_normalize.py#L198",
-        "../../../../features/pipeline/feature_matrix_builder.py#L903",
+        "../../../../features/pipeline/feature_matrix_builder.py#L892",
         "../../../../features/pipeline/session_context_features.py#L8",
         "../../../../tests/unit/features/test_fold_normalize.py#L198",
-        "../../../../features/pipeline/feature_matrix_builder.py#L903"
+        "../../../../features/pipeline/feature_matrix_builder.py#L892"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__session_context_features.md",
@@ -1523,7 +1523,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/feature_matrix_builder.py#L550"
+        "../../../../features/pipeline/feature_matrix_builder.py#L539"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -1749,7 +1749,7 @@
       "links": [
         "../../../../integrations/mt5/adapters/data.py#L6",
         "../../../../integrations/mt5/adapters/data.py#L10",
-        "../../../../integrations/mt5/adapters/data.py#L23"
+        "../../../../integrations/mt5/adapters/data.py#L26"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/integrations/integrations__mt5__adapters__data.md",
@@ -1779,12 +1779,12 @@
     {
       "links": [
         "../../../../integrations/mt5/adapters/trader.py#L5",
-        "../../../../integrations/mt5/adapters/trader.py#L74",
-        "../../../../integrations/mt5/adapters/trader.py#L22",
-        "../../../../integrations/mt5/adapters/trader.py#L48",
-        "../../../../integrations/mt5/adapters/trader.py#L35",
+        "../../../../integrations/mt5/adapters/trader.py#L89",
+        "../../../../integrations/mt5/adapters/trader.py#L25",
+        "../../../../integrations/mt5/adapters/trader.py#L57",
+        "../../../../integrations/mt5/adapters/trader.py#L41",
         "../../../../integrations/mt5/adapters/trader.py#L9",
-        "../../../../integrations/mt5/adapters/trader.py#L61"
+        "../../../../integrations/mt5/adapters/trader.py#L73"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/integrations/integrations__mt5__adapters__trader.md",
@@ -1876,7 +1876,7 @@
         "../../../../integrations/mt5/domain/risk_manager.py#L424",
         "../../../../tests/unit/integrations/test_mt5_risk_manager_edges.py#L88",
         "../../../../tests/unit/integrations/test_mt5_risk_manager_edges.py#L335",
-        "../../../../integrations/mt5/domain/risk_manager.py#L599",
+        "../../../../integrations/mt5/domain/risk_manager.py#L604",
         "../../../../tests/unit/integrations/test_mt5_risk_manager_edges.py#L119",
         "../../../../tests/unit/integrations/test_mt5_risk_manager_edges.py#L309",
         "../../../../integrations/mt5/domain/risk_manager.py#L139",
@@ -1887,7 +1887,7 @@
         "../../../../integrations/mt5/domain/risk_manager.py#L473",
         "../../../../tests/unit/integrations/test_mt5_multi_symbol_risk_contracts.py#L206",
         "../../../../tests/unit/integrations/test_mt5_risk_manager_edges.py#L118",
-        "../../../../integrations/mt5/domain/risk_manager.py#L700",
+        "../../../../integrations/mt5/domain/risk_manager.py#L705",
         "../../../../tests/unit/integrations/test_mt5_risk_manager_edges.py#L423",
         "../../../../tests/unit/live/test_risk_manager.py#L375",
         "../../../../integrations/mt5/domain/risk_manager.py#L22"
@@ -2589,7 +2589,7 @@
     {
       "links": [
         "../../../../market_data/transforms/session_schedule.py#L13",
-        "../../../../features/pipeline/feature_matrix_builder.py#L384"
+        "../../../../features/pipeline/feature_matrix_builder.py#L373"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__transforms__session_schedule.md",
@@ -3046,24 +3046,24 @@
     },
     {
       "links": [
-        "../../../../simulation/environment/observations/schema.py#L718",
+        "../../../../simulation/environment/observations/schema.py#L724",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L30",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L44",
-        "../../../../simulation/environment/observations/schema.py#L175",
-        "../../../../simulation/environment/observations/schema.py#L410",
+        "../../../../simulation/environment/observations/schema.py#L178",
+        "../../../../simulation/environment/observations/schema.py#L413",
         "../../../../simulation/environment/observations/schema.py#L61",
         "../../../../tests/unit/features/test_pd_context.py#L204",
         "../../../../simulation/backtest/event_driven_backtest.py#L1334",
-        "../../../../simulation/environment/observations/schema.py#L677",
-        "../../../../simulation/environment/observations/schema.py#L124",
+        "../../../../simulation/environment/observations/schema.py#L680",
+        "../../../../simulation/environment/observations/schema.py#L127",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L30",
         "../../../../simulation/environment/observations/schema.py#L45",
         "../../../../simulation/backtest/event_driven_backtest.py#L1489",
         "../../../../simulation/environment/observations/runtime.py#L476",
-        "../../../../simulation/environment/observations/schema.py#L88",
+        "../../../../simulation/environment/observations/schema.py#L91",
         "../../../../simulation/backtest/event_driven_backtest.py#L1173",
         "../../../../simulation/environment/observation_arrays_initialization.py#L349",
-        "../../../../simulation/environment/observations/schema.py#L145",
+        "../../../../simulation/environment/observations/schema.py#L148",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L305",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L317"
       ],
@@ -6145,14 +6145,14 @@
         "../../integrations/mt5/adapters/data.py#L6",
         "../../integrations/mt5/adapters/strategy.py#L10",
         "../../integrations/mt5/adapters/data.py#L10",
-        "../../integrations/mt5/adapters/data.py#L23",
+        "../../integrations/mt5/adapters/data.py#L26",
         "../../integrations/mt5/adapters/strategy.py#L14",
-        "../../integrations/mt5/adapters/trader.py#L74",
-        "../../integrations/mt5/adapters/trader.py#L22",
-        "../../integrations/mt5/adapters/trader.py#L48",
-        "../../integrations/mt5/adapters/trader.py#L35",
+        "../../integrations/mt5/adapters/trader.py#L89",
+        "../../integrations/mt5/adapters/trader.py#L25",
+        "../../integrations/mt5/adapters/trader.py#L57",
+        "../../integrations/mt5/adapters/trader.py#L41",
         "../../integrations/mt5/adapters/trader.py#L9",
-        "../../integrations/mt5/adapters/trader.py#L61",
+        "../../integrations/mt5/adapters/trader.py#L73",
         "../../integrations/mt5/domain/strategies/combined_strategy.py#L10",
         "../../integrations/mt5/domain/strategies/cross_over_strategy.py#L8",
         "../../integrations/mt5/domain/data_sources/mt5_data.py#L7",
@@ -6175,11 +6175,11 @@
         "../../integrations/mt5/domain/multi_symbol_manager.py#L100",
         "../../integrations/mt5/domain/risk_manager.py#L292",
         "../../integrations/mt5/domain/risk_manager.py#L424",
-        "../../integrations/mt5/domain/risk_manager.py#L599",
+        "../../integrations/mt5/domain/risk_manager.py#L604",
         "../../integrations/mt5/domain/risk_manager.py#L139",
         "../../integrations/mt5/domain/risk_manager.py#L160",
         "../../integrations/mt5/domain/risk_manager.py#L473",
-        "../../integrations/mt5/domain/risk_manager.py#L700",
+        "../../integrations/mt5/domain/risk_manager.py#L705",
         "../../integrations/mt5/domain/risk_manager.py#L22",
         "../../integrations/mt5/domain/strategies/combined_strategy.py#L10",
         "../../integrations/mt5/domain/strategies/cross_over_strategy.py#L8",
@@ -6401,14 +6401,14 @@
         "../../simulation/environment/observations/schema.py#L33",
         "../../simulation/environment/observations/schema.py#L32",
         "../../simulation/environment/observations/schema.py#L27",
-        "../../simulation/environment/observations/schema.py#L718",
-        "../../simulation/environment/observations/schema.py#L175",
+        "../../simulation/environment/observations/schema.py#L724",
+        "../../simulation/environment/observations/schema.py#L178",
         "../../simulation/environment/observations/schema.py#L61",
-        "../../simulation/environment/observations/schema.py#L677",
-        "../../simulation/environment/observations/schema.py#L124",
+        "../../simulation/environment/observations/schema.py#L680",
+        "../../simulation/environment/observations/schema.py#L127",
         "../../simulation/environment/observations/schema.py#L45",
-        "../../simulation/environment/observations/schema.py#L88",
-        "../../simulation/environment/observations/schema.py#L145",
+        "../../simulation/environment/observations/schema.py#L91",
+        "../../simulation/environment/observations/schema.py#L148",
         "../../trading/account/account_state.py#L28",
         "../../trading/policy/config.py#L24",
         "../../trading/policy/config.py#L233",

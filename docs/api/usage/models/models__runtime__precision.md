@@ -19,6 +19,15 @@ This page contains 1 public callable records owned by `models.runtime.precision`
   dtype: Autocast dtype (for example ``torch.float16``), or ``None`` to leave the extractor unchanged.
   ```
 
+- **Raises:**
+
+  ```text
+  TypeError: Raised by the installed wrapper when it is called, not by this function. It
+      is raised if the wrapped ``forward`` returns something other than a ``torch.Tensor``.
+  FloatingPointError: Raised by the installed wrapper when it is called, not by this
+      function. It is raised when fp16 output stays non-finite after the fp32 retry.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_enable_extractor_autocast_skips_transformer`](../../../../tests/integration/test_device.py#L595)

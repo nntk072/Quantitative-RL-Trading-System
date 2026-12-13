@@ -48,8 +48,9 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
 - **Raises:**
 
   ```text
-  ValueError: If the report profile is unknown, or a development-only run would write report-
-      only test artifacts.
+  ValueError: If ``cfg.evaluation.development_only`` is true while both ``test_result``
+      and ``test_metrics`` are given, or if ``report_profile`` is neither ``"full"`` nor
+      ``"experiment_run_fast"``.
   ```
 
 **Observed usage:**

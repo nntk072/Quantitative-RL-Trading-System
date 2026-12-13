@@ -48,7 +48,7 @@ def test_config_snapshot_normalizes_mapping_and_keeps_existing_identical_content
     assert write_config_snapshot(tmp_path, {"seed": 42, "algorithm": "ppo"}) == first
 ```
 
-2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L922)
+2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L923)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -99,6 +99,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   end_exclusive: Optional exclusive timestamp bound in the source's local clock.
   ```
 
+- **Returns:**
+
+  ```text
+  The chunk iterator. It is lazy and reads the file only as it is consumed.
+  ```
+
 - **Yields:**
 
   ```text

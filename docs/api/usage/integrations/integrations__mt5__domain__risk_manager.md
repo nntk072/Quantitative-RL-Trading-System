@@ -270,7 +270,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Decide whether a proposed entry fits the per-symbol and aggregate risk limits.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.check_risk_limits` · **Source:** [integrations/mt5/domain/risk_manager.py:599](../../../../integrations/mt5/domain/risk_manager.py#L599)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.check_risk_limits` · **Source:** [integrations/mt5/domain/risk_manager.py:604](../../../../integrations/mt5/domain/risk_manager.py#L604)
 
 **Inputs and outputs:**
 
@@ -459,6 +459,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ``execution_reserve``, and ``risk_with_reserve``.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: Raised internally when a position's volume or profit is a boolean. The
+      method's handler catches it and returns the ``query_failed`` result, so callers do
+      not receive this exception.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_exposure_accepts_mapping_records_and_reports_empty_account`](../../../../tests/unit/integrations/test_mt5_multi_symbol_risk_contracts.py#L206)
@@ -514,7 +522,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the sizing multiplier for an ATR percentage, clamped to 0.5 through 2.0.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_volatility_multiplier` · **Source:** [integrations/mt5/domain/risk_manager.py:700](../../../../integrations/mt5/domain/risk_manager.py#L700)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_volatility_multiplier` · **Source:** [integrations/mt5/domain/risk_manager.py:705](../../../../integrations/mt5/domain/risk_manager.py#L705)
 
 **Inputs and outputs:**
 

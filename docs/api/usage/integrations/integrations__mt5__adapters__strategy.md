@@ -45,6 +45,12 @@ The input, output, and error contract above is the safe boundary for a caller. F
   Pair of broker symbol and the ``Signal`` to act on.
   ```
 
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; strategies must override it.
+  ```
+
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
 **Invocation shape (placeholders):**

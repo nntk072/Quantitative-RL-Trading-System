@@ -8,7 +8,7 @@ This page contains 8 public callable records owned by `simulation.environment.ob
 
 **Purpose:** Return the last ``length`` closed runs at or before ``end``, oldest to newest.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window` · **Source:** [simulation/environment/observations/schema.py:718](../../../../simulation/environment/observations/schema.py#L718)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window` · **Source:** [simulation/environment/observations/schema.py:724](../../../../simulation/environment/observations/schema.py#L724)
 
 **Inputs and outputs:**
 
@@ -78,7 +78,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Raw float32 rows of ``closed_window`` before sanitizing and padding.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window_raw` · **Source:** [simulation/environment/observations/schema.py:175](../../../../simulation/environment/observations/schema.py#L175)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window_raw` · **Source:** [simulation/environment/observations/schema.py:178](../../../../simulation/environment/observations/schema.py#L178)
 
 **Inputs and outputs:**
 
@@ -100,7 +100,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `_prepare_closed_window_with_prefix_cache`](../../../../simulation/environment/observations/schema.py#L410)
+1. [production caller: `_prepare_closed_window_with_prefix_cache`](../../../../simulation/environment/observations/schema.py#L413)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -143,6 +143,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   Sanitized features, optionally concatenated with validity channels.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``values`` is not two-dimensional.
   ```
 
 **Observed usage:**
@@ -199,7 +205,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** ``prepare_observation_feature_channels`` for several windows in one pass.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.prepare_observation_feature_channels_many` · **Source:** [simulation/environment/observations/schema.py:677](../../../../simulation/environment/observations/schema.py#L677)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.prepare_observation_feature_channels_many` · **Source:** [simulation/environment/observations/schema.py:680](../../../../simulation/environment/observations/schema.py#L680)
 
 **Inputs and outputs:**
 
@@ -214,6 +220,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   Prepared windows, one per input, in order.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If any window is not two-dimensional.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -241,7 +253,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the index of the first row of each run of identical rows. NaN matches NaN.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.run_starts` · **Source:** [simulation/environment/observations/schema.py:124](../../../../simulation/environment/observations/schema.py#L124)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.run_starts` · **Source:** [simulation/environment/observations/schema.py:127](../../../../simulation/environment/observations/schema.py#L127)
 
 **Inputs and outputs:**
 
@@ -359,7 +371,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Route timeframe-prefixed features to their own model stream.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.split_obs_columns` · **Source:** [simulation/environment/observations/schema.py:88](../../../../simulation/environment/observations/schema.py#L88)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.split_obs_columns` · **Source:** [simulation/environment/observations/schema.py:91](../../../../simulation/environment/observations/schema.py#L91)
 
 **Inputs and outputs:**
 
@@ -429,7 +441,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Map completed timeframe candles to their first visible M1 decision row.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.timeframe_starts` · **Source:** [simulation/environment/observations/schema.py:145](../../../../simulation/environment/observations/schema.py#L145)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.timeframe_starts` · **Source:** [simulation/environment/observations/schema.py:148](../../../../simulation/environment/observations/schema.py#L148)
 
 **Inputs and outputs:**
 

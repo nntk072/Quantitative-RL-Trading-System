@@ -447,14 +447,14 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `TradingData` | class | [integrations.mt5.adapters.data](../../integrations/mt5/adapters/data.py#L6) | stable |
 | `TradingStrategy` | class | [integrations.mt5.adapters.strategy](../../integrations/mt5/adapters/strategy.py#L10) | stable |
 | `TradingData.get_data` | method | [integrations.mt5.adapters.data](../../integrations/mt5/adapters/data.py#L10) | stable |
-| `TradingData.get_symbol` | method | [integrations.mt5.adapters.data](../../integrations/mt5/adapters/data.py#L23) | stable |
+| `TradingData.get_symbol` | method | [integrations.mt5.adapters.data](../../integrations/mt5/adapters/data.py#L26) | stable |
 | `TradingStrategy.signal` | method | [integrations.mt5.adapters.strategy](../../integrations/mt5/adapters/strategy.py#L14) | stable |
-| `Trader.calculate_position_size` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L74) | stable |
-| `Trader.close_positions` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L22) | stable |
-| `Trader.get_all_positions` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L48) | stable |
-| `Trader.get_opened_positions` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L35) | stable |
+| `Trader.calculate_position_size` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L89) | stable |
+| `Trader.close_positions` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L25) | stable |
+| `Trader.get_all_positions` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L57) | stable |
+| `Trader.get_opened_positions` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L41) | stable |
 | `Trader.open_position` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L9) | stable |
-| `Trader.send_to_break_even` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L61) | stable |
+| `Trader.send_to_break_even` | method | [integrations.mt5.adapters.trader](../../integrations/mt5/adapters/trader.py#L73) | stable |
 | `CombinedStrategy` | class | [integrations.mt5.domain.strategies.combined_strategy](../../integrations/mt5/domain/strategies/combined_strategy.py#L10) | stable |
 | `CrossOverStrategy` | class | [integrations.mt5.domain.strategies.cross_over_strategy](../../integrations/mt5/domain/strategies/cross_over_strategy.py#L8) | stable |
 | `MT5Data` | class | [integrations.mt5.domain.data_sources.mt5_data](../../integrations/mt5/domain/data_sources/mt5_data.py#L7) | stable |
@@ -477,11 +477,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `MultiSymbolManager.update_volatility_metrics` | method | [integrations.mt5.domain.multi_symbol_manager](../../integrations/mt5/domain/multi_symbol_manager.py#L100) | stable |
 | `RiskManager.calculate_position_size` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L292) | stable |
 | `RiskManager.calculate_stop_loss_price` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L424) | stable |
-| `RiskManager.check_risk_limits` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L599) | stable |
+| `RiskManager.check_risk_limits` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L604) | stable |
 | `RiskManager.get_account_balance` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L139) | stable |
 | `RiskManager.get_account_equity` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L160) | stable |
 | `RiskManager.get_total_exposure` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L473) | stable |
-| `RiskManager.get_volatility_multiplier` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L700) | stable |
+| `RiskManager.get_volatility_multiplier` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L705) | stable |
 | `RiskManager.supports_training_account_loss_guardrails` | method | [integrations.mt5.domain.risk_manager](../../integrations/mt5/domain/risk_manager.py#L22) | stable |
 | `CombinedStrategy` | class | [integrations.mt5.domain.strategies.combined_strategy](../../integrations/mt5/domain/strategies/combined_strategy.py#L10) | stable |
 | `CrossOverStrategy` | class | [integrations.mt5.domain.strategies.cross_over_strategy](../../integrations/mt5/domain/strategies/cross_over_strategy.py#L8) | stable |
@@ -728,14 +728,14 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `DEFAULT_HTF_WINDOWS` | value | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L33) | stable |
 | `DEFAULT_MTF_TIMEFRAMES` | value | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L32) | stable |
 | `HTF_BRANCHES` | value | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L27) | stable |
-| `closed_window` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L718) | stable |
-| `closed_window_raw` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L175) | stable |
+| `closed_window` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L724) | stable |
+| `closed_window_raw` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L178) | stable |
 | `prepare_observation_feature_channels` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L61) | stable |
-| `prepare_observation_feature_channels_many` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L677) | stable |
-| `run_starts` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L124) | stable |
+| `prepare_observation_feature_channels_many` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L680) | stable |
+| `run_starts` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L127) | stable |
 | `sanitize_observation_values` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L45) | stable |
-| `split_obs_columns` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L88) | stable |
-| `timeframe_starts` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L145) | stable |
+| `split_obs_columns` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L91) | stable |
+| `timeframe_starts` | function | [simulation.environment.observations.schema](../../simulation/environment/observations/schema.py#L148) | stable |
 
 ### `trading`
 

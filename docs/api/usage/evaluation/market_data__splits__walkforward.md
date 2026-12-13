@@ -14,7 +14,7 @@ This page contains 2 public callable records owned by `market_data.splits.walkfo
 
 **Observed usage:**
 
-1. [production caller: `purged_walk_forward`](../../../../market_data/splits/walkforward.py#L85)
+1. [production caller: `purged_walk_forward`](../../../../market_data/splits/walkforward.py#L89)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -28,7 +28,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         yield WFSplit(train_idx=train_idx, test_idx=test_idx, fold=fold)
 ```
 
-2. [production caller: `purged_walk_forward_legacy`](../../../../market_data/splits/walkforward.py#L136)
+2. [production caller: `purged_walk_forward_legacy`](../../../../market_data/splits/walkforward.py#L144)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -66,6 +66,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   purge_bars: Bars removed from the end of train (feature lookback).
   embargo_bars: Extra gap between train end and test start.
   label_horizon: Extra purge bars for label/episode horizon (added to ``purge_bars``).
+  ```
+
+- **Returns:**
+
+  ```text
+  Lazy ``Generator[WFSplit, None, None]``; it returns no final value. The splits are
+  described under ``Yields``.
   ```
 
 - **Yields:**
