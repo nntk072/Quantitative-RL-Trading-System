@@ -13,10 +13,15 @@ def discover_device_capabilities(device_hint: str | None = None) -> DeviceCapabi
     """Describe the selected visible accelerator without exposing model policy.
 
     Args:
-        device_hint: Device hint used by the operation described above.
+        device_hint: Torch device string; ``None`` or ``auto`` selects CUDA when available, else CPU.
 
     Returns:
-        Result of describe the selected visible accelerator without exposing model policy.
+        Host architecture plus, for a CUDA or ROCm device, its count, total memory
+        in bytes, name, compute capability, and bfloat16 support; accelerator
+        fields are empty or zero for CPU.
+
+    Raises:
+        ValueError: If ``device_hint`` is not a valid torch device string.
     """
     if not device_hint or device_hint.lower() == "auto":
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

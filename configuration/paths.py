@@ -52,10 +52,14 @@ def repository_root(anchor: str | Path | None = None) -> Path:
     """Find the repository root by walking upward to ``pyproject.toml``.
 
     Args:
-        anchor: Anchor used by the operation described above.
+        anchor: File or directory to start from; defaults to the current working
+            directory. A file is replaced by its parent directory.
 
     Returns:
-        Path returned by ``repository_root``.
+        Nearest ancestor directory (including the start) that contains ``pyproject.toml``.
+
+    Raises:
+        FileNotFoundError: If no ancestor directory contains ``pyproject.toml``.
     """
     start = Path(anchor).resolve() if anchor is not None else Path.cwd().resolve()
     if start.is_file():

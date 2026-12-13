@@ -12,13 +12,16 @@ from compute.environment.capabilities import discover_device_capabilities
 
 
 def _resolve_device(device: str | torch.device | None) -> torch.device:
-    """Resolve device.
+    """Convert a device hint into a ``torch.device``.
 
     Args:
-        device: Compute device on which to perform the operation.
+        device: Torch device or string; ``None`` or ``auto`` selects CUDA when available, else CPU.
 
     Returns:
-        Result of resolve device.
+        The resolved device.
+
+    Raises:
+        ValueError: If ``device`` is not a valid torch device.
     """
     if device is None or (isinstance(device, str) and device.lower() == "auto"):
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -38,11 +41,14 @@ def get_autocast_dtype(
     overrides from ``compute.autocast_dtype``.
 
     Args:
-        device: Compute device on which to perform the operation.
+        device: Device hint; non-CUDA devices never autocast.
         override: One of auto, fp16, bf16, fp32.
 
     Returns:
         The autocast dtype, or None for no autocast.
+
+    Raises:
+        ValueError: If ``override`` is not one of the accepted values or ``device`` is invalid.
     """
     if override not in ("auto", "fp16", "bf16", "fp32"):
         raise ValueError(
@@ -74,12 +80,12 @@ def get_autocast_context(
     """Return the selected accelerator autocast context, or a CPU no-op.
 
     Args:
-        device: Compute device on which to perform the operation.
-        dtype: Dtype used by the operation described above.
-        enabled: Enabled used by the operation described above.
+        device: Device hint; non-CUDA devices get a no-op context.
+        dtype: Autocast dtype; defaults to the device choice from ``get_autocast_dtype``.
+        enabled: Pass ``False`` to force a no-op context.
 
     Returns:
-        Result of return the selected accelerator autocast context, or a CPU no-op.
+        A ``torch.autocast`` context for CUDA, otherwise ``nullcontext``.
     """
     resolved = _resolve_device(device)
     if resolved.type != "cuda" or not torch.cuda.is_available() or enabled is False:
@@ -95,9 +101,14 @@ def configure_accelerator_for_training(
 ) -> None:
     """Configure allocator and backend kernels before PPO's first GPU allocation.
 
+    Sets ``PYTORCH_CUDA_ALLOC_CONF`` (non-ROCm, only if unset) and, on CUDA
+    devices of compute capability 8 or higher, enables TF32 matmul and cuDNN.
+    Mutates process-global environment and ``torch.backends`` state. CPU hints
+    return without changes.
+
     Args:
-        device_hint: Device hint used by the operation described above.
-        cudnn_benchmark: Whether to enable or require the cudnn benchmark.
+        device_hint: Device hint; CPU returns without configuration.
+        cudnn_benchmark: Value assigned to ``torch.backends.cudnn.benchmark`` on CUDA.
     """
     if isinstance(device_hint, torch.device) and device_hint.type == "cpu":
         return
@@ -105,6 +116,7 @@ def configure_accelerator_for_training(
         return
     is_rocm = torch.version.hip is not None
     if not is_rocm:
+        # Must be set before the first CUDA allocation; the caching allocator reads it once.
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     resolved = _resolve_device(device_hint)
     if resolved.type != "cuda" or not torch.cuda.is_available():
@@ -123,11 +135,11 @@ def configure_accelerator_for_training(
 def configure_cuda_for_training(
     device_hint: str | torch.device | None = None, *, cudnn_benchmark: bool = True
 ) -> None:
-    """Backward-compatible alias for accelerator-wide training setup.
+    """Backward-compatible alias for ``configure_accelerator_for_training``.
 
     Args:
-        device_hint: Device hint used by the operation described above.
-        cudnn_benchmark: Whether to enable or require the cudnn benchmark.
+        device_hint: Device hint forwarded unchanged.
+        cudnn_benchmark: Forwarded unchanged.
     """
     configure_accelerator_for_training(device_hint, cudnn_benchmark=cudnn_benchmark)
 

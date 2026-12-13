@@ -14,11 +14,14 @@ def write_config_snapshot(run_dir: str | Path, config: Any) -> Path:
     """Write a resolved ``config.yaml`` once, rejecting identity rewrites.
 
     Args:
-        run_dir: Run dir used by the operation described above.
-        config: Configuration values used by this operation.
+        run_dir: Run directory that receives ``config.yaml``.
+        config: OmegaConf config or plain mapping, serialized with interpolations resolved.
 
     Returns:
-        Path returned by ``write_config_snapshot``.
+        Path of ``config.yaml``; an identical existing file is left untouched.
+
+    Raises:
+        FileExistsError: If ``config.yaml`` already exists with different contents.
     """
     path = Path(run_dir) / "config.yaml"
     if not OmegaConf.is_config(config):

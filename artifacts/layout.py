@@ -9,14 +9,17 @@ _LAYOUT_COMPONENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}\Z")
 
 
 def _validate_layout_component(value: str, label: str) -> str:
-    """Validate layout component.
+    """Return ``value`` if it is a safe single path component.
 
     Args:
-        value: Value to process.
-        label: Text or path value identifying the label.
+        value: Candidate name: 1-200 characters, starting alphanumeric, then ``[A-Za-z0-9_.-]``.
+        label: Name of the field, used in the error message.
 
     Returns:
-        Text returned by ``_validate_layout_component``.
+        The unchanged ``value``.
+
+    Raises:
+        ValueError: If ``value`` is not a string or does not match the allowed pattern.
     """
     if not isinstance(value, str) or not _LAYOUT_COMPONENT.fullmatch(value):
         raise ValueError(f"unsafe {label}: {value!r}")
@@ -33,7 +36,7 @@ class ArtifactLayout:
         """Return the directory containing ordinary run artifacts.
 
         Returns:
-            Path returned by ``runs``.
+            ``<root>/runs``.
         """
         return self.root / "runs"
 
@@ -45,6 +48,9 @@ class ArtifactLayout:
 
         Returns:
             The run artifact directory.
+
+        Raises:
+            ValueError: If ``run_id`` is not a safe path component.
         """
         return self.runs() / _validate_layout_component(run_id, "run id")
 
@@ -52,11 +58,14 @@ class ArtifactLayout:
         """Build the established timestamped run path without creating it.
 
         Args:
-            name: Name used to identify the requested file, artifact, or item.
-            timestamp: Timestamp used by the operation described above.
+            name: Safe path component appended after the timestamp.
+            timestamp: Local time to embed; defaults to the current local time.
 
         Returns:
-            Path returned by ``timestamped_run``.
+            ``<root>/<YYYYmmdd_HHMMSS_microseconds>_<name>``.
+
+        Raises:
+            ValueError: If ``name`` is not a safe path component.
         """
         _validate_layout_component(name, "run name")
         created_at = timestamp or datetime.now()
@@ -67,7 +76,7 @@ class ArtifactLayout:
         """Return the root directory for experiment-run artifacts.
 
         Returns:
-            Path returned by ``experiment_runs``.
+            ``<root>/experiment_runs``.
         """
         return self.root / "experiment_runs"
 
@@ -79,19 +88,25 @@ class ArtifactLayout:
 
         Returns:
             The directory holding that experiment run.
+
+        Raises:
+            ValueError: If ``experiment_run_id`` is not a safe path component.
         """
         return self.experiment_runs() / _validate_layout_component(
             experiment_run_id, "experiment run id"
         )
 
     def gpu_experiment_run(self, experiment_run_id: str) -> ExperimentRunArtifactLayout:
-        """Resolve the established GPU experiment run path through the artifact layout.
+        """Resolve the layout of one GPU experiment run below ``gpu_experiment_runs``.
 
         Args:
-            experiment_run_id: Text or path value identifying the experiment run id.
+            experiment_run_id: Run identifier: 1-101 characters of ``[A-Za-z0-9_-]``, starting alphanumeric.
 
         Returns:
-            Result of resolve the established GPU experiment run path through the artifact layout.
+            Named-path layout rooted at that run's directory.
+
+        Raises:
+            ValueError: If ``experiment_run_id`` does not match the allowed pattern.
         """
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,100}", experiment_run_id):
             raise ValueError(f"unsafe experiment run id: {experiment_run_id!r}")
@@ -105,6 +120,9 @@ class ArtifactLayout:
 
         Returns:
             The evaluation artifact directory.
+
+        Raises:
+            ValueError: If ``evaluation_id`` is not a safe path component.
         """
         return self.root / "evaluation" / _validate_layout_component(evaluation_id, "evaluation id")
 
@@ -112,7 +130,7 @@ class ArtifactLayout:
         """Return the directory reserved for research artifacts.
 
         Returns:
-            Path returned by ``research``.
+            ``<root>/research``.
         """
         return self.root / "research"
 
@@ -120,7 +138,7 @@ class ArtifactLayout:
         """Return the directory reserved for generated reports.
 
         Returns:
-            Path returned by ``reports``.
+            ``<root>/reports``.
         """
         return self.root / "reports"
 
@@ -136,7 +154,7 @@ class ExperimentRunArtifactLayout:
         """Return the path to the experiment-run manifest.
 
         Returns:
-            Path returned by ``manifest``.
+            ``<root>/experiment_run.json``.
         """
         return self.root / "experiment_run.json"
 
@@ -145,7 +163,7 @@ class ExperimentRunArtifactLayout:
         """Return the controller lock-file path.
 
         Returns:
-            Path returned by ``controller_lock``.
+            ``<root>/controller.lock``.
         """
         return self.root / "controller.lock"
 
@@ -154,7 +172,7 @@ class ExperimentRunArtifactLayout:
         """Return the directory containing controller and worker logs.
 
         Returns:
-            Path returned by ``logs``.
+            ``<root>/logs``.
         """
         return self.root / "logs"
 
@@ -163,7 +181,7 @@ class ExperimentRunArtifactLayout:
         """Return the directory containing per-worker logs.
 
         Returns:
-            Path returned by ``worker_logs``.
+            ``<root>/logs/workers``.
         """
         return self.logs / "workers"
 
@@ -172,7 +190,7 @@ class ExperimentRunArtifactLayout:
         """Return the directory containing failed-attempt logs.
 
         Returns:
-            Path returned by ``failure_logs``.
+            ``<root>/logs/failures``.
         """
         return self.logs / "failures"
 
@@ -181,7 +199,7 @@ class ExperimentRunArtifactLayout:
         """Return the directory containing run-level outputs.
 
         Returns:
-            Path returned by ``runs``.
+            ``<root>/runs``.
         """
         return self.root / "runs"
 
@@ -190,7 +208,7 @@ class ExperimentRunArtifactLayout:
         """Return the directory containing completion markers.
 
         Returns:
-            Path returned by ``markers``.
+            ``<root>/markers``.
         """
         return self.root / "markers"
 
@@ -199,7 +217,7 @@ class ExperimentRunArtifactLayout:
         """Return the directory containing experiment reports.
 
         Returns:
-            Path returned by ``reports``.
+            ``<root>/reports``.
         """
         return self.root / "reports"
 
@@ -208,7 +226,7 @@ class ExperimentRunArtifactLayout:
         """Return the path to the archived source snapshot.
 
         Returns:
-            Path returned by ``source_snapshot``.
+            ``<root>/source_snapshot.zip``.
         """
         return self.root / "source_snapshot.zip"
 
@@ -217,7 +235,7 @@ class ExperimentRunArtifactLayout:
         """Return the path to the append-only work queue.
 
         Returns:
-            Path returned by ``queue``.
+            ``<root>/queue.jsonl``.
         """
         return self.root / "queue.jsonl"
 
@@ -229,6 +247,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The report path.
+
+        Raises:
+            ValueError: If ``name`` is not a bare file name.
         """
         return self._named_file(self.reports, name, "report")
 
@@ -240,6 +261,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The artifact path.
+
+        Raises:
+            ValueError: If ``name`` is not a bare file name.
         """
         return self._named_file(self.root, name, "artifact")
 
@@ -251,6 +275,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The log path.
+
+        Raises:
+            ValueError: If ``name`` is not a bare file name.
         """
         return self._named_file(self.logs, name, "log")
 
@@ -263,6 +290,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The worker log path.
+
+        Raises:
+            ValueError: If ``run_key`` is unsafe or ``attempt`` is not a positive ``int``.
         """
         self._validate_run_key(run_key)
         self._validate_attempt(attempt)
@@ -277,6 +307,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The attempt directory.
+
+        Raises:
+            ValueError: If ``run_key`` is unsafe or ``attempt`` is not a positive ``int``.
         """
         self._validate_run_key(run_key)
         self._validate_attempt(attempt)
@@ -290,6 +323,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The work item's attempt directory.
+
+        Raises:
+            ValueError: If ``run_key`` is unsafe.
         """
         self._validate_run_key(run_key)
         return self.runs / "attempts" / run_key
@@ -302,6 +338,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The completion marker path.
+
+        Raises:
+            ValueError: If ``run_key`` is unsafe.
         """
         self._validate_run_key(run_key)
         return self.markers / f"{run_key}.done"
@@ -314,6 +353,9 @@ class ExperimentRunArtifactLayout:
 
         Returns:
             The checkpoint archive path.
+
+        Raises:
+            ValueError: If ``run_key`` is unsafe.
         """
         self._validate_run_key(run_key)
         return self.root / "bootstrap_checkpoints" / f"{run_key}.zip"
@@ -322,14 +364,18 @@ class ExperimentRunArtifactLayout:
         """Resolve a manifest path without allowing it to escape the experiment run root.
 
         Args:
-            value: Value to process.
+            value: Absolute path, or a path relative to the experiment run root.
 
         Returns:
-            Path returned by ``resolve_recorded_path``.
+            The fully resolved (symlinks followed) absolute path.
+
+        Raises:
+            ValueError: If the resolved path is outside the experiment run root.
         """
         candidate = Path(value)
         if not candidate.is_absolute():
             candidate = self.root / candidate
+        # resolve() follows symlinks, so a link inside the root cannot point outside it.
         resolved_root = self.root.resolve()
         resolved_candidate = candidate.resolve()
         if not resolved_candidate.is_relative_to(resolved_root):
@@ -340,10 +386,13 @@ class ExperimentRunArtifactLayout:
         """Resolve a recorded checkpoint only when it remains inside this experiment run.
 
         Args:
-            value: Value to process.
+            value: Recorded checkpoint path, absolute or relative to the run root.
 
         Returns:
-            Path returned by ``recovery_checkpoint``.
+            The resolved checkpoint path.
+
+        Raises:
+            ValueError: If the path escapes the experiment run directory.
         """
         try:
             return self.resolve_recorded_path(value)
@@ -365,35 +414,44 @@ class ExperimentRunArtifactLayout:
 
     @staticmethod
     def _validate_run_key(run_key: str) -> None:
-        """Validate run key.
+        """Reject run keys that are not 1-151 safe characters starting alphanumeric.
 
         Args:
-            run_key: Text or path value identifying the run key.
+            run_key: Candidate key, matching ``[A-Za-z0-9][A-Za-z0-9_-]{0,150}``.
+
+        Raises:
+            ValueError: If ``run_key`` does not match the pattern.
         """
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,150}", run_key):
             raise ValueError(f"unsafe experiment run key: {run_key!r}")
 
     @staticmethod
     def _validate_attempt(attempt: int) -> None:
-        """Validate attempt.
+        """Reject attempt numbers that are not positive integers (``bool`` is rejected).
 
         Args:
-            attempt: Numeric value used for the attempt.
+            attempt: One-based attempt number.
+
+        Raises:
+            ValueError: If ``attempt`` is not an ``int`` of at least 1.
         """
         if type(attempt) is not int or attempt < 1:
             raise ValueError("experiment run attempt must be a positive integer")
 
     @staticmethod
     def _named_file(directory: Path, name: str, kind: str) -> Path:
-        """Process file.
+        """Join ``name`` onto ``directory`` after rejecting nested or dot names.
 
         Args:
-            directory: Text or path value identifying the directory.
-            name: Name used to identify the requested file, artifact, or item.
-            kind: Text or path value identifying the kind.
+            directory: Directory that receives the file.
+            name: Bare file name with no separators; ``.`` and ``..`` are rejected.
+            kind: File category, used in the error message.
 
         Returns:
-            Path returned by ``_named_file``.
+            ``directory / name``.
+
+        Raises:
+            ValueError: If ``name`` is empty, nested, ``.``, or ``..``.
         """
         if not name or Path(name).name != name or name in {".", ".."}:
             raise ValueError(f"experiment run {kind} name must be a file name")

@@ -46,13 +46,22 @@ def reject_unknown_keys(
     path: str = "config",
     _schema_root: Mapping[str, Any] | None = None,
 ) -> None:
-    """Reject unknown keys and incompatible nested value shapes.
+    """Recursively check ``values`` against the defaults ``schema`` tree.
+
+    Rejects keys absent from ``schema``, scalar/mapping shape mismatches, and
+    scalar or list-item types that differ from the schema default (``int`` is
+    accepted for ``float`` defaults; ``bool`` never counts as a number). ``None``
+    on either side skips the type check.
 
     Args:
-        values: Values to process, in input order.
-        schema: Key-value data used for the schema.
-        path: Path to the input file or directory.
-        _schema_root: Root schema used to resolve references in nested fields.
+        values: Configuration subtree to validate.
+        schema: Defaults subtree defining the allowed keys and value types.
+        path: Dotted location of ``values``, used only in error messages.
+        _schema_root: Root schema used to resolve ``${...}`` references in nested fields.
+
+    Raises:
+        ConfigSchemaError: If a key is unknown, a reference has no declared target,
+            a mapping and scalar are swapped, or a value has the wrong type.
     """
     schema_root = schema if _schema_root is None else _schema_root
     unknown = sorted(set(values) - set(schema))
@@ -106,6 +115,7 @@ def reject_unknown_keys(
                         break
         elif isinstance(schema_value, bool):
             matches = isinstance(value, bool)
+        # bool subclasses int, so it is excluded explicitly from numeric defaults.
         elif isinstance(schema_value, int):
             matches = isinstance(value, int) and not isinstance(value, bool)
         elif isinstance(schema_value, float):

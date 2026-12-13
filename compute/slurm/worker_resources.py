@@ -39,7 +39,7 @@ def utc() -> str:
     """Return the current UTC timestamp in ISO 8601 format.
 
     Returns:
-        Text returned by ``utc``.
+        Timezone-aware UTC timestamp string.
     """
     return dt.datetime.now(dt.UTC).isoformat()
 
@@ -48,10 +48,10 @@ def cgroup_memory_file(name: str) -> pathlib.Path | None:
     """Locate a memory-controller file under this process's cgroup.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
+        name: Memory-controller file name, such as ``memory.max``.
 
     Returns:
-        Path returned by ``cgroup_memory_file``.
+        An existing file under ``/sys/fs/cgroup`` (v2 or v1 layout), or ``None``.
     """
     root = pathlib.Path("/sys/fs/cgroup")
     try:
@@ -127,7 +127,9 @@ def gpu_memory_inventory() -> list[dict[str, Any]]:
     """Return memory capacity for GPUs visible to this Slurm task.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One record per GPU with ``index``, ``uuid``, ``name``, ``total_bytes``, and
+        ``free_bytes``, filtered by ``CUDA_VISIBLE_DEVICES`` when set; empty if
+        ``nvidia-smi`` is unavailable or fails.
     """
     try:
         result = subprocess.run(
@@ -181,12 +183,15 @@ def cpu_mask_for_slot(cpu_ids: list[int], slot: int, cpus: int) -> tuple[str, li
     """Assign a distinct contiguous slice of allocated CPU IDs to one worker.
 
     Args:
-        cpu_ids: Items supplied for the cpu ids, in input order.
-        slot: Numeric value used for the slot.
-        cpus: Numeric value used for the cpus.
+        cpu_ids: CPU IDs available to the allocation, in order.
+        slot: Zero-based worker slot; the slice starts at ``slot * cpus``.
+        cpus: Number of CPUs per worker.
 
     Returns:
-        Values returned by ``cpu_mask_for_slot``, in the declared order.
+        Hexadecimal CPU mask string and the selected CPU IDs.
+
+    Raises:
+        ValueError: If ``slot`` is negative, ``cpus`` is not positive, or too few CPUs remain.
     """
     if slot < 0 or cpus <= 0:
         raise ValueError("CPU slot and worker CPU count must be non-negative/positive")
@@ -197,12 +202,15 @@ def cpu_mask_for_range(cpu_ids: list[int], start: int, cpus: int) -> tuple[str, 
     """Assign an explicit contiguous range from the allocation CPU set.
 
     Args:
-        cpu_ids: Items supplied for the cpu ids, in input order.
-        start: Numeric value used for the start.
-        cpus: Numeric value used for the cpus.
+        cpu_ids: CPU IDs available to the allocation, in order.
+        start: Index in ``cpu_ids`` of the first CPU to select.
+        cpus: Number of CPUs to select.
 
     Returns:
-        Values returned by ``cpu_mask_for_range``, in the declared order.
+        Hexadecimal CPU mask string and the selected CPU IDs.
+
+    Raises:
+        ValueError: If ``start`` is negative, ``cpus`` is not positive, or too few CPUs remain.
     """
     if start < 0 or cpus <= 0:
         raise ValueError("CPU range start and worker CPU count must be non-negative/positive")
@@ -217,12 +225,16 @@ def worker_node_cpu_ids(queue_root: pathlib.Path, job_id: str, node: str) -> lis
     """Read the CPU set advertised by the persistent manager on one worker node.
 
     Args:
-        queue_root: Text or path value identifying the queue root.
-        job_id: Text or path value identifying the job id.
-        node: Text or path value identifying the node.
+        queue_root: Root directory of the worker queue.
+        job_id: Slurm job ID that owns the queue subdirectory.
+        node: Node name, possibly fully qualified.
 
     Returns:
-        Values returned by ``worker_node_cpu_ids``, in the declared order.
+        Sorted CPU IDs from the node's ready marker.
+
+    Raises:
+        RuntimeError: If the marker is unreadable, names another node or job, or
+            holds an empty, duplicated, or invalid CPU set.
     """
     ready = queue_root / job_id / node.split(".", maxsplit=1)[0] / "ready"
     try:
@@ -247,12 +259,17 @@ def worker_node_resources(queue_root: pathlib.Path, job_id: str, node: str) -> d
     """Read validated CPU, RAM, and GPU capacity advertised by a node manager.
 
     Args:
-        queue_root: Text or path value identifying the queue root.
-        job_id: Text or path value identifying the job id.
-        node: Text or path value identifying the node.
+        queue_root: Root directory of the worker queue.
+        job_id: Slurm job ID that owns the queue subdirectory.
+        node: Node name, possibly fully qualified.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``node``, sorted ``cpu_ids``, ``memory_limit_bytes`` (``None`` if unknown),
+        and ``gpu_memory`` records.
+
+    Raises:
+        RuntimeError: If the marker is unreadable, names another node or job, or
+            holds invalid CPU, memory, or GPU metadata.
     """
     ready = queue_root / job_id / node.split(".", maxsplit=1)[0] / "ready"
     try:
@@ -313,19 +330,22 @@ def plan_worker_capacity(
     model peaks demand more headroom.
 
     Args:
-        node_resources: Key-value data used for the node resources.
-        n_envs: Number of parallel environments to create.
-        data_source: Text or path value identifying the data source.
-        gpus_per_node: Numeric value used for the gpus per node.
-        max_workers_per_gpu: Numeric value used for the max workers per gpu.
-        gpu_memory_per_worker_gib: Numeric value used for the gpu memory per worker gib.
-        gpu_memory_reserve_fraction: Numeric value used for the gpu memory reserve fraction.
-        cpu_reserve_per_node: Numeric value used for the cpu reserve per node.
-        memory_reserve_gib: Numeric value used for the memory reserve gib.
-        memory_safety_factor: Numeric value used for the memory safety factor.
+        node_resources: Per-node ``cpu_ids``, ``memory_limit_bytes``, and ``gpu_memory`` records.
+        n_envs: Environments per worker; selects the RAM estimate per worker.
+        data_source: ``bundle`` lowers the estimate for 64 environments.
+        gpus_per_node: GPUs considered on each node.
+        max_workers_per_gpu: Ceiling on workers sharing one GPU.
+        gpu_memory_per_worker_gib: GPU memory assumed per worker, in GiB.
+        gpu_memory_reserve_fraction: Fraction of total GPU memory kept unused, in [0, 1).
+        cpu_reserve_per_node: CPUs left for the manager and system.
+        memory_reserve_gib: Host RAM left unused, in GiB.
+        memory_safety_factor: Multiplier of at least 1 on the per-worker RAM estimate.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Total ``workers``, the planning parameters, and per-node capacities under ``nodes``.
+
+    Raises:
+        ValueError: If ``n_envs`` is not 4, 8, 16, 32, or 64, or a planning limit is out of range.
     """
     if n_envs not in {4, 8, 16, 32, 64}:
         raise ValueError("n-envs not benchmarked for memory: choose 4,8,16,32,64")
@@ -424,10 +444,13 @@ def expand_slurm_hosts(node_list: str) -> list[str]:
     """Expand a Slurm host expression, preserving the scheduler's host order.
 
     Args:
-        node_list: Text or path value identifying the node list.
+        node_list: Slurm host expression, such as ``node[01-04]``.
 
     Returns:
-        Values returned by ``expand_slurm_hosts``, in the declared order.
+        Host names in the order ``scontrol show hostnames`` returns them.
+
+    Raises:
+        ValueError: If ``scontrol`` fails or the expansion is empty or has duplicates.
     """
     result = subprocess.run(
         ["scontrol", "show", "hostnames", node_list],
@@ -460,19 +483,23 @@ def worker_command(
     """Build a worker request with per-worker GPU count and allocation GPU index.
 
     Args:
-        command: Items supplied for the command, in input order.
-        node: Node used by the operation described above.
-        gpu_type: Text or path value identifying the gpu type.
-        cpus: Numeric value used for the cpus.
-        gpu_count: Number specifying the gpu count for this operation.
-        gpu_id: Numeric value used for the gpu id.
-        available_gpu_count: Number specifying the available gpu count for this operation.
-        cpu_mask: Boolean or status values aligned with the input cpu.
-        expected_cpu_ids: Items supplied for the expected cpu ids, in input order.
-        step_cpus: Step cpus used by the operation described above.
+        command: Worker command to run.
+        node: Target node; ``None`` returns ``command`` unchanged.
+        gpu_type: GPU type name for ``--gpus``.
+        cpus: CPUs the worker is allowed to use.
+        gpu_count: GPUs requested for this worker.
+        gpu_id: Allocation GPU index bound to the worker.
+        available_gpu_count: GPUs visible in the allocation; defaults to ``gpu_count``.
+        cpu_mask: Hex CPU mask for ``--cpu-bind``; requires ``expected_cpu_ids``.
+        expected_cpu_ids: CPU IDs checked by the affinity guard before the command runs.
+        step_cpus: CPUs reserved for the ``srun`` step; defaults to ``cpus``.
 
     Returns:
-        Values returned by ``worker_command``, in the declared order.
+        ``srun`` argument list, or ``command`` itself when ``node`` is ``None``.
+
+    Raises:
+        ValueError: If the GPU count or binding index is invalid, only one of
+            ``cpu_mask`` and ``expected_cpu_ids`` is given, or ``step_cpus`` is below ``cpus``.
     """
     if node is None:
         return command

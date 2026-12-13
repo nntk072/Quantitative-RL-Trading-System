@@ -10,15 +10,19 @@ from typing import Any
 
 
 def _atomic_replace(path: Path, payload: bytes, *, new_file_mode: int | None = None) -> Path:
-    """Process replace.
+    """Write ``payload`` to a sibling temp file, fsync it, and atomically replace ``path``.
+
+    Creates missing parent directories. An existing destination keeps its
+    permission bits; a new one gets ``new_file_mode`` when provided. The temp
+    file is removed on failure so ``path`` is never left partially written.
 
     Args:
-        path: Path to the input file or directory.
-        payload: Payload used by the operation described above.
-        new_file_mode: New file mode used by the operation described above.
+        path: Destination file to create or replace.
+        payload: Raw bytes flushed to disk before the replace.
+        new_file_mode: POSIX mode bits applied only when ``path`` does not yet exist.
 
     Returns:
-        Path returned by ``_atomic_replace``.
+        The destination ``path`` after the replace succeeds.
     """
     mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else new_file_mode
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -28,6 +32,7 @@ def _atomic_replace(path: Path, payload: bytes, *, new_file_mode: int | None = N
         with os.fdopen(fd, "wb") as handle:
             handle.write(payload)
             handle.flush()
+            # Flush to disk before the rename so a crash cannot publish an empty or partial file.
             os.fsync(handle.fileno())
         if mode is not None:
             os.chmod(tmp, mode)
@@ -54,7 +59,7 @@ def write_text_atomic(
         new_file_mode: Optional permissions for a newly created destination.
 
     Returns:
-        Path returned by ``write_text_atomic``.
+        The destination path after the atomic replace succeeds.
     """
     return _atomic_replace(Path(path), text.encode(encoding), new_file_mode=new_file_mode)
 
@@ -63,11 +68,11 @@ def write_bytes_atomic(path: str | Path, payload: bytes) -> Path:
     """Atomically write opaque bytes while preserving the destination on failure.
 
     Args:
-        path: Path to the input file or directory.
-        payload: Payload used by the operation described above.
+        path: Destination file to create or replace.
+        payload: Raw bytes to write.
 
     Returns:
-        Path returned by ``write_bytes_atomic``.
+        The destination path after the atomic replace succeeds.
     """
     return _atomic_replace(Path(path), payload)
 
@@ -85,13 +90,13 @@ def write_json_atomic(
     the historical string fallback used by metadata writers.
 
     Args:
-        path: Path to the input file or directory.
-        value: Value to process.
-        default: Default used by the operation described above.
-        new_file_mode: New file mode used by the operation described above.
+        path: Destination file to create or replace.
+        value: JSON-serializable object, written with sorted keys, two-space indent, and a trailing newline.
+        default: ``json.dumps`` fallback for unserializable objects; ``None`` raises ``TypeError`` instead.
+        new_file_mode: POSIX mode bits applied only when ``path`` does not yet exist.
 
     Returns:
-        Path returned by ``write_json_atomic``.
+        The destination path after the atomic replace succeeds.
     """
     return write_text_atomic(
         path,
