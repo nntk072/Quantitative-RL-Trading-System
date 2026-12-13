@@ -166,7 +166,7 @@ def _decision_valuation_time(
 
 
 def _scalar_policy_action(policy: BacktestActionFn, observation: PolicyObservation) -> int:
-    """Return one integer signal or fail clearly on incompatible action shapes.
+    """Return one integer signal from ``policy`` or fail on incompatible action types.
 
     Args:
         policy: Scalar-action policy callable.
@@ -174,6 +174,10 @@ def _scalar_policy_action(policy: BacktestActionFn, observation: PolicyObservati
 
     Returns:
         Integer signal emitted by the policy.
+
+    Raises:
+        TypeError: If the policy returns a bool or any non-integer value, for example a
+            schema-versioned action vector without an adapter.
     """
     if isinstance(observation, Mapping):
         action = cast(ActionFn, policy)(observation)
@@ -275,7 +279,11 @@ def _policy_action(
     float | None,
     TradeSetupGeometryChoice | None,
 ]:
-    """Resolve a scalar signal or a masked, schema-versioned setup choice.
+    """Resolve a scalar signal or a masked, schema-versioned setup choice from ``policy``.
+
+    Without ``trade_setup_schema`` the policy output is a scalar signal. With it, the policy
+    receives the observation plus a copy of the candidate eligibility mask; its output is
+    clipped to ``[-1, 1]`` and decoded into candidate, execution, risk and geometry choices.
 
     Args:
         policy: Policy callable producing a scalar or schema-sized action.
@@ -294,7 +302,12 @@ def _policy_action(
 
     Returns:
         Scalar signal, chosen candidate, eligibility, execution choice, risk fraction,
-        and selected geometry.
+        and selected geometry. All but the signal are ``None`` for scalar policies.
+
+    Raises:
+        ValueError: If a setup schema is used without ``setup_mask`` or ``feature_row``, if
+            the action width differs from the schema width, if action values are not all
+            finite, or if the schema has no risk coordinate.
     """
     if trade_setup_schema is None:
         return _scalar_policy_action(policy, observation), None, None, None, None, None
@@ -354,13 +367,14 @@ def _policy_action(
 
 
 def _bar_duration(index: pd.DatetimeIndex) -> pd.Timedelta:
-    """Estimate bar duration from positive index deltas, defaulting to M1.
+    """Estimate the bar duration as the median positive index spacing.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Bar timestamps in ascending order.
 
     Returns:
-        Result of estimate bar duration from positive index deltas, defaulting to M1.
+        Median of the positive consecutive deltas, or one minute when the index has fewer
+        than two entries or no positive delta.
     """
     if len(index) < 2:
         return pd.Timedelta(minutes=1)
@@ -372,15 +386,19 @@ def _bar_duration(index: pd.DatetimeIndex) -> pd.Timedelta:
 
 
 def _is_last_ny_bar(bars: pd.DataFrame, i: int, is_ny: bool) -> bool:
-    """True on the last NY bar of a session (next bar is non-NY or a time jump).
+    """Return whether bar ``i`` is the last New York bar of its session.
+
+    The bar is last when the next bar is outside the NY session, belongs to a different
+    ``session_id``, or follows a gap longer than one minute; the final bar of the frame is
+    always last. A missing ``session`` column counts as NY for the next bar.
 
     Args:
-        bars: Market bars to process.
-        i: Numeric value used for the i.
-        is_ny: Whether to enable or require the is ny.
+        bars: Bars, optionally with ``session`` and ``session_id`` columns.
+        i: Positional index of the bar being tested.
+        is_ny: Whether bar ``i`` itself is a NY-session bar; ``False`` returns ``False``.
 
     Returns:
-        Whether is last ny bar meets the requested condition.
+        ``True`` on the last NY bar of a session.
     """
     if not is_ny:
         return False
@@ -503,42 +521,50 @@ def run_backtest(
     composition root for the timing-sensitive execution contract.
 
     Args:
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        policy: Policy used to select or evaluate actions.
-        obs_window: Numeric value used for the obs window.
-        cost_model: Cost model used by the operation described above.
-        broker_kwargs: Key-value data used for the broker kwargs.
-        guardrail_kwargs: Key-value data used for the guardrail kwargs.
-        initial_balance: Numeric value used for the initial balance.
-        lots: Numeric value used for the lots.
-        max_loss_per_trade_usd: Max loss per trade usd used by the operation described above.
-        take_profit_per_trade_usd: Take profit per trade usd used by the operation described above.
-        tickbook: Tickbook used by the operation described above.
-        fill_delay_ms: Numeric value used for the fill delay ms.
-        randomized_fill_latency_ms: Numeric value used for the randomized fill latency ms.
-        max_tick_quote_wait_ms: Numeric value used for the max tick quote wait ms.
-        tick_execution_required: Whether to enable or require the tick execution required.
+        bars: OHLC bars indexed by bar-open time. Decisions are taken at a bar using the
+            observation window that ends before it.
+        features: Feature frame aligned to ``bars``.
+        policy: Callable mapping an observation to an integer action (or a schema-sized
+            action when setup actions are enabled).
+        obs_window: Number of rows in the sequence observation window.
+        cost_model: Spread, slippage, commission, point size and point value.
+        broker_kwargs: Extra keyword arguments for the simulated broker, for example
+            ``contract_size`` (which must equal the ``contract_size`` argument).
+        guardrail_kwargs: Keyword arguments for the account guardrails.
+        initial_balance: Starting account balance in account currency.
+        lots: Fixed position size in lots used when risk-based sizing is not active.
+        max_loss_per_trade_usd: Per-trade loss cap in account currency; ``None`` disables it.
+        take_profit_per_trade_usd: Open-PnL target in account currency that closes a
+            position when structure-derived levels are not used; ``None`` disables it.
+        tickbook: Bid/ask tick history for tick execution; ``None`` uses bar quotes.
+        fill_delay_ms: Delay in milliseconds added to protective-order fill times.
+        randomized_fill_latency_ms: Exclusive upper bound of sampled market-fill latency, within
+            ``[0, 30]``; ``0`` disables sampling. Positive values require ``tickbook``.
+        max_tick_quote_wait_ms: Longest wait for an executable tick after an order time
+            before the entry is refused.
+        tick_execution_required: Require tick-based execution; needs ``tickbook``.
         news_guard: News and spike guard settings; None disables the guard.
         server_side_protective_orders: Execute attached SL/TP orders on their triggering
             tick without sampling a new EA/network latency.
-        execution_seed: Numeric value used for the execution seed.
+        execution_seed: Seed of the generator used for sampled execution latency.
         fill_latency_bars: Whole M1 bars added after the ordinary next-bar entry fill.
-        use_structure_sl_tp: Whether to enable or require the use structure sl tp.
-        risk_frac: Numeric value used for the risk frac.
+        use_structure_sl_tp: Place stops and targets from structural levels; implied when
+            setup geometry is applied.
+        risk_frac: Fixed fraction of equity risked per trade for risk-based sizing.
         policy_risk_frac_range: Optional lower/upper risk-fraction bounds decoded from
             the setup action's risk coordinate. When omitted, that coordinate retains
             the configured fixed risk fraction for backwards-compatible callers.
-        rr_ratio: Numeric value used for the rr ratio.
-        swing_buffer_pts: Numeric value used for the swing buffer pts.
+        rr_ratio: Reward-to-risk ratio used for scalar-action structural targets.
+        swing_buffer_pts: Buffer in price units placed beyond the structural swing stop.
         sl_buffer_pts: Confirmed-swing trailing-stop buffer in price units.
-        min_lot: Numeric value used for the min lot.
-        max_lot: Numeric value used for the max lot.
+        min_lot: Smallest tradable position size in lots.
+        max_lot: Largest tradable position size in lots.
         lot_step: Broker volume increment used by risk-based position sizing.
-        contract_size: Number specifying the contract size for this operation.
-        hold_on_zero: Whether to enable or require the hold on zero.
-        exit_action: Exit action used by the operation described above.
-        block_overnight: Whether to enable or require the block overnight.
+        contract_size: Contract multiplier applied to size in PnL and risk calculations.
+        hold_on_zero: Treat action ``0`` as hold (keep the position). Always on when a setup
+            action schema is used.
+        exit_action: Action value that closes the open position; ``None`` disables it.
+        block_overnight: Block entries and fills that would cross a session boundary.
         eod_risk: Optional environment-compatible position guard settings. When
             supplied, the backtest uses ``max_loss_usd`` as an intrabar adverse
             excursion cutoff, raised to planned structural-stop risk when
@@ -602,7 +628,7 @@ def run_backtest(
         min_sl_atr_mult: Minimum structural stop distance as a multiple of ATR-5.
         min_sl_points: Absolute minimum structural stop distance in price units.
         policy_rr_ratio_range: Inclusive lower/upper reward-risk bounds for
-            structural targets. Defaults to the environment's ``[1.0, 3.0]``.
+            structural targets. Defaults to ``(1.0, 3.0)`` in this function.
         target_timeframes: Higher timeframes permitted for target references.
         ema_runner_fraction: Fraction reserved for the EMA runner when enabled.
         limit_order_max_offset_atr: Maximum policy-selected limit distance from
@@ -613,7 +639,22 @@ def run_backtest(
             move strictly beyond the limit for queue-position sensitivity.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Result mapping including ``equity`` and ``total_economic_value_curve`` series,
+        ``trades`` (trade-log frame), the final ``account``, breach logs and events,
+        session counts, payout and cycle records, policy-decision and account-state
+        traces, entry-state diagnostics, and an ``execution_contract`` description.
+
+    Raises:
+        ValueError: If any numeric, range, schema or policy argument is invalid or
+            inconsistent (for example a negative ``fill_latency_bars``, a non-finite
+            ``sl_buffer_pts``, an unordered ``policy_rr_ratio_range``, or a repeated-payout
+            policy that conflicts with ``initial_balance``, ``risk_frac`` or stop placement),
+            if required regime features are missing, or if the pre-NY VAE sequence is not
+            one- or two-dimensional.
+        TypeError: If ``trading_policy``, ``observation_schema`` or
+            ``trade_setup_action_schema`` has an unsupported type.
+        TickExecutionUnavailable: If tick execution is required or latency is randomized
+            and no ``tickbook`` is supplied.
     """
     from simulation.backtest.accounting import (
         process_repeated_payout,
@@ -1253,11 +1294,12 @@ def run_backtest(
                 htf=settings.target_timeframes,
                 price_increment=float(settings.cost_model.point_size),
             )
-        # One trade at a time, and no order in the session's first bars.
         session_id = int(bars.iloc[index].get("session_id", 0))
         opening = settings.open_manipulation_bars > 0 and (
             index - ny_session_open_index.get(session_id, index) < settings.open_manipulation_bars
         )
+        # Candidates are blocked during news bars, while a position is open (one trade at a
+        # time), and in the session's first open_manipulation_bars bars.
         return blocked_candidate_mask(
             mask,
             blocked=bool(news_blocked_bars[index]) or state.position is not None or opening,
@@ -1271,6 +1313,9 @@ def run_backtest(
 
         Returns:
             Policy observation containing the configured sequence and account channels.
+
+        Raises:
+            ValueError: If the pre-NY VAE sequence for the session is not one- or two-dimensional.
         """
         if setup_action_schema is None and resolved_observation_schema is None:
             return feat_array[index - obs_window : index].copy()
@@ -2130,7 +2175,9 @@ def run_backtest(
                         )
                     continue
             else:
-                # Fixed-delay market orders retain the existing scheduled-fill contract.
+                # A fixed-delay market order fills at its scheduled bar; it is cancelled if the
+                # session changed (when block_overnight is set), an account guardrail fired, or the
+                # scheduled bar was skipped.
                 assert pending_order is not None
                 action = int(action)
                 due_fill_index = i + 1

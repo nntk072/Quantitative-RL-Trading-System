@@ -40,12 +40,15 @@ def cached_entry_idea_context(
     *,
     include_zones: bool = False,
 ) -> dict[str, Any]:
-    """Reuse entry context for repeated queries of one row within one step.
+    """Reuse the entry-idea context for repeated queries of one row within one step.
+
+    The cache is keyed by episode identity and step index, and stores both the zone and
+    no-zone variants whenever either is computed.
 
     Args:
-        env: Environment holding the current episode and decision step.
+        env: Environment holding the current episode and decision step; its cache attribute is set.
         row: Immutable feature row for the current market bar.
-        direction: Signed direction: 1 for long, -1 for short, or 0.
+        direction: Signed direction: ``1`` long, ``-1`` short, or ``0``.
         include_zones: Whether live source-zone details are requested.
 
     Returns:

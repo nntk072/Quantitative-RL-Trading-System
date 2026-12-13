@@ -182,13 +182,14 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         return float(left), float(cooldown)
 
     def _session_seq_start(self) -> int:
-        """First absolute bar index included in the session-scoped ``seq`` window.
+        """Return the first absolute bar index of the session-scoped ``seq`` window.
 
-        Only bars belonging to the current ``session_id`` are kept (same-day
-        NY context). Left-pads when fewer than ``obs_window`` bars exist.
+        Only bars belonging to the current ``session_id`` are kept (same-day NY context), and the
+        window never starts earlier than ``obs_window`` bars before the current step. The exact
+        session start is cached across consecutive steps once the true session boundary was reached.
 
         Returns:
-            Numeric result returned by ``_session_seq_start``.
+            Absolute bar index; the window start when session ids are unavailable.
         """
         step = int(self.step_idx)
         window_start = max(0, step - int(self.obs_window))
@@ -217,14 +218,18 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         return i
 
     def _get_observation(self) -> dict[str, np.ndarray[Any, Any]]:
-        """Construct observation dict.
+        """Construct the observation dict for the current step.
 
-        ``seq`` is clipped to the **current** ``session_id`` (same-day NY
-        bars only) and left-padded to ``obs_window``. Same-day pre-session
-        features live in the current feature row inside that window.
+        ``seq`` is clipped to the current ``session_id`` (same-day NY bars only) and left-padded to
+        ``obs_window``. Same-day pre-session features live in the current feature row inside that
+        window.
 
         Returns:
-            Mapping from ``str`` keys to ``np.ndarray[Any, Any]`` values.
+            Mapping from observation key to array.
+
+        Raises:
+            ValueError: If the selected account observation schema requires ``normalize_account``
+                and it is off.
         """
         start_idx = self._session_seq_start()
         if (self.mtf or self.trade_setup_actions) and self._m1_idx.size:
@@ -264,7 +269,6 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             )
         seq, seq_mask = pad_observation_window(seq, self.obs_window)
 
-        # Account state
         pos_dir = float(self.position.direction) if self.position is not None else 0.0
         open_pnl = float(self.account.open_pnl) if self.position is not None else 0.0
         unrealised_r = (open_pnl / self.account.equity * 100) if self.account.equity > 0 else 0.0
@@ -446,7 +450,6 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
                 obs[seq_key] = window
                 obs[f"mask_{key}"] = mask
 
-                # Add VAE latent embedding if enabled
         if self.use_vae and self.vae is not None:
             import torch
 
@@ -467,7 +470,7 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
                     day_key = pd.Timestamp(self.bars.index[self.step_idx]).date()
                 pre_ny_seq = self.pre_ny_by_date.get(day_key)
             elif self.pre_ny_data is not None and len(self.pre_ny_data) > 0:
-                # Legacy: each row is a flattened (seq_len * n_features) vector
+                # A flat pre-NY frame stores each row as a flattened (seq_len * n_features) vector.
                 current_idx = min(self.step_idx, len(self.pre_ny_data) - 1)
                 flat = np.asarray(self.pre_ny_data.iloc[current_idx].values, dtype=np.float32)
                 flat = sanitize_observation_values(flat)
@@ -481,7 +484,6 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             else:
                 pre_ny_seq = sanitize_observation_values(pre_ny_seq)
                 if pre_ny_seq.shape != (seq_len, n_feat):
-                    # Pad / truncate to the encoder contract
                     fixed = np.zeros((seq_len, n_feat), dtype=np.float32)
                     t = min(seq_len, pre_ny_seq.shape[0])
                     f = min(n_feat, pre_ny_seq.shape[1] if pre_ny_seq.ndim == 2 else n_feat)

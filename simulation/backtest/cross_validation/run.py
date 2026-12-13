@@ -20,12 +20,13 @@ import pandas as pd
 from simulation.backtest import run_backtest
 from trading.execution import CostModel
 
-# Setup logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
 
 class _SignalFeed(bt.feeds.PandasData):
+    """Pandas feed that exposes the precomputed ``signal`` column as a Backtrader line."""
+
     lines = ("signal",)
     params = (("signal", "signal"),)
 
@@ -36,7 +37,7 @@ class _DelayedSignalStrategy(bt.Strategy):
     params = (("last_bar", 0),)
 
     def __init__(self) -> None:
-        """Initialize _DelayedSignalStrategy and its owned state."""
+        """Start with no pending order."""
         self.order = None
 
     def notify_order(self, order: bt.Order) -> None:
@@ -76,13 +77,16 @@ class _DelayedSignalStrategy(bt.Strategy):
 
 
 def _crossover_actions(close: pd.Series) -> pd.Series:
-    """Encode long-entry and flat-exit SMA crossovers as discrete actions.
+    """Encode 20/50-bar SMA crossovers as discrete actions.
 
     Args:
-        close: Tabular data used for the close.
+        close: Close prices indexed by bar time.
 
     Returns:
-        Result of encode long-entry and flat-exit SMA crossovers as discrete actions.
+        Integer series aligned to ``close``: ``1`` where the short SMA crosses above the long
+        SMA (previous difference ``<= 0``, current ``> 0``), ``2`` where it crosses below
+        (previous ``>= 0``, current ``< 0``), otherwise ``0``. Bars before both SMAs
+        have 50 observations are ``0``.
     """
     short = close.rolling(20, min_periods=20).mean()
     long = close.rolling(50, min_periods=50).mean()
@@ -95,13 +99,18 @@ def _crossover_actions(close: pd.Series) -> pd.Series:
 
 
 def load_data(data_path: str | Path) -> pd.DataFrame:
-    """Load data from CSV file.
+    """Load an OHLCV CSV into a DataFrame through the Backtrader data loader.
 
     Args:
-        data_path: Path or filename identifying the data.
+        data_path: CSV file path.
 
     Returns:
-        DataFrame returned by ``load_data``.
+        Frame indexed by datetime with at least ``open``, ``high``, ``low``, ``close`` and
+        ``volume`` columns.
+
+    Raises:
+        FileNotFoundError: If ``data_path`` does not exist.
+        ValueError: If the loaded frame is empty or lacks a required column.
     """
     from .utils.data_loader import load_data_from_csv
 
@@ -110,12 +119,10 @@ def load_data(data_path: str | Path) -> pd.DataFrame:
         raise FileNotFoundError(f"Data file not found: {data_path}")
 
     data_feed = load_data_from_csv(path)
-    # Convert to DataFrame for custom engine
     df = pd.DataFrame(data_feed.dataname)
     if df.empty:
         raise ValueError(f"No data loaded from {data_path}")
 
-        # Ensure we have the required columns
     required_cols = ["open", "high", "low", "close", "volume"]
     for col in required_cols:
         if col not in df.columns:
@@ -130,17 +137,27 @@ def run_backtrader_engine(
     *,
     actions: pd.Series | None = None,
 ) -> dict[str, Any]:
-    """Run Backtrader with the same precomputed action trace as the custom engine.
+    """Run Backtrader on the same precomputed action trace as the custom engine.
 
-    Returns dict with trade_count, total_pnl, max_drawdown.
+    Appends three copies of the final close as extra quote bars so a position opened on the
+    last source bar can be closed and filled at that close, matching the custom engine's
+    data-end liquidation. Market orders execute at the next bar open (close-on-close
+    disabled); the strategy reads ``signal[-1]``, the prior bar's action, to match the
+    custom runner's observation lag.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        tolerance: Numeric value used for the tolerance.
-        actions: Actions to apply, in input order.
+        df: OHLCV frame indexed by bar time.
+        tolerance: Unused; kept for call compatibility with the CLI.
+        actions: Action series aligned exactly to ``df.index``; ``None`` derives SMA
+            crossover actions from ``df["close"]``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Dict with ``engine``, ``trade_count`` (closed trades), ``trade_count_opened``,
+        ``open_position_size``, ``total_pnl`` (final value minus 100,000) and
+        ``max_drawdown`` as a fraction.
+
+    Raises:
+        ValueError: If ``actions`` does not align exactly with ``df.index``.
     """
     del tolerance  # Kept for call compatibility with the CLI.
     action_series = _crossover_actions(df["close"]) if actions is None else actions
@@ -201,17 +218,23 @@ def run_custom_engine(
     *,
     actions: pd.Series | None = None,
 ) -> dict[str, Any]:
-    """Run the custom engine with the shared precomputed action trace.
+    """Run the event-driven backtest on the shared precomputed action trace.
 
-    Returns dict with trade_count, total_pnl, max_drawdown.
+    Uses zero spread and slippage, one lot, 100,000 initial balance, one-bar observation
+    window, hold on zero, exit action ``2``, and overnight blocking disabled.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        tolerance: Numeric value used for the tolerance.
-        actions: Actions to apply, in input order.
+        df: OHLCV frame indexed by bar time.
+        tolerance: Unused; kept for call compatibility with the CLI.
+        actions: Action series aligned exactly to ``df.index``; ``None`` derives SMA
+            crossover actions from ``df["close"]``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Dict with ``engine``, ``trade_count`` (completed positions), ``total_pnl`` (final
+        equity minus 100,000) and ``max_drawdown`` as a fraction of running peak equity.
+
+    Raises:
+        ValueError: If ``actions`` does not align exactly with ``df.index``.
     """
     del tolerance  # Kept for call compatibility with the CLI.
     action_series = _crossover_actions(df["close"]) if actions is None else actions
@@ -248,15 +271,20 @@ def run_custom_engine(
 def compare_results(
     backtrader_result: dict[str, Any], custom_result: dict[str, Any], tolerance: float = 0.01
 ) -> dict[str, Any]:
-    """Compare results from both engines.
+    """Compare the two engines' trade count, PnL and drawdown.
+
+    Trade counts must match exactly. PnL and drawdown pass when their absolute difference is
+    at most ``tolerance`` times the Backtrader value plus a small absolute epsilon (1e-6 for
+    PnL, 1e-10 for drawdown); the comparison is inclusive.
 
     Args:
-        backtrader_result: Key-value data used for the backtrader result.
-        custom_result: Key-value data used for the custom result.
-        tolerance: Numeric value used for the tolerance.
+        backtrader_result: Result dict from :func:`run_backtrader_engine`.
+        custom_result: Result dict from :func:`run_custom_engine`.
+        tolerance: Relative tolerance applied to PnL and drawdown.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Dict with the two inputs under ``backtrader`` and ``custom`` and an ``agreement``
+        dict of match flags, differences, tolerances and ``overall_pass``.
     """
     comparison = {
         "backtrader": backtrader_result,
@@ -264,32 +292,26 @@ def compare_results(
         "agreement": {},
     }
 
-    # Compare trade counts
     trade_count_match = backtrader_result["trade_count"] == custom_result["trade_count"]
     comparison["agreement"]["trade_count_match"] = trade_count_match
     comparison["agreement"]["trade_count_diff"] = (
         backtrader_result["trade_count"] - custom_result["trade_count"]
     )
 
-    # Compare PnL within tolerance
     pnl_diff = abs(backtrader_result["total_pnl"] - custom_result["total_pnl"])
     pnl_tolerance = tolerance * abs(backtrader_result["total_pnl"])
-    # Use a small epsilon to handle floating point precision
     pnl_within_tolerance = pnl_diff <= pnl_tolerance + 1e-6
     comparison["agreement"]["pnl_within_tolerance"] = pnl_within_tolerance
     comparison["agreement"]["pnl_diff"] = pnl_diff
     comparison["agreement"]["pnl_tolerance"] = pnl_tolerance
 
-    # Compare max drawdown within tolerance
     dd_diff = abs(backtrader_result["max_drawdown"] - custom_result["max_drawdown"])
     dd_tolerance = tolerance * abs(backtrader_result["max_drawdown"])
-    # Use a small epsilon to handle floating point precision
     dd_within_tolerance = dd_diff <= dd_tolerance + 1e-10
     comparison["agreement"]["max_drawdown_within_tolerance"] = dd_within_tolerance
     comparison["agreement"]["max_drawdown_diff"] = dd_diff
     comparison["agreement"]["max_drawdown_tolerance"] = dd_tolerance
 
-    # Overall pass/fail
     overall_pass = trade_count_match and pnl_within_tolerance and dd_within_tolerance
     comparison["agreement"]["overall_pass"] = overall_pass
 
@@ -297,10 +319,10 @@ def compare_results(
 
 
 def print_report(comparison: dict[str, Any]) -> None:
-    """Print the comparison report.
+    """Print the engine comparison to standard output.
 
     Args:
-        comparison: Key-value data used for the comparison.
+        comparison: Result of :func:`compare_results`.
     """
     print("=" * 60)
     print("ENGINE CROSS-VALIDATION REPORT")
@@ -376,19 +398,15 @@ def main() -> None:
         log.info("Running custom engine...")
         custom_result = run_custom_engine(df, args.tolerance, actions=actions)
 
-        # Compare results
         comparison = compare_results(bt_result, custom_result, args.tolerance)
 
-        # Print report
         print_report(comparison)
 
-        # Save JSON if requested
         if args.json_output:
             with open(args.json_output, "w") as f:
                 json.dump(comparison, f, indent=2)
             log.info(f"Report saved to: {args.json_output}")
 
-            # Exit with appropriate code
         if comparison["agreement"]["overall_pass"]:
             sys.exit(0)
         else:

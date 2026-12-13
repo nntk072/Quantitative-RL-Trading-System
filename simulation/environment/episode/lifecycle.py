@@ -53,20 +53,21 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         seed: int | None = None,
         options: dict[str, Any] | None = None,
     ) -> tuple[dict[str, np.ndarray[Any, Any]], dict[str, Any]]:
-        """Reset environment to initial state.
+        """Start a new episode, returning the first observation.
+
+        Clears the account, position, pending order, trade log, diagnostics, reward state and entry
+        state machine. The start bar is the first eligible NY bar with a full observation window,
+        or a random NY session start in ``random_session`` mode. A manual reset before a terminal
+        transition aborts the current episode and discards its open position and episode-local
+        ledger; it is not a market close, payout, or account-breach event. Evaluation paths that
+        need realized results must reach a configured liquidation boundary before reset.
 
         Args:
-            seed: Random seed used to make sampling reproducible.
-            options: Key-value data used for the options.
-
-        A caller may manually reset before a terminal transition. That aborts
-        the current episode and discards its open position and episode-local
-        ledger; it is not a market close, payout, or account-breach event.
-        Evaluation paths that need realized results must reach a configured
-        liquidation boundary before reset.
+            seed: Seed for the environment's random generator.
+            options: Gymnasium reset options, forwarded to ``gym.Env.reset``.
 
         Returns:
-            Mapping from ``str`` keys to ``np.ndarray[Any, Any]], dict[str, Any]`` values.
+            ``(observation, {})``.
         """
         gym.Env.reset(cast(gym.Env[Any, Any], self), seed=seed, options=options)
 
@@ -94,8 +95,6 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         # from ``step_idx`` (the absolute bar index); used to enforce
         # ``max_episode_steps`` truncation.
         self.episode_step_count = 0
-        # Warn-once flag for the entry gate; re-arm per episode so a new
-        # feature matrix (possibly missing gate columns) warns again.
 
         self.reward_fn.reset()
 
@@ -168,11 +167,18 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
     ) -> SimulationTransition[dict[str, np.ndarray[Any, Any]]]:
         """Execute one environment step through explicit semantic stages.
 
+        Stages: advance the market and mark to market, resolve a due or expiring resting order,
+        decode and gate the action, enforce step constraints, execute the action, record accounting
+        and reward, update the entry funnel, build step info, and resolve the episode end. The
+        decision uses the observation that ends at the completed decision bar; fills use the next
+        bar's quote (shifted by ``fill_latency_bars`` for entries). When the data is already
+        exhausted it returns a truncated transition with zero reward.
+
         Args:
-            action: Action to apply to the current state.
+            action: Action in the active action space.
 
         Returns:
-            Mapping from ``str`` keys to ``np.ndarray[Any, Any]]`` values.
+            Transition holding the next observation, reward, terminated and truncated flags, and info.
         """
         if self.step_idx >= self._n_bars or self._ny_pos >= len(self._ny_indices):
             return SimulationTransition(self._get_observation(), 0.0, False, True, {})
@@ -416,24 +422,27 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
     ) -> tuple[float, float, None]:
         """Advance market state for the current bar.
 
-        Tracks liquidity-level crossings, updates eval-mode session
-        bookkeeping, marks open positions to market, computes the latency-shifted
-        fill quote, and force-closes positions at session boundaries when
+        Tracks liquidity-level crossings (close strictly beyond a London or Asian high or low),
+        updates session bookkeeping and daily resets, marks open positions to market, computes the
+        next-bar open fill quote, and force-closes positions at session boundaries when
         ``block_overnight`` is enabled.
 
-        Returns ``(fill_bid, fill_ask, None)`` — ``None`` is retained for
-        API compatibility; the caller in :meth:`step` does not consume the
-        latency-shifted bar.
-
         Args:
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_idx: Numeric value used for the fill idx.
+            bar: Current market bar.
+            feat_row: Feature values for the current bar.
+            bar_time: Start time of the current bar.
+            session_id: Session id of the current bar.
+            fill_idx: Bar index whose open prices the scheduled fills.
 
         Returns:
-            Values returned by ``_progress_market``, in the declared order.
+            ``(fill_bid, fill_ask, None)``; the third element is retained for API compatibility and
+            is not consumed by the caller.
+
+        Raises:
+            FTMOMidnightSnapshotUnavailable: If a position is open when the Prague-midnight daily
+                reset falls due, since no verified midnight snapshot exists.
+            TickExecutionUnavailable: If tick execution is required for the session-end close and
+                there is no tick book or no executable tick before the close deadline.
         """
         price = float(bar.close)
         for level_name, level_value in (
@@ -545,13 +554,18 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         return fill_bid, fill_ask, None
 
     def _handle_repeated_payout(self, event_time: Any) -> bool:
-        """Record a flat realized payout success; reset capital only for continued eval.
+        """Record a flat realized payout success; reset capital only for continued evaluation.
+
+        Does nothing unless repeated-payout mode is on and no position is open. On a payout the
+        event is logged, the withdrawn amount is stored for this step's PnL, and the operating
+        balance is reset.
 
         Args:
-            event_time: Event time used by the operation described above.
+            event_time: Time stamped on the payout event.
 
         Returns:
-            Whether handle repeated payout meets the requested condition.
+            ``True`` when an episodic run should terminate after the payout; ``False`` otherwise
+            (non-episodic runs start the next cycle instead).
         """
         if not self.repeated_payout_policy or self.position is not None:
             return False
@@ -591,19 +605,20 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
     ) -> float:
         """Compute the step reward from PnL and market state.
 
-        Delegates to the active reward implementation (DSR or composite)
-        with the appropriate kwargs.
+        Delegates to the active reward implementation (DSR or composite) with the matching
+        keyword arguments. Survival mode returns ``0.0`` here; its outcome reward is assigned at
+        episode end.
 
         Args:
-            pnl_step: Numeric value used for the pnl step.
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            done: Whether to enable or require the done.
-            truncated: Whether to enable or require the truncated.
+            pnl_step: Equity change of this step in account currency, including any payout withdrawn.
+            bar: Current market bar.
+            feat_row: Feature values for the current bar.
+            done: Whether the episode terminated on this step.
+            truncated: Whether the episode was truncated on this step.
             hard_breach: Whether a new hard risk event occurred on this transition.
 
         Returns:
-            Numeric result returned by ``_calculate_reward``.
+            The step reward.
         """
         if self.reward_mode == "survival":
             return 0.0
@@ -738,13 +753,18 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         return int(candidates[int(self.np_random.integers(len(candidates)))])
 
     def _resolve_ny_indices(self, bars: pd.DataFrame) -> np.ndarray[Any, Any]:
-        """Absolute indices of NY tradable bars, or all bars if none match.
+        """Return the absolute indices of NY tradable bars, or all bars if none match.
+
+        Uses the ``session`` column when present, otherwise the configured session window.
 
         Args:
-            bars: Market bars to process.
+            bars: Market bars.
 
         Returns:
-            Array returned by ``_resolve_ny_indices``.
+            Integer array of bar positions.
+
+        Raises:
+            ValueError: If strict research eligibility is set and no NY bars exist.
         """
         if "session" in bars.columns:
             mask = bars["session"].eq("ny").to_numpy()
@@ -764,10 +784,12 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         return ny
 
     def _is_ny_session_boundary(self) -> bool:
-        """True on the last NY bar of a session (next NY index jumps).
+        """Return whether the current bar is the last NY bar of a session.
+
+        True when the next NY index jumps by more than one bar, and on the final eligible bar.
 
         Returns:
-            Whether is ny session boundary meets the requested condition.
+            ``True`` on a session boundary; ``False`` otherwise and when there are no NY bars.
         """
         if self._ny_pos + 1 >= len(self._ny_indices):
             # The final eligible bar is also the end of the available session.
@@ -815,11 +837,13 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         self.step_idx = nxt
 
     def _replay_skipped_bars(self, start: int, end: int) -> None:
-        """Mark-to-market and check SL/TP/age on bars the agent does not step.
+        """Mark to market and check stops, targets and age on bars the agent does not step.
+
+        Stops as soon as the position closes.
 
         Args:
-            start: Numeric value used for the start.
-            end: Numeric value used for the end.
+            start: First bar index replayed.
+            end: Index one past the last replayed bar.
         """
         for i in range(start, end):
             if self.position is None:

@@ -17,13 +17,13 @@ def _empty_entry_diag(
     """Build per-episode rejection counters from one canonical definition.
 
     Args:
-        entry_state_machine: Whether to enable or require the entry state machine.
+        entry_state_machine: Whether the entry state machine is enabled; adds its counters.
         trade_pattern_filter: Whether the trade-pattern allow-list is active; its
             ``rejected_pattern`` counter exists only then, so default runs keep
             their diagnostics schema unchanged.
 
     Returns:
-        Mapping from ``str`` keys to ``int`` values.
+        Counter names mapped to zero.
     """
     diagnostics = {
         "hold_low_intensity": 0,
@@ -90,12 +90,12 @@ def _previous_session_audit(
     """Return the previous-session level used by distribution entry checks.
 
     Args:
-        strategy: Strategy used to select or evaluate trades.
-        row: Row index or record being processed.
-        decision_close: Numeric value used for the decision close.
+        strategy: Strategy; the audit is produced only when it sets ``previous_session_pd_gate``.
+        row: Feature row of the decision bar.
+        decision_close: Close of the decision bar, recorded with the levels.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Audit fields, or an empty dict when the gate is off.
     """
     if not bool(getattr(strategy, "previous_session_pd_gate", False)):
         return {}

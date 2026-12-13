@@ -20,14 +20,14 @@ from .trading_environment_factory import reset_start_mode
 
 
 def _block(config: dict[str, Any], name: str) -> dict[str, Any]:
-    """Process the requested value.
+    """Return the named config section, or an empty dict when it is absent or not a mapping.
 
     Args:
-        config: Configuration values used by this operation.
-        name: Name used to identify the requested file, artifact, or item.
+        config: Config mapping.
+        name: Section name.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The section.
     """
     value = config.get(name, {})
     return value if isinstance(value, dict) else {}
@@ -36,12 +36,21 @@ def _block(config: dict[str, Any], name: str) -> dict[str, Any]:
 def _strategy(config: dict[str, Any], strategy_actions: bool) -> tuple[Any, Any, float]:
     """Recreate the configured strategy and its optional shaping reward.
 
+    Without strategy actions a baseline strategy is returned with no reward. Otherwise
+    po3_ifvg and distribution build their strategy and alignment reward from the config;
+    any other name falls back to the baseline. The strategy receives the minimum reward-to-risk
+    (first rr_range value when structural exits are on) and the setup stop ATR bounds.
+
     Args:
-        config: Configuration values used by this operation.
-        strategy_actions: Whether to enable or require the strategy actions.
+        config: Resolved environment config.
+        strategy_actions: Whether the agent selects strategy actions.
 
     Returns:
-        Values returned by ``_strategy``, in the declared order.
+        (strategy, shaping_reward_or_None, strategy_weight).
+
+    Raises:
+        ValueError: If the previous-session premium/discount gate is on while the feature that
+            supplies it is off.
     """
     if not strategy_actions:
         return BaselineStrategy(), None, 0.0
@@ -153,13 +162,18 @@ def max_episode_steps(config: dict[str, Any]) -> int | None:
 
 
 def make_bundle_env(spec: EnvSpec) -> TradingEnv:
-    """Open the bundle and reconstruct one env using only small config values.
+    """Open the bundle and reconstruct one environment using only small config values.
 
     Args:
-        spec: Spec used by the operation described above.
+        spec: Compact worker spec carrying the bundle directory and resolved config.
 
     Returns:
-        Result of open the bundle and reconstruct one env using only small config values.
+        The environment built from the shared bundle.
+
+    Raises:
+        ValueError: If the VAE is requested, the regime observation lacks the source-normalised
+            D1 features, rr_range or risk_frac_range does not hold two values, or
+            repeated payouts lack a maximum-loss percentage.
     """
     if spec.use_vae:
         raise ValueError(

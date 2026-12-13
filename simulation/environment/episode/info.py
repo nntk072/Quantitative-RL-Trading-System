@@ -46,22 +46,27 @@ class StepInfoRuntimeMixin(RuntimeMixinBase):
         action: int,
         done: bool,
     ) -> tuple[dict[str, np.ndarray[Any, Any]] | None, str, dict[str, Any]]:
-        """Build step info.
+        """Build the step's pre-advance observation, close reason and ``info`` mapping.
+
+        The observation is returned only when the post-advance rebuild will not run; otherwise it is
+        discarded and ``None`` is returned. The close reason is the ``reason`` of the last trade-log
+        row at this bar that is not an open, rejection or stop update. When an entry was refused and
+        not yet logged, a ``reject`` row is appended to the trade log.
 
         Args:
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            valuation_time: Valuation time used by the operation described above.
-            reward_parts: Key-value data used for the reward parts.
-            entry_funnel: Key-value data used for the entry funnel.
-            entry_machine: Entry machine used by the operation described above.
-            entry_state_for_action: Entry state for action used by the operation described above.
+            bar: Current market bar.
+            feat_row: Feature values for the current bar.
+            bar_time: Start time of the current bar.
+            valuation_time: Time at which the step's equity is valued.
+            reward_parts: Reward components by name.
+            entry_funnel: Entry funnel indicators of this step.
+            entry_machine: Entry state machine, or ``None``.
+            entry_state_for_action: Entry state when the action was decoded.
             action: Direction selected after environment eligibility and risk gates.
-            done: Whether to enable or require the done.
+            done: Whether the episode terminated on this step.
 
         Returns:
-            Mapping from ``str`` keys to ``np.ndarray[Any, Any]], str, dict[str, Any]`` values.
+            ``(observation or None, close_reason, info)``.
         """
         # The pre-advance observation is only returned when the post-advance
         # rebuild in _resolve_step_end will not run; otherwise it is discarded.

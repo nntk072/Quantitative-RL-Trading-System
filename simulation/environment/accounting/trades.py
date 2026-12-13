@@ -23,11 +23,15 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
     _pending_realized_r: float | None
 
     def _note_close(self, pnl: float, realized_r: float | None = None) -> None:
-        """Record realized close PnL/R and start the post-close entry cooldown.
+        """Record the realized close PnL/R and start the post-close entry cooldown.
+
+        Only the first close of a step sets the stored values, so several TP legs executing in one
+        step keep the aggregate already accumulated by :meth:`_stamp_exit`. The cooldown applies
+        only to strategy actions with ``entry_cooldown_bars > 0``.
 
         Args:
-            pnl: Numeric value used for the pnl.
-            realized_r: Realized r used by the operation described above.
+            pnl: Realized close PnL in account currency.
+            realized_r: Realized R multiple; defaults to the pending value, if any.
         """
         # The exit fill has already been counted by _stamp_exit. Retain the
         # aggregate when several TP legs execute inside the same env.step().
@@ -42,11 +46,18 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
             self._cooldown_until_bar = self.step_idx + self.entry_cooldown_bars
 
     def _stamp_exit(self, record: dict[str, Any], fill_price: float) -> None:
-        """Stamp one unique fill and accumulate its net realised PnL/R once.
+        """Stamp one close fill with identity and cashflow fields and accumulate its PnL/R once.
+
+        Does nothing when no position is open or ``record`` already has a ``fill_id``. Mutates
+        ``record`` and the open position. Merges pending fill-cost provenance and the active
+        step's execution metadata, derives the closed size from the entry quantity and earlier
+        fills, and writes gross price PnL, exit commission, net PnL and realized R (net PnL over
+        planned risk). When the position is fully closed it also writes position-level net PnL and
+        R, and copies them onto the matching ``open`` row of the trade log.
 
         Args:
-            record: Key-value data used for the record.
-            fill_price: Numeric value used for the fill price.
+            record: Close-event row, updated in place.
+            fill_price: Executed exit price in index points.
         """
         pos = self.position
         if pos is None or "fill_id" in record:
@@ -84,10 +95,10 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
         if active_execution is not None:
             for key, value in active_execution["metadata"].items():
                 record.setdefault(key, value)
-                # The environment uses observed ticks only for triggered stop/target
-                # exits. Other fills use the bar open, bar close, or an OHLC-derived
-                # level. Preserve that distinction in every raw fill record so reports
-                # can audit execution-source parity by chronological split.
+        # The environment uses observed ticks only for triggered stop/target
+        # exits. Other fills use the bar open, bar close, or an OHLC-derived
+        # level. Preserve that distinction in every raw fill record so reports
+        # can audit execution-source parity by chronological split.
         record.setdefault(
             "fill_quote_source",
             "bar_range_level" if record.get("time_precision") == "bar_interval" else "bar_close",
@@ -100,8 +111,8 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
             record.setdefault("fill_time", None)
         else:
             record.setdefault("fill_time", record.get("time"))
-            # close_position has already reduced pos.size. Derive each fill's size
-            # from immutable entry quantity and previously stamped exit quantities.
+        # close_position has already reduced pos.size. Derive each fill's size
+        # from immutable entry quantity and previously stamped exit quantities.
         initial = float(pos.initial_size or pos.tp_initial_size or pos.size)
         close_size = max(0.0, initial - float(pos.filled_size) - float(pos.size))
         if close_size <= 1e-9 and "size" in record:

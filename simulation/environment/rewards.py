@@ -34,7 +34,7 @@ def empty_reward_parts() -> dict[str, float]:
     """Zero split of one step reward. The keys sum to the returned reward.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Every reward component key mapped to ``0.0``.
     """
     return {key: 0.0 for key in REWARD_PART_KEYS}
 
@@ -74,12 +74,12 @@ def fit_reward_parts(parts: dict[str, float], raw: float, clipped: float) -> dic
     """Scale a split so it sums to the clipped reward the agent receives.
 
     Args:
-        parts: Key-value data used for the parts.
-        raw: Numeric value used for the raw.
-        clipped: Numeric value used for the clipped.
+        parts: Reward components by name.
+        raw: Sum of the components before clipping.
+        clipped: Reward after clipping.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        The components on the full key set, multiplied by clipped / raw when clipping changed the reward.
     """
     out = empty_reward_parts()
     out.update({key: float(value) for key, value in parts.items()})
@@ -96,16 +96,16 @@ def _soft_band_penalty(
     *,
     weight: float = 0.5,
 ) -> float:
-    """Linear penalty in ``(soft, hard]``; 0 below soft.
+    """Return a linear penalty that rises from 0 at the soft limit to weight at the hard limit.
 
     Args:
-        value: Value to process.
-        soft: Soft used by the operation described above.
-        hard: Numeric value used for the hard.
-        weight: Numeric value used for the weight.
+        value: Current measured value.
+        soft: Start of the ramp; the penalty is zero when unset or not positive.
+        hard: End of the ramp.
+        weight: Penalty at or above the hard limit.
 
     Returns:
-        Numeric result returned by ``_soft_band_penalty``.
+        Penalty in [0, weight]; zero at or below the soft limit.
     """
     soft_v = float(soft) if soft is not None and soft > 0.0 else 0.0
     if soft_v <= 0.0 or hard <= soft_v or value <= soft_v:
@@ -115,10 +115,10 @@ def _soft_band_penalty(
 
 
 def _fresh_band_state() -> dict[str, bool]:
-    """Process band state.
+    """Return the per-episode record of which soft bands are currently entered.
 
     Returns:
-        Whether fresh band state meets the requested condition.
+        Dict with soft_daily, soft_year and soft_trailing all False.
     """
     return {"soft_daily": False, "soft_year": False, "soft_trailing": False}
 
@@ -132,18 +132,18 @@ def _charge_band_once(
     *,
     weight: float = 0.5,
 ) -> float:
-    """Penalise the bar that enters the band. Later bars inside it pay nothing.
+    """Penalise the bar that enters a soft band. Later bars inside it pay nothing.
 
     Args:
-        state: State object read or updated by the operation.
-        key: Text or path value identifying the key.
-        value: Value to process.
-        soft: Soft used by the operation described above.
-        hard: Numeric value used for the hard.
-        weight: Numeric value used for the weight.
+        state: Band-entered flags, updated in place.
+        key: Band name in state.
+        value: Current measured value.
+        soft: Start of the ramp.
+        hard: End of the ramp.
+        weight: Penalty at or above the hard limit.
 
     Returns:
-        Numeric result returned by ``_charge_band_once``.
+        Negative penalty on the entering bar; zero otherwise.
     """
     penalty = _soft_band_penalty(value, soft, hard, weight=weight)
     inside = penalty > 0.0
@@ -156,16 +156,16 @@ class DSRReward:
     """Online differential Sharpe reward with FTMO soft penalties."""
 
     def __init__(self, eta: float = 0.01, *, breach_penalty: float = -1.0) -> None:
-        """Initialize DSRReward and its owned state.
+        """Initialize the differential-Sharpe reward.
 
         Args:
-            eta: Numeric value used for the eta.
-            breach_penalty: Numeric value used for the breach penalty.
+            eta: Adaptation rate of the running return moments.
+            breach_penalty: Reward returned on a hard breach.
         """
-        self.eta = eta  # EMA damping for A and B estimates
+        self.eta = eta
         self.breach_penalty = float(breach_penalty)
-        self._A: float = 0.0  # EMA of returns
-        self._B: float = 0.0  # EMA of squared returns
+        self._A: float = 0.0
+        self._B: float = 0.0
         self._band_inside = _fresh_band_state()
         self.last_parts: dict[str, float] = empty_reward_parts()
 
@@ -194,37 +194,40 @@ class DSRReward:
         realized_r: float | None = None,  # noqa: ARG002
         equity: float | None = None,  # noqa: ARG002
     ) -> float:
-        """Compute the DSR reward for one step.
+        """Compute the differential Sharpe reward for one step plus soft-band penalties.
+
+        The step return is step_pnl / initial_balance. Running first and second moments are
+        updated with eta and the DSR is zero while the variance estimate is at or below 1e-10.
+        Each soft band is charged once, on the bar that enters it. The sum is clipped to
+        [-10, 10]; a breach returns breach_penalty unclipped.
 
         Args:
-            step_pnl: Realised + unrealised P&L change for this bar.
+            step_pnl: Equity change of this step in account currency.
             daily_loss: Current daily loss in account currency.
-            daily_loss_limit: Hard daily-loss threshold.
-            soft_daily_loss_limit: Optional start of the soft daily-loss penalty ramp.
-            loss_from_initial: Loss measured from initial account balance.
-            soft_max_loss_limit: Optional start of the total-loss penalty ramp.
-            max_loss_limit: Hard total-loss threshold.
-            trailing_dd: Current drawdown from the running equity peak.
-            soft_trailing_dd_limit: Optional start of the trailing-drawdown penalty ramp.
-            trailing_dd_limit: Hard trailing-drawdown threshold; zero disables the check.
-            initial_balance: For normalisation.
-            breach: Hard FTMO guardrail breached → large negative terminal reward.
-            realized_close_pnl: Optional realized P&L metadata; not used by this reward.
+            daily_loss_limit: Hard daily-loss limit.
+            soft_daily_loss_limit: Start of the soft daily-loss ramp; falls back to a default when unset or not positive.
+            loss_from_initial: Loss from the initial balance in account currency.
+            soft_max_loss_limit: Start of the total-loss ramp.
+            max_loss_limit: Hard total-loss limit.
+            trailing_dd: Current trailing drawdown in account currency.
+            soft_trailing_dd_limit: Start of the trailing-drawdown ramp.
+            trailing_dd_limit: Hard trailing-drawdown limit.
+            initial_balance: Initial balance used for normalization.
+            breach: Whether a hard breach occurred; returns the breach penalty.
+            realized_close_pnl: Optional realized PnL metadata; not used by this reward.
             realized_r: Optional realized R-multiple metadata; not used by this reward.
-            equity: Optional account-equity metadata; not used by this reward.
+            equity: Optional equity metadata; not used by this reward.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            The clipped reward.
         """
         if breach:
             penalty = self.breach_penalty
             self.last_parts = fit_reward_parts({"breach": penalty}, penalty, penalty)
             return penalty
 
-            # Normalise P&L to relative return
         r = step_pnl / initial_balance
 
-        # Update EMA estimates
         A_prev = self._A
         B_prev = self._B
         self._A = A_prev + self.eta * (r - A_prev)
@@ -236,7 +239,6 @@ class DSRReward:
         else:
             dsr = (self._B * (r - A_prev) - 0.5 * self._A * (r**2 - B_prev)) / (denom**1.5)
 
-            # Soft brick → hard limit: linear penalty between soft and hard daily loss.
         soft = (
             float(soft_daily_loss_limit)
             if soft_daily_loss_limit is not None and soft_daily_loss_limit > 0.0
@@ -285,13 +287,13 @@ class PnLReward:
         breach_penalty: float = -1.0,
         soft_band_weight: float = 0.05,
     ) -> None:
-        """Initialize PnLReward and its owned state.
+        """Initialize the realized-PnL reward.
 
         Args:
-            soft_loss_frac: Numeric value used for the soft loss frac.
-            dsr_weight: Numeric value used for the dsr weight.
-            breach_penalty: Numeric value used for the breach penalty.
-            soft_band_weight: Numeric value used for the soft band weight.
+            soft_loss_frac: Fraction of equity used as the daily soft-band start when none is set.
+            dsr_weight: Weight of an auxiliary DSR component; zero disables it.
+            breach_penalty: Reward returned on a hard breach.
+            soft_band_weight: Penalty weight of each soft band.
         """
         self.soft_loss_frac = soft_loss_frac
         self.dsr_weight = float(dsr_weight)
@@ -326,27 +328,31 @@ class PnLReward:
         realized_r: float | None = None,
         equity: float | None = None,
     ) -> float:
-        """Process PnLReward.
+        """Compute the realized-PnL reward for one step.
+
+        Only a bar that closes a trade carries PnL (as a fraction of the initial balance), plus
+        once-per-entry soft-band penalties and an optional weighted DSR component. The sum is
+        clipped to [-10, 10]; a breach returns breach_penalty unclipped.
 
         Args:
-            step_pnl: Numeric value used for the step pnl.
-            daily_loss: Numeric value used for the daily loss.
-            daily_loss_limit: Numeric value used for the daily loss limit.
-            soft_daily_loss_limit: Soft daily loss limit used by the operation described above.
-            loss_from_initial: Numeric value used for the loss from initial.
-            soft_max_loss_limit: Soft max loss limit used by the operation described above.
-            max_loss_limit: Numeric value used for the max loss limit.
-            trailing_dd: Numeric value used for the trailing dd.
-            soft_trailing_dd_limit: Soft trailing dd limit used by the operation described above.
-            trailing_dd_limit: Numeric value used for the trailing dd limit.
-            initial_balance: Numeric value used for the initial balance.
-            breach: Whether to enable or require the breach.
-            realized_close_pnl: Realized close pnl used by the operation described above.
-            realized_r: Realized r used by the operation described above.
+            step_pnl: Equity change of this step in account currency.
+            daily_loss: Current daily loss in account currency.
+            daily_loss_limit: Hard daily-loss limit.
+            soft_daily_loss_limit: Start of the soft daily-loss ramp; falls back to a default when unset or not positive.
+            loss_from_initial: Loss from the initial balance in account currency.
+            soft_max_loss_limit: Start of the total-loss ramp.
+            max_loss_limit: Hard total-loss limit.
+            trailing_dd: Current trailing drawdown in account currency.
+            soft_trailing_dd_limit: Start of the trailing-drawdown ramp.
+            trailing_dd_limit: Hard trailing-drawdown limit.
+            initial_balance: Initial balance used for normalization.
+            breach: Whether a hard breach occurred; returns the breach penalty.
+            realized_close_pnl: Realized PnL of a trade closed on this bar, if any.
+            realized_r: Realized R-multiple of a trade closed on this bar, if any.
             equity: Current account equity in account currency.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            The clipped reward.
         """
         if breach:
             penalty = self.breach_penalty
@@ -430,11 +436,11 @@ class RMultipleReward:
     """
 
     def __init__(self, *, breach_penalty: float = -1.0, soft_band_weight: float = 0.05) -> None:
-        """Initialize RMultipleReward and its owned state.
+        """Initialize the realized R-multiple reward.
 
         Args:
-            breach_penalty: Numeric value used for the breach penalty.
-            soft_band_weight: Numeric value used for the soft band weight.
+            breach_penalty: Reward returned on a hard breach.
+            soft_band_weight: Penalty weight of each soft band.
         """
         self.breach_penalty = float(breach_penalty)
         self.soft_band_weight = float(soft_band_weight)
@@ -466,27 +472,31 @@ class RMultipleReward:
         realized_r: float | None = None,
         equity: float | None = None,
     ) -> float:
-        """Process RMultipleReward.
+        """Compute the realized R-multiple reward for one step.
+
+        Only the bar that closes a trade carries its realized R; holding bars score 0, so the agent
+        is never paid for sitting still. Once-per-entry soft-band penalties are added and the sum is
+        clipped to [-10, 10]; a breach returns breach_penalty unclipped.
 
         Args:
-            step_pnl: Numeric value used for the step pnl.
-            daily_loss: Numeric value used for the daily loss.
-            daily_loss_limit: Numeric value used for the daily loss limit.
-            soft_daily_loss_limit: Soft daily loss limit used by the operation described above.
-            loss_from_initial: Numeric value used for the loss from initial.
-            soft_max_loss_limit: Soft max loss limit used by the operation described above.
-            max_loss_limit: Numeric value used for the max loss limit.
-            trailing_dd: Numeric value used for the trailing dd.
-            soft_trailing_dd_limit: Soft trailing dd limit used by the operation described above.
-            trailing_dd_limit: Numeric value used for the trailing dd limit.
-            initial_balance: Numeric value used for the initial balance.
-            breach: Whether to enable or require the breach.
-            realized_close_pnl: Realized close pnl used by the operation described above.
-            realized_r: Realized r used by the operation described above.
+            step_pnl: Equity change of this step in account currency.
+            daily_loss: Current daily loss in account currency.
+            daily_loss_limit: Hard daily-loss limit.
+            soft_daily_loss_limit: Start of the soft daily-loss ramp; falls back to a default when unset or not positive.
+            loss_from_initial: Loss from the initial balance in account currency.
+            soft_max_loss_limit: Start of the total-loss ramp.
+            max_loss_limit: Hard total-loss limit.
+            trailing_dd: Current trailing drawdown in account currency.
+            soft_trailing_dd_limit: Start of the trailing-drawdown ramp.
+            trailing_dd_limit: Hard trailing-drawdown limit.
+            initial_balance: Initial balance used for normalization.
+            breach: Whether a hard breach occurred; returns the breach penalty.
+            realized_close_pnl: Realized PnL of a trade closed on this bar, if any.
+            realized_r: Realized R-multiple of a trade closed on this bar, if any.
             equity: Current account equity in account currency.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            The clipped reward.
         """
         if breach:
             penalty = self.breach_penalty
@@ -506,8 +516,6 @@ class RMultipleReward:
             if soft_daily_loss_limit is not None and soft_daily_loss_limit > 0.0
             else 0.01 * max(eq, 1.0)
         )
-        # Soft penalties stay in dollars and are rescaled to R units via the fixed
-        # risk, so the trade term and the guardrail term share one scale.
         parts["soft_daily"] = _charge_band_once(
             self._band_inside,
             "soft_daily",
@@ -543,11 +551,14 @@ class EquityDeltaReward:
     """Dense incremental R reward using mark-to-market equity changes."""
 
     def __init__(self, fixed_risk_usd: float, *, breach_penalty: float = -10.0) -> None:
-        """Initialize EquityDeltaReward and its owned state.
+        """Initialize the fixed-risk equity-change reward.
 
         Args:
-            fixed_risk_usd: Numeric value used for the fixed risk usd.
-            breach_penalty: Numeric value used for the breach penalty.
+            fixed_risk_usd: Dollar amount that defines 1R; must be finite and positive.
+            breach_penalty: Reward returned on a hard breach.
+
+        Raises:
+            ValueError: If fixed_risk_usd is not finite and positive.
         """
         if not np.isfinite(fixed_risk_usd) or fixed_risk_usd <= 0.0:
             raise ValueError("equity_delta_r requires fixed_risk_usd > 0")
@@ -560,15 +571,18 @@ class EquityDeltaReward:
         self.last_parts = empty_reward_parts()
 
     def __call__(self, step_pnl: float, *, breach: bool = False, **_: object) -> float:
-        """Process EquityDeltaReward.
+        """Return the step equity change in units of the fixed risk.
 
         Args:
-            step_pnl: Numeric value used for the step pnl.
-            breach: Whether to enable or require the breach.
-            **_: _ used by the operation described above.
+            step_pnl: Equity change of this step in account currency.
+            breach: Whether a hard breach occurred; returns the breach penalty.
+            **_: Unused shared-interface fields.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            step_pnl / fixed_risk_usd, or the breach penalty.
+
+        Raises:
+            ValueError: If the scaled change is not finite.
         """
         if breach:
             reward = self.breach_penalty
@@ -591,11 +605,14 @@ class EquityLogGrowthReward:
     """
 
     def __init__(self, scale: float = 100.0, *, breach_penalty: float = -10.0) -> None:
-        """Initialize EquityLogGrowthReward and its owned state.
+        """Initialize the log equity growth reward.
 
         Args:
-            scale: Numeric value used for the scale.
-            breach_penalty: Numeric value used for the breach penalty.
+            scale: Positive multiplier applied to log growth.
+            breach_penalty: Negative reward assigned when equity is not positive.
+
+        Raises:
+            ValueError: If scale is not finite and positive, or breach_penalty is not finite and negative.
         """
         if isinstance(scale, bool) or not np.isfinite(scale) or scale <= 0.0:
             raise ValueError("equity_log_growth scale must be finite and positive")
@@ -617,16 +634,19 @@ class EquityLogGrowthReward:
         equity: float | None = None,
         **_: object,
     ) -> float:
-        """Process EquityLogGrowthReward.
+        """Return scaled log equity growth for one transition.
 
         Args:
-            step_pnl: Numeric value used for the step pnl.
-            previous_equity: Previous equity used by the operation described above.
-            equity: Current account equity in account currency.
-            **_: _ used by the operation described above.
+            step_pnl: Unused; the reward is computed from the equity endpoints.
+            previous_equity: Equity before the transition.
+            equity: Equity after the transition.
+            **_: Unused shared-interface fields.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            scale * (log(equity) - log(previous_equity)), or the breach penalty when equity is not positive.
+
+        Raises:
+            ValueError: If an endpoint is missing or not finite, previous_equity is not positive, or the reward is not finite.
         """
         if previous_equity is None or equity is None:
             raise ValueError("equity_log_growth requires previous_equity and equity")
@@ -660,13 +680,16 @@ class EquityLogGrowthDrawdownReward:
         daily_drawdown_weight: float = 1.0,
         breach_penalty: float = -10.0,
     ) -> None:
-        """Initialize the registered R1 reward and its drawdown anchors.
+        """Initialize the log-growth reward with drawdown-increase penalties.
 
         Args:
             scale: Positive multiplier applied to log equity growth.
             peak_drawdown_weight: Nonnegative penalty weight for peak drawdown increases.
             daily_drawdown_weight: Nonnegative penalty weight for daily drawdown increases.
             breach_penalty: Negative reward assigned to a hard risk breach.
+
+        Raises:
+            ValueError: If any parameter is boolean or not finite, scale is not positive, a weight is negative, or breach_penalty is not negative.
         """
         values = (scale, peak_drawdown_weight, daily_drawdown_weight, breach_penalty)
         if any(isinstance(value, bool) for value in values) or not all(
@@ -703,10 +726,10 @@ class EquityLogGrowthDrawdownReward:
         hard_breach: bool = False,
         **_: object,
     ) -> float:
-        """Compute R1 using percentage-point drawdown increases only.
+        """Compute scaled log growth minus penalties for percentage-point drawdown increases only.
 
         Args:
-            step_pnl: Step PnL provided by the shared reward interface.
+            step_pnl: Unused; the reward is computed from the equity endpoints.
             previous_equity: Account equity before the current transition.
             equity: Account equity after the current transition.
             peak_drawdown_pct: Current peak drawdown percentage.
@@ -716,6 +739,9 @@ class EquityLogGrowthDrawdownReward:
 
         Returns:
             Scaled log equity growth less incremental drawdown penalties.
+
+        Raises:
+            ValueError: If an input is missing, not finite or negative, previous_equity is not positive, equity is not positive without a hard breach, or the reward is not finite.
         """
         if previous_equity is None or equity is None:
             raise ValueError("equity_log_growth_drawdown requires both equity endpoints")

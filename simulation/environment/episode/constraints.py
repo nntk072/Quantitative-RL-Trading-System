@@ -38,25 +38,36 @@ class StepConstraintsRuntimeMixin(RuntimeMixinBase):
         entry_fill_time: Any,
         market_fill_idx: int,
     ) -> tuple[bool, bool, bool, bool]:
-        # Check guardrails
-        """Process step constraints.
+        """Apply protective exits, account guardrails and pending-order handling for one step.
+
+        Order of effects: stop, target and position guards on the open position (skipped when the
+        position was entered at this bar's close, so the bar's earlier high and low cannot trigger
+        them); account-level guardrail breaches after those protective events; peak and
+        end-of-day trailing-drawdown rules; cancellation of a resting limit order blocked by an
+        account, session, news, drawdown, soft-guardrail or stale-setup condition; then execution
+        of a due delayed entry through the entry path. Mutates the position, account, trade log and
+        pending-order state.
 
         Args:
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            fill_time: Fill time used by the operation described above.
-            pending_due: Whether to enable or require the pending due.
-            entry_fill_bid: Numeric value used for the entry fill bid.
-            entry_fill_ask: Numeric value used for the entry fill ask.
-            entry_fill_time: Entry fill time used by the operation described above.
-            market_fill_idx: Numeric value used for the market fill idx.
+            bar: Current market bar.
+            feat_row: Feature values for the current bar.
+            bar_time: Start time of the current bar.
+            session_id: Session id of the current bar.
+            fill_bid: Bid used for marking and protective fills.
+            fill_ask: Ask used for marking and protective fills.
+            fill_time: Time of the fill quote.
+            pending_due: Whether a delayed entry is due to fill on this bar.
+            entry_fill_bid: Bid for the due entry's fill.
+            entry_fill_ask: Ask for the due entry's fill.
+            entry_fill_time: Time of the due entry's fill.
+            market_fill_idx: Bar index of the market fill.
 
         Returns:
-            Whether enforce step constraints meets the requested condition.
+            ``(done, truncated, session_blocked, peak_dd_block)`` after this step's constraints.
+
+        Raises:
+            RuntimeError: If a due limit order has no executable tick quote, or a pending order
+                opens without a matching position event or fill evidence in the trade log.
         """
         position_has_completed_bar = True
         if self.position is not None and self.position.entry_timestamp is not None:

@@ -66,18 +66,28 @@ def _repeated_payout_size(
     entry_price: float,
     stop_price: float,
 ) -> tuple[float, dict[str, float]]:
-    """Size one position against repeated-payout account capacity and reserves.
+    """Size one position against repeated-payout risk capacity and execution reserve.
+
+    The requested risk (``risk_frac`` of equity) is approved against the daily and account
+    capacity, then capped by the per-trade limit and ``max_loss_per_trade_usd``. Lots come
+    from the approved budget less the modeled per-lot execution reserve (slippage and
+    commission), bounded by ``min_lot``/``max_lot`` and rounded to ``lot_step``.
 
     Args:
-        state: Mutable account state used for capacity calculations.
-        settings: Backtest and execution settings for the position.
-        guardrails: Account-level risk constraints.
-        risk_frac: Policy-selected fraction of eligible risk capacity.
+        state: Account state used for equity and remaining capacity.
+        settings: Backtest settings with the trading policy, cost model and lot limits.
+        guardrails: Account guardrails supplying the per-trade limit and loss floor.
+        risk_frac: Policy-selected fraction of equity requested as risk.
         entry_price: Planned entry price.
-        stop_price: Planned stop price used to compute position risk.
+        stop_price: Planned stop price; ``entry_price - stop_price`` is the stop distance.
 
     Returns:
-        Approved lot size and a breakdown of requested, approved, and reserved risk.
+        Approved lot size and a dict with ``requested_risk_usd``, ``approved_risk_usd``,
+        ``execution_reserve_usd``, ``modeled_stop_risk_usd``, ``risk_cash`` and
+        ``all_in_risk_usd``.
+
+    Raises:
+        ValueError: If ``settings.trading_policy`` is missing or not in repeated-payout mode.
     """
     policy = settings.trading_policy
     if policy is None or not policy.repeated_payout:
@@ -158,36 +168,51 @@ def apply_policy_action(
     selected_geometry: TradeSetupGeometryChoice | None = None,
     entry_reference_price: float | None = None,
 ) -> None:
-    """Apply one policy action using the next executable quote.
+    """Apply one policy action at decision bar ``i``, mutating ``state`` and the broker account.
+
+    The exit action closes the open position at the resolved bar execution quote, with no
+    quote-wait cap. A long or short action first closes an opposing position, then returns
+    without entering if a position is still open or if overnight blocking is set and the next
+    bar is the last NY bar. Otherwise it resolves the entry quote and appends a ``reject``
+    row to ``state.trade_log`` when no executable tick arrives within the wait cap (tick book
+    present) or when the tick entry cost exceeds ``tick_fill_slippage_points``. Accepted
+    entries are sized, given stop and target levels, opened through the broker, and logged.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        broker: Broker used by the operation described above.
-        guardrails: Guardrails used by the operation described above.
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        i: Numeric value used for the i.
-        bar_time: Bar time used by the operation described above.
-        session: Session identifier used by the operation.
-        action: Action to apply to the current state.
-        resolve_bar_execution: Resolve bar execution used by the operation described above.
-        is_last_ny_bar: Predicate for the last bar in the active session.
+        state: Backtest state; the position, trade log and sessions-with-trades are updated.
+        settings: Immutable backtest settings.
+        broker: Simulated broker used to open and close positions.
+        guardrails: Account guardrails supplying risk limits.
+        bars: Market bars indexed by bar time.
+        features: Feature frame aligned to ``bars``.
+        i: Decision bar position.
+        bar_time: Timestamp of decision bar ``i``.
+        session: Session id of the decision bar.
+        action: Signal; ``1`` long, ``-1`` short, ``settings.exit_action`` close, otherwise hold.
+        resolve_bar_execution: Callable returning ``(quote, time, source, metadata)`` for an
+            optional order submission time.
+        is_last_ny_bar: Predicate for the last NY bar of a session.
         feature_index: Original decision row for a scheduled delayed entry.
         decision_bar_time: Original policy decision bar for a delayed entry.
-        order_submission_time: Timestamp when the market/limit order became active.
+        order_submission_time: Timestamp when the market or limit order became active.
         order_id: Identifier of a scheduled delayed entry.
         decision_id: Identifier of the policy decision that created this action.
-        trade_setup: Canonical setup identity selected by the policy, when
-            running the opt-in mask-aware action path.
-        trade_setup_event_identity: Source-event timestamp identity selected
-            for the setup, propagated through delayed orders and position events.
-        selected_risk_frac: Risk fraction selected by a schema-versioned policy.
-        selected_geometry: Stop, target, and exit coordinates selected by a
-            schema-versioned setup policy.
-        entry_reference_price: Intended order price used to size and place
-            protection for a pending limit fill. The broker still records the
-            actual executable quote as the position entry price.
+        trade_setup: Canonical setup identity selected by the policy, when running the
+            mask-aware action path.
+        trade_setup_event_identity: Source-event timestamp identity selected for the setup,
+            propagated through delayed orders and position events.
+        selected_risk_frac: Risk fraction selected by a schema-versioned policy; falls back
+            to ``settings.risk_frac``.
+        selected_geometry: Stop, target, and exit coordinates selected by a schema-versioned
+            setup policy.
+        entry_reference_price: Intended order price used to size and place protection for a
+            pending limit fill. The broker still records the actual executable quote as the
+            position entry price.
+
+    Raises:
+        ValueError: If ``entry_reference_price`` is given but is not finite and positive.
+        TickExecutionUnavailable: Re-raised when the entry quote cannot be resolved and no tick
+            book is configured.
     """
     selected_setup_context: dict[str, Any] = {}
     if trade_setup is not None:

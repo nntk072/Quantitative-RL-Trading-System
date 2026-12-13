@@ -18,10 +18,11 @@ class EntryRuntimeMixin(RuntimeMixinBase):
     """Expose entry and setup evidence produced by the current transition."""
 
     def _prior_open_payload(self) -> dict[str, float | str] | None:
-        """Detector fields for the open that happened on this step.
+        """Return detector fields of the open that happened on this step, or ``None``.
 
         Returns:
-            Mapping from ``str`` keys to ``float | str`` values.
+            Numeric and text fields read from the last ``open`` trade-log row, or ``None`` when no
+            position opened this step.
         """
         if not self._opened_this_step or not self.trade_log:
             return None
@@ -30,13 +31,13 @@ class EntryRuntimeMixin(RuntimeMixinBase):
             return None
 
         def _num(value: Any) -> float:
-            """Process EntryRuntimeMixin.
+            """Convert ``value`` to float, returning NaN when it is not numeric.
 
             Args:
-                value: Value to process.
+                value: Value from the trade-log row.
 
             Returns:
-                Numeric result returned by ``_num``.
+                The float, or ``nan`` on ``TypeError`` or ``ValueError``.
             """
             try:
                 return float(value)
@@ -44,13 +45,13 @@ class EntryRuntimeMixin(RuntimeMixinBase):
                 return float("nan")
 
         def _text(value: Any) -> str:
-            """Process EntryRuntimeMixin.
+            """Convert ``value`` to a string, mapping ``None`` to an empty string.
 
             Args:
-                value: Value to process.
+                value: Value from the trade-log row.
 
             Returns:
-                Text returned by ``_text``.
+                The string form, or ``""`` for ``None``.
             """
             if value is None:
                 return ""
@@ -80,18 +81,18 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         feat_row: FeatureRow | pd.Series,
         bar_time: Any,
     ) -> dict[str, Any]:
-        """Action coordinates and context for one strategy open.
+        """Return the action coordinates and market context recorded on one strategy open.
 
         Args:
-            placed: Placed used by the operation described above.
+            placed: Placed order geometry (stop, target and their references).
             entry_price: Price at which the position was opened.
-            risk_frac: Numeric value used for the risk frac.
-            entry_equity: Numeric value used for the entry equity.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
+            risk_frac: Decoded risk fraction.
+            entry_equity: Account equity before the open.
+            feat_row: Feature values for the decision bar.
+            bar_time: Start time of the decision bar.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Dict of decision fields for the ``open`` trade row.
         """
         from market_data.transforms.sessions import get_session
 
@@ -177,20 +178,20 @@ class EntryRuntimeMixin(RuntimeMixinBase):
             "entry_idea_gap_reactions": idea_context["gap_reactions"],
             "entry_idea_zones": idea_context["zones"],
             "entry_idea_overlap_count": len(idea_context["ideas"]),
-            # risk_cash is set unconditionally on the open row from the filled
-            # lots, not here: reporting the requested budget let risk_cash read
-            # 500.0 on trades that really risked $0.82, because min_lot and
-            # max_loss_cap had clamped lots below the request.
+            # risk_cash is recorded on the open row from the filled lots, not here:
+            # min_lot and max_loss_cap can clamp lots below the requested budget.
             "session": session,
             "volatility_regime": self._volatility_regime(),
             "trend_regime": self._trend_regime(feat_row),
         }
 
     def _volatility_regime(self) -> str:
-        """Causal tertile of ``atr_5`` over bars already seen in this episode.
+        """Classify ``atr_5`` into a causal tertile over bars already seen in this episode.
 
         Returns:
-            Text returned by ``_volatility_regime``.
+            ``"low"`` when the current value is at or below the lower tertile of the finite values
+            so far, ``"high"`` when at or above the upper tertile, otherwise ``"mid"``; ``""`` when
+            fewer than three finite values exist or ``atr_5`` is unavailable.
         """
         if self._bundle_arrays is not None:
             values = self._bundle_arrays["atr_5"][: self.step_idx + 1]
@@ -220,13 +221,14 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         return "mid"
 
     def _trend_regime(self, feat_row: FeatureRow | pd.Series) -> str:
-        """Process regime.
+        """Classify the higher-timeframe day bias of the current row.
 
         Args:
             feat_row: Feature values for the current market bar.
 
         Returns:
-            Text returned by ``_trend_regime``.
+            ``"up"`` for positive ``htf_day_bias``, ``"down"`` for negative, ``"flat"`` for zero, and
+            ``""`` when the feature is missing or not finite.
         """
         if "htf_day_bias" not in feat_row.index:
             return ""
@@ -243,13 +245,14 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         return "flat"
 
     def _min_sl_distance(self, feat_row: FeatureRow | pd.Series) -> float:
-        """Minimum allowed |entry - SL| in price points.
+        """Return the minimum allowed ``|entry - stop|`` in price points.
 
         Args:
-            feat_row: Feature values for the current market bar.
+            feat_row: Feature values; ``atr_5`` (else ``atr``) scales the ATR term.
 
         Returns:
-            Numeric result returned by ``_min_sl_distance``.
+            The larger of ``min_sl_points`` and ``min_sl_atr_mult`` times a finite positive ATR
+            (zero when ATR is missing or not positive).
         """
         atr_val = feat_row.get("atr_5", feat_row.get("atr", np.nan))
         atr_f = float(atr_val) if atr_val is not None else float("nan")
@@ -264,16 +267,16 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         candidates: list[tuple[str, float]],
         min_dist: float,
     ) -> list[tuple[str, float]]:
-        """Process sl candidates.
+        """Drop stop candidates closer to the entry than ``min_dist`` using the shared filter.
 
         Args:
-            direction: Signed trade direction: 1 for long and -1 for short.
-            entry_price: Price at which the position was opened.
-            candidates: Items supplied for the candidates, in input order.
-            min_dist: Numeric value used for the min dist.
+            direction: Trade direction, ``1`` long or ``-1`` short.
+            entry_price: Planned entry price.
+            candidates: ``(name, price)`` stop candidates.
+            min_dist: Minimum allowed entry-to-stop distance.
 
         Returns:
-            Values returned by ``_filter_sl_candidates``, in the declared order.
+            The candidates that remain, as ``(name, price)`` pairs.
         """
         return filter_sl_candidates(
             direction=direction,
@@ -283,10 +286,10 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         )
 
     def _max_tp_here(self) -> float:
-        """Reachable take-profit distance at the current bar, or NaN.
+        """Return the reachable take-profit distance at the current bar.
 
         Returns:
-            Numeric result returned by ``_max_tp_here``.
+            The precomputed distance for ``step_idx`` in price points, or NaN when unavailable or out of range.
         """
         if self._max_tp_dist is None:
             return float("nan")
@@ -296,15 +299,15 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         return float(self._max_tp_dist[i])
 
     def _rr_fits(self, entry_price: float, sl_price: float, rr_ratio: float) -> bool:
-        """Process fits.
+        """Return whether the reward-to-risk target fits within the reachable distance.
 
         Args:
-            entry_price: Price at which the position was opened.
-            sl_price: Numeric value used for the sl price.
-            rr_ratio: Numeric value used for the rr ratio.
+            entry_price: Planned entry price.
+            sl_price: Planned stop price.
+            rr_ratio: Reward-to-risk ratio to test.
 
         Returns:
-            Whether rr fits meets the requested condition.
+            ``True`` if ``rr_reaches`` accepts the ratio against the current bar's reachable take-profit distance.
         """
         from features.context.reachability import rr_reaches
 
@@ -320,18 +323,18 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         feat_row: FeatureRow | pd.Series | None = None,
         max_tp_distance: float | None = None,
     ) -> float | None:
-        """Resolve trader tp.
+        """Resolve a take-profit price from a reward fraction.
 
         Args:
-            direction: Signed trade direction: 1 for long and -1 for short.
-            entry_price: Price at which the position was opened.
-            sl_price: Numeric value used for the sl price.
-            reward_fraction: Numeric value used for the reward fraction.
-            feat_row: Feature values for the current market bar.
-            max_tp_distance: Max tp distance used by the operation described above.
+            direction: Trade direction, ``1`` long or ``-1`` short.
+            entry_price: Entry price.
+            sl_price: Stop price.
+            reward_fraction: Selected fraction of the allowed reward range.
+            feat_row: Unused.
+            max_tp_distance: Largest reachable target distance, or ``None``.
 
         Returns:
-            Result of resolve trader tp.
+            The target price, or ``None`` when ``dynamic_tp`` rejects the target.
         """
         del feat_row
         tp, rejected = dynamic_tp(
@@ -348,19 +351,18 @@ class EntryRuntimeMixin(RuntimeMixinBase):
     def _apply_direction_control(self, ctx: int, u: np.ndarray[Any, Any]) -> int:
         """Combine the agent's signed conviction with the heuristic side.
 
-        ``u`` is the affine-mapped unit-interval action, where ``u[0] == 0.5``
-        is neutral (PPO's deterministic mean) and the sign of
-        ``u[0] - 0.5`` is the agent's side. The agent overrides the strategy
-        only when its conviction is wider than
-        ``direction_override_threshold``; otherwise ``ctx`` stands, so the
-        heuristic side still governs at neutral. Returns ``-1``/``0``/``+1``.
+        ``u`` is the affine-mapped unit-interval action, where ``u[0] == 0.5`` is neutral (PPO's
+        deterministic mean) and the sign of ``u[0] - 0.5`` is the agent's side. The agent overrides
+        the strategy only when its conviction magnitude is at least ``direction_override_threshold``
+        (with a floor of ``1e-6``); otherwise ``ctx`` stands, so the heuristic side still governs
+        at neutral.
 
         Args:
-            ctx: Numeric value used for the ctx.
-            u: U used by the operation described above.
+            ctx: Strategy context direction, ``1``, ``-1`` or ``0``.
+            u: Unit-interval action vector; ``u[0]`` is the direction coordinate.
 
         Returns:
-            Numeric result returned by ``_apply_direction_control``.
+            ``-1``, ``0`` or ``1``.
         """
         conviction = float(u[0]) - 0.5
         if abs(conviction) < max(self.direction_override_threshold, 1e-6):
@@ -368,14 +370,14 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         return 1 if conviction > 0.0 else -1
 
     def _finite(self, series: FeatureRow | pd.Series | BarView | None, name: str) -> float | None:
-        """Process EntryRuntimeMixin.
+        """Return a named value from a row if it is present and finite.
 
         Args:
-            series: Tabular data used for the series.
-            name: Name used to identify the requested file, artifact, or item.
+            series: Feature row or bar, or ``None``.
+            name: Index label to read.
 
         Returns:
-            Result of process EntryRuntimeMixin.
+            The value as a float, or ``None`` when the row or label is missing or the value is not finite.
         """
         if series is None or name not in series.index:
             return None
@@ -383,17 +385,17 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         return value if np.isfinite(value) else None
 
     def _default_sl_mode(self, pos: Position | None = None) -> str:
-        """State-machine default SL mode from market state.
+        """State-machine default stop mode from market state.
 
-        - ``fixed``: reference level not yet tested and TP is beyond the swing.
-        - ``breakeven``: reference level has been tested.
+        - ``fixed``: reference level not yet tested and the target is beyond the swing.
+        - ``breakeven``: reference level has been tested (maximum adverse excursion reached it).
         - ``trailing``: a new local swing formed during the move.
 
         Args:
-            pos: Pos used by the operation described above.
+            pos: Position to evaluate; defaults to the open position, and ``None`` gives ``fixed``.
 
         Returns:
-            Text returned by ``_default_sl_mode``.
+            ``"fixed"``, ``"breakeven"`` or ``"trailing"``.
         """
         if pos is None:
             pos = self.position
@@ -449,13 +451,16 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         return "fixed"
 
     def _default_tp_mode(self, pos: Position | None = None) -> str:
-        """State-machine default TP mode. fixed -> breakeven -> trailing (monotonic).
+        """State-machine default target mode; monotonic fixed, breakeven, trailing.
+
+        ``fixed`` until the best favorable excursion reaches half the initial stop distance;
+        after that ``trailing`` if a new swing beyond the entry swing has formed, else ``breakeven``.
 
         Args:
-            pos: Pos used by the operation described above.
+            pos: Position to evaluate; defaults to the open position, and ``None`` gives ``fixed``.
 
         Returns:
-            Text returned by ``_default_tp_mode``.
+            ``"fixed"``, ``"breakeven"`` or ``"trailing"``.
         """
         if pos is None:
             pos = self.position
@@ -465,9 +470,7 @@ class EntryRuntimeMixin(RuntimeMixinBase):
         if sl0 is None:
             return "fixed"
         risk_pts = abs(pos.entry_price - float(sl0))
-        # breakeven: favorable excursion >= 0.5 * risk
         if risk_pts > 0 and float(pos.best_favorable) >= 0.5 * risk_pts:
-            # Check for new swing -> trailing
             new_swing = False
             if pos.entry_last_swing_high is not None or pos.entry_last_swing_low is not None:
                 cur_high = self._finite(

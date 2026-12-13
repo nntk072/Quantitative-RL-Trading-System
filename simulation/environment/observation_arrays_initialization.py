@@ -55,6 +55,10 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
     ) -> None:
         """Build the cached inputs used by policy observations and decisions.
 
+        Selects the sequence columns (excluding raw price-level columns and non-numeric columns),
+        builds the memory-mapped or frame-backed observation matrix, and prepares the
+        multi-timeframe, regime, and trade-setup arrays.
+
         Args:
             bundle_data: Optional memory-mapped or bundled market-data source.
             bars: Frame-backed market bars when no bundle is selected.
@@ -75,6 +79,12 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
             reachable_r_validity_mask: Whether to add the reachability-validity feature.
             feature_validity_channels: Whether to append finite-value masks.
             observation_feature_allowlist: Exact ordered subset of policy input feature columns.
+
+        Raises:
+            ValueError: If the allowlist is combined with recorded or legacy columns or with
+                candidate exclusion, recorded sequence columns are used with a bundle, multi-timeframe
+                or memory-mapped source, the override is empty, duplicated, missing from the features,
+                non-numeric or includes candidate features, or the allowlist differs from the bundle's.
         """
         if observation_feature_allowlist is not None and (
             sequence_columns_override is not None or legacy_sequence_columns
@@ -293,8 +303,8 @@ class ObservationArraysInitializationMixin(RuntimeMixinBase):
         self._mtf_windows = dict(DEFAULT_HTF_WINDOWS)
         if mtf_windows:
             self._mtf_windows.update({str(k): int(v) for k, v in mtf_windows.items()})
-            # Keep structural TP candidate sources fixed while the encoder gains
-            # additional observation streams; these are separate experiment factors.
+        # Keep structural TP candidate sources fixed while the encoder gains
+        # additional observation streams; these are separate experiment factors.
         self._target_timeframes = tuple(str(tf).upper() for tf in target_timeframes)
         if self._bundle_arrays is not None:
             assert bundle_data is not None

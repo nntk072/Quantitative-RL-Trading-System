@@ -35,22 +35,26 @@ def observation_features(
     session_timezone: str | None = None,
     source_clock_model: str = "native",
 ) -> tuple[NDArray[np.float32], list[str]]:
-    """Build the same contiguous float32 observation matrix used by training.
+    """Build the contiguous float32 observation matrix that training feeds the encoder.
 
     Args:
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        raw_columns: Items supplied for the raw columns, in input order.
-        legacy_sequence_columns: Whether to enable or require the legacy sequence columns.
-        reachable_r_validity_mask: Whether to append the reachability-validity sequence feature.
-        exclude_trade_setup_candidates: Whether candidate features are kept out of model history.
+        bars: Market bars aligned to ``features``.
+        features: Feature frame.
+        raw_columns: Raw price-level columns excluded from the observation.
+        legacy_sequence_columns: Select columns with the historical selector.
+        reachable_r_validity_mask: Append the reachability-validity sequence feature.
+        exclude_trade_setup_candidates: Keep candidate features out of model history.
         observation_feature_allowlist: Exact ordered sequence feature subset; when set, derived
             reachability also uses only this selected feature view and the supplied bars.
         session_timezone: IANA timezone used for NY-session reachability.
         source_clock_model: Interpretation of raw chart-index wall labels.
 
     Returns:
-        Array returned by ``observation_features``.
+        ``(array, column_names)`` with the float32 matrix and its column names in order.
+
+    Raises:
+        ValueError: If ``observation_feature_allowlist`` is combined with legacy sequence
+            columns, or intersects the candidate columns while candidates are excluded.
     """
     if observation_feature_allowlist is not None and legacy_sequence_columns:
         raise ValueError(
@@ -85,13 +89,13 @@ def observation_features(
 
 
 def _numeric_feature_array(features: pd.DataFrame) -> tuple[NDArray[Any], list[str]]:
-    """Return numeric feature values in the same column order as TradingEnv.
+    """Return numeric feature values, as float64, in the column order TradingEnv uses.
 
     Args:
-        features: Feature values supplied to the operation.
+        features: Feature frame; non-numeric columns are dropped.
 
     Returns:
-        Array returned by ``_numeric_feature_array``.
+        ``(array, column_names)`` for the numeric columns.
     """
     numeric = features.select_dtypes(include="number")
     array = numeric.to_numpy(copy=True)
@@ -101,14 +105,15 @@ def _numeric_feature_array(features: pd.DataFrame) -> tuple[NDArray[Any], list[s
 
 
 def _numeric_column(features: pd.DataFrame, name: str) -> NDArray[np.float64]:
-    """Match pandas ``to_numeric(errors='coerce')`` semantics for one column.
+    """Return one column as float64 with ``pd.to_numeric(errors="coerce")`` semantics.
 
     Args:
-        features: Feature values supplied to the operation.
-        name: Name used to identify the requested file, artifact, or item.
+        features: Feature frame.
+        name: Column name.
 
     Returns:
-        Array returned by ``_numeric_column``.
+        Copy of the column as float64 with unparseable values as NaN; all NaN when the column
+        is absent.
     """
     if name not in features:
         return np.full(len(features), np.nan, dtype=np.float64)
@@ -120,10 +125,11 @@ def _session_codes(bars: pd.DataFrame) -> tuple[NDArray[np.int32], list[str]]:
     """Encode session labels as int32 codes and return their manifest labels.
 
     Args:
-        bars: Market bars to process.
+        bars: Bars, optionally with a ``session`` column.
 
     Returns:
-        Array returned by ``_session_codes``.
+        ``(codes, labels)`` where codes index the sorted unique labels; all zeros and the single
+        label ``""`` when there is no ``session`` column.
     """
     if "session" not in bars:
         return np.zeros(len(bars), dtype=np.int32), [""]
@@ -134,13 +140,17 @@ def _session_codes(bars: pd.DataFrame) -> tuple[NDArray[np.int32], list[str]]:
 def _pre_ny_arrays(
     pre_ny_by_date: Mapping[Any, NDArray[Any]] | None,
 ) -> tuple[NDArray[np.float32], dict[str, int]]:
-    """Stack day-keyed VAE inputs in a stable order and return their row map.
+    """Stack day-keyed VAE inputs in date order and return their row map.
 
     Args:
-        pre_ny_by_date: Key-value data used for the pre ny by date.
+        pre_ny_by_date: Mapping from market date to one input sequence; ``None`` or empty
+            yields an empty array.
 
     Returns:
-        Mapping from ``str`` keys to ``int]`` values.
+        ``(stacked float32 array, {iso_date: row})``.
+
+    Raises:
+        ValueError: If the sequences do not all share one shape.
     """
     if not pre_ny_by_date:
         return np.empty((0, 0, 0), dtype=np.float32), {}
@@ -162,10 +172,10 @@ def _tick_arrays(tickbook: TickBook | None) -> dict[str, NDArray[Any]]:
     """Expose the source tick arrays, or correctly typed empty arrays.
 
     Args:
-        tickbook: Tickbook used by the operation described above.
+        tickbook: Tick history, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``NDArray[Any]`` values.
+        Dict with ``tick_ts`` (int64 nanoseconds), ``tick_bid`` and ``tick_ask`` (float32).
     """
     if tickbook is None:
         return {
@@ -181,26 +191,27 @@ def _tick_arrays(tickbook: TickBook | None) -> dict[str, NDArray[Any]]:
 
 
 def _bundle_source_fingerprints(cfg: DictConfig) -> dict[str, dict[str, Any]]:
-    """Content-hash every configured split bar and tick source.
+    """Content-hash every configured split bar and tick source file.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration naming the raw data directory and files.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, Any]`` values.
+        Dict keyed by ``<field>/<symbol>`` with the file name, size and SHA-256, or a
+        ``missing`` flag when the file does not exist.
     """
     import hashlib
 
     fingerprints: dict[str, dict[str, Any]] = {}
 
     def record(field: str, symbol: str, filename: Any, raw_dir: Path) -> None:
-        """Record a source file's identity or its missing-file state.
+        """Store a source file's size and SHA-256, or a ``missing`` marker, in ``fingerprints``.
 
         Args:
-            field: Text or path value identifying the field.
-            symbol: Text or path value identifying the symbol.
-            filename: Filename used by the operation described above.
-            raw_dir: Text or path value identifying the raw dir.
+            field: Config field the file belongs to.
+            symbol: Instrument symbol the file belongs to.
+            filename: File name relative to ``raw_dir``.
+            raw_dir: Directory holding the raw files.
         """
         relative = str(filename)
         path = raw_dir / relative
@@ -247,13 +258,16 @@ def _bundle_source_fingerprints(cfg: DictConfig) -> dict[str, dict[str, Any]]:
 
 
 def _bars_digest(bars: pd.DataFrame) -> str:
-    """SHA-256 over every stored price/volume value of the train bars.
+    """Hash every stored price and volume column of the bars with SHA-256.
+
+    Covers open, high, low, close, volume, tickvol and spread when present, so a corrected bar
+    anywhere in the range changes the digest.
 
     Args:
-        bars: Market bars to process.
+        bars: Market bars.
 
     Returns:
-        Text returned by ``_bars_digest``.
+        Hex digest string.
     """
     import hashlib
 
@@ -279,22 +293,30 @@ def build_env_bundle(
     reuse_only: bool = False,
     legacy_sequence_columns: bool = False,
 ) -> Path:
-    """Build the complete read-only data bundle for one train split.
+    """Build or reuse the read-only data bundle for one train split.
+
+    Assembles observation and numeric feature arrays, bar OHLC and times (converted to UTC
+    nanoseconds when the index is timezone-aware), session codes, pre-NY inputs and tick
+    arrays, fingerprints the configured source files and the bars, and delegates to
+    :func:`simulation.environment.shared_bundle.build_bundle`.
 
     Args:
-        cache_dir: Directory used to store or read cached data.
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        cfg: Run configuration used by this operation.
-        raw_columns: Items supplied for the raw columns, in input order.
-        feature_config_hash: Text or path value identifying the feature config hash.
-        tickbook: Tickbook used by the operation described above.
-        pre_ny_by_date: Key-value data used for the pre ny by date.
-        reuse_only: Whether to enable or require the reuse only.
-        legacy_sequence_columns: Whether to enable or require the legacy sequence columns.
+        cache_dir: Cache directory that holds the ``shared_env`` bundle store.
+        bars: Market bars for the split.
+        features: Feature frame aligned to ``bars``.
+        cfg: Run configuration.
+        raw_columns: Raw price-level columns excluded from the observation.
+        feature_config_hash: Content hash of the feature configuration, part of the bundle key.
+        tickbook: Tick history, or ``None``.
+        pre_ny_by_date: Per-date VAE input sequences, or ``None``.
+        reuse_only: Require an existing bundle and verify it without writing.
+        legacy_sequence_columns: Use the historical observation column selector.
 
     Returns:
-        Path returned by ``build_env_bundle``.
+        Path of the bundle directory.
+
+    Raises:
+        TypeError: If the resolved configuration is not a mapping.
     """
     obs_features, obs_columns = observation_features(
         bars,
@@ -385,7 +407,7 @@ def build_env_bundle(
         "rows": len(bars),
         "first_bar_ns": int(bar_time_ns[0]) if len(bar_time_ns) else None,
         "last_bar_ns": int(bar_time_ns[-1]) if len(bar_time_ns) else None,
-        # Content digest: endpoints alone miss corrected bars in the middle (plan E3).
+        # Content digest: endpoints alone miss corrected bars in the middle.
         "bars_sha256": _bars_digest(bars),
     }
     fingerprints = _bundle_source_fingerprints(cfg)
@@ -408,13 +430,18 @@ def build_env_bundle(
 
 
 def bars_for_export(bundle_path: Path | str) -> pd.DataFrame:
-    """Materialize the small OHLC view used by end-of-run chart exporters.
+    """Materialize the OHLC view used by end-of-run chart exporters.
+
+    Volume and tick-volume columns are included only when the bundle stored them, so older
+    bundles still export.
 
     Args:
-        bundle_path: Path or filename identifying the bundle.
+        bundle_path: Bundle directory.
 
     Returns:
-        DataFrame returned by ``bars_for_export``.
+        Frame indexed by bar time (in the bundle's recorded timezone when present) with
+        ``open``, ``high``, ``low``, ``close`` and ``spread``, plus ``volume``, ``tickvol`` and
+        ``session_id`` when stored.
     """
     bundle = load_bundle(bundle_path)
     arrays = bundle.arrays

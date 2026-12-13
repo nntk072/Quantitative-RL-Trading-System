@@ -27,20 +27,30 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
         fill_ask: float,
         entry_reference_price: float | None = None,
     ) -> tuple[float, float | None, float | None, float, bool, Any]:
-        """Build entry levels.
+        """Build entry price, stop, target and lots for an entry.
+
+        The entry price is the ask for longs and the bid for shorts, or ``entry_reference_price``
+        when given. With strategy actions the stop and target come from structural order
+        placement and an invalid placement rejects the entry. Direction-only actions use an ATR
+        stop. Otherwise the last confirmed swing low (longs) or high (shorts) is the stop reference,
+        and no levels are produced when it is missing or on the wrong side of the entry.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
-            risk_frac: Numeric value used for the risk frac.
-            rr_ratio: Numeric value used for the rr ratio.
-            feat_row: Feature values for the current market bar.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            entry_reference_price: Intended pending-order price used for stop
-                placement and risk sizing when the actual fill is improved.
+            discrete_action: Entry direction, ``1`` long or ``-1`` short.
+            risk_frac: Decoded risk fraction used for sizing.
+            rr_ratio: Reward-to-risk ratio or target fraction.
+            feat_row: Feature values for the decision bar.
+            fill_bid: Bid at the fill.
+            fill_ask: Ask at the fill.
+            entry_reference_price: Intended pending-order price used for stop placement and risk
+                sizing when the actual fill is improved.
 
         Returns:
-            Whether build entry levels meets the requested condition.
+            ``(entry_price, sl_price, tp_price, lots, has_levels, placed)``; ``has_levels`` is
+            ``False`` when no valid levels exist, and ``placed`` is the structural placement or ``None``.
+
+        Raises:
+            ValueError: If the entry price is not finite and positive.
         """
         sl_price = None
         tp_price = None
@@ -142,10 +152,7 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
                 elif placed.reject_kind == "tp":
                     self._reject("no_valid_tp")
                 elif placed.reject_kind == "ema":
-                    # A missing EMA-21 level is an exit problem, not a stop
-                    # problem. It used to increment rejected_sl while
-                    # reporting no_valid_tp, so the counter and the reason
-                    # disagreed and the EMA case was invisible in entry_sl.
+                    # A missing EMA-21 level is an exit problem, not a stop problem.
                     self._reject("no_ema_exit")
                 else:
                     self._reject("no_valid_sl")

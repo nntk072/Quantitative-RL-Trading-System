@@ -32,16 +32,16 @@ class EpisodeSpacesInitializationMixin(RuntimeMixinBase):
         vae: Any,
         obs_window: int,
     ) -> None:
-        # Per-step entry diagnostics (strategy_actions); reset each episode.
-        """Initialize episode spaces.
+        """Create entry diagnostics, the NY-session start index, and the observation space.
 
         Args:
-            ny_session_start_idx: Ny session start idx used by the operation described above.
-            bars: Market bars to process.
-            bundle_data: Bundle data used by the operation described above.
-            use_vae: Whether to enable or require the use vae.
-            vae: Vae used by the operation described above.
-            obs_window: Numeric value used for the obs window.
+            ny_session_start_idx: Index of the first NY bar for the time-decay reference; defaults
+                to the first NY bar.
+            bars: Market bars for the frame-backed source.
+            bundle_data: Bundle supplying bar times, or ``None``.
+            use_vae: Whether a VAE latent is appended to the observation space.
+            vae: Encoder providing the latent size when ``use_vae`` is set.
+            obs_window: Number of bars in the sequence window.
         """
         self._entry_diag: dict[str, int] = _empty_entry_diag(
             self.entry_state_machine is not None, trade_pattern_filter=self.trade_pattern_filter
@@ -61,10 +61,7 @@ class EpisodeSpacesInitializationMixin(RuntimeMixinBase):
             if len(self._ny_indices)
             else 0
         )
-        # Bar spacing in minutes, read from the index rather than assumed. The
-        # env steps the M1 spine, so the old hard-coded *5 made
-        # "minutes_since_open" five times too large and let the sweep
-        # time-decay term dominate the reward.
+        # Bar spacing in minutes is read from the index.
         time_index = (
             pd.DatetimeIndex(pd.to_datetime(self._bundle_arrays["bar_time_ns"], utc=True))
             if self._bundle_arrays is not None
@@ -74,10 +71,6 @@ class EpisodeSpacesInitializationMixin(RuntimeMixinBase):
         )
         self._minutes_per_step = _minutes_per_step(time_index)
 
-        # Observation space: market sequence, account state, and optional entry state.
-        # features: (obs_window, n_features)
-        # account: [equity, position_direction, open_pnl, unrealised_r, dist_to_sl, trailing_dd]
-        # vae_z: latent embedding from VAE (if use_vae=True)
         n_features = len(self._obs_columns) if self._obs_columns else 1
         if self.mtf:
             n_features = max(int(self._m1_idx.size), 1)
@@ -167,7 +160,6 @@ class EpisodeSpacesInitializationMixin(RuntimeMixinBase):
                 shape=(candidate_count,),
                 dtype=np.bool_,  # type: ignore[arg-type]  # Gymnasium accepts bool Boxes.
             )
-            # Add VAE latent to observation space if enabled
         if use_vae and vae_latent_dim > 0:
             observation_space.spaces["vae_z"] = spaces.Box(
                 low=-np.inf,

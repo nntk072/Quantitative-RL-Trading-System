@@ -190,40 +190,41 @@ class TradingEnv(
         """Initialize the trading environment through semantic runtime stages.
 
         The public constructor remains stable for saved configs and checkpoints while
-        initialization mechanics live outside the Gymnasium facade.
+        initialization mechanics live outside the Gymnasium facade. Ends by calling
+        ``reset()``.
 
         Args:
-            bars: Market bars to process.
-            features: Feature values supplied to the operation.
-            obs_window: Numeric value used for the obs window.
-            initial_balance: Numeric value used for the initial balance.
-            cost_model: Cost model used by the operation described above.
-            broker_kwargs: Key-value data used for the broker kwargs.
-            guardrail_kwargs: Key-value data used for the guardrail kwargs.
-            risk_frac_range: Items supplied for the risk frac range, in input order.
-            rr_ratio_range: Items supplied for the rr ratio range, in input order.
-            swing_buffer_pts: Numeric value used for the swing buffer pts.
-            sl_mode: Text or path value identifying the sl mode.
-            min_lot: Numeric value used for the min lot.
-            max_lot: Numeric value used for the max lot.
+            bars: Market bars indexed by bar time; ``None`` when ``bundle_data`` supplies them.
+            features: Feature frame aligned to ``bars``; ``None`` with a bundle.
+            obs_window: Number of bars in the sequence observation window.
+            initial_balance: Starting account balance in account currency.
+            cost_model: Spread, slippage, commission and point value.
+            broker_kwargs: Extra broker keyword arguments; ``contract_size`` must match.
+            guardrail_kwargs: Keyword arguments for the account guardrails.
+            risk_frac_range: Lower and upper agent risk fraction.
+            rr_ratio_range: Lower and upper reward-to-risk bounds for targets.
+            swing_buffer_pts: Points added beyond the structural swing stop.
+            sl_mode: Initial stop mode (``fixed``, ``breakeven`` or ``trailing``).
+            min_lot: Smallest tradable size in lots.
+            max_lot: Largest tradable size in lots.
             lot_step: Broker volume increment used for risk-based sizing.
-            contract_size: Number specifying the contract size for this operation.
-            max_loss_per_trade_usd: Numeric value used for the max loss per trade usd.
-            dsr_eta: Numeric value used for the dsr eta.
-            episodic: Whether to enable or require the episodic.
-            use_sweep_reward: Whether to enable or require the use sweep reward.
-            sweep_alpha: Numeric value used for the sweep alpha.
-            sweep_beta: Numeric value used for the sweep beta.
-            sweep_hold_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
-            dsr_weight: Numeric value used for the dsr weight.
-            sweep_weight: Numeric value used for the sweep weight.
-            continuous_actions: Whether to enable or require the continuous actions.
-            max_risk_frac: Numeric value used for the max risk frac.
-            use_vae: Whether to enable or require the use vae.
-            vae: Vae used by the operation described above.
-            pre_ny_data: Tabular data used for the pre ny data.
-            pre_ny_by_date: Key-value data used for the pre ny by date.
-            ny_session_start_idx: Ny session start idx used by the operation described above.
+            contract_size: Contract multiplier applied to size in PnL and risk.
+            max_loss_per_trade_usd: Per-trade loss cap in account currency.
+            dsr_eta: Adaptation rate of the differential Sharpe estimates.
+            episodic: Whether the episode ends on account failure.
+            use_sweep_reward: Add the sweep-confirmation reward.
+            sweep_alpha: Weight of the sweep confirmation score.
+            sweep_beta: Weight of the sweep time-decay penalty.
+            sweep_hold_bars: Bars a swept level must hold to count as confirmed.
+            dsr_weight: Weight of the DSR term in the composite reward.
+            sweep_weight: Weight of the sweep term in the composite reward.
+            continuous_actions: Use a single continuous coordinate when no other action mode applies.
+            max_risk_frac: Maximum risk fraction for the continuous action.
+            use_vae: Append a VAE latent to the observation.
+            vae: Frozen encoder used when ``use_vae`` is set.
+            pre_ny_data: Legacy row-aligned VAE inputs.
+            pre_ny_by_date: Per-date pre-NY VAE input sequences.
+            ny_session_start_idx: Index of the first NY bar for the time-decay reference.
             fill_latency_bars: Whole-M1-bar delay for entry orders after the initial next-bar fill.
             agent_entry_execution: Whether the action schema includes market-versus-limit entry.
             limit_order_max_offset_atr: Maximum policy-selected limit distance in ATR units.
@@ -232,89 +233,103 @@ class TradingEnv(
             reset_start_mode: ``first_bar`` starts every episode at the first eligible NY bar;
                 ``random_session`` starts it at a NY session start drawn from the env's seeded
                 RNG and requires ``episodic=True``.
-            max_episode_steps: Number specifying the max episode steps for this operation.
-            normalize_account: Whether to enable or require the normalize account.
-            strategy: Strategy used to select or evaluate trades.
-            strategy_actions: Whether to enable or require the strategy actions.
-            trade_setup_actions: Whether to enable or require the trade setup actions.
+            max_episode_steps: Cap on episode length (truncation); ``None`` runs to data end.
+            normalize_account: Rescale the account vector to match the z-scored sequence features.
+            strategy: Trading strategy; ``None`` selects the baseline strategy.
+            strategy_actions: Use the strategy action schema.
+            trade_setup_actions: Use the categorical trade-setup action schema; requires
+                ``strategy_actions``.
             trade_setup_candidate_timeframes: Timeframes allowed to contribute candidate IDs.
             trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
             allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
             completed_htf_history_enabled: Whether completed HTF windows are exposed to the policy.
             candidate_geometry_actions: Whether to expose causal candidate-geometry observations.
-            trader_actions: Trader actions used by the operation described above.
-            sl_buffer_pts: Numeric value used for the sl buffer pts.
-            strategy_reward: Strategy reward used by the operation described above.
-            strategy_weight: Numeric value used for the strategy weight.
-            block_overnight: Whether to enable or require the block overnight.
-            eod_risk: Key-value data used for the eod risk.
-            min_sl_atr_mult: Numeric value used for the min sl atr mult.
-            min_sl_points: Numeric value used for the min sl points.
-            max_entries_per_session: Numeric value used for the max entries per session.
-            open_manipulation_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
-            entry_cooldown_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
+            trader_actions: Overrides ``strategy_actions`` when not ``None``.
+            sl_buffer_pts: Confirmed-swing trailing-stop buffer in price units.
+            strategy_reward: Optional per-strategy alignment reward.
+            strategy_weight: Weight of the strategy alignment reward.
+            block_overnight: Block entries and holds across the session close.
+            eod_risk: Intraday and end-of-day risk-management settings.
+            min_sl_atr_mult: Minimum stop distance as a multiple of ATR-5.
+            min_sl_points: Minimum stop distance in price points.
+            max_entries_per_session: Entry cap per session; ``0`` disables the cap.
+            open_manipulation_bars: Opening bars of a session with restricted entries.
+            entry_cooldown_bars: Bars to wait after a close before the next entry.
             entry_budget_observation: Whether the account inputs show entries and cooldown left.
             uncapped_session_fraction: Share of sessions run without the entry cap (training only).
-            reward_mode: Text or path value identifying the reward mode.
-            equity_log_growth_scale: Numeric value used for the equity log growth scale.
+            reward_mode: Reward objective name, for example ``dsr``, ``pnl``, ``rr`` or ``survival``.
+            equity_log_growth_scale: Scale of the equity log-growth reward.
             equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
             equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
             equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
-            fixed_risk_usd: Numeric value used for the fixed risk usd.
-            risk_band_max_usd: Numeric value used for the risk band max usd.
-            risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
-            allow_ema_exit: Whether to enable or require the allow ema exit.
-            ema_runner_fraction: Numeric value used for the ema runner fraction.
-            risk_mode: Text or path value identifying the risk mode.
-            entry_intensity_threshold: Numeric value used for the entry intensity threshold.
-            obs_features_mmap: Obs features mmap used by the operation described above.
-            peak_trailing_dd_limit: Numeric value used for the peak trailing dd limit.
-            tickbook: Tickbook used by the operation described above.
-            tick_execution_required: Whether to enable or require the tick execution required.
-            fill_delay_ms: Numeric value used for the fill delay ms.
-            randomized_fill_latency_ms: Numeric value used for the randomized fill latency ms.
-            max_tick_quote_wait_ms: Numeric value used for the max tick quote wait ms.
+            fixed_risk_usd: Dollar risk per trade in ``fixed`` risk mode.
+            risk_band_max_usd: Dollar ceiling of the ``dollar_band`` risk coordinate.
+            risk_band_hold_below_usd: In ``dollar_band`` mode, entries with less implied risk hold.
+            allow_ema_exit: Allow the EMA-21 exit; off forces structural targets.
+            ema_runner_fraction: Share of size managed by the EMA exit, in ``[0, 1)``.
+            risk_mode: ``fixed``, ``dynamic`` or ``dollar_band`` sizing.
+            entry_intensity_threshold: Entry-intensity level below which the agent holds.
+            obs_features_mmap: Path of a memory-mapped observation feature file, if any.
+            peak_trailing_dd_limit: Fraction of peak equity at which the position is flattened
+                and new risk refused; ``0`` disables it.
+            tickbook: Bid/ask tick history; ``None`` uses bar quotes.
+            tick_execution_required: Require tick-based execution; needs ``tickbook``.
+            fill_delay_ms: Delay in milliseconds added to fill times.
+            randomized_fill_latency_ms: Exclusive upper bound of sampled latency, at most 30.
+            max_tick_quote_wait_ms: Longest wait for an executable tick, in milliseconds.
             news_guard: News and spike guard settings; None disables the guard.
             server_side_protective_orders: Execute attached SL/TP orders on their
                 triggering tick without sampling a new EA/network latency.
-            tick_fill_slippage_points: Numeric value used for the tick fill slippage points.
-            agent_direction_control: Whether to enable or require the agent direction control.
-            direction_override_threshold: Numeric value used for the direction override threshold.
+            tick_fill_slippage_points: Market-fill slippage in price points; also the per-fill tick entry
+                cost cap.
+            agent_direction_control: Add the signed direction coordinate to the strategy action.
+            direction_override_threshold: Conviction band within which the strategy side stands.
             direction_only_actions: Use the reusable flat/long/short categorical entry contract.
             direction_only_stop_atr_mult: Fixed ATR multiple for direction-only protective stops.
-            risk_floor: Numeric value used for the risk floor.
-            allow_agent_sl_mode: Whether to enable or require the allow agent sl mode.
-            sl_mode_defer_threshold: Numeric value used for the sl mode defer threshold.
-            allow_agent_tp_mode: Whether to enable or require the allow agent tp mode.
-            tp_mode_defer_threshold: Numeric value used for the tp mode defer threshold.
-            allow_multi_tp: Whether to enable or require the allow multi tp.
-            tp_breakeven_alpha: Numeric value used for the tp breakeven alpha.
-            tp_mode: Text or path value identifying the tp mode.
-            tp_reference: Text or path value identifying the tp reference.
-            allow_simplex: Whether to enable or require the allow simplex.
-            mtf: Whether to enable or require the mtf.
-            mtf_windows: Key-value data used for the mtf windows.
-            target_timeframes: Items supplied for the target timeframes, in input order.
-            scheduled_session_closes: Key-value data used for the scheduled session closes.
+            risk_floor: Minimum risk fraction for an entry to proceed.
+            allow_agent_sl_mode: Add a stop-mode coordinate to the action.
+            sl_mode_defer_threshold: Neutral-band half-width of the learned stop mode.
+            allow_agent_tp_mode: Add a target-mode coordinate to the action.
+            tp_mode_defer_threshold: Neutral-band half-width of the learned target mode.
+            allow_multi_tp: Allow multiple target legs.
+            tp_breakeven_alpha: Initial-risk fraction used to pull a target toward entry.
+            tp_mode: Initial target mode.
+            tp_reference: Target reference source.
+            allow_simplex: Allow simplex target allocation across target legs.
+            mtf: Add closed higher-timeframe observation windows.
+            mtf_windows: Optional per-timeframe row counts overriding defaults.
+            target_timeframes: Higher timeframes permitted for target references.
+            scheduled_session_closes: Optional local-date to NY-close map for clipped HTF bars.
             session_start: Session open in ``session_timezone``.
             session_end: Session close in ``session_timezone``.
             session_timezone: IANA timezone used for session boundaries.
             source_clock_model: Interpretation of raw chart-index wall labels.
-            regime_observation: Whether to enable or require the regime observation.
-            entry_state_machine: Whether to enable or require the entry state machine.
-            candidate_max_age_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
-            arm_requires_retest: Whether to enable or require the arm requires retest.
-            entry_state_observation: Whether to enable or require the entry state observation.
-            observation_schema_version: Text or path value identifying the observation schema version.
-            observation_age_scale_bars: Market bar or price data used for initialize the trading environment through semantic runtime stages.
+            regime_observation: Add the completed-D1 regime vector to the observation.
+            entry_state_machine: Track and gate persistent entry opportunities.
+            candidate_max_age_bars: Maximum candidate age in bars; a positive integer.
+            arm_requires_retest: Require a retest before a candidate is armed.
+            entry_state_observation: Expose the entry state in the observation; needs the state machine.
+            observation_schema_version: Observation schema version to build.
+            observation_age_scale_bars: Position-age scale for normalized account inputs.
             reachable_r_validity_mask: Whether to append the reachability-validity sequence feature.
-            bundle_data: Bundle data used by the operation described above.
-            strict_research_eligibility: Whether to enable or require the strict research eligibility.
-            legacy_sequence_columns: Legacy sequence columns used by the operation described above.
-            trading_policy: Key-value data used for the trading policy.
+            bundle_data: Read-only shared bundle supplying market arrays instead of ``bars`` and ``features``.
+            strict_research_eligibility: Refuse a bundle with no eligible NY bars instead of
+                falling back to all bars.
+            legacy_sequence_columns: Use the historical observation columns; non-episodic replay only.
+            trading_policy: Fields of the account-policy configuration.
             feature_validity_channels: Whether to append per-feature finite-value masks.
             sequence_columns_override: Exact saved feature order for a bounded replay.
             observation_feature_allowlist: Exact ordered subset of policy input feature columns.
+
+        Raises:
+            ValueError: If server-side protective orders are not boolean or lack tick-only
+                execution, an action mode requires another that is off (trade-setup actions
+                need strategy actions, candidate geometry needs setup actions and entry
+                execution, a disabled completed-HTF history needs setup actions and an MTF
+                schema, the pattern filter needs setup actions), ``direction_only_stop_atr_mult``
+                is not finite and positive, or ``reset_start_mode`` is unknown or
+                ``random_session`` is used without an episodic env. Component initializers
+                raise their own ``ValueError`` for invalid settings.
         """
         self._session_start = str(session_start)
         self._session_end = str(session_end)
@@ -510,14 +525,17 @@ class TradingEnv(
 
     @classmethod
     def from_bundle(cls, bundle_path: str | Path, **kwargs: Any) -> TradingEnv:
-        """Create an environment whose persistent market arrays are read-only mmaps.
+        """Create an environment whose persistent market arrays are read-only memory maps.
+
+        Loads the bundle, rebuilds the per-date pre-NY inputs and the tick book from its arrays,
+        and records the bundle key for news-mask identity.
 
         Args:
-            bundle_path: Path or filename identifying the bundle.
-            **kwargs: Kwargs used by the operation described above.
+            bundle_path: Bundle directory produced by the bundle builder.
+            **kwargs: Remaining :class:`TradingEnv` constructor arguments.
 
         Returns:
-            Result of create an environment whose persistent market arrays are read-only mmaps.
+            Environment backed by the bundle.
         """
         from datetime import date
 
@@ -549,10 +567,10 @@ class TradingEnv(
         """Gymnasium adapter for :meth:`transition`.
 
         Args:
-            action: Action to apply to the current state.
+            action: Action in the active action space.
 
         Returns:
-            Whether step meets the requested condition.
+            ``(observation, reward, terminated, truncated, info)``.
         """
         return self.transition(action).as_gymnasium()
 
@@ -560,13 +578,19 @@ class TradingEnv(
         self,
         action: int | float | np.ndarray[Any, Any],
     ) -> SimulationTransition[dict[str, np.ndarray[Any, Any]]]:
-        """Advance the simulator through its framework-neutral transition API.
+        """Advance the simulator one decision step through its framework-neutral API.
+
+        With debug tracing enabled, any exception other than ``DebugStepError`` is wrapped with a
+        snapshot of the action and position.
 
         Args:
-            action: Action to apply to the current state.
+            action: Action in the active action space.
 
         Returns:
-            Mapping from ``str`` keys to ``np.ndarray[Any, Any]]`` values.
+            The step's observation, reward, termination flags and info.
+
+        Raises:
+            DebugStepError: In debug-trace mode, on a non-finite reward or any step exception.
         """
         if not self._debug_trace:
             return self._step_untraced(action)

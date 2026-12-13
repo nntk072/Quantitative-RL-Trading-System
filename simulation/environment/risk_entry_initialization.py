@@ -49,44 +49,53 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
         entry_budget_observation: bool = False,
         uncapped_session_fraction: float = 0.0,
     ) -> None:
-        """Initialize risk and entry controls.
+        """Validate and store risk sizing, entry gating, and agent-control settings.
 
         Args:
-            episodic: Whether to enable or require the episodic.
-            legacy_sequence_columns: Legacy sequence columns used by the operation described above.
-            use_sweep_reward: Whether to enable or require the use sweep reward.
-            min_sl_atr_mult: Numeric value used for the min sl atr mult.
-            min_sl_points: Numeric value used for the min sl points.
-            max_entries_per_session: Numeric value used for the max entries per session.
-            risk_mode: Text or path value identifying the risk mode.
-            fixed_risk_usd: Numeric value used for the fixed risk usd.
-            risk_band_max_usd: Numeric value used for the risk band max usd.
-            risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
-            open_manipulation_bars: Market bar or price data used for initialize risk and entry controls.
-            entry_cooldown_bars: Market bar or price data used for initialize risk and entry controls.
+            episodic: Whether the episode ends on account failure.
+            legacy_sequence_columns: Use the historical observation columns; only valid when non-episodic.
+            use_sweep_reward: Whether the sweep reward is active.
+            min_sl_atr_mult: Minimum stop distance as a multiple of ATR-5.
+            min_sl_points: Minimum stop distance in price points.
+            max_entries_per_session: Entry cap per session; ``0`` disables the cap.
+            risk_mode: ``fixed`` (risk exactly ``fixed_risk_usd``), ``dynamic`` (fraction of live
+                equity) or ``dollar_band``.
+            fixed_risk_usd: Dollar risk per trade in ``fixed`` mode.
+            risk_band_max_usd: Dollar ceiling of the ``dollar_band`` risk coordinate.
+            risk_band_hold_below_usd: In ``dollar_band`` mode, entries with less implied risk hold.
+            open_manipulation_bars: Number of opening bars of a session with restricted entries.
+            entry_cooldown_bars: Bars to wait after a close before the next entry.
+            allow_ema_exit: Allow the EMA-21 exit; off forces structural targets.
+            ema_runner_fraction: Share of size managed by the EMA exit, in ``[0, 1)``.
+            reward_mode: Reward mode name, lower-cased.
+            entry_intensity_threshold: Entry-intensity level below which the agent holds; ``0`` never holds.
+            peak_trailing_dd_limit: Fraction of peak equity at which the position is flattened and
+                new risk refused; ``0`` disables it.
+            agent_direction_control: Add the signed direction coordinate to the strategy action.
+            direction_override_threshold: Conviction band within which the strategy side stands.
+            allow_agent_sl_mode: Add a stop-mode coordinate to the action.
+            sl_mode_defer_threshold: Neutral-band half-width of the learned stop mode.
+            allow_agent_tp_mode: Add a target-mode coordinate to the action.
+            tp_mode_defer_threshold: Neutral-band half-width of the learned target mode.
+            allow_multi_tp: Allow multiple target legs.
+            tp_breakeven_alpha: Initial-risk fraction used to pull a target toward entry.
+            allow_simplex: Allow simplex target allocation across target legs.
+            entry_state_machine: Create the entry state machine.
+            candidate_max_age_bars: Maximum candidate age in bars; must be a positive integer.
+            arm_requires_retest: Require a retest before a candidate is armed.
+            entry_state_observation: Expose entry state in the observation; needs the state machine.
+            observation_schema_version: Observation schema version to build.
+            observation_age_scale_bars: Position-age scale for normalized account inputs; must be positive.
+            risk_floor: Minimum risk fraction for an entry to proceed; ``0`` in repeated-payout mode.
             entry_budget_observation: Whether the account inputs show entries and cooldown left.
             uncapped_session_fraction: Share of sessions run without the entry cap (training only).
-            allow_ema_exit: Whether to enable or require the allow ema exit.
-            ema_runner_fraction: Numeric value used for the ema runner fraction.
-            reward_mode: Text or path value identifying the reward mode.
-            entry_intensity_threshold: Numeric value used for the entry intensity threshold.
-            peak_trailing_dd_limit: Numeric value used for the peak trailing dd limit.
-            agent_direction_control: Whether to enable or require the agent direction control.
-            direction_override_threshold: Numeric value used for the direction override threshold.
-            allow_agent_sl_mode: Whether to enable or require the allow agent sl mode.
-            sl_mode_defer_threshold: Numeric value used for the sl mode defer threshold.
-            allow_agent_tp_mode: Whether to enable or require the allow agent tp mode.
-            tp_mode_defer_threshold: Numeric value used for the tp mode defer threshold.
-            allow_multi_tp: Whether to enable or require the allow multi tp.
-            tp_breakeven_alpha: Numeric value used for the tp breakeven alpha.
-            allow_simplex: Whether to enable or require the allow simplex.
-            entry_state_machine: Whether to enable or require the entry state machine.
-            candidate_max_age_bars: Market bar or price data used for initialize risk and entry controls.
-            arm_requires_retest: Whether to enable or require the arm requires retest.
-            entry_state_observation: Whether to enable or require the entry state observation.
-            observation_schema_version: Text or path value identifying the observation schema version.
-            observation_age_scale_bars: Market bar or price data used for initialize risk and entry controls.
-            risk_floor: Numeric value used for the risk floor.
+
+        Raises:
+            ValueError: If legacy sequence columns are used in an episodic env, ``uncapped_session_fraction``
+                is outside ``[0, 1]``, ``risk_mode`` is unknown, ``dollar_band`` or ``fixed`` mode
+                has non-positive limits or an invalid hold threshold, ``ema_runner_fraction`` is outside
+                ``[0, 1)``, ``candidate_max_age_bars`` is not a positive integer, or
+                ``observation_age_scale_bars`` is not positive.
         """
         self._ny_pos = 0
         self.episodic = episodic
@@ -124,10 +133,7 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
         self._session_open_idx: dict[int, int] = {}
         self._ny_manip_confirmed: set[int] = set()
         self.entry_cooldown_bars = int(entry_cooldown_bars)
-        # EMA-21 exit is opt-out. It was selected on 92% of trades, which
-        # collapsed the target column onto one non-structural exit and left the
-        # structural target choice effectively untrained. Off forces every exit
-        # onto a structural target at least 1R away.
+        # Off forces every exit onto a structural target at least 1R away.
         self.allow_ema_exit = bool(allow_ema_exit)
         self.ema_runner_fraction = float(ema_runner_fraction)
         if not 0.0 <= self.ema_runner_fraction < 1.0:
@@ -141,8 +147,7 @@ class RiskEntryInitializationMixin(RuntimeMixinBase):
         # targets are not rewritten.
         self.peak_trailing_dd_limit = float(peak_trailing_dd_limit)
         self._peak_dd_fired = False
-        # Opt-in agent direction control (see agent_implementation_plan.md).
-        # False keeps the 5-D overlay layout where the strategy owns the side.
+        # Opt-in agent direction control. False keeps the 5-D overlay layout where the strategy owns the side.
         self.agent_direction_control = bool(agent_direction_control)
         # Conviction band (distance from the neutral 0.5) below which the agent
         # defers to ``strategy.context_direction``. 0.0 means the agent's sign

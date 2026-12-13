@@ -35,18 +35,28 @@ def liquidate_terminal_position(
     fill_quote_event: Callable[..., ExecutionEvent],
     bar_quote: Callable[[pd.Series, CostModel], tuple[float, float]],
 ) -> None:
-    """Realize any remaining position at the final bar-close valuation point.
+    """Close any remaining position at the end of the data, mutating ``state``.
+
+    In tick mode the position closes at the last tick of the final minute of data (the final
+    bar close is used when that minute has no tick); otherwise it closes at the final bar's
+    bar-derived quote. Slippage follows the environment's tick-based rule: the move from the
+    final bar close, capped at ``tick_fill_slippage_points``. Does nothing when no position
+    is open.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        broker: Broker used by the operation described above.
-        bars: Market bars to process.
-        bar_times: Bar times used by the operation described above.
-        bar_duration: Bar duration used by the operation described above.
-        execution_rng: Execution rng used by the operation described above.
-        fill_quote_event: Fill quote event used by the operation described above.
-        bar_quote: Tabular data used for the bar quote.
+        state: Backtest state whose position and trade log are updated.
+        settings: Immutable backtest settings.
+        broker: Simulated broker used to close the position.
+        bars: Market bars; the last row supplies the terminal quote.
+        bar_times: Bar timestamps; the terminal close time is the last time plus ``bar_duration``.
+        bar_duration: Estimated bar length.
+        execution_rng: Generator used for randomized execution latency.
+        fill_quote_event: Callable resolving a delayed fill quote with timing metadata.
+        bar_quote: Callable building a bar-derived ``(bid, ask)`` quote from a row and cost model.
+
+    Raises:
+        TickExecutionUnavailable: If tick execution is required and no tick book is set.
+        ValueError: If a tick-based terminal close is requested without ``settings.bar_closes``.
     """
     if state.position is None:
         return

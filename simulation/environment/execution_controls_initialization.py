@@ -21,16 +21,21 @@ class ExecutionControlsInitializationMixin(RuntimeMixinBase):
         max_tick_quote_wait_ms: int,
         tick_fill_slippage_points: float,
     ) -> None:
-        """Initialize execution controls.
+        """Validate and store the execution source, latency, quote-wait and slippage settings.
 
         Args:
-            tickbook: Tickbook used by the operation described above.
-            tick_execution_required: Whether to enable or require the tick execution required.
-            fill_delay_ms: Numeric value used for the fill delay ms.
-            randomized_fill_latency_ms: Numeric value used for the randomized fill latency ms.
-            max_tick_quote_wait_ms: Numeric value used for the max tick quote wait ms.
-            tick_fill_slippage_points: Market-fill slippage in price points. The
-                historical parameter name is retained for API compatibility.
+            tickbook: Bid/ask tick history; ``None`` uses bar quotes.
+            tick_execution_required: Require tick-based execution.
+            fill_delay_ms: Delay in milliseconds added to fill times.
+            randomized_fill_latency_ms: Exclusive upper bound of sampled latency in milliseconds.
+            max_tick_quote_wait_ms: Longest wait for an executable tick, in milliseconds.
+            tick_fill_slippage_points: Market-fill slippage in price points. The historical
+                parameter name is retained for API compatibility.
+
+        Raises:
+            ValueError: If the latency is negative or above 30 ms, the quote wait is not positive,
+                the slippage is not finite and non-negative, or tick execution or randomized latency
+                is requested without a ``tickbook``.
         """
         self._tickbook = tickbook
         self.tick_execution_required = bool(tick_execution_required)

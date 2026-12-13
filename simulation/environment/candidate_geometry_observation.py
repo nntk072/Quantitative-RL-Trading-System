@@ -136,14 +136,19 @@ def _reference_quote(env: Any, index: int) -> tuple[float, float] | None:
 
 
 def _session_remaining(env: Any, index: int) -> tuple[int, float] | None:
-    """Measure time to configured session close without reading future rows.
+    """Measure the time left to the configured session close without reading future rows.
 
     Args:
         env: Environment providing session times and bar duration.
         index: Completed decision-bar index.
 
     Returns:
-        Remaining bar count and normalized session time, or ``None`` if closed.
+        ``(bars_remaining, fraction_of_session_remaining)`` with the fraction clipped to
+        ``[0, 1]``, or ``None`` when the session is closed or has no remaining time.
+
+    Raises:
+        ValueError: If the legacy FTMO source clock is configured and the bar timestamp is
+            timezone-naive.
     """
     now = pd.Timestamp(env._bar_time(index))
     source_date = now.date().isoformat()
@@ -157,7 +162,11 @@ def _session_remaining(env: Any, index: int) -> tuple[int, float] | None:
             wall_time: Scheduled close as a source-clock ``HH:MM`` value.
 
         Returns:
-            The scheduled close represented in the configured session zone.
+            The scheduled close in the configured session zone.
+
+        Raises:
+            ValueError: If the ``ftmo_mt5_us_dst`` source clock is used with a timezone-naive
+                current timestamp.
         """
         wall = pd.Timestamp(f"{source_date} {wall_time}")
         if source_clock_model == "native":

@@ -23,7 +23,7 @@ class SignalFollowingStrategy(bt.Strategy):
     )
 
     def __init__(self) -> None:
-        """Initialize SignalFollowingStrategy and its owned state."""
+        """Start with no pending order and the bar counter at zero."""
         self.order = None
         self.bar_index = 0
 
@@ -40,10 +40,10 @@ class SignalFollowingStrategy(bt.Strategy):
             print(f"{dt.isoformat() if hasattr(dt, 'isoformat') else str(dt)} {txt}")
 
     def notify_order(self, order: bt.Order) -> None:
-        """Update strategy state and log execution or rejection details for an order.
+        """Log fills and clear the pending order when the broker reports a final status.
 
         Args:
-            order: Order used by the operation described above.
+            order: Backtrader order whose status changed; ``Submitted`` and ``Accepted`` are ignored.
         """
         if order.status in (order.Submitted, order.Accepted):
             return

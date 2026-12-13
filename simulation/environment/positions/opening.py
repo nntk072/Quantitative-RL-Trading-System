@@ -34,25 +34,32 @@ class PositionOpenRuntimeMixin(RuntimeMixinBase):
         bar_time: Any,
         signal_bar_idx: int | None,
     ) -> tuple[str | None, float, int, pd.Timestamp]:
-        """Initialize open position.
+        """Populate the freshly opened position's identity, levels and exit configuration.
+
+        Assigns the position id, planned risk, stop and target levels (from the placed structural
+        exits, or from the requested reward-to-risk ratio), stop and target modes, excursion
+        counters, entry ATR and entry swing references. Direction-only actions fix both modes and
+        store no entry swings. Increments the session entry count for strategy actions and marks the
+        step as having opened a position. Mutates ``self.position``.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
-            risk_frac: Numeric value used for the risk frac.
-            rr_ratio: Numeric value used for the rr ratio.
+            discrete_action: Decoded direction, ``1`` or ``-1``.
+            risk_frac: Risk fraction used for sizing.
+            rr_ratio: Requested reward-to-risk ratio; unused when structural exits were placed.
             entry_price: Price at which the position was opened.
-            sl_price: Sl price used by the operation described above.
-            tp_price: Tp price used by the operation described above.
-            placed: Placed used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            fill_time: Fill time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            entry_candidate: Entry candidate used by the operation described above.
-            bar_time: Bar time used by the operation described above.
-            signal_bar_idx: Signal bar idx used by the operation described above.
+            sl_price: Stop price, or ``None`` without a stop.
+            tp_price: Primary target price, or ``None``.
+            placed: Placed structural exits, or ``None`` for the plain ratio path.
+            feat_row: Feature row of the decision bar.
+            fill_time: Time of the entry fill.
+            session_id: Session id of the decision bar.
+            entry_candidate: Entry candidate that triggered the entry, if any.
+            bar_time: Start time of the decision bar.
+            signal_bar_idx: Bar index of the signal; the current step when ``None``.
 
         Returns:
-            Values returned by ``_initialize_open_position``, in the declared order.
+            ``(entry_level, sweep_delay_seconds, signal_bar, signal_time)``; the delay is NaN when no
+            level crossing matched.
         """
         assert self.position is not None
         self._entry_diag["opened"] += 1

@@ -16,13 +16,17 @@ class EnvironmentCheckpointStateMixin:
     """Capture mutable runtime state while reusing the prepared market data."""
 
     def checkpoint_state(self) -> dict[str, Any]:
-        """Return a detached snapshot of environment state needed to continue stepping.
+        """Return a detached snapshot of the environment state needed to continue stepping.
 
-        Market frames, derived arrays, memory maps, bundle arrays, and derived caches are
-        rebuilt from the registered run inputs and are deliberately excluded.
+        Market frames, derived arrays, memory maps, bundle arrays and derived caches are rebuilt
+        from the registered run inputs and are deliberately excluded. Every other instance field is
+        deep-copied.
 
         Returns:
-            The validated metadata required by the caller.
+            Dict with the state ``schema``, the environment class path and a ``runtime`` mapping.
+
+        Raises:
+            TypeError: If a runtime field cannot be deep-copied.
         """
         runtime: dict[str, Any] = {}
         for key, value in vars(self).items():
@@ -41,8 +45,14 @@ class EnvironmentCheckpointStateMixin:
     def restore_checkpoint_state(self, state: Mapping[str, Any]) -> None:
         """Restore a snapshot into an identically configured, freshly constructed environment.
 
+        Sets each saved field on ``self`` from a deep copy and clears derived caches.
+
         Args:
-            state: Previously captured state restored into the runtime object.
+            state: Snapshot produced by :meth:`checkpoint_state`.
+
+        Raises:
+            ValueError: If the schema is unsupported, the snapshot belongs to another environment
+                class, there is no ``runtime`` mapping, or it contains a reserved (static) field.
         """
         if state.get("schema") != ENVIRONMENT_STATE_SCHEMA:
             raise ValueError("unsupported environment checkpoint state schema")
@@ -60,14 +70,15 @@ class EnvironmentCheckpointStateMixin:
 
     @staticmethod
     def _is_checkpoint_static(key: str, value: Any) -> bool:
-        """Identify data-heavy immutable inputs and disposable derived caches.
+        """Return whether a field is data-heavy immutable input or a disposable derived cache.
 
         Args:
-            key: Mapping key checked while validating the state record.
-            value: Mapping value checked while validating the state record.
+            key: Instance attribute name.
+            value: Attribute value.
 
         Returns:
-            A validity flag and a concise explanation.
+            ``True`` for names containing ``cache``, the registered input names, and NumPy or
+            pandas array-like values; these are excluded from checkpoints.
         """
         if "cache" in key.lower():
             return True

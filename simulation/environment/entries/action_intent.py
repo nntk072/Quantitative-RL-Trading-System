@@ -28,19 +28,29 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
         fill_idx: int,
         pending_order: dict[str, Any] | None,
     ) -> tuple[Any, str | None, int, float, float, str, EntryCandidate | None]:
-        # Decode action (discrete or continuous)
-        """Prepare action intent.
+        """Decode the action and apply entry gating, returning the final entry intent.
+
+        Decodes the action, then forces a hold (and a ``_reject`` bucket where one applies) in
+        this order: the entry state machine is not ARMED or is IN_POSITION; a pending resting
+        order exists (a stale limit order whose source setup is no longer current is ignored so a
+        replacement can be submitted); the next bar starts a new session under overnight
+        blocking; the strategy-action open blackout, session entry cap or post-close cooldown;
+        an unconfirmed manipulation side; a scheduled fill that is not a NY bar with a same-session
+        follow-up bar; and the strategy entry gate. An ARMED candidate skips the fresh-action
+        gate except the previous-session premium/discount check.
 
         Args:
-            action: Action to apply to the current state.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_idx: Numeric value used for the fill idx.
-            pending_order: Key-value data used for the pending order.
+            action: Raw policy action.
+            feat_row: Feature values for the decision bar.
+            bar_time: Start time of the decision bar.
+            session_id: Session id of the decision bar.
+            fill_idx: Bar index at which the order is scheduled to fill.
+            pending_order: Resting or scheduled order, if any; its source-setup validity is
+                annotated in place for limit orders.
 
         Returns:
-            Values returned by ``_prepare_action_intent``, in the declared order.
+            ``(entry_machine, entry_state_for_action, direction, risk_frac, rr_ratio, tp_mode,
+            entry_candidate)``; ``direction`` is ``0`` when the entry is held or refused.
         """
         self._note_session_open(session_id, feat_row)
         if not self.trade_setup_actions:
@@ -100,9 +110,9 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
             risk_frac = 0.0
             entry_candidate = None
 
-            # Apply session and order constraints before strategy validation.
-            # Suppress new entries on the last bar of a session (overnight block
-            # just closed a position or would have if there was one).
+        # Apply session and order constraints before strategy validation.
+        # Suppress new entries on the last bar of a session (overnight block
+        # just closed a position or would have if there was one).
         entering_new_session = self.block_overnight and self._is_ny_session_boundary()
         if entering_new_session and discrete_action != 0:
             # Counting only when an entry was actually requested keeps this a
@@ -110,7 +120,7 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
             discrete_action = 0
             if self.strategy_actions:
                 self._reject("overnight_boundary")
-                # Session entry cap + post-close cooldown (trader / strategy actions).
+        # Session entry cap + post-close cooldown (trader / strategy actions).
         if self.strategy_actions and discrete_action != 0:
             if self._in_open_blackout(session_id):
                 discrete_action = 0
@@ -163,10 +173,10 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
                 if self.strategy_actions:
                     self._reject("overnight_boundary")
 
-                    # A stored, armed candidate has already passed causal setup checks.
-                    # Revalidate only fresh actions; session levels are order references,
-                    # not a universal breakout rule.
-        if discrete_action != 0:  # Only check for long/short entries
+        # A stored, armed candidate has already passed causal setup checks.
+        # Revalidate only fresh actions; session levels are order references,
+        # not a universal breakout rule.
+        if discrete_action != 0:
             if self.trade_setup_actions:
                 gate_ok = True
             elif entry_machine is None or entry_state_for_action != "ARMED":
@@ -180,7 +190,6 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
                     pd_eligible = self.strategy.previous_session_pd_eligible
                     gate_ok = bool(pd_eligible(feat_row, discrete_action))
             if not gate_ok:
-                # Gate not satisfied, force to hold
                 rejected_direction = discrete_action
                 discrete_action = 0
                 risk_frac = 0.0
