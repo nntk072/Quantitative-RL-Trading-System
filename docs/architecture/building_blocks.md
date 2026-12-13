@@ -54,6 +54,7 @@ This is a responsibility view, not a dependency graph. See the generated
 | `compute/` | Discover devices/resources and adapt to Slurm execution | Does not choose research hypotheses or training settings |
 | `live/` and `integrations/` | Keep broker-neutral runtime separate from MetaTrader-specific adapters | Vendor dependencies stay outside core trading contracts |
 | `research_tools/` | Register studies and bundle reusable cross-domain audits and diagnostics | May compose production APIs; production packages must not import it |
+| `qrl/` | Single `qrl` command that forwards each command path to the package that owns it, plus environment, plot, artifact, and config checks | Adds no domain behavior; production packages must not import it |
 
 ## Composition roots
 

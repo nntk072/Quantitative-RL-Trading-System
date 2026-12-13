@@ -10,6 +10,7 @@ caller_paths:
 - tests/unit/features/test_feature_matrix_builder_remaining_contracts.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - tests/research/test_simulator_local_session_trace_verifier.py
+- tests/unit/tooling/test_qrl_doctor.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
 - evaluation/reanalysis/provenance.py
