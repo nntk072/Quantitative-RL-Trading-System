@@ -133,12 +133,12 @@ def plot_reward_components(
     title: str,
     timestep_col: str = "timestep",
 ) -> Figure:
-    """Per-checkpoint reward parts against timestep, one panel per arm on shared axes.
+    """Plot the per-checkpoint reward components against timestep, one panel per arm on shared axes.
 
-    Only the requested ``columns`` present in a panel's frame are drawn there.
+    Only the requested ``columns`` present in a panel's frame are drawn in that panel.
 
     Args:
-        panels: Mapping from arm label to that arm's training table.
+        panels: Training table for each arm, keyed by arm label.
         columns: Reward component columns to draw.
         title: Figure title.
         timestep_col: Column with completed training timesteps.
@@ -147,7 +147,7 @@ def plot_reward_components(
         The figure.
 
     Raises:
-        ValueError: If no panel has any of the requested columns.
+        ValueError: When no panel has any of the requested columns.
     """
     if not any(column in frame.columns for frame in panels.values() for column in columns):
         raise ValueError(f"none of the requested reward columns are present: {list(columns)}")

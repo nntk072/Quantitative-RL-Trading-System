@@ -317,6 +317,9 @@ class HybridBoxDistribution(SB3Distribution):
             *args: Ignored positional arguments.
             **kwargs: Ignored keyword arguments.
 
+        Returns:
+            Never returns; the call always raises.
+
         Raises:
             NotImplementedError: Always.
         """
@@ -797,6 +800,9 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     def rollout_mask_width(self) -> int:
         """Number of trade-setup categories emitted by the policy.
 
+        Returns:
+            The width of the trade-setup logits.
+
         Raises:
             ValueError: If the policy's setup coordinate is not ``trade_setup``.
         """
@@ -1169,6 +1175,9 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         Args:
             *args: Ignored positional arguments.
             **kwargs: Ignored keyword arguments.
+
+        Returns:
+            Never returns; the call always raises.
 
         Raises:
             NotImplementedError: Always.

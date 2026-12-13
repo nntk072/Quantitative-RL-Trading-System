@@ -17,20 +17,19 @@ def publish_observation_memmap(
     cfg: Any,
     path: Path,
 ) -> str | None:
-    """Write one model-observation array so workers can mmap it read-only.
+    """Write the model-observation array to a file that workers can memory-map read-only.
 
-    Single-environment runs retain the existing private ``to_numpy`` path.
-    The pandas frame is still passed to the bundle builder; this removes only
-    the additional float32 matrix copy per worker.
+    Single-environment runs keep the private ``to_numpy`` path. The pandas frame is still passed to the bundle builder;
+    this removes only the extra float32 matrix copy per worker.
 
     Args:
-        features: Feature values supplied to the operation.
-        bars: Market bars to process.
-        cfg: Run configuration used by this operation.
-        path: Path to the input file or directory.
+        features: Feature frame of the observations.
+        bars: Market bars aligned with ``features``.
+        cfg: Run configuration.
+        path: Destination file for the array.
 
     Returns:
-        Result of write one model-observation array so workers can mmap it read-only.
+        The path as a string when the array is written, otherwise ``None``.
     """
     if str(cfg.data.get("feature_cache_mode", "read_write")) == "memory_only":
         return None

@@ -9,12 +9,15 @@ log = logging.getLogger(__name__)
 
 
 def _log_effective_ppo(model: Any, cfg: Any, *, algo: str = "ppo") -> None:
-    """Log the effective optimizer settings without labeling SAC as PPO.
+    """Log the effective optimizer settings of a PPO or SAC model.
 
     Args:
-        model: Model used for this operation.
-        cfg: Run configuration used by this operation.
-        algo: Text or path value identifying the algo.
+        model: Stable-Baselines3 model whose ``n_envs`` is read.
+        cfg: Run configuration with the requested ``env.n_envs``.
+        algo: Learner name, ``ppo`` or ``sac``; the log label follows it.
+
+    Raises:
+        RuntimeError: When the model's environment count differs from the resolved configuration.
     """
     if algo == "sac":
         n_envs = int(model.n_envs)
@@ -84,16 +87,19 @@ def _log_effective_ppo(model: Any, cfg: Any, *, algo: str = "ppo") -> None:
 def _training_architecture_provenance(
     model: Any, cfg: Any, arch: str, *, algo: str = "ppo"
 ) -> dict[str, Any]:
-    """Describe the actual encoder, policy heads, and vectorization used.
+    """Describe the encoder, policy heads, and vectorization that the model actually uses.
 
     Args:
-        model: Model used for this operation.
-        cfg: Run configuration used by this operation.
-        arch: Text or path value identifying the arch.
-        algo: Text or path value identifying the algo.
+        model: Trained model whose encoder and heads are inspected.
+        cfg: Run configuration.
+        arch: Architecture name recorded in the provenance.
+        algo: Learner name, ``ppo`` or ``sac``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping of the encoder, policy heads, and vectorization settings used by the model.
+
+    Raises:
+        RuntimeError: When the learner's policy does not expose its encoder.
     """
     policy = model.policy
     extractor = getattr(policy, "features_extractor", None)

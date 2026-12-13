@@ -47,25 +47,28 @@ log = logging.getLogger(__name__)
 
 
 def _random_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Process policy.
+    """Return a uniformly random action from -1 (short), 0 (hold), and +1 (long).
 
     Args:
-        obs: Obs used by the operation described above.
+        obs: Observation vector; it is not used.
 
     Returns:
-        Numeric result returned by ``_random_policy``.
+        The sampled action.
     """
     return random.choice([-1, 0, 1])
 
 
 def _configured_backtest_policy(cfg: Any) -> TradingPolicyConfig:
-    """Resolve and validate account lifecycle semantics for a backtest run.
+    """Resolve the configured trading policy for a backtest and require an explicit daily PnL basis.
 
     Args:
         cfg: Resolved run configuration containing trading-policy settings.
 
     Returns:
-        Validated policy with an explicit daily PnL basis.
+        The validated trading policy.
+
+    Raises:
+        ValueError: When the resolved policy does not define a daily PnL basis.
     """
     policy = resolve_trading_policy(cfg)
     if policy.daily_pnl_basis is None:
@@ -101,7 +104,6 @@ def main() -> None:
     primary_m1 = data[primary_sym]["M1"]
     secondary_m1 = data.get(secondary_sym, {}).get("M1")
 
-    # Date-based train / test split
     train_end, test_start = get_split_config(cfg)
     evaluation_start = evaluation_period_start(cfg) or test_start
     train_start = get_train_start_config(cfg)
@@ -129,7 +131,6 @@ def main() -> None:
         test_start,
     )
 
-    # Tick books for bid/ask fill execution (sliced per split)
     tick_books = build_tick_books(
         cfg,
         force=args.force,
@@ -175,16 +176,16 @@ def main() -> None:
         ticks: Any,
         label: str,
     ) -> tuple[dict[str, Any], PerformanceMetrics]:
-        """Run the requested value.
+        """Run one backtest episode on the given bars, features, and tick books.
 
         Args:
-            bars: Market bars to process.
-            feats: Tabular data used for the feats.
-            ticks: Ticks used by the operation described above.
-            label: Text or path value identifying the label.
+            bars: Market bars for the episode.
+            feats: Feature frame aligned with ``bars``.
+            ticks: Tick books for bid/ask fill execution, or ``None``.
+            label: Label recorded with the result.
 
         Returns:
-            Mapping from ``str`` keys to ``Any], PerformanceMetrics`` values.
+            The episode result mapping and its performance metrics.
         """
         log.info("Running backtest [%s] seed=%d …", label, args.seed)
         result = run_backtest(

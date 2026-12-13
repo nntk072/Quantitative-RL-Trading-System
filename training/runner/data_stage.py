@@ -89,13 +89,20 @@ def _clip_data_to_development_end(
 
 
 def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataStage:
-    """Prepare training data.
+    """Load the market data, build or read the feature cache, and check the tick-only execution preflight for the training stage.
 
     Args:
-        stage: Stage used by the operation described above.
+        stage: Configuration stage that supplies the resolved configuration and device.
 
     Returns:
-        Result of prepare training data.
+        The data stage with the split frames, feature matrices, and cache identity.
+
+    Raises:
+        ValueError: When the feature-cache mode, prebuilt cache options, or pinned SHA-256 values are inconsistent, or a pinned
+            cache, sidecar, or normalization state does not match its identity.
+        FileNotFoundError: When a configured prebuilt cache, its sidecar, sweep audit, or normalization state is missing, or the
+            feature build did not persist its train-fitted normalization state.
+        SystemExit: When the tick-only execution preflight fails for a split.
     """
     args = stage.args
     cfg = stage.cfg
@@ -125,8 +132,7 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
     secondary_timeframe_bars = data.get(secondary_sym, {})
 
     cache_dir = Path(cfg.data.cache_dir)
-    # Split dates first so z-score fit can be train-scoped (TI-4) and the
-    # content-hash cache key includes that mask (TI-3).
+    # Split dates come first so the z-score fit is train-scoped, and the cache key includes the train mask.
     train_mask = make_train_mask(
         cast(pd.DatetimeIndex, primary_m1.index),
         train_end,
@@ -313,7 +319,6 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
     )
     feature_columns = [str(column) for column in features.columns]
 
-    # Split
     train_bars, test_bars, train_feat, test_feat = split_train_test(
         primary_m1, features, train_end, evaluation_start, train_start
     )
@@ -328,8 +333,7 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         evaluation_start,
     )
 
-    # Slice for MVP: ~30 calendar days of the train split (full-day M1, not
-    # the old 390 NY-only bars/day heuristic).
+    # MVP slice: about 30 calendar days of full-day M1 bars from the train split.
     if args.mvp and len(train_bars) > 0:
         cutoff = pd.Timestamp(train_bars.index[0]) + pd.Timedelta(days=30)
         n_keep = int((train_bars.index < cutoff).sum())

@@ -25,14 +25,15 @@ RUNG_ORDER = {name: index for index, name in enumerate(("a0", "a1", "a2", "a3", 
 
 
 def command(args: list[str], *, timeout: int = 8) -> str:
-    """Run a bounded, read-only status command and return stdout.
+    """Run a bounded, read-only status command and return its stripped stdout.
 
     Args:
-        args: Items supplied for the args, in input order.
+        args: Command and arguments, passed to ``subprocess.run`` without a shell.
         timeout: Maximum time to wait, in seconds.
 
     Returns:
-        Text returned by ``command``.
+        Stripped stdout on exit code 0; an empty string on a non-zero exit, a timeout, or an OS error
+        such as a missing executable.
     """
     try:
         result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
@@ -45,10 +46,10 @@ def fields(text: str) -> dict[str, str]:
     """Parse whitespace-delimited ``key=value`` fields from Slurm output.
 
     Args:
-        text: Text or path value identifying the text.
+        text: Raw ``scontrol`` or ``squeue`` output.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        Mapping of each field name to its value; later duplicates overwrite earlier ones.
     """
     return dict(re.findall(r"(?:^|\s)([A-Za-z][A-Za-z0-9_]*)=([^\s]+)", text))
 
@@ -86,13 +87,16 @@ def scheduler_jobs() -> list[dict[str, str]]:
 
 
 def expand_nodes(node_list: str) -> set[str]:
-    """Expand common Slurm node-list ranges such as gpuarm[1-2].
+    """Expand a Slurm node list such as ``gpuarm[1-2,5]`` into individual node names.
+
+    Ranges keep the zero-padded width of their bounds. Text that is not a single bracketed range is
+    split on commas without expansion.
 
     Args:
-        node_list: Text or path value identifying the node list.
+        node_list: Slurm node-list string.
 
     Returns:
-        Result of expand common Slurm node-list ranges such as gpuarm[1-2].
+        Set of expanded node names; an empty set for empty input.
     """
     match = re.fullmatch(r"([^,\[]*)\[([^\]]+)\]", node_list)
     if not match:
@@ -114,15 +118,19 @@ def expand_nodes(node_list: str) -> set[str]:
 def find_job_id(
     explicit: str | None, manifest: dict[str, Any], nodes: list[str]
 ) -> tuple[str | None, str]:
-    """Resolve a job ID from explicit input or live manifest/node evidence.
+    """Resolve the Slurm job ID for an experiment run and report where it came from.
+
+    Precedence: explicit argument, then a single live running allocation whose nodes include all
+    ``nodes``, then the manifest's ``job_id``.
 
     Args:
-        explicit: Explicit used by the operation described above.
-        manifest: Key-value data used for the manifest.
-        nodes: Items supplied for the nodes, in input order.
+        explicit: Job ID given on the command line, or ``None``.
+        manifest: Experiment run manifest mapping.
+        nodes: Nodes the run is using.
 
     Returns:
-        Values returned by ``find_job_id``, in the declared order.
+        ``(job_id, source)``. ``job_id`` is ``None`` when several live allocations match or no source
+        provides one; ``source`` names the evidence used.
     """
     if explicit:
         return explicit, "explicit argument"
@@ -141,13 +149,13 @@ def find_job_id(
 
 
 def slurm_job(job_id: str | None) -> tuple[dict[str, str], str]:
-    """Read one job's live Slurm fields and identify the result source.
+    """Read the live Slurm fields for one job and identify where they came from.
 
     Args:
-        job_id: Job id used by the operation described above.
+        job_id: Slurm job ID, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``str], str`` values.
+        ``(fields, source)``. ``fields`` is empty when no ID is given or ``scontrol`` returns nothing.
     """
     if not job_id:
         return {}, "not identified"
@@ -156,13 +164,13 @@ def slurm_job(job_id: str | None) -> tuple[dict[str, str], str]:
 
 
 def slurm_node(node: str) -> dict[str, str]:
-    """Read live resource and state fields for one Slurm node.
+    """Read the live Slurm resource and state fields for one node.
 
     Args:
-        node: Text or path value identifying the node.
+        node: Slurm node name.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        Parsed ``scontrol show node`` fields; an empty mapping when the command produces no output.
     """
     return fields(command(["scontrol", "show", "node", node]))
 
@@ -171,11 +179,11 @@ def parse_gres_count(value: str, family: str | None = None) -> int | None:
     """Extract a GPU count from Slurm GRES or allocated-resource text.
 
     Args:
-        value: Value to process.
-        family: Family used by the operation described above.
+        value: GRES or TRES text, such as ``gres/gpu:h200=2`` or ``gpu:h200:2``.
+        family: GPU family to match, or ``None`` to accept any family.
 
     Returns:
-        Result of extract a GPU count from Slurm GRES or allocated-resource text.
+        The first matching GPU count, or ``None`` when no count matches.
     """
     if "gres/gpu" in value:
         pattern = (
@@ -188,13 +196,16 @@ def parse_gres_count(value: str, family: str | None = None) -> int | None:
 
 
 def latest_resource_sample(path: pathlib.Path) -> dict[str, str]:
-    """Return the newest valid resource-monitor row from a CSV file.
+    """Return the newest resource-monitor row from a CSV file.
+
+    Rows without a ``timestamp_utc`` value are skipped.
 
     Args:
-        path: Path to the input file or directory.
+        path: Resource-monitor CSV file.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        The last valid row as a string mapping; an empty mapping when the file is missing, unreadable,
+        malformed, or has no valid row.
     """
     if not path.is_file():
         return {}
@@ -207,15 +218,16 @@ def latest_resource_sample(path: pathlib.Path) -> dict[str, str]:
 
 
 def manager_ready(experiment_run_dir: pathlib.Path, job_id: str | None, node: str) -> bool | None:
-    """Find manager-log evidence that the worker manager is ready on the node.
+    """Check worker-manager logs for evidence that the node manager reported ready on a node.
 
     Args:
-        experiment_run_dir: Text or path value identifying the experiment run dir.
-        job_id: Job id used by the operation described above.
-        node: Text or path value identifying the node.
+        experiment_run_dir: Experiment run directory holding the worker logs.
+        job_id: Slurm job ID used in the worker-log file names.
+        node: Node name to match in the ready line.
 
     Returns:
-        Whether manager ready meets the requested condition.
+        ``True`` when a matching ready line exists, ``False`` when logs exist but none match, and
+        ``None`` when no job ID is given.
     """
     if not job_id:
         return None
@@ -233,13 +245,14 @@ def manager_ready(experiment_run_dir: pathlib.Path, job_id: str | None, node: st
 
 
 def variant_sort_key(job: dict[str, Any]) -> tuple[int, int, str]:
-    """Sort jobs by ladder rung, variant family, and name.
+    """Build a sort key that orders jobs by ladder rung, then variant family, then name.
 
     Args:
-        job: Key-value data used for the job.
+        job: Job mapping with a ``variant`` or ``key`` field.
 
     Returns:
-        Values returned by ``variant_sort_key``, in the declared order.
+        ``(rung_order, family_order, name)``. Unknown rungs sort last; ``po3``/``ifvg`` variants sort
+        after the base family and ``dist``/``distribution`` variants after those.
     """
     name = str(job.get("variant", job.get("key", "unknown")))
     match = re.search(r"(?:^|_)((?:a[0-3])|(?:a4[ab]))(?:_|$)", name)
@@ -256,11 +269,14 @@ def variant_sort_key(job: dict[str, Any]) -> tuple[int, int, str]:
 def logged_steps(log_path: pathlib.Path) -> int | None:
     """Read the latest completed-timestep count from a worker log.
 
+    ``TRAIN_PROGRESS`` rows take precedence over the Stable-Baselines ``total_timesteps`` table
+    field, which takes precedence over its ``timesteps`` field.
+
     Args:
-        log_path: Path or filename identifying the log.
+        log_path: Worker log file.
 
     Returns:
-        Result of read the latest completed-timestep count from a worker log.
+        Latest step count, or ``None`` when the file is unreadable or has no matching line.
     """
     try:
         text = log_path.read_text(encoding="utf-8", errors="replace")
@@ -273,7 +289,6 @@ def logged_steps(log_path: pathlib.Path) -> int | None:
     )
     if progress_matches:
         return int(progress_matches[-1].replace(",", ""))
-    # Stable-Baselines table field; prefer the latest total over progress rows.
     matches = re.findall(r"^\|\s*total_timesteps\s*\|\s*([\d,]+)\s*\|", text, re.MULTILINE)
     if not matches:
         matches = re.findall(r"^\|\s*timesteps\s*\|\s*([\d,]+)\s*\|", text, re.MULTILINE)
@@ -281,14 +296,14 @@ def logged_steps(log_path: pathlib.Path) -> int | None:
 
 
 def recent_fps(log_path: pathlib.Path, sample_count: int = 5) -> tuple[float, int] | None:
-    """Return the median of recent Stable-Baselines FPS samples and their count.
+    """Return the median of the most recent Stable-Baselines FPS samples.
 
     Args:
-        log_path: Path or filename identifying the log.
-        sample_count: Number specifying the sample count for this operation.
+        log_path: Worker log file.
+        sample_count: Maximum number of most recent samples to use.
 
     Returns:
-        Values returned by ``recent_fps``, in the declared order.
+        ``(median_fps, sample_count_used)``, or ``None`` when the file is unreadable or has no samples.
     """
     try:
         text = log_path.read_text(encoding="utf-8", errors="replace")
@@ -310,15 +325,16 @@ def recent_fps(log_path: pathlib.Path, sample_count: int = 5) -> tuple[float, in
 
 
 def estimate_remaining_seconds(steps: int | None, target: int, fps: float | None) -> int | None:
-    """Project remaining training time from the latest FPS window, if available.
+    """Estimate the remaining training time from the current FPS.
 
     Args:
-        steps: Number of environment or optimization steps to run.
-        target: Path or filename identifying the target.
-        fps: Fps used by the operation described above.
+        steps: Steps completed so far, or ``None``.
+        target: Total steps to reach.
+        fps: Current frames (steps) per second.
 
     Returns:
-        Result of project remaining training time from the latest FPS window, if available.
+        Whole seconds rounded up, or ``None`` when steps are unknown, the target is already reached,
+        or FPS is missing or not positive.
     """
     if steps is None or target <= steps or fps is None or fps <= 0:
         return None
@@ -326,15 +342,16 @@ def estimate_remaining_seconds(steps: int | None, target: int, fps: float | None
 
 
 def latest_checkpoint(experiment_run_dir: pathlib.Path, key: str, now: dt.datetime) -> str:
-    """Describe the newest checkpoint artifact for one job.
+    """Describe the newest model checkpoint saved under one job's attempt directory.
 
     Args:
-        experiment_run_dir: Text or path value identifying the experiment run dir.
-        key: Text or path value identifying the key.
-        now: Now used by the operation described above.
+        experiment_run_dir: Experiment run directory.
+        key: Job key used to locate its attempt directory.
+        now: Current time; its timezone is used to display the save time.
 
     Returns:
-        Text returned by ``latest_checkpoint``.
+        ``"<file name> (<save time>)"`` for the newest ``.zip`` under a ``model`` directory, or
+        ``"none found"`` when there is none or the attempt directory cannot be resolved.
     """
     try:
         attempt_root = ExperimentRunArtifactLayout(experiment_run_dir).run_attempts(key)
@@ -351,14 +368,15 @@ def latest_checkpoint(experiment_run_dir: pathlib.Path, key: str, now: dt.dateti
 
 
 def job_phase(job: dict[str, Any], log_path: pathlib.Path) -> str:
-    """Infer a job's training/evaluation phase from status and its recent log.
+    """Infer a job's phase from its status and the tail of its log.
 
     Args:
-        job: Key-value data used for the job.
-        log_path: Path or filename identifying the log.
+        job: Job mapping with a ``status`` field.
+        log_path: Worker log file; only its last 16,000 characters are read.
 
     Returns:
-        Text returned by ``job_phase``.
+        ``"evaluation"`` for a running job whose log shows evaluation has started; otherwise a label
+        mapped from the status (``training``, ``pending``, ``failed``, ``completed``) or the raw status.
     """
     status = str(job.get("status", "unknown"))
     try:
@@ -376,14 +394,14 @@ def job_phase(job: dict[str, Any], log_path: pathlib.Path) -> str:
 
 
 def failure_detail(job: dict[str, Any], log_path: pathlib.Path) -> str:
-    """Extract the latest dispatch error or manifest failure reason.
+    """Return the most recent worker dispatch error from the log, or the recorded failure reason.
 
     Args:
-        job: Key-value data used for the job.
-        log_path: Path or filename identifying the log.
+        job: Job mapping; its ``failure_reason`` is the fallback.
+        log_path: Worker log file.
 
     Returns:
-        Text returned by ``failure_detail``.
+        The dispatch-error text, the ``failure_reason`` field, or ``"failed; details unavailable"``.
     """
     try:
         lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -399,13 +417,14 @@ def failure_detail(job: dict[str, Any], log_path: pathlib.Path) -> str:
 
 
 def fmt_time(seconds: str | None) -> str:
-    """Format a Slurm duration value for the human-readable report.
+    """Format a Slurm duration in seconds for the report.
 
     Args:
-        seconds: Seconds used by the operation described above.
+        seconds: Duration in seconds as a string, or ``None``.
 
     Returns:
-        Text returned by ``fmt_time``.
+        ``H:MM:SS``-style text, ``"unavailable"`` for empty input, or the input unchanged when it is
+        not an integer.
     """
     if not seconds:
         return "unavailable"
@@ -417,13 +436,14 @@ def fmt_time(seconds: str | None) -> str:
 
 
 def get_tmux_supervisor(explicit: str | None) -> str:
-    """Return the explicit supervisor or a summary of detected tmux sessions.
+    """Return the explicit supervisor name, or describe the detected tmux sessions.
 
     Args:
-        explicit: Explicit used by the operation described above.
+        explicit: Supervisor name given on the command line, or ``None``.
 
     Returns:
-        Text returned by ``get_tmux_supervisor``.
+        The explicit name; otherwise a description listing the tmux session names, or
+        ``"not detected"`` when no session exists.
     """
     if explicit:
         return explicit
@@ -432,13 +452,13 @@ def get_tmux_supervisor(explicit: str | None) -> str:
 
 
 def cell(value: object) -> str:
-    """Escape a value for safe placement inside one Markdown table cell.
+    """Escape a value for one Markdown table cell.
 
     Args:
-        value: Value to process.
+        value: Value to display.
 
     Returns:
-        Text returned by ``cell``.
+        Text with pipes escaped and newlines replaced by spaces.
     """
     return str(value).replace("|", "\\|").replace("\n", " ")
 
@@ -450,17 +470,20 @@ def elapsed_for_job(
     now: dt.datetime,
     timezone: dt.tzinfo,
 ) -> str:
-    """Calculate the current attempt's elapsed time, ignoring stale end times.
+    """Return the elapsed time of a job's current attempt as text.
+
+    Running jobs are measured to ``now``. Other jobs are measured to their end time when one is recorded,
+    and to ``now`` otherwise.
 
     Args:
-        started: Started used by the operation described above.
-        ended: Ended used by the operation described above.
-        status: Text or path value identifying the status.
-        now: Now used by the operation described above.
-        timezone: Timezone used by the operation described above.
+        started: ISO-8601 start timestamp.
+        ended: ISO-8601 end timestamp, or ``None``.
+        status: Job status string; ``running`` selects ``now`` as the end.
+        now: Current time used as the end of running attempts.
+        timezone: Timezone to convert both timestamps into.
 
     Returns:
-        Text returned by ``elapsed_for_job``.
+        The duration as ``H:MM:SS`` text, or ``"unavailable"`` when the start timestamp is missing or unparseable.
     """
     if not isinstance(started, str):
         return "unavailable"
@@ -480,15 +503,15 @@ def elapsed_for_job(
 def render(
     experiment_run_path: pathlib.Path, job_id_arg: str | None, supervisor: str | None
 ) -> str:
-    """Render run metadata, Slurm state, progress logs, and checkpoint status.
+    """Render the run metadata, Slurm state, progress logs, and checkpoint status as Markdown.
 
     Args:
-        experiment_run_path: Path or filename identifying the experiment run.
-        job_id_arg: Job id arg used by the operation described above.
-        supervisor: Supervisor used by the operation described above.
+        experiment_run_path: Path to the experiment run manifest.
+        job_id_arg: Slurm job ID from the command line, or ``None`` to resolve it.
+        supervisor: Supervisor name from the command line, or ``None`` to detect it.
 
     Returns:
-        Text returned by ``render``.
+        The Markdown report text.
     """
     experiment_run_dir = experiment_run_path.parent
     experiment_run_artifacts = ExperimentRunArtifactLayout(experiment_run_dir)
@@ -675,10 +698,10 @@ def render(
 
 
 def main() -> int:
-    """Print the generated status report and return a nonzero error code on failure.
+    """Print the status report for one experiment run.
 
     Returns:
-        Numeric result returned by ``main``.
+        ``0`` on success; ``2`` when the report cannot be built, with the error written to stderr.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

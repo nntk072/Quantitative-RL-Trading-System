@@ -9,11 +9,11 @@ import torch
 
 
 def _initialize_value_head(model: Any, *, resumed: bool) -> None:
-    """Zero the critic head only for a new run, never for a loaded checkpoint.
+    """Zero the critic head of a new model; a loaded checkpoint keeps its trained head.
 
     Args:
-        model: Model used for this operation.
-        resumed: Whether to enable or require the resumed.
+        model: Model whose critic head is initialized.
+        resumed: Whether the model was loaded from a checkpoint.
     """
     if resumed:
         return
@@ -26,15 +26,17 @@ def _initialize_value_head(model: Any, *, resumed: bool) -> None:
 
 
 def _validate_q5_resume_state(cfg: Any, *, resume_checkpoint: str | Path | None) -> None:
-    """Reject Q5 resume until PPO checkpoints also restore full-split env state.
+    """Reject resuming a constrained-RL run from a PPO-only checkpoint until PPO checkpoints also restore full-split environment state.
 
-    PPO checkpoints preserve the learned multiplier, but the training CLI builds
-    fresh environments when resuming. That would combine a partial episode's
-    saved risk cost with a new episode starting at the first training bar.
+    PPO checkpoints preserve the learned multiplier, but the training CLI builds fresh environments when resuming. That
+    would combine a partial episode's saved risk cost with a new episode starting at the first training bar.
 
     Args:
-        cfg: Run configuration used by this operation.
-        resume_checkpoint: Resume checkpoint used by the operation described above.
+        cfg: Run configuration.
+        resume_checkpoint: Checkpoint to resume from, or ``None``.
+
+    Raises:
+        ValueError: When a constrained-RL run would resume from a PPO-only checkpoint.
     """
     constrained = cfg.get("constrained_rl", {})
     if resume_checkpoint and bool(constrained.get("enabled", False)):

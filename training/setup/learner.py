@@ -24,18 +24,21 @@ def build_fit_request(
     seed: int,
     requested_steps: int,
 ) -> FitRequest:
-    """Resolve a stable fitting request from prepared run identities.
+    """Build a stable fitting request from the prepared dataset identity, configuration, and input schema.
 
     Args:
-        dataset_record: Key-value data used for the dataset record.
-        instrument_id: Text or path value identifying the instrument id.
-        config: Configuration values used by this operation.
-        input_schema: Key-value data used for the input schema.
-        seed: Random seed used to make sampling reproducible.
-        requested_steps: Number specifying the requested steps for this operation.
+        dataset_record: Dataset record with its hash, bounds, and column schema.
+        instrument_id: Instrument identifier.
+        config: Configuration whose identity is hashed into the request.
+        input_schema: Input column schema.
+        seed: Random seed of the fit.
+        requested_steps: Requested training timesteps.
 
     Returns:
-        Result of resolve a stable fitting request from prepared run identities.
+        The fit request.
+
+    Raises:
+        ValueError: When the dataset timestamps are not timezone-aware, or the dataset record lacks a hash, bounds, or column schema.
     """
     digest = dataset_record.get("sha256")
     start_value, end_value = dataset_record.get("start"), dataset_record.get("end")
@@ -91,17 +94,17 @@ def build_training_learner(
     log_interval: int,
     reset_num_timesteps: bool,
 ) -> Learner:
-    """Select the configured learner implementation for this RL workflow.
+    """Build the stable_baselines3 learner that drives the training loop.
 
     Args:
-        model: Model used for this operation.
+        model: Model to train.
         callbacks: Callbacks invoked at their registered events.
-        checkpoint_path: Path or filename identifying the checkpoint.
-        log_interval: Numeric value used for the log interval.
-        reset_num_timesteps: Whether to enable or require the reset num timesteps.
+        checkpoint_path: Checkpoint file path.
+        log_interval: Logging interval in updates.
+        reset_num_timesteps: Whether the timestep counter restarts at zero.
 
     Returns:
-        Result of select the configured learner implementation for this RL workflow.
+        The learner.
     """
     return build_learner(
         "stable_baselines3",

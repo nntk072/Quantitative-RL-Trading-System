@@ -32,25 +32,29 @@ def write_evaluation_artifacts(
     training_completed: bool = True,
     training_incomplete_reason: str | None = None,
 ) -> None:
-    """Write an explicit train/test evaluation report with unambiguous roles.
+    """Write the train and test evaluation report, with each split labelled by its role.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
-        seed: Random seed used to make sampling reproducible.
-        completed_timesteps: Numeric value used for the completed timesteps.
-        train_result: Key-value data used for the train result.
+        run_dir: Run directory that receives the report.
+        seed: Seed of the run.
+        completed_timesteps: Training timesteps actually completed.
+        train_result: Training-split result mapping.
         test_result: Report-only test result, or ``None`` when not evaluated.
-        train_metrics: Train metrics used by the operation described above.
+        train_metrics: Training-split metrics.
         test_metrics: Test metrics, or ``None`` when not evaluated.
-        train_gate: Key-value data used for the train gate.
-        train_activity_gate: Key-value data used for the train activity gate.
-        account_currency: Text or path value identifying the account currency.
+        train_gate: Training gate result mapping.
+        train_activity_gate: Training activity gate result mapping.
+        account_currency: Currency code of the account, used in the Markdown report.
         survival_objective: Whether this evaluation is part of survival qualification.
         training_phase: Registered training phase recorded in the run manifest.
         development_only: Whether the report-only split was intentionally excluded.
-        evaluation_period_role: Registered role of the evaluated validation/report period.
+        evaluation_period_role: Registered role of the evaluated validation or report period.
         training_completed: Whether learner fitting reached its requested endpoint.
-        training_incomplete_reason: Reason provided when fitting stopped early.
+        training_incomplete_reason: Reason recorded when fitting stopped early.
+
+    Raises:
+        ValueError: When the test result and test metrics are not both present or both absent, or a development-only run
+            tries to write report-only test artifacts.
     """
     evaluation_dir = run_dir / "evaluations"
     evaluation_dir.mkdir(parents=True, exist_ok=True)
@@ -62,16 +66,16 @@ def write_evaluation_artifacts(
         *,
         activity_status: str,
     ) -> dict[str, Any]:
-        """Build one split's role-tagged metrics and activity record.
+        """Build the role-tagged metrics and activity record of one evaluation split.
 
         Args:
-            role: Text or path value identifying the role.
-            result: Key-value data used for the result.
-            metrics: Metrics used by the operation described above.
-            activity_status: Text or path value identifying the activity status.
+            role: Split role label, such as the training or report role.
+            result: Evaluation result mapping for the split.
+            metrics: Metrics for the split.
+            activity_status: Activity status string for the split.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Mapping with the role, policy action settings, metrics, and activity status.
         """
         return {
             "role": role,
@@ -267,14 +271,14 @@ def write_evaluation_artifacts(
     )
 
     def line(label: str, payload: dict[str, Any]) -> str:
-        """Format one role's return, PnL, and risk metrics as a Markdown row.
+        """Format one role's return, PnL, and risk metrics as a Markdown table row.
 
         Args:
-            label: Text or path value identifying the label.
-            payload: Key-value data used for the payload.
+            label: Row label naming the role.
+            payload: Role payload with the metric values.
 
         Returns:
-            Text returned by ``line``.
+            The Markdown table row.
         """
         metrics = payload["metrics"]
 

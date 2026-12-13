@@ -6,10 +6,10 @@ import argparse
 
 
 def build_train_parser() -> argparse.ArgumentParser:
-    """Build the stable training command parser without loading run resources.
+    """Build the training command parser without loading any run resources.
 
     Returns:
-        The parser used by both training entrypoints.
+        The parser shared by both training entrypoints.
     """
     parser = argparse.ArgumentParser(description="Train PPO/SAC on structure-aware trading.")
     parser.add_argument(

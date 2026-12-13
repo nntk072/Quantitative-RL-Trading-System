@@ -11,17 +11,15 @@ RUN_LOG_FILENAME = "train.log"
 def attach_run_log(run_dir: Path) -> Path | None:
     """Mirror console logs into ``run_dir/train.log``.
 
-    Adds a file handler to the root logger without removing console handlers,
-    so the transcript lives beside the run's model and eval artifacts. A
-    second call for the same directory reuses the existing handler instead of
-    duplicating records or truncating the file. An unwritable directory
-    returns ``None`` rather than aborting training over logging.
+    Adds a file handler to the root logger without removing console handlers, so the transcript lives beside the run's
+    model and evaluation artifacts. A second call for the same directory reuses the existing handler instead of
+    duplicating records or truncating the file. An unwritable directory returns ``None`` rather than aborting training.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that receives ``train.log``.
 
     Returns:
-        Path returned by ``attach_run_log``.
+        Path of the log file, or ``None`` when the directory is not writable.
     """
     name = str(run_dir / RUN_LOG_FILENAME)
     for handler in logging.getLogger().handlers:

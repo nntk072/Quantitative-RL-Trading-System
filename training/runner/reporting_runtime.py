@@ -28,26 +28,33 @@ def finalize_training_run(
     feature_columns: list[str],
     seeds: list[int],
 ) -> dict[str, Any]:
-    """Aggregate seed results, persist the training log, and emit optional W&B metrics.
+    """Aggregate the seed results, persist the training log, and emit optional W&B metrics.
 
     Args:
-        cfg: Run configuration used by this operation.
-        args: Parsed command-line arguments for this operation.
-        is_multi_seed: Whether to enable or require the is multi seed.
-        seed_results: Items supplied for the seed results, in input order.
-        timesteps: Numeric value used for the timesteps.
-        train_bar_count: Number specifying the train bar count for this operation.
-        test_bar_count: Number specifying the test bar count for this operation.
-        run_dir: Text or path value identifying the run dir.
-        feat_cache: Text or path value identifying the feat cache.
-        feature_cache_hash: Content identity for the feature build.
-        feature_cache_mode: Whether the matrix was built, reused, or held in memory.
+        cfg: Run configuration.
+        args: Parsed command-line arguments.
+        is_multi_seed: Whether the run trained more than one seed.
+        seed_results: Per-seed result mappings, in input order.
+        timesteps: Training timesteps per seed.
+        train_bar_count: Number of training bars.
+        test_bar_count: Number of test bars.
+        run_dir: Run directory that receives the training log.
+        feat_cache: Feature cache path.
+        feature_cache_hash: Content identity of the feature build.
+        feature_cache_mode: Whether the feature matrix was built, reused, or held in memory, or ``None``.
         feature_cache_materialized: Whether a feature matrix cache was written to disk.
-        feature_columns: Items supplied for the feature columns, in input order.
-        seeds: Items supplied for the seeds, in input order.
+        feature_columns: Feature column names, in model order.
+        seeds: Seeds of the run, in input order.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The aggregate training log mapping.
+
+    Raises:
+        ValueError: When the feature cache mode is unknown or inconsistent with the materialization flag, or the multi-seed
+            runs produced different sequence feature schemas.
+        RuntimeError: When the effective config snapshot is missing.
+        SystemExit: When a survival, activity, dead-rollout, or early-abort gate fails, or ``--wandb`` is set without the
+            wandb package.
     """
     strategy_actions = bool(cfg.env.get("strategy_actions", False))
     strategy_name = (
@@ -411,13 +418,13 @@ def finalize_training_run(
 
 
 def _peak_dd_policy_missed(gate: dict[str, Any]) -> bool:
-    """Identify policy non-fit even when another hard-risk condition also failed.
+    """Return whether the gate's failure reasons include the peak trailing-drawdown policy, even if another hard-risk condition also failed.
 
     Args:
-        gate: Key-value data used for the gate.
+        gate: Train gate mapping with its failure reasons.
 
     Returns:
-        Whether peak dd policy missed meets the requested condition.
+        True when ``peak_trailing_dd`` is among the reasons.
     """
     reasons = {part.strip() for part in str(gate.get("reason", "")).split(",") if part.strip()}
     return "peak_trailing_dd" in reasons
@@ -428,10 +435,10 @@ def _complete_breach_free_train_split(outcome: Any, gate: Any) -> bool:
 
     Args:
         outcome: Full-split evaluation result recorded by the rollout.
-        gate: Train-equity assessment containing the explicit hard-risk result.
+        gate: Train-equity assessment with the explicit hard-risk result.
 
     Returns:
-        Whether the outcome proves survival through the complete train split.
+        True only when the outcome survived the full split, the hard-risk check passed, and no breach was recorded.
     """
     if not isinstance(outcome, dict) or not isinstance(gate, dict):
         return False
@@ -474,13 +481,13 @@ def _hard_risk_pass(gate: Any) -> bool:
 
 
 def _peak_dd_policy_only_miss(gate: dict[str, Any]) -> bool:
-    """Separate a DD-only policy miss from a hard-risk or malformed-gate failure.
+    """Return whether the only policy miss is the peak trailing drawdown, with no breach or hard-risk failure.
 
     Args:
-        gate: Key-value data used for the gate.
+        gate: Train gate mapping with its failure reasons.
 
     Returns:
-        Whether peak dd policy only miss meets the requested condition.
+        True when the gate failed on ``peak_trailing_dd`` alone, without a breach, a hard-risk failure, or a malformed gate.
     """
     reasons = {part.strip() for part in str(gate.get("reason", "")).split(",") if part.strip()}
     return (

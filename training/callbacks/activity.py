@@ -13,15 +13,19 @@ def assess_train_activity(
     minimum_trades: int = 1,
     sparse_warning_below: int = 5,
 ) -> dict[str, object]:
-    """Classify completed train-replay trades independently of survival.
+    """Classify the number of completed training-replay trades, independently of survival.
 
     Args:
-        n_trades: Numeric value used for the n trades.
-        minimum_trades: Numeric value used for the minimum trades.
-        sparse_warning_below: Numeric value used for the sparse warning below.
+        n_trades: Completed trade count of the train replay.
+        minimum_trades: Smallest trade count treated as active.
+        sparse_warning_below: Trade count below which a sparse-activity warning is raised.
 
     Returns:
-        Mapping from ``str`` keys to ``object`` values.
+        Mapping with ``ok``, the counts, ``status``, and the ``warning`` flag.
+
+    Raises:
+        ValueError: When ``n_trades`` is negative or not an integer, ``minimum_trades`` is below one, or
+            ``sparse_warning_below`` is below ``minimum_trades``.
     """
     if isinstance(n_trades, bool) or not isinstance(n_trades, int) or n_trades < 0:
         raise ValueError("n_trades must be a non-negative integer")
@@ -115,15 +119,16 @@ def classify_zero_trade_cause(
     entry_state: dict[str, Any] | None = None,
     entry_diag: dict[str, Any] | None = None,
 ) -> str | None:
-    """Use existing funnel counters to label a zero-trade replay.
+    """Label why a zero-trade replay produced no trades, from the funnel counters.
 
     Args:
-        n_trades: Numeric value used for the n trades.
-        entry_state: Key-value data used for the entry state.
-        entry_diag: Key-value data used for the entry diag.
+        n_trades: Completed trade count of the replay.
+        entry_state: Entry state-machine counters of the replay, or ``None``.
+        entry_diag: Entry diagnostic counters of the replay, or ``None``.
 
     Returns:
-        Result of use existing funnel counters to label a zero-trade replay.
+        ``None`` when the replay traded; otherwise the label of the first failed funnel stage, such as
+        ``FSM_ARMING_FAILURE``, ``FAIL_ENTRY_PATH``, ``FAIL_EXECUTION_GATE``, ``RISK_COLLAPSE``, or ``FAIL_POLICY_COLLAPSE``.
     """
     if n_trades > 0:
         return None

@@ -25,13 +25,12 @@ import torch.nn as nn
 import yaml
 from torch.utils.data import DataLoader, Dataset, Subset
 
-# Add project root to path before importing VAE
+# The project root must precede these imports so the packages resolve when run as a script.
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from compute.environment.device import get_device  # noqa: E402
 from models.auxiliary.vae import VAE  # noqa: E402
 from training.configuration.vae_admission import require_vae_candidate_admissible  # noqa: E402
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -46,19 +45,18 @@ class PreNYSequenceDataset(Dataset[torch.Tensor]):
     """
 
     def __init__(self, data: np.ndarray[Any, Any]) -> None:
-        """Initialize dataset.
+        """Hold the pre-New-York-session sequences as an indexable dataset.
 
         Args:
-            data (np.ndarray): Array of shape (n_samples, seq_len, n_features) containing
-                the pre-NY sequences.
+            data: Array shaped ``(n_samples, seq_len, n_features)``.
         """
         self.data = data
 
     def __len__(self) -> int:
-        """Process PreNYSequenceDataset.
+        """Return the number of sequences.
 
         Returns:
-            Numeric result returned by ``__len__``.
+            The first dimension of the sequence array.
         """
         return len(self.data)
 
@@ -78,11 +76,11 @@ class VAELoss:
     """VAE loss function combining reconstruction and KL divergence."""
 
     def __init__(self, reconstruction_weight: float = 1.0, kl_weight: float = 1.0) -> None:
-        """Initialize VAE loss.
+        """Create the VAE loss with weights for the reconstruction and KL terms.
 
         Args:
-            reconstruction_weight (float): Weight for the reconstruction loss (MSE).
-            kl_weight (float): Weight for the KL divergence loss.
+            reconstruction_weight: Weight of the mean-squared reconstruction error.
+            kl_weight: Weight of the KL divergence to the standard normal prior.
         """
         self.reconstruction_weight = reconstruction_weight
         self.kl_weight = kl_weight
@@ -95,25 +93,25 @@ class VAELoss:
         mu: torch.Tensor,
         log_var: torch.Tensor,
     ) -> torch.Tensor:
-        """Compute VAE loss.
+        """Compute the weighted VAE loss.
+
+        The loss is ``reconstruction_weight * MSE(x_recon, x) + kl_weight * KL``, where
+        ``KL = -0.5 * sum(1 + log_var - mu**2 - exp(log_var))`` is the divergence of
+        ``N(mu, exp(log_var))`` from ``N(0, 1)``.
 
         Args:
-            x (torch.Tensor): Input tensor of shape (batch_size, seq_len, n_features).
-            x_recon (torch.Tensor): Reconstructed tensor of shape (batch_size, seq_len, n_features).
-            mu (torch.Tensor): Mean of latent distribution of shape (batch_size, latent_dim).
-            log_var (torch.Tensor): Log-variance of latent distribution of shape (batch_size, latent_dim).
+            x: Input tensor shaped ``(batch_size, seq_len, n_features)``.
+            x_recon: Reconstruction shaped like ``x``.
+            mu: Latent mean shaped ``(batch_size, latent_dim)``.
+            log_var: Latent log-variance shaped ``(batch_size, latent_dim)``.
 
         Returns:
-            torch.Tensor: Total loss value.
+            Scalar total loss tensor.
         """
-        # Reconstruction loss (MSE)
         recon_loss = self.mse_loss(x_recon, x)
 
-        # KL divergence loss
-        # KL(N(mu, sigma^2), N(0, 1)) = -0.5 * sum(1 + log(sigma^2) - mu^2 - sigma^2)
         kl_loss = -0.5 * torch.sum(1 + log_var - mu.pow(2) - log_var.exp())
 
-        # Total loss
         total_loss = self.reconstruction_weight * recon_loss + self.kl_weight * kl_loss
 
         return cast(torch.Tensor, total_loss)
@@ -136,13 +134,20 @@ def load_config(config_path: str) -> dict[str, Any]:
 def prepare_data(
     config: dict[str, Any],
 ) -> tuple[Subset[torch.Tensor], Subset[torch.Tensor], Subset[torch.Tensor]]:
-    """Load and prepare training, validation, and test data.
+    """Load the sequence array and split it chronologically into training, validation, and test subsets.
+
+    The split is by index order, not shuffled: the first 70% of sequences train, the next 15% validate, and the rest test.
+    Sequence length and feature count are taken from the data when they differ from the configuration, with a warning.
 
     Args:
-        config (dict): Configuration dictionary containing data paths and parameters.
+        config: Configuration with ``data_path``, ``seq_len``, and ``n_features``.
 
     Returns:
-        tuple[Subset[torch.Tensor], Subset[torch.Tensor], Subset[torch.Tensor]]: Training, validation, and test datasets.
+        Training, validation, and test subsets of the sequence dataset.
+
+    Raises:
+        RuntimeError: When the VAE candidate is not admissible.
+        ValueError: When the data is not three-dimensional.
     """
     try:
         require_vae_candidate_admissible(True)
@@ -153,10 +158,8 @@ def prepare_data(
     seq_len = config["seq_len"]
     n_features = config["n_features"]
 
-    # Expected format: (n_samples, seq_len, n_features)
     data = np.load(data_path)
 
-    # Ensure correct shape
     if data.ndim != 3:
         raise ValueError(f"Expected 3D data (n_samples, seq_len, n_features), got {data.ndim}D")
 
@@ -174,10 +177,8 @@ def prepare_data(
         )
         n_features = data.shape[2]
 
-        # Create dataset
     dataset = PreNYSequenceDataset(data)
 
-    # Split into train, validation, test
     train_size = int(0.7 * len(dataset))
     val_size = int(0.15 * len(dataset))
 
@@ -211,7 +212,6 @@ def train_vae(
     Returns:
         VAE: Trained VAE model.
     """
-    # Setup
     optimizer = torch.optim.Adam(model.parameters(), lr=config["lr"])
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
         optimizer, mode="min", factor=0.5, patience=5
@@ -221,33 +221,26 @@ def train_vae(
         kl_weight=config.get("kl_weight", 1.0),
     )
 
-    # Move model to device
     model.to(device)
 
-    # Training loop
     best_val_loss = float("inf")
     for epoch in range(config["epochs"]):
-        # Training
         model.train()
         train_loss = 0.0
         for batch in train_loader:
             batch = batch.to(device)
 
-            # Forward pass
             x_recon, mu, log_var = model(batch)
 
-            # Compute loss
             loss = loss_fn(batch, x_recon, mu, log_var)
             train_loss += loss.item()
 
-            # Backward pass
             optimizer.zero_grad()
             loss.backward()  # type: ignore[no-untyped-call]
             optimizer.step()
 
         train_loss /= len(train_loader)
 
-        # Validation
         model.eval()
         val_loss = 0.0
         with torch.no_grad():
@@ -264,7 +257,6 @@ def train_vae(
             f"Epoch {epoch + 1}/{config['epochs']} | Train Loss: {train_loss:.4f} | Val Loss: {val_loss:.4f}"
         )
 
-        # Save best model
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             torch.save(model.state_dict(), Path(config["output_dir"]) / "vae_best.pth")
@@ -302,8 +294,11 @@ def evaluate_vae(model: VAE, test_loader: DataLoader[Any], device: torch.device)
 
 
 def main() -> None:
-    """Main training function."""
-    # Parse arguments
+    """Parse the ``--config`` argument and train the VAE.
+
+    Raises:
+        SystemExit: When the VAE candidate is not admissible.
+    """
     parser = argparse.ArgumentParser(description="Train VAE for market narrative embedding")
     parser.add_argument(
         "--config", type=str, default="config/vae.yaml", help="Path to configuration file"
@@ -316,25 +311,20 @@ def main() -> None:
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
 
-    # Create output directory
     output_dir = Path(config.get("output_dir", "outputs/vae"))
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Set device
     device = get_device(config.get("device"))
     logger.info("Using device: %s", device)
 
-    # Prepare data
     logger.info("Loading and preparing data...")
     train_dataset, val_dataset, test_dataset = prepare_data(config)
 
-    # Create data loaders
     batch_size = config["batch_size"]
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
-    # Initialize model
     logger.info("Initializing VAE model...")
     model = VAE(
         seq_len=config["seq_len"],
@@ -348,15 +338,12 @@ def main() -> None:
 
     logger.info(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
 
-    # Train
     logger.info("Starting training...")
     model = train_vae(model, train_loader, val_loader, config, device)
 
-    # Evaluate
     logger.info("Evaluating on test set...")
     evaluate_vae(model, test_loader, device)
 
-    # Save final model
     torch.save(model.state_dict(), output_dir / "vae_final.pth")
     logger.info(f"Training complete. Final model saved to {output_dir / 'vae_final.pth'}")
 

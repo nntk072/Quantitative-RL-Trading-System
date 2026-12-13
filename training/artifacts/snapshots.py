@@ -7,14 +7,14 @@ from artifacts.config_snapshot import write_config_snapshot
 
 
 def write_run_config_snapshot(run_dir: str | Path, config: Any) -> Path:
-    """Retain the training artifact API while sharing one snapshot writer.
+    """Write the run configuration snapshot through the shared snapshot writer.
 
     Args:
-        run_dir: Run dir used by the operation described above.
-        config: Configuration values used by this operation.
+        run_dir: Run directory that receives the snapshot.
+        config: Configuration to snapshot.
 
     Returns:
-        Path returned by ``write_run_config_snapshot``.
+        Path of the written snapshot.
     """
     return write_config_snapshot(run_dir, config)
 

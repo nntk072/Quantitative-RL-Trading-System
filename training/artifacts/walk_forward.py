@@ -114,15 +114,18 @@ def _walk_forward_fold_receipt_path(receipts_dir: Path, fold: int) -> Path:
 def _write_walk_forward_fold_receipt(
     receipts_dir: Path, *, identity: dict[str, Any], record: dict[str, Any]
 ) -> Path:
-    """Persist a fold result once so later aggregate updates cannot rewrite it.
+    """Persist one completed fold result as an immutable receipt, or verify an existing identical receipt.
 
     Args:
-        receipts_dir: Directory storing immutable fold receipts.
+        receipts_dir: Directory holding the immutable fold receipts.
         identity: Seed and protocol identity shared by the campaign.
-        record: Completed fold result to persist.
+        record: Completed fold result to persist; must include an integer ``fold`` ID.
 
     Returns:
         Path to the validated or newly written receipt.
+
+    Raises:
+        ValueError: When the fold ID is not an integer, the existing receipt cannot be read, or it differs from the new result.
     """
     fold = record.get("fold")
     if isinstance(fold, bool) or not isinstance(fold, int):
@@ -152,16 +155,20 @@ def load_walk_forward_progress(
     expected_fold_ids: set[int],
     receipts_dir: Path | None = None,
 ) -> dict[int, dict[str, Any]]:
-    """Load and validate persisted fold progress and immutable receipts.
+    """Load the walk-forward progress file and its immutable fold receipts, validating each against the campaign identity.
 
     Args:
-        path: Mutable aggregate progress file.
-        identity: Seed and protocol identity expected in persisted records.
-        expected_fold_ids: Configured fold IDs allowed by the split contract.
-        receipts_dir: Optional directory holding immutable per-fold records.
+        path: Mutable aggregate progress file; may be absent.
+        identity: Seed and protocol identity expected in every persisted record.
+        expected_fold_ids: Fold IDs allowed by the split contract.
+        receipts_dir: Directory of immutable per-fold receipts, or ``None``.
 
     Returns:
-        Validated fold records keyed by fold ID.
+        Validated fold records keyed by fold ID; empty when no progress has been saved.
+
+    Raises:
+        ValueError: When the progress or a receipt is malformed, has an unexpected or duplicate fold, carries another
+            identity, is missing, or disagrees with the recorded completion status.
     """
     previous: dict[int, dict[str, Any]] = {}
     if path.is_file():
@@ -250,17 +257,17 @@ def build_walk_forward_progress(
     embargo_bars: int,
     folds: dict[int, dict[str, Any]],
 ) -> dict[str, Any]:
-    """Build the atomic progress payload after one fold is durably completed.
+    """Build the atomic progress payload after a fold has been durably completed.
 
     Args:
         identity: Seed and protocol identity shared by the campaign.
         expected_fold_ids: Fold IDs required for complete status.
-        purge_bars: Purge interval used for the split protocol.
-        embargo_bars: Embargo interval used for the split protocol.
+        purge_bars: Purge interval of the split protocol, in bars.
+        embargo_bars: Embargo interval of the split protocol, in bars.
         folds: Completed fold records keyed by fold ID.
 
     Returns:
-        Aggregate progress payload ready for atomic persistence.
+        Aggregate progress payload ready for atomic persistence; its status is ``complete`` once every expected fold is present.
     """
     ordered = [folds[index] for index in sorted(folds)]
     sharpes: list[float] = []

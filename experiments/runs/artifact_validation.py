@@ -18,13 +18,17 @@ from experiments.runs.source_snapshot import (
 
 
 def validate_experiment_run_evaluation(value: object) -> dict[str, Any]:
-    """Validate action mode and report role for the frozen report-only split.
+    """Validate the evaluation block of an experiment run for the report-only split.
 
     Args:
-        value: Value to process.
+        value: Evaluation block from the run manifest.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        A copy of the validated mapping.
+
+    Raises:
+        ValueError: When the block is not a mapping with a boolean deterministic flag, contains unknown fields, has an
+            unrecognized exposure status, allows selection on the report-only split, or has the wrong report role.
     """
     if not isinstance(value, dict) or not isinstance(value.get("deterministic"), bool):
         raise ValueError("experiment run evaluation deterministic must be a boolean")
@@ -53,17 +57,17 @@ def verify_run_artifacts(
     expected_fingerprint: str,
     expected_attempt: int,
 ) -> tuple[bool, str]:
-    """Require the requested budget, a readable checkpoint, and a valid training record.
+    """Check that a run has the requested step budget, a readable checkpoint, and a valid training record.
 
     Args:
-        run_out: Text or path value identifying the run out.
-        key: Text or path value identifying the key.
-        expected_steps: Number specifying the expected steps for this operation.
-        expected_fingerprint: Text or path value identifying the expected fingerprint.
-        expected_attempt: Numeric value used for the expected attempt.
+        run_out: Run output directory.
+        key: Run key being verified.
+        expected_steps: Timestep budget the run must have reached.
+        expected_fingerprint: Experiment run fingerprint the attempt must match.
+        expected_attempt: Attempt number the provenance must record.
 
     Returns:
-        Whether verify run artifacts meets the requested condition.
+        ``(True, "")`` when every check passes; otherwise ``(False, reason)`` naming the first failed check.
     """
     provenance_path = run_out / "attempt_provenance.json"
     try:
@@ -137,8 +141,7 @@ def verify_run_artifacts(
             "observation_space_shapes",
             "env_flags",
         )
-        # A development-only run withholds the test replay by design, so its test fields are null.
-        # The effective config must say so too (checked below). Every other run needs finite test metrics.
+        # Development-only runs withhold the test replay by design, so their test fields must be null.
         development_only_run = (
             payload.get("oos_role") == "development_only"
             and payload.get("test_evaluation_status") == "not_run"
@@ -178,10 +181,7 @@ def verify_run_artifacts(
             if isinstance(gate, dict) and isinstance(gate.get("reason"), str):
                 reason += f": {gate['reason']}"
             return False, reason
-        # The cache sidecar is intentionally a 16-hex content key produced by
-        # feature_cache_content_hash(); the full parquet SHA-256 is recorded
-        # separately in run_manifest.json. Requiring 64 characters here made
-        # every otherwise-complete run fail artifact admission.
+        # The cache sidecar holds the 16-hex content key; the full parquet SHA-256 is in run_manifest.json.
         cache_hash = payload.get("feature_cache_hash")
         cache_name = payload.get("feature_cache_name")
         manifest_names = payload.get("run_manifests")
@@ -338,13 +338,13 @@ def verify_run_artifacts(
 
 
 def hash_run_artifacts(run_out: pathlib.Path) -> dict[str, str]:
-    """Record checksums for completed logs, configs, and model checkpoints.
+    """Record SHA-256 checksums for the completed logs, configs, and model checkpoints of a run.
 
     Args:
-        run_out: Text or path value identifying the run out.
+        run_out: Run output directory.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        Mapping from run-relative path to SHA-256 digest for each matching file.
     """
     suffixes = {
         "training_log.json",

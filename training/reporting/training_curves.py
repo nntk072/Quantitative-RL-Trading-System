@@ -31,12 +31,11 @@ from matplotlib.figure import Figure
 
 from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 
-# White-theme colour palette
-_C0 = "#1565c0"  # blue
-_C1 = "#c62828"  # red
-_C2 = "#2e7d32"  # green
-_C3 = "#e65100"  # orange
-_C4 = "#6a1b9a"  # purple
+_C0 = "#1565c0"
+_C1 = "#c62828"
+_C2 = "#2e7d32"
+_C3 = "#e65100"
+_C4 = "#6a1b9a"
 
 _WHITE_RC = {
     "figure.facecolor": "#ffffff",
@@ -55,17 +54,19 @@ _WHITE_RC = {
 
 
 def _apply_white() -> None:
-    """Apply white."""
+    """Install the white-theme matplotlib rcParams used by every plot in this module."""
     plt.rcParams.update(_WHITE_RC)
 
 
 def _save_fig(fig: Figure, path: Path, dpi: int = 150) -> None:
-    """Save fig.
+    """Save ``fig`` to ``path`` as a tight-bounding-box image, then close it.
+
+    Creates missing parent directories. Closing the figure releases its pyplot state.
 
     Args:
-        fig: Fig used by the operation described above.
-        path: Path to the input file or directory.
-        dpi: Resolution of generated plots, in dots per inch.
+        fig: Matplotlib figure to save.
+        path: Output image path; the suffix selects the format.
+        dpi: Resolution of the saved image, in dots per inch.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(str(path), dpi=dpi, bbox_inches="tight")
@@ -73,14 +74,16 @@ def _save_fig(fig: Figure, path: Path, dpi: int = 150) -> None:
 
 
 def _col(df: pd.DataFrame, *keywords: str) -> str | None:
-    """Return first column whose name contains any of *keywords*.
+    """Return the first column whose name contains a keyword.
+
+    Keywords are tried in the order given, so an earlier keyword takes precedence over a later one.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        *keywords: Text or path value identifying the keywords.
+        df: Training log frame.
+        *keywords: Substrings to search for in column names.
 
     Returns:
-        Result of return first column whose name contains any of *keywords*.
+        The first matching column name, or ``None`` when no column contains any keyword.
     """
     for kw in keywords:
         for c in df.columns:
@@ -90,14 +93,16 @@ def _col(df: pd.DataFrame, *keywords: str) -> str | None:
 
 
 def _exact_col(df: pd.DataFrame, name: str) -> str | None:
-    """Column ``name`` or ``.../name``, not a longer key that only contains it.
+    """Return the column equal to ``name`` or ending in ``/name``.
+
+    Substring matches on longer keys are rejected.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        name: Name used to identify the requested file, artifact, or item.
+        df: Training log frame.
+        name: Exact column name or the final ``/``-separated segment of a namespaced key.
 
     Returns:
-        Result of column ``name`` or ``.../name``, not a longer key that only contains it.
+        The matching column name as a string, or ``None`` when no column matches.
     """
     for column in df.columns:
         text = str(column)
@@ -107,14 +112,14 @@ def _exact_col(df: pd.DataFrame, name: str) -> str | None:
 
 
 def _valid(df: pd.DataFrame, col: str) -> pd.DataFrame:
-    """Process the requested value.
+    """Return the ``timestep`` and ``col`` rows where ``col`` is not missing.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        col: Text or path value identifying the col.
+        df: Training log frame with a ``timestep`` column.
+        col: Column to keep; values are not coerced to numbers (see ``_numeric``).
 
     Returns:
-        DataFrame returned by ``_valid``.
+        A two-column frame with rows where ``col`` is NA removed.
     """
     return df[["timestep", col]].dropna()
 
@@ -123,15 +128,15 @@ def _valid(df: pd.DataFrame, col: str) -> pd.DataFrame:
 def plot_learning_curve(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
-    """Plot rollout return against completed training steps.
+    """Plot rollout episode reward against completed training steps.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
+        df: Training log frame with ``timestep`` and an episode-reward column.
+        out_path: Optional output image path; when given the figure is saved there.
+        dpi: Resolution used when saving, in dots per inch.
 
     Returns:
-        Result of plot rollout return against completed training steps.
+        The matplotlib figure. A placeholder message is drawn when no reward data exists.
     """
     _apply_white()
     col = _col(df, "ep_rew_mean")
@@ -156,15 +161,17 @@ def plot_learning_curve(
 
 @figure_style
 def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150) -> Figure:
-    """Plot available policy, value, and entropy losses over training steps.
+    """Plot the policy-gradient and value losses over training steps.
+
+    The policy loss uses the left axis and the value loss a twin right axis.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
+        df: Training log frame with ``timestep`` and loss columns.
+        out_path: Optional output image path; when given the figure is saved there.
+        dpi: Resolution used when saving, in dots per inch.
 
     Returns:
-        Result of plot available policy, value, and entropy losses over training steps.
+        The matplotlib figure. A placeholder message is drawn when neither loss has more than one valid row.
     """
     _apply_white()
     pol = _col(df, "policy_gradient_loss", "policy_loss")
@@ -200,15 +207,17 @@ def plot_losses(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int =
 def plot_entropy_explvar(
     df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150
 ) -> Figure:
-    """Plot policy entropy beside explained variance across training updates.
+    """Plot policy entropy loss beside explained variance across training updates.
+
+    Entropy uses the left axis and explained variance a twin right axis.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
+        df: Training log frame with ``timestep`` and entropy or explained-variance columns.
+        out_path: Optional output image path; when given the figure is saved there.
+        dpi: Resolution used when saving, in dots per inch.
 
     Returns:
-        Result of plot policy entropy beside explained variance across training updates.
+        The matplotlib figure. A placeholder message is drawn when neither series has more than one valid row.
     """
     _apply_white()
     ent = _col(df, "entropy_loss", "entropy")
@@ -251,13 +260,15 @@ def plot_entropy_explvar(
 def plot_kl_clip(df: pd.DataFrame, out_path: Path | str | None = None, dpi: int = 150) -> Figure:
     """Plot approximate KL divergence and clip fraction over training steps.
 
+    Approximate KL uses the left axis and clip fraction a twin right axis.
+
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
+        df: Training log frame with ``timestep`` and KL or clip-fraction columns.
+        out_path: Optional output image path; when given the figure is saved there.
+        dpi: Resolution used when saving, in dots per inch.
 
     Returns:
-        Result of plot approximate KL divergence and clip fraction over training steps.
+        The matplotlib figure. A placeholder message is drawn when neither series has more than one valid row.
     """
     _apply_white()
     kl = _col(df, "approx_kl")
@@ -297,18 +308,19 @@ def plot_mode_means(
     *,
     title: str = "Mode means",
 ) -> Figure | None:
-    """Exit and direction means, with the prior value on a second axis.
+    """Plot exit and direction action means, with the mode prior on a second axis.
 
-    Returns ``None`` when the log has none of those columns.
+    Exit and direction means are read from ``mean_exit`` (or ``action/exit_mean``) and
+    ``mean_direction``; the prior is read from ``mode_prior``.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
+        df: Training log frame with ``timestep`` and mode columns.
+        out_path: Optional output image path; when given the figure is saved there.
+        dpi: Resolution used when saving, in dots per inch.
         title: Panel title, naming the arm the log belongs to.
 
     Returns:
-        Result of exit and direction means, with the prior value on a second axis.
+        The matplotlib figure, or ``None`` when the log has none of those columns with more than one valid row.
     """
     exit_col = _exact_col(df, "mean_exit") or _exact_col(df, "action/exit_mean")
     direction_col = _exact_col(df, "mean_direction")
@@ -352,12 +364,12 @@ def plot_learning_rate(
     """Plot the learner's recorded learning-rate schedule over training steps.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
+        df: Training log frame with ``timestep`` and ``learning_rate`` columns.
+        out_path: Optional output image path; when given the figure is saved there.
+        dpi: Resolution used when saving, in dots per inch.
 
     Returns:
-        Result of plot the learner's recorded learning-rate schedule over training steps.
+        The matplotlib figure. A placeholder message is drawn when no learning-rate data exists.
     """
     _apply_white()
     lr = _col(df, "learning_rate")
@@ -380,11 +392,13 @@ def plot_learning_rate(
 
 
 def _save_training_html(df: pd.DataFrame, out_dir: Path) -> None:
-    """Save training html.
+    """Write the Plotly HTML versions of the training charts into ``out_dir``.
+
+    Returns without writing anything when Plotly cannot be imported.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        out_dir: Text or path value identifying the out dir.
+        df: Training log frame.
+        out_dir: Existing directory that receives the HTML files.
     """
     try:
         import plotly.graph_objects as go
@@ -395,26 +409,28 @@ def _save_training_html(df: pd.DataFrame, out_dir: Path) -> None:
     T = "plotly_white"
 
     def _write(fig: go.Figure, name: str) -> None:
-        """Write the requested value.
+        """Write a Plotly figure as an HTML file in ``out_dir``.
 
         Args:
-            fig: Fig used by the operation described above.
-            name: Name used to identify the requested file, artifact, or item.
+            fig: Plotly figure to write.
+            name: File name relative to ``out_dir``.
         """
         fig.write_html(str(out_dir / name), include_plotlyjs="cdn")
 
     def _dual(
         col_a: str | None, name_a: str, col_b: str | None, name_b: str, title: str, fname: str
     ) -> None:
-        """Process the requested value.
+        """Write one Plotly chart with a primary and an optional secondary y-axis.
+
+        Returns without writing when neither column is given.
 
         Args:
-            col_a: Col a used by the operation described above.
-            name_a: Text or path value identifying the name a.
-            col_b: Col b used by the operation described above.
-            name_b: Text or path value identifying the name b.
-            title: Text or path value identifying the title.
-            fname: Text or path value identifying the fname.
+            col_a: Column plotted on the primary y-axis, or ``None`` to skip it.
+            name_a: Legend label for ``col_a``.
+            col_b: Column plotted on the secondary y-axis, or ``None`` to skip it.
+            name_b: Legend label for ``col_b``.
+            title: Chart title.
+            fname: HTML file name written under ``out_dir``.
         """
         if not (col_a or col_b):
             return
@@ -430,8 +446,6 @@ def _save_training_html(df: pd.DataFrame, out_dir: Path) -> None:
             )
         fig.update_layout(template=T, title=title, xaxis_title="Timestep", height=400)
         _write(fig, fname)
-
-        # Learning curve
 
     col = _col(df, "ep_rew_mean")
     if col and len(_valid(df, col)) > 1:
@@ -525,13 +539,16 @@ def save_training_plots(
     dpi: int = 150,
     save_html: bool = True,
 ) -> None:
-    """Generate all training-progress charts from *log_path* CSV into *out_dir*.
+    """Write the training-progress PNG charts from a CSV log into ``out_dir``.
+
+    Returns without writing when the log is missing or empty. HTML charts are written
+    through ``_save_training_html`` when ``save_html`` is true.
 
     Args:
-        log_path: Path or filename identifying the log.
-        out_dir: Out dir used by the operation described above.
-        dpi: Resolution of generated plots, in dots per inch.
-        save_html: Whether to enable or require the save html.
+        log_path: CSV training log.
+        out_dir: Output directory, created if absent.
+        dpi: Resolution of the PNG charts, in dots per inch.
+        save_html: Whether to also write the Plotly HTML charts.
     """
     log_path = Path(log_path)
     out_dir = Path(out_dir)
@@ -634,14 +651,16 @@ _RISK_PLOT_COLS: tuple[tuple[str, str], ...] = (
 
 
 def _numeric(df: pd.DataFrame, col: str) -> pd.DataFrame:
-    """Process the requested value.
+    """Return the ``timestep`` and ``col`` rows with ``col`` coerced to numbers.
+
+    Values that do not parse as numbers become missing and their rows are dropped.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        col: Text or path value identifying the col.
+        df: Training log frame with a ``timestep`` column.
+        col: Column to coerce.
 
     Returns:
-        DataFrame returned by ``_numeric``.
+        A two-column frame of numeric rows. The frame is empty when ``col`` is absent.
     """
     if col not in df.columns:
         return df.iloc[0:0]
@@ -651,14 +670,14 @@ def _numeric(df: pd.DataFrame, col: str) -> pd.DataFrame:
 
 
 def _has_points(df: pd.DataFrame, cols: tuple[str, ...]) -> bool:
-    """Return whether points is available or permitted.
+    """Return whether any of ``cols`` has at least one numeric value.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        cols: Items supplied for the cols, in input order.
+        df: Training log frame.
+        cols: Column names to test.
 
     Returns:
-        Whether has points meets the requested condition.
+        ``True`` when at least one listed column has a numeric row.
     """
     return any(len(_numeric(df, col)) > 0 for col in cols)
 
@@ -673,19 +692,19 @@ def _line_chart(
     dpi: int,
     percent_xmax: float | None = None,
 ) -> bool:
-    """Process chart.
+    """Plot the columns that have numeric data as one line chart and save it.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        cols: Items supplied for the cols, in input order.
-        title: Text or path value identifying the title.
-        ylabel: Text or path value identifying the ylabel.
-        out_path: Path or filename identifying the out.
-        dpi: Resolution of generated plots, in dots per inch.
-        percent_xmax: Percent xmax used by the operation described above.
+        df: Training log frame with ``timestep`` and the chart columns.
+        cols: Pairs of (column name, legend label) to plot, in legend order.
+        title: Chart title.
+        ylabel: Y-axis label.
+        out_path: Output image path.
+        dpi: Resolution used when saving, in dots per inch.
+        percent_xmax: When set, format the y-axis as percentages with this maximum.
 
     Returns:
-        Whether line chart meets the requested condition.
+        ``True`` when a chart was saved; ``False`` when no listed column has numeric data.
     """
     present = [(col, label) for col, label in cols if len(_numeric(df, col)) > 0]
     if not present:
@@ -719,13 +738,15 @@ def _html_lines(
     title: str,
     out_path: Path,
 ) -> None:
-    """Process lines.
+    """Write the numeric columns as a Plotly line-and-marker HTML chart.
+
+    Returns without writing when Plotly cannot be imported or no listed column has numeric data.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        cols: Items supplied for the cols, in input order.
-        title: Text or path value identifying the title.
-        out_path: Path or filename identifying the out.
+        df: Training log frame with ``timestep`` and the chart columns.
+        cols: Pairs of (column name, legend label) to plot.
+        title: Chart title.
+        out_path: Output HTML path.
     """
     try:
         import plotly.graph_objects as go
@@ -749,13 +770,15 @@ def save_dashboard_plots(
     dpi: int = 150,
     save_html: bool = True,
 ) -> None:
-    """Chart the dashboard CSV written during ``learn()``.
+    """Write the dashboard PNG and HTML charts from the CSV log written during ``learn()``.
+
+    Returns without writing when the log is missing, empty, or has no ``timestep`` column.
 
     Args:
-        log_path: Path or filename identifying the log.
-        out_dir: Out dir used by the operation described above.
-        dpi: Resolution of generated plots, in dots per inch.
-        save_html: Whether to enable or require the save html.
+        log_path: Dashboard CSV log.
+        out_dir: Output directory, created if absent.
+        dpi: Resolution of the PNG charts, in dots per inch.
+        save_html: Whether to also write the Plotly HTML charts.
     """
     log_path = Path(log_path)
     out_dir = Path(out_dir)

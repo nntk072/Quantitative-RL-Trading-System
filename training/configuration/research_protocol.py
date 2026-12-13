@@ -18,14 +18,17 @@ EXPECTED_TIMEFRAMES = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
 
 
 def _mapping(value: Any, name: str) -> Mapping[str, Any]:
-    """Normalize a configuration node and reject scalar or list values.
+    """Return a configuration node as a mapping, rejecting scalars and lists.
 
     Args:
-        value: Configuration value to validate as a mapping.
-        name: Field name used in any validation error.
+        value: Configuration value that must be a mapping.
+        name: Field name used in the error message.
 
     Returns:
-        Mapping view of the value.
+        The value as a read-only mapping.
+
+    Raises:
+        ValueError: When ``value`` is not a mapping.
     """
     if isinstance(value, DictConfig):
         value = OmegaConf.to_container(value, resolve=True)
@@ -35,13 +38,16 @@ def _mapping(value: Any, name: str) -> Mapping[str, Any]:
 
 
 def load_research_protocol(path: str | Path) -> dict[str, Any]:
-    """Load and validate the frozen prospective protocol.
+    """Load the frozen prospective protocol from a YAML file and validate it.
 
     Args:
-        path: YAML path containing the protocol contract.
+        path: YAML file holding the protocol contract.
 
     Returns:
-        Validated protocol mapping with resolved configuration values.
+        The validated protocol mapping with resolved configuration values.
+
+    Raises:
+        ValueError: When the root is not a mapping or the protocol fails validation.
     """
     raw = OmegaConf.load(Path(path))
     value = OmegaConf.to_container(raw, resolve=True)
@@ -53,10 +59,14 @@ def load_research_protocol(path: str | Path) -> dict[str, Any]:
 
 
 def validate_research_protocol(protocol: Mapping[str, Any]) -> None:
-    """Fail closed if a predeclared scientific choice changes.
+    """Check the protocol against the frozen contract values and raise on the first deviation.
 
     Args:
-        protocol: Protocol mapping to validate against frozen study invariants.
+        protocol: Protocol mapping to validate.
+
+    Raises:
+        ValueError: When the schema version, questions, periods, seeds, replication, walk-forward, survival, policy,
+            statistics, bootstrap, sign-flip, compute, or stopping settings differ from the frozen contract.
     """
     if protocol.get("schema_version") != PROTOCOL_SCHEMA_VERSION:
         raise ValueError("unsupported research protocol schema version")

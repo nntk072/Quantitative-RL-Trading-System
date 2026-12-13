@@ -50,13 +50,14 @@ def anchors_for_split(anchors: Sequence[str], split_name: str, test_start: str) 
 def validate_registered_no_fill_anchors(
     unavailable_order_times_utc: list[str], approved_order_times_utc: list[str]
 ) -> None:
-    """Require quote gaps to match the explicitly admitted fail-closed anchors.
+    """Require the observed quote gaps to match the registered fail-closed no-fill anchors exactly.
 
     Args:
-        unavailable_order_times_utc: Observed UTC order times without an
-            executable quote inside the configured wait window.
-        approved_order_times_utc: Registered UTC anchors explicitly accepted
-            as fail-closed no-fills.
+        unavailable_order_times_utc: Observed UTC order times with no executable quote inside the wait window.
+        approved_order_times_utc: Registered UTC order times accepted as fail-closed no-fills.
+
+    Raises:
+        ValueError: When an observed gap is not registered, or a registered anchor is not observed.
     """
     actual = sorted(
         pd.Timestamp(value).tz_convert("UTC").isoformat() for value in unavailable_order_times_utc
@@ -86,31 +87,32 @@ def tick_execution_split_schedule(
     scheduled_session_closes: dict[str, str] | None = None,
     include_report_only_split: bool = True,
 ) -> dict[str, dict[str, Any]]:
-    """Return NY decision bars and scheduled next-minute quote anchors.
+    """Return the New York decision bars and the scheduled next-minute quote anchors for each split.
 
-    ``TradingEnv`` submits the step's order one M1 interval after the decision
-    bar, even if that M1 bar is missing. The anchor therefore stays on the
-    scheduled minute; advancing it to the next observed bar would hide missing
-    open-market data. Requiring coverage for every overnight M1 row is unrelated
-    to this environment's execution schedule and can reject otherwise complete
-    NY-session tick data.
+    ``TradingEnv`` submits the step's order one M1 interval after the decision bar, even if that M1 bar is missing.
+    The anchor therefore stays on the scheduled minute; advancing it to the next observed bar would hide missing
+    open-market data. Requiring coverage for every overnight M1 row is unrelated to this execution schedule and can
+    reject otherwise complete NY-session tick data.
 
     Args:
-        index: Position or label identifying the requested item.
-        train_mask: Boolean mask identifying rows available for fitting.
-        test_start: Text or path value identifying the test start.
-        session_labels: Tabular data used for the session labels.
+        index: Timezone-aware M1 index of the source bars.
+        train_mask: Boolean mask of rows available for fitting, aligned with ``index``.
+        test_start: First date of the test split.
+        session_labels: Session label per row, or ``None`` to use the clock-based session settings.
         session_timezone: Exchange timezone for clock-based eligibility when labels are absent.
         source_clock_model: Interpretation of index wall times before exchange clock conversion.
-        session_start: Optional inclusive NY session start in HH:MM when labels are absent.
-        session_end: Optional inclusive NY session end in HH:MM when labels are absent.
-        scheduled_session_closes: Optional source-clock close overrides keyed by local session date.
+        session_start: Inclusive NY session start in ``HH:MM`` when labels are absent.
+        session_end: Inclusive NY session end in ``HH:MM`` when labels are absent.
+        scheduled_session_closes: Source-clock close overrides keyed by local session date.
         include_report_only_split: Whether to produce a schedule for the report-only split.
 
     Returns:
-        Split schedules with source positions, DST-aware decision/anchor times,
-        and insertion positions for each scheduled quote anchor in the observed
-        M1 index.
+        Split schedules with source positions, DST-aware decision and anchor times, and the insertion
+        position of each scheduled quote anchor in the observed M1 index.
+
+    Raises:
+        ValueError: When the index lacks timezone information or is not monotonic after clock conversion, or when the
+            training mask or session labels do not match the index.
     """
     if session_labels is None:
         ny_mask = ny_session_mask(
@@ -207,25 +209,25 @@ def tick_execution_split_coverage(
     max_quote_wait_ms: int,
     include_report_only_split: bool = True,
 ) -> dict[str, dict[str, Any]]:
-    """Preflight tick quotes at timestamps used by NY environment steps.
+    """Check the tick-quote coverage of the New York execution anchors for each split.
 
     Args:
-        tickbook: Tickbook used by the operation described above.
-        index: Position or label identifying the requested item.
-        train_mask: Boolean mask identifying rows available for fitting.
-        test_start: Text or path value identifying the test start.
-        session_labels: Tabular data used for the session labels.
+        tickbook: Tick book supplying the quotes, or ``None``.
+        index: Timezone-aware M1 index of the source bars.
+        train_mask: Boolean mask of rows available for fitting, aligned with ``index``.
+        test_start: First date of the test split.
+        session_labels: Session label per row, or ``None`` to use the clock-based session settings.
         session_timezone: Exchange timezone for clock-based eligibility when labels are absent.
         source_clock_model: Interpretation of index wall times before exchange clock conversion.
-        session_start: Optional inclusive NY session start in HH:MM when labels are absent.
-        session_end: Optional inclusive NY session end in HH:MM when labels are absent.
-        scheduled_session_closes: Optional source-clock close overrides keyed by local session date.
-        max_latency_ns_exclusive: Numeric value used for the max latency ns exclusive.
-        max_quote_wait_ms: Numeric value used for the max quote wait ms.
+        session_start: Inclusive NY session start in ``HH:MM`` when labels are absent.
+        session_end: Inclusive NY session end in ``HH:MM`` when labels are absent.
+        scheduled_session_closes: Source-clock close overrides keyed by local session date.
+        max_latency_ns_exclusive: Latency bound in nanoseconds; quotes at or above it do not count.
+        max_quote_wait_ms: Maximum wait in milliseconds for an executable quote after each anchor.
         include_report_only_split: Whether to check coverage for the report-only split.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, Any]`` values.
+        Coverage record for each split, keyed by split name.
     """
     schedule = tick_execution_split_schedule(
         index,

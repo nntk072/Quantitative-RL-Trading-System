@@ -76,29 +76,35 @@ def run_walk_forward_validation(
     primary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
 ) -> None:
-    """Run optional purged walk-forward validation without altering the main split flow.
+    """Run the purged walk-forward validation folds for one seed without changing the main split flow.
 
     Args:
-        args: Parsed command-line arguments for this operation.
-        timesteps: Numeric value used for the timesteps.
-        train_bars: Market bar or price data used for run optional purged walk-forward validation without altering the main split flow.
-        train_sec: Tabular data used for the train sec.
-        cfg: Run configuration used by this operation.
+        args: Parsed command-line arguments.
+        timesteps: Training timesteps for each fold fit.
+        train_bars: Primary training bars.
+        train_sec: Secondary training bars, or ``None``.
+        cfg: Run configuration.
         cache_dir: Directory used to store or read cached data.
-        primary_sym: Text or path value identifying the primary sym.
-        primary_ticks: Primary ticks used by the operation described above.
-        schedule_path: Path or filename identifying the schedule.
-        feature_columns: Items supplied for the feature columns, in input order.
-        run_dir: Text or path value identifying the run dir.
-        env_vae: Env vae used by the operation described above.
-        pre_ny_by_date: Pre ny by date used by the operation described above.
-        device: Compute device on which to perform the operation.
-        vae_model: Vae model used by the operation described above.
-        seed: Random seed used to make sampling reproducible.
-        only_fold: Optional fold identifier selected for one bounded campaign work unit.
-        resume_checkpoint: Optional receipt-validated checkpoint for one fold fit.
+        primary_sym: Primary symbol.
+        primary_ticks: Primary tick books used for fill execution.
+        schedule_path: Path of the execution schedule file.
+        feature_columns: Feature column names, in model order.
+        run_dir: Run directory that receives the fold artifacts.
+        env_vae: VAE used by the environment, or ``None``.
+        pre_ny_by_date: Pre-New-York data keyed by date.
+        device: Compute device for the fold fits.
+        vae_model: VAE model used for encoding, or ``None``.
+        seed: Random seed of the fold fits.
+        only_fold: Fold identifier to run alone for one bounded campaign work unit, or ``None`` to run every fold.
+        resume_checkpoint: Receipt-validated checkpoint for one fold fit, or ``None``.
         primary_timeframe_bars: Cached primary bars used by fold feature construction.
         secondary_timeframe_bars: Cached secondary bars used by fold feature construction.
+
+    Raises:
+        FileNotFoundError: When the seed run manifest is missing.
+        ValueError: When the source differs from the completed seed run, ``only_fold`` is outside the split set, a resumed fold
+            identity differs, a checkpoint is invalid, or a checkpoint exceeds the fit budget.
+        RuntimeError: When a fold's feature schema differs from the main feature columns.
     """
     if not args.walk_forward:
         return

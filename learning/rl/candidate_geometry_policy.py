@@ -266,6 +266,9 @@ class CandidateGeometryHybridBoxDistribution(SB3Distribution):
             *args: Positional arguments supplied by the SB3 distribution API.
             **kwargs: Keyword arguments supplied by the SB3 distribution API.
 
+        Returns:
+            Never returns; the call always raises.
+
         Raises:
             NotImplementedError: Always.
         """

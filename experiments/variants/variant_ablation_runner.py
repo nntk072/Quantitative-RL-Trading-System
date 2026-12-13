@@ -30,8 +30,7 @@ _AVG_KEYS = (
     "profit_factor",
     "breach_count",
     "breach_rate",
-    # Tier 1 entry-state funnel: averaged so a collapsing FSM shows up as
-    # zero/near-zero across seeds rather than being hidden in extras.
+    # Averaged across seeds so a collapsing entry-state FSM reads as near zero instead of hiding in extras.
     "entry_opened",
     "entry_attempts",
     "entry_rejection_rate",
@@ -73,22 +72,21 @@ def evaluate_oos(
     cfg: DictConfig,
     reward: str,
 ) -> dict[str, Any]:
-    """Deterministic OOS episode scored via ``build_run_report``.
+    """Score one deterministic out-of-sample episode with ``build_run_report``.
 
-    Returns the report plus the raw env artifacts (trade log, entry
-    diagnostics, FSM lifecycle) so the caller can write per-seed full
-    artifacts for debugging without re-running the episode.
+    The report carries an ``_artifacts`` entry with the trade log, entry diagnostics, and entry-state diagnostics, so
+    the caller can write per-seed artifacts without re-running the episode.
 
     Args:
-        model: Model used for this operation.
-        algo: Text or path value identifying the algo.
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        cfg: Run configuration used by this operation.
-        reward: Text or path value identifying the reward.
+        model: Trained model that chooses the actions.
+        algo: Learning algorithm name; SAC uses continuous actions.
+        bars: Market bars for the episode.
+        features: Feature frame aligned with ``bars``.
+        cfg: Run configuration.
+        reward: Reward selector for the environment.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The run report mapping with the ``_artifacts`` entry added.
     """
     env = make_env(bars, features, cfg, algo=algo, reward=reward, episodic=False)
     metrics = run_episode(
@@ -123,12 +121,11 @@ def train_and_score_variant(
     out_dir: str,
     name: str,
 ) -> dict[str, Any]:
-    """Reject this retired ungated training path.
+    """Reject the retired training path that scored variants without the survival gate.
 
-    The former implementation trained each variant directly with
-    ``model.learn`` and could score exposed report-period rows without first
-    passing the cross-seed survival gate. Its configuration cannot express the
-    full-split and per-seed walk-forward qualification contract.
+    The former implementation trained each variant directly with ``model.learn`` and could score exposed
+    report-period rows before the cross-seed survival gate. Its configuration cannot express the full-split and
+    per-seed walk-forward qualification contract.
 
     Args:
         bars: Market bars accepted by the retired interface.
@@ -145,7 +142,10 @@ def train_and_score_variant(
         name: Variant name accepted by the retired interface.
 
     Returns:
-        This function never returns; it raises ``SystemExit`` with the supported workflow.
+        Never returns; the call always exits.
+
+    Raises:
+        SystemExit: Always, with the supported training workflow in the message.
     """
     del (
         bars,
@@ -169,13 +169,13 @@ def train_and_score_variant(
 
 
 def _flatten_report_metrics(report: dict[str, Any]) -> dict[str, Any]:
-    """Lift ``extras`` scalar keys (e.g. ``pnl_dist_*``) to the top level.
+    """Lift the scalar keys of ``extras`` (for example ``pnl_dist_*``) to the top level of the report.
 
     Args:
-        report: Key-value data used for the report.
+        report: Run report whose ``extras`` mapping is read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        A copy of the report with the scalar extras lifted.
     """
     flat = dict(report)
     extras = report.get("extras")
@@ -187,13 +187,13 @@ def _flatten_report_metrics(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def _average_seed_reports(seed_reports: list[dict[str, Any]]) -> dict[str, Any]:
-    """Mean numeric metrics over successful seed reports.
+    """Average the numeric metrics of the successful seed reports.
 
     Args:
-        seed_reports: Items supplied for the seed reports, in input order.
+        seed_reports: Per-seed report mappings; entries whose status is not ``ok`` are skipped.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The mean of each numeric metric over the ok reports, or ``{"status": "all_skipped", "n_ok": 0}`` when none are ok.
     """
     ok = [_flatten_report_metrics(r) for r in seed_reports if r.get("status") == "ok"]
     if not ok:
@@ -203,7 +203,6 @@ def _average_seed_reports(seed_reports: list[dict[str, Any]]) -> dict[str, Any]:
         vals = [float(r[key]) for r in ok if key in r and r[key] is not None]
         if vals:
             averaged[key] = round(sum(vals) / len(vals), 4)
-    # Preserve distributional extras when present on every ok seed.
     dist_keys = sorted(
         {k for r in ok for k in r if isinstance(k, str) and k.startswith("pnl_dist_")}
     )
@@ -215,13 +214,16 @@ def _average_seed_reports(seed_reports: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def load_experiments(path: Path) -> dict[str, Any]:
-    """Load the experiments YAML as a plain dict.
+    """Load the experiments YAML file as a plain mapping.
 
     Args:
-        path: Path to the input file or directory.
+        path: Experiments YAML file.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The parsed mapping.
+
+    Raises:
+        ValueError: When the file does not contain a mapping.
     """
     raw = yaml.safe_load(path.read_text())
     if not isinstance(raw, dict):
@@ -233,7 +235,10 @@ def run_variant_ablation(request: VariantAblationRequest) -> None:
     """Reject the retired ungated variant-training command.
 
     Args:
-        request: Request used by the operation described above.
+        request: Parsed ablation request; it is not used.
+
+    Raises:
+        SystemExit: Always, with the supported workflow in the message.
     """
     del request
     raise SystemExit(

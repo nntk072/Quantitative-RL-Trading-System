@@ -9,13 +9,13 @@ from typing import Any
 
 
 def _fmt_percent(value: Any) -> str:
-    """Process percent.
+    """Format a percentage value with a sign and two decimals.
 
     Args:
-        value: Value to process.
+        value: Percentage value, or any other value when none is available.
 
     Returns:
-        Text returned by ``_fmt_percent``.
+        The formatted value, such as ``+1.23%``, or an em dash when the value is not numeric.
     """
     if not isinstance(value, (int, float)):
         return "—"
@@ -23,13 +23,13 @@ def _fmt_percent(value: Any) -> str:
 
 
 def _fmt_money(value: Any) -> str:
-    """Process money.
+    """Format a money amount with a sign, thousands separators, and two decimals.
 
     Args:
-        value: Value to process.
+        value: Amount to format.
 
     Returns:
-        Text returned by ``_fmt_money``.
+        The formatted amount, or an em dash when the value is not numeric.
     """
     return f"{value:+,.2f}" if isinstance(value, (int, float)) else "—"
 
@@ -234,14 +234,17 @@ def render_markdown(summary: dict[str, Any]) -> str:
 
 
 def _write_summary_outputs(summary: dict[str, Any], out_stem: Path) -> tuple[Path, Path, Path]:
-    """Write tabular and readable summaries without replacing prior run evidence.
+    """Write the Markdown, JSON, and CSV summaries without replacing earlier run evidence.
 
     Args:
-        summary: Key-value data used for the summary.
-        out_stem: Text or path value identifying the out stem.
+        summary: Summary mapping produced by ``build_summary``.
+        out_stem: Output path without extension, shared by the three files.
 
     Returns:
-        Markdown, JSON, and CSV report paths.
+        The Markdown, JSON, and CSV paths.
+
+    Raises:
+        FileExistsError: When any of the three output files already exists.
     """
     json_path = out_stem.with_suffix(".json")
     markdown_path = out_stem.with_suffix(".md")

@@ -176,7 +176,7 @@ def _log_train_survival_status(
 def _learning_diagnostics_enabled(
     algo: str, quality_enabled: bool, trade_setup_enabled: bool
 ) -> bool:
-    """Return whether PPO-only rollout diagnostics should be attached.
+    """Return whether the PPO rollout diagnostics callback should be attached.
 
     Args:
         algo: Resolved learning algorithm name.
@@ -184,7 +184,7 @@ def _learning_diagnostics_enabled(
         trade_setup_enabled: Whether trade-setup diagnostics are enabled.
 
     Returns:
-        Whether the PPO rollout callback should be attached.
+        ``True`` only for ``ppo`` when quality or trade-setup diagnostics are enabled.
     """
     return algo == "ppo" and (quality_enabled or trade_setup_enabled)
 
@@ -200,11 +200,11 @@ class SeedRunner:
     """Execute one seed through preparation, learning, evaluation, and export."""
 
     def __init__(self, context: SeedRunContext, seed: int) -> None:
-        """Initialize SeedRunner and its owned state.
+        """Create the runner for one seed and its state holders.
 
         Args:
-            context: Context values required to resolve the operation.
-            seed: Random seed used to make sampling reproducible.
+            context: Preparation state shared by the configured seeds.
+            seed: Seed this runner fits and evaluates.
         """
         self.context = context
         self.seed = int(seed)
@@ -269,23 +269,28 @@ class SeedRunner:
 
     @staticmethod
     def _bundle_eval_factory(env_spec: Any) -> Any:
-        """Build an evaluation factory from a bundle after source frames are released.
+        """Return a factory that builds bundle evaluation environments from an environment spec.
 
         Args:
-            env_spec: Env spec used by the operation described above.
+            env_spec: Environment specification used to build each evaluation environment.
 
         Returns:
-            Result of build an evaluation factory from a bundle after source frames are released.
+            A ``partial`` of ``make_bundle_env`` bound to ``env_spec``.
         """
         from simulation.environment.worker import make_bundle_env
 
         return partial(make_bundle_env, env_spec)
 
     def prepare_training(self) -> PreparedSeedRun:
-        """Create the seed environment, learner, callbacks, and checkpoint context.
+        """Create the seed environment, learner, callbacks, and checkpoint context before any fit.
 
         Returns:
-            Result of create the seed environment, learner, callbacks, and checkpoint context.
+            The prepared seed run holding the environment, model, and checkpoint state.
+
+        Raises:
+            FileNotFoundError: When a configured resume checkpoint does not exist.
+            ValueError: When a resume checkpoint has more steps than requested, its stop-candidate schema differs from the
+                current config, or the dead-rollout limit is set for a non-PPO learner.
         """
         ctx = self.context
         args = ctx.preparation.configuration.args
@@ -496,8 +501,7 @@ class SeedRunner:
 
         callbacks.append(EpisodeEquityCallback(log_path=seed_model_dir / "episode_equity.csv"))
         trade_setup_diagnostics_enabled = bool(cfg.env.get("trade_setup_actions", False))
-        # A configured dead-rollout limit needs PPO diagnostics: attach them, and
-        # reject other learners now instead of after the whole fit.
+        # Dead-rollout limits need PPO diagnostics, so they are attached here and other learners are rejected early.
         dead_limit = dead_rollout_limit(cfg.training.get("max_dead_rollout_fraction"))
         if dead_limit is not None and str(args.algo) != "ppo":
             raise ValueError("training.max_dead_rollout_fraction requires algo=ppo")
@@ -533,10 +537,14 @@ class SeedRunner:
         )
 
     def train_model(self) -> TrainedSeedRun:
-        """Fit the learner and retain checkpoint, activity, and timing evidence.
+        """Fit the learner and retain the checkpoint, activity, and timing evidence.
 
         Returns:
-            Result of fit the learner and retain checkpoint, activity, and timing evidence.
+            The trained seed run with the model path, fit result, and any abort reason.
+
+        Raises:
+            RuntimeError: When frame-based viability evaluation lacks training bars or features, or development checkpoint
+                selection lacks a bounded validation environment.
         """
         ctx = self.context
         args = ctx.preparation.configuration.args
@@ -609,8 +617,7 @@ class SeedRunner:
                 "restores_selected_checkpoint": not survival_objective,
             }
         else:
-            # Keep legacy training-prefix diagnostics for runs without an
-            # explicitly bounded development role. They never read report rows.
+            # Legacy training-prefix diagnostics; they never read report rows.
             short_n = min(20_000, train_bar_count)
             short_bars = best_bars if best_bars is not None else train_bars.iloc[:short_n]
             short_feat = best_features if best_features is not None else train_feat.iloc[:short_n]
@@ -736,10 +743,13 @@ class SeedRunner:
             )
 
             def _dashboard_eval() -> dict[str, Any]:
-                """Process eval.
+                """Evaluate the fitted provider on the training prefix for the dashboard.
 
                 Returns:
-                    Mapping from ``str`` keys to ``Any`` values.
+                    Metrics mapping for the training-prefix monitor, labelled ``training_prefix_monitor``.
+
+                Raises:
+                    RuntimeError: When no decision provider exists for evaluation.
                 """
                 if self.provider is None:
                     raise RuntimeError("decision provider was not created for evaluation")
@@ -937,7 +947,12 @@ class SeedRunner:
             log.warning("Training progress plots skipped: %s", exc)
 
     def evaluate_test_split(self) -> None:
-        """Evaluate the fitted provider on the report-only test split."""
+        """Evaluate the fitted provider on the report-only test split.
+
+        Raises:
+            RuntimeError: When the seed is development-only, no decision provider exists, or the learner produced no final
+                checkpoint path.
+        """
         if self.development_only:
             raise RuntimeError("development-only runs must not evaluate the report-only split")
         ctx = self.context
@@ -957,8 +972,7 @@ class SeedRunner:
             raise RuntimeError("learner did not produce a final checkpoint path")
         log.info("Model saved: %s", model_path)
 
-        # Final report-only replay uses the configured action mode; stochastic
-        # evaluation is reseeded so its trajectory can be reproduced.
+        # Reseed stochastic evaluation so the report-only replay trajectory can be reproduced.
         deterministic_eval = self.final_eval_deterministic
         _setup_rngs(seed)
         phase_started = time.perf_counter()
@@ -1035,7 +1049,10 @@ class SeedRunner:
         """Evaluate training viability and apply the configured in-sample gates.
 
         Returns:
-            Result of evaluate training viability and apply the configured in-sample gates.
+            The evaluated seed run with train and test results and metrics.
+
+        Raises:
+            RuntimeError: When no decision provider exists for evaluation.
         """
         ctx = self.context
         cfg = ctx.preparation.configuration.cfg
@@ -1054,8 +1071,7 @@ class SeedRunner:
         train_bars = ctx.preparation.data.train_bars
         train_feat = ctx.preparation.data.train_feat
         primary_ticks = ctx.preparation.data.primary_ticks
-        # In-sample evaluation on the training split so the run dir carries the same
-        # training/ + testing/ artifact layout as the baseline runners.
+        # In-sample evaluation keeps the training/ and testing/ artifact layout used by the baseline runners.
         phase_started = time.perf_counter()
         log.info("Evaluating trained model on training set (in-sample)...")
         if train_eval_spec is not None:
@@ -1221,10 +1237,17 @@ class SeedRunner:
         )
 
     def write_artifacts(self) -> PersistedSeedRun:
-        """Write split reports, curves, schemas, and the seed run manifest.
+        """Write the split reports, curves, schemas, and the seed run manifest.
 
         Returns:
-            Result of write split reports, curves, schemas, and the seed run manifest.
+            The persisted seed run with the manifest path and the sequence feature schema.
+
+        Raises:
+            RuntimeError: When the learner produced no fit result or final checkpoint path, or the training provenance has
+                no readable Git source identity.
+            ValueError: When the fit step count differs from the saved model, the saved checkpoint differs from the fit result,
+                or the feature build has no train-fitted normalization state.
+            FileNotFoundError: When the feature build's normalization state file is missing.
         """
         ctx = self.context
         args = ctx.preparation.configuration.args
@@ -1264,7 +1287,6 @@ class SeedRunner:
         if fit_result is None:
             raise RuntimeError("seed workflow has no learner fit result")
         best_checkpoint_callback = self.best_checkpoint_callback
-        # Export both splits for this seed
         phase_started = time.perf_counter()
         if bundle_path is not None:
             from simulation.environment.bundles import bars_for_export
@@ -1544,10 +1566,10 @@ class SeedRunner:
         )
 
     def build_result(self) -> dict[str, Any]:
-        """Assemble per-seed metrics and provenance for aggregation.
+        """Assemble the per-seed metrics and provenance for aggregation.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            The per-seed result mapping, with the seed, train and test metrics, and train and test results.
         """
         ctx = self.context
         args = ctx.preparation.configuration.args
@@ -1633,10 +1655,10 @@ class SeedRunner:
         }
 
     def run(self) -> dict[str, Any]:
-        """Execute preparation, fitting, evaluation, export, and result assembly.
+        """Run preparation, fitting, evaluation, export, and result assembly for this seed.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            The per-seed result mapping built by ``build_result``.
         """
         self.prepared: PreparedSeedRun = self.prepare_training()
         self.trained: TrainedSeedRun = self.train_model()
@@ -1653,14 +1675,17 @@ class SeedRunner:
 def run_seed_training(
     context: SeedRunContext, *, selected_seeds: list[int] | None = None
 ) -> tuple[list[dict[str, Any]], int]:
-    """Run every configured seed and return aggregation payloads plus requested timesteps.
+    """Run every configured seed, or the selected subset, and collect their aggregation payloads.
 
     Args:
         context: Preparation state shared by the configured seeds.
-        selected_seeds: Optional subset to execute as one bounded campaign unit.
+        selected_seeds: Subset of the configured seeds to run as one bounded campaign unit; ``None`` runs all of them.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]], int`` values.
+        ``(results, timesteps)``: one aggregation payload per executed seed, and the requested timestep count.
+
+    Raises:
+        ValueError: When ``selected_seeds`` is empty or not a subset of the configured seeds.
     """
     results: list[dict[str, Any]] = []
     timesteps = 0
