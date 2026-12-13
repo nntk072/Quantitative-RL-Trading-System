@@ -2,9 +2,9 @@
 
 Reference pages define stable names, fields, configuration surfaces, and
 artifact contracts. They are intended for lookup after reading the relevant
-[concept](../concepts/README.md) or [module guide](../modules/README.md).
+[concept](../concepts/README.md) or [module guide](packages/README.md).
 
-See the [glossary](../glossary.md) for canonical meanings of domain and
+See the [glossary](glossary.md) for canonical meanings of domain and
 research terms.
 
 ## Current contracts
@@ -40,9 +40,9 @@ research terms.
   artifact paths, and evidence validation.
 - [Manifest schemas](manifest_schemas.md): artifact identity, research JSON
   Schemas, lineage, and compatibility rules.
-- [Model catalog](../model_variants.md): generated selectable algorithms,
+- [Model catalog](model_variants.md): generated selectable algorithms,
   encoders, and research comparisons.
-- [Configuration](../config.md): configuration ownership and resolution.
+- [Configuration](../concepts/configuration_resolution.md): configuration ownership and resolution.
 
 - [Subject contracts](subjects/index.md): source-backed contracts for the subject guides.
 
@@ -53,6 +53,10 @@ identified as compatibility terms and are not endorsements of their wording.
 :maxdepth: 1
 :caption: Reference pages
 
+glossary
+model_variants
+generated_views
+packages/README
 api_examples
 public_contracts
 public_api

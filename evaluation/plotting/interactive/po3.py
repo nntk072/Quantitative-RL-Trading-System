@@ -37,6 +37,9 @@ def plot_fvg_signals_interactive(
 
     Returns:
         go.Figure: The interactive figure.
+
+    Raises:
+        ValueError: If no bars or candles remain after applying the window or resampling.
     """
     _check()
     from evaluation.plotting.data.po3 import _resample_ohlc
@@ -73,7 +76,6 @@ def plot_fvg_signals_interactive(
         )
     )
 
-    # Zone rectangles.
     zone_colors = {
         ("htf_fvg", "bullish"): "rgba(27,122,61,0.25)",
         ("htf_fvg", "bearish"): "rgba(179,49,49,0.25)",
@@ -94,7 +96,6 @@ def plot_fvg_signals_interactive(
             layer="below",
         )
 
-        # Entry markers at candle close.
     if show_entries:
         for col, marker, color in (
             ("entry_long", "triangle-up", _LONG_COLOR),

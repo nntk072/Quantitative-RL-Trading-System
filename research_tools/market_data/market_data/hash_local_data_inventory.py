@@ -40,6 +40,11 @@ def _stable_path_identity(path: Path, *, root: Path | None = None) -> str:
 
 
 def _write_exclusive(path: Path, payload: dict[str, Any]) -> None:
+    """Write ``payload`` to ``path`` without overwriting an existing file.
+
+    Raises:
+        FileExistsError: If ``path`` already exists.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     temporary = Path(temporary_name)
@@ -101,6 +106,19 @@ def _manifest_diff(expected: dict[str, Any], observed: dict[str, Any]) -> dict[s
 
 
 def main() -> int:
+    """Hash or verify the local data inventory from the command line.
+
+    Returns:
+        ``0`` after the inventory is written with ``--write``, or after it is
+        verified with ``--check``.
+
+    Raises:
+        FileExistsError: If the manifest already exists when writing.
+        FileNotFoundError: If the manifest is missing when checking.
+        RuntimeError: If an input changes while it is hashed, its size differs from
+            the inventory, a selected campaign hash differs, or the current inventory
+            does not match its checksum manifest.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--inventory",

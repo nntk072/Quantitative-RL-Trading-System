@@ -6,7 +6,11 @@ import pandas as pd
 
 from market_data.loading.ticks import TickExecutionUnavailable
 from simulation.entry_state import EntryCandidate
-from trading.execution import FILL_COST_PROVENANCE_SCHEMA_VERSION, Position
+from trading.execution import (
+    FILL_COST_PROVENANCE_SCHEMA_VERSION,
+    Position,
+    adverse_points_vs_reference,
+)
 
 from ..market_view import BarView, FeatureRow
 from ..mixin_base import RuntimeMixinBase
@@ -34,16 +38,20 @@ class EntryExecutionRuntimeMixin(
         fill_time: Any,
         order_submission_time: Any | None,
     ) -> tuple[float, float, Any, dict[str, Any]]:
-        """Resolve entry execution quote.
+        """Resolve the executable quote and timing metadata for an entry.
+
+        Uses the step's active execution quote when present. Otherwise, when tick execution is
+        required or randomized latency is positive, it samples a tick quote at the order time. With
+        neither, the supplied bar quote and time are returned unchanged with empty metadata.
 
         Args:
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            fill_time: Fill time used by the operation described above.
-            order_submission_time: Order submission time used by the operation described above.
+            fill_bid: Bar-derived bid used when no tick quote applies.
+            fill_ask: Bar-derived ask used when no tick quote applies.
+            fill_time: Bar-derived fill time.
+            order_submission_time: Time the order became active; ``None`` falls back to ``fill_time``.
 
         Returns:
-            Mapping from ``str`` keys to ``Any]`` values.
+            ``(bid, ask, fill_time, execution_meta)``.
         """
         execution_meta: dict[str, Any] = {}
         active_execution = getattr(self, "_active_step_execution", None)
@@ -90,17 +98,22 @@ class EntryExecutionRuntimeMixin(
         session_id: int,
         execution_meta: dict[str, Any],
     ) -> None:
-        """Close opposing position.
+        """Close an open position whose direction differs from the new entry.
+
+        Mutates the environment: books the close at ``(fill_bid, fill_ask)``, appends a ``close`` row
+        to the trade log, clears the position, adds the session to ``sessions_with_trades`` and
+        records the close PnL. Does nothing when there is no opposing position.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            fill_time: Fill time used by the operation described above.
-            bar_time: Bar time used by the operation described above.
-            order_submission_time: Order submission time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            execution_meta: Key-value data used for the execution meta.
+            discrete_action: Direction of the incoming entry.
+            fill_bid: Bid used to close.
+            fill_ask: Ask used to close.
+            fill_time: Time of the close fill.
+            bar_time: Start time of the decision bar.
+            order_submission_time: Time the order became active; ``None`` derives the decision time
+                from the bar time.
+            session_id: Session id credited with the trade.
+            execution_meta: Execution metadata merged into the close row.
         """
         if self.position is not None and self.position.direction != discrete_action:
             pnl, fill_price = self._close_at_quote(
@@ -142,17 +155,21 @@ class EntryExecutionRuntimeMixin(
         lots: float,
         sl_price: float | None,
     ) -> tuple[float, bool]:
-        """Open entry position.
+        """Open the position unless the stop is already hit at the fill quote.
+
+        A long is refused when ``fill_bid <= sl_price`` and a short when ``fill_ask >= sl_price``
+        (inclusive), recorded as ``sl_already_hit``; a broker refusal is recorded as
+        ``insufficient_margin``. On success the position is marked to market at the fill quote.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            lots: Numeric value used for the lots.
-            sl_price: Sl price used by the operation described above.
+            discrete_action: Entry direction, ``1`` long or ``-1`` short.
+            fill_bid: Bid at the fill.
+            fill_ask: Ask at the fill.
+            lots: Position size in lots.
+            sl_price: Stop price, or ``None`` for no stop check.
 
         Returns:
-            Whether open entry position meets the requested condition.
+            ``(entry_equity, opened)`` with the equity before the open and whether a position now exists.
         """
         entry_equity = float(self.account.equity)
         sl_already_hit = False
@@ -202,23 +219,33 @@ class EntryExecutionRuntimeMixin(
     ) -> None:
         """Attempt a flip or new entry through explicit execution stages.
 
+        Stages: resolve the entry quote (a tick-wait failure refuses the entry as
+        ``no_executable_tick_within_wait``), close any opposing position, apply market-entry
+        slippage and the tick entry-cost cap (``entry_cost_above_cap``), build stop and target
+        levels and size, check risk capacity, open the position, initialize it, and append the
+        ``open`` trade row. Returns silently at any stage that refuses the entry.
+
         Args:
-            discrete_action: Numeric value used for the discrete action.
-            risk_frac: Numeric value used for the risk frac.
-            rr_ratio: Numeric value used for the rr ratio.
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            fill_time: Fill time used by the operation described above.
-            entry_candidate: Entry candidate used by the operation described above.
-            fill_bar_idx: Fill bar idx used by the operation described above.
-            order_submission_time: Order submission time used by the operation described above.
-            decision_bar_idx: Decision bar idx used by the operation described above.
-            signal_bar_idx: Signal bar idx used by the operation described above.
+            discrete_action: Entry direction, ``1`` long or ``-1`` short.
+            risk_frac: Decoded risk fraction.
+            rr_ratio: Decoded reward-to-risk ratio or target fraction.
+            bar: Current market bar; its open is the slippage reference.
+            feat_row: Feature values for the decision bar.
+            bar_time: Start time of the decision bar.
+            session_id: Session id of the decision bar.
+            fill_bid: Bar-derived bid at the fill.
+            fill_ask: Bar-derived ask at the fill.
+            fill_time: Bar-derived fill time.
+            entry_candidate: Entry state machine candidate, if any.
+            fill_bar_idx: Bar index of the fill.
+            order_submission_time: Time the order became active.
+            decision_bar_idx: Bar index of the decision.
+            signal_bar_idx: Bar index of the signal.
             order_id: Pending order identity, when the entry came from a resting order.
+
+        Raises:
+            TickExecutionUnavailable: Re-raised when no executable tick is found and no tick book
+                is configured.
         """
         if (
             self.position is not None
@@ -277,13 +304,26 @@ class EntryExecutionRuntimeMixin(
         # not receive adverse market slippage.
         market_fill = execution_meta.get("order_type") != "limit"
         pre_execution_quote = (float(fill_bid), float(fill_ask))
+        entry_slippage = 0.0
         if market_fill:
+            open_reference = float(bar.open)
+            if self._tickbook is not None and self.tick_fill_slippage_points > 0.0:
+                # Entry cost = spread (longs buy the ask) + adverse move from the bar open.
+                # Above the cap the trade is not opened: refuse before any level is placed.
+                spread_in = (fill_ask - fill_bid) if discrete_action == 1 else 0.0
+                adverse_in = adverse_points_vs_reference(
+                    (fill_bid, fill_ask), discrete_action, open_reference, opening=True
+                )
+                if spread_in + adverse_in > self.tick_fill_slippage_points:
+                    self._reject("entry_cost_above_cap")
+                    return
             fill_bid, fill_ask = self._adverse_tick_fill_quote(
-                (fill_bid, fill_ask), discrete_action, opening=True
+                (fill_bid, fill_ask), discrete_action, opening=True, reference=open_reference
             )
-            if self.tick_fill_slippage_points > 0.0:
+            entry_slippage = float(self._last_fill_slippage)
+            if entry_slippage > 0.0:
                 execution_meta["entry_slippage_applied"] = True
-                execution_meta["entry_slippage_points"] = self.tick_fill_slippage_points
+                execution_meta["entry_slippage_points"] = entry_slippage
         execution_meta.update(
             {
                 "fill_cost_provenance_schema_version": FILL_COST_PROVENANCE_SCHEMA_VERSION,
@@ -291,14 +331,10 @@ class EntryExecutionRuntimeMixin(
                 "pre_execution_quote_ask": pre_execution_quote[1],
                 "broker_execution_quote_bid": float(fill_bid),
                 "broker_execution_quote_ask": float(fill_ask),
-                "slippage_points_applied_here": (
-                    float(self.tick_fill_slippage_points) if market_fill else 0.0
-                ),
-                "slippage_applied_here": bool(market_fill and self.tick_fill_slippage_points > 0.0),
+                "slippage_points_applied_here": entry_slippage if market_fill else 0.0,
+                "slippage_applied_here": bool(market_fill and entry_slippage > 0.0),
                 "slippage_application_mode": (
-                    "transacted_side"
-                    if market_fill and self.tick_fill_slippage_points > 0.0
-                    else "none"
+                    "transacted_side" if market_fill and entry_slippage > 0.0 else "none"
                 ),
             }
         )

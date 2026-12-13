@@ -27,14 +27,19 @@ class _SharedTCNCore(nn.Module):
         kernel_size: int,
         dropout: float,
     ) -> None:
-        """Initialize _SharedTCNCore and its owned state.
+        """Build the causal TCN stack and its latent projection.
+
+        Block ``i`` dilates by ``2**i``.
 
         Args:
-            input_dim: Numeric value used for the input dim.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
+            input_dim: Input channel count, which is the adapter output width.
+            latent_dim: Width of the projected latent taken from the last position.
+            channels: Output width of each block, in order.
+            kernel_size: Temporal convolution kernel width.
+            dropout: Dropout probability inside each block.
+
+        Raises:
+            ValueError: If ``channels`` is empty.
         """
         super().__init__()
         if not channels:
@@ -55,19 +60,18 @@ class _SharedTCNCore(nn.Module):
         self.proj = nn.Linear(self.channels[-1], latent_dim)
 
     def forward(self, seq: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        """Encode a masked timeframe stream through the shared causal TCN.
+        """Encode a masked stream batch through the causal TCN.
 
         Args:
-            seq: Batched timeframe features with shape ``[batch, time, features]``.
-            mask: Valid-timestep mask; padded positions stay zero between blocks.
+            seq: Adapted stream values ``[batch, time, adapter_dim]``. Padded steps must already be zero.
+            mask: Boolean validity mask ``[batch, time]``. Padded steps are re-zeroed after every block.
 
         Returns:
-            The projected representation at the final sequence position.
+            Tensor ``[batch, latent_dim]``: the projection of the last position.
         """
         hidden = seq.transpose(1, 2)
         valid = mask.to(device=hidden.device, dtype=hidden.dtype).unsqueeze(1)
-        # Keep convolution biases from creating artificial pre-history state in
-        # left padding that later causal blocks could otherwise consume.
+        # Re-zero after each block: conv biases would otherwise write pre-history state into left padding.
         for block in self.tcn:
             hidden = block(hidden)
             hidden = hidden * valid
@@ -75,7 +79,13 @@ class _SharedTCNCore(nn.Module):
 
 
 class SharedTCNMTFReasoningEncoder(MTFReasoningOutput):
-    """One shared causal TCN processes all nine timeframe streams."""
+    """Nine-stream MTF encoder with per-stream adapters feeding one shared causal TCN core.
+
+    The M1 stream runs through the core alone. The eight higher-timeframe streams are
+    left-padded to the longest of their windows, so they align at the latest step, and run
+    through the same core as one batch. The nine tokens then go through cross-timeframe
+    attention.
+    """
 
     encoder_id = "mtf_shared_tcn_reasoning"
 
@@ -91,18 +101,25 @@ class SharedTCNMTFReasoningEncoder(MTFReasoningOutput):
         feedforward_dim: int = 256,
         adapter_dim: int = 64,
     ) -> None:
-        """Initialize SharedTCNMTFReasoningEncoder and its owned state.
+        """Build the per-stream adapters, the shared TCN core, and the attention head.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
-            attention_heads: Numeric value used for the attention heads.
-            feedforward_dim: Numeric value used for the feedforward dim.
-            adapter_dim: Numeric value used for the adapter dim.
+            observation_space: Dict observation space with all nine M1+HTF ``seq``/``seq_mask``
+                pairs and ``account``.
+            latent_dim: Width of each stream token and of the pooled market vector.
+            channels: Output width of each block in the shared TCN core.
+            kernel_size: Temporal convolution kernel width in the shared core.
+            dropout: Dropout probability in the shared core and the attention layer.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+            attention_heads: Number of attention heads. Must divide ``latent_dim``.
+            feedforward_dim: Feed-forward width of the attention layer.
+            adapter_dim: Output width of each per-stream adapter, which is the shared core's
+                input width.
+
+        Raises:
+            ValueError: If ``adapter_dim`` is below 1, if ``channels`` is empty, or if
+                ``latent_dim`` is not divisible by ``attention_heads``.
         """
         if adapter_dim < 1:
             raise ValueError("adapter_dim must be positive")
@@ -129,10 +146,12 @@ class SharedTCNMTFReasoningEncoder(MTFReasoningOutput):
 
     @property
     def encoder_provenance(self) -> dict[str, Any]:
-        """Return the shared encoder architecture and stream map for checkpoint provenance.
+        """Describe the shared-core architecture for checkpoint provenance.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Dict with ``encoder_id``, ``adapter_width``, ``branch_count``, ``shared_core``,
+            ``token_dim``, ``latent_dim``, ``attention_heads``, ``attention_feedforward_dim``,
+            and ``htf_summary_type`` (``"shared_causal_tcn"``).
         """
         return {
             "encoder_id": self.encoder_id,
@@ -147,20 +166,25 @@ class SharedTCNMTFReasoningEncoder(MTFReasoningOutput):
         }
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Encode multiple timeframe streams with a shared temporal convolution.
+        """Encode the nine streams through the shared core and attend over their tokens.
+
+        Each stream's input and adapter output are zeroed on padded steps, so the adapter bias
+        never reaches them. A stream is valid for a row when its mask has at least one valid step.
 
         Args:
-            observations: Mapping of stream sequences, masks, and account tensors.
+            observations: Mapping with each stream's ``seq`` ``[batch, time, features]`` and
+                ``seq_mask`` ``[batch, time]`` pair, plus ``account`` ``[batch, account_dim]``.
 
         Returns:
-            Fused latent representation with account context.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the pooled cross-timeframe latent
+            followed by the account embedding.
         """
         adapted: list[torch.Tensor] = []
         masks: list[torch.Tensor] = []
         for adapter, (seq_key, mask_key, _, _) in zip(self.adapters, self.streams, strict=True):
             seq = observations[seq_key]
             mask = batch_mask(observations[mask_key], seq.shape[0], seq.shape[1]).to(seq.device)
-            # Mask both input values and adapter bias so left padding is a stable neutral value.
+            # Zero padded inputs and outputs so the adapter bias never reaches padded steps.
             valid_rows = mask.unsqueeze(-1)
             clean_seq = torch.where(valid_rows, seq, torch.zeros_like(seq))
             values = adapter(clean_seq)

@@ -104,6 +104,11 @@ def _pre_intake_matches(cutoff_ns: int) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Audit candidate holdout exposure in the repository and print the result.
+
+    Returns:
+        The process exit status.
+    """
     source_info = [
         {
             "path": str(path.relative_to(ROOT)),

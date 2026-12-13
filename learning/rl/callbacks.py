@@ -36,11 +36,11 @@ log = logging.getLogger(__name__)
 
 
 def save_ppo_checkpoint(model: Any, path: str | Path) -> None:
-    """Compatibility entry point for callback-owned checkpoint saves.
+    """Save a model through ``save_sb3_checkpoint``, for callers that import it from this module.
 
     Args:
-        model: Model used for this operation.
-        path: Path to the input file or directory.
+        model: SB3 model to save.
+        path: Checkpoint path. See ``save_sb3_checkpoint`` for the file that is written.
     """
     save_sb3_checkpoint(model, path)
 
@@ -62,15 +62,17 @@ else:
 if _SB3_AVAILABLE:
 
     class TrainingProgressCallback(_Base):
-        """Log a cheap step/FPS heartbeat without running dashboard work."""
+        """Log a cheap step and FPS heartbeat, with an ETA estimate, at a fixed timestep interval."""
 
         def __init__(self, log_every: int, total_timesteps: int, verbose: int = 0) -> None:
-            """Initialize TrainingProgressCallback and its owned state.
+            """Store the logging interval and the planned total timestep count.
 
             Args:
-                log_every: Numeric value used for the log every.
-                total_timesteps: Numeric value used for the total timesteps.
-                verbose: Numeric value used for the verbose.
+                log_every: Log when the timestep count reaches each multiple of this value. 0
+                    disables logging.
+                total_timesteps: Planned total timesteps, used for the ETA. Negative values are
+                    treated as 0.
+                verbose: SB3 verbosity level.
             """
             super().__init__(verbose=verbose)
             self.log_every = max(0, int(log_every))
@@ -82,17 +84,20 @@ if _SB3_AVAILABLE:
             self._next_log = self.log_every
 
         def _on_training_start(self) -> None:
-            """Process training start."""
+            """Record the start time and timestep used for the throughput estimates."""
             self._started_at = time.monotonic()
             self._started_step = int(self.num_timesteps)
             self._last_logged_at = self._started_at
             self._last_logged_step = self._started_step
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Log a ``TRAIN_PROGRESS`` line when the timestep count reaches the next threshold.
+
+            The line gives the recent FPS (since the last line), and the ETA from the average FPS
+            since training started.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
             """
             step = int(self.num_timesteps)
             if self.log_every <= 0 or step < self._next_log:
@@ -118,7 +123,7 @@ if _SB3_AVAILABLE:
             return True
 
     class ProgressLoggerCallback(_Base):
-        """Record per-rollout training metrics and save them to a CSV.
+        """Record the SB3 logger's values once per rollout and save them to a CSV.
 
         Captures ``model.logger.name_to_value`` after each rollout collection.
         Note: ``train/*`` metrics in a given row reflect the *previous* training
@@ -129,11 +134,11 @@ if _SB3_AVAILABLE:
         """
 
         def __init__(self, log_path: str | Path, verbose: int = 0) -> None:
-            """Initialize ProgressLoggerCallback and its owned state.
+            """Create the output directory and start with no rows.
 
             Args:
-                log_path: Path or filename identifying the log.
-                verbose: Numeric value used for the verbose.
+                log_path: CSV file written at training end. Parent directories are created now.
+                verbose: SB3 verbosity level.
             """
             super().__init__(verbose=verbose)
             self._log_path = Path(log_path)
@@ -141,15 +146,15 @@ if _SB3_AVAILABLE:
             self._rows: list[dict[str, Any]] = []
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Do nothing per step. Rows are recorded at rollout end.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
             """
             return True
 
         def _on_rollout_end(self) -> None:
-            """Process rollout end."""
+            """Append one row holding the timestep and every numeric logger value."""
             row: dict[str, Any] = {"timestep": self.num_timesteps}
             for k, v in self.model.logger.name_to_value.items():
                 with contextlib.suppress(TypeError, ValueError):
@@ -157,7 +162,7 @@ if _SB3_AVAILABLE:
             self._rows.append(row)
 
         def _on_training_end(self) -> None:
-            """Process training end."""
+            """Write the recorded rows to the CSV when there are any."""
             if self._rows:
                 pd.DataFrame(self._rows).to_csv(self._log_path, index=False)
 
@@ -169,11 +174,11 @@ if _SB3_AVAILABLE:
         """
 
         def __init__(self, log_path: str | Path, verbose: int = 0) -> None:
-            """Initialize EpisodeEquityCallback and its owned state.
+            """Create the output directory and fix the CSV column order.
 
             Args:
-                log_path: Path or filename identifying the log.
-                verbose: Numeric value used for the verbose.
+                log_path: CSV file to append episode rows to. Parent directories are created now.
+                verbose: SB3 verbosity level.
             """
             super().__init__(verbose=verbose)
             self._log_path = Path(log_path)
@@ -193,10 +198,14 @@ if _SB3_AVAILABLE:
             ]
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Append one CSV row for each environment that finished an episode this step.
+
+            Episodes are read from the step info under ``episode_equity``. A warning is logged when
+            an episode's reward sum is positive but its equity fell. The header is written only when
+            the file does not yet exist.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
             """
             dones = self.locals.get("dones")
             infos = self.locals.get("infos") or []
@@ -244,7 +253,7 @@ if _SB3_AVAILABLE:
             return True
 
         def _on_training_end(self) -> None:
-            """Process training end."""
+            """Create a header-only CSV when no episode finished during training."""
             if not self._log_path.exists():
                 pd.DataFrame(columns=self._columns).to_csv(self._log_path, index=False)
 
@@ -257,14 +266,24 @@ if _SB3_AVAILABLE:
         so a repeated evaluation of a fixed policy and data slice is stable.
 
         Args:
-            eval_env_factory (callable): ``() -> TradingEnv`` returning a *fresh* evaluation environment.
-                Called every ``eval_freq`` rollouts; reusing the same env would
-                leak rollout state between evals.
-            eval_freq (int): Run an evaluation every ``eval_freq`` rollout steps.
-            best_model_path (str | Path): File path to write the best model to (SB3 ``.save()`` format).
-            n_eval_episodes (int): Number of independent rollouts to average over for the best-model
-                decision. Defaults to 1, which is noisy but cheap; training runs
-                should use 3–5 once ``eval_freq`` is tuned.
+            eval_env_factory: ``() -> TradingEnv`` returning a *fresh* evaluation environment.
+                Called for every evaluation, because reusing one environment would leak rollout
+                state between evaluations.
+            eval_freq: Evaluate each time the timestep count reaches another multiple of this value.
+                Ignored when ``survival_objective`` is set. Values of 0 or less disable it.
+            best_model_path: Base path of the best checkpoint. It is saved as ``<path>.zip``
+                (see ``save_sb3_checkpoint``).
+            n_eval_episodes: Number of rollouts averaged for each evaluation. The default of 1 is
+                cheap but noisy.
+            verbose: SB3 verbosity level. Also enables printed status lines.
+            viability_eval_env_factory: Factory for the full-calendar viability replay. Defaults to
+                ``eval_env_factory``.
+            viability_eval_freq: Timesteps between viability replays. Values of 0 or less disable
+                them.
+            survival_objective: Set for survival qualification. Disables the periodic best-checkpoint
+                selection and enables the survival status label.
+            allow_no_trade: Treat a breach-free rollout with no completed trades as eligible.
+            restore_best_model: Restore the selected checkpoint when training ends.
         """
 
         def __init__(
@@ -280,19 +299,20 @@ if _SB3_AVAILABLE:
             allow_no_trade: bool = False,
             restore_best_model: bool = False,
         ) -> None:
-            """Initialize BestCheckpointEvalCallback and its owned state.
+            """Store the evaluation settings and create the checkpoint directory.
 
             Args:
-                eval_env_factory: Eval env factory used by the operation described above.
-                eval_freq: Numeric value used for the eval freq.
-                best_model_path: Path or filename identifying the best model.
-                n_eval_episodes: Numeric value used for the n eval episodes.
-                verbose: Numeric value used for the verbose.
-                viability_eval_env_factory: Viability eval env factory used by the operation described above.
-                viability_eval_freq: Numeric value used for the viability eval freq.
-                survival_objective: Whether this callback is used for survival qualification.
-                allow_no_trade: Whether a breach-free no-trade evaluation is eligible.
-                restore_best_model: Whether to restore the selected checkpoint after training.
+                eval_env_factory: Factory for a fresh evaluation environment.
+                eval_freq: Timestep interval for best-checkpoint evaluation.
+                best_model_path: Base path of the best checkpoint.
+                n_eval_episodes: Rollouts averaged for each evaluation.
+                verbose: SB3 verbosity level.
+                viability_eval_env_factory: Factory for the viability replay environment. Defaults
+                    to ``eval_env_factory``.
+                viability_eval_freq: Timestep interval for viability replays.
+                survival_objective: Use the survival qualification mode.
+                allow_no_trade: Treat a breach-free, trade-free evaluation as eligible.
+                restore_best_model: Restore the selected checkpoint at training end.
             """
             super().__init__(verbose=verbose)
             self._eval_env_factory = eval_env_factory
@@ -322,12 +342,14 @@ if _SB3_AVAILABLE:
             self.viability_failure_reason: str | None = None
 
         def _on_step(self) -> bool:
-            # Use threshold crossings because vectorized PPO increments by
-            # n_envs and may never land exactly on a requested interval.
-            """Process step.
+            """Run evaluations when the timestep count crosses a threshold, then report the status.
+
+            Vectorized PPO advances the timestep count by ``n_envs`` per step, so the check uses
+            threshold crossings. An exact-multiple check could miss a threshold entirely.
 
             Returns:
-                Whether on step meets the requested condition.
+                False once a viability failure has been recorded, which stops ``learn()``. True
+                otherwise.
             """
             if (
                 not self._survival_objective
@@ -344,7 +366,13 @@ if _SB3_AVAILABLE:
             return self.viability_failure_reason is None
 
         def _run_eval(self) -> None:
-            """Run eval."""
+            """Evaluate the policy and save it when it beats the best end equity so far.
+
+            An evaluation is ineligible, and nothing is saved, when it has no completed trades (unless
+            ``allow_no_trade``), any episode recorded a breach, or the mean end equity is not finite.
+            Eligible evaluations update ``best_checkpoint_status``. A new best is saved with
+            ``save_ppo_checkpoint``.
+            """
             self._last_eval_timestep = int(self.num_timesteps)
             end_equities: list[float] = []
             completed_trades = 0
@@ -400,7 +428,11 @@ if _SB3_AVAILABLE:
                     )
 
         def _on_training_end(self) -> None:
-            """Select on the final scheduled slice and restore its best policy."""
+            """Evaluate at the final timestep if needed, then restore the best checkpoint.
+
+            Does nothing unless ``restore_best_model`` is set. Restoration reads ``<path>.zip`` when it
+            exists and otherwise ``<path>``, with ``exact_match=True``.
+            """
             if not self._restore_best_model:
                 return
             current_timestep = int(getattr(self.model, "num_timesteps", self.num_timesteps))
@@ -415,7 +447,20 @@ if _SB3_AVAILABLE:
             self.model.set_parameters(str(checkpoint_path), exact_match=True)
 
         def _run_viability_eval(self) -> None:
-            """Replay the complete training calendar for deterministic viability."""
+            """Replay the full training calendar deterministically and record the result.
+
+            Runs ``n_eval_episodes`` episodes from the viability factory and appends one row to
+            ``viability_eval_history``. It collects trade counts, the survival and finiteness
+            checks, entry-funnel diagnostics, and per-coordinate action statistics. Each environment
+            is closed afterward.
+
+            Failure reasons are recorded only when ``survival_objective`` is off. A
+            ``FAIL_ENTRY_PATH`` is recorded when the entry state machine is active, no candidates were
+            created, and the evaluation is inactive, at 5,000,000 or more timesteps. A
+            ``FAIL_POLICY_COLLAPSE`` is recorded at 10,000,000 or more timesteps after two consecutive
+            inactive evaluations. Both thresholds are fixed in code. Once set,
+            ``viability_failure_reason`` stops training in ``_on_step``.
+            """
             end_equities: list[float] = []
             completed_trades = 0
             survival_valid = True
@@ -528,7 +573,10 @@ if _SB3_AVAILABLE:
                 )
 
     class ClipLogStdCallback(_Base):
-        """Clamp PPO Gaussian ``log_std`` after updates (no-op on Discrete)."""
+        """Clamp the policy's ``log_std`` at training start, at each rollout start, and at training end.
+
+        Does nothing for policies without a ``log_std`` parameter, such as discrete policies.
+        """
 
         def __init__(
             self,
@@ -536,47 +584,47 @@ if _SB3_AVAILABLE:
             log_std_max: float = 0.0,
             verbose: int = 0,
         ) -> None:
-            """Initialize ClipLogStdCallback and its owned state.
+            """Store the clamp bounds.
 
             Args:
-                log_std_min: Numeric value used for the log std min.
-                log_std_max: Numeric value used for the log std max.
-                verbose: Numeric value used for the verbose.
+                log_std_min: Lower clamp bound for ``log_std``.
+                log_std_max: Upper clamp bound for ``log_std``.
+                verbose: SB3 verbosity level.
             """
             super().__init__(verbose=verbose)
             self.log_std_min = float(log_std_min)
             self.log_std_max = float(log_std_max)
 
         def _clip(self) -> None:
-            """Process ClipLogStdCallback."""
+            """Clamp the policy's ``log_std`` in place to the configured bounds."""
             clip_policy_log_std(self.model.policy, self.log_std_min, self.log_std_max)
 
         def _on_training_start(self) -> None:
-            """Process training start."""
+            """Clamp ``log_std`` before the first rollout."""
             self._clip()
 
         def _on_rollout_start(self) -> None:
-            """Process rollout start."""
+            """Clamp ``log_std`` before each rollout is collected."""
             self._clip()
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Do nothing per step.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
             """
             return True
 
         def _on_training_end(self) -> None:
-            """Process training end."""
+            """Clamp ``log_std`` after the last update."""
             self._clip()
 
     class PeriodicCheckpointCallback(_Base):
         """Save the policy every ``save_freq`` environment timesteps.
 
-        SB3 ``CheckpointCallback`` counts VecEnv calls, so ``n_envs=64`` made
-        bar-length intervals skip most of a 20M run. This uses
-        ``model.num_timesteps`` and also refreshes ``ppo_latest.zip``.
+        SB3's ``CheckpointCallback`` counts VecEnv calls rather than environment timesteps, so its
+        interval drifts when ``n_envs`` is large. This callback uses ``model.num_timesteps`` instead.
+        Each save also refreshes ``<latest_name>.zip``.
         """
 
         def __init__(
@@ -588,15 +636,16 @@ if _SB3_AVAILABLE:
             checkpoint_identity: Mapping[str, Any] | None = None,
             verbose: int = 1,
         ) -> None:
-            """Initialize PeriodicCheckpointCallback and its owned state.
+            """Store the save schedule and the optional checkpoint identity.
 
             Args:
-                save_freq: Numeric value used for the save freq.
-                save_path: Path or filename identifying the save.
-                name_prefix: Text or path value identifying the name prefix.
-                latest_name: Text or path value identifying the latest name.
-                checkpoint_identity: Frozen identity required to authorize resumption.
-                verbose: Numeric value used for the verbose.
+                save_freq: Timesteps between saves. Values of 0 or less disable saving.
+                save_path: Directory for the checkpoints. Created at training start.
+                name_prefix: Prefix of the timestamped checkpoint names.
+                latest_name: Base name of the always-refreshed latest checkpoint.
+                checkpoint_identity: Frozen fit identity. When set, each checkpoint also gets a
+                    training-runtime sidecar and a receipt, so it can be resumed.
+                verbose: SB3 verbosity level. Also enables the save message.
             """
             super().__init__(verbose=verbose)
             self.save_freq = int(save_freq)
@@ -610,7 +659,7 @@ if _SB3_AVAILABLE:
             self._save_pending = False
 
         def _init_callback(self) -> None:
-            """Process callback."""
+            """Create the save directory and align the next save with the current timestep."""
             self.save_path.mkdir(parents=True, exist_ok=True)
             current = int(getattr(self.model, "num_timesteps", 0))
             if self.save_freq > 0:
@@ -618,7 +667,12 @@ if _SB3_AVAILABLE:
             self._save_pending = False
 
         def _save(self) -> None:
-            """Save PeriodicCheckpointCallback."""
+            """Write the timestamped and latest checkpoints, plus sidecars and receipts when required.
+
+            The timestamped checkpoint is named ``<name_prefix>_<timestep>_steps``. Each save writes
+            both checkpoints. With ``checkpoint_identity`` set, each one also gets a serialized
+            runtime sidecar, and the same payload digest is recorded in its receipt.
+            """
             ckpt = self.save_path / f"{self.name_prefix}_{self.num_timesteps}_steps"
             save_ppo_checkpoint(self.model, ckpt)
             save_ppo_checkpoint(self.model, self.save_path / self.latest_name)
@@ -645,10 +699,10 @@ if _SB3_AVAILABLE:
                 print(f"[PeriodicCheckpoint] timestep={self.num_timesteps} → {ckpt}.zip")
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Mark a save as pending when a threshold is crossed. The save runs at the next boundary.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
             """
             if self._next_save is None or self.save_freq <= 0:
                 return True
@@ -659,13 +713,13 @@ if _SB3_AVAILABLE:
             return True
 
         def _on_rollout_start(self) -> None:
-            """Save after the prior rollout has received its PPO update."""
+            """Save a pending checkpoint, which runs after the previous rollout's update."""
             if self._save_pending:
                 self._save_pending = False
                 self._save()
 
         def _on_training_end(self) -> None:
-            """Flush a checkpoint boundary crossed in the final PPO rollout."""
+            """Save a checkpoint that was crossed during the final rollout."""
             if self._save_pending:
                 self._save_pending = False
                 self._save()
@@ -688,15 +742,15 @@ if _SB3_AVAILABLE:
             stop_on_equity_gate: bool = False,
             verbose: int = 0,
         ) -> None:
-            """Initialize EarlyAbortCallback and its owned state.
+            """Store the stop rules.
 
             Args:
-                min_timesteps: Numeric value used for the min timesteps.
-                window: Numeric value used for the window.
-                stop_on_nonfinite: Whether to enable or require the stop on nonfinite.
-                stop_on_no_trades: Whether to enable or require the stop on no trades.
-                stop_on_equity_gate: Whether to enable or require the stop on equity gate.
-                verbose: Numeric value used for the verbose.
+                min_timesteps: Timesteps before the windowed hard-risk and no-trade stops can fire.
+                window: Number of most recent finished episodes checked by the windowed stops.
+                stop_on_nonfinite: Stop when a finished episode or a logged metric is not finite.
+                stop_on_no_trades: Stop when the windowed episodes show no trades.
+                stop_on_equity_gate: Stop when the windowed episodes hit the equity gate.
+                verbose: SB3 verbosity level.
             """
             super().__init__(verbose=verbose)
             self.min_timesteps = int(min_timesteps)
@@ -709,10 +763,12 @@ if _SB3_AVAILABLE:
             self.reason: str | None = None
 
         def _note_episode(self, ep: dict[str, Any]) -> None:
-            """Process episode.
+            """Record a finished episode and flag the run if a tracked value is not a finite number.
 
             Args:
-                ep: Key-value data used for the ep.
+                ep: Episode summary from the step info. The tracked keys are ``end_equity``,
+                    ``start_equity``, ``slope``, ``max_peak_trailing_dd``, ``peak_trailing_dd_limit``,
+                    and ``reward_sum``. Keys that are missing are skipped.
             """
             for key in (
                 "end_equity",
@@ -732,7 +788,11 @@ if _SB3_AVAILABLE:
             self._episodes.append(ep)
 
         def _on_rollout_end(self) -> None:
-            """Process rollout end."""
+            """Flag the run as non-finite when a logged metric is NaN or infinite.
+
+            ``explained_variance`` is skipped. SB3 sets it to NaN when every return in the rollout is 0.
+            Does nothing when ``stop_on_nonfinite`` is off.
+            """
             if not self.stop_on_nonfinite:
                 return
             logger = getattr(self.model, "logger", None)
@@ -749,10 +809,13 @@ if _SB3_AVAILABLE:
                     continue
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Record finished episodes, then ask ``decide_early_abort`` whether to stop.
+
+            Stop reasons come from ``decide_early_abort``. A stop logs an ``EARLY_ABORT`` error and
+            stores the reason in ``reason``.
 
             Returns:
-                Whether on step meets the requested condition.
+                False to stop ``learn()``, True to continue.
             """
             dones = self.locals.get("dones")
             infos = self.locals.get("infos") or []
@@ -783,26 +846,32 @@ if _SB3_AVAILABLE:
 else:
 
     class TrainingProgressCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize TrainingProgressCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError("stable-baselines3 is required for TrainingProgressCallback")
 
     class ProgressLoggerCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize ProgressLoggerCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError(
                 "stable-baselines3 is required for ProgressLoggerCallback. "
@@ -810,26 +879,32 @@ else:
             )
 
     class LearningDiagnosticsCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize LearningDiagnosticsCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError("stable-baselines3 is required for LearningDiagnosticsCallback")
 
     class EpisodeEquityCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize EpisodeEquityCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError(
                 "stable-baselines3 is required for EpisodeEquityCallback. "
@@ -837,14 +912,17 @@ else:
             )
 
     class BestCheckpointEvalCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize BestCheckpointEvalCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError(
                 "stable-baselines3 is required for BestCheckpointEvalCallback. "
@@ -852,14 +930,17 @@ else:
             )
 
     class ClipLogStdCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize ClipLogStdCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError(
                 "stable-baselines3 is required for ClipLogStdCallback. "
@@ -867,14 +948,17 @@ else:
             )
 
     class PeriodicCheckpointCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize PeriodicCheckpointCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError(
                 "stable-baselines3 is required for PeriodicCheckpointCallback. "
@@ -882,26 +966,32 @@ else:
             )
 
     class LagrangianRiskCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize LagrangianRiskCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError("stable-baselines3 is required for LagrangianRiskCallback")
 
     class EarlyAbortCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize EarlyAbortCallback and its owned state.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Positional callback configuration, ignored by this stub.
+                **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             raise ImportError(
                 "stable-baselines3 is required for EarlyAbortCallback. "

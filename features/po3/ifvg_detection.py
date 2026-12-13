@@ -8,6 +8,18 @@ import pandas as pd
 
 @dataclass
 class _ActiveFVG:
+    """One fair-value gap tracked until it confirms as inverted or ages out.
+
+    Attributes:
+        start: Bar index at which the gap was detected.
+        low: Lower bound of the gap.
+        high: Upper bound of the gap.
+        pass_extreme: Most extreme price reached while price passes through the gap, or ``None``
+            before a pass starts.
+        pass_bar: Bar index at which price completed a pass through the gap, or -1 if none has.
+        pass_in_progress: Whether price is currently passing through the gap.
+    """
+
     start: int
     low: float
     high: float
@@ -35,7 +47,11 @@ class IFVGConfig:
     close_through_buffer_enabled: bool = True
 
     def __post_init__(self) -> None:
-        """Validate and initialize IFVGConfig after construction."""
+        """Validate and initialize IFVGConfig after construction.
+
+        Raises:
+            ValueError: If ``close_through_threshold`` is negative or not finite.
+        """
         if self.close_through_threshold < 0.0:
             raise ValueError("close_through_threshold must be nonnegative")
         if not np.isfinite(self.close_through_threshold):
@@ -73,7 +89,6 @@ def _detect_ifvg_confirmation_outputs(
     df = bars.copy()
     n = len(df)
 
-    # Track active FVG zones
     active_fvg_bullish: list[_ActiveFVG] = []
     active_fvg_bearish: list[_ActiveFVG] = []
 
@@ -100,21 +115,19 @@ def _detect_ifvg_confirmation_outputs(
     event_records: list[dict[str, object]] = []
 
     threshold = config.close_through_threshold if config.close_through_buffer_enabled else 0.0
-    max_age = 50  # bars; zones older than this are dropped
+    max_age = 50
 
     for i in range(n):
-        # Check for new FVGs
         if i < len(fvg_df):
             if bull_flag[i] == 1 and i >= 2:
                 active_fvg_bullish.append(_ActiveFVG(i, bull_low_arr[i], bull_high_arr[i]))
             if bear_flag[i] == 1 and i >= 2:
                 active_fvg_bearish.append(_ActiveFVG(i, bear_low_arr[i], bear_high_arr[i]))
 
-                # Check for IFVG confirmation (close-through)
         close_price = close_arr[i]
 
-        # Revised mode inverts an opposing-direction gap. The false branch
-        # retains the pre-Idea same-orientation behavior for reproduction.
+        # Revised mode inverts an opposing-direction gap. The false branch keeps the
+        # same-orientation behavior so earlier runs stay reproducible.
         bullish_sources = active_fvg_bearish if config.inverse_opposing_fvg else active_fvg_bullish
         bearish_sources = active_fvg_bullish if config.inverse_opposing_fvg else active_fvg_bearish
         for gap in bullish_sources[:]:
@@ -223,7 +236,6 @@ def _detect_ifvg_confirmation_outputs(
                         gap.pass_extreme = None
                         gap.pass_in_progress = False
 
-                    # Remove old FVGs (older than lookback period)
         active_fvg_bullish = [gap for gap in active_fvg_bullish if i - gap.start < max_age]
         active_fvg_bearish = [gap for gap in active_fvg_bearish if i - gap.start < max_age]
 
@@ -309,6 +321,9 @@ def detect_ifvg_confirmation_events(
 
     Returns:
         Event ledger with each confirmed source gap and scalar-selection marker.
+
+    Raises:
+        TypeError: If ``bars`` does not have a ``DatetimeIndex``.
     """
     if not isinstance(bars.index, pd.DatetimeIndex):
         raise TypeError("IFVG event ledger requires a DatetimeIndex")

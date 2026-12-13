@@ -44,7 +44,8 @@ class BaseStrategy(ABC):
         the environment actually trades.
 
         Args:
-            n_bars: Market bar or price data used for advance the step counter by ``n_bars`` without emitting actions.
+            n_bars: Number of leading signals to skip; negative values are
+                treated as zero and the counter never exceeds the signal length.
         """
         self._idx = min(self._idx + max(n_bars, 0), self._n_bars)
 
@@ -70,6 +71,10 @@ class BaseStrategy(ABC):
 
         Returns:
             The signal at ``bar_index``.
+
+        Raises:
+            TypeError: If ``bar_index`` is a bool or not an integer.
+            IndexError: If ``bar_index`` is outside ``[0, n_bars)``.
         """
         if isinstance(bar_index, bool):
             raise TypeError("bar_index must be an integer row index")
@@ -86,8 +91,8 @@ class BaseStrategy(ABC):
         """Return the action for bar ``idx``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Absolute bar index in ``[0, n_bars)``.
 
         Returns:
-            Numeric result returned by ``_signal``.
+            Continuous action in ``[-1.0, 1.0]`` for that bar.
         """

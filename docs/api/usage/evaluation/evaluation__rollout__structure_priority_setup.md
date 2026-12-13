@@ -12,7 +12,7 @@ This page contains 7 public callable records owned by `evaluation.rollout.struct
 
 **Observed usage:**
 
-1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L302)
+1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L303)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -64,11 +64,11 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Expose the deterministic structure rule through the rollout interface.
 
-**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel` · **Source:** [evaluation/rollout/structure_priority_setup.py:161](../../../../evaluation/rollout/structure_priority_setup.py#L161)
+**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel` · **Source:** [evaluation/rollout/structure_priority_setup.py:170](../../../../evaluation/rollout/structure_priority_setup.py#L170)
 
 **Observed usage:**
 
-1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L301)
+1. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L302)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -124,7 +124,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Describe the fixed rule and the information it is permitted to use.
 
-**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupPolicy.metadata` · **Source:** [evaluation/rollout/structure_priority_setup.py:130](../../../../evaluation/rollout/structure_priority_setup.py#L130)
+**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupPolicy.metadata` · **Source:** [evaluation/rollout/structure_priority_setup.py:139](../../../../evaluation/rollout/structure_priority_setup.py#L139)
 
 **Inputs and outputs:**
 
@@ -163,7 +163,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the action coordinate names expected by the policy.
 
-**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.hybrid_action_coordinates` · **Source:** [evaluation/rollout/structure_priority_setup.py:182](../../../../evaluation/rollout/structure_priority_setup.py#L182)
+**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.hybrid_action_coordinates` · **Source:** [evaluation/rollout/structure_priority_setup.py:191](../../../../evaluation/rollout/structure_priority_setup.py#L191)
 
 **Inputs and outputs:**
 
@@ -207,7 +207,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return this rollout-compatible model instance.
 
-**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.policy` · **Source:** [evaluation/rollout/structure_priority_setup.py:173](../../../../evaluation/rollout/structure_priority_setup.py#L173)
+**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.policy` · **Source:** [evaluation/rollout/structure_priority_setup.py:182](../../../../evaluation/rollout/structure_priority_setup.py#L182)
 
 **Inputs and outputs:**
 
@@ -243,7 +243,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return setup-rule identity and permitted-information metadata.
 
-**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.policy_metadata` · **Source:** [evaluation/rollout/structure_priority_setup.py:191](../../../../evaluation/rollout/structure_priority_setup.py#L191)
+**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.policy_metadata` · **Source:** [evaluation/rollout/structure_priority_setup.py:200](../../../../evaluation/rollout/structure_priority_setup.py#L200)
 
 **Inputs and outputs:**
 
@@ -288,7 +288,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Predict an action while matching the trained-model rollout API.
 
-**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.predict` · **Source:** [evaluation/rollout/structure_priority_setup.py:199](../../../../evaluation/rollout/structure_priority_setup.py#L199)
+**Exact API:** {py:obj}`evaluation.rollout.structure_priority_setup.StructurePrioritySetupRolloutModel.predict` · **Source:** [evaluation/rollout/structure_priority_setup.py:208](../../../../evaluation/rollout/structure_priority_setup.py#L208)
 
 **Inputs and outputs:**
 

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 
 def run_experiment() -> int:
-    """Run the experiment run controller through its canonical composition root.
+    """Run the experiment controller through its canonical composition root.
 
     Returns:
-        Numeric result returned by ``run_experiment``.
+        Process exit code from ``main``.
     """
     from experiments.runs.execution import main
 

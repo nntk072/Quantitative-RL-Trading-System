@@ -6,7 +6,7 @@ This page contains 8 public callable records owned by `integrations.mt5.domain.s
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Trend Breakout Strategy.
+**Purpose:** Trend strategy that trades breakouts of the lookback high or low and trend continuations.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:9](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L9)
 
@@ -57,7 +57,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Trend Breakout Strategy.
+**Purpose:** Trend strategy that trades breakouts of the lookback high or low and trend continuations.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:9](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L9)
 
@@ -108,22 +108,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Calculate trend strength using ADX (Average Directional Index).
+**Purpose:** Return the 14-period ADX of the last bar.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.calculate_trend_strength` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:140](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L140)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.calculate_trend_strength` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:166](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L166)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame accepted by ``features.technical.indicators.adx``.
   ```
 
 - **Returns:**
 
   ```text
-  ADX value (0-100, higher = stronger trend)
+  ADX value from 0 to 100, where higher means a stronger trend. Returns
+  ``0.0`` when ``df`` has fewer than 27 rows, when the ADX value is NaN,
+  or when the indicator raises. The exception is not logged.
   ```
 
 **Observed usage:**
@@ -177,22 +179,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Calculate volume-weighted average price (VWAP) for trend confirmation.
+**Purpose:** Compute a cumulative VWAP-style average of the typical price.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.calculate_volume_profile` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:82](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L82)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.calculate_volume_profile` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:92](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L92)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame with ``high``, ``low``, and ``close`` columns and optionally
+      ``tick_volume`` or ``real_volume``.
   ```
 
 - **Returns:**
 
   ```text
-  VWAP series
+  Series of the cumulative average, aligned to ``df.index``.
   ```
 
 **Observed usage:**
@@ -214,23 +217,23 @@ def test_trend_breakout_volume_profile_uses_available_volume_or_price_proxy() ->
     pd.testing.assert_series_equal(strategy.calculate_volume_profile(frame), expected_real)
 ```
 
-2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L192)
+2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L228)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+
         current_price = df["close"].iloc[-1]
         price_above_sma_fast = current_price > sma_fast.iloc[-1]
         price_above_sma_slow = current_price > sma_slow.iloc[-1]
 
-        # Calculate VWAP
         vwap = self.calculate_volume_profile(df)
         price_above_vwap = current_price > vwap.iloc[-1]
 
         symbol = self.data.get_symbol()
 
-        # Bullish breakout signal
+        if (is_breakout and direction == "bullish") and (
 # … caller assertions omitted …
 ```
 
@@ -245,24 +248,26 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Detect breakout from support or resistance.
+**Purpose:** Test whether the last bar breaks a level by at least ``breakout_threshold``.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.detect_breakout` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:105](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L105)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.detect_breakout` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:121](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L121)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
-  support: Numeric value used for the support.
-  resistance: Numeric value used for the resistance.
+  df: Bar frame with ``high`` and ``low`` columns.
+  support: Support level to test the last low against.
+  resistance: Resistance level to test the last high against.
   ```
 
 - **Returns:**
 
   ```text
-  Tuple of (is_breakout, direction) where direction is 'bullish' or 'bearish'
+  Tuple of (is_breakout, direction), where direction is ``"bullish"``,
+  ``"bearish"``, or ``""`` when there is no breakout or ``df`` has fewer than
+  two rows.
   ```
 
 **Observed usage:**
@@ -287,23 +292,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L178)
+2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L217)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+
         if support == 0.0 or resistance == 0.0:
             symbol = self.data.get_symbol()
             return symbol, Signal.NONE
 
-            # Detect breakout
         is_breakout, direction = self.detect_breakout(df, support, resistance)
 
-        # Calculate trend strength
         trend_strength = self.calculate_trend_strength(df)
 
-        # Calculate moving averages for confirmation
+        sma_fast = df["close"].rolling(window=9).mean()
+        sma_slow = df["close"].rolling(window=21).mean()
 # … caller assertions omitted …
 ```
 
@@ -318,22 +323,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Identify if market is in consolidation (ranging).
+**Purpose:** Test whether the lookback window is a narrow range.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.identify_consolidation` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:58](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L58)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.identify_consolidation` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:65](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L65)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame with ``high``, ``low``, and ``close`` columns.
   ```
 
 - **Returns:**
 
   ```text
-  True if market is consolidating, False otherwise
+  ``False`` when ``df`` has fewer rows than ``lookback_period``. Otherwise
+  ``True`` if the range is below 1.0% of the mean close. A non-positive
+  mean close is treated as a 0% range and returns ``True``.
   ```
 
 **Observed usage:**
@@ -389,22 +396,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Identify support and resistance levels.
+**Purpose:** Return the lowest low and highest high of the trailing lookback window.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.identify_support_resistance` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:36](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L36)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.identify_support_resistance` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:42](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L42)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame with ``high`` and ``low`` columns.
   ```
 
 - **Returns:**
 
   ```text
-  Tuple of (support_level, resistance_level)
+  Tuple of (support_level, resistance_level). Both are ``0.0`` when ``df``
+  has fewer rows than ``lookback_period``.
   ```
 
 **Observed usage:**
@@ -459,16 +467,18 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.trend_breakout_strategy`
 
-**Purpose:** Generate trading signal based on trend breakouts.
+**Purpose:** Return BUY or SELL from a breakout or a trend continuation, otherwise NONE.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:158](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L158)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.trend_breakout_strategy.TrendBreakoutStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/trend_breakout_strategy.py:186](../../../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L186)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Tuple of (symbol, signal)
+  Tuple of (symbol, signal). NONE when the frame has fewer than
+  ``lookback_period + 5`` rows, when support or resistance is zero, or
+  when no rule matches.
   ```
 
 **Observed usage:**

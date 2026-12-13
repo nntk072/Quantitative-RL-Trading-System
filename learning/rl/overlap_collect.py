@@ -28,12 +28,12 @@ class OverlapCollector:
         """Bind the learner to a snapshot model whose policy performs all collection.
 
         Args:
-            model: Learner PPO model (its policy is updated, its env is stepped by the collector).
-            snapshot_model: Model built from the same configuration; only its policy is used.
+            model: Learner PPO model. Its policy is updated, and the collector steps its env.
+            snapshot_model: Model built from the same configuration. Only its policy is used.
         """
         self.model = model
         self.snapshot_policy = snapshot_model.policy
-        # The rollout graph covers the forward; predict_values stays eager (variable batch sizes).
+        # Disable the snapshot's rollout feature graph. predict_values stays eager because its batch sizes vary.
         self.snapshot_policy._feature_graph = None
         self.device = model.device
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="overlap-collect")
@@ -47,13 +47,16 @@ class OverlapCollector:
 
     @staticmethod
     def _new_buffer(template: Any) -> Any:
-        """Create a second buffer with the learner buffer's shape and PPO constants.
+        """Create a second rollout buffer with the learner buffer's shape and PPO constants.
+
+        The new buffer's ``add`` is replaced by the single-copy version from
+        ``install_single_copy_add``.
 
         Args:
-            template: Learner rollout buffer.
+            template: Learner rollout buffer whose shape and constants are copied.
 
         Returns:
-            Empty buffer of the same class.
+            Empty buffer of the same class as ``template``.
         """
         fresh = type(template)(
             template.buffer_size,
@@ -84,14 +87,18 @@ class OverlapCollector:
     def _collect(self, env: Any, callback: Any, buffer: Any, n_steps: int) -> bool:
         """Fill ``buffer`` with ``n_steps`` vector steps sampled from the snapshot policy.
 
+        Advances ``model.num_timesteps`` by ``env.num_envs`` per step. Truncated episodes get
+        their terminal value added to the reward. When collection completes, the last observation
+        is stored for the next rollout.
+
         Args:
-            env: Vector environment (already wrapped by the host mask check when enabled).
+            env: Vector environment, already wrapped by the host mask check when that is enabled.
             callback: SB3 callback, called per step as in SB3's collector.
             buffer: Rollout buffer to fill.
             n_steps: Steps per environment.
 
         Returns:
-            False if a callback stopped collection early, True otherwise.
+            ``False`` if a callback stopped collection early, ``True`` otherwise.
         """
         policy = self.snapshot_policy
         model = self.model
@@ -137,11 +144,13 @@ class OverlapCollector:
             policy._collecting_rollout = False
 
     def collect_sync(self, env: Any, callback: Any, buffer: Any, n_steps: int) -> bool:
-        """Collect on the calling thread, used for the first rollouts before overlap starts.
+        """Sync the snapshot, then collect on the calling thread.
+
+        Used when no background rollout is pending, such as for the first rollouts.
 
         Args:
             env: Vector environment.
-            callback: SB3 callback.
+            callback: SB3 callback. Receives ``on_rollout_start`` and, on success, ``on_rollout_end``.
             buffer: Buffer to fill.
             n_steps: Steps per environment.
 
@@ -161,8 +170,11 @@ class OverlapCollector:
 
         Args:
             env: Vector environment.
-            callback: SB3 callback.
+            callback: SB3 callback used by the background collection.
             n_steps: Steps per environment.
+
+        Raises:
+            RuntimeError: If a background collection is already pending.
         """
         if self._pending is not None:
             raise RuntimeError("a background collection is already pending")
@@ -186,8 +198,13 @@ class OverlapCollector:
     def take(self) -> bool:
         """Wait for the background rollout and make it the learner's buffer.
 
+        On success the learner's previous buffer becomes the spare, and ``on_rollout_end`` is called.
+
         Returns:
             Whether the background collection completed.
+
+        Raises:
+            RuntimeError: If no background collection is pending.
         """
         if self._pending is None:
             raise RuntimeError("no background collection to take")
@@ -208,14 +225,17 @@ class OverlapCollector:
 
 
 def install_overlap_collect(model: Any, snapshot_model: Any) -> OverlapCollector:
-    """Route ``learn`` through the overlapped collector.
+    """Route ``learn``, ``collect_rollouts``, and ``train`` through an overlapped collector.
+
+    The next rollout is submitted from ``train`` after the first training call, and only while at
+    least one full rollout remains in the timestep budget set by ``learn``.
 
     Args:
-        model: Learner PPO model.
+        model: Learner PPO model. Its ``learn``, ``collect_rollouts``, and ``train`` are replaced in place.
         snapshot_model: Model built from the same configuration, used only for collection.
 
     Returns:
-        The installed collector.
+        The installed ``OverlapCollector``.
     """
     collector = OverlapCollector(model, snapshot_model)
     original_learn = model.learn
@@ -223,7 +243,7 @@ def install_overlap_collect(model: Any, snapshot_model: Any) -> OverlapCollector
     state: dict[str, Any] = {"total": None}
 
     def learn(total_timesteps: int, *args: Any, **kwargs: Any) -> Any:
-        """Remember the timestep budget, then run SB3's learn with overlapped collection.
+        """Record the timestep budget, then run SB3's learn with overlapped collection.
 
         Args:
             total_timesteps: Timestep budget for this learn call.
@@ -242,7 +262,7 @@ def install_overlap_collect(model: Any, snapshot_model: Any) -> OverlapCollector
     def collect_rollouts(
         env: Any, callback: Any, rollout_buffer: Any, n_rollout_steps: int
     ) -> bool:
-        """Take the pending rollout, or collect synchronously for the first ones.
+        """Take the pending rollout, or collect synchronously when none is pending.
 
         Args:
             env: Vector environment.
@@ -259,11 +279,7 @@ def install_overlap_collect(model: Any, snapshot_model: Any) -> OverlapCollector
         return collector.collect_sync(env, callback, rollout_buffer, n_rollout_steps)
 
     def train() -> None:
-        """Start the next rollout's collection, then run the learner's update.
-
-        Returns:
-            None.
-        """
+        """Submit the next rollout's collection when budget remains, then run the learner's update."""
         if collector.train_calls >= 1:
             remaining = (state["total"] or 0) - model.num_timesteps
             if remaining >= model.n_steps * model.env.num_envs:

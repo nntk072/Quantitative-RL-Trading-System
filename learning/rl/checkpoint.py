@@ -1,4 +1,4 @@
-"""Checkpoint compatibility operations for the SB3 learning backend."""
+"""Load, resume, and validate SB3 checkpoints, including the archived legacy layouts."""
 
 from __future__ import annotations
 
@@ -21,7 +21,12 @@ from learning.rl.checkpoint_runtime import (
 
 
 def _install_pre_reorganization_checkpoint_modules() -> None:
-    """Expose moved class modules while reading checkpoints saved before the package move."""
+    """Register legacy module names so checkpoints saved before the package move can be unpickled.
+
+    Creates empty ``quant_rl`` and ``quant_rl.models`` package stubs in ``sys.modules`` when they
+    are absent, then points three archived class-module names at their current modules. This
+    mutates ``sys.modules`` for the whole process.
+    """
     import importlib
     import sys
     from types import ModuleType
@@ -56,16 +61,28 @@ def load_sb3_checkpoint(
     device: Any = "auto",
     algo: str = "ppo",
 ) -> Any:
-    """Load an SB3 checkpoint with only the explicitly selected legacy migration.
+    """Load an SB3 checkpoint, applying the archived migration only when its layout key is given.
+
+    Any ``legacy_layout_key`` other than ``legacy4_no_exit_v1`` is ignored and the checkpoint loads
+    through SB3 directly. The ``legacy4_no_exit_v1`` migration reads a 4-D PPO checkpoint from the
+    archived TCN family. It swaps in ``LegacyTCNEncoderV1`` and ``LegacyClampedStdMultiInputPolicy``
+    and always loads on CPU, so ``device`` has no effect on that path.
 
     Args:
-        path: Path to the input file or directory.
-        legacy_layout_key: Legacy layout key used by the operation described above.
-        device: Compute device on which to perform the operation.
-        algo: Stable-Baselines3 algorithm stored in the checkpoint.
+        path: SB3 checkpoint zip file.
+        legacy_layout_key: Set to ``legacy4_no_exit_v1`` to run the 4-D PPO migration. Other values
+            load the checkpoint without migration.
+        device: Device passed to SB3's ``load``. Not used by the legacy migration path.
+        algo: Algorithm stored in the checkpoint, ``ppo`` or ``sac``, case-insensitive.
 
     Returns:
-        Result of load an SB3 checkpoint with only the explicitly selected legacy migration.
+        Loaded SB3 model. Under the migration, a PPO model whose policy uses the archived classes.
+
+    Raises:
+        ValueError: If ``algo`` is unsupported, the migration is requested for a non-PPO
+            checkpoint, the zip has no SB3 ``data`` record, the action space is not shape ``(4,)``,
+            the policy kwargs are unreadable, or the feature extractor is outside the archived TCN
+            family.
     """
     _install_pre_reorganization_checkpoint_modules()
     from learning.rl.ppo import LegacyClampedStdMultiInputPolicy
@@ -115,16 +132,27 @@ def load_sb3_training_checkpoint(
 ) -> Any:
     """Resume an SB3 training checkpoint on the caller's prepared environment.
 
+    When a receipt exists at ``<path>.json``, it is validated against its recorded fit identity,
+    the runtime sidecar at ``<path>.runtime`` is checked against the receipt's digest, and the
+    model is loaded with ``force_reset=False`` and its runtime state restored. Without a receipt,
+    behavior depends on ``require_receipt``.
+
     Args:
-        path: Path to the input file or directory.
-        env: Environment whose state is read or updated.
-        device: Compute device on which to perform the operation.
-        algo: Stable-Baselines3 algorithm stored in the checkpoint.
-        require_receipt: When False and no sidecar receipt exists, load the SB3
-            checkpoint without enforcing survival-campaign receipt metadata.
+        path: SB3 checkpoint zip file. Its receipt and runtime sidecar are read beside it.
+        env: Prepared vector environment attached to the loaded model.
+        device: Device passed to SB3's ``load``.
+        algo: Algorithm stored in the checkpoint, ``ppo`` or ``sac``, case-insensitive.
+        require_receipt: When False and no ``<path>.json`` receipt exists, the model is loaded by
+            SB3 alone, with no receipt validation and no runtime restore.
 
     Returns:
-        Result of resume an SB3 training checkpoint on the caller's prepared environment.
+        Loaded SB3 model. With a receipt, its training runtime has been restored.
+
+    Raises:
+        ValueError: If ``algo`` is unsupported, the receipt is required but missing or unreadable,
+            or the receipt has no ``identity`` mapping. Errors from receipt validation,
+            ``load_training_runtime``, and ``restore_training_runtime`` also propagate, and the
+            latter two raise ``ValueError`` on mismatch.
     """
     _install_pre_reorganization_checkpoint_modules()
     algorithm = {"ppo": PPO, "sac": SAC}.get(str(algo).strip().lower())
@@ -157,7 +185,10 @@ def load_sb3_training_checkpoint(
 
 
 def seed_sb3(seed: int) -> None:
-    """Seed Torch for reproducible stochastic SB3 inference.
+    """Seed Torch's global RNG for reproducible SB3 sampling.
+
+    ``torch.manual_seed`` seeds the CPU generator and every CUDA device. NumPy and Python's
+    ``random`` module are not seeded here.
 
     Args:
         seed: Random seed used to make sampling reproducible.
@@ -168,12 +199,19 @@ def seed_sb3(seed: int) -> None:
 def validate_sb3_observation_schema(
     model: Any, expected_schema: Any, *, allow_legacy_v1: bool
 ) -> None:
-    """Validate and bind the expected observation schema on a loaded SB3 model.
+    """Check a loaded SB3 model's observation schema against the required contract.
+
+    Delegates to ``validate_model_observation_schema`` in ``learning.rl.agent``, which is imported
+    at call time.
 
     Args:
         model: Loaded policy or algorithm instance.
         expected_schema: Required observation coordinate contract.
         allow_legacy_v1: Permit the explicitly supported legacy schema migration.
+
+    Raises:
+        Exception: Whatever ``validate_model_observation_schema`` raises when the schema does not
+            match, including the legacy case when ``allow_legacy_v1`` is False.
     """
     from learning.rl.agent import validate_model_observation_schema
 
@@ -196,7 +234,12 @@ def validate_sb3_overlay_action_schema(
         legacy_layout_key: Exact legacy layout to accept when migration is enabled.
 
     Returns:
-        The original model or its compatibility adapter.
+        ``LegacyFourToFiveActionAdapter`` wrapping the model when the legacy 4-D layout is migrated
+        to the 5-D overlay schema, otherwise the model unchanged.
+
+    Raises:
+        ValueError: If the model's action space is not ``Box``.
+        Exception: Whatever ``validate_model_action_schema`` raises when the schema does not match.
     """
     from learning.rl.agent import LegacyFourToFiveActionAdapter, validate_model_action_schema
 
@@ -226,9 +269,14 @@ def validate_sb3_discrete_action_schema(
     Args:
         model: Loaded SB3 model to validate.
         expected_schema: Discrete action contract required by the run.
-        manifest_schema: Action contract recorded in the source run manifest.
+        manifest_schema: Action contract recorded in the source run manifest, or None.
         allow_legacy: Permit the explicit legacy-checkpoint path.
         legacy_layout_key: Exact legacy layout key required for that path.
+
+    Raises:
+        ValueError: If the model's action space is not ``Discrete``.
+        Exception: Whatever ``validate_model_discrete_action_schema`` raises when the schema does
+            not match.
     """
     from learning.rl.agent import validate_model_discrete_action_schema
 
@@ -247,10 +295,10 @@ def is_sb3_box_model(model: Any) -> bool:
     """Return whether a loaded SB3 model declares a Box action space.
 
     Args:
-        model: Model used for this operation.
+        model: Loaded SB3 model, or any object with an ``action_space`` attribute.
 
     Returns:
-        Whether is sb3 box model meets the requested condition.
+        True when ``model.action_space`` is a ``gymnasium.spaces.Box``.
     """
     return isinstance(getattr(model, "action_space", None), spaces.Box)
 
@@ -259,10 +307,10 @@ def is_sb3_discrete_model(model: Any) -> bool:
     """Return whether a loaded SB3 model declares a Discrete action space.
 
     Args:
-        model: Model used for this operation.
+        model: Loaded SB3 model, or any object with an ``action_space`` attribute.
 
     Returns:
-        Whether is sb3 discrete model meets the requested condition.
+        True when ``model.action_space`` is a ``gymnasium.spaces.Discrete``.
     """
     return isinstance(getattr(model, "action_space", None), spaces.Discrete)
 

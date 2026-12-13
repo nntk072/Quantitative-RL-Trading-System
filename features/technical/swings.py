@@ -103,7 +103,9 @@ def detect_swings(
         atr_mult: Reversal threshold in ATR units.
 
     Returns:
-        DataFrame returned by ``detect_swings``.
+        Frame indexed like ``df`` with accepted swing events, prices, extremes and locations for
+        highs
+        and lows.
     """
     n = len(df)
     close = df["close"].to_numpy(dtype=float)
@@ -135,13 +137,13 @@ def detect_swings(
     last_side = 0
 
     def _atr_at(i: int) -> float:
-        """Process at.
+        """Return the ATR at position ``i``, or 0.0 when it is not finite.
 
         Args:
-            i: Numeric value used for the i.
+            i: Bar position.
 
         Returns:
-            Numeric result returned by ``_atr_at``.
+            The ATR value, or 0.0.
         """
         a = atr_arr[i]
         return float(a) if np.isfinite(a) else 0.0
@@ -291,7 +293,8 @@ def swing_features(
         obs_window: Maximum bar age used to normalize time since the latest swing.
 
     Returns:
-        DataFrame returned by ``swing_features``.
+        Frame indexed like ``df`` with ATR-unit distances to the last swing high, low and nearest
+        swing, the last swing side, swing size, and normalized time since the latest swing.
     """
     atr_s = compute_atr(df, period=14) if atr is None else atr.reindex(df.index)
     atr_safe = atr_s.where(atr_s > 0)
@@ -474,14 +477,20 @@ def recent_unswept_swing_candidates(
     remain exact in the numeric shared-bundle matrix for minute-based bars.
 
     Args:
-        swings: Tabular data used for the swings.
-        bars: Market bars to process.
-        count: Numeric value used for the count.
-        price_increment: Price increment used by the operation described above.
-        confirmation_delay_ms: Numeric value used for the confirmation delay ms.
+        swings: Swing frame with high and low events, extremes and locations.
+        bars: Bars sharing ``swings``'s index.
+        count: Number of candidate slots per side; at least 1.
+        price_increment: Price tick used to compare levels as integers; ``None`` compares raw
+            prices.
+        confirmation_delay_ms: Delay added to the confirmation time, in milliseconds; nonnegative.
 
     Returns:
-        DataFrame returned by ``recent_unswept_swing_candidates``.
+        Frame indexed like ``bars`` with the candidate slot columns.
+
+    Raises:
+        ValueError: If the indexes differ, ``count`` is below 1, ``price_increment`` is not finite
+            and
+            positive, or ``confirmation_delay_ms`` is negative.
     """
     if not swings.index.equals(bars.index):
         raise ValueError("swings and bars must have identical indexes")
@@ -573,13 +582,13 @@ def recent_unswept_swing_candidates(
 
 
 def _bars_since(events: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
-    """Process since.
+    """Return the bars elapsed since the latest event at each position.
 
     Args:
-        events: Events used by the operation described above.
+        events: Boolean event flags.
 
     Returns:
-        Array returned by ``_bars_since``.
+        Bars since the latest event, 0 on the event bar, NaN before the first event.
     """
     n = len(events)
     out = np.full(n, np.nan)
@@ -600,11 +609,11 @@ def swing_history(swings: pd.DataFrame, n: int = 3) -> pd.DataFrame:
     the first accepted swing are NaN.
 
     Args:
-        swings: Tabular data used for the swings.
-        n: Numeric value used for the n.
+        swings: Swing frame with high and low events and extremes.
+        n: Number of past swings per side; values below 1 are treated as 1.
 
     Returns:
-        DataFrame returned by ``swing_history``.
+        Frame indexed like ``swings`` with ``swing_high_1..n`` and ``swing_low_1..n``.
     """
     n = max(int(n), 1)
     ev_h = swings["swing_high_event"].to_numpy(dtype=bool)

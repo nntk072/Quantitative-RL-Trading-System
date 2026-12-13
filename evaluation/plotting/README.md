@@ -49,5 +49,5 @@ is shown.
 Use the shared prepared chart/event models when adding a view so every report
 uses the same geometry and timestamps. Tests are in `tests/unit/evaluation/`
 and `tests/integration/`; verify empty-trade cases as well as normal outputs.
-See the [evaluation guide](../../docs/modules/evaluation.md) and
-[trade-setup explanation](../../docs/concepts/trade_setups.md).
+See the [evaluation guide](../../docs/reference/packages/evaluation.md) and
+[trade-setup explanation](../../docs/subjects/market-structure-and-setups/trade-setups.md).

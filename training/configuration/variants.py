@@ -39,19 +39,16 @@ def merge_variant_cfg(
     include_pd_context: bool,
     variant: dict[str, Any] | None = None,
 ) -> DictConfig:
-    """Merge strategy / PD-context overlays onto a base config.
-
-    This is extracted from ablation_runner.merge_variant_cfg so train_rl.py
-    can apply the same variant semantics without importing from scripts/.
+    """Merge the strategy and PD-context overlays of a variant onto a base configuration.
 
     Args:
-        base: Base used by the operation described above.
-        strategy: Strategy used to select or evaluate trades.
-        include_pd_context: Whether to enable or require the include pd context.
-        variant: Key-value data used for the variant.
+        base: Base configuration.
+        strategy: Strategy name whose overlay is applied.
+        include_pd_context: Whether the PD-context overlay is included.
+        variant: Declared variant mapping, or ``None``.
 
     Returns:
-        Result of merge strategy / PD-context overlays onto a base config.
+        The merged configuration.
     """
     cfg = cast(DictConfig, OmegaConf.create(OmegaConf.to_container(base, resolve=True)))
     if include_pd_context:
@@ -65,8 +62,7 @@ def merge_variant_cfg(
             cfg.env[key] = variant[key]
     if variant is not None and bool(variant.get("strategy_actions", False)):
         cfg.features.include_strategy_state = True
-        # A baseline rung must not inherit default.yaml's po3_ifvg strategy block, which
-        # strategy_actions would otherwise activate (plan A1). Mirrors variant_resolver.
+        # strategy_actions would activate default.yaml's po3_ifvg block, so the baseline must clear it.
     if strategy == "baseline" and "strategy" in cfg:
         cfg.strategy.name = "baseline"
     if variant is not None and variant.get("name"):
@@ -79,20 +75,17 @@ def compute_tier1_funnel(
     entry_diag: dict[str, Any] | None,
     entry_state_diag: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Compute Tier 1 entry-state funnel metrics from diagnostic dicts.
+    """Compute the Tier 1 entry-state funnel metrics from the diagnostic mappings.
 
-    Combines the lower-granularity ``entry_diag`` (from evaluate_model's
-    ``_entry_diag``) with the FSM lifecycle counters from
-    ``entry_state_diagnostics()``.
-
-    Returns a flat dict suitable for inclusion in training_log.json.
+    Combines the lower-granularity ``entry_diag`` (from evaluate_model's ``_entry_diag``) with the FSM lifecycle counters
+    from ``entry_state_diagnostics()``. The result is a flat mapping suitable for inclusion in ``training_log.json``.
 
     Args:
-        entry_diag: Key-value data used for the entry diag.
-        entry_state_diag: Key-value data used for the entry state diag.
+        entry_diag: Entry diagnostics from evaluate_model, or ``None``.
+        entry_state_diag: FSM lifecycle counters from ``entry_state_diagnostics()``, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The flat funnel metrics mapping.
     """
     entry_diag = entry_diag or {}
     entry_state_diag = entry_state_diag or {}

@@ -99,6 +99,9 @@ navigation aids, not authoritative behavior.
 | Commit or push | [ci-verification.md](.agents/rules/ci-verification.md), [git-commit-rules.md](.agents/rules/git-commit-rules.md) |
 | Triton, CPU/GPU allocations, or long polling | [triton-slurm.md](.agents/rules/triton-slurm.md) |
 | Every task: interrupted commands, deletions, owner-level decisions, stop requests | [agent-conduct.md](.agents/rules/agent-conduct.md) |
+| GPU availability, Slurm inventory, or queueing a GPU job | [gpu-inventory-and-queueing.md](.agents/rules/slurm/gpu-inventory-and-queueing.md) |
+| MIG slice jobs (`gpu-h200-71g-ia`) | [mig-slices.md](.agents/rules/slurm/mig-slices.md) |
+| Documentation & docstrings | [documentation-standards.md](.agents/rules/documentation-standards.md) |
 
 The canonical specialist roster and ownership live in
 [`.agents/rules/delegation.md`](.agents/rules/delegation.md). Codex, Claude

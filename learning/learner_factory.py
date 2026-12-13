@@ -10,12 +10,17 @@ from learning.contracts import Learner
 def build_learner(backend: str, **options: Any) -> Learner:
     """Construct one supported learner backend behind the stable learner port.
 
+    The backend module is imported only when it is selected, so unused backends are not loaded.
+
     Args:
-        backend: Text or path value identifying the backend.
-        **options: Options used by the operation described above.
+        backend: ``"stable_baselines3"`` or ``"supervised_torch_reference"``.
+        **options: Keyword arguments forwarded to the selected backend's builder.
 
     Returns:
-        Result of construct one supported learner backend behind the stable learner port.
+        Learner returned by ``build_sb3_learner`` or ``build_reference_torch_learner``.
+
+    Raises:
+        ValueError: If ``backend`` is not a supported learning backend.
     """
     if backend == "stable_baselines3":
         from learning.rl.learner import build_sb3_learner

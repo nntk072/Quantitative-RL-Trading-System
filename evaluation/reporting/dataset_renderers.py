@@ -11,10 +11,10 @@ def render_json(report: ReportDataset) -> str:
     """Serialize the already-computed report dataset as JSON.
 
     Args:
-        report: Report used by the operation described above.
+        report: Report object to render.
 
     Returns:
-        Text returned by ``render_json``.
+        JSON text of ``report``.
     """
     payload = {
         "case_id": report.case.case_id,
@@ -31,10 +31,10 @@ def render_markdown_table(report: ReportDataset) -> str:
     """Render the already-computed report dataset as a compact Markdown table.
 
     Args:
-        report: Report used by the operation described above.
+        report: Report object to render.
 
     Returns:
-        Text returned by ``render_markdown_table``.
+        Markdown table text of ``report``.
     """
     rows = ["| Metric | Value | Unit |", "|---|---:|---|"]
     rows.extend(

@@ -65,6 +65,11 @@ def _period_scope(index: pd.Index) -> dict[str, object]:
 
 
 def _strategy(name: str, bars: pd.DataFrame):
+    """Return the rule strategy for ``name``.
+
+    Raises:
+        ValueError: If ``name`` is not a known rule strategy.
+    """
     if name == "ema_macd_rsi":
         strategy = EMAMACDRSIStrategy(bars)
     elif name == "session_momentum":
@@ -107,6 +112,15 @@ def _score(name: str, bars: pd.DataFrame) -> dict:
     )
 
     def action_fn(_obs, _strategy=strategy):
+        """Return the action of the bound strategy for one observation.
+
+        Args:
+            _obs: Observation supplied by the environment. It is ignored; the bar index comes from ``env.step_idx``.
+            _strategy: Strategy bound at definition time, whose ``act_at`` method supplies the action for the bar.
+
+        Returns:
+            Float32 NumPy array of shape ``(1,)`` holding the strategy action at the current bar index. The first bar index seen is recorded in the enclosing ``first_step_index``.
+        """
         nonlocal first_step_index
         bar_index = env.step_idx
         if first_step_index is None:
@@ -128,6 +142,11 @@ def _score(name: str, bars: pd.DataFrame) -> dict:
 
 
 def main() -> None:
+    """Score the rule baselines on the configured bars and write ``summary.json``.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     cfg = load_config([])
     input_end = evaluation_input_end(cfg)
     data = run_pipeline(

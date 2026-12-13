@@ -24,7 +24,10 @@ api_paths:
 - artifacts/stage_verify.py
 - artifacts/typed_manifests.py
 - artifacts/checkpoint_resume.py
+- artifacts/plot_sources.py
 caller_paths:
+- tests/unit/artifacts/test_plot_sources.py
+- tests/unit/tooling/test_qrl_plot_report.py
 - tests/unit/evaluation/test_reanalysis_validation.py
 - tests/unit/evaluation/test_reanalysis_provenance_contracts.py
 - tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
@@ -60,7 +63,7 @@ caller_paths:
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
 - experiments/runs/execution.py
-- experiments/runs/preflight_migration.py
+- experiments/runs/identity_migration.py
 - experiments/runs/reporting.py
 - experiments/runs/state_store.py
 - experiments/runs/status.py
@@ -161,6 +164,7 @@ source_scopes:
   - {path: artifacts/dataset_fingerprint.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/layout.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/checkpoint_resume.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/plot_sources.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/retention.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/contracts.py, study_ids: [artifacts.manifest_and_promotion]}
   - {path: artifacts/manifest.py, study_ids: [artifacts.manifest_and_promotion]}

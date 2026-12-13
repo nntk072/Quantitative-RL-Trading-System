@@ -26,13 +26,24 @@ REQUIRED_FILES = (
     "REGENERATION_COMMANDS.md",
     "ENVIRONMENT_AND_COMPUTE_PROFILE.md",
     "CHECKPOINT_REGISTRY.json",
-    "THESIS_FIGURE_TABLE_INDEX.md",
+    "RESEARCH_FIGURE_TABLE_INDEX.md",
     "KNOWN_LIMITATIONS.md",
 )
 
 
 def build_release_bundle(root: Path, *, verdict: str) -> dict[str, Any]:
-    """Require every final package component and record its exact bytes."""
+    """Require every final package component and record its exact bytes.
+
+    Args:
+        root: Release directory. Each required relative file is looked up under it and, when present, hashed.
+        verdict: Final readiness verdict. Must be ``"READY"``, ``"READY WITH SCIENTIFIC LIMITATIONS"``, or ``"BLOCKED / NEGATIVE RESULT"``.
+
+    Returns:
+        Dict with ``schema_version``, the resolved ``release_root``, ``verdict``, ``status`` (``"pass"`` only when no required file is missing), ``required_file_count``, ``artifact_count``, ``missing`` (relative paths), and ``artifacts`` (relative path to its ``path``, ``sha256``, and ``bytes``).
+
+    Raises:
+        ValueError: If ``verdict`` is not one of the three allowed readiness verdicts.
+    """
     allowed = {"READY", "READY WITH SCIENTIFIC LIMITATIONS", "BLOCKED / NEGATIVE RESULT"}
     if verdict not in allowed:
         raise ValueError("invalid final readiness verdict")
@@ -62,6 +73,18 @@ def build_release_bundle(root: Path, *, verdict: str) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Build the release bundle for the verdict and write it as JSON.
+
+    Returns ``0`` when every required file is present and ``1`` otherwise. The payload is
+    printed to stdout in either case.
+
+    Returns:
+        Process exit status (``int``): ``0`` when every required file is present, otherwise ``1``.
+
+    Raises:
+        SystemExit: If argument parsing fails, including a verdict outside the allowed choices.
+        ValueError: If ``build_release_bundle`` rejects the verdict.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release-root", type=Path, required=True)
     parser.add_argument(

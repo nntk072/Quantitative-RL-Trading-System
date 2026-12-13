@@ -35,11 +35,14 @@ def build_sequence_feature_schema(
     """Describe the ordered numeric feature coordinates supplied to the policy.
 
     Args:
-        columns: Items supplied for the columns, in input order.
+        columns: Column names in output order.
         include_validity_channels: Whether a finite-value mask channel follows each feature block.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Ordered numeric feature coordinates supplied to the policy, as a schema record.
+
+    Raises:
+        ValueError: If the column names are empty or not unique.
     """
     names = [str(column) for column in columns]
     if not names or len(names) != len(set(names)):
@@ -85,7 +88,11 @@ def validate_sequence_feature_schema(
         allow_legacy: Whether to enable or require the allow legacy.
 
     Returns:
-        Text returned by ``validate_sequence_feature_schema``.
+        Schema identity string once ``actual`` matches ``expected``.
+
+    Raises:
+        ValueError: If the training manifest lacks a sequence feature schema without the legacy opt-
+            in, or the evaluated schema differs from it.
     """
     if actual is None:
         if allow_legacy:
@@ -110,7 +117,11 @@ def build_stop_candidate_schema(cfg: DictConfig) -> dict[str, Any]:
         cfg: Run configuration used by this operation.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Structural stop-candidate contract recorded in the run.
+
+    Raises:
+        ValueError: If the swing candidate count is not between 1 and 3, or the target timeframes
+            are empty or contain duplicates.
     """
     structure = OmegaConf.select(cfg, "features.structure", default={})
     if not isinstance(structure, (DictConfig, dict)):
@@ -200,6 +211,9 @@ def build_stop_candidate_schema(cfg: DictConfig) -> dict[str, Any]:
         "stop_buffer_points": float(OmegaConf.select(cfg, "env.sl_buffer_pts", default=0.0)),
         "minimum_distance": {
             "absolute_points": float(OmegaConf.select(cfg, "risk.min_sl_points", default=0.0)),
+            "round_trip_cost_multiple": float(
+                OmegaConf.select(cfg, "risk.min_sl_cost_mult", default=0.0)
+            ),
             "atr_multiple": float(OmegaConf.select(cfg, "risk.min_sl_atr_mult", default=0.0)),
         },
         "manipulation_filter": str(
@@ -214,10 +228,10 @@ def dataframe_sha256(frame: pd.DataFrame) -> str:
     """Hash column names, index and typed cell values deterministically.
 
     Args:
-        frame: Input data frame to process.
+        frame: Table of rows with the columns this helper reads.
 
     Returns:
-        Text returned by ``dataframe_sha256``.
+        SHA-256 hex digest of the frame's contents.
     """
     digest = hashlib.sha256()
     digest.update(json.dumps([str(column) for column in frame.columns]).encode())
@@ -232,10 +246,10 @@ def dataset_record(frame: pd.DataFrame) -> dict[str, Any]:
     """Describe and fingerprint one concrete dataset split.
 
     Args:
-        frame: Input data frame to process.
+        frame: Table of rows with the columns this helper reads.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Description and fingerprint of one dataset split.
     """
     return {
         "rows": int(len(frame)),
@@ -250,10 +264,10 @@ def array_sha256(array: np.ndarray[Any, Any]) -> str:
     """Hash an array with its dtype and shape included.
 
     Args:
-        array: Array used by the operation described above.
+        array: Array to hash.
 
     Returns:
-        Text returned by ``array_sha256``.
+        SHA-256 hex digest of the array's bytes.
     """
     contiguous = np.ascontiguousarray(array)
     digest = hashlib.sha256()
@@ -267,10 +281,10 @@ def _source_state(repository: Path) -> dict[str, Any]:
     """Capture the source commit and dirty path list when Git is available.
 
     Args:
-        repository: Text or path value identifying the repository.
+        repository: Repository root directory.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Source commit and dirty-path list, when Git is available.
     """
     try:
         head = subprocess.run(
@@ -339,10 +353,10 @@ def source_state(repository: Path) -> dict[str, Any]:
 
 
 def _runtime_versions() -> dict[str, str | None]:
-    """Process versions.
+    """Return the versions of the runtime libraries that produced the run.
 
     Returns:
-        Mapping from ``str`` keys to ``str | None`` values.
+        Versions of the runtime libraries that produced the run, keyed by library name.
     """
     versions: dict[str, str | None] = {
         "python": platform.python_version(),
@@ -370,10 +384,10 @@ def build_evaluation_provenance(repository: Path) -> dict[str, Any]:
     """Capture the code tree and runtime that produced a deterministic replay.
 
     Args:
-        repository: Text or path value identifying the repository.
+        repository: Repository root directory.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Code-tree and runtime provenance of the deterministic replay.
     """
     return {
         "source": _source_state(repository.resolve()),
@@ -411,9 +425,9 @@ def build_training_run_manifest(
     """Build a source/data/config/checkpoint/runtime manifest for one trial.
 
     Args:
-        repository: Text or path value identifying the repository.
+        repository: Repository root directory.
         config_path: Path to the configuration file.
-        datasets: Tabular data used for the datasets.
+        datasets: Dataset tables keyed by split name.
         dataset_records: Key-value data used for the dataset records.
         split: Key-value data used for the split.
         seed: Random seed used to make sampling reproducible.
@@ -422,11 +436,11 @@ def build_training_run_manifest(
         observation_schema: Key-value data used for the observation schema.
         sequence_feature_schema: Key-value data used for the sequence feature schema.
         stop_candidate_schema: Key-value data used for the stop candidate schema.
-        feature_cache_path: Path or filename identifying the feature cache.
-        feature_cache_hash: Feature cache hash used by the operation described above.
+        feature_cache_path: Path of the feature cache file.
+        feature_cache_hash: Content hash of the feature cache.
         feature_cache_mode: Whether the matrix was built, reused, or held in memory.
         feature_cache_materialized: Whether a feature matrix cache was written to disk.
-        checkpoint_path: Path or filename identifying the checkpoint.
+        checkpoint_path: Path of the checkpoint file.
         checkpoint_kind: ``full_resume`` or ``inference_only``; required with a checkpoint path.
         execution_protocol: Key-value data used for the execution protocol.
         metrics_protocol: Key-value data used for the metrics protocol.
@@ -436,7 +450,14 @@ def build_training_run_manifest(
         feature_normalization_state_path: Train-fitted source-timeframe and matrix statistics.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Training run manifest covering the source, data, config, checkpoint and runtime of one trial.
+
+    Raises:
+        ValueError: If a required manifest section is missing or inconsistent: the action or entry-
+            execution schema, split dates, dataset identities, feature-cache mode, feature build
+            identity, normalization state, or stop and sequence schemas.
+        FileNotFoundError: If the required feature cache, checkpoint, or normalization state file is
+            missing.
     """
     action_schema = _validate_named_schema(
         action_schema,
@@ -688,13 +709,13 @@ def _validate_named_schema(
 
     Args:
         schema: Key-value data used for the schema.
-        label: Text or path value identifying the label.
-        coordinate_key: Text or path value identifying the coordinate key.
-        width_key: Text or path value identifying the width key.
-        identity_key: Identity key used by the operation described above.
+        label: Display label.
+        coordinate_key: Key of the coordinate field.
+        width_key: Key of the width field.
+        identity_key: Key of the identity field, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Validated named schema record.
     """
     if not isinstance(schema, dict):
         raise ValueError(f"run manifest requires an explicit {label} schema")
@@ -728,7 +749,7 @@ def write_run_manifest(path: Path, manifest: dict[str, Any]) -> None:
     run record. A document the registry cannot read is never written.
 
     Args:
-        path: Path to the input file or directory.
+        path: Destination file path.
         manifest: Key-value data used for the manifest.
 
     Raises:

@@ -1,22 +1,19 @@
 """Optional auxiliary return-prediction head for reinforcement learning.
 
-SB3 has no native support for extra loss terms, so instead of subclassing
-PPO/SAC's ``train()`` (fragile across versions), the auxiliary head and the
-policy encoder are co-trained by a *separate* optimizer inside an SB3
-callback at rollout boundaries: the encoder receives the auxiliary gradient
-through the shared latent, while SB3's own update handles the RL loss.
+The auxiliary head and the policy encoder are co-trained by a separate optimizer inside an SB3
+callback at rollout boundaries, rather than by subclassing PPO/SAC's ``train()``. The encoder
+receives the auxiliary gradient through the shared latent, while SB3's own update handles the
+RL loss.
 
-Supervised windows are built **directly from the env's feature matrix and
-closes** — not from the rollout buffer — so window↔target alignment stays
-exact even across env resets: the observation window ending at bar ``t``
-(``features[t-T:t]``, matching ``TradingEnv._get_obs``) is paired with the
-per-bar log returns of bars ``t..t+N-1`` (strictly after the window, hence
-causal as a supervised target). ``aux_weight`` scales the auxiliary MSE
-gradient; the default 0.0 keeps the feature fully opt-in.
+Supervised windows are built directly from the env's feature matrix and closes, not from the
+rollout buffer, so window-to-target alignment stays exact across env resets. The observation
+window ending at bar ``t`` (``features[t-T:t]``, matching ``TradingEnv._get_obs``) is paired with
+the closes at bars ``t..t+N-1``. Those target bars start at the window's end, so they are the
+future values the window is trained to predict. ``aux_weight`` scales the auxiliary MSE gradient,
+and the default of 0.0 keeps the feature opt-in.
 
-Gate (see PLANS/05_chain_e_capacity_ladder.md): keep the auxiliary loss only
-if held-out Sharpe improves vs. an ``aux_weight=0`` control at the same seed
-count — a falling aux loss alone is necessary, not sufficient.
+Keep the auxiliary loss only if held-out performance improves against an ``aux_weight=0`` control
+at the same seed count. A falling auxiliary loss alone is not sufficient evidence.
 """
 
 from __future__ import annotations
@@ -41,24 +38,27 @@ def build_supervised_windows(
     max_windows: int = 256,
     rng: np.random.Generator | None = None,
 ) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
-    """Build aligned (window, future-return) pairs from the feature matrix.
+    """Build aligned (window, future-target) pairs from the feature matrix and closes.
 
-    Pair ``i`` is ``(features[i-obs_window:i], log_ret[i:i+horizon])`` — the
-    same window layout ``TradingEnv`` produces at bar ``i``, with targets
-    strictly after the window end. Windows/targets containing NaNs (indicator
-    warmup, horizon past the sample end) are dropped.
+    Pair ``i`` is ``(features[i-obs_window:i], log(closes)[i:i+horizon])``. The window layout
+    matches what ``TradingEnv`` produces at bar ``i``, and the targets start at bar ``i``, after
+    the window ends. The targets are log closes, not per-bar log returns. Candidate positions are
+    every ``i`` in ``[obs_window, n - horizon)``. If there are more than ``max_windows``, a random
+    subset without replacement is kept, sorted by position. Pairs with any non-finite value are
+    dropped, which removes indicator warmup and any window reaching past the sample end.
 
     Args:
-        features: Feature values supplied to the operation.
-        closes: Closes used by the operation described above.
-        obs_window: Numeric value used for the obs window.
-        horizon: Numeric value used for the horizon.
-        max_windows: Numeric value used for the max windows.
-        rng: Rng used by the operation described above.
+        features: Feature matrix with shape ``[n, F]``, one row per bar.
+        closes: Close prices with shape ``[n]``, aligned with ``features``.
+        obs_window: Bars in each window (``T``).
+        horizon: Bars in each target (``N``).
+        max_windows: Upper bound on the number of pairs returned before the finite-value filter.
+        rng: Generator used to subsample candidates. A new unseeded generator is used when None.
 
     Returns:
-        (seq, y): ``seq`` has shape ``(B, obs_window, F)``; ``y`` has shape
-            ``(B, horizon)`` (per-bar log returns, matching the head output).
+        ``(seq, y)``. ``seq`` has shape ``(B, obs_window, F)`` and ``y`` has shape ``(B, horizon)``.
+        Both are float32. ``B`` is zero when the input is too short or ``features`` and ``closes``
+        disagree in length.
     """
     if rng is None:
         rng = np.random.default_rng()
@@ -83,13 +83,20 @@ def build_supervised_windows(
 
 
 class AuxiliaryTrainerCallback(BaseCallback):
-    """Co-train ``ReturnPredictionHead`` + encoder at each rollout end.
+    """Co-train ``ReturnPredictionHead`` and the policy encoder at each rollout end.
+
+    The head and the encoder share one Adam optimizer, which is separate from SB3's policy
+    optimizer. Each rollout end runs ``grad_steps`` steps on windows drawn from the first training
+    environment. Account input is zeros, because account state depends on the path and cannot be
+    rebuilt offline.
 
     Args:
-        prediction_horizon: Bars ahead for the cumulative-return target (N).
-        aux_weight: Weight on the auxiliary MSE term (0.0 disables training entirely).
-        lr: Learning rate for the auxiliary optimizer (head + encoder params).
+        prediction_horizon: Bars in each target. Passed to the head as ``prediction_horizon``.
+        aux_weight: Weight on the auxiliary MSE term. 0.0 skips training entirely.
+        lr: Learning rate of the auxiliary Adam optimizer, which covers the head and the encoder.
         grad_steps: Gradient steps taken per rollout.
+        batch_windows: Maximum number of windows sampled per rollout.
+        verbose: SB3 verbosity level.
     """
 
     def __init__(
@@ -101,15 +108,15 @@ class AuxiliaryTrainerCallback(BaseCallback):
         batch_windows: int = 256,
         verbose: int = 0,
     ) -> None:
-        """Initialize AuxiliaryTrainerCallback and its owned state.
+        """Store the training settings. The head and optimizer are built later, in ``_init_callback``.
 
         Args:
-            prediction_horizon: Numeric value used for the prediction horizon.
-            aux_weight: Numeric value used for the aux weight.
-            lr: Numeric value used for the lr.
-            grad_steps: Number specifying the grad steps for this operation.
-            batch_windows: Numeric value used for the batch windows.
-            verbose: Numeric value used for the verbose.
+            prediction_horizon: Bars in each target. Passed to the head as ``prediction_horizon``.
+            aux_weight: Weight on the auxiliary MSE term. 0.0 skips training entirely.
+            lr: Learning rate of the auxiliary Adam optimizer.
+            grad_steps: Gradient steps taken per rollout.
+            batch_windows: Maximum number of windows sampled per rollout.
+            verbose: SB3 verbosity level.
         """
         super().__init__(verbose)
         self.prediction_horizon = prediction_horizon
@@ -122,20 +129,20 @@ class AuxiliaryTrainerCallback(BaseCallback):
         self.rng = np.random.default_rng()
 
     def _on_step(self) -> bool:
-        """Per-step hook — the auxiliary training happens at rollout end.
+        """Do nothing per step. Auxiliary training runs at rollout end.
 
         Returns:
-            Whether on step meets the requested condition.
+            Always True, so training continues.
         """
         return True
 
-        # -- setup ------------------------------------------------------------
-
     def _init_callback(self) -> None:
-        """Process callback."""
+        """Build the auxiliary head, its loss, and its optimizer from the policy's feature extractor.
+
+        The head reads the full extractor output (``features_dim``), not only the latent. The
+        optimizer covers the head and the extractor's parameters.
+        """
         encoder = self.model.policy.features_extractor
-        # Encoder output dim is features_dim (= latent_dim + ACCOUNT_DIM);
-        # the head sits on the full extractor output, not latent_dim alone.
         out_dim = int(encoder.features_dim)
         head = ReturnPredictionHead(latent_dim=out_dim, prediction_horizon=self.prediction_horizon)
         head.to(self.model.device)
@@ -150,13 +157,16 @@ class AuxiliaryTrainerCallback(BaseCallback):
             out_dim,
         )
 
-        # -- data ---------------------------------------------------------------
-
     def _env_data(self) -> tuple[NDArray[np.float64], NDArray[np.float64]] | None:
-        """Observation columns and closes from the first underlying TradingEnv.
+        """Read the observation feature matrix and closes from the first underlying ``TradingEnv``.
+
+        Unwraps the first environment through its ``env`` wrappers and ``unwrapped``. When the
+        environment is multi-timeframe and defines ``_m1_idx``, only those feature columns are
+        kept.
 
         Returns:
-            Array returned by ``_env_data``.
+            ``(features, closes)``, or None when there is no environment, the environment has no
+            ``_obs_features_arr`` or ``bars``, or their lengths differ.
         """
         env = self.model.get_env()
         if env is None:
@@ -175,10 +185,13 @@ class AuxiliaryTrainerCallback(BaseCallback):
                 obs = obs[:, m1_idx]
         return np.asarray(obs, dtype=np.float64), bars["close"].to_numpy(dtype=np.float64)
 
-        # -- training -----------------------------------------------------------
-
     def _on_rollout_end(self) -> None:
-        """Process rollout end."""
+        """Run ``grad_steps`` auxiliary updates on windows sampled from the environment.
+
+        Does nothing when ``aux_weight`` is not positive, the head is not built, there is no
+        environment data, or fewer than two windows remain. Otherwise the last step's loss is
+        stored in ``last_aux_loss`` and logged as ``aux/mse_loss``.
+        """
         if self.aux_weight <= 0.0 or self.aux_loss_fn is None:
             return
         data = self._env_data()
@@ -201,8 +214,8 @@ class AuxiliaryTrainerCallback(BaseCallback):
             return
 
         seq_t = torch.as_tensor(seq, device=self.model.device)
-        # Account state is path-dependent (unreconstructible offline); zeros
-        # are the neutral input for the auxiliary task's account branch.
+        # Zeros are the neutral account input. Real account state depends on the path, so it cannot
+        # be rebuilt offline.
         acc_t = torch.zeros(
             (len(seq), int(acc_shape[0])),
             device=self.model.device,

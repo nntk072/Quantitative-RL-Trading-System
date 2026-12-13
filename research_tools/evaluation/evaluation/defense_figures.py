@@ -198,6 +198,7 @@ def _write_slides(out: Path) -> None:
 
 
 def main() -> None:
+    """Generate the defense figures and print their paths."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, default=_SEED50)
     parser.add_argument("--out", type=Path, default=Path("outputs/defense_figures"))

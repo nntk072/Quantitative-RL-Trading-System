@@ -32,7 +32,7 @@ must not silently be inferred for a new schema.
 Do not rename an import path or schema string in place if serialized runs
 depend on it. Retained setup-conditioned checkpoints use the current
 trade-setup schema; see the
-[trade-setup concept](../concepts/trade_setups.md).
+[trade-setup concept](../subjects/market-structure-and-setups/trade-setups.md).
 
 ## Code navigation
 

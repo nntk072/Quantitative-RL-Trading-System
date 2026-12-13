@@ -20,7 +20,13 @@ from evaluation.metrics.leakage import (  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments."""
+    """Parse CLI arguments.
+
+    Returns:
+        Parsed options as an ``argparse.Namespace`` with ``features_csv``, ``target_col``,
+        ``feature_col``, ``out`` (default ``outputs/research/leak_detectors.json``), and ``n_perm``
+        (default 64).
+    """
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--features-csv", required=True)
     p.add_argument("--target-col", required=True)

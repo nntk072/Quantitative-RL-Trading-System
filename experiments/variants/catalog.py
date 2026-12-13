@@ -27,7 +27,7 @@ from training.configuration.variant_resolution import (
 from training.configuration.variant_risk_policy import load_variant_ftmo_config
 
 CATALOG_PATH = PROJECT_ROOT / "config" / "variant_catalog.yaml"
-CATALOG_PAGE_PATH = PROJECT_ROOT / "docs" / "model_variants.md"
+CATALOG_PAGE_PATH = PROJECT_ROOT / "docs" / "reference" / "model_variants.md"
 _COMPARISON_TYPES = {"descriptive", "ladder", "matched", "screening"}
 _ROLES = {"candidate", "control", "reference", "rung", "treatment"}
 _DOMAINS = {"data", "environment", "learning", "representation", "trading"}
@@ -43,14 +43,17 @@ class CatalogError(ValueError):
 
 
 def _require_text(value: Any, field: str) -> str:
-    """Process text.
+    """Return a required text field with surrounding whitespace removed.
 
     Args:
-        value: Value to process.
-        field: Text or path value identifying the field.
+        value: Candidate text value.
+        field: Field name used in the error message.
 
     Returns:
-        Text returned by ``_require_text``.
+        The stripped text.
+
+    Raises:
+        CatalogError: When ``value`` is not a string or is blank.
     """
     if not isinstance(value, str) or not value.strip():
         raise CatalogError(f"{field} must be a non-empty string")
@@ -65,14 +68,18 @@ def validate_catalog_index(
     architecture_ids: tuple[str, ...] = ENCODER_ARCHITECTURE_IDS,
     algorithms: tuple[str, ...] = ALGOS,
 ) -> None:
-    """Validate classification metadata against the current experiment matrix.
+    """Check the variant catalog metadata against the current experiment matrix and the supported registries.
 
     Args:
-        metadata: Key-value data used for the metadata.
-        experiments: Key-value data used for the experiments.
-        root: Root directory for the operation.
-        architecture_ids: Items supplied for the architecture ids, in input order.
-        algorithms: Items supplied for the algorithms, in input order.
+        metadata: Parsed catalog metadata mapping (``schema_version``, ``algorithms``, ``architectures``, ``families``).
+        experiments: Parsed experiment configuration whose ``variants`` list must match the catalog.
+        root: Repository root used to resolve historical source paths.
+        architecture_ids: Supported encoder architecture IDs the catalog must list exactly.
+        algorithms: Supported algorithm IDs the catalog must list exactly.
+
+    Raises:
+        CatalogError: When the schema version, algorithm or architecture registries, families, arms, roles,
+            historical sources, or selectable-variant coverage do not match the expected contract.
     """
     if metadata.get("schema_version") != 1:
         raise CatalogError("variant catalog schema_version must be 1")
@@ -170,13 +177,17 @@ def validate_catalog_index(
 
 
 def _validate_family(family: Any) -> tuple[str, list[dict[str, Any]]]:
-    """Validate family.
+    """Validate one comparison family entry and return its ID with its arm entries.
 
     Args:
-        family: Family used by the operation described above.
+        family: Family mapping from the catalog.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]]`` values.
+        ``(family_id, entries)`` with the entries as a list of mappings.
+
+    Raises:
+        CatalogError: When the family is not a mapping, its domain or comparison type is unsupported, or it has no entries
+            or a non-mapping entry.
     """
     if not isinstance(family, dict):
         raise CatalogError("every catalog family must be a mapping")
@@ -200,12 +211,15 @@ def _validate_family(family: Any) -> tuple[str, list[dict[str, Any]]]:
 
 
 def _validate_historical_source(root: Path, source: str, family_id: str) -> None:
-    """Validate historical source.
+    """Check that a historical source path exists as a file inside the repository.
 
     Args:
-        root: Root directory for the operation.
-        source: Path or filename identifying the source.
-        family_id: Text or path value identifying the family id.
+        root: Repository root that sources must stay within.
+        source: Repository-relative path to the historical source.
+        family_id: Family that declares the source, used in the error message.
+
+    Raises:
+        CatalogError: When the resolved path is outside ``root`` or is not an existing file.
     """
     relative = Path(source)
     resolved = (root / relative).resolve()
@@ -216,10 +230,13 @@ def _validate_historical_source(root: Path, source: str, family_id: str) -> None
 
 
 def build_catalog() -> dict[str, Any]:
-    """Resolve current variant settings and attach their research metadata.
+    """Load the catalog metadata and attach the current variant settings to each research family.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``algorithms``, ``architectures``, and ``families``.
+
+    Raises:
+        CatalogError: When the catalog file cannot be read or its metadata is not a mapping.
     """
     try:
         metadata = yaml.safe_load(CATALOG_PATH.read_text(encoding="utf-8"))
@@ -338,13 +355,17 @@ def _component_row(component: Component, selectable_count: int) -> dict[str, Any
 
 
 def resolve_family(family_id: str) -> dict[str, Any]:
-    """Return a comparison family containing only currently runnable variants.
+    """Return one comparison family with its entries limited to currently configured variants.
 
     Args:
-        family_id: Identifier declared in the variant catalog.
+        family_id: Family ID declared in the variant catalog.
 
     Returns:
-        Family metadata with entries restricted to current experiment variants.
+        The family mapping with ``entries`` replaced by the entries whose variants are currently configured.
+
+    Raises:
+        CatalogError: When the catalog cannot be read, the family ID is unknown or duplicated, or none of its
+            entries is currently configured.
     """
     try:
         metadata = yaml.safe_load(CATALOG_PATH.read_text(encoding="utf-8"))
@@ -366,25 +387,25 @@ def resolve_family(family_id: str) -> dict[str, Any]:
 
 
 def _markdown_cell(value: str) -> str:
-    """Process cell.
+    """Escape a value for one Markdown table cell.
 
     Args:
-        value: Value to process.
+        value: Text to place in the cell.
 
     Returns:
-        Text returned by ``_markdown_cell``.
+        The text with pipes escaped and newlines replaced by spaces, stripped.
     """
     return value.replace("|", "\\|").replace("\n", " ").strip()
 
 
 def _risk_summary(risk: dict[str, Any]) -> str:
-    """Process summary.
+    """Summarize a risk policy as one line of text for the catalog table.
 
     Args:
-        risk: Key-value data used for the risk.
+        risk: Risk policy mapping with the limit mode, per-trade limit, and daily loss limit.
 
     Returns:
-        Text returned by ``_risk_summary``.
+        The limit mode, the per-trade dollar limit, and the daily loss percentage.
     """
     return (
         f"{risk['limit_value_mode']}; trade ${risk['risk_per_trade_limit']:,.0f}; "
@@ -396,25 +417,25 @@ def _risk_summary(risk: dict[str, Any]) -> str:
 
 
 def _history_links(sources: list[str]) -> str:
-    """Process links.
+    """Render historical source paths as Markdown links relative to the generated page.
 
     Args:
-        sources: Items supplied for the sources, in input order.
+        sources: Repository-relative historical source paths.
 
     Returns:
-        Text returned by ``_history_links``.
+        Comma-separated Markdown links labelled ``source``.
     """
     return ", ".join(f"[source](../{_markdown_cell(source)})" for source in sources)
 
 
 def render_catalog(catalog: dict[str, Any]) -> str:
-    """Render a deterministic, human-readable Markdown catalog.
+    """Render the catalog as deterministic Markdown.
 
     Args:
-        catalog: Key-value data used for the catalog.
+        catalog: Catalog mapping as returned by ``build_catalog``.
 
     Returns:
-        Text returned by ``render_catalog``.
+        The Markdown page text.
     """
     lines = [
         "# Model and Experiment Variant Catalog",
@@ -607,13 +628,14 @@ def _component_sections(components: dict[str, Any]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write the generated page or fail if it is stale.
+    """Generate the catalog page with ``--write``, or check that the committed page is current with ``--check``.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
 
     Returns:
-        Numeric result returned by ``main``.
+        ``0`` when the page was written or is current, ``1`` when the committed page is stale, and ``2`` when the
+        catalog cannot be built.
     """
     parser = argparse.ArgumentParser(description="Generate or validate the model variant catalog.")
     operation = parser.add_mutually_exclusive_group(required=True)

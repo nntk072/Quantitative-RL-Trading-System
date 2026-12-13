@@ -18,13 +18,17 @@ _CANDIDATES = ("tick_count", "tickvol", "volume", "vol")
 
 
 def _is_dead_volume(series: pd.Series) -> bool:
-    """True when a volume-like column is missing, empty, or ~all zeros.
+    """Return whether a volume-like series carries no usable activity.
+
+    Values are coerced to numbers; non-numeric entries become missing.
 
     Args:
-        series: Tabular data used for the series.
+        series: Candidate volume or tick-count column.
 
     Returns:
-        Whether is dead volume meets the requested condition.
+        ``True`` when the series has no numeric values or at least 99% of its entries (missing
+        counted
+        as zero) are zero; ``False`` otherwise.
     """
     vals = pd.to_numeric(series, errors="coerce")
     if vals.notna().sum() == 0:
@@ -40,10 +44,11 @@ def activity_series(df: pd.DataFrame) -> pd.Series | None:
     ``volume`` / ``vol`` are used only when they are not ~all zeros.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
+        df: Bars with any of the ``tick_count``, ``tickvol``, ``volume`` and ``vol`` columns.
 
     Returns:
-        Result of return tick-count activity, ignoring all-zero ``vol`` / ``volume``.
+        The first candidate column, in that order, that is not dead, as a float series named
+        ``activity``. ``None`` when no candidate has usable values.
     """
     for col in _CANDIDATES:
         if col not in df.columns:
@@ -59,13 +64,13 @@ def activity_series(df: pd.DataFrame) -> pd.Series | None:
 
 
 def attach_activity(df: pd.DataFrame) -> pd.DataFrame:
-    """Copy *df* and set ``activity`` from :func:`activity_series` when possible.
+    """Copy ``df`` and set ``activity`` from :func:`activity_series` when possible.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
+        df: Bars to annotate. It is not modified.
 
     Returns:
-        DataFrame returned by ``attach_activity``.
+        A copy of ``df``, with an ``activity`` column added when a usable activity source exists.
     """
     out = df.copy()
     act = activity_series(out)
@@ -80,12 +85,16 @@ def tick_counts_from_index(
 ) -> pd.Series:
     """Count ticks whose timestamp falls in each M1 bar (left-labeled).
 
+    Each tick is assigned to the last bar whose timestamp is at or before it, so a bar covers
+    ``[t, next bar timestamp)``. Ticks before the first bar are dropped.
+
     Args:
-        bars_index: Number specifying the bars index for this operation.
-        tick_index: Number specifying the tick index for this operation.
+        bars_index: Ascending bar open timestamps.
+        tick_index: Tick timestamps, in the same timezone treatment as ``bars_index``.
 
     Returns:
-        Result of count ticks whose timestamp falls in each M1 bar (left-labeled).
+        Float series named ``tick_count`` indexed by ``bars_index``. Empty when ``bars_index`` is
+        empty.
     """
     if bars_index.empty:
         return pd.Series(dtype=float, name="tick_count")
@@ -98,14 +107,18 @@ def tick_counts_from_index(
 
 
 def load_tick_index(path: Path | str, tz: str = "Etc/GMT-3") -> pd.DatetimeIndex:
-    """DatetimeIndex of ticks from an MT5 tick CSV (date+time only).
+    """Read tick timestamps from an MT5 tick CSV, using its date and time columns only.
+
+    The file is tab-separated with a header row; ``%Y.%m.%d %H:%M:%S.%f`` timestamps are
+    parsed. Naive timestamps are localized to ``tz`` with ambiguous times inferred and
+    nonexistent times shifted forward.
 
     Args:
-        path: Path to the input file or directory.
-        tz: Text or path value identifying the tz.
+        path: Tab-separated MT5 tick export.
+        tz: Timezone applied to the naive wall-clock timestamps.
 
     Returns:
-        Result of datetimeIndex of ticks from an MT5 tick CSV (date+time only).
+        Tick timestamps in file order.
     """
     raw = pd.read_csv(
         path,

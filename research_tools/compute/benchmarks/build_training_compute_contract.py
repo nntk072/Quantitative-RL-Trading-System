@@ -17,12 +17,24 @@ from artifacts.atomic import write_json_atomic
 
 
 def _round_up(value: int, boundary: int) -> int:
+    """Round ``value`` up to the next multiple of ``boundary``.
+
+    Raises:
+        ValueError: If ``value`` or ``boundary`` is not positive.
+    """
     if value <= 0 or boundary <= 0:
         raise ValueError("rollout rounding values must be positive")
     return int(math.ceil(value / boundary) * boundary)
 
 
 def _fps_map(values: list[str]) -> dict[int, float]:
+    """Parse repeated ``N_ENVS=FPS`` options into a mapping from environment count to FPS.
+
+    Raises:
+        ValueError: If an entry has no ``=``, its environment count is repeated or not positive, or
+            or its
+            FPS is not a finite positive number.
+    """
     result: dict[int, float] = {}
     for raw in values:
         left, sep, right = raw.partition("=")
@@ -50,7 +62,42 @@ def build_compute_contract(
     wf_split_count: int,
     allocation_hours: float,
 ) -> dict[str, Any]:
-    """Build one prospective semantic compute contract."""
+    """Build one prospective semantic compute contract.
+
+    Args:
+        decisions_per_full_path: Decisions in the main full path. Must be a positive integer.
+        wf_decisions_per_full_path: Decisions in a full path for each walk-forward split. It must
+            hold one positive integer per split.
+        n_envs_values: Environment counts to evaluate. Each value yields one row.
+        rollout_steps_per_env: PPO rollout length per environment. Must be a positive integer.
+        batch_size: PPO minibatch size. Must be a positive integer; it sets
+            ``minibatches_per_epoch``.
+        epochs: PPO epochs per rollout. Must be a positive integer; it is recorded in each row.
+        minimum_full_paths_per_env: Minimum number of full decision paths required per environment.
+        supplied_total_timesteps: Optional aggregate timestep budget to check against the
+            requirement. ``None`` when no budget is supplied.
+        fps_by_n_envs: Measured end-to-end steps per second, keyed by environment count. An empty
+            mapping means no measurement, so the wall-clock estimates are ``None``.
+        seed_count: Number of training seeds. Must be a positive integer.
+        wf_split_count: Number of walk-forward splits. Must be a positive integer equal to the
+            length of ``wf_decisions_per_full_path``.
+        allocation_hours: Wall-clock allocation in hours. Each row's ``fits_one_allocation`` is
+            judged against it.
+
+    Returns:
+        Contract dictionary with ``schema_version`` (``"qrl.training_compute_contract.v1"``), the
+        echoed inputs, ``rows`` (one per environment count, with the aggregate rollout size, the
+        main and walk-forward timestep requirements rounded up to whole rollouts, the estimated
+        wall-clock seconds, and ``fits_one_allocation``), and ``recommended_n_envs``. The
+        recommendation is the row with the smallest estimated wall-clock time among rows that have a
+        measured rate and meet the minimum full paths. It is 8 when no row qualifies.
+
+    Raises:
+        ValueError: If any of ``decisions_per_full_path``, ``rollout_steps_per_env``,
+            ``batch_size``, ``epochs``, ``seed_count``, or ``wf_split_count`` is not a positive
+            integer (a ``bool`` is rejected), the number of walk-forward decision counts differs
+            from ``wf_split_count``, or any walk-forward decision count is not positive.
+    """
     for name, value in (
         ("decisions_per_full_path", decisions_per_full_path),
         ("rollout_steps_per_env", rollout_steps_per_env),
@@ -154,6 +201,17 @@ def build_compute_contract(
 
 
 def main() -> int:
+    """Build the training compute contract from the command line and write it as JSON.
+
+    Returns:
+        ``0`` after the contract is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If an ``--fps`` entry is malformed (from ``_fps_map``) or the contract inputs
+            inputs are
+            invalid.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decisions-per-full-path", type=int, required=True)
     parser.add_argument("--wf-decisions-per-full-path", type=int, nargs="+", required=True)

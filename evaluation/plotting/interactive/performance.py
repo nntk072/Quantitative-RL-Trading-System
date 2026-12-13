@@ -186,8 +186,6 @@ def plot_equity_curve(
                     opacity=0.7,
                 )
 
-                # User preference: do not draw breach vertical lines on equity chart.
-
     fig.update_layout(
         template=_TEMPLATE,
         title="Equity Curve",
@@ -216,11 +214,11 @@ def plot_drawdown(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
-        daily_loss_limit: Daily loss limit used by the operation described above.
+        out_path: Destination file path. ``None`` skips writing to disk.
+        daily_loss_limit: Daily loss cap in account currency (USD).
 
     Returns:
-        Result of plot peak-to-trough account drawdown and the optional daily-loss limit.
+        Plotly figure of the peak-to-trough account drawdown and the optional daily-loss limit.
     """
     _check()
     from plotly.subplots import make_subplots
@@ -267,7 +265,7 @@ def plot_drawdown(
         row=2,
         col=1,
     )
-    # Daily FTMO cap is $5,000. Trailing 7% is training-only — not plotted.
+    # The trailing drawdown limit is applied during training only, so it is not plotted.
     if daily_loss_limit:
         fig.add_hline(
             y=-float(daily_loss_limit),
@@ -302,11 +300,11 @@ def plot_daily_pnl(
 
     Args:
         equity: Current account equity in account currency.
-        daily_loss_limit: Daily loss limit used by the operation described above.
-        out_path: Path or filename identifying the out.
+        daily_loss_limit: Daily loss cap in account currency (USD).
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of plot daily account PnL and the configured daily-loss threshold.
+        Plotly figure of the daily account PnL and the configured daily-loss threshold.
     """
     _check()
     pnl = daily_pnl(equity)
@@ -346,11 +344,11 @@ def plot_trade_pnl_hist(
     """Plot the distribution of completed trade PnL values.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        out_path: Path or filename identifying the out.
+        trades: Trade table, one row per trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of plot the distribution of completed trade PnL values.
+        Plotly histogram of the completed-trade PnL values.
     """
     _check()
     if "pnl" not in trades.columns or trades["pnl"].dropna().empty:
@@ -412,10 +410,10 @@ def plot_returns_dist(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of plot the distribution of bar returns derived from an equity series.
+        Plotly histogram of the bar returns derived from ``equity``.
     """
     _check()
     rets = equity.pct_change().dropna() * 100
@@ -453,10 +451,10 @@ def plot_monthly_returns_heatmap(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of plot calendar-month returns as a year-by-month heatmap.
+        Plotly year-by-month heatmap of calendar-month returns.
     """
     _check()
     monthly = equity.resample("ME").last().pct_change().dropna() * 100

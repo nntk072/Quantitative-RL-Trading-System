@@ -23,13 +23,18 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
     def _tick_exit_quote(
         self, bar_time: pd.Timestamp
     ) -> tuple[str, tuple[float, float], pd.Timestamp, dict[str, Any]] | None:
-        """Delayed tick quote for a stop or target, or ``None`` to use the level.
+        """Return the delayed tick quote for a stop or target, or ``None`` to use the level.
+
+        Under required or randomized tick execution the first stop or target crossing and its
+        latency-delayed quote come from the tick book; otherwise the legacy fixed ``fill_delay_ms``
+        lookup is used. Only ticks after the position's entry time count.
 
         Args:
-            bar_time: Bar time used by the operation described above.
+            bar_time: Start time of the bar being checked.
 
         Returns:
-            Mapping from ``str`` keys to ``Any]`` values.
+            ``(kind, (bid, ask), tick_time, execution_metadata)``, or ``None`` when there is no tick
+            book, position, protective level or crossing.
         """
         book = self._tickbook
         pos = self.position
@@ -47,7 +52,7 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
                 self.np_random,
                 bar_minutes=max(1, int(round(self._minutes_per_step))),
                 max_latency_ns_exclusive=int(self.randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=self.max_tick_quote_wait_ms * 1_000_000,
+                max_quote_wait_ns=None,
                 earliest_time=(
                     None
                     if pos.entry_timestamp is None
@@ -106,19 +111,21 @@ class TickQuoteRuntimeMixin(RuntimeMixinBase):
     ) -> tuple[Any, dict[str, Any]]:
         """Resolve the first eligible tick and return auditable execution fields.
 
-        A configured latency of zero is an immediate tick lookup, not a candle
-        fill. Positive values sample integer nanoseconds below the configured
-        exclusive upper bound.
+        A configured latency of zero is an immediate tick lookup, not a candle fill. Positive values
+        sample integer nanoseconds below the configured exclusive upper bound.
 
         Args:
-            order_time: Order time used by the operation described above.
+            order_time: Time the order is submitted.
             event_key: Optional stable key used to make the latency draw independent
                 of unrelated random-number draws.
             uncapped_wait: Whether this is a position exit. Exits have no quote-wait
                 deadline; new-entry execution keeps the configured wait cap.
 
         Returns:
-            Mapping from ``str`` keys to ``Any]`` values.
+            ``(quote, execution_metadata)``.
+
+        Raises:
+            TickExecutionUnavailable: If there is no tick book or no executable quote.
         """
         if self._tickbook is None:
             raise TickExecutionUnavailable("tick-only execution requires a TickBook")

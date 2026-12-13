@@ -24,10 +24,10 @@ def tick_cache_manifest_path(cache_path: str | Path) -> Path:
     """Return the completion manifest path associated with a tick parquet.
 
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the tick parquet file.
 
     Returns:
-        Path returned by ``tick_cache_manifest_path``.
+        The manifest path, ``<cache_path>.manifest.json``.
     """
     return parquet_cache_manifest_path(cache_path)
 
@@ -47,20 +47,24 @@ def build_tick_cache_identity(
 ) -> dict[str, Any]:
     """Identify source bytes and every setting that changes a TickBook.
 
+    The returned ``cache_id`` hashes all inputs, so a change to any argument yields a different
+    cache identity.
+
     Args:
-        source_path: Path or filename identifying the source.
-        source_sha256: Text or path value identifying the source sha256.
-        timezone: Text or path value identifying the timezone.
+        source_path: Tick source file; stored as its resolved absolute path.
+        source_sha256: Content hash of the source file.
+        timezone: Timezone label used to interpret source timestamps.
         source_clock_model: Optional source-wall-clock interpretation model.
-        session_start: Session start used by the operation described above.
-        session_end: Session end used by the operation described above.
-        price_grid_identity: Text or path value identifying the price grid identity.
-        cache_version: Text or path value identifying the cache version.
+        session_start: Session start label applied when building the book, or ``None``.
+        session_end: Session end label applied when building the book, or ``None``.
+        price_grid_identity: Identity of the price grid applied to quotes.
+        cache_version: Cache version tag.
         start_inclusive: Optional first local calendar date included in the cache.
         end_inclusive: Optional last local calendar date included in the cache.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``schema_version``, ``transform``, ``cache_id`` and the ``inputs`` that were
+        hashed into the id.
     """
     resolved_source_path = str(Path(source_path).resolve())
     inputs = {
@@ -92,10 +96,11 @@ def tick_cache_is_complete(cache_path: str | Path) -> bool:
     """Check that a tick parquet has its semantic completion manifest.
 
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the tick parquet file.
 
     Returns:
-        Whether tick cache is complete meets the requested condition.
+        ``True`` when the parquet matches its manifest and the manifest identity carries the
+        current tick-cache schema version and transform id; ``False`` otherwise.
     """
     if not parquet_cache_is_complete(cache_path):
         return False
@@ -112,11 +117,12 @@ def load_tick_cache(
     """Load a tick cache only when its semantic identity and timestamp order match.
 
     Args:
-        cache_path: Path or filename identifying the cache.
-        expected_identity: Key-value data used for the expected identity.
+        cache_path: Path of the tick parquet file.
+        expected_identity: Identity mapping the stored manifest must equal exactly.
 
     Returns:
-        DataFrame returned by ``load_tick_cache``.
+        The cached frame, or ``None`` when the cache is missing, incomplete, has a different
+        identity, or ``ts_ns`` is not non-decreasing.
     """
     return load_parquet_cache(
         cache_path,
@@ -133,12 +139,15 @@ def write_tick_cache(
     """Atomically publish tick arrays and their semantic completion manifest.
 
     Args:
-        cache_path: Path or filename identifying the cache.
-        frame: Input data frame to process.
-        identity: Key-value data used for the identity.
+        cache_path: Destination parquet path.
+        frame: Tick frame with ``ts_ns``, ``bid`` and ``ask`` columns. The index is not stored.
+        identity: Identity mapping recorded in the manifest.
 
     Returns:
-        Path returned by ``write_tick_cache``.
+        The parquet path that was written.
+
+    Raises:
+        ValueError: If ``frame`` lacks ``ts_ns``, ``bid`` or ``ask``, or is empty.
     """
     required_columns = {"ts_ns", "bid", "ask"}
     missing = required_columns.difference(frame.columns)

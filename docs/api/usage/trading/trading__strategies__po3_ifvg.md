@@ -63,14 +63,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve sweep and swing columns once for the step loop.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.bind_columns` · **Source:** [trading/strategies/po3_ifvg.py:114](../../../../trading/strategies/po3_ifvg.py#L114)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.bind_columns` · **Source:** [trading/strategies/po3_ifvg.py:123](../../../../trading/strategies/po3_ifvg.py#L123)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  columns: Items supplied for the columns, in input order.
+  columns: Column labels of the feature frame the environment will serve.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -99,20 +99,21 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Long on a sell-side sweep or a confirmed swing low. Short mirrors it.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.context_direction` · **Source:** [trading/strategies/po3_ifvg.py:231](../../../../trading/strategies/po3_ifvg.py#L231)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.context_direction` · **Source:** [trading/strategies/po3_ifvg.py:244](../../../../trading/strategies/po3_ifvg.py#L244)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``context_direction``.
+  ``1`` long, ``-1`` short, or ``0`` when no side, or both, qualify.
+  The rule depends on ``entry_mode``.
   ```
 
 **Observed usage:**
@@ -158,21 +159,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** A live gap on any timeframe.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_gap` · **Source:** [trading/strategies/po3_ifvg.py:207](../../../../trading/strategies/po3_ifvg.py#L207)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_gap` · **Source:** [trading/strategies/po3_ifvg.py:218](../../../../trading/strategies/po3_ifvg.py#L218)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Whether entry gap meets the requested condition.
+  True when a matching retest flag (retests required) or live-gap
+  flag (retests off) is set on any timeframe; False for any other
+  ``direction``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -201,21 +204,22 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Swept, or within one ATR of the sweep or manipulation level.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_liquidity` · **Source:** [trading/strategies/po3_ifvg.py:191](../../../../trading/strategies/po3_ifvg.py#L191)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_liquidity` · **Source:** [trading/strategies/po3_ifvg.py:201](../../../../trading/strategies/po3_ifvg.py#L201)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Whether entry liquidity meets the requested condition.
+  True for a sweep on the side, or a manipulation-level distance of
+  at most one ATR (inclusive); False for any other ``direction``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -244,26 +248,26 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** True when a qualified PO3 or independent idea matches the side.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_setup` · **Source:** [trading/strategies/po3_ifvg.py:256](../../../../trading/strategies/po3_ifvg.py#L256)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.entry_setup` · **Source:** [trading/strategies/po3_ifvg.py:270](../../../../trading/strategies/po3_ifvg.py#L270)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Whether entry setup meets the requested condition.
+  True when ``context_direction`` equals a non-zero ``direction``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `validate_entry`](../../../../trading/strategies/po3_ifvg.py#L139)
+1. [production caller: `validate_entry`](../../../../trading/strategies/po3_ifvg.py#L148)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -285,7 +289,7 @@ def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
 
 **Purpose:** Structural SL ladder for trader ``sl_anchor`` selection.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_candidates` · **Source:** [trading/strategies/po3_ifvg.py:395](../../../../trading/strategies/po3_ifvg.py#L395)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_candidates` · **Source:** [trading/strategies/po3_ifvg.py:418](../../../../trading/strategies/po3_ifvg.py#L418)
 
 **Inputs and outputs:**
 
@@ -293,13 +297,16 @@ def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``sl_candidates``, in the declared order.
+  ``(name, price)`` finite stop levels: swing, manipulation, sweep
+  and session extremes, live IFVG and FVG zone edges and origins, and,
+  outside legacy mode, the IFVG far edge and through-zone extreme.
+  Empty for any other ``direction``.
   ```
 
 **Observed usage:**
@@ -357,7 +364,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the manipulation low for longs or high for shorts.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_reference` · **Source:** [trading/strategies/po3_ifvg.py:141](../../../../trading/strategies/po3_ifvg.py#L141)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.sl_reference` · **Source:** [trading/strategies/po3_ifvg.py:150](../../../../trading/strategies/po3_ifvg.py#L150)
 
 **Inputs and outputs:**
 
@@ -365,13 +372,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Selected manipulation level for the trade direction.
+  The manipulation low for a long, else the manipulation high; ``None`` when not finite.
   ```
 
 **Observed usage:**
@@ -409,7 +416,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Named structural targets; the TP resolver validates each side.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.target_candidates` · **Source:** [trading/strategies/po3_ifvg.py:158](../../../../trading/strategies/po3_ifvg.py#L158)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.target_candidates` · **Source:** [trading/strategies/po3_ifvg.py:167](../../../../trading/strategies/po3_ifvg.py#L167)
 
 **Inputs and outputs:**
 
@@ -417,13 +424,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``float`` values.
+  Mode name mapped to a level (NaN when missing): liquidity at the
+  sweep level and the previous-day extreme on the profit side.
   ```
 
 **Observed usage:**
@@ -461,7 +469,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Sweep or protected swing on this side when the gate is enforced.
 
-**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.validate_entry` · **Source:** [trading/strategies/po3_ifvg.py:127](../../../../trading/strategies/po3_ifvg.py#L127)
+**Exact API:** {py:obj}`trading.strategies.po3_ifvg.PO3IFVGStrategy.validate_entry` · **Source:** [trading/strategies/po3_ifvg.py:136](../../../../trading/strategies/po3_ifvg.py#L136)
 
 **Inputs and outputs:**
 
@@ -469,13 +477,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Whether validate entry meets the requested condition.
+  True when the gate is off, else whether ``entry_setup`` matches ``direction``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

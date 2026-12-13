@@ -41,7 +41,8 @@ from market_data.transforms.sessions import add_session_id, add_session_labels
 
 log = logging.getLogger(__name__)
 
-# The v5 cache includes exchange-clock session labels and source-clock identity.
+# The cache version must change when session-label or source-clock semantics change; the
+# content hash in the cache identity governs reuse.
 BAR_CACHE_VERSION = "v5-exchange-session-clock"
 
 
@@ -53,6 +54,8 @@ def _load_stable_bars(
 ) -> tuple[pd.DataFrame, str]:
     """Parse bars only when the source bytes match the cache identity.
 
+    The file is hashed before and after parsing so a concurrent rewrite is detected.
+
     Args:
         path: Raw bar source to parse.
         expected_sha256: Optional digest already used to build the cache identity.
@@ -60,6 +63,10 @@ def _load_stable_bars(
 
     Returns:
         Parsed bars and the digest of the bytes that were parsed.
+
+    Raises:
+        RuntimeError: If the source digest differs from ``expected_sha256``, or the file changed
+            while it was being parsed.
     """
     before = file_sha256(path)
     if expected_sha256 is not None and before != expected_sha256:
@@ -79,11 +86,19 @@ def _preflight_bar_sources(
 ) -> None:
     """Reject raw chronology conflicts before the run publishes any bar cache.
 
+    Loads every configured M1 and native-timeframe source within its date window and checks the
+    row-order diagnostics and cross-dataset overlap.
+
     Args:
         dataset_specs: Dataset roots and per-symbol source file mappings.
         symbols: Symbols selected for this pipeline run.
         timeframes: Native timeframes selected for this pipeline run.
         end_inclusive: Optional last local calendar date to include.
+
+    Raises:
+        ValueError: If a dataset's ``start_date`` is after its ``end_date``, a source has
+            out-of-order rows or conflicting duplicate timestamps, or the same symbol and timeframe
+            has overlapping rows across datasets.
     """
     source_indices: dict[tuple[str, str], list[pd.Index]] = {}
     for dataset_name, root, m1_files, timeframe_files, start_date, end_date in dataset_specs:
@@ -146,7 +161,13 @@ def run_pipeline(
 ) -> dict[str, dict[str, pd.DataFrame]]:
     """Load, resample, clean, label and cache all symbols / timeframes.
 
-    Full-day M1 is kept for every timeframe. ``filter_session`` is not applied.
+    Full-day M1 is kept for every timeframe. ``filter_session`` is not applied; session labels
+    are added as columns and no bar is removed. Native timeframe files are used when configured;
+    other timeframes are resampled from M1 unless ``data.require_native_timeframes`` forbids it
+    for a timeframe not declared in ``data.derived_timeframes``. Full-span runs write a bar cache
+    whose
+    identity includes the source file hash, so changed sources never reuse a stale cache. Bounded
+    runs (``end_inclusive`` given) do not write caches.
 
     Args:
         cfg: OmegaConf config (config/base/default.yaml).
@@ -155,7 +176,16 @@ def run_pipeline(
         end_inclusive: Optional last local calendar date returned to the caller.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
+        Mapping of symbol to timeframe to bars, with each timeframe's dataset partitions
+        concatenated in time order. ``source_diagnostics`` counts are summed in ``frame.attrs``.
+
+    Raises:
+        ValueError: If the bar timestamp convention is not ``open``, a requested dataset is not
+            configured, a dataset's ``start_date`` is after its ``end_date``, or the dataset
+            partitions overlap.
+        FileNotFoundError: If a configured native timeframe source is missing, or a native source
+            is required for a timeframe that is not declared as intentionally M1-derived.
+        RuntimeError: If a source file changes during parsing or does not match its cache identity.
     """
     cache_dir = Path(cfg.data.cache_dir)
     tz = str(cfg.data.tz)
@@ -259,9 +289,12 @@ def run_pipeline(
             def input_hash(path: Path, *, source_hashes: dict[Path, str] = source_hashes) -> str:
                 """Return a memoized content hash for a source file.
 
+                Computes the SHA-256 on first use and stores it in ``source_hashes``, which is
+                mutated in place.
+
                 Args:
                     path: Raw market-data file to fingerprint.
-                    source_hashes: Memo table bound when the function is defined.
+                    source_hashes: Memo table bound when the function is defined; updated in place.
 
                 Returns:
                     SHA-256 digest used in the cache identity.

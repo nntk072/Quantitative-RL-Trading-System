@@ -98,14 +98,18 @@ def append_session_features(
     from ``features``, and they are appended in the order the stage has always appended them.
 
     Args:
-        primary: Tabular data used for the primary.
-        features: Feature values supplied to the operation.
-        cfg: Run configuration used by this operation.
-        feature_config: Feature config used by the operation described above.
+        primary: Primary-instrument M1 bars.
+        features: Feature matrix built so far; it is not modified.
+        cfg: Run configuration; ``data.timestamp_clock`` selects the source clock model, or ``None``
+            for native.
+        feature_config: Feature configuration; ``include_session_ohlc``,
+            ``include_previous_session_pd`` and ``sessions`` are read. ``None`` skips the stage.
         stages: Stage runner; the direct computation when omitted.
 
     Returns:
-        DataFrame returned by ``append_session_features``.
+        ``features`` with the requested session OHLC, prior day and week high/low, previous NY
+        range,
+        range quadrant, and previous-session columns appended.
     """
     if feature_config is None:
         return features

@@ -24,6 +24,9 @@ class RewardAttribution:
         Args:
             reward: Numeric value used for the reward.
             parts: Key-value data used for the parts.
+
+        Raises:
+            ValueError: If the reward, or any named reward part, is not finite.
         """
         amount = float(reward)
         if not isfinite(amount):
@@ -45,7 +48,7 @@ class RewardAttribution:
         """Return component totals and their reward reconciliation error.
 
         Returns:
-            Mapping from ``str`` keys to ``object`` values.
+            Component totals and the reward reconciliation error, keyed by name.
         """
         components = dict(sorted(self.component_sums.items()))
         error = self.reward_sum - (fsum(components.values()) + self.unattributed_sum)

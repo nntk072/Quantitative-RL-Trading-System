@@ -43,6 +43,10 @@ class CandidateActionEligibilityIndex:
             open_manipulation_bars: Number of opening bars blocked from entry.
             block_overnight: Whether fills crossing the session boundary are rejected.
             session_step_minutes: Duration represented by one bar, in minutes.
+
+        Raises:
+            ValueError: If the bar index is not unique and increasing, the session labels or IDs do
+                not align with it, or a fill latency, blackout, or session step is out of range.
         """
         if not index.is_unique or not index.is_monotonic_increasing:
             raise ValueError("candidate eligibility requires a sorted unique bar index")
@@ -90,6 +94,9 @@ class CandidateActionEligibilityIndex:
 
         Returns:
             Eligibility status, reason, fill bar, and session close timestamp.
+
+        Raises:
+            ValueError: If ``position`` is not an integer inside the bar index.
         """
         if isinstance(position, bool) or not 0 <= int(position) < len(self.index):
             raise ValueError("position is outside the bar index")

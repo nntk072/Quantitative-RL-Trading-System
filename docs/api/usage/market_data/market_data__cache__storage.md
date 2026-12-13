@@ -8,20 +8,20 @@ This page contains 6 public callable records owned by `market_data.cache.storage
 
 **Purpose:** Return whether a cache entry has a valid completion marker.
 
-**Exact API:** {py:obj}`market_data.cache.storage.cache_is_complete` · **Source:** [market_data/cache/storage.py:42](../../../../market_data/cache/storage.py#L42)
+**Exact API:** {py:obj}`market_data.cache.storage.cache_is_complete` · **Source:** [market_data/cache/storage.py:44](../../../../market_data/cache/storage.py#L44)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  entry: Entry used by the operation described above.
+  entry: Cache directory to check.
   ```
 
 - **Returns:**
 
   ```text
-  Whether cache is complete meets the requested condition.
+  ``True`` when the completion metadata file exists; its content is not validated.
   ```
 
 **Observed usage:**
@@ -53,23 +53,25 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Load a parquet cache only when identity and recorded ordering still match.
 
-**Exact API:** {py:obj}`market_data.cache.storage.load_parquet_cache` · **Source:** [market_data/cache/storage.py:131](../../../../market_data/cache/storage.py#L131)
+**Exact API:** {py:obj}`market_data.cache.storage.load_parquet_cache` · **Source:** [market_data/cache/storage.py:138](../../../../market_data/cache/storage.py#L138)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
-  expected_identity: Key-value data used for the expected identity.
-  ordered_column: Ordered column used by the operation described above.
-  unique_order: Whether to enable or require the unique order.
+  cache_path: Path of the parquet cache file.
+  expected_identity: Identity mapping the stored manifest must equal exactly.
+  ordered_column: Column whose values must be non-decreasing and match the recorded first
+      and last values. ``None`` checks the index instead.
+  unique_order: When true, the ordered values must also be unique.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``load_parquet_cache``.
+  The cached frame, or ``None`` when the file is missing, unreadable, incomplete, has a
+  different identity or row count, or fails the ordering checks.
   ```
 
 **Observed usage:**
@@ -130,14 +132,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  entry: Cache directory or identity path.
+  entry: Cache directory.
   metadata: JSON-compatible provenance and completeness fields.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``mark_cache_complete``.
+  The cache directory.
   ```
 
 **Observed usage:**
@@ -169,20 +171,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Check for a non-empty parquet plus a structurally valid completion manifest.
 
-**Exact API:** {py:obj}`market_data.cache.storage.parquet_cache_is_complete` · **Source:** [market_data/cache/storage.py:109](../../../../market_data/cache/storage.py#L109)
+**Exact API:** {py:obj}`market_data.cache.storage.parquet_cache_is_complete` · **Source:** [market_data/cache/storage.py:112](../../../../market_data/cache/storage.py#L112)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
+  cache_path: Path of the parquet cache file.
   ```
 
 - **Returns:**
 
   ```text
-  Whether parquet cache is complete meets the requested condition.
+  ``True`` when the parquet exists, is non-empty, and matches its manifest; ``False``
+  otherwise.
   ```
 
 **Observed usage:**
@@ -235,20 +238,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the completion manifest path for a parquet cache file.
 
-**Exact API:** {py:obj}`market_data.cache.storage.parquet_cache_manifest_path` · **Source:** [market_data/cache/storage.py:54](../../../../market_data/cache/storage.py#L54)
+**Exact API:** {py:obj}`market_data.cache.storage.parquet_cache_manifest_path` · **Source:** [market_data/cache/storage.py:56](../../../../market_data/cache/storage.py#L56)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
+  cache_path: Path of the parquet cache file.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``parquet_cache_manifest_path``.
+  The manifest path, ``<cache_path>.manifest.json``.
   ```
 
 **Observed usage:**
@@ -306,24 +309,31 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Atomically publish a parquet file and its semantic completion manifest.
 
-**Exact API:** {py:obj}`market_data.cache.storage.write_parquet_cache` · **Source:** [market_data/cache/storage.py:184](../../../../market_data/cache/storage.py#L184)
+**Exact API:** {py:obj}`market_data.cache.storage.write_parquet_cache` · **Source:** [market_data/cache/storage.py:193](../../../../market_data/cache/storage.py#L193)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
-  frame: Input data frame to process.
-  identity: Key-value data used for the identity.
-  index: Position or label identifying the requested item.
-  ordered_column: Ordered column used by the operation described above.
+  cache_path: Destination parquet path. Parent directories are created.
+  frame: Frame to write.
+  identity: Identity mapping recorded in the manifest.
+  index: Whether to store the frame index in the parquet.
+  ordered_column: Column whose first and last values the manifest records. ``None`` records
+      the index values.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_parquet_cache``.
+  The parquet path that was written.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``ordered_column`` is given and is not a column of ``frame``.
   ```
 
 **Observed usage:**

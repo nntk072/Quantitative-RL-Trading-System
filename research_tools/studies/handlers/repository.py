@@ -14,7 +14,24 @@ import yaml
 def audit_script_migrations(
     root: Path, study: Mapping[str, Any], output_dir: Path
 ) -> dict[str, Any]:
-    """Check manifest targets, wrappers, and owner counts without writing sources."""
+    """Check manifest targets, wrappers, and owner counts without writing sources.
+
+    Args:
+        root: Repository root. The migration manifest and the wrappers and targets it names
+            are resolved relative to it.
+        study: Study mapping. Unused by this audit.
+        output_dir: Output directory. Unused by this audit, which writes nothing.
+
+    Returns:
+        Diagnostic dictionary with the ``diagnostic_status``, the manifest entry count, the
+        owner counts, the number of completed migrations, the ``errors`` list (each entry
+        holds a path and a reason), the ``unregistered_sources`` and ``stale_manifest_sources``
+        lists, and ``legacy_package_imports`` for imports that still reference the retired
+        ``scripts.research`` package.
+
+    Raises:
+        ValueError: If the migration manifest does not provide a ``scripts`` list.
+    """
     del study, output_dir
     manifest_path = root / "config/studies/script_migrations.yaml"
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))

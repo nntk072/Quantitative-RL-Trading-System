@@ -39,7 +39,15 @@ def session_reference_index(
         source_clock_model: Registered interpretation for source wall labels.
 
     Returns:
-        Index of timestamps interpreted as timezone-aware instants.
+        Index of timestamps interpreted as timezone-aware instants. ``"native"`` returns ``index``
+        unchanged.
+
+    Raises:
+        ValueError: If the legacy FTMO model gets a naive index, or the model name is unknown.
+        pandas.errors.AmbiguousTimeError: If a Helsinki or FTMO wall label repeats at a DST
+        fall-back.
+        pandas.errors.NonExistentTimeError: If a Helsinki or FTMO wall label does not exist at a DST
+            spring-forward.
     """
     if source_clock_model == "native":
         return index
@@ -89,13 +97,15 @@ def _inside_window(values: NDArray[np.object_], start: str, end: str) -> NDArray
 
 
 def _hhmm(value: str) -> pd.Timestamp:
-    """Process the requested value.
+    """Parse an ``HH:MM`` string into a timestamp on an arbitrary fixed date.
+
+    Only the time of day is meaningful; callers use ``.time()``.
 
     Args:
-        value: Value to process.
+        value: Clock time such as ``"16:30"``.
 
     Returns:
-        Result of process the requested value.
+        Timestamp on 2000-01-01 at ``value``.
     """
     return pd.Timestamp(f"2000-01-01 {value}")
 
@@ -141,17 +151,25 @@ def ny_session_mask(
     session_tz: str | None = None,
     source_clock_model: str = "native",
 ) -> pd.Series:
-    """Boolean mask of bars whose clock time falls in the tradable NY window.
+    """Return a mask of bars whose clock time falls in the tradable NY window.
+
+    The window is inclusive at both ends and may wrap past midnight. This is an eligibility mask;
+    callers keep every bar in the feature dataset.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Bar timestamps, aligned with the returned mask.
         start: Session start as HH:MM. Defaults to the selected exchange clock.
         end: Session end as HH:MM. Defaults to the selected exchange clock.
-        session_tz: IANA timezone for boundaries; ``None`` preserves legacy behavior.
+        session_tz: IANA timezone for boundaries; ``None`` preserves legacy behavior, using the
+            index wall-clock times and ``16:30`` to ``23:00`` as defaults.
         source_clock_model: Interpretation of source-index wall labels.
 
     Returns:
-        Result of boolean mask of bars whose clock time falls in the tradable NY window.
+        Boolean series indexed by ``index``.
+
+    Raises:
+        ValueError: If ``session_tz`` is set, the index is naive, and ``source_clock_model`` is not
+            ``"native"``.
     """
     if session_tz is None:
         start_value, end_value = start or "16:30", end or "23:00"
@@ -182,16 +200,19 @@ def add_session_labels(
     ny_end: str | None = None,
     source_clock_model: str = "native",
 ) -> pd.DataFrame:
-    """Add a ``session`` column (asia/london/ny/closed) using :func:`get_session`.
+    """Add a ``session`` column (asia/london/ny/closed) using the configured session windows.
+
+    Labels are assigned from the local clock time in ``tz``. This only labels rows; no row is
+    removed.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
+        df: Bars indexed by timestamp. It is not modified.
         tz: Session timezone.
         ny_end: Inclusive NY-session end.
         source_clock_model: Interpretation of source-index wall labels.
 
     Returns:
-        DataFrame returned by ``add_session_labels``.
+        A copy of ``df`` with the ``session`` column added.
     """
     df = df.copy()
     index = cast(pd.DatetimeIndex, df.index)
@@ -223,14 +244,14 @@ def filter_session(
     This is an eligibility-mask helper. Do not apply it to the feature dataset.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        start: Text or path value identifying the start.
-        end: Text or path value identifying the end.
+        df: Bars indexed by timestamp. It is not modified.
+        start: Session start as HH:MM, or ``None`` for the default.
+        end: Session end as HH:MM, or ``None`` for the default.
         session_tz: IANA timezone for session boundaries; ``None`` keeps legacy behavior.
         source_clock_model: Interpretation of source-index wall labels.
 
     Returns:
-        DataFrame returned by ``filter_session``.
+        The rows of ``df`` selected by :func:`ny_session_mask`.
     """
     df = df.copy()
     index = cast(pd.DatetimeIndex, df.index)
@@ -248,13 +269,15 @@ def add_session_id(
 ) -> pd.DataFrame:
     """Add a ``session_id`` integer column: unique per calendar date.
 
+    Ids count the distinct normalized dates in ascending order, starting at 0.
+
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
+        df: Bars indexed by timestamp. It is not modified.
         session_tz: Timezone used to derive each row's calendar-session date.
         source_clock_model: Interpretation of source-index wall labels.
 
     Returns:
-        DataFrame returned by ``add_session_id``.
+        A copy of ``df`` with the ``session_id`` column added.
     """
     df = df.copy()
     dates = cast(pd.DatetimeIndex, df.index)

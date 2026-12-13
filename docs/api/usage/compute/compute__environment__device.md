@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `compute.environment.devic
 
 **Purpose:** Resolve the torch device to use.
 
-**Exact API:** {py:obj}`compute.environment.device.get_device` · **Source:** [compute/environment/device.py:31](../../../../compute/environment/device.py#L31)
+**Exact API:** {py:obj}`compute.environment.device.get_device` · **Source:** [compute/environment/device.py:30](../../../../compute/environment/device.py#L30)
 
 **Inputs and outputs:**
 
@@ -25,7 +25,13 @@ This page contains 2 public callable records owned by `compute.environment.devic
 - **Returns:**
 
   ```text
-  torch.device:
+  The resolved torch device.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``config_device`` is not a valid torch device string.
   ```
 
 **Observed usage:**
@@ -62,17 +68,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Mutate ``cfg`` in place with RAM/VRAM-aware PPO/SAC throughput settings.
 
-**Exact API:** {py:obj}`compute.environment.device.scale_training_cfg` · **Source:** [compute/environment/device.py:174](../../../../compute/environment/device.py#L174)
+**Exact API:** {py:obj}`compute.environment.device.scale_training_cfg` · **Source:** [compute/environment/device.py:177](../../../../compute/environment/device.py#L177)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
-  device: Compute device on which to perform the operation.
-  arch: Text or path value identifying the arch.
-  preserve_ppo_geometry: Whether to enable or require the preserve ppo geometry.
+  cfg: Run configuration with ``env`` and ``ppo`` sections; modified in place.
+  device: Training device; its VRAM drives the CUDA scaling.
+  arch: Encoder name; ``transformer`` is treated as the heavy model.
+  preserve_ppo_geometry: Reject instead of scale when the requested ``n_envs`` does not fit.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``preserve_ppo_geometry`` is set and the requested ``n_envs``
+      exceeds the estimated or ``QUANT_RL_MAX_N_ENVS`` capacity.
   ```
 
 **Observed usage:**

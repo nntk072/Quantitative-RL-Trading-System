@@ -15,11 +15,8 @@ from loguru import logger
 
 from configuration.paths import repository_root
 
-# Add parent directory to path
-
 load_dotenv()
 
-# MT5 Configuration
 TERMINAL_PATH = r"C:\Program Files\MetaTrader 5\terminal64.exe"
 LOGIN = os.getenv("LOGIN")
 PASSWORD = os.getenv("PASSWORD")
@@ -38,34 +35,28 @@ def categorize_symbol(symbol: str, description: str = "") -> str:
     """
     symbol_upper = symbol.upper()
 
-    # Crypto
     if any(crypto in symbol_upper for crypto in ["BTC", "ETH", "LTC", "XRP", "USDT", "CRYPTO"]):
         return "crypto"
 
-        # Gold and Precious Metals
     if any(
         metal in symbol_upper
         for metal in ["XAU", "GOLD", "XAG", "SILVER", "XPD", "PALLADIUM", "XPT", "PLATINUM"]
     ):
         return "commodities"
 
-        # Oil and Energy
     if any(energy in symbol_upper for energy in ["OIL", "WTI", "BRENT", "NGAS", "GAS", "CRUDE"]):
         return "commodities"
 
-        # Other Commodities
     if any(
         commodity in symbol_upper
         for commodity in ["COPPER", "CORN", "WHEAT", "SOY", "SUGAR", "COFFEE", "COTTON"]
     ):
         return "commodities"
 
-        # Forex (major pairs)
     major_pairs = ["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "NZDUSD", "USDCAD"]
     if symbol_upper in major_pairs:
         return "forex"
 
-        # Forex (other pairs - contains currency codes)
     currency_codes = [
         "USD",
         "EUR",
@@ -86,11 +77,9 @@ def categorize_symbol(symbol: str, description: str = "") -> str:
     if any(code in symbol_upper for code in currency_codes) and len(symbol_upper) == 6:
         return "forex"
 
-        # ETF
     if any(etf in symbol_upper for etf in ["ETF", "SPY", "QQQ", "DIA", "IWM", "VTI"]):
         return "etf"
 
-        # Stocks (if available)
     if "." in symbol_upper or len(symbol_upper) <= 5:
         return "stocks"
 
@@ -103,7 +92,6 @@ def discover_symbols() -> dict[str, list[dict[str, Any]]]:
     Returns:
         Dictionary with categorized symbols
     """
-    # Initialize MT5
     if not mt5.initialize(path=TERMINAL_PATH):
         logger.error(f"MT5 initialization failed: {mt5.last_error()}")
         return {}
@@ -115,7 +103,6 @@ def discover_symbols() -> dict[str, list[dict[str, Any]]]:
 
     logger.info("Discovering symbols...")
 
-    # Get all symbols
     symbols = mt5.symbols_get()
     if symbols is None:
         logger.error("Failed to get symbols")
@@ -124,7 +111,6 @@ def discover_symbols() -> dict[str, list[dict[str, Any]]]:
 
     logger.info(f"Found {len(symbols)} total symbols")
 
-    # Categorize symbols
     categorized: dict[str, list[dict[str, Any]]] = {
         "forex": [],
         "crypto": [],
@@ -138,7 +124,6 @@ def discover_symbols() -> dict[str, list[dict[str, Any]]]:
         symbol = symbol_info.name
         description = symbol_info.description or ""
 
-        # Only include visible and tradeable symbols
         if not symbol_info.visible:
             continue
 
@@ -159,7 +144,6 @@ def discover_symbols() -> dict[str, list[dict[str, Any]]]:
 
         categorized[category].append(symbol_data)
 
-        # Sort each category by symbol name
     for category in categorized:
         categorized[category].sort(key=lambda x: x["symbol"])
 
@@ -169,10 +153,14 @@ def discover_symbols() -> dict[str, list[dict[str, Any]]]:
 
 
 def print_symbols(categorized: dict[str, list[dict[str, Any]]]) -> None:
-    """Print discovered symbols in a formatted way.
+    """Print discovered symbols to stdout, grouped by category.
+
+    Shows at most the first 20 symbols per category with their descriptions and a count of the rest.
+    Empty categories are skipped.
 
     Args:
-        categorized: Items supplied for the categorized, in input order.
+        categorized: Mapping of category name to symbol records with ``symbol`` and ``description``
+            keys.
     """
     print("\n" + "=" * 80)
     print("DISCOVERED SYMBOLS")
@@ -185,7 +173,7 @@ def print_symbols(categorized: dict[str, list[dict[str, Any]]]) -> None:
         print(f"\n{category.upper()} ({len(symbols)} symbols):")
         print("-" * 80)
 
-        for symbol_data in symbols[:20]:  # Show first 20
+        for symbol_data in symbols[:20]:
             print(f"  {symbol_data['symbol']:15} - {symbol_data['description']}")
 
         if len(symbols) > 20:
@@ -202,13 +190,11 @@ def save_symbols_to_config(categorized: dict[str, list[dict[str, Any]]], config_
     config_dir = Path(config_path).parent
     config_dir.mkdir(parents=True, exist_ok=True)
 
-    # Read existing config if it exists
     existing_config: dict[str, Any] = {}
     if os.path.exists(config_path):
         with open(config_path) as f:
             existing_config = yaml.safe_load(f) or {}
 
-            # Update symbol categories
     if "symbol_categories" not in existing_config:
         existing_config["symbol_categories"] = {}
 
@@ -217,7 +203,6 @@ def save_symbols_to_config(categorized: dict[str, list[dict[str, Any]]], config_
             symbol_names = [s["symbol"] for s in symbols]
             existing_config["symbol_categories"][category] = symbol_names
 
-            # Write updated config
     with open(config_path, "w") as f:
         yaml.dump(existing_config, f, default_flow_style=False, sort_keys=False)
 
@@ -233,21 +218,17 @@ def main() -> None:
         logger.error("Please set LOGIN, PASSWORD, and SERVER in .env")
         return
 
-        # Discover symbols
     categorized = discover_symbols()
 
     if not categorized:
         logger.error("No symbols discovered")
         return
 
-        # Print results
     print_symbols(categorized)
 
-    # Save to config
     config_path = repository_root(__file__) / "config" / "symbols_config.yaml"
     save_symbols_to_config(categorized, str(config_path))
 
-    # Summary
     total_symbols = sum(len(symbols) for symbols in categorized.values())
     print("\n" + "=" * 80)
     print(f"SUMMARY: Discovered {total_symbols} tradeable symbols")

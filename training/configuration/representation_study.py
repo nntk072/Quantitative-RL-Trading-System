@@ -1,4 +1,4 @@
-"""Validation for the additive C-versus-B representation study contract."""
+"""Validation for the additive representation study contract."""
 
 from __future__ import annotations
 
@@ -62,14 +62,17 @@ EQUAL_FIELDS = (
 
 
 def _mapping(value: Any, name: str) -> Mapping[str, Any]:
-    """Return a mapping or reject malformed study configuration values.
+    """Return a configuration value as a mapping, rejecting any other type.
 
     Args:
         value: Candidate value to validate.
-        name: Field name included in validation errors.
+        name: Field name included in the validation error.
 
     Returns:
         The validated mapping.
+
+    Raises:
+        ValueError: When ``value`` is not a mapping.
     """
     if isinstance(value, Mapping):
         return value
@@ -77,14 +80,17 @@ def _mapping(value: Any, name: str) -> Mapping[str, Any]:
 
 
 def parse_local_row_timestamp(value: Any, name: str) -> datetime:
-    """Parse a canonical minute-row timestamp using Europe/Helsinki local time.
+    """Parse a canonical minute-row timestamp expressed in Europe/Helsinki local time.
 
     Args:
-        value: Timestamp string to parse.
-        name: Field name included in validation errors.
+        value: ISO-8601 timestamp string.
+        name: Field name included in the validation error.
 
     Returns:
         The timezone-aware minute timestamp.
+
+    Raises:
+        ValueError: When the value is not an ISO-8601 string, carries no timezone, or is not at minute precision in local time.
     """
     if not isinstance(value, str):
         raise ValueError(f"{name} must be an ISO-8601 timestamp string")
@@ -108,13 +114,16 @@ def parse_local_row_timestamp(value: Any, name: str) -> datetime:
 
 
 def load_representation_study(path: str | Path) -> dict[str, Any]:
-    """Load the versioned representation study and validate its frozen contract.
+    """Load the versioned representation study from YAML and validate its frozen contract.
 
     Args:
         path: YAML study configuration path.
 
     Returns:
         The validated study mapping.
+
+    Raises:
+        ValueError: When the root is not a mapping or the contract fails validation.
     """
     raw = OmegaConf.to_container(OmegaConf.load(Path(path)), resolve=True)
     if not isinstance(raw, Mapping):
@@ -125,13 +134,14 @@ def load_representation_study(path: str | Path) -> dict[str, Any]:
 
 
 def validate_representation_study(study: Mapping[str, Any]) -> None:
-    """Reject changes to the registered C−B contrast, Q0 reference, or scope.
+    """Reject any change to the registered contrast, reference protocol, or scope of the representation study.
 
     Args:
         study: Representation study configuration to validate.
 
-    Returns:
-        None.
+    Raises:
+        ValueError: When the arms, seeds, periods, timezone, reference protocol, outcome sets, or shared-contract fields differ
+            from the registered values.
     """
     if study.get("schema_version") != STUDY_SCHEMA_VERSION:
         raise ValueError("unsupported representation study schema version")

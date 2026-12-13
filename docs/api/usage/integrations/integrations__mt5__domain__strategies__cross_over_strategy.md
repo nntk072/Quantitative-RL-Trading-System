@@ -6,7 +6,7 @@ This page contains 3 public callable records owned by `integrations.mt5.domain.s
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.cross_over_strategy`
 
-**Purpose:** Moving-average crossover strategy for broker-neutral execution.
+**Purpose:** Moving-average trend-state strategy built on a 20-bar and a 50-bar simple average.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.cross_over_strategy.CrossOverStrategy` · **Source:** [integrations/mt5/domain/strategies/cross_over_strategy.py:8](../../../../integrations/mt5/domain/strategies/cross_over_strategy.py#L8)
 
@@ -43,7 +43,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.cross_over_strategy`
 
-**Purpose:** Moving-average crossover strategy for broker-neutral execution.
+**Purpose:** Moving-average trend-state strategy built on a 20-bar and a 50-bar simple average.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.cross_over_strategy.CrossOverStrategy` · **Source:** [integrations/mt5/domain/strategies/cross_over_strategy.py:8](../../../../integrations/mt5/domain/strategies/cross_over_strategy.py#L8)
 
@@ -80,16 +80,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.cross_over_strategy`
 
-**Purpose:** Evaluate the latest bars and return the crossover signal.
+**Purpose:** Return BUY while the 20-bar average is above the 50-bar average, SELL when below.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.cross_over_strategy.CrossOverStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/cross_over_strategy.py:19](../../../../integrations/mt5/domain/strategies/cross_over_strategy.py#L19)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.cross_over_strategy.CrossOverStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/cross_over_strategy.py:23](../../../../integrations/mt5/domain/strategies/cross_over_strategy.py#L23)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Pair of broker symbol and long, short, or neutral signal.
+  Pair of broker symbol and the BUY, SELL, or NONE signal.
   ```
 
 **Observed usage:**

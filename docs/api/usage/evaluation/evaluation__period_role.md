@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.period_role`. 
 
 **Purpose:** Return the last date a run may load for its declared evaluation role.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_input_end` · **Source:** [evaluation/period_role.py:100](../../../../evaluation/period_role.py#L100)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_input_end` · **Source:** [evaluation/period_role.py:104](../../../../evaluation/period_role.py#L104)
 
 **Inputs and outputs:**
 
@@ -158,6 +158,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Inclusive first decision date, or ``None`` for development-only runs.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the test or development dates are missing or not ``YYYY-MM-DD``, or the
+      development period is out of order with the training end or with its own end date.
   ```
 
 **Observed usage:**

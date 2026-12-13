@@ -64,15 +64,26 @@ class PO3IFVGStrategy(TradingStrategy):
         candidate_max_age_bars: int = 5,
         variant_id: str = "po3_ifvg_legacy",
     ):
-        """Initialize PO3IFVGStrategy and its owned state.
+        """Configure the entry mode, gates, and unbound column caches.
 
         Args:
-            enforce_gate: Whether to enable or require the enforce gate.
-            require_asian_context: Whether to enable or require the require asian context.
-            require_price_retest: Require price retest used by the operation described above.
-            entry_mode: Text or path value identifying the entry mode.
-            candidate_max_age_bars: Market bar or price data used for initialize PO3IFVGStrategy and its owned state.
-            variant_id: Text or path value identifying the variant id.
+            enforce_gate: Whether ``validate_entry`` requires a qualified setup.
+            require_asian_context: Whether the Asian-range context is required.
+            require_price_retest: In legacy mode, whether IFVG entries need a
+                retest (``True``, the default when ``None``) or may enter inside
+                a live zone. An FVG entry is always a retest. Either gap may sit
+                on any timeframe. In other modes it must agree with
+                ``entry_mode`` (retest only for ``confirmed_retest``) or be ``None``.
+            entry_mode: ``legacy``, ``confirmed_first_eligible``,
+                ``confirmed_retest`` or ``preconfirmation_exploratory``.
+            candidate_max_age_bars: Maximum age in bars of an IFVG retest
+                candidate; must be at least 1.
+            variant_id: Identifier recorded for this variant.
+
+        Raises:
+            ValueError: If ``entry_mode`` is unsupported,
+                ``candidate_max_age_bars`` is below 1, or
+                ``require_price_retest`` conflicts with a non-legacy ``entry_mode``.
         """
         allowed_modes = {
             "legacy",
@@ -97,8 +108,6 @@ class PO3IFVGStrategy(TradingStrategy):
         self.entry_mode = entry_mode
         self.variant_id = str(variant_id)
         self.candidate_max_age_bars = int(candidate_max_age_bars)
-        # IFVG may enter on a retest or, when this is off, inside a live zone.
-        # An FVG entry is always a retest. Either gap may sit on any timeframe.
         self.require_price_retest = (
             (True if require_price_retest is None else bool(require_price_retest))
             if entry_mode == "legacy"
@@ -115,7 +124,7 @@ class PO3IFVGStrategy(TradingStrategy):
         """Resolve sweep and swing columns once for the step loop.
 
         Args:
-            columns: Items supplied for the columns, in input order.
+            columns: Column labels of the feature frame the environment will serve.
         """
         self._sweep_low = columns_matching(columns, "sweep_low")
         self._sweep_high = columns_matching(columns, "sweep_high")
@@ -129,10 +138,10 @@ class PO3IFVGStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Whether validate entry meets the requested condition.
+            True when the gate is off, else whether ``entry_setup`` matches ``direction``.
         """
         if not self.enforce_gate:
             return True
@@ -146,10 +155,10 @@ class PO3IFVGStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Selected manipulation level for the trade direction.
+            The manipulation low for a long, else the manipulation high; ``None`` when not finite.
         """
         col = "po3_manipulation_low" if direction == 1 else "po3_manipulation_high"
         level = float(row.get(col, np.nan))
@@ -160,20 +169,21 @@ class PO3IFVGStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Mapping from ``str`` keys to ``float`` values.
+            Mode name mapped to a level (NaN when missing): liquidity at the
+            sweep level and the previous-day extreme on the profit side.
         """
 
         def _get(col: str) -> float:
-            """Return PO3IFVGStrategy.
+            """Read a finite level from the row.
 
             Args:
-                col: Text or path value identifying the col.
+                col: Level column name.
 
             Returns:
-                Numeric result returned by ``_get``.
+                The value, or NaN when not finite.
             """
             value = float(row.get(col, np.nan))
             return value if np.isfinite(value) else np.nan
@@ -192,11 +202,12 @@ class PO3IFVGStrategy(TradingStrategy):
         """Swept, or within one ATR of the sweep or manipulation level.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Whether entry liquidity meets the requested condition.
+            True for a sweep on the side, or a manipulation-level distance of
+            at most one ATR (inclusive); False for any other ``direction``.
         """
         if direction == 1:
             return _flag(row, "sweep_low") or _within_atr(row, "manipulation_low_distance_atr")
@@ -212,11 +223,13 @@ class PO3IFVGStrategy(TradingStrategy):
         The PO3 path separately requires an IFVG armed by the current setup.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Whether entry gap meets the requested condition.
+            True when a matching retest flag (retests required) or live-gap
+            flag (retests off) is set on any timeframe; False for any other
+            ``direction``.
         """
         if direction == 1:
             if self.require_price_retest:
@@ -236,10 +249,11 @@ class PO3IFVGStrategy(TradingStrategy):
         both sides, or a swing confirmation on both sides, offers nothing.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``context_direction``.
+            ``1`` long, ``-1`` short, or ``0`` when no side, or both, qualify.
+            The rule depends on ``entry_mode``.
         """
         if self.entry_mode == "confirmed_first_eligible":
             return self._confirmed_ifvg_direction(row)
@@ -257,22 +271,26 @@ class PO3IFVGStrategy(TradingStrategy):
         """True when a qualified PO3 or independent idea matches the side.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Whether entry setup meets the requested condition.
+            True when ``context_direction`` equals a non-zero ``direction``.
         """
         return self.context_direction(row) == direction and direction != 0
 
     def _independent_idea_direction(self, row: pd.Series) -> int:
         """Resolve simultaneous, independent long/short idea contexts.
 
+        A side qualifies on a ready PO3 setup, an order-block retest, a
+        standard-deviation entry, or a gap flag (retest or live per
+        ``require_price_retest``).
+
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``_independent_idea_direction``.
+            ``1`` or ``-1`` when exactly one side qualifies, else ``0``.
         """
         po3_long = self._po3_ready(row, 1)
         po3_short = self._po3_ready(row, -1)
@@ -301,11 +319,13 @@ class PO3IFVGStrategy(TradingStrategy):
         """PO3 requires a same-leg post-IFVG distribution and a live IFVG.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Whether po3 ready meets the requested condition.
+            True when the after-IFVG distribution flag is set, a distribution
+            direction on any timeframe matches ``direction``, and the matching
+            IFVG is active.
         """
         if not _any(row, "po3_distribution_after_ifvg"):
             return False
@@ -323,13 +343,14 @@ class PO3IFVGStrategy(TradingStrategy):
         return matching_distribution and _any(row, f"ifvg_{side}_active")
 
     def _confirmed_ifvg_direction(self, row: pd.Series) -> int:
-        """Process ifvg direction.
+        """Return the distribution direction on a bar with a confirmed IFVG.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``_confirmed_ifvg_direction``.
+            Sign of ``po3_distribution_direction`` when ``po3_ifvg_confirmed``
+            is set, else ``0``.
         """
         confirmed = _flag(row, "po3_ifvg_confirmed")
         direction = float(row.get("po3_distribution_direction", 0.0) or 0.0)
@@ -338,13 +359,15 @@ class PO3IFVGStrategy(TradingStrategy):
         return int(np.sign(direction))
 
     def _retest_direction(self, row: pd.Series) -> int:
-        """Process direction.
+        """Return the side of a single in-age IFVG retest that matches the leg.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``_retest_direction``.
+            ``1`` or ``-1`` when exactly one side has a retest within the age
+            limit and it matches the sign of ``po3_distribution_direction``
+            (which requires the after-IFVG flag); otherwise ``0``.
         """
         if not _flag(row, "po3_distribution_after_ifvg"):
             return 0
@@ -357,14 +380,14 @@ class PO3IFVGStrategy(TradingStrategy):
         return retest_direction if retest_direction == int(np.sign(direction)) else 0
 
     def _candidate_age_ok(self, row: pd.Series, side: str) -> bool:
-        """Process age ok.
+        """Return whether any IFVG age column for ``side`` is within the age limit.
 
         Args:
-            row: Row index or record being processed.
-            side: Text or path value identifying the side.
+            row: Feature row of the decision bar.
+            side: ``bull`` or ``bear``.
 
         Returns:
-            Whether candidate age ok meets the requested condition.
+            True when some finite age lies in ``[1, candidate_max_age_bars]`` (inclusive).
         """
         names = columns_matching(row.index, f"ifvg_{side}_age")
         if not names:
@@ -380,13 +403,13 @@ class PO3IFVGStrategy(TradingStrategy):
 
     @staticmethod
     def _fvg_candidate_direction(row: pd.Series) -> int:
-        """Process candidate direction.
+        """Return the side of an FVG retest flag when exactly one side is set.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``_fvg_candidate_direction``.
+            ``1`` for a bullish retest only, ``-1`` for a bearish one only, else ``0``.
         """
         bull = _any(row, "fvg_retest_bull")
         bear = _any(row, "fvg_retest_bear")
@@ -397,10 +420,13 @@ class PO3IFVGStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Values returned by ``sl_candidates``, in the declared order.
+            ``(name, price)`` finite stop levels: swing, manipulation, sweep
+            and session extremes, live IFVG and FVG zone edges and origins, and,
+            outside legacy mode, the IFVG far edge and through-zone extreme.
+            Empty for any other ``direction``.
         """
         if direction == 1:
             cols = (
@@ -460,14 +486,14 @@ class PO3IFVGStrategy(TradingStrategy):
 
 
 def _flag(row: pd.Series, col: str) -> bool:
-    """Process the requested value.
+    """Return whether the numeric flag column ``col`` is strictly positive.
 
     Args:
-        row: Row index or record being processed.
-        col: Text or path value identifying the col.
+        row: Feature row.
+        col: Flag column name; a missing or NaN value counts as off.
 
     Returns:
-        Whether flag meets the requested condition.
+        True when ``row[col] > 0``.
     """
     return float(row.get(col, 0.0) or 0.0) > 0.0
 
@@ -476,38 +502,38 @@ def _columns(row: pd.Series, stem: str) -> list[str]:
     """``stem`` itself and the same stem on any timeframe prefix.
 
     Args:
-        row: Row index or record being processed.
-        stem: Text or path value identifying the stem.
+        row: Feature row whose index lists the columns.
+        stem: Column name or suffix.
 
     Returns:
-        Values returned by ``_columns``, in the declared order.
+        Matching column names in index order.
     """
     return list(suffix_columns(row.index, (stem,)))
 
 
 def _any(row: pd.Series, stem: str) -> bool:
-    """Process the requested value.
+    """Return whether the flag is on for ``stem`` on any timeframe prefix.
 
     Args:
-        row: Row index or record being processed.
-        stem: Text or path value identifying the stem.
+        row: Feature row.
+        stem: Flag column name or suffix.
 
     Returns:
-        Whether any meets the requested condition.
+        True when any matching column is strictly positive.
     """
     return any(_flag(row, col) for col in _columns(row, stem))
 
 
 def _prefixed(col: str, stem: str, other: str) -> str:
-    """Process the requested value.
+    """Swap the ``stem`` suffix of ``col`` for ``other``, keeping any timeframe prefix.
 
     Args:
-        col: Text or path value identifying the col.
-        stem: Text or path value identifying the stem.
-        other: Text or path value identifying the other.
+        col: Column name equal to ``stem`` or ending with it.
+        stem: Suffix to replace.
+        other: Replacement suffix.
 
     Returns:
-        Text returned by ``_prefixed``.
+        ``other`` when ``col == stem``, else ``col`` with ``stem`` replaced by ``other``.
     """
     if col == stem:
         return other
@@ -522,13 +548,14 @@ def _gap_stops(row: pd.Series, *, active: str, area: str, origin: str) -> list[t
     forward-filled.
 
     Args:
-        row: Row index or record being processed.
-        active: Text or path value identifying the active.
-        area: Text or path value identifying the area.
-        origin: Text or path value identifying the origin.
+        row: Feature row.
+        active: Active-flag column stem.
+        area: Zone-edge column stem.
+        origin: Candle-1 origin column stem.
 
     Returns:
-        Values returned by ``_gap_stops``, in the declared order.
+        ``(column, price)`` pairs for finite edge and origin levels of active
+        zones, edges in sorted column order.
     """
     found: list[tuple[str, float]] = []
     for col in sorted(_columns(row, area)):
@@ -545,14 +572,14 @@ def _gap_stops(row: pd.Series, *, active: str, area: str, origin: str) -> list[t
 
 
 def _within_atr(row: pd.Series, col: str) -> bool:
-    """Process atr.
+    """Return whether a distance column, in ATR units, is within one ATR.
 
     Args:
-        row: Row index or record being processed.
-        col: Text or path value identifying the col.
+        row: Feature row.
+        col: Distance column name.
 
     Returns:
-        Whether within atr meets the requested condition.
+        True when the value is finite and ``abs(value) <= 1.0``.
     """
     value = float(row.get(col, np.nan))
     return bool(np.isfinite(value) and abs(value) <= 1.0)

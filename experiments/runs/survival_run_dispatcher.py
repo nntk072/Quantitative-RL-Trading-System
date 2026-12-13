@@ -1,7 +1,7 @@
-"""Plan 2 confirmatory fit planning and durable work-unit state.
+"""Confirmatory fit planning and durable work-unit state for survival runs.
 
 This module coordinates registered work only. It never changes training
-semantics, chooses a model, resumes a checkpoint, or authorizes H07.
+semantics, chooses a model, resumes a checkpoint, or authorizes a run.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def _source_identity(root: Path) -> dict[str, Any]:
 
 
 def _arm_config_paths(root: Path) -> dict[str, Path]:
-    """Resolve the four registered Plan 2 arm configurations.
+    """Resolve the four registered arm configurations.
 
     Args:
         root: Repository root used to resolve registered files.
@@ -135,7 +135,11 @@ def _data_identities(root: Path) -> dict[str, dict[str, str]]:
         root: Repository root used to resolve registered files.
 
     Returns:
-        The validated metadata required by the caller.
+        Per-arm identity metadata for the quote and representation bundles, checked against the admission audit.
+
+    Raises:
+        ValueError: When the quote/bundle gate file is missing, not verified, when the B/C history
+            contract is violated, when a bundle manifest is missing, or when its hash differs from the audit record.
     """
     path = root / DATA_GATE_PATH
     try:
@@ -183,15 +187,19 @@ def _capacity_lock(
     configs: dict[str, Path],
     capacity_lock_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Load the H05 lock and ensure it matches the selected arm scope.
+    """Load the registered capacity lock and check it against the selected arms, configs, and current sources.
 
     Args:
         root: Repository root used to resolve registered files.
         configs: Arm configuration paths used for identity checks.
-        capacity_lock_path: Optional path to the registered capacity lock.
+        capacity_lock_path: Optional path to the registered capacity lock; defaults to the registered location.
 
     Returns:
-        The validated metadata required by the caller.
+        Lock path and hash, measured throughput, and the reserve factors used by the planner.
+
+    Raises:
+        ValueError: When the lock is missing or not passing, its arms or counts are inconsistent with the
+            configs, a source or config hash differs, or the reserved full-fit runtime exceeds the allocation window.
     """
     path = root / (capacity_lock_path or CAPACITY_LOCK_PATH)
     try:
@@ -356,7 +364,11 @@ def _safe_campaign_id(campaign_id: str) -> None:
     """Reject campaign identifiers that could escape their output directory.
 
     Args:
-        campaign_id: Stable identifier for the campaign run.
+        campaign_id: Candidate identifier; must be one path component of up to 64 letters, digits,
+            dots, underscores, or hyphens, starting with a letter or digit.
+
+    Raises:
+        ValueError: When the identifier is not a string or does not match that pattern.
     """
     if (
         not isinstance(campaign_id, str)
@@ -373,16 +385,21 @@ def build_campaign_plan(
     source_commit: str,
     capacity_lock_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Build the exact registered Q0/B/C fit DAG without creating outputs.
+    """Build the registered campaign plan: every fit and finalize unit, without creating outputs.
 
     Args:
         root: Repository root used to resolve registered files.
-        campaign_id: Stable identifier for the campaign run.
-        source_commit: Frozen source revision assigned to the campaign.
+        campaign_id: Identifier for the campaign run; validated by ``_safe_campaign_id``.
+        source_commit: Source revision the campaign must be built from.
         capacity_lock_path: Optional path to the registered capacity lock.
 
     Returns:
-        The validated metadata required by the caller.
+        The plan mapping, including its units, fit count, and plan hash.
+
+    Raises:
+        ValueError: When the source tree is dirty or not at ``source_commit``, the seed list or fold
+            design differs from the registration, a config is missing, a transition budget differs, the
+            fit count disagrees with the capacity scope, or generated unit IDs or output paths collide.
     """
     root = Path(root).resolve()
     _safe_campaign_id(campaign_id)
@@ -605,7 +622,7 @@ def _make_fit_unit(
 def build_training_command(
     unit: dict[str, Any], campaign: dict[str, Any], python: str
 ) -> list[str]:
-    """Build an exact confirmatory argv without CLI overrides.
+    """Build the training argument list for one registered unit after checking its identity against the campaign.
 
     Args:
         unit: Registered work unit being validated or dispatched.
@@ -613,7 +630,11 @@ def build_training_command(
         python: Python executable used to invoke the training entry point.
 
     Returns:
-        The validated records produced by the operation.
+        The argument list for the training entry point, with no CLI overrides beyond the registered set.
+
+    Raises:
+        ValueError: When the unit kind is unsupported, its config, resolved-config, data-manifest, or
+            source identity differs from the campaign, or a retry carries a resume checkpoint.
     """
     if unit.get("kind") not in {"fit", "finalize"}:
         raise ValueError("unsupported Plan 2 work-unit kind")
@@ -721,11 +742,17 @@ def _atomic_json(path: Path, value: Any) -> None:
 
 
 def initialize_campaign(run_dir: Path, plan: dict[str, Any]) -> None:
-    """Persist a new plan and its pending work units without overwriting state.
+    """Persist a new campaign plan and its pending work units into an empty run directory.
+
+    Re-initializing a directory that already holds the same plan is accepted; a different plan is refused.
 
     Args:
-        run_dir: Directory containing the initialized run state.
-        plan: plan value used by initialize campaign.
+        run_dir: Campaign run directory; created state is written here.
+        plan: Plan mapping produced by ``build_campaign_plan``.
+
+    Raises:
+        ValueError: When the schema version is unsupported, the plan hash is invalid, the directory already
+            holds a different plan, or it is non-empty without a matching identity.
     """
     run_dir = Path(run_dir)
     if plan.get("schema_version") != PLAN_SCHEMA_VERSION:
@@ -764,17 +791,20 @@ def claim_next_work(
     job_id: str | None = None,
     allowed_kinds: set[str] | None = None,
 ) -> dict[str, Any] | None:
-    """Atomically claim one eligible pending unit within per-arm free slots.
+    """Atomically claim one eligible pending unit within the free slots of each arm.
 
     Args:
-        run_dir: Directory containing the initialized run state.
-        node_id: Stable identifier for the worker node.
-        arm_slots: Available concurrent worker slots by research arm.
-        job_id: Slurm job identifier for the active allocation.
-        allowed_kinds: Work-unit kinds eligible for the current dispatch pass.
+        run_dir: Campaign run directory.
+        node_id: Identifier of the claiming node manager.
+        arm_slots: Free concurrent slots per research arm.
+        job_id: Slurm job identifier for the active allocation, recorded on the claim.
+        allowed_kinds: Unit kinds eligible for this dispatch pass; ``None`` allows every kind.
 
     Returns:
-        The validated metadata required by the caller.
+        The claimed unit mapping, or ``None`` when no eligible unit fits the free slots.
+
+    Raises:
+        ValueError: When a pending retry carries a resume checkpoint.
     """
     run_dir = Path(run_dir)
     with _state_lock(run_dir):
@@ -816,12 +846,16 @@ def claim_next_work(
 
 
 def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None:
-    """Record an immutable attempt receipt and advance its durable unit state.
+    """Write an immutable receipt for one worker attempt and advance the unit's durable state.
 
     Args:
-        run_dir: Directory containing the initialized run state.
-        unit_id: Stable identifier of the work unit being updated.
-        attempt: Immutable record describing one worker attempt.
+        run_dir: Campaign run directory.
+        unit_id: Identifier of the work unit being updated.
+        attempt: Record of one worker attempt, including its attempt ID and outcome.
+
+    Raises:
+        ValueError: When the attempt does not match the unit's active claim, or a receipt already exists
+            for it (receipts are never overwritten).
     """
     run_dir = Path(run_dir)
     with _state_lock(run_dir):
@@ -857,15 +891,22 @@ def record_attempt(run_dir: Path, unit_id: str, attempt: dict[str, Any]) -> None
 
 
 def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -> dict[str, Any]:
-    """Archive an interrupted fit and requeue it from its registered seed.
+    """Archive the artifacts of an interrupted fit and requeue it from its registered seed.
+
+    Only fits whose latest attempt was an interruption by a verified allocation timeout are eligible. Each artifact
+    is moved once into a new archive directory inside the campaign root, and the unit is set back to pending.
 
     Args:
-        run_dir: Directory containing the initialized run state.
-        unit: Registered work unit being validated or dispatched.
+        run_dir: Campaign run directory.
+        unit: Registered work unit being requeued.
         reason: Classified reason for the retry disposition.
 
     Returns:
-        The validated metadata required by the caller.
+        The unit's retry disposition with its current status.
+
+    Raises:
+        ValueError: When the unit is not failed with a recorded interruption, the archive path is invalid or
+            already exists, or a registered artifact path is empty, absolute, a symlink, or escapes the campaign root.
     """
     run_dir = Path(run_dir)
     unit_id = str(unit["unit_id"])
@@ -917,8 +958,7 @@ def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -
                 raise ValueError(f"registered {label} escapes the campaign root")
             if source.exists() and not any(source == existing for _label, existing in artifacts):
                 artifacts.append((label, source))
-        # A seed output contains its checkpoint tree; move the parent once so no
-        # partial model or receipt remains visible to the next training attempt.
+        # Drop artifacts nested inside another artifact so each tree moves once, leaving no partial model or receipt.
         artifacts = [
             (label, source)
             for label, source in artifacts
@@ -952,7 +992,7 @@ def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -
                 },
             )
         except Exception:
-            # Keep moved evidence intact and leave the work unit failed for inspection.
+            # Leave archived evidence in place; the unit state is only updated after the archive succeeds.
             raise
         state["status"] = "pending"
         state["retry_disposition"] = {
@@ -968,13 +1008,18 @@ def record_retry_disposition(run_dir: Path, unit: dict[str, Any], reason: str) -
 
 
 def _slurm_job_is_allocation_timeout(job_id: str) -> bool:
-    """Return true only for a terminal allocation-time-limit state.
+    """Return whether a prior Slurm allocation ended only in timeout-type states.
 
     Args:
-        job_id: Slurm job identifier for the active allocation.
+        job_id: Numeric Slurm job identifier of the prior allocation.
 
     Returns:
-        A validity flag and a concise explanation.
+        ``False`` while the allocation is still active; otherwise ``True`` only when every accounting state is
+        ``DEADLINE`` or ``TIMEOUT``.
+
+    Raises:
+        ValueError: When ``job_id`` is not numeric.
+        RuntimeError: When the accounting database reports no state for the allocation.
     """
     if not re.fullmatch(r"\d+", str(job_id)):
         raise ValueError(f"cannot verify non-numeric Slurm allocation id: {job_id!r}")
@@ -997,17 +1042,21 @@ def _slurm_job_is_allocation_timeout(job_id: str) -> bool:
 
 
 def recover_interrupted_claims(run_dir: Path, *, current_job_id: str) -> list[str]:
-    """Requeue timeout-interrupted fits from their original seed after archiving.
+    """Requeue timeout-interrupted fits from their original seed after archiving their artifacts.
 
-    A prior Slurm allocation must be terminal before its claimed work can be
-    changed. Unexpected worker failures stay failed and are never retried here.
+    A prior Slurm allocation must be terminal before its claimed work can be changed. Unexpected worker
+    failures stay failed and are never retried here.
 
     Args:
-        run_dir: Directory containing the initialized run state.
-        current_job_id: Current allocation identifier used during recovery.
+        run_dir: Campaign run directory.
+        current_job_id: Identifier of the current allocation; claims from this allocation are not recovered.
 
     Returns:
-        The validated records produced by the operation.
+        Identifiers of the units requeued by this call.
+
+    Raises:
+        RuntimeError: When a stale claim has no distinct prior allocation, the prior allocation did not end at
+            its time limit, an interrupted finalizer left an invalid artifact, or an interrupted fit could not be archived.
     """
     run_dir = Path(run_dir)
     states_dir = run_dir / "work_units"
@@ -1109,14 +1158,18 @@ def verify_campaign(run_dir: Path) -> dict[str, Any]:
 
 
 def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, int, int]:
-    """Return the worker limits registered for this one-node allocation.
+    """Return the registered worker layout when this allocation is the one-node layout the campaign expects.
 
     Args:
-        node_rank: Rank assigned to this Slurm node manager.
-        worker_limits: worker_limits value used by  slurm layout.
+        node_rank: Rank assigned to this Slurm node manager; must be 0.
+        worker_limits: Registered worker limits with ``workers_total``, ``workers_per_arm``,
+            ``workers_per_gpu``, and ``gpus_total``.
 
     Returns:
-        The result values defined by this operation.
+        ``(workers_total, workers_per_arm, workers_per_gpu)``.
+
+    Raises:
+        RuntimeError: When the node count, visible GPU list, rank, or worker counts differ from the registered layout.
     """
     node_count = int(os.environ.get("SLURM_JOB_NUM_NODES", os.environ.get("SLURM_NNODES", "1")))
     visible = [
@@ -1142,14 +1195,17 @@ def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, i
 def _validate_h07_resource_envelope(
     resources: dict[str, Any], capacity: dict[str, Any]
 ) -> list[int]:
-    """Require at least the CPU and RAM allocation used for H05 throughput.
+    """Check that the allocation has at least the CPU and memory the measured throughput requires.
 
     Args:
         resources: CPU affinity and memory limits reported by the host.
-        capacity: Measured H05 capacity requirements for the campaign.
+        capacity: Measured capacity requirements for the campaign.
 
     Returns:
-        The validated records produced by the operation.
+        The usable CPU IDs.
+
+    Raises:
+        RuntimeError: When the allocation has fewer CPUs than required, or its memory limit is missing or below the requirement.
     """
     cpu_ids = list(resources.get("cpu_ids", []))
     minimum_cpus = int(capacity["minimum_cpus"])
@@ -1170,10 +1226,14 @@ def _validate_h07_resource_envelope(
 
 
 def _validate_h07_gpu_inventory(gpus: list[dict[str, Any]]) -> None:
-    """Require the registered H07 allocation to expose two distinct GH200 GPUs.
+    """Check that the allocation exposes the two distinct GH200 devices with enough free memory.
 
     Args:
-        gpus: Visible GPU inventory records.
+        gpus: Visible GPU inventory records, each with a name, UUID, and free memory in bytes.
+
+    Raises:
+        RuntimeError: When the device count is not two, a device is not a GH200, a UUID is missing or duplicated,
+            or a device has less than 20 GiB free.
     """
     if len(gpus) != 2:
         raise RuntimeError("H07 requires exactly two visible GH200 devices")
@@ -1187,13 +1247,16 @@ def _validate_h07_gpu_inventory(gpus: list[dict[str, Any]]) -> None:
 
 
 def _remaining_allocation_seconds(job_id: str) -> float:
-    """Read Slurm's time-left field without timezone assumptions or new steps.
+    """Return the remaining time of a Slurm allocation from its ``squeue`` time-left field.
 
     Args:
         job_id: Slurm job identifier for the active allocation.
 
     Returns:
-        The result required by the caller.
+        Remaining seconds, floored at ``0.0``.
+
+    Raises:
+        RuntimeError: When the time-left value is unlimited, unset, invalid, or cannot be parsed.
     """
     output = subprocess.check_output(
         ["squeue", "--noheader", "--jobs", job_id, "--format=%L"],
@@ -1475,16 +1538,21 @@ def run_node_manager(
     max_workers: int | None = None,
     preflight_only: bool = False,
 ) -> int:
-    """Dispatch eligible fits as direct children under one persistent Slurm step.
+    """Run one node manager that dispatches eligible fits as child processes inside one persistent Slurm step.
 
     Args:
-        run_dir: Directory containing the initialized campaign state.
+        run_dir: Campaign run directory holding the initialized state.
         node_rank: Rank assigned to this Slurm node manager.
-        max_workers: Optional cap no larger than the registered worker layout.
-        preflight_only: Validate allocation resources without starting workers.
+        max_workers: Optional cap on concurrent workers; must not exceed the registered layout.
+        preflight_only: When true, validate the allocation resources and return without starting workers.
 
     Returns:
-        Zero after a clean drain, or a nonzero worker-failure result.
+        ``0`` after the manager finishes, including after a preflight-only validation.
+
+    Raises:
+        RuntimeError: When the allocation is not an active Slurm allocation, the source tree is dirty or
+            differs from the campaign, ``max_workers`` is out of range, a final admission receipt is missing or
+            invalid, or a claim remains active after recovery.
     """
     run_dir = Path(run_dir).resolve()
     campaign = json.loads((run_dir / "campaign.json").read_text(encoding="utf-8"))
@@ -1646,7 +1714,7 @@ def run_node_manager(
             fit_reserve = float(campaign["capacity_lock"]["fit_admission_limit_hours"]) * 3600
             while not stop_admitting and len(active) < worker_limit:
                 arm_slots = {arm: max(0, per_arm_limit - arm_active[arm]) for arm in ARMS}
-                # Finalizers are not training fits and receive a short drain allowance.
+                # Finalizers are not training fits, so they may use the short drain allowance.
                 allow_finalizer_only = remaining < fit_reserve
                 minimum_remaining = 900 if allow_finalizer_only else fit_reserve
                 if remaining < minimum_remaining:
@@ -1665,7 +1733,7 @@ def run_node_manager(
                 ]
                 free_cpus = [cpu for cpu in cpu_ids if cpu not in assigned_cpus]
                 if not available_gpu_slots or not free_cpus:
-                    # Preserve the claim as an incomplete attempt; never silently enqueue it.
+                    # Keep the claim as an incomplete attempt; it is never silently re-enqueued.
                     record_attempt(
                         run_dir,
                         unit["unit_id"],

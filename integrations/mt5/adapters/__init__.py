@@ -1,3 +1,5 @@
+"""Broker-neutral interfaces that the MetaTrader integration implements."""
+
 __all__ = ["Trader", "TradingStrategy", "TradingData"]
 
 from integrations.mt5.adapters.data import TradingData

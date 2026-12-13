@@ -20,7 +20,7 @@ Runs are deduplicated only on identical full run identities
 EXECUTION-DAG `train` node. There is no Cartesian product: manifest axes are
 explicit and filtered by the compatibility predicates.
 
-The generated [model and experiment catalog](../../docs/model_variants.md)
+The generated [model and experiment catalog](../../docs/reference/model_variants.md)
 must be checked after resolver or catalog metadata changes. See
 [`experiments/README.md`](../README.md).
 

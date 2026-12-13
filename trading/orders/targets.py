@@ -21,14 +21,22 @@ _PRICE_TOL = 1e-4
 def collapse_levels(
     items: list[tuple[str, float]], *, price_increment: float | None = None
 ) -> list[tuple[str, float]]:
-    """Merge prices within ``1e-4`` and join their names with ``|``.
+    """Merge equal levels and join their names with ``|``.
+
+    Without ``price_increment`` two prices merge when they differ by at most
+    ``1e-4``; with it they merge when they round to the same tick. Non-finite
+    prices are dropped. The first price seen is kept for a merged group.
 
     Args:
-        items: Items supplied for the items, in input order.
-        price_increment: Price increment used by the operation described above.
+        items: ``(name, price)`` pairs in input order.
+        price_increment: Tick size used to compare prices, or ``None`` for the
+            absolute ``1e-4`` tolerance.
 
     Returns:
-        Values returned by ``collapse_levels``, in the declared order.
+        ``(joined_names, price)`` pairs in first-seen order.
+
+    Raises:
+        ValueError: If ``price_increment`` is given and is not finite and positive.
     """
     if price_increment is not None and (not np.isfinite(price_increment) or price_increment <= 0.0):
         raise ValueError("price_increment must be finite and positive")
@@ -69,8 +77,23 @@ def target_menu(
     price_increment: float | None = None,
     source_prices: dict[str, float] | None = None,
     min_timeframe: str | None = None,
+    include_projections: bool = True,
 ) -> list[tuple[str, float, float]]:
     """Build eligible take-profit prices from reward-risk and market-structure levels.
+
+    Candidates are the direction's swing, session, previous-day and
+    previous-week levels, higher-timeframe swings, active order-block and gap
+    levels, and (optionally) swing-leg extensions. A candidate is dropped when
+    it is not finite and positive, belongs to a timeframe below
+    ``min_timeframe``, has a ``<name>_confirmed_at`` later than the row's
+    decision time (or the row has no timestamp), is not beyond ``entry_price``
+    in the trade direction, is nearer than ``stop_dist`` (tolerance ``1e-12``),
+    or is farther than ``max_tp_distance`` (tolerance ``1e-9``). The reward-to-risk
+    window is applied last; see the comment at that step.
+
+    With ``price_increment``, long levels floor and short levels ceil to the
+    tick (never beyond the level), after ``front_run_pts`` is moved toward
+    entry. Mutates ``source_prices`` in place when it is supplied.
 
     Args:
         direction: Trade direction, positive for long and negative for short.
@@ -83,10 +106,16 @@ def target_menu(
         front_run_pts: Offset used to avoid placing targets directly on levels.
         price_increment: Optional instrument tick size.
         source_prices: Optional explicit source-level prices.
+        include_projections: Whether standard-deviation extensions count as levels.
         min_timeframe: Optional minimum timeframe accepted for a target.
 
     Returns:
-        Ordered target candidates that pass direction and distance checks.
+        ``(names, price, distance_from_entry)`` triples sorted nearest first.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``1``, ``front_run_pts``
+            is negative or non-finite, ``price_increment`` is not finite and
+            positive, or an ``htf`` or ``min_timeframe`` label is unknown.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
@@ -140,11 +169,15 @@ def target_menu(
     raw.extend(suffixed_levels(row, gap_suffixes))
     # TP extensions belong to the confirmed swing leg and are available to
     # every entry idea. The stop menu keeps its separate, nearer-level cap.
-    raw.extend(deviation_candidates(row, allow_extreme_extension=True))
+    # Projections are prices the market may never have traded; a caller can leave them out.
+    if include_projections:
+        raw.extend(deviation_candidates(row, allow_extreme_extension=True))
+    # An inactive gap or zone is stored as 0, which is not a price.
+    raw = [(name, level) for name, level in raw if level > 0.0]
     if source_prices is not None:
         source_prices.update((name, float(price)) for name, price in raw)
-        # A known confirmation after the decision is never eligible. The pivot
-        # origin (`*_time`) is not a confirmation time and is not used here.
+    # A known confirmation after the decision is never eligible. The pivot
+    # origin (`*_time`) is not a confirmation time and is not used here.
     decision_at = getattr(row, "name", None)
     if not isinstance(decision_at, pd.Timestamp):
         decision_at = None
@@ -188,15 +221,12 @@ def target_menu(
             continue
         if np.isfinite(room) and dist > room + 1e-9:
             continue
-            # strategy.risk.rr_range is the promised reward-to-risk window. It was
-            # read into TradingEnv.rr_ratio_range and then never applied to the
-            # menu, so ~44% of trades settled outside [1.5, 5.0].
         implied = dist / stop_dist if stop_dist > 1e-12 else float("inf")
         ranked.append((name, float(level), dist, rr_lo - 1e-9 <= implied <= rr_hi + 1e-9))
-        # Enforce the window whenever the bar offers at least one level inside it.
-        # Falling back when nothing qualifies keeps the menu usable instead of
-        # rejecting a setup purely because no structural level happened to land in
-        # the window — a stop that exists is still better than no trade at all.
+    # The configured strategy.risk.rr_range is the window this menu must enforce, so a
+    # level outside it is dropped whenever any level lies inside it. Only when no level
+    # lies inside does the full ranked list stay, so a setup is not rejected solely for
+    # lack of a structural level in the window.
     legal = [item for item in ranked if item[3]]
     chosen = legal or ranked
     menu = [(name, level, dist) for name, level, dist, _in_range in chosen]
@@ -218,11 +248,12 @@ def deviation_candidates(
     target choices disagree with the feature/plot source.
 
     Args:
-        row: Row index or record being processed.
-        allow_extreme_extension: Whether to enable or require the allow extreme extension.
+        row: Feature row whose ``index`` names the precomputed level columns.
+        allow_extreme_extension: If true, include levels down to -8.0; otherwise
+            only levels at or above -4.0.
 
     Returns:
-        Values returned by ``deviation_candidates``, in the declared order.
+        ``(column_name, price)`` pairs for finite levels, in column order.
     """
     minimum_level = -8.0 if allow_extreme_extension else -4.0
     out: list[tuple[str, float]] = []

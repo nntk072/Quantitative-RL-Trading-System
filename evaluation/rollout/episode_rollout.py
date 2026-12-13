@@ -101,6 +101,9 @@ def run_episode(
 
     Returns:
         Metrics computed over the collected equity curve and trades.
+
+    Raises:
+        ValueError: If the episode produced no steps, so its equity curve is empty.
     """
     steps_taken = collect_episode_steps(env, action_fn, max_steps=max_steps)
     equities = steps_taken.equities
@@ -125,7 +128,7 @@ def run_episode(
     extras["incomplete_positions"] = float(incomplete_positions)
     extras["entry_active"] = float(bool(trade_pnls))
     # Entry-state lifecycle + refusal funnel, so a collapsing FSM is
-    # distinguishable from a working one in the report (Tier 1 capture).
+    # distinguishable from a working one in the report.
     entry_diag = getattr(env, "_entry_diag", None)
     if entry_diag:
         opened = float(entry_diag.get("opened", 0))

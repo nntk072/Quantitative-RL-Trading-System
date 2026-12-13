@@ -89,6 +89,11 @@ def _time_subproc(spec: EnvSpec, n_envs: int, steps: int, seed: int) -> dict[str
 
 
 def main() -> None:
+    """Profile one environment step loop with ``cProfile`` and write the timing report.
+
+    Raises:
+        SystemExit: If ``--steps`` is not positive.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--bundle-dir", type=Path, required=True)

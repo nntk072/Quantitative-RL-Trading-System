@@ -22,13 +22,16 @@ log = logging.getLogger(__name__)
 
 
 def _prepare_training_configuration(args: Any | None = None) -> TrainingConfigurationStage:
-    """Prepare training configuration.
+    """Resolve the training configuration, device, and runtime settings from the parsed arguments.
 
     Args:
-        args: Optional parsed training arguments; parse process arguments when omitted.
+        args: Parsed training arguments; the process arguments are parsed when omitted.
 
     Returns:
-        Configuration, device, and runtime settings for the training run.
+        The configuration stage with the resolved configuration, device, and runtime settings.
+
+    Raises:
+        SystemExit: When an argument conflicts with the selected quality variant or the VAE options are incomplete.
     """
     args = args or parse_train_args()
 
@@ -99,7 +102,6 @@ def _prepare_training_configuration(args: Any | None = None) -> TrainingConfigur
         cfg.ppo.n_epochs,
     )
 
-    # Override for MVP mode
     if args.mvp:
         log.info("MVP mode: using first 30 days of training data")
         cfg.training.use_m1_only = True

@@ -15,13 +15,14 @@ This page contains 6 public callable records owned by `market_data.cache.bars`. 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
+  cache_path: Path of the bar parquet file.
   ```
 
 - **Returns:**
 
   ```text
-  Whether bar cache is complete meets the requested condition.
+  ``True`` only when the parquet matches its manifest and the identity and row-count checks
+  pass; ``False`` otherwise.
   ```
 
 **Observed usage:**
@@ -86,13 +87,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
+  cache_path: Path of the bar parquet file.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``bar_cache_manifest_path``.
+  The manifest path, ``<cache_path>.manifest.json``.
   ```
 
 **Observed usage:**
@@ -117,7 +118,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `bar_cache_is_complete`](../../../../market_data/cache/bars.py#L61)
+2. [production caller: `bar_cache_is_complete`](../../../../market_data/cache/bars.py#L65)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -142,7 +143,7 @@ def bar_cache_is_complete(cache_path: str | Path) -> bool:
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.cache.bars`
 
-**Purpose:** Build the canonical bar-cache path from its semantic cache version.
+**Purpose:** Build the canonical bar-cache parquet path from its semantic cache version.
 
 **Exact API:** {py:obj}`market_data.cache.bars.bar_cache_path` · **Source:** [market_data/cache/bars.py:23](../../../../market_data/cache/bars.py#L23)
 
@@ -151,21 +152,21 @@ def bar_cache_is_complete(cache_path: str | Path) -> bool:
 - **Args:**
 
   ```text
-  cache_dir: Directory used to store or read cached data.
-  symbol: Text or path value identifying the symbol.
-  timeframe: Text or path value identifying the timeframe.
-  cache_version: Text or path value identifying the cache version.
+  cache_dir: Directory that holds bar-cache parquet files.
+  symbol: Instrument symbol embedded in the file name.
+  timeframe: Bar timeframe label embedded in the file name.
+  cache_version: Cache version tag embedded in the file name.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``bar_cache_path``.
+  ``<cache_dir>/<symbol>_<timeframe>_<cache_version>.parquet``. No file is created or checked.
   ```
 
 **Observed usage:**
 
-1. [production caller: `run_pipeline`](../../../../market_data/loading/market_data_ingestion.py#L285)
+1. [production caller: `run_pipeline`](../../../../market_data/loading/market_data_ingestion.py#L318)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -196,23 +197,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Describe every source and configuration input that changes cached bars.
 
-**Exact API:** {py:obj}`market_data.cache.bars.build_bar_cache_identity` · **Source:** [market_data/cache/bars.py:69](../../../../market_data/cache/bars.py#L69)
+**Exact API:** {py:obj}`market_data.cache.bars.build_bar_cache_identity` · **Source:** [market_data/cache/bars.py:73](../../../../market_data/cache/bars.py#L73)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  dataset_id: Text or path value identifying the dataset id.
-  symbol: Text or path value identifying the symbol.
-  timeframe: Text or path value identifying the timeframe.
-  source_identity: Text or path value identifying the source identity.
-  timezone: Text or path value identifying the timezone.
+  dataset_id: Identifier of the source dataset.
+  symbol: Instrument symbol.
+  timeframe: Bar timeframe label.
+  source_identity: Identity of the source bytes the bars were built from.
+  timezone: Timezone label used to interpret source timestamps.
   session_timezone: IANA timezone used for session labels.
   source_clock_model: Interpretation of source timestamp wall labels.
-  ny_session_end: Text or path value identifying the ny session end.
-  timestamp_convention: Text or path value identifying the timestamp convention.
-  price_grid_identity: Price grid identity used by the operation described above.
+  ny_session_end: New York session end label that fixes the session boundary.
+  timestamp_convention: Convention the bar timestamps follow (for example open or close).
+  price_grid_identity: Identity of the price grid applied to the bars, or ``None`` if none.
   start_inclusive: Optional first local calendar date included in the cache.
   end_inclusive: Optional last local calendar date included in the cache.
   ```
@@ -220,12 +221,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Mapping with ``schema_version``, ``transform``, ``cache_id`` and the ``inputs`` that were
+  hashed into the id.
   ```
 
 **Observed usage:**
 
-1. [production caller: `run_pipeline`](../../../../market_data/loading/market_data_ingestion.py#L311)
+1. [production caller: `run_pipeline`](../../../../market_data/loading/market_data_ingestion.py#L344)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -271,23 +273,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.cache.bars`
 
-**Purpose:** Load a complete cache only when its semantic identity and shape match.
+**Purpose:** Load a complete bar cache only when its semantic identity and shape match.
 
-**Exact API:** {py:obj}`market_data.cache.bars.load_bar_cache` · **Source:** [market_data/cache/bars.py:130](../../../../market_data/cache/bars.py#L130)
+**Exact API:** {py:obj}`market_data.cache.bars.load_bar_cache` · **Source:** [market_data/cache/bars.py:138](../../../../market_data/cache/bars.py#L138)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
-  expected_identity: Key-value data used for the expected identity.
+  cache_path: Path of the bar parquet file.
+  expected_identity: Identity mapping the stored manifest must equal exactly.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``load_bar_cache``.
+  The cached frame, or ``None`` when the cache is missing, incomplete, has a different
+  identity, or its index is not strictly increasing and unique.
   ```
 
 **Observed usage:**
@@ -333,24 +336,31 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.cache.bars`
 
-**Purpose:** Atomically publish a parquet cache, then its completion manifest.
+**Purpose:** Atomically publish a bar parquet cache, then its completion manifest.
 
-**Exact API:** {py:obj}`market_data.cache.bars.write_bar_cache` · **Source:** [market_data/cache/bars.py:145](../../../../market_data/cache/bars.py#L145)
+**Exact API:** {py:obj}`market_data.cache.bars.write_bar_cache` · **Source:** [market_data/cache/bars.py:154](../../../../market_data/cache/bars.py#L154)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
-  frame: Input data frame to process.
-  identity: Key-value data used for the identity.
+  cache_path: Destination parquet path.
+  frame: Bars to write; the index is stored. A later load rejects the cache unless the index
+      is unique and ascending.
+  identity: Identity mapping recorded in the manifest.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_bar_cache``.
+  The parquet path that was written.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``frame`` is empty.
   ```
 
 **Observed usage:**

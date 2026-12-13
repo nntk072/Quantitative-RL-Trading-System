@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `trading.baselines.lstm_cl
 
 **Purpose:** Fixed-position-size strategy driven by a trained classifier.
 
-**Exact API:** {py:obj}`trading.baselines.lstm_classifier.LSTMStrategy` · **Source:** [trading/baselines/lstm_classifier.py:156](../../../../trading/baselines/lstm_classifier.py#L156)
+**Exact API:** {py:obj}`trading.baselines.lstm_classifier.LSTMStrategy` · **Source:** [trading/baselines/lstm_classifier.py:159](../../../../trading/baselines/lstm_classifier.py#L159)
 
 **Observed usage:**
 
@@ -59,7 +59,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Small LSTM over feature windows producing a 3-class direction logit.
 
-**Exact API:** {py:obj}`trading.baselines.lstm_classifier.LSTMSweepClassifier` · **Source:** [trading/baselines/lstm_classifier.py:114](../../../../trading/baselines/lstm_classifier.py#L114)
+**Exact API:** {py:obj}`trading.baselines.lstm_classifier.LSTMSweepClassifier` · **Source:** [trading/baselines/lstm_classifier.py:116](../../../../trading/baselines/lstm_classifier.py#L116)
 
 **Observed usage:**
 
@@ -107,6 +107,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ```text
   Tuple ``(X, y)`` where ``X`` is ``(n_samples, window, n_features)``
   float32 and ``y`` is ``(n_samples,)`` int64 with values in {-1, 0, 1}.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If no asian/london high or low is finite anywhere, or no
+      sample can be formed from ``bars``.
   ```
 
 **Observed usage:**
@@ -163,20 +170,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return logits of shape ``(batch, 3)`` for classes {-1, 0, 1}.
 
-**Exact API:** {py:obj}`trading.baselines.lstm_classifier.LSTMSweepClassifier.forward` · **Source:** [trading/baselines/lstm_classifier.py:142](../../../../trading/baselines/lstm_classifier.py#L142)
+**Exact API:** {py:obj}`trading.baselines.lstm_classifier.LSTMSweepClassifier.forward` · **Source:** [trading/baselines/lstm_classifier.py:144](../../../../trading/baselines/lstm_classifier.py#L144)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  x: X used by the operation described above.
+  x: Feature windows of shape ``(batch, time, n_features)``.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return logits of shape ``(batch, 3)`` for classes {-1, 0, 1}.
+  Logits of shape ``(batch, 3)`` from the last LSTM step, columns
+  ordered as classes -1, 0, +1.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

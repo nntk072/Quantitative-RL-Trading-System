@@ -20,14 +20,25 @@ RUNTIME_STATE_SCHEMA = "sb3-training-runtime-v1"
 
 
 def capture_training_runtime(model: Any, callback_root: Any | None = None) -> dict[str, Any]:
-    """Capture RNG streams, current rollout observations, and each environment state.
+    """Capture the state needed to resume training exactly at a rollout boundary.
+
+    The captured state covers the model timestep, device, the current observation and episode
+    starts, each environment's ``checkpoint_state``, callback state, and the Python, NumPy, and
+    Torch (CPU and every CUDA device) RNG streams. Arrays and tensors are copied, so later training
+    does not change the returned dict.
 
     Args:
-        model: Training model whose resumable state is captured or restored.
-        callback_root: Rebuilt callback tree receiving the saved state.
+        model: Training model with an attached serial vector environment.
+        callback_root: Callback tree whose picklable attributes are captured. ``None`` captures no
+            callback state.
 
     Returns:
-        The validated metadata required by the caller.
+        Dict with keys ``schema``, ``num_timesteps``, ``device``, ``last_obs``,
+        ``last_episode_starts``, ``environment_states``, ``callback_states``, and ``rng``.
+
+    Raises:
+        ValueError: If the model has no attached environment, or the environment is not a serial
+            vector environment (it has no ``envs`` attribute).
     """
     env = model.get_env()
     if env is None:
@@ -57,11 +68,21 @@ def capture_training_runtime(model: Any, callback_root: Any | None = None) -> di
 
 
 def restore_training_runtime(model: Any, state: Mapping[str, Any]) -> None:
-    """Restore captured runtime into the identically configured loaded model and env.
+    """Restore a captured runtime into a freshly loaded model and its prepared environment.
+
+    Restores the environment states, the current observation and episode starts, and the RNG
+    streams. Callback states are not applied here. A non-empty list is stored on the model as
+    ``_pending_training_callback_states`` for ``callbacks_with_restored_runtime`` to consume.
 
     Args:
-        model: Training model whose resumable state is captured or restored.
-        state: Previously captured state restored into the runtime object.
+        model: Freshly loaded model, configured identically to the one that was captured.
+        state: Mapping returned by ``capture_training_runtime`` or ``load_training_runtime``.
+
+    Raises:
+        ValueError: If the schema is unsupported, the model has no environment or it is not
+            serial, the environment count or device differs, the timestep differs from the SB3
+            checkpoint, the rollout or RNG state is missing, the callback state is not a list, or
+            the captured CUDA RNG does not match the available devices.
     """
     if state.get("schema") != RUNTIME_STATE_SCHEMA:
         raise ValueError("unsupported SB3 training runtime state schema")
@@ -106,26 +127,29 @@ def restore_training_runtime(model: Any, state: Mapping[str, Any]) -> None:
 
 
 def training_runtime_path(checkpoint_path: Path) -> Path:
-    """Return the sidecar path for a resumable SB3 checkpoint.
+    """Return the runtime sidecar path for a resumable SB3 checkpoint.
 
     Args:
-        checkpoint_path: Checkpoint archive associated with the receipt.
+        checkpoint_path: Checkpoint archive the sidecar belongs to.
 
     Returns:
-        The result required by the caller.
+        ``checkpoint_path`` with ``.runtime`` appended.
     """
     return Path(f"{checkpoint_path}.runtime")
 
 
 def write_training_runtime(model: Any, path: Path) -> str:
-    """Atomically persist runtime state and return its SHA-256 digest.
+    """Capture the model's runtime, write it atomically to ``path``, and return its digest.
+
+    No callback state is captured on this path because no callback tree is passed. Use
+    ``serialize_training_runtime`` with a callback root when callback state must be kept.
 
     Args:
-        model: Training model whose resumable state is captured or restored.
-        path: File path read or updated by this operation.
+        model: Training model with an attached serial vector environment.
+        path: Destination file for the pickled runtime payload.
 
     Returns:
-        The resulting text value.
+        SHA-256 hex digest of the written payload bytes.
     """
     payload = serialize_training_runtime(model)
     write_training_runtime_payload(path, payload)
@@ -133,14 +157,14 @@ def write_training_runtime(model: Any, path: Path) -> str:
 
 
 def serialize_training_runtime(model: Any, callback_root: Any | None = None) -> bytes:
-    """Serialize one immutable snapshot for writing beside multiple checkpoint aliases.
+    """Serialize one runtime snapshot so it can be written beside several checkpoint aliases.
 
     Args:
-        model: Training model whose resumable state is captured or restored.
-        callback_root: Rebuilt callback tree receiving the saved state.
+        model: Training model with an attached serial vector environment.
+        callback_root: Callback tree whose picklable attributes are captured, or ``None``.
 
     Returns:
-        The result required by the caller.
+        Pickle bytes, using the highest pickle protocol, of ``capture_training_runtime``.
     """
     return pickle.dumps(
         capture_training_runtime(model, callback_root), protocol=pickle.HIGHEST_PROTOCOL
@@ -148,13 +172,24 @@ def serialize_training_runtime(model: Any, callback_root: Any | None = None) -> 
 
 
 def capture_callback_states(callback_root: Any | None) -> list[dict[str, Any]]:
-    """Capture callback-owned state without model, environment, or code references.
+    """Capture each callback's instance attributes, leaving out references to the training objects.
+
+    Skips ``TrainingRuntimeRestoreCallback`` instances, and skips the attributes ``model``,
+    ``training_env``, ``logger``, ``locals``, ``globals``, and ``parent``. Callable attributes are
+    skipped too. Every other attribute is deep-copied. The ``index`` of each record is the callback's
+    position in the full callback list.
 
     Args:
-        callback_root: Rebuilt callback tree receiving the saved state.
+        callback_root: A list of callbacks, an object with a ``callbacks`` attribute such as
+            ``CallbackList``, a single callback, or ``None``.
 
     Returns:
-        The validated records produced by the operation.
+        One record per captured callback, each a dict with ``index``, ``class`` (the fully
+        qualified class name), and ``values``. Empty when ``callback_root`` is ``None``.
+
+    Raises:
+        TypeError: If an attribute cannot be deep-copied. The message names the callback class and
+            attribute.
     """
     if callback_root is None:
         return []
@@ -190,11 +225,19 @@ def capture_callback_states(callback_root: Any | None) -> list[dict[str, Any]]:
 
 
 def restore_callback_states(callback_root: Any, states: list[dict[str, Any]]) -> None:
-    """Apply callback state only when the rebuilt callback tree matches its snapshot.
+    """Apply captured callback state, but only when the rebuilt callbacks match the snapshot.
+
+    Restore callbacks are excluded from the comparison. Each rebuilt callback must have the
+    recorded position and fully qualified class name. Each captured value is deep-copied onto
+    the callback with ``setattr``.
 
     Args:
-        callback_root: Rebuilt callback tree receiving the saved state.
-        states: Saved callback state records restored at training start.
+        callback_root: Rebuilt callbacks, in the same accepted forms as ``capture_callback_states``.
+        states: Records produced by ``capture_callback_states``.
+
+    Raises:
+        ValueError: If the callback count differs, a callback's position or class differs, or a
+            record has no ``values`` mapping.
     """
     callbacks = (
         callback_root
@@ -220,41 +263,56 @@ def restore_callback_states(callback_root: Any, states: list[dict[str, Any]]) ->
 
 
 class TrainingRuntimeRestoreCallback(BaseCallback):
-    """Restore callback-local state after rebuilt callbacks run their start hooks."""
+    """Restore callback-local state after rebuilt callbacks run their start hooks.
+
+    The callback is appended after the rebuilt callbacks by ``callbacks_with_restored_runtime``.
+    Its ``_on_training_start`` hook runs after theirs, so the restored values are the last word.
+    """
 
     def __init__(self, states: list[dict[str, Any]], callback_root: Any) -> None:
-        """Store callback snapshots and the rebuilt callback tree to restore.
+        """Store the captured callback records and the rebuilt callbacks they apply to.
 
         Args:
-            states: Saved callback state records restored at training start.
-            callback_root: Rebuilt callback tree receiving the saved state.
+            states: Records produced by ``capture_callback_states``.
+            callback_root: Rebuilt callbacks that receive the records.
         """
         super().__init__(verbose=0)
         self.states = states
         self.callback_root = callback_root
 
     def _on_training_start(self) -> None:
-        """Restore callback-local values after callbacks initialize."""
+        """Apply the captured callback state through ``restore_callback_states``.
+
+        Raises:
+            ValueError: Propagated from ``restore_callback_states`` when the rebuilt callbacks do
+                not match the snapshot.
+        """
         restore_callback_states(self.callback_root, self.states)
 
     def _on_step(self) -> bool:
-        """Continue training after the one-time callback restoration.
+        """Let training continue after the one-time restore.
 
         Returns:
-            A validity flag and a concise explanation.
+            Always True, so this callback never stops training.
         """
         return True
 
 
 def callbacks_with_restored_runtime(callbacks: Any, model: Any) -> Any:
-    """Append a final training-start hook when a checkpoint carries callback state.
+    """Return the training callbacks, with a restore callback appended when state is pending.
+
+    When ``model`` holds no pending callback state, ``callbacks`` is returned unchanged. Otherwise
+    a new list is built from the callbacks, with a ``TrainingRuntimeRestoreCallback`` appended and
+    the pending state removed from ``model``. A ``CallbackList`` is unwrapped into a plain list.
+    In both cases ``model._checkpoint_callback_root`` is set to the callback root.
 
     Args:
-        callbacks: Rebuilt training callbacks to wrap when state is pending.
-        model: Training model whose resumable state is captured or restored.
+        callbacks: Training callbacks: a list, a ``CallbackList``, or a single callback.
+        model: Model that may hold ``_pending_training_callback_states``. Modified in place.
 
     Returns:
-        The result required by the caller.
+        The callbacks to train with: ``callbacks`` itself when no state is pending, otherwise a
+        new list that ends with the restore callback.
     """
     states = getattr(model, "_pending_training_callback_states", None)
     if not states:
@@ -274,24 +332,31 @@ def callbacks_with_restored_runtime(callbacks: Any, model: Any) -> Any:
 
 
 def write_training_runtime_payload(path: Path, payload: bytes) -> None:
-    """Atomically write an already captured runtime payload.
+    """Write an already serialized runtime payload to ``path`` atomically.
 
     Args:
-        path: File path read or updated by this operation.
-        payload: payload value used by write training runtime payload.
+        path: Destination file.
+        payload: Bytes produced by ``serialize_training_runtime``.
     """
     write_bytes_atomic(path, payload)
 
 
 def load_training_runtime(path: Path, *, expected_sha256: str) -> dict[str, Any]:
-    """Load a runtime sidecar only when its exact registered digest matches.
+    """Load a runtime sidecar, but only after its bytes match the registered SHA-256 digest.
+
+    The digest is checked before ``pickle.loads`` runs, so the sidecar is only unpickled when it
+    is the exact file the receipt recorded.
 
     Args:
-        path: File path read or updated by this operation.
-        expected_sha256: expected_sha256 value used by load training runtime.
+        path: Runtime sidecar file, as produced by ``training_runtime_path``.
+        expected_sha256: SHA-256 hex digest recorded for this sidecar in its checkpoint receipt.
 
     Returns:
-        The validated metadata required by the caller.
+        Runtime state dict as produced by ``capture_training_runtime``.
+
+    Raises:
+        ValueError: If the digest does not match, or the unpickled payload is not a dict with the
+            expected schema.
     """
     payload = Path(path).read_bytes()
     observed_sha256 = hashlib.sha256(payload).hexdigest()

@@ -165,11 +165,7 @@ def _new(name: str):
 
 @pytest.mark.parametrize(
     "name",
-    [
-        str(v["name"])
-        for v in load_experiments()["variants"]
-        if not str(v["name"]).startswith("thesis_v102_")
-    ],
+    [str(v["name"]) for v in load_experiments()["variants"]],
 )
 def test_resolver_matches_legacy_config(name: str) -> None:
     legacy = _flatten(_legacy(name))

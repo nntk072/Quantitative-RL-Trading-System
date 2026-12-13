@@ -1,6 +1,6 @@
 # Trading · `execution.costs`
 
-This page contains 4 public callable records owned by `trading.execution.costs`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 5 public callable records owned by `trading.execution.costs`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `CostModel`
 
@@ -8,7 +8,9 @@ This page contains 4 public callable records owned by `trading.execution.costs`.
 
 **Purpose:** Holds cost parameters and computes fill costs.
 
-**Exact API:** {py:obj}`trading.execution.costs.CostModel` · **Source:** [trading/execution/costs.py:13](../../../../trading/execution/costs.py#L13)
+**Exact API:** {py:obj}`trading.execution.costs.CostModel` · **Source:** [trading/execution/costs.py:14](../../../../trading/execution/costs.py#L14)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -48,13 +50,76 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/trading/index`
 
+## `min_sl_points_floor`
+
+**Kind:** function · **Status:** stable · **Owner:** `trading.execution.costs`
+
+**Purpose:** Return the absolute minimum structural stop distance in price points.
+
+**Exact API:** {py:obj}`trading.execution.costs.min_sl_points_floor` · **Source:** [trading/execution/costs.py:126](../../../../trading/execution/costs.py#L126)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  risk: Mapping-like ``risk`` config block.
+  cost: Cost model of the run that will build the trade.
+  ```
+
+- **Returns:**
+
+  ```text
+  Floor in price points; ``0.0`` when both keys are off.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``min_sl_cost_mult`` is negative or non-finite.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_min_sl_points_floor_is_off_by_default`](../../../../tests/unit/trading/test_cost_model.py#L172)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_min_sl_points_floor_is_off_by_default() -> None:
+    cost = CostModel(spread_points=0.6, slippage_points=5.0)
+
+    assert min_sl_points_floor({}, cost) == 0.0
+    assert min_sl_points_floor({"min_sl_points": 2.0}, cost) == 2.0
+```
+
+2. [test fixture: `test_min_sl_points_floor_follows_spread_and_slippage`](../../../../tests/unit/trading/test_cost_model.py#L179)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_min_sl_points_floor_follows_spread_and_slippage() -> None:
+    cost = CostModel(spread_points=0.6, slippage_points=5.0)
+
+    floor = min_sl_points_floor({"min_sl_cost_mult": 5.0}, cost)
+
+    assert floor == pytest.approx(5.0 * (0.6 + 2 * 5.0))
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
 ## `CostModel.bar_quote`
 
 **Kind:** method · **Status:** stable · **Owner:** `trading.execution.costs`
 
 **Purpose:** Derive bid/ask from close price using spread.
 
-**Exact API:** {py:obj}`trading.execution.costs.CostModel.bar_quote` · **Source:** [trading/execution/costs.py:87](../../../../trading/execution/costs.py#L87)
+**Exact API:** {py:obj}`trading.execution.costs.CostModel.bar_quote` · **Source:** [trading/execution/costs.py:106](../../../../trading/execution/costs.py#L106)
 
 **Inputs and outputs:**
 
@@ -68,7 +133,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  tuple[float, float]: (bid, ask) prices
+  tuple[float, float]: ``(bid, ask)`` prices; the spread is added to
+  the close and no slippage is applied here.
   ```
 
 **Observed usage:**
@@ -114,7 +180,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Select the executable side of an already adjusted market quote.
 
-**Exact API:** {py:obj}`trading.execution.costs.CostModel.fill_price` · **Source:** [trading/execution/costs.py:60](../../../../trading/execution/costs.py#L60)
+**Exact API:** {py:obj}`trading.execution.costs.CostModel.fill_price` · **Source:** [trading/execution/costs.py:76](../../../../trading/execution/costs.py#L76)
 
 **Inputs and outputs:**
 
@@ -130,6 +196,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Price from the selected quote side.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1``.
   ```
 
 **Observed usage:**
@@ -169,7 +241,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the explicit transaction cost for one side of a trade.
 
-**Exact API:** {py:obj}`trading.execution.costs.CostModel.total_cost` · **Source:** [trading/execution/costs.py:43](../../../../trading/execution/costs.py#L43)
+**Exact API:** {py:obj}`trading.execution.costs.CostModel.total_cost` · **Source:** [trading/execution/costs.py:59](../../../../trading/execution/costs.py#L59)
 
 **Inputs and outputs:**
 
@@ -183,7 +255,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``total_cost``.
+  ``commission_per_lot * lots`` in account currency.
   ```
 
 **Observed usage:**

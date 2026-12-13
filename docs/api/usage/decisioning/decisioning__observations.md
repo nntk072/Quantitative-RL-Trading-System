@@ -8,11 +8,13 @@ This page contains 7 public callable records owned by `decisioning.observations`
 
 **Purpose:** Explicit coordinate names and version for the account branch.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema` · **Source:** [decisioning/observations.py:157](../../../../decisioning/observations.py#L157)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema` · **Source:** [decisioning/observations.py:177](../../../../decisioning/observations.py#L177)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L210)
+1. [production caller: `build_observation_schema`](../../../../decisioning/observations.py#L247)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -21,6 +23,7 @@ def build_observation_schema(
     version: str = OBSERVATION_SCHEMA_V1,
     *,
     entry_state_visibility: bool = False,
+    entry_budget_visibility: bool = False,
 ) -> ObservationSchema:
     coordinates: tuple[str, ...]
     if version == OBSERVATION_SCHEMA_V1:
@@ -29,6 +32,9 @@ def build_observation_schema(
         coordinates = V2_COORDINATES
     else:
         raise ValueError(f"unknown observation schema version: {version!r}")
+    # Entry state stays last: the step-end code rewrites it as the vector tail.
+    if entry_budget_visibility:
+        coordinates = (*coordinates, "entry_trades_left_fraction", "entry_cooldown_left_fraction")
     if entry_state_visibility:
         coordinates = (*coordinates, *(f"entry_state_{name.lower()}" for name in ENTRY_STATES))
     return ObservationSchema(version, coordinates, entry_state_visibility)
@@ -45,26 +51,35 @@ def build_observation_schema(
 
 **Purpose:** Return a named schema; never infer semantics from a vector width.
 
-**Exact API:** {py:obj}`decisioning.observations.build_observation_schema` · **Source:** [decisioning/observations.py:187](../../../../decisioning/observations.py#L187)
+**Exact API:** {py:obj}`decisioning.observations.build_observation_schema` · **Source:** [decisioning/observations.py:214](../../../../decisioning/observations.py#L214)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  version: Text or path value identifying the version.
-  entry_state_visibility: Whether to enable or require the entry state visibility.
+  version: ``account-state-v1``, ``account-state-v2``, or the
+      repeated-payout identifier (which shares the v2 coordinates).
+  entry_state_visibility: Whether to append the four entry-state one-hot coordinates.
+  entry_budget_visibility: Whether to add session entries left and cooldown left.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return a named schema; never infer semantics from a vector width.
+  Schema whose coordinates are the version's base coordinates, then the
+  optional budget coordinates, then the optional entry-state tail.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``version`` is unknown.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L761)
+1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L773)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -84,7 +99,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_scalar_backtest_entry_state_tracks_causal_candidate_and_arming`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L916)
+2. [test fixture: `test_scalar_backtest_entry_state_tracks_causal_candidate_and_arming`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L928)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -119,7 +134,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the legacy normalized account input coordinates.
 
-**Exact API:** {py:obj}`decisioning.observations.normalized_account_vector` · **Source:** [decisioning/observations.py:53](../../../../decisioning/observations.py#L53)
+**Exact API:** {py:obj}`decisioning.observations.normalized_account_vector` · **Source:** [decisioning/observations.py:62](../../../../decisioning/observations.py#L62)
 
 **Inputs and outputs:**
 
@@ -127,19 +142,29 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   equity: Current account equity in account currency.
-  initial_balance: Numeric value used for the initial balance.
-  pos_dir: Numeric value used for the pos dir.
-  open_pnl: Numeric value used for the open pnl.
-  dist_to_sl: Numeric value used for the dist to sl.
-  trailing_dd: Numeric value used for the trailing dd.
-  close: Numeric value used for the close.
-  entry_state: Entry state used by the operation described above.
+  initial_balance: Starting balance in account currency.
+  pos_dir: Position direction: 1 long, -1 short, 0 flat.
+  open_pnl: Unrealised P&L in account currency.
+  dist_to_sl: Entry-to-stop distance in price units.
+  trailing_dd: Trailing drawdown fraction, passed through.
+  close: Current close price.
+  entry_state: Optional entry lifecycle state appended as a one-hot tail.
   ```
 
 - **Returns:**
 
   ```text
-  Array returned by ``normalized_account_vector``.
+  Float32 vector ``[log(equity / initial), pos_dir, open_pnl / initial,
+  open_pnl / equity * 100, dist_to_sl / close, trailing_dd]`` with the
+  entry-state one-hot appended when given.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If an input is non-finite, ``equity`` is not positive
+      while ``initial_balance`` is, ``entry_state`` is unknown, or an
+      output coordinate is non-finite.
   ```
 
 **Observed usage:**
@@ -211,14 +236,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  seq: Seq used by the operation described above.
-  window: Numeric value used for the window.
+  seq: Event rows in time order, shape ``(n,)`` or ``(n, width)``.
+  window: Output length; must be a positive integer.
   ```
 
 - **Returns:**
 
   ```text
-  Array returned by ``pad_observation_window``.
+  ``(values, mask)``: ``values`` has shape ``(window, width)`` (width 1
+  for 1-D input) in float32, left-padded with zeros; ``mask`` has shape
+  ``(window,)`` with 1.0 for real rows and 0.0 for padding.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``window`` is not a positive integer or ``seq`` is not
+      1-D or 2-D.
   ```
 
 **Observed usage:**
@@ -261,7 +295,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Whether an account observation schema requires normalized account values.
 
-**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:230](../../../../decisioning/observations.py#L230)
+**Exact API:** {py:obj}`decisioning.observations.requires_normalized_account_observation` · **Source:** [decisioning/observations.py:267](../../../../decisioning/observations.py#L267)
 
 **Inputs and outputs:**
 
@@ -298,7 +332,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         validate_observation_schema(legacy_checkpoint, expected)
 ```
 
-2. [production caller: `build_observation`](../../../../live/runtime/strategy.py#L254)
+2. [production caller: `build_observation`](../../../../live/runtime/strategy.py#L271)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -329,19 +363,20 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the ordered observation contract as JSON-compatible data.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.to_dict` · **Source:** [decisioning/observations.py:173](../../../../decisioning/observations.py#L173)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.to_dict` · **Source:** [decisioning/observations.py:199](../../../../decisioning/observations.py#L199)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Mapping with the version, width, ordered coordinate names, and
+  ``entry_state_visibility``.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L800)
+1. [test fixture: `test_setup_backtest_emits_versioned_account_state`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L812)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -390,14 +425,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the total number of flattened observation coordinates.
 
-**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.width` · **Source:** [decisioning/observations.py:165](../../../../decisioning/observations.py#L165)
+**Exact API:** {py:obj}`decisioning.observations.ObservationSchema.width` · **Source:** [decisioning/observations.py:191](../../../../decisioning/observations.py#L191)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``width``.
+  ``len(coordinates)``.
   ```
 
 **Observed usage:**

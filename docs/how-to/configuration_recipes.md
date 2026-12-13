@@ -19,7 +19,7 @@ architecture venv.
 ## Choose a supported algorithm/encoder pair
 
 Set the training algorithm and encoder using the supported runner/config
-surfaces, then check the [model catalog](../model_variants.md). The agent
+surfaces, then check the [model catalog](../reference/model_variants.md). The agent
 builder requires SAC actions to use continuous `Box`; trade-setup categorical
 actions require PPO's supported masked distributions. MTF encoders require
 MTF observations, and `tcn_regime` requires the regime branch.
@@ -29,15 +29,15 @@ MTF observations, and `tcn_regime` requires the regime branch.
 Choose source timeframes in feature configuration and the observation MTF
 options together. Preserve completed-bar alignment, per-timeframe window
 lengths, and validity masks. Inspect the output schema and cache identity before
-training. See [MTF feature tutorial](../learn/tutorials/advanced/multi_timeframe_features.ipynb)
-and [causality](../concepts/causality.md).
+training. See [MTF feature tutorial](../tutorials/notebooks/advanced/multi_timeframe_features.ipynb)
+and [causality](../subjects/data-and-features/feature-causality-and-normalization.md).
 
 ## Enable a research-only constrained objective
 
 Review the optional `constrained_rl` keys in the reference and method
 description before changing a run. Keep hard account guardrails enabled and
 unchanged when isolating the dual objective. Record the cost definition and
-budget with the run; see [constrained RL](../concepts/constrained_rl.md).
+budget with the run; see [constrained RL](../subjects/learning/constrained-rl.md).
 
 ## Change safely
 

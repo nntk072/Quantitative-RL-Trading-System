@@ -20,6 +20,14 @@ LOW_EPISODE_SUPPORT_CUTOFF = 10
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 1 MiB chunks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -28,12 +36,35 @@ def sha256(path: Path) -> str:
 
 
 def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    """Read a CSV file and return its header and its rows as dicts.
+
+    Args:
+        path: UTF-8 CSV file with a header row.
+
+    Returns:
+        Tuple of ``(fieldnames, rows)``: the header column names in file order, and a list
+        with one dict per data row keyed by those names. ``fieldnames`` is an empty list when
+        the file has no header.
+    """
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         return list(reader.fieldnames or []), list(reader)
 
 
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Write ``rows`` to ``path`` as a CSV table.
+
+    Args:
+        path: Destination CSV file. An existing file is overwritten. Rows are written with
+            LF line endings.
+        rows: Row dicts to write. Column order and the header come from the keys of the
+            first row. A later row missing one of those keys gets an empty field, and a
+            later row with a key absent from the first row makes ``csv.DictWriter`` raise
+            ``ValueError``.
+
+    Raises:
+        ValueError: If ``rows`` is empty.
+    """
     if not rows:
         raise ValueError(f"refusing to write empty review table: {path}")
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -43,6 +74,18 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 
 
 def support_state(row: dict[str, str]) -> str:
+    """Return the support state of one candidate summary row.
+
+    Args:
+        row: Candidate summary row as produced by ``read_csv``. It must carry
+            ``support_status`` and an integer string in ``episode_starts``.
+
+    Returns:
+        ``"unsupported_by_config"`` when ``support_status`` is not ``"supported"``.
+        Otherwise ``"low_episode_support"`` when ``episode_starts`` is below
+        ``LOW_EPISODE_SUPPORT_CUTOFF``, and ``"supported_episode_coverage"`` when it is at
+        or above that cutoff.
+    """
     if row["support_status"] != "supported":
         return "unsupported_by_config"
     episodes = int(row["episode_starts"])
@@ -52,6 +95,20 @@ def support_state(row: dict[str, str]) -> str:
 
 
 def export(root: Path, packet: Path) -> None:
+    """Export the candidate coverage review tables from the packet's source CSVs.
+
+    Args:
+        root: Repository root. Input file hashes in the provenance record are written with
+            paths relative to it.
+        packet: Packet directory holding ``candidate_summary.csv``,
+            ``candidate_month_regime.csv``, and ``candidate_horizon_coverage.csv``. The
+            three ``*_support_review.csv`` tables, the provenance JSON, the packet README
+            section, and ``OUTPUT_SHA256SUMS`` are written here.
+
+    Raises:
+        ValueError: If the summary table does not have 108 rows, the monthly table does not
+            have 5616 rows, or the horizon table does not have 648 rows.
+    """
     source_summary = packet / "candidate_summary.csv"
     source_month = packet / "candidate_month_regime.csv"
     source_horizon = packet / "candidate_horizon_coverage.csv"
@@ -168,6 +225,7 @@ def export(root: Path, packet: Path) -> None:
 
 
 def main() -> None:
+    """Export the candidate coverage review tables from the default packet."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--packet", type=Path, default=PACKET)

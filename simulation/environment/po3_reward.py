@@ -41,14 +41,14 @@ class PO3Reward:
         distribution_bonus: float,
         sweep_penalty: float = 0.0,
     ) -> None:
-        """Initialize PO3Reward and its owned state.
+        """Store the reward weights.
 
         Args:
-            entry_bonus: Numeric value used for the entry bonus.
-            manipulation_penalty: Numeric value used for the manipulation penalty.
-            invalid_ifvg_penalty: Numeric value used for the invalid ifvg penalty.
-            distribution_bonus: Numeric value used for the distribution bonus.
-            sweep_penalty: Numeric value used for the sweep penalty.
+            entry_bonus: Reward for an entry that matches the setup.
+            manipulation_penalty: Penalty for entering during active, unfinished manipulation.
+            invalid_ifvg_penalty: Penalty for an entry that does not match the setup.
+            distribution_bonus: Extra reward when the entry is in the distribution phase.
+            sweep_penalty: Extra penalty for a non-matching entry without liquidity; zero disables it.
         """
         self.entry_bonus = float(entry_bonus)
         self.manipulation_penalty = float(manipulation_penalty)
@@ -74,23 +74,25 @@ class PO3Reward:
     ) -> float:
         """Compute the entry-event reward for the current step.
 
-        Only a position *transition* (``position_changed`` and a non-zero
-        ``direction``) earns anything — a position that merely stays open is
-        never rewarded here.
+        Only a position transition (``position_changed`` and a non-zero ``direction``) earns
+        anything; a position that merely stays open is never rewarded. A matching setup earns
+        ``entry_bonus``. Otherwise the reward subtracts ``manipulation_penalty`` during unfinished
+        manipulation, ``invalid_ifvg_penalty``, and ``sweep_penalty`` when ``liquidity`` is false. The
+        distribution phase adds ``distribution_bonus`` in either case.
 
         Args:
-            position_changed: Whether to enable or require the position changed.
-            direction: Signed trade direction: 1 for long and -1 for short.
-            in_ifvg: Whether to enable or require the in ifvg.
-            manipulation_active: Whether to enable or require the manipulation active.
-            manipulation_end: Whether to enable or require the manipulation end.
-            distribution_phase: Whether to enable or require the distribution phase.
-            liquidity: Whether to enable or require the liquidity.
-            in_gap: In gap used by the operation described above.
-            entry_setup: Whether to enable or require the entry setup.
+            position_changed: Whether the position changed on this step.
+            direction: Signed trade direction: ``1`` long, ``-1`` short, ``0`` none.
+            in_ifvg: Accepted for compatibility; unused.
+            manipulation_active: Whether manipulation is active.
+            manipulation_end: Whether manipulation has ended.
+            distribution_phase: Whether the bar is in the distribution phase.
+            liquidity: Whether a liquidity sweep supports the entry.
+            in_gap: Accepted for compatibility; unused.
+            entry_setup: Whether the entry matches the PO3 setup.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            The summed reward, or ``0.0`` without a transition.
         """
         if not position_changed or direction == 0:
             return 0.0

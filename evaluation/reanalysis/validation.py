@@ -21,6 +21,10 @@ def validate_train_only_feature_snapshot_request(
         train_only_screen: Whether only the training split is requested.
         source_feature_cache: Exact all-period source cache, if requested.
         train_only_feature_snapshot: Assembled train-only feature frame, if requested.
+
+    Raises:
+        ValueError: If the feature snapshot is requested without a train-only screen, or together
+            with a source feature cache.
     """
     if train_only_feature_snapshot is None:
         return
@@ -38,11 +42,14 @@ def resolve_execution_seed(
     """Use an explicit replay seed or the recorded training seed for fill jitter.
 
     Args:
-        requested_seed: Requested seed used by the operation described above.
+        requested_seed: Seed requested by the caller, or ``None`` for the recorded seed.
         source_manifest: Key-value data used for the source manifest.
 
     Returns:
-        Result of use an explicit replay seed or the recorded training seed for fill jitter.
+        Replay seed: the explicit seed, or the recorded training seed used for fill jitter.
+
+    Raises:
+        ValueError: If the evaluation seed is negative.
     """
     if requested_seed is not None:
         if requested_seed < 0:
@@ -69,7 +76,11 @@ def validate_sequence_input_width(model: Any, expected_width: int) -> int:
         expected_width: Number specifying the expected width for this operation.
 
     Returns:
-        Numeric result returned by ``validate_sequence_input_width``.
+        Validated sequence input width of ``model``.
+
+    Raises:
+        ValueError: If the checkpoint's sequence input width disagrees with the evaluated feature
+            coordinates.
     """
     observation_spaces = getattr(getattr(model, "observation_space", None), "spaces", None)
     get_space = getattr(observation_spaces, "get", None)
@@ -110,6 +121,11 @@ def resolve_recorded_sequence_schema(
 
     Returns:
         Validated schema and its ordered sequence feature columns.
+
+    Raises:
+        ValueError: If the recorded sequence-schema replay lacks its required inputs, the saved
+            schema is missing, duplicated, unsupported, or inconsistent, or its columns are absent
+            from the training feature frame.
     """
     if not train_only_screen:
         raise ValueError("recorded sequence schema replay requires --train-only-screen")
@@ -168,7 +184,11 @@ def validate_stop_candidate_schema(
         allow_changed_menu: Whether this is an explicitly labelled changed-policy diagnostic.
 
     Returns:
-        Text returned by ``validate_stop_candidate_schema``.
+        Schema identity string once the checkpoint and manifest schemas match ``expected_schema``.
+
+    Raises:
+        ValueError: If the checkpoint, run manifest, and run config stop-candidate schemas disagree,
+            or a schema is missing and the legacy opt-in does not cover it.
     """
     if checkpoint_schema is None or manifest_schema is None:
         if not allow_legacy:
@@ -206,11 +226,14 @@ def validate_checkpoint_manifest_hash(path: Path, manifest: dict[str, Any]) -> s
     """Verify the checkpoint is the exact artifact recorded by its run manifest.
 
     Args:
-        path: Path to the input file or directory.
+        path: Destination file path.
         manifest: Key-value data used for the manifest.
 
     Returns:
-        Text returned by ``validate_checkpoint_manifest_hash``.
+        SHA-256 hash of the checkpoint file, after it matches the manifest.
+
+    Raises:
+        ValueError: If the checkpoint SHA-256 does not match the source run manifest.
     """
     checkpoint_record = manifest.get("checkpoint")
     expected_hash = checkpoint_record.get("sha256") if isinstance(checkpoint_record, dict) else None

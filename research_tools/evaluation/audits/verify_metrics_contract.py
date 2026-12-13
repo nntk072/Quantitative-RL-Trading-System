@@ -59,7 +59,17 @@ def _metric_payloads(value: Any) -> list[dict[str, Any]]:
 
 
 def verify_file(path: Path) -> dict[str, Any]:
-    """Verify every metric payload embedded in one JSON artifact."""
+    """Verify every metric payload embedded in one JSON artifact.
+
+    Args:
+        path: JSON metric artifact. Every metric-definition payload found anywhere in the object is verified.
+
+    Returns:
+        Dict with ``path`` (resolved string), ``sha256`` (digest of the file bytes), ``metric_payload_count``, ``status`` (``"pass"`` or ``"fail"``), and ``failures`` (messages naming the payload index and field).
+
+    Raises:
+        ValueError: If the file contains no metric-definition payload.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     payloads = _metric_payloads(value)
     if not payloads:
@@ -134,7 +144,17 @@ def verify_file(path: Path) -> dict[str, Any]:
 
 
 def verify_files(paths: list[Path]) -> dict[str, Any]:
-    """Verify all final metric artifacts."""
+    """Verify all final metric artifacts.
+
+    Args:
+        paths: Metric artifact paths. Each is expanded and resolved before verification.
+
+    Returns:
+        Dict with ``schema_version``, ``metric_definition_version``, ``status`` (``"pass"`` only when every file passes), and ``files`` (one ``verify_file`` result per path).
+
+    Raises:
+        ValueError: If no metric artifact is given.
+    """
     if not paths:
         raise ValueError("at least one metric artifact is required")
     rows = [verify_file(path.expanduser().resolve()) for path in paths]
@@ -147,6 +167,11 @@ def verify_files(paths: list[Path]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Verify the metric-definition contract for each artifact given on the command line.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evaluation-json", type=Path, action="append", required=True)
     parser.add_argument("--output", type=Path, required=True)

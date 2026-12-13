@@ -57,7 +57,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Read and validate a manifest from disk.
 
-**Exact API:** {py:obj}`artifacts.manifest.ArtifactManifest.read` · **Source:** [artifacts/manifest.py:61](../../../../artifacts/manifest.py#L61)
+**Exact API:** {py:obj}`artifacts.manifest.ArtifactManifest.read` · **Source:** [artifacts/manifest.py:65](../../../../artifacts/manifest.py#L65)
 
 **Inputs and outputs:**
 
@@ -76,7 +76,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Raises:**
 
   ```text
-  ValueError: The file does not contain a valid manifest mapping.
+  ValueError: If the file is not a manifest mapping or has invalid retention,
+      parents, or fields.
   ```
 
 **Observed usage:**
@@ -123,14 +124,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the manifest as a JSON-compatible mapping.
 
-**Exact API:** {py:obj}`artifacts.manifest.ArtifactManifest.to_dict` · **Source:** [artifacts/manifest.py:50](../../../../artifacts/manifest.py#L50)
+**Exact API:** {py:obj}`artifacts.manifest.ArtifactManifest.to_dict` · **Source:** [artifacts/manifest.py:54](../../../../artifacts/manifest.py#L54)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Field mapping with ``retention`` rendered as its string value.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

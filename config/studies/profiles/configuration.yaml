@@ -10,6 +10,7 @@ caller_paths:
 - tests/unit/features/test_feature_matrix_builder_remaining_contracts.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - tests/research/test_simulator_local_session_trace_verifier.py
+- tests/unit/tooling/test_qrl_doctor.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
 - evaluation/reanalysis/provenance.py
@@ -71,6 +72,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/simulation/test_environment/test_entry_rejection_counters.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
+- tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
 - tests/unit/trading/test_repeated_payout_policy.py

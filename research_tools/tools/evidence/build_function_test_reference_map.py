@@ -163,6 +163,15 @@ def _qualified_definitions(tree: ast.Module) -> list[tuple[str, str, int]]:
     definitions: list[tuple[str, str, int]] = []
 
     def visit(node: ast.AST, scope: tuple[str, ...] = ()) -> None:
+        """Record each function and class under ``node`` with its fully qualified name.
+
+        Args:
+            node: AST node whose descendants are scanned. Each function or class found is
+                appended to the enclosing ``definitions`` list with its dotted name, kind, and
+                line number.
+            scope: Dotted-name components of the enclosing classes and functions. Empty at
+                module level.
+        """
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 qualified = (*scope, child.name)
@@ -368,7 +377,22 @@ def _static_references(
 
 
 def build_rows(root: Path) -> list[dict[str, str]]:
-    """Inventory production definitions and statically visible direct test references."""
+    """Inventory production definitions and statically visible direct test references.
+
+    Args:
+        root: Repository root. Production files are the ``.py`` files under it with no
+            ``tests`` path component. Test references are gathered from the test files
+            that ``_python_files`` finds with ``tests=True``. Files that cannot be read or
+            parsed are skipped.
+
+    Returns:
+        List of row dicts sorted by ``source_path``, ``source_line``, and ``symbol``. There
+        is one row per function, async function, or class definition. Every value is a
+        string, including the ``source_line`` number. The rows carry the source path,
+        module, symbol, kind, line, domain, risk tier, name-based visibility, the
+        semicolon-joined production and test references, the source and test file hashes,
+        and ``evidence_status``, which is always ``static_reference_only``.
+    """
     source_paths = [
         path for path in _python_files(root) if "tests" not in path.relative_to(root).parts
     ]
@@ -443,7 +467,22 @@ CSV_FIELDS = (
 def write_csv(
     path: Path, rows: list[dict[str, str]], *, fieldnames: tuple[str, ...] | None = None
 ) -> None:
-    """Write stable CSV bytes using an atomic replace."""
+    """Write stable CSV bytes using an atomic replace.
+
+    The table is written to a temporary file in the destination directory, synced to
+    disk, and then moved over ``path``.
+
+    Args:
+        path: Destination CSV file. Its parent directory is created if missing.
+        rows: Row dicts to write.
+        fieldnames: Column order for the header. When ``None``, the keys of the first row
+            are used, or ``CSV_FIELDS`` when ``rows`` is empty.
+
+    Raises:
+        BaseException: Any exception raised while creating, writing, syncing, or replacing
+            the temporary file (typically ``OSError``) is re-raised unchanged after the
+            temporary file is removed, so ``path`` is never left partially written.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     columns = fieldnames or (tuple(rows[0]) if rows else CSV_FIELDS)
     temporary: Path | None = None
@@ -476,7 +515,15 @@ def _package_path(source_path: str) -> str:
 
 
 def write_package_views(output_dir: Path, rows: list[dict[str, str]]) -> None:
-    """Write domain/package reference rates and prioritized no-reference symbols."""
+    """Write domain/package reference rates and prioritized no-reference symbols.
+
+    Args:
+        output_dir: Directory that receives ``package_reference_summary.csv``,
+            ``priority_symbols_without_direct_test_references.csv``, and
+            ``package_dependency_edges.csv``.
+        rows: Row dicts produced by ``build_rows``. Each package's counts are taken from
+            the rows whose source path lies in that package.
+    """
     packages: dict[str, list[dict[str, str]]] = defaultdict(list)
     dependency_symbols: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
     dependency_callers: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -570,7 +617,15 @@ def write_package_views(output_dir: Path, rows: list[dict[str, str]]) -> None:
 
 
 def write_readme(path: Path, rows: list[dict[str, str]], source_file_count: int) -> None:
-    """Write the method and scope for the generated static map."""
+    """Write the method and scope for the generated static map.
+
+    Args:
+        path: Markdown file to write. It is overwritten.
+        rows: Row dicts produced by ``build_rows``. Their counts by risk tier, visibility,
+            and test reference are stated in the text.
+        source_file_count: Number of production source files covered by ``rows``, stated
+            in the text.
+    """
     referenced = sum(bool(row["direct_static_test_references"]) for row in rows)
     tiers = {tier: sum(row["risk_tier"] == tier for row in rows) for tier in ("P0", "P1", "P2")}
     visibility = {
@@ -659,6 +714,14 @@ behavioral contracts, the release test gate, or a measured coverage report.
 
 
 def main() -> int:
+    """Write the function-to-test reference map CSV, package views, and README.
+
+    Returns:
+        ``0`` after the map is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=ROOT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)

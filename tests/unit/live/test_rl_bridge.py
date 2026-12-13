@@ -712,3 +712,12 @@ def test_live_adapter_retains_the_single_typed_decision(monkeypatch: pytest.Monk
     assert adapter.predict_signal() == 1
     assert provider.calls == 1
     assert adapter.last_decision is decision
+
+
+def test_live_observation_schema_refuses_entry_budget_inputs() -> None:
+    from live.runtime.strategy import build_live_observation_schema
+
+    cfg = OmegaConf.create({"env": {"entry_budget_observation": True}})
+
+    with pytest.raises(ValueError, match="entry_budget_observation"):
+        build_live_observation_schema(cfg)

@@ -8,16 +8,16 @@ This page contains 6 public callable records owned by `features.context.reachabi
 
 **Purpose:** Append ``reachable_r`` after raw price columns have been dropped.
 
-**Exact API:** {py:obj}`features.context.reachability.attach_reachable_r` · **Source:** [features/context/reachability.py:193](../../../../features/context/reachability.py#L193)
+**Exact API:** {py:obj}`features.context.reachability.attach_reachable_r` · **Source:** [features/context/reachability.py:201](../../../../features/context/reachability.py#L201)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  obs: Tabular data used for the obs.
-  bars: Market bars to process.
-  features: Feature values supplied to the operation.
+  obs: Observation frame; it is not modified.
+  bars: Bars with a ``close`` column.
+  features: Feature frame with ``atr_5`` and optional PO3 and day-bias columns.
   include_validity_mask: Append a sequence feature marking known reachability values.
   session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
   source_clock_model: Interpretation of source index wall labels.
@@ -26,7 +26,8 @@ This page contains 6 public callable records owned by `features.context.reachabi
 - **Returns:**
 
   ```text
-  DataFrame returned by ``attach_reachable_r``.
+  Copy of ``obs`` with ``reachable_r`` as ``sign(x) * log1p(|x|)`` of the raw ratio, and
+  ``reachable_r_valid`` when requested.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -54,16 +55,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Append ``reachable_r`` after raw price columns have been dropped.
 
-**Exact API:** {py:obj}`features.context.reachability.attach_reachable_r` · **Source:** [features/context/reachability.py:193](../../../../features/context/reachability.py#L193)
+**Exact API:** {py:obj}`features.context.reachability.attach_reachable_r` · **Source:** [features/context/reachability.py:201](../../../../features/context/reachability.py#L201)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  obs: Tabular data used for the obs.
-  bars: Market bars to process.
-  features: Feature values supplied to the operation.
+  obs: Observation frame; it is not modified.
+  bars: Bars with a ``close`` column.
+  features: Feature frame with ``atr_5`` and optional PO3 and day-bias columns.
   include_validity_mask: Append a sequence feature marking known reachability values.
   session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
   source_clock_model: Interpretation of source index wall labels.
@@ -72,7 +73,8 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  DataFrame returned by ``attach_reachable_r``.
+  Copy of ``obs`` with ``reachable_r`` as ``sign(x) * log1p(|x|)`` of the raw ratio, and
+  ``reachable_r_valid`` when requested.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -107,10 +109,10 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  atr: Tabular data used for the atr.
-  n_sessions: Numeric value used for the n sessions.
-  quantile: Numeric value used for the quantile.
+  bars: Bars with ``high`` and ``low`` columns.
+  atr: ATR series aligned to ``bars``.
+  n_sessions: Number of most recent closed sessions in the quantile window.
+  quantile: Quantile of the session range-to-ATR ratio, between 0 and 1.
   session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
   source_clock_model: Interpretation of source index wall labels.
   ```
@@ -118,7 +120,9 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Result of price distance a take-profit may sit from entry at each bar.
+  Series named ``max_tp_distance``, in price units, indexed like ``bars``. NaN where no
+  session
+  has closed or the ATR is not positive.
   ```
 
 **Observed usage:**
@@ -177,15 +181,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Causal reward room: max take-profit distance divided by structural stop.
 
-**Exact API:** {py:obj}`features.context.reachability.reachable_r_series` · **Source:** [features/context/reachability.py:163](../../../../features/context/reachability.py#L163)
+**Exact API:** {py:obj}`features.context.reachability.reachable_r_series` · **Source:** [features/context/reachability.py:171](../../../../features/context/reachability.py#L171)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  features: Feature values supplied to the operation.
+  bars: Bars with a ``close`` column.
+  features: Feature frame with ``atr_5`` and optional PO3 and day-bias columns.
   session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
   source_clock_model: Interpretation of source index wall labels.
   ```
@@ -193,7 +197,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Result of causal reward room: max take-profit distance divided by structural stop.
+  Series named ``reachable_r`` indexed like ``bars``; the raw ratio clipped to ``[0, 20]``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -219,25 +223,25 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** function · **Status:** stable · **Owner:** `features.context.reachability`
 
-**Purpose:** True when ``rr_ratio * |entry - sl|`` fits inside ``max_distance``.
+**Purpose:** Return whether ``rr_ratio * |entry - sl|`` fits inside ``max_distance``.
 
-**Exact API:** {py:obj}`features.context.reachability.rr_reaches` · **Source:** [features/context/reachability.py:228](../../../../features/context/reachability.py#L228)
+**Exact API:** {py:obj}`features.context.reachability.rr_reaches` · **Source:** [features/context/reachability.py:241](../../../../features/context/reachability.py#L241)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  entry: Numeric value used for the entry.
-  sl: Numeric value used for the sl.
-  rr_ratio: Numeric value used for the rr ratio.
-  max_distance: Numeric value used for the max distance.
+  entry: Entry price.
+  sl: Stop-loss price.
+  rr_ratio: Reward-to-risk multiple of the target.
+  max_distance: Largest allowed target distance in price units; non-finite means no cap.
   ```
 
 - **Returns:**
 
   ```text
-  Whether rr reaches meets the requested condition.
+  ``True`` when the target distance does not exceed ``max_distance`` or no cap exists.
   ```
 
 **Observed usage:**
@@ -285,16 +289,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Append ``reachable_r`` after raw price columns have been dropped.
 
-**Exact API:** {py:obj}`features.context.reachability.attach_reachable_r` · **Source:** [features/context/reachability.py:193](../../../../features/context/reachability.py#L193)
+**Exact API:** {py:obj}`features.context.reachability.attach_reachable_r` · **Source:** [features/context/reachability.py:201](../../../../features/context/reachability.py#L201)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  obs: Tabular data used for the obs.
-  bars: Market bars to process.
-  features: Feature values supplied to the operation.
+  obs: Observation frame; it is not modified.
+  bars: Bars with a ``close`` column.
+  features: Feature frame with ``atr_5`` and optional PO3 and day-bias columns.
   include_validity_mask: Append a sequence feature marking known reachability values.
   session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
   source_clock_model: Interpretation of source index wall labels.
@@ -303,7 +307,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``attach_reachable_r``.
+  Copy of ``obs`` with ``reachable_r`` as ``sign(x) * log1p(|x|)`` of the raw ratio, and
+  ``reachable_r_valid`` when requested.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

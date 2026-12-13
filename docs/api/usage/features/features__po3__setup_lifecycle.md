@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `features.po3.setup_lifecy
 
 **Purpose:** Project PO3 state rows into setup-sequence lifecycle records.
 
-**Exact API:** {py:obj}`features.po3.setup_lifecycle.build_po3_setup_lifecycle_ledger` · **Source:** [features/po3/setup_lifecycle.py:82](../../../../features/po3/setup_lifecycle.py#L82)
+**Exact API:** {py:obj}`features.po3.setup_lifecycle.build_po3_setup_lifecycle_ledger` · **Source:** [features/po3/setup_lifecycle.py:85](../../../../features/po3/setup_lifecycle.py#L85)
 
 **Inputs and outputs:**
 

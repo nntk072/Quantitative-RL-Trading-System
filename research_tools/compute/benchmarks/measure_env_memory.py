@@ -321,7 +321,11 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run the requested baseline worker counts and save JSON results."""
+    """Run the requested baseline worker counts and save JSON results.
+
+    Raises:
+        SystemExit: If days, steps, or environment counts are not positive.
+    """
     args = _parse_args()
     if (
         (not args.full_train and args.days < 1)

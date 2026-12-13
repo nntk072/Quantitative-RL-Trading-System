@@ -6,7 +6,7 @@ This page contains 10 public callable records owned by `integrations.mt5.domain.
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Manage risk across multiple trading positions.
+**Purpose:** Size MT5 positions from stop distance and risk budget, and gate entries on portfolio risk.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager` · **Source:** [integrations/mt5/domain/risk_manager.py:11](../../../../integrations/mt5/domain/risk_manager.py#L11)
 
@@ -63,7 +63,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Manage risk across multiple trading positions.
+**Purpose:** Size MT5 positions from stop distance and risk budget, and gate entries on portfolio risk.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager` · **Source:** [integrations/mt5/domain/risk_manager.py:11](../../../../integrations/mt5/domain/risk_manager.py#L11)
 
@@ -120,25 +120,25 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Calculate position size based on stop loss and risk amount.
+**Purpose:** Size a position in lots so its stop risk plus execution reserve fits the budget.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_position_size` · **Source:** [integrations/mt5/domain/risk_manager.py:268](../../../../integrations/mt5/domain/risk_manager.py#L268)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_position_size` · **Source:** [integrations/mt5/domain/risk_manager.py:292](../../../../integrations/mt5/domain/risk_manager.py#L292)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol
-  stop_loss_pips: Stop loss in pips (or points for non-forex)
-  risk_amount: Amount to risk (if None, uses risk_per_symbol * balance)
-  volatility_multiplier: Multiplier to adjust for volatility; higher values reduce size.
+  symbol: Trading symbol.
+  stop_loss_pips: Stop distance in pips. See ``_symbol_risk_units``.
+  risk_amount: Account-currency budget. ``None`` uses the default above.
+  volatility_multiplier: Divisor for the budget. Values above 1 reduce size.
   ```
 
 - **Returns:**
 
   ```text
-  Position size in lots
+  Position size in lots, aligned to the symbol's volume step.
   ```
 
 **Observed usage:**
@@ -191,24 +191,32 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Build the broker-side SL using the same distance used for sizing.
+**Purpose:** Return the broker-side stop price, using the same distance as sizing.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_stop_loss_price` · **Source:** [integrations/mt5/domain/risk_manager.py:397](../../../../integrations/mt5/domain/risk_manager.py#L397)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_stop_loss_price` · **Source:** [integrations/mt5/domain/risk_manager.py:424](../../../../integrations/mt5/domain/risk_manager.py#L424)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Text or path value identifying the symbol.
-  position_type: Numeric value used for the position type.
-  stop_loss_pips: Numeric value used for the stop loss pips.
+  symbol: Trading symbol.
+  position_type: ``mt5.ORDER_TYPE_BUY`` or ``mt5.ORDER_TYPE_SELL``.
+  stop_loss_pips: Stop distance in pips. See ``_symbol_risk_units``.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``calculate_stop_loss_price``.
+  Stop price in the symbol's quote currency.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the symbol is not selectable, the symbol or quote is missing,
+      a boolean value appears in the metadata or quote, the order type is
+      unsupported, or the resulting stop price is not positive and finite.
   ```
 
 **Observed usage:**
@@ -260,24 +268,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Check if proposed position would exceed risk limits.
+**Purpose:** Decide whether a proposed entry fits the per-symbol and aggregate risk limits.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.check_risk_limits` · **Source:** [integrations/mt5/domain/risk_manager.py:549](../../../../integrations/mt5/domain/risk_manager.py#L549)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.check_risk_limits` · **Source:** [integrations/mt5/domain/risk_manager.py:604](../../../../integrations/mt5/domain/risk_manager.py#L604)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol
-  proposed_position_size: Proposed position size in lots
-  stop_loss_pips: Stop loss in pips
+  symbol: Trading symbol.
+  proposed_position_size: Proposed volume in lots.
+  stop_loss_pips: Stop distance in pips. See ``_symbol_risk_units``.
   ```
 
 - **Returns:**
 
   ```text
-  Tuple of (is_allowed, reason_message)
+  Tuple of (is_allowed, reason_message).
   ```
 
 **Observed usage:**
@@ -334,16 +342,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Get current account balance.
+**Purpose:** Read the account balance from the terminal.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_balance` · **Source:** [integrations/mt5/domain/risk_manager.py:130](../../../../integrations/mt5/domain/risk_manager.py#L130)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_balance` · **Source:** [integrations/mt5/domain/risk_manager.py:139](../../../../integrations/mt5/domain/risk_manager.py#L139)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Account balance in account currency
+  Balance in account currency. ``0.0`` when the account info is missing,
+  non-numeric, or the call raises. Callers treat zero as unavailable.
   ```
 
 **Observed usage:**
@@ -388,16 +397,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Get current account equity (balance + floating P/L).
+**Purpose:** Read the account equity (balance plus floating P/L) from the terminal.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_equity` · **Source:** [integrations/mt5/domain/risk_manager.py:150](../../../../integrations/mt5/domain/risk_manager.py#L150)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_equity` · **Source:** [integrations/mt5/domain/risk_manager.py:160](../../../../integrations/mt5/domain/risk_manager.py#L160)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Account equity in account currency
+  Equity in account currency. ``0.0`` when the account info is missing,
+  non-numeric, or the call raises.
   ```
 
 **Observed usage:**
@@ -426,22 +436,35 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Get stop risk and modeled execution reserve across open positions.
+**Purpose:** Summarize open-position stop risk, execution reserve, and P/L.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_total_exposure` · **Source:** [integrations/mt5/domain/risk_manager.py:438](../../../../integrations/mt5/domain/risk_manager.py#L438)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_total_exposure` · **Source:** [integrations/mt5/domain/risk_manager.py:473](../../../../integrations/mt5/domain/risk_manager.py#L473)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbols: Optional list of symbols to filter by
+  symbols: Optional symbol filter. ``None`` or an empty list selects all positions.
   ```
 
 - **Returns:**
 
   ```text
-  Exposure metrics keep broker-stop risk separate from execution reserve.
+  Dictionary with ``total_positions``, ``total_volume``, ``total_profit``,
+  ``total_open_risk``, ``total_open_execution_reserve``,
+  ``total_open_risk_with_reserve``, ``risk_unknown_positions``,
+  ``query_failed``, and ``symbols``. ``symbols`` maps each symbol to its
+  ``positions``, ``volume``, ``profit``, ``open_risk``,
+  ``execution_reserve``, and ``risk_with_reserve``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: Raised internally when a position's volume or profit is a boolean. The
+      method's handler catches it and returns the ``query_failed`` result, so callers do
+      not receive this exception.
   ```
 
 **Observed usage:**
@@ -497,23 +520,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.risk_manager`
 
-**Purpose:** Calculate the volatility multiplier for position sizing.
+**Purpose:** Return the sizing multiplier for an ATR percentage, clamped to 0.5 through 2.0.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_volatility_multiplier` · **Source:** [integrations/mt5/domain/risk_manager.py:642](../../../../integrations/mt5/domain/risk_manager.py#L642)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_volatility_multiplier` · **Source:** [integrations/mt5/domain/risk_manager.py:705](../../../../integrations/mt5/domain/risk_manager.py#L705)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  atr_percentage: ATR as percentage of price
-  base_atr: Base ATR percentage for normalization (default: 1.0%)
+  atr_percentage: ATR as a percentage of price, in percent units.
+  base_atr: Reference ATR percentage. The default ``1.0`` is 1%.
   ```
 
 - **Returns:**
 
   ```text
-  Multiplier (typically 0.5 to 2.0)
+  Multiplier from 0.5 to 2.0. Returns ``0.0`` for boolean, non-numeric,
+  non-finite, or negative input, which makes sizing fail closed.
   ```
 
 **Observed usage:**
@@ -563,7 +587,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Whether this manager enforces the training daily and max-loss limits.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.supports_training_account_loss_guardrails` · **Source:** [integrations/mt5/domain/risk_manager.py:19](../../../../integrations/mt5/domain/risk_manager.py#L19)
+**Exact API:** {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.supports_training_account_loss_guardrails` · **Source:** [integrations/mt5/domain/risk_manager.py:22](../../../../integrations/mt5/domain/risk_manager.py#L22)
 
 **Inputs and outputs:**
 
@@ -584,7 +608,7 @@ instance = RiskManager(...)
 value = instance.supports_training_account_loss_guardrails
 ```
 
-**Lifecycle context:** This callable participates in `RiskManager`: Manage risk across multiple trading positions. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.supports_training_account_loss_guardrails`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_balance`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_equity`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_position_size`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_stop_loss_price`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_total_exposure`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.check_risk_limits`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_volatility_multiplier`
+**Lifecycle context:** This callable participates in `RiskManager`: Size MT5 positions from stop distance and risk budget, and gate entries on portfolio risk. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.supports_training_account_loss_guardrails`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_balance`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_account_equity`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_position_size`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.calculate_stop_loss_price`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_total_exposure`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.check_risk_limits`, {py:obj}`integrations.mt5.domain.risk_manager.RiskManager.get_volatility_multiplier`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

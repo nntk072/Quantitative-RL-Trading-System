@@ -13,8 +13,9 @@ from omegaconf import DictConfig, OmegaConf
 
 from configuration.paths import repository_root
 
-# Increment when feature output or cache-key semantics change.
-FEATURE_CACHE_VERSION = "v50-smt-rsi-edge-semantics"
+# Increment when feature output or cache-key semantics change. A bump alone is insufficient:
+# cache identity also includes the content hash from feature_cache_content_hash.
+FEATURE_CACHE_VERSION = "v57-causal-session-levels"
 
 
 def feature_cache_content_hash(
@@ -26,23 +27,27 @@ def feature_cache_content_hash(
     timeframe_bars: dict[str, pd.DataFrame] | None = None,
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
 ) -> str:
-    """Stable short hash for feature-cache invalidation (TI-3).
+    """Stable short hash for feature-cache invalidation.
 
     Inputs: ``FEATURE_CACHE_VERSION``, resolved ``cfg.features`` (plus tz keys
     that affect PD/session), both instruments' full indexes and OHLCV/spread
     values, and the full ``train_mask``.
 
     Args:
-        cfg: Run configuration used by this operation.
-        primary: Tabular data used for the primary.
-        train_mask: Boolean mask identifying rows available for fitting.
-        secondary: Tabular data used for the secondary.
-        normalization_mode: Text or path value identifying the normalization mode.
-        timeframe_bars: Market bar or price data used for stable short hash for feature-cache invalidation (TI-3).
-        secondary_timeframe_bars: Market bar or price data used for stable short hash for feature-cache invalidation (TI-3).
+        cfg: Run configuration, or ``None``; the feature, IFVG, cost point size, timezone, and
+            session
+            settings are hashed, plus the session-schedule file content.
+        primary: Primary-instrument bars; the index and the price, volume, spread, and activity
+            columns are hashed.
+        train_mask: Boolean fit mask, hashed in full, or ``None``.
+        secondary: Secondary-instrument bars hashed like ``primary``, or ``None``.
+        normalization_mode: Normalization fit mode. The default legacy mode adds nothing to the
+            hash, which keeps legacy cache identities unchanged.
+        timeframe_bars: Optional per-timeframe primary bars, hashed row by row.
+        secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed row by row.
 
     Returns:
-        Text returned by ``feature_cache_content_hash``.
+        The first 16 hex characters of a SHA-256 digest.
     """
     from features.pipeline.feature_registry import (
         code_identity,  # lazy: the registry imports feature modules
@@ -242,19 +247,22 @@ def feature_cache_path(
 ) -> Path:
     """Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
+    The path embeds both the feature version and the content hash from
+    :func:`feature_cache_content_hash`, so a version bump alone is not what keeps caches distinct.
+
     Args:
-        cache_dir: Directory used to store or read cached data.
-        symbol: Text or path value identifying the symbol.
-        cfg: Run configuration used by this operation.
-        primary: Tabular data used for the primary.
-        train_mask: Boolean mask identifying rows available for fitting.
-        secondary: Tabular data used for the secondary.
-        normalization_mode: Text or path value identifying the normalization mode.
-        timeframe_bars: Market bar or price data used for build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
-        secondary_timeframe_bars: Market bar or price data used for build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
+        cache_dir: Directory that holds feature caches.
+        symbol: Instrument symbol embedded in the file name.
+        cfg: Run configuration, hashed as in :func:`feature_cache_content_hash`.
+        primary: Primary-instrument bars, hashed.
+        train_mask: Boolean fit mask, hashed, or ``None``.
+        secondary: Secondary-instrument bars, hashed, or ``None``.
+        normalization_mode: Normalization fit mode, hashed.
+        timeframe_bars: Optional per-timeframe primary bars, hashed.
+        secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed.
 
     Returns:
-        Path returned by ``feature_cache_path``.
+        The cache path. No file is created or read.
     """
     digest = feature_cache_content_hash(
         cfg,

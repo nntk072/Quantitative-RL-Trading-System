@@ -83,7 +83,24 @@ def _classifications(fields: set[str]) -> list[str]:
 
 
 def scan_archive_contents(root: Path) -> dict[str, Any]:
-    """Inspect a bounded prefix of text members in ZIPs below ``root``."""
+    """Inspect a bounded prefix of text members in ZIPs below ``root``.
+
+    Args:
+        root: Directory to search for ``.zip`` archives. ``~`` is expanded and the path must
+            exist. Symlinked directories are not followed, and symlinked archives are skipped.
+
+    Returns:
+        Search report dictionary. It holds the schema version, the observation time in UTC,
+        the resolved search root, and the archive count with readable and unreadable
+        totals. It also holds member counts, the prefix bytes read, text members by suffix,
+        recognized binary signatures, the ``matches`` list and its count, member read errors,
+        and one record per archive. The report states that archive contents were not hashed
+        and no members were extracted.
+
+    Raises:
+        FileNotFoundError: If ``root`` does not exist, raised by strict path resolution.
+        NotADirectoryError: If ``root`` is not a directory.
+    """
     resolved_root = root.expanduser().resolve(strict=True)
     if not resolved_root.is_dir():
         raise NotADirectoryError(resolved_root)
@@ -247,6 +264,15 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
 
 
 def main() -> int:
+    """Scan archives under ``--root`` for trace-content prefixes and write the report JSON.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        NotADirectoryError: If ``--root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)

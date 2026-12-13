@@ -15,6 +15,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.metrics.trade_pairs import pair_trades as _pair_trades
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 
 from ..order_window import _extend_trade_window as _extend_trade_window
 from ..order_window import _extract_window as _extract_window
@@ -38,6 +39,7 @@ from ..shared.series import (
 )
 
 
+@figure_style
 def plot_equity_curve(
     equity: pd.Series,
     breaches: list[str] | None = None,
@@ -60,21 +62,21 @@ def plot_equity_curve(
 
     Args:
         equity: Current account equity in account currency.
-        breaches: Items supplied for the breaches, in input order.
-        breach_events: Items supplied for the breach events, in input order.
+        breaches: Breach labels to mark on the chart.
+        breach_events: Breach event records to mark on the chart.
         initial_balance: Numeric value used for the initial balance.
-        daily_loss_limit: Daily loss limit used by the operation described above.
-        max_loss_limit: Max loss limit used by the operation described above.
-        profit_target: Profit target used by the operation described above.
-        trades: Trade records used to calculate the requested report or metric.
-        out_path: Path or filename identifying the out.
+        daily_loss_limit: Daily loss cap in account currency (USD).
+        max_loss_limit: Maximum total loss cap in account currency (USD).
+        profit_target: Profit target in account currency (USD).
+        trades: Trade table, one row per trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of equity over time with peak line, FTMO threshold lines, and breach markers.
+        Figure with the equity over time, the peak line, FTMO threshold lines and breach markers.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(14, 5))
+    fig, ax = plt.subplots(figsize=figure_size(14, 5))
 
     per_trade = False
     times: Any = None
@@ -179,23 +181,21 @@ def plot_equity_curve(
                     label="Payout reset" if i == 0 else None,
                 )
 
-                # User preference: do not draw breach vertical lines on equity chart.
-
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     if not per_trade:
         apply_mpl_date_axis(ax, tz=pd.DatetimeIndex(equity.index).tz)
         fig.autofmt_xdate()
     ax.set_title("Equity Curve", fontweight="bold")
     ax.set_ylabel("Balance (USD)")
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def _draw_dd_panel(
     ax: Any,
     series: pd.Series,
@@ -209,19 +209,19 @@ def _draw_dd_panel(
     constraint_label: str | None = None,
     y_locator: Any | None = None,
 ) -> None:
-    """Process dd panel.
+    """Draw one drawdown panel with its floor and optional constraint line.
 
     Args:
-        ax: Ax used by the operation described above.
-        series: Tabular data used for the series.
-        title: Text or path value identifying the title.
+        ax: Matplotlib axes to draw on.
+        series: Series to plot.
+        title: Plot or section title.
         floor: Numeric value used for the floor.
-        color: Text or path value identifying the color.
-        ylabel: Text or path value identifying the ylabel.
-        y_formatter: Y formatter used by the operation described above.
-        constraint: Constraint used by the operation described above.
-        constraint_label: Constraint label used by the operation described above.
-        y_locator: Y locator used by the operation described above.
+        color: Matplotlib colour of the element.
+        ylabel: Y-axis label.
+        y_formatter: Matplotlib tick formatter for the y axis.
+        constraint: Constraint level to draw as a reference line.
+        constraint_label: Legend label of the constraint line.
+        y_locator: Matplotlib tick locator for the y axis.
     """
     ax.fill_between(series.index, series.to_numpy(), 0, color=color, alpha=0.55, label=title)
     ax.plot(series.index, series.to_numpy(), color=color, linewidth=0.8)
@@ -240,10 +240,11 @@ def _draw_dd_panel(
     ax.set_ylim(*drawdown_ylim(series, floor))
     ax.set_title(title, fontweight="bold")
     ax.set_ylabel(ylabel)
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(fontsize=NOTE_SIZE, loc="lower left")
     ax.grid(True)
 
 
+@figure_style
 def plot_drawdown(
     equity: pd.Series,
     out_path: Path | str | None = None,
@@ -257,12 +258,12 @@ def plot_drawdown(
 
     Args:
         equity: Current account equity in account currency.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
-        daily_loss_limit: Daily loss limit used by the operation described above.
+        daily_loss_limit: Daily loss cap in account currency (USD).
 
     Returns:
-        Result of two-panel chart: peak-to-trough DD (%) and daily DD (USD).
+        Figure with two panels: peak-to-trough drawdown in percent and daily drawdown in USD.
     """
     _apply_style()
     max_dd = max_drawdown_pct(equity)
@@ -273,7 +274,7 @@ def plot_drawdown(
     if np.isnan(max_floor):
         max_floor = -1.0
 
-    fig, (ax_max, ax_day) = plt.subplots(2, 1, figsize=(14, 6), sharex=True)
+    fig, (ax_max, ax_day) = plt.subplots(2, 1, figsize=figure_size(14, 6), sharex=True)
     _draw_dd_panel(
         ax_max,
         max_dd,
@@ -302,7 +303,6 @@ def plot_drawdown(
     ax_day.set_xlabel("Date")
     apply_mpl_date_axis(ax_day, tz=tz)
     fig.autofmt_xdate()
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)

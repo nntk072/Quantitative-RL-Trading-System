@@ -16,25 +16,25 @@ _EULER = 0.5772156649015329
 
 
 def _norm_cdf(z: float) -> float:
-    """Process cdf.
+    """Return the standard normal cumulative distribution at ``z``.
 
     Args:
         z: Numeric value used for the z.
 
     Returns:
-        Numeric result returned by ``_norm_cdf``.
+        Standard normal cumulative distribution at ``z``.
     """
     return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 
 
 def _norm_ppf(p: float) -> float:
-    """Process ppf.
+    """Return the standard normal quantile at probability ``p``.
 
     Args:
         p: Numeric value used for the p.
 
     Returns:
-        Numeric result returned by ``_norm_ppf``.
+        Standard normal quantile at probability ``p``.
     """
     lo, hi = -12.0, 12.0
     for _ in range(80):

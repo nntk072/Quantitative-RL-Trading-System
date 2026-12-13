@@ -6,7 +6,7 @@ This page contains 2 public callable records owned by `models.encoders.mtf_reaso
 
 **Kind:** class · **Status:** stable · **Owner:** `models.encoders.mtf_reasoning`
 
-**Purpose:** Preserve MTF's causal branches and add one learned cross-timeframe block.
+**Purpose:** MTF encoder whose per-stream TCN tokens are mixed by one cross-timeframe attention layer.
 
 **Exact API:** {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder` · **Source:** [models/encoders/mtf_reasoning.py:13](../../../../models/encoders/mtf_reasoning.py#L13)
 
@@ -56,22 +56,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.mtf_reasoning`
 
-**Purpose:** Encode available timeframe streams while respecting each stream's validity mask.
+**Purpose:** Encode each present timeframe stream and pool the attended tokens over valid streams.
 
-**Exact API:** {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_reasoning.py:80](../../../../models/encoders/mtf_reasoning.py#L80)
+**Exact API:** {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_reasoning.py:90](../../../../models/encoders/mtf_reasoning.py#L90)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping of timeframe sequences, masks, and account tensors.
+  observations: Mapping with each configured stream's ``seq`` ``[batch, time, features]``
+      and ``seq_mask`` ``[batch, time]`` pair, plus ``account`` ``[batch, account_dim]``.
   ```
 
 - **Returns:**
 
   ```text
-  Fused latent representation with account context.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the pooled cross-timeframe latent
+  followed by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -85,7 +87,7 @@ instance = MTFReasoningEncoder(...)
 result = instance.forward(observations=...)
 ```
 
-**Lifecycle context:** This callable participates in `MTFReasoningEncoder`: Preserve MTF's causal branches and add one learned cross-timeframe block. Related public lifecycle methods: {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder.forward`
+**Lifecycle context:** This callable participates in `MTFReasoningEncoder`: MTF encoder whose per-stream TCN tokens are mixed by one cross-timeframe attention layer. Related public lifecycle methods: {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

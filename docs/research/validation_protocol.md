@@ -185,5 +185,5 @@ profitability.
 For period roles and study-specific decisions, use the registered run
 configuration and its artifact manifest. For the
 implementation boundary between environment and backtest, see the
-[simulation guide](../modules/simulation.md) and
-[evaluation guide](../modules/evaluation.md).
+[simulation guide](../reference/packages/simulation.md) and
+[evaluation guide](../reference/packages/evaluation.md).

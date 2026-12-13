@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `features.context.policy_m
 
 **Purpose:** Attach policy-session context derived from bars and the tick schedule.
 
-**Exact API:** {py:obj}`features.context.policy_market.attach_policy_market_context` · **Source:** [features/context/policy_market.py:154](../../../../features/context/policy_market.py#L154)
+**Exact API:** {py:obj}`features.context.policy_market.attach_policy_market_context` · **Source:** [features/context/policy_market.py:160](../../../../features/context/policy_market.py#L160)
 
 **Inputs and outputs:**
 
@@ -16,8 +16,8 @@ This page contains 1 public callable records owned by `features.context.policy_m
 
   ```text
   bars: Market bars used to determine session dates and ranges.
-  features: Existing feature frame to extend.
-  tickbook: Optional tick data used by the context builder.
+  features: Existing feature frame to extend; it is not modified.
+  tickbook: Tick data used by the context builder; required by it.
   schedule_path: Session schedule used to resolve policy windows.
   session_start: Local session start time in HH:MM form.
   session_end: Local session end time in HH:MM form.
@@ -29,6 +29,13 @@ This page contains 1 public callable records owned by `features.context.policy_m
 
   ```text
   Feature frame with policy-market context columns appended.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the context cannot be built (see :func:`build_policy_market_context`) or a
+      context column already exists in ``features``.
   ```
 
 **Observed usage:**

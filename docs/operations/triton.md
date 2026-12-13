@@ -58,7 +58,7 @@ device operation and the relevant tests before relying on a new environment.
 
 ## Storage and measurements
 
-- `/scratch/work/nguyenl37` is persistent project storage for source,
+- The project's scratch checkout is persistent storage for source,
   environments, checkpoints, logs, and reports. Lustre metadata operations and
   small-file imports may be slow.
 - Node-local `/tmp` is faster but temporary. Keep a durable copy of every

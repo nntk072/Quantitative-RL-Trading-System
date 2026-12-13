@@ -69,13 +69,13 @@ _PART_LABELS: tuple[tuple[str, str], ...] = (
 
 
 def position_mix(directions: list[int]) -> dict[str, float]:
-    """Share of steps that were long, short, or flat.
+    """Return the share of long, short, and flat steps in a rollout.
 
     Args:
-        directions: Items supplied for the directions, in input order.
+        directions: Signed position direction per step: positive long, negative short, zero flat.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Mapping with ``long``, ``short``, and ``flat`` fractions. All are ``0.0`` for empty input.
     """
     n = len(directions)
     if n == 0:
@@ -104,13 +104,16 @@ def action_stats(actions: list[float]) -> dict[str, float]:
 
 
 def close_shares(reasons: list[str]) -> dict[str, float]:
-    """Each close reason as a fraction of closes in the window.
+    """Return each close reason as a fraction of the closes in one window.
+
+    Reasons beginning with ``structure_tp`` count as ``structure_tp``, and reasons not in
+    ``_CLOSE_KEYS`` count as ``other``.
 
     Args:
-        reasons: Items supplied for the reasons, in input order.
+        reasons: Close reason string for each close in the window.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Mapping over ``_CLOSE_KEYS`` with fractions summing to 1.0. All are ``0.0`` when there are no closes.
     """
     n = len(reasons)
     shares = {key: 0.0 for key in _CLOSE_KEYS}
@@ -128,15 +131,16 @@ def close_shares(reasons: list[str]) -> dict[str, float]:
 
 
 def critic_stats(advantages: Any, returns: Any, values: Any) -> dict[str, float]:
-    """Mean return, value prediction, and advantage from one rollout buffer.
+    """Return the mean advantage, advantage standard deviation, return mean, and value mean.
 
     Args:
-        advantages: Advantages used by the operation described above.
-        returns: Returns used by the operation described above.
-        values: Values to process, in input order.
+        advantages: Advantage estimates from the rollout buffer.
+        returns: Return estimates from the rollout buffer.
+        values: Value predictions from the rollout buffer.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Mapping with ``adv_mean``, ``adv_std``, ``ret_mean``, and ``val_mean``. All are
+        ``0.0`` when there are no advantages; empty ``returns`` or ``values`` give ``0.0`` for their mean.
     """
     adv = np.asarray(advantages, dtype=float).reshape(-1)
     ret = np.asarray(returns, dtype=float).reshape(-1)
@@ -152,13 +156,13 @@ def critic_stats(advantages: Any, returns: Any, values: Any) -> dict[str, float]
 
 
 def sum_parts(rows: list[dict[str, float]]) -> dict[str, float]:
-    """Add reward splits across the steps of one rollout.
+    """Sum the reward-part mappings of one rollout.
 
     Args:
-        rows: Items supplied for the rows, in input order.
+        rows: Per-step reward-part mappings. Missing keys count as ``0.0``.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Total for each key in ``REWARD_PART_KEYS``, starting from ``empty_reward_parts()``.
     """
     total = empty_reward_parts()
     for row in rows:
@@ -168,17 +172,17 @@ def sum_parts(rows: list[dict[str, float]]) -> dict[str, float]:
 
 
 def ppo_log_interval(*, n_steps: int, n_envs: int, log_every: int) -> int:
-    """How many PPO rollouts to skip between Stable-Baselines3 log dumps.
+    """Return how many PPO rollouts to skip between Stable-Baselines3 log dumps.
 
-    ``log_every`` is in environment steps. One rollout is ``n_steps * n_envs``.
+    ``log_every`` is in environment steps. One rollout is ``n_steps * n_envs`` steps.
 
     Args:
-        n_steps: Number specifying the n steps for this operation.
-        n_envs: Number of parallel environments to create.
-        log_every: Numeric value used for the log every.
+        n_steps: PPO rollout length per environment, in steps.
+        n_envs: Number of parallel environments.
+        log_every: Desired log interval in environment steps.
 
     Returns:
-        Numeric result returned by ``ppo_log_interval``.
+        Rollouts per log dump, at least 1. Returns 1 when ``log_every`` is not positive.
     """
     rollout = max(1, int(n_steps) * max(1, int(n_envs)))
     if log_every <= 0:
@@ -187,13 +191,13 @@ def ppo_log_interval(*, n_steps: int, n_envs: int, log_every: int) -> int:
 
 
 def format_dashboard(snapshot: dict[str, Any]) -> str:
-    """A few column rows, one per section, for the terminal log.
+    """Render the snapshot as a few column rows, one per section, for the terminal log.
 
     Args:
-        snapshot: Key-value data used for the snapshot.
+        snapshot: Snapshot mapping produced by the callback.
 
     Returns:
-        Text returned by ``format_dashboard``.
+        Multi-line text with one line per section.
     """
     steps = int(snapshot["timesteps"])
     total = int(snapshot["total_timesteps"])
@@ -267,16 +271,16 @@ def format_dashboard(snapshot: dict[str, Any]) -> str:
 
 
 def format_dashboard_table(snapshot: dict[str, Any]) -> str:
-    """A table of the dashboard metrics with box borders for readability.
+    """Render the snapshot metrics as boxed terminal tables.
 
-    Each section is a stacked box with --- borders. The diversity report
+    Each section is a stacked box with ``---`` borders. The diversity report
     is rendered separately by ``format_diversity_table``.
 
     Args:
-        snapshot: Key-value data used for the snapshot.
+        snapshot: Snapshot mapping produced by the callback.
 
     Returns:
-        Text returned by ``format_dashboard_table``.
+        The boxed table text.
     """
     rows: list[tuple[str, list[tuple[str, str]]]] = []
     steps = int(snapshot["timesteps"])
@@ -296,7 +300,6 @@ def format_dashboard_table(snapshot: dict[str, Any]) -> str:
     ]
     rows.append(("training", training_rows))
 
-    # Reward parts (raw + per-1k)
     reward_rows: list[tuple[str, str]] = []
     per1k_rows: list[tuple[str, str]] = []
     per_1k = snapshot.get("reward_per_1k") or {}
@@ -389,10 +392,8 @@ def _ratio_display(evaluation: dict[str, Any], name: str) -> str:
         precision=2,
     )
 
-    # Eval drawdown is ``eval_max_drawdown`` so it does not overwrite the close-reason
-    # share stored in ``max_drawdown``.
 
-
+# Eval drawdown uses its own key so it does not overwrite the close-reason share in max_drawdown.
 _EVAL_ROW_KEYS: tuple[tuple[str, str], ...] = (
     ("return_pct", "return_pct"),
     ("total_pnl", "eval_total_pnl"),
@@ -460,14 +461,14 @@ _PRIOR_NAMES: tuple[str, ...] = ("stop", "target", "exit", "direction", "risk")
 
 
 def snapshot_row(snapshot: dict[str, Any], *, record_eval: bool = False) -> dict[str, Any]:
-    """Flatten one dashboard snapshot. Eval keys appear only when ``record_eval``.
+    """Flatten one dashboard snapshot into a CSV row. Eval keys appear only when ``record_eval``.
 
     Args:
-        snapshot: Key-value data used for the snapshot.
-        record_eval: Whether to enable or require the record eval.
+        snapshot: Snapshot mapping produced by the callback.
+        record_eval: Whether to include the evaluation keys in the row.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping keyed by the ``DASHBOARD_COLUMNS`` names.
     """
     parts = snapshot["reward_parts"]
     action = snapshot["action"]
@@ -526,13 +527,13 @@ def snapshot_row(snapshot: dict[str, Any], *, record_eval: bool = False) -> dict
 
 
 def _grad_norm_value(raw: Any) -> float | str:
-    """Process norm value.
+    """Return a gradient norm as a float, or an empty string when it is unavailable.
 
     Args:
-        raw: Raw used by the operation described above.
+        raw: Recorded gradient norm, or a placeholder such as ``"n/a"``.
 
     Returns:
-        Result of process norm value.
+        The norm as a float, or ``""`` for ``None``, the placeholders, or values that do not parse as numbers.
     """
     if raw is None or raw == "n/a" or raw == "":
         return ""
@@ -543,11 +544,13 @@ def _grad_norm_value(raw: Any) -> float | str:
 
 
 def append_dashboard_row(path: str | Path, row: dict[str, Any]) -> None:
-    """Append one snapshot row and flush so a crash keeps the log.
+    """Append one snapshot row to a CSV log and flush so a crash keeps the rows written so far.
+
+    Creates parent directories. The header is written only when the file is new or empty.
 
     Args:
-        path: Path to the input file or directory.
-        row: Key-value data used for the row.
+        path: CSV log file to append to.
+        row: Row mapping from ``snapshot_row``; only ``DASHBOARD_COLUMNS`` keys are written.
     """
     dest = Path(path)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -561,14 +564,16 @@ def append_dashboard_row(path: str | Path, row: dict[str, Any]) -> None:
 
 
 def _logger_float(values: dict[str, Any], key: str) -> float:
-    """Process float.
+    """Return a logger value as a float, or ``0.0`` when it is missing or unparseable.
+
+    A non-finite ``explained_variance`` is also returned as ``0.0``.
 
     Args:
-        values: Values to process, in input order.
-        key: Text or path value identifying the key.
+        values: Stable-Baselines3 logger ``name_to_value`` mapping.
+        key: Logger key to read.
 
     Returns:
-        Numeric result returned by ``_logger_float``.
+        The logged value as a float.
     """
     try:
         value = float(values.get(key, 0.0))
@@ -580,14 +585,17 @@ def _logger_float(values: dict[str, Any], key: str) -> float:
 
 
 def policy_from_logger(values: dict[str, Any], grad_norm: float | None) -> dict[str, Any]:
-    """PPO figures Stable-Baselines3 already records, plus the captured grad norm.
+    """Build the PPO policy diagnostics from the Stable-Baselines3 logger and the captured gradient norm.
+
+    Entropy is reported as the negated ``train/entropy_loss`` logger value.
 
     Args:
-        values: Values to process, in input order.
-        grad_norm: Grad norm used by the operation described above.
+        values: Stable-Baselines3 logger ``name_to_value`` mapping.
+        grad_norm: Mean gradient norm captured during the update, or ``None`` when not captured.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``explained_variance``, ``value_loss``, ``approx_kl``, ``clip_fraction``,
+        ``entropy``, ``std``, and ``grad_norm`` (``"n/a"`` when not captured).
     """
     entropy_loss = _logger_float(values, "train/entropy_loss")
     grad = "n/a" if grad_norm is None else f"{grad_norm:.3f}"
@@ -604,14 +612,19 @@ def policy_from_logger(values: dict[str, Any], grad_norm: float | None) -> dict[
 
 @contextmanager
 def preserve_global_rng_state(torch_module: Any) -> Iterator[None]:
-    """Restore Python, NumPy, and Torch RNG state after observer-only work.
+    """Save the Python, NumPy, and Torch RNG state, yield, then restore it.
+
+    Used so that evaluation run during training does not shift the training random stream.
 
     Args:
-        torch_module: Torch module used by the operation described above.
+        torch_module: Torch module whose CPU and CUDA RNG state is saved and restored.
+
+    Returns:
+        Context manager that yields ``None``. The saved Python, NumPy, and Torch states are restored
+        when the block exits, including when it raises.
 
     Yields:
-        Each preserve global rng state value, yielded in processing order.
-        The value managed within the operation's context.
+        Nothing; the caller's block runs with the state preserved on exit.
     """
     python_state = random.getstate()
     numpy_state = np.random.get_state()
@@ -657,18 +670,19 @@ if _SB3_AVAILABLE:
             prior_every: int | None = None,
             isolate_eval_rng: bool = False,
         ) -> None:
-            """Initialize TrainingDashboardCallback and its owned state.
+            """Create the callback and its per-interval accumulators.
 
             Args:
-                total_timesteps: Numeric value used for the total timesteps.
-                eval_every: Numeric value used for the eval every.
-                eval_fn: Eval fn used by the operation described above.
-                log_path: Path or filename identifying the log.
-                log_every: Numeric value used for the log every.
-                verbose: Numeric value used for the verbose.
-                diversity: Diversity used by the operation described above.
-                prior_every: Prior every used by the operation described above.
-                isolate_eval_rng: Whether to enable or require the isolate eval rng.
+                total_timesteps: Planned total training steps, shown in the dashboard.
+                eval_every: Environment steps between evaluations.
+                eval_fn: Zero-argument callable returning an evaluation mapping, or ``None`` to disable evaluation.
+                log_path: CSV file that receives one row per log interval, or ``None``.
+                log_every: Environment steps between dashboard rows; values of 0 or less log on every call.
+                verbose: Stable-Baselines3 verbosity level.
+                diversity: Thresholds for the prior-diversity report, or ``None`` for the defaults.
+                prior_every: Environment steps between active-prior refreshes; defaults to ``log_every``.
+                    A value of 0 or less disables refreshes.
+                isolate_eval_rng: Whether to preserve the global RNG state around each evaluation.
             """
             super().__init__(verbose=verbose)
             self.total_timesteps = int(total_timesteps)
@@ -706,19 +720,19 @@ if _SB3_AVAILABLE:
             self._grad_norm: float | None = None
 
         def _on_training_start(self) -> None:
-            """Process training start."""
+            """Wrap ``model.train`` so that each training update also emits a dashboard snapshot."""
             orig = cast(Any, self.model).train
             callback = self
 
             def _train_and_report(*args: Any, **kwargs: Any) -> Any:
-                """Train and report.
+                """Run one training update, then refresh the prior, emit the dashboard snapshot, and log it.
 
                 Args:
-                    *args: Parsed command-line arguments for this operation.
-                    **kwargs: Kwargs used by the operation described above.
+                    *args: Positional arguments forwarded to the original ``train`` method.
+                    **kwargs: Keyword arguments forwarded to the original ``train`` method.
 
                 Returns:
-                    Result of train and report.
+                    The value returned by the original ``train`` method.
                 """
                 callback._apply_prior_interval()
                 callback._maybe_eval()
@@ -729,16 +743,18 @@ if _SB3_AVAILABLE:
                 real_clip = torch.nn.utils.clip_grad_norm_
 
                 def _cap(parameters: Any, max_norm: float, *args: Any, **kwargs: Any) -> Any:
-                    """Process TrainingDashboardCallback.
+                    """Forward to the real gradient-norm clip and record the total norm it returns.
+
+                    Norms are not recorded while CUDA graph capture is active.
 
                     Args:
-                        parameters: Parameters used by the operation described above.
-                        max_norm: Numeric value used for the max norm.
-                        *args: Parsed command-line arguments for this operation.
-                        **kwargs: Kwargs used by the operation described above.
+                        parameters: Parameters passed to ``clip_grad_norm_``.
+                        max_norm: Maximum norm passed through to ``clip_grad_norm_``.
+                        *args: Extra positional arguments forwarded to ``clip_grad_norm_``.
+                        **kwargs: Extra keyword arguments forwarded to ``clip_grad_norm_``.
 
                     Returns:
-                        Result of process TrainingDashboardCallback.
+                        The total norm returned by ``clip_grad_norm_``.
                     """
                     total = real_clip(parameters, max_norm, *args, **kwargs)
                     if not (torch.cuda.is_available() and torch.cuda.is_current_stream_capturing()):
@@ -783,10 +799,10 @@ if _SB3_AVAILABLE:
             cast(Any, self.model).train = _train_and_report
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Accumulate reward, action, position, close, prior, and risk telemetry for this step.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always ``True`` so training continues.
             """
             infos = self.locals.get("infos") or []
             rewards = self.locals.get("rewards")
@@ -822,27 +838,28 @@ if _SB3_AVAILABLE:
             return True
 
         def _should_log(self) -> bool:
-            """Return whether log is available or permitted.
+            """Return whether a dashboard row is due at the current timestep.
 
             Returns:
-                Whether should log meets the requested condition.
+                ``True`` when logging is unthrottled, the next log step has been reached, or an evaluation just ran.
             """
             if self.log_every <= 0:
                 return True
             return int(self.num_timesteps) >= self._next_log or self._eval_just_ran
 
         def _advance_log(self) -> None:
-            """Process log."""
+            """Move the next log threshold past the current timestep."""
             if self.log_every <= 0:
                 return
             step = int(self.num_timesteps)
             self._next_log = self.log_every * (1 + step // self.log_every)
 
         def _snapshot(self) -> dict[str, Any]:
-            """Process TrainingDashboardCallback.
+            """Build the dashboard snapshot from the accumulated telemetry and reset the accumulators.
 
             Returns:
-                Mapping from ``str`` keys to ``Any`` values.
+                Snapshot mapping with timestep, reward-part, position, action, close, critic, and
+                policy fields. The ``eval`` entry is ``None`` until an evaluation is attached.
             """
             train_mean = (
                 self._since_eval_reward / self._since_eval_steps if self._since_eval_steps else 0.0
@@ -880,10 +897,10 @@ if _SB3_AVAILABLE:
             return snapshot
 
         def _critic_from_buffer(self) -> dict[str, float]:
-            """Process from buffer.
+            """Return critic statistics from the model's rollout buffer, or zeros when no buffer exists.
 
             Returns:
-                Mapping from ``str`` keys to ``float`` values.
+                The result of ``critic_stats`` for the buffer's advantages, returns, and values.
             """
             buffer = getattr(self.model, "rollout_buffer", None)
             if buffer is None or getattr(buffer, "advantages", None) is None:
@@ -923,7 +940,11 @@ if _SB3_AVAILABLE:
             self._next_prior = self._prior_every * (1 + step // self._prior_every)
 
         def _maybe_eval(self) -> None:
-            """Process eval."""
+            """Run the evaluation callable when its interval is due and append the result to the eval log.
+
+            An exception from the evaluation callable is logged as a warning and the evaluation is skipped;
+            it is not re-raised.
+            """
             self._eval_just_ran = False
             if self._eval_fn is None or self._next_eval <= 0:
                 return
@@ -954,7 +975,7 @@ if _SB3_AVAILABLE:
             self._since_eval_steps = 0
 
         def _on_rollout_end(self) -> None:
-            """Process rollout end."""
+            """Do nothing at the end of a rollout; the dashboard works from the training-update hook."""
             return None
 
 else:
@@ -963,11 +984,14 @@ else:
         """Stub — stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize TrainingDashboardCallback and its owned state.
+            """Raise ``ImportError`` because stable-baselines3 is not installed.
 
             Args:
-                *args: Parsed command-line arguments for this operation.
-                **kwargs: Kwargs used by the operation described above.
+                *args: Ignored.
+                **kwargs: Ignored.
+
+            Raises:
+                ImportError: Always, with the installation command in the message.
             """
             raise ImportError(
                 "stable-baselines3 is required for TrainingDashboardCallback. "

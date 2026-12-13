@@ -110,6 +110,32 @@ def build_report(
     input_bars_sha256: str | None = None,
     input_ticks_sha256: str | None = None,
 ) -> dict[str, Any]:
+    """Replay the controlled account scenario and compare its trace with the backtest.
+
+    Args:
+        bars_path: M1 bars CSV for the local training period. The first two selected NY sessions
+            with at least eight bars are replayed.
+        timezone: Source timezone of the bars. ``None`` uses ``cfg.data.tz``.
+        ticks_path: Optional tick file. When given and no TickBook is supplied, a TickBook is built
+            from it and tick-required execution is used.
+        scenario: Controlled scenario: ``account_transition``,
+            ``daily_loss_full_evaluation_failure`` or ``max_loss_terminal``.
+        prebuilt_tickbook: Optional TickBook reused instead of building one from ``ticks_path``.
+        input_bars_sha256: Optional precomputed SHA-256 of ``bars_path``. Computed from the file
+            when ``None``.
+        input_ticks_sha256: Optional precomputed SHA-256 of ``ticks_path``. Computed from the file
+            when ``None``.
+
+    Returns:
+        The comparison report dict.
+
+    Raises:
+        ValueError: If the scenario is unsupported, the local session bars have duplicate
+            timestamps, the controlled action sequence does
+            not match the bars, the max-loss scenario does not terminate, the environment and
+            backtest lifecycles differ, or an event lacks
+            a session ID, fill time, or timestamp.
+    """
     if scenario not in {
         "account_transition",
         "daily_loss_full_evaluation_failure",
@@ -242,6 +268,14 @@ def build_report(
         raise ValueError("max-loss scenario did not terminate the episodic environment")
 
     def policy(observation: np.ndarray[Any, Any]) -> int:
+        """Return the scripted action for the bar encoded in an observation.
+
+        Args:
+            observation: Observation array whose last element holds the current bar ordinal.
+
+        Returns:
+            The scripted action for that bar, or 0 (hold) once the action schedule is exhausted.
+        """
         action_bar_index = int(round(float(observation[-1, -1])))
         if action_bar_index >= len(actions):
             return 0
@@ -280,6 +314,14 @@ def build_report(
     backtest_breach_events = [_event_record(event) for event in result["breach_events"]]
 
     def lifecycle(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Return the lifecycle record for one account event.
+
+        Args:
+            events: Account events, each a dict with a ``type`` key.
+
+        Returns:
+            Copied open and close events, with ``forced_close`` events reported as closes.
+        """
         records = []
         for event in events:
             if event.get("type") in {"open", "close", "forced_close"}:
@@ -317,6 +359,18 @@ def build_report(
         raise ValueError("environment and backtest open/close lifecycle order differs")
 
     def event_session(event: dict[str, Any]) -> int:
+        """Return the local session ID of one lifecycle event.
+
+        Args:
+            event: Lifecycle event dict. Its ``session_id`` is used when present; otherwise its
+                fill, close or event time is mapped to one selected session.
+
+        Returns:
+            Local session ID of the event.
+
+        Raises:
+            ValueError: If the event has neither a session ID nor a fill time.
+        """
         session_id = event.get("session_id")
         if session_id is not None:
             return int(session_id)
@@ -350,6 +404,15 @@ def build_report(
         return matching_sessions[0]
 
     def event_time(event: dict[str, Any]) -> str | None:
+        """Return the event time of one lifecycle event.
+
+        Args:
+            event: Lifecycle event dict.
+
+        Returns:
+            The first non-None of ``fill_time``, ``close_time`` and ``time`` as a string, or None
+            when none is set.
+        """
         value = next(
             (
                 event[key]
@@ -361,6 +424,17 @@ def build_report(
         return str(value) if value is not None else None
 
     def event_timestamp(event: dict[str, Any]) -> pd.Timestamp:
+        """Return the timestamp of one open event.
+
+        Args:
+            event: Open event dict carrying an event time.
+
+        Returns:
+            ``pd.Timestamp`` of the event time.
+
+        Raises:
+            ValueError: If the open event has no timestamp.
+        """
         value = event_time(event)
         if value is None:
             raise ValueError("open event has no timestamp")
@@ -714,6 +788,11 @@ def build_report(
 
 
 def main() -> None:
+    """Compare the local session account trace from the command line.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bars-csv", type=Path, default=ROOT / DEFAULT_BARS)
     parser.add_argument("--ticks-csv", type=Path)

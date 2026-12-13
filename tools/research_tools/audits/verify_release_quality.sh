@@ -50,7 +50,6 @@ run_gate "scoped unit, integration, and research tests" "$PYTHON_BIN" -m pytest 
   tests/unit/trading/test_cost_model.py \
   tests/unit/trading/test_multi_tp.py \
   tests/unit/trading/test_stop_management.py \
-  tests/architecture/test_repository_path_migration.py \
   tests/unit/simulation/test_environment/test_trading_env_golden_traces.py \
   tests/unit/simulation/test_environment/test_simulation_transition_contract.py \
   tests/unit/simulation/test_environment/test_observation_schema.py \

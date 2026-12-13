@@ -24,5 +24,15 @@ or survival qualification.
 
 The source anchors above were read from the pinned baseline. Dirty-source-only
 behavior in the active checkout remains unverified. See the
-[subject guide](../../subjects/D_learning/ppo-and-rollout-geometry.md) and
-[Tier A notebook](../../subjects/D_learning/examples/ppo-and-rollout-geometry.ipynb).
+[subject guide](../../subjects/learning/ppo-and-rollout-geometry.md) and
+[Tier A notebook](../../subjects/learning/examples/ppo-and-rollout-geometry.ipynb).
+
+## Contract details
+
+| Boundary | Required behavior | Source |
+|---|---|---|
+| Vectorization changes per-env rollout steps | With more than one environment and a provided environment factory, PPO uses max(1, configured n_steps // n_envs). | `learning/rl/agent.py::build_agent` |
+| PPO receives configured optimization settings | The builder passes batch_size, n_epochs, learning_rate, gamma, gae_lambda, and clip_range from cfg.ppo; `_ppo_policy_and_ent_coef` keeps `ent_coef` for discrete actions and uses `ent_coef_continuous` for Box actions. | `learning/rl/agent.py::build_agent`, `_ppo_policy_and_ent_coef` |
+| Actor head depends on the action schema | `build_agent` requires Box and a declared strategy `ActionSchema` for semantic heads; `_ppo_policy_and_ent_coef` selects the policy class. | `learning/rl/agent.py::build_agent`, `_ppo_policy_and_ent_coef` |
+| Optional rollout storage changes placement | Collection stays in NumPy arrays; a full rollout is staged on the learner device for minibatch indexing. | `learning/rl/rollout_buffer.py::DeviceDictRolloutBuffer` |
+| The learning port records completed steps | The fit call requests remaining steps, then saves a checkpoint and records actual model.num_timesteps plus its SHA-256 artifact identity. | `learning/rl/learner.py::SB3Learner.fit` |

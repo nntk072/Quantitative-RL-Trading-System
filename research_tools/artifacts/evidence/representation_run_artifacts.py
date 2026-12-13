@@ -30,6 +30,12 @@ def _json_sha256(value: Any) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read one JSON artifact that must contain an object.
+
+    Raises:
+        ValueError: If the file cannot be read or is not valid JSON, or if its value is not an
+            object.
+    """
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -40,6 +46,15 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _parse_local_timestamp(value: str, name: str) -> pd.Timestamp:
+    """Parse a canonical Europe/Helsinki timestamp string.
+
+    Args:
+        value: Timestamp text to parse.
+        name: Field name used in the error message.
+
+    Raises:
+        ValueError: If ``value`` is not a canonical Europe/Helsinki timestamp.
+    """
     canonical = value.replace(" ", "T", 1) if "T" not in value else value
     try:
         timestamp = pd.Timestamp(parse_local_row_timestamp(canonical, name))
@@ -49,6 +64,21 @@ def _parse_local_timestamp(value: str, name: str) -> pd.Timestamp:
 
 
 def _artifact(root: Path, manifest: Mapping[str, Any], relative_path: str) -> Path:
+    """Resolve one evaluation artifact listed in the manifest and verify its SHA-256.
+
+    Args:
+        root: Run directory; the artifact must resolve inside it.
+        manifest: Evaluation manifest holding ``numerical_artifacts``.
+        relative_path: Artifact path, which must be listed exactly once in the manifest.
+
+    Returns:
+        The resolved artifact path.
+
+    Raises:
+        ValueError: If ``numerical_artifacts`` is not a list, the path is not listed exactly once,
+            the recorded hash is malformed, the path escapes ``root``, or the file is missing or
+            its hash differs.
+    """
     rows = manifest.get("numerical_artifacts")
     if not isinstance(rows, list):
         raise ValueError("evaluation manifest numerical_artifacts must be a list")
@@ -67,6 +97,18 @@ def _artifact(root: Path, manifest: Mapping[str, Any], relative_path: str) -> Pa
 
 
 def _equity_index(path: Path) -> dict[str, Any]:
+    """Parse ``equity.csv`` into its evaluation cohort identities.
+
+    Returns:
+        The observed start and end timestamps, cohort and step-timestamp hashes, row count, and
+        first and last equity values.
+
+    Raises:
+        ValueError: If the header is not a timestamp and ``equity`` column pair, a row is malformed,
+            timestamps are not strictly increasing, a value is nonnumeric or nonfinite, or fewer
+            than
+            two rows exist.
+    """
     timestamps = hashlib.sha256()
     step_timestamps = hashlib.sha256()
     first: str | None = None
@@ -117,6 +159,16 @@ def _equity_index(path: Path) -> dict[str, Any]:
 
 
 def _decision_hashes(path: Path) -> dict[str, Any]:
+    """Hash the policy decision ledger's candidate, mask, cohort, and timestamp columns.
+
+    Returns:
+        The four SHA-256 hex digests and the decision row count.
+
+    Raises:
+        ValueError: If required candidate fields are missing, identities or times are empty or not
+            increasing, decision IDs repeat adjacently, a legal candidate mask or candidate count is
+            invalid, or the ledger is empty.
+    """
     opportunities = hashlib.sha256()
     masks = hashlib.sha256()
     cohort = hashlib.sha256()
@@ -198,6 +250,15 @@ def _decision_hashes(path: Path) -> dict[str, Any]:
 
 
 def _verify_setup_decisions(path: Path, expected: Mapping[str, Any]) -> None:
+    """Check that the decision ledger's hashes match the expected values for each setup field.
+
+    Args:
+        path: Policy decision ledger.
+        expected: Expected hash fields, keyed like the return value of ``_decision_hashes``.
+
+    Raises:
+        ValueError: If any hash field differs from its expected value.
+    """
     actual = _decision_hashes(path)
     for field in (
         "candidate_opportunities_sha256",
@@ -213,6 +274,18 @@ def _verify_setup_decisions(path: Path, expected: Mapping[str, Any]) -> None:
 
 
 def _validate_actions_and_execution(policy_path: Path, trades_path: Path) -> dict[str, Any]:
+    """Reconcile policy actions with the trade ledger and summarize the decision timeline.
+
+    Returns:
+        Decision count, first and last decision index, and first and last decision time.
+
+    Raises:
+        ValueError: If the decision ledger lacks reconciliation fields, a field is malformed,
+            eligibility is not an explicit boolean, an action is outside ``{-1, 0, 1}``, candidate
+            eligibility conflicts with its mask, a directional action selects an ineligible
+            candidate, bar indexes do not increase within a session, the ledger is empty, or the
+            reconciliation report is not matched with zero failures.
+    """
     records: list[dict[str, Any]] = []
     previous_index: int | None = None
     previous_session: str | None = None
@@ -305,6 +378,17 @@ def _validate_actions_and_execution(policy_path: Path, trades_path: Path) -> dic
 
 
 def _account_trace(path: Path, equity_rows: int) -> dict[str, Any]:
+    """Summarize ``account_state_trace.csv`` and check its rows against the persisted equity path.
+
+    Returns:
+        Initial balance, final equity, cumulative payouts, whether the hard risk gate passed, and
+        the trace row count.
+
+    Raises:
+        ValueError: If the trace lacks outcome fields, its account values are nonnumeric or
+            nonfinite, the initial balance changes, or its row count differs from the equity
+            decisions.
+    """
     initial_balance: float | None = None
     final_equity: float | None = None
     cumulative_payouts: float | None = None
@@ -350,6 +434,11 @@ def _account_trace(path: Path, equity_rows: int) -> dict[str, Any]:
 
 
 def _csv_row_count(path: Path) -> int:
+    """Return the number of data rows in a CSV file, excluding its header.
+
+    Raises:
+        ValueError: If the file has no header row.
+    """
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.reader(stream)
         if next(reader, None) is None:
@@ -358,6 +447,11 @@ def _csv_row_count(path: Path) -> int:
 
 
 def _liquidated_at_data_end(path: Path) -> bool:
+    """Return whether any position in ``positions.csv`` exited with reason ``data_end``.
+
+    Raises:
+        ValueError: If ``positions.csv`` has no ``exit_reason`` column.
+    """
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
         if "exit_reason" not in (reader.fieldnames or ()):
@@ -366,6 +460,20 @@ def _liquidated_at_data_end(path: Path) -> bool:
 
 
 def _validate_account_config(config: Mapping[str, Any], arm_name: str) -> dict[str, Any]:
+    """Check the resolved account and environment settings for one representation arm.
+
+    Args:
+        config: Resolved config snapshot; its ``env`` section is validated.
+        arm_name: Arm name used in error messages and to select the expected HTF-history setting.
+
+    Returns:
+        A shallow copy of ``config``.
+
+    Raises:
+        ValueError: If the ``env`` section is missing, HTF history or candidate timeframes differ
+            from the registration, trade-setup actions are disabled, or ``obs_window`` is not an
+            integer.
+    """
     env = config.get("env")
     if not isinstance(env, Mapping):
         raise ValueError("resolved config env section is missing")
@@ -392,6 +500,16 @@ def _validate_dataset_cohort(
     allowed_start: Any,
     allowed_end: Any,
 ) -> tuple[Any, Any, int]:
+    """Check that the selected bar and feature datasets describe the same registered cohort.
+
+    Returns:
+        The shared start and end timestamps and the row count.
+
+    Raises:
+        ValueError: If row counts disagree or are not positive, a dataset identity is invalid, the
+            bar and feature bounds differ, or the rows fall outside the registered local-calendar
+            period.
+    """
     rows = bar_record.get("rows")
     feature_rows = feature_record.get("rows")
     if isinstance(rows, bool) or not isinstance(rows, int) or rows <= 0 or feature_rows != rows:
@@ -416,6 +534,12 @@ def _validate_dataset_cohort(
 
 
 def _source_identity(source: Any) -> str:
+    """Return a hash of the run manifest's source-state record.
+
+    Raises:
+        ValueError: If the source state is unavailable or incomplete, or a dirty-source record or
+            its hash is invalid.
+    """
     if not isinstance(source, dict) or source.get("available") is not True:
         raise ValueError("run manifest source state is unavailable")
     head = source.get("head")
@@ -449,7 +573,45 @@ def load_source_backed_arm(
     declared_interval: tuple[str, str],
     allowed_interval: tuple[str, str],
 ) -> dict[str, Any]:
-    """Verify persisted artifacts and derive policy/outcome identities from them."""
+    """Verify persisted artifacts and derive policy/outcome identities from them.
+
+    Args:
+        run_dir: Run directory holding ``evaluation_manifest.json``,
+            ``run_manifest.json``, and ``config.yaml``, along with the evaluation
+            artifacts they link. The path is expanded and resolved.
+        partition: Evaluation partition to load. It must be listed in the evaluation
+            manifest.
+        arm_name: Arm label, named in seed-mismatch error messages. Arm ``C`` expects
+            higher-timeframe history to be enabled, and other arms expect it disabled.
+        seed: Seed the run manifest must record.
+        declared_interval: Evaluation ``(start, end)`` the caller declares. It must
+            equal ``allowed_interval``.
+        allowed_interval: Registered ``(start, end)`` exposure for the partition.
+
+    Returns:
+        A dict identifying the run and its evaluation. It holds ``run_id``,
+        ``run_dir``, ``partition``, ``scientific_status`` (``"valid"`` or
+        ``"invalid"``), ``invalid_reason`` (``"incomplete_evaluation"`` or ``None``),
+        ``history_availability`` (``"completed_htf"`` or ``"masked"``), the observed
+        evaluation start and end, ``source_identity_sha256``, the ``provenance`` map
+        of policy, cohort, and configuration digests, and ``source_artifacts`` with
+        the path and SHA-256 of each artifact read. A valid run also reports
+        ``outcome`` (``"completed_without_breach"``, ``"completed_after_hard_breach"``,
+        or ``"completed_after_liquidation"``), ``evaluation_complete``,
+        ``hard_risk_gate_passed``, the initial and ending equity, cumulative payouts,
+        ``trade_count``, and ``net_return_initial_equity_pct``.
+
+    Raises:
+        ValueError: If the evaluation manifest schema is unsupported, the manifest
+            does not link ``run_manifest.json`` by checksum, the seed or config
+            checksum differs, the requested partition or declared interval is not
+            registered, the run or evaluation manifest records are missing or
+            inconsistent, the account reconciliation is not matched, policy and
+            equity row counts disagree, metrics do not reconcile with the trade,
+            equity, and account records, or the action, observation, or sequence
+            schemas are missing or invalid.
+        FileNotFoundError: If ``config.yaml`` is missing.
+    """
     root = Path(run_dir).expanduser().resolve()
     evaluation_path = root / "evaluation_manifest.json"
     run_manifest_path = root / "run_manifest.json"

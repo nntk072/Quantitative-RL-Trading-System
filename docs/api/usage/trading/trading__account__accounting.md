@@ -48,7 +48,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.account.accounting`
 
-**Purpose:** Return whether balance has reached the payout target.
+**Purpose:** Return whether ``balance`` has reached ``target_balance`` (inclusive, ``>=``).
 
 **Exact API:** {py:obj}`trading.account.accounting.payout_due` · **Source:** [trading/account/accounting.py:6](../../../../trading/account/accounting.py#L6)
 
@@ -64,7 +64,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Whether payout due meets the requested condition.
+  ``True`` when ``balance >= target_balance``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

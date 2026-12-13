@@ -19,13 +19,13 @@ class EmaExitRuntimeMixin(RuntimeMixinBase):
     position: Position | None
 
     def _ema21_at(self, idx: int) -> float:
-        """Process at.
+        """Return ``ema_21`` at bar ``idx`` from the bundle or the feature matrix.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Bar index.
 
         Returns:
-            Numeric result returned by ``_ema21_at``.
+            The value, or NaN when ``idx`` is out of range, the column is missing, or the value is NaN.
         """
         if idx < 0 or idx >= self._n_bars:
             return float("nan")
@@ -40,15 +40,19 @@ class EmaExitRuntimeMixin(RuntimeMixinBase):
         return float(value)
 
     def _maybe_ema_exit(self, bar: BarView, idx: int, log_time: Any) -> None:
-        """Close an EMA-21 trade after 1R of favorable travel, if the stop did not.
+        """Close an EMA-21 trade after 1R of favorable travel when the bar closes across the EMA.
 
-        A long exits when the bar close is below ``ema_21``. A short exits when
-        the close is above it. The stop check runs before this.
+        A long exits when the bar close is strictly below ``ema_21``; a short when it is strictly
+        above. Favorable excursion (high above entry for longs, low below entry for shorts) must have
+        reached the stop distance (inclusive), and the stop check runs before this. With a runner
+        fraction, the EMA exit applies only after the structural target ladder has completed. The
+        close fills at the active step quote, a sampled tick quote under tick execution, or else the
+        bar quote, one step after ``log_time``. Mutates the position, trade log and account.
 
         Args:
-            bar: Bar used by the operation described above.
-            idx: Numeric value used for the idx.
-            log_time: Log time used by the operation described above.
+            bar: Completed market bar.
+            idx: Bar index.
+            log_time: Time recorded as the decision time of the exit.
         """
         pos = self.position
         if pos is None or pos.exit_mode != "ema_21":

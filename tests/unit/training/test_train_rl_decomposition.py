@@ -27,7 +27,7 @@ from training.artifacts import (
     write_evaluation_artifacts,
 )
 from training.artifacts.aggregation import aggregate_seed_results
-from training.callbacks.activity import assess_train_activity
+from training.callbacks.activity import assess_dead_rollouts, assess_train_activity
 from training.configuration.cli import load_merged_config, parse_train_args
 from training.runner.data_stage import _clip_data_to_development_end, _prepare_training_data
 from training.runner.reporting_runtime import (
@@ -588,6 +588,23 @@ def test_full_split_training_rejects_artificial_episode_cap() -> None:
         _training_episodic(cfg)
 
 
+def test_full_split_training_rejects_random_session_reset_start() -> None:
+    cfg = SimpleNamespace(
+        training={"episode_mode": "full_split"},
+        env={"reset_start_mode": "random_session"},
+    )
+    with pytest.raises(ValueError, match="reset_start_mode"):
+        _training_episodic(cfg)
+
+
+def test_risk_terminated_training_allows_random_session_reset_start() -> None:
+    cfg = SimpleNamespace(
+        training={"episode_mode": "risk_terminated"},
+        env={"reset_start_mode": "random_session"},
+    )
+    assert _training_episodic(cfg) is True
+
+
 def testaction_space_width_handles_legacy_discrete_space() -> None:
     assert action_space_width(SimpleNamespace(action_space=SimpleNamespace(shape=(), n=20))) == 20
     assert action_space_width(SimpleNamespace(action_space=SimpleNamespace(shape=(5,)))) == 5
@@ -672,6 +689,7 @@ def test_evaluation_artifacts_separate_train_and_report_only_test(tmp_path: Path
     assert train["zero_trade_diagnosis"] is None
     assert train["peak_dd_policy_fit"]["status"] == "DISABLED"
     assert test["role"] == "report_only_test_evaluation"
+    assert test["training_gate_failed"] is True
     assert test["policy_action_mode"] == "stochastic"
     assert test["action_rng_seed"] == 42
     assert test["metrics"]["total_pnl"] == -6760.0
@@ -744,6 +762,7 @@ def test_evaluate_train_split_persists_json_safe_fail_time(
     runner.model = SimpleNamespace(num_timesteps=5)
     cast(Any, runner).provider = object()
     runner.seed_dir = tmp_path
+    runner.seed_model_dir = tmp_path
     runner.phase_timings_seconds = {}
     runner.eval_common = {}
     runner.test_result = None
@@ -1835,3 +1854,66 @@ def test_prebuilt_feature_cache_fails_closed_when_missing_or_stale(
 
     with pytest.raises(error_type, match=message):
         _prepare_training_data(stage)
+
+
+def test_dead_rollout_gate_fails_admission_and_surfaces_run_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import training.runner.reporting_runtime as reporting_runtime
+
+    monkeypatch.setattr(reporting_runtime, "build_training_log", lambda **_kwargs: {})
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    (run_dir / "config.yaml").write_text("effective: true\n")
+    diagnostics = pd.DataFrame(
+        {"timestep": [1024.0, 2048.0, 3072.0], "rollout/reward_std": [0.2, 0.0, 0.0]}
+    )
+    result = {
+        "seed": 50,
+        "test_m": object(),
+        "test_result": {},
+        "train_gate": {"ok": True, "end_equity": 100_000.0, "slope": 0.0, "reason": ""},
+        "train_activity_gate": assess_train_activity(2),
+        "dead_rollouts": assess_dead_rollouts(diagnostics, max_fraction=0.5),
+        "train_result": {},
+        "abort_reason": None,
+        "model_num_timesteps": 3072,
+        "phase_timings_seconds": {},
+        "run_manifest": "manifest.json",
+    }
+    args = SimpleNamespace(
+        strategy="baseline",
+        mvp=False,
+        seed=50,
+        algo="ppo",
+        arch="tcn",
+        reward="dsr",
+        wandb=False,
+        allow_locked_oos_for_selection=False,
+    )
+
+    with pytest.raises(SystemExit, match="TRAIN_DEAD_ROLLOUTS_FAILED.*exceeds"):
+        finalize_training_run(
+            cfg=SimpleNamespace(env={}, strategy={}),
+            args=args,
+            is_multi_seed=False,
+            seed_results=[result],
+            timesteps=3072,
+            train_bar_count=100,
+            test_bar_count=50,
+            run_dir=run_dir,
+            feat_cache=tmp_path / "features.parquet",
+            feature_cache_hash="feature-hash",
+            feature_cache_materialized=True,
+            feature_columns=["close"],
+            seeds=[50],
+        )
+
+    training_log = json.loads((run_dir / "training_log.json").read_text())
+    assert training_log["dead_rollout_fraction"] == pytest.approx(2 / 3)
+    assert training_log["first_dead_timestep"] == 2048
+    assert training_log["dead_rollout_fraction_by_seed"] == {"50": pytest.approx(2 / 3)}
+    assert training_log["first_dead_timestep_by_seed"] == {"50": 2048}
+    assert training_log["dead_rollout_failed_seeds"] == [50]
+    assert training_log["overall_status"] == "FAIL_DEAD_ROLLOUTS"
+    assert training_log["training_admissible"] is False

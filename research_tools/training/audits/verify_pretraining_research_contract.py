@@ -27,6 +27,11 @@ DEFAULT_PROTOCOL = ROOT / "config/research/prospective_research_protocol.yaml"
 
 
 def _resolved(relative: str) -> dict[str, Any]:
+    """Load a resolved configuration file by its repository-relative path.
+
+    Raises:
+        ValueError: If the resolved configuration is not a mapping.
+    """
     cfg = load_config(config_path=ROOT / relative)
     value = OmegaConf.to_container(cfg, resolve=True)
     if not isinstance(value, dict):
@@ -74,6 +79,20 @@ def _without_policy_intervention(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def verify(protocol_path: Path) -> dict[str, Any]:
+    """Verify the pretraining research contract against its protocol.
+
+    Args:
+        protocol_path: Research protocol file, loaded with ``load_research_protocol``. Its policy
+            names the control, canonical, price-geometry, and Gate II ablation configurations.
+
+    Returns:
+        Report dictionary with ``schema_version``, ``status`` (``"pass"`` when no failures were
+        recorded, otherwise ``"fail"``), ``scope``, the ``does_not_establish`` list, ``failures``
+        (one message per failed check), and ``protocol`` (the protocol path as a string).
+
+    Raises:
+        ValueError: If the protocol or a referenced configuration is invalid.
+    """
     protocol = load_research_protocol(protocol_path)
     policy = protocol["policy"]
     configs = {
@@ -153,6 +172,11 @@ def verify(protocol_path: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Verify the pretraining research contract and print the report.
+
+    Raises:
+        SystemExit: If the report status is not ``"pass"``, or argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
     parser.add_argument("--output", type=Path, default=None)

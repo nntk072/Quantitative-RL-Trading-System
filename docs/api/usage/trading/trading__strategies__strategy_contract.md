@@ -35,14 +35,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Remember column positions once, when the environment is built.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.bind_columns` · **Source:** [trading/strategies/strategy_contract.py:81](../../../../trading/strategies/strategy_contract.py#L81)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.bind_columns` · **Source:** [trading/strategies/strategy_contract.py:90](../../../../trading/strategies/strategy_contract.py#L90)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  columns: Items supplied for the columns, in input order.
+  columns: Column labels of the feature frame the environment will serve.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -71,20 +71,20 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Intended trade side from HTF/PO3 context: -1, 0, or +1.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.context_direction` · **Source:** [trading/strategies/strategy_contract.py:89](../../../../trading/strategies/strategy_contract.py#L89)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.context_direction` · **Source:** [trading/strategies/strategy_contract.py:98](../../../../trading/strategies/strategy_contract.py#L98)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``context_direction``.
+  ``-1`` short, ``0`` flat, or ``+1`` long; the base class returns ``0``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -113,7 +113,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Named SL levels for the trader action ``sl_anchor`` picker.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_candidates` · **Source:** [trading/strategies/strategy_contract.py:102](../../../../trading/strategies/strategy_contract.py#L102)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_candidates` · **Source:** [trading/strategies/strategy_contract.py:111](../../../../trading/strategies/strategy_contract.py#L111)
 
 **Inputs and outputs:**
 
@@ -121,13 +121,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``sl_candidates``, in the declared order.
+  ``(name, price)`` stop levels; the base class returns an empty list.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -156,7 +156,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Structural SL reference price, or None if unavailable/invalid.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_reference` · **Source:** [trading/strategies/strategy_contract.py:58](../../../../trading/strategies/strategy_contract.py#L58)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.sl_reference` · **Source:** [trading/strategies/strategy_contract.py:67](../../../../trading/strategies/strategy_contract.py#L67)
 
 **Inputs and outputs:**
 
@@ -164,13 +164,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar.
   ```
 
 - **Returns:**
 
   ```text
-  Result of structural SL reference price, or None if unavailable/invalid.
+  The structural stop reference price, or ``None`` when unavailable or invalid.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -199,7 +199,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Named take-profit candidate levels for the TP-target resolver.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.target_candidates` · **Source:** [trading/strategies/strategy_contract.py:70](../../../../trading/strategies/strategy_contract.py#L70)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.target_candidates` · **Source:** [trading/strategies/strategy_contract.py:79](../../../../trading/strategies/strategy_contract.py#L79)
 
 **Inputs and outputs:**
 
@@ -213,7 +213,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``float`` values.
+  Target level name mapped to its price.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -242,7 +242,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Whether an entry in ``direction`` is allowed at this bar.
 
-**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.validate_entry` · **Source:** [trading/strategies/strategy_contract.py:46](../../../../trading/strategies/strategy_contract.py#L46)
+**Exact API:** {py:obj}`trading.strategies.strategy_contract.TradingStrategy.validate_entry` · **Source:** [trading/strategies/strategy_contract.py:54](../../../../trading/strategies/strategy_contract.py#L54)
 
 **Inputs and outputs:**
 
@@ -250,13 +250,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  row: Row index or record being processed.
+  row: Feature row of the decision bar; only information available
+      at decision time may be used.
   ```
 
 - **Returns:**
 
   ```text
-  Whether validate entry meets the requested condition.
+  True when the entry is allowed.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

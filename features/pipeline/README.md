@@ -41,5 +41,5 @@ classDiagram
 
 | Module | Reason |
 | --- | --- |
-| `feature_matrix_builder.py` | Assembles the feature matrix from the node graph; the column order and cache identity change together, so it stays one unit until the node wiring is split. |
 | `opt_in_nodes.py` | Holds the opt-in feature nodes that share the registry's input contract; splitting them is a separate refactor not yet scheduled. |
+| `feature_matrix_builder.py` | Builds the feature matrix and its causal higher-timeframe alignment, train-only normalization state, and cache identity in one pass; splitting it would separate the cache-hash contract from the code that computes the features it covers. |

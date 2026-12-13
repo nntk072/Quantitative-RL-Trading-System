@@ -22,14 +22,21 @@ def build_po3_ifvg_state(
     on the next row. Reset/rearm remains the legacy policy: a fresh sweep
     replaces the current setup; otherwise distribution persists.
 
+    The internal state machine uses the codes 0 idle, 1/2 manipulation long/short, 3/4 waiting
+    long/short, and 5/6 distribution long/short.
+
     Args:
-        bars: Market bars to process.
-        sweeps: Tabular data used for the sweeps.
-        ifvg_zones: Tabular data used for the ifvg zones.
+        bars: OHLC bars for one source timeframe.
+        sweeps: Liquidity-sweep events aligned to ``bars``.
+        ifvg_zones: IFVG confirmation and zone features aligned to ``bars``.
         max_ifvg_age_bars: Maximum number of bars to retain an IFVG confirmation.
 
     Returns:
-        DataFrame returned by ``build_po3_ifvg_state``.
+        State frame indexed like ``bars`` with the ``po3_*`` manipulation, distribution, and
+        setup identity columns.
+
+    Raises:
+        ValueError: If ``max_ifvg_age_bars`` is negative.
     """
     if max_ifvg_age_bars < 0:
         raise ValueError("max_ifvg_age_bars must be non-negative")
@@ -100,8 +107,6 @@ def build_po3_ifvg_state(
     )
     column_index = {str(name): i for i, name in enumerate(output.columns)}
 
-    # state: 0 idle, 1/2 manipulation long/short, 3/4 waiting long/short,
-    # 5/6 distribution long/short.
     state = 0
     direction = 0
     setup_id = 0

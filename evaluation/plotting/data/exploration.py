@@ -18,6 +18,14 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from evaluation.plotting.plots import EQUITY_COLOR, LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import (
+    DENSE_SIZE,
+    NOTE_SIZE,
+    TICK_SIZE,
+    figure_size,
+    figure_style,
+)
+from evaluation.plotting.shared.labels import display_label
 from market_data.transforms.sessions import ny_session_mask
 
 log = logging.getLogger(__name__)
@@ -34,7 +42,6 @@ _HIST_CONTINUOUS = (
     "realized_vol",
     "atr_norm_price",
 )
-# Binary / event-style flags shown as rate bars rather than 40-bin hists.
 _HIST_FLAGS = (
     "entry_long",
     "entry_short",
@@ -60,6 +67,7 @@ _STATE_SIGNAL_NAMES = (
 )
 
 
+@figure_style
 def plot_coverage_calendar(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -69,11 +77,11 @@ def plot_coverage_calendar(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of daily bar counts with NY vs full-day breakdown.
+        Figure with daily bar counts, split into NY and full-day breakdowns.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -86,7 +94,7 @@ def plot_coverage_calendar(
         else pd.Series(0.0, index=full.index)
     )
 
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     ax.bar(
         full.index,
         np.asarray(full.to_numpy(), dtype=float),
@@ -103,16 +111,16 @@ def plot_coverage_calendar(
     )
     ax.set_title("Daily Bar Coverage", fontweight="bold")
     ax.set_ylabel("Bars per day")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))  # type: ignore[no-untyped-call]
     fig.autofmt_xdate()
     ax.grid(True, axis="y")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_log_return_dist(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -122,11 +130,11 @@ def plot_log_return_dist(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of m1 log-return histogram with normal overlay (fat-tail check).
+        Figure with the M1 log-return histogram and a normal overlay, for the fat-tail check.
     """
     _apply_style()
     close = bars["close"].astype(float)
@@ -134,7 +142,7 @@ def plot_log_return_dist(
     rets = cast(pd.Series, log_rets).replace([np.inf, -np.inf], np.nan).dropna()
     rets = rets[np.isfinite(rets)]
 
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if rets.empty:
         ax.text(0.5, 0.5, "No returns", ha="center", va="center", transform=ax.transAxes)
     else:
@@ -145,12 +153,11 @@ def plot_log_return_dist(
         x = np.linspace(mu - 5 * sigma, mu + 5 * sigma, 300)
         dens = (1.0 / (sigma * np.sqrt(2 * np.pi))) * np.exp(-0.5 * ((x - mu) / sigma) ** 2)
         ax.plot(x, dens, color=SHORT_COLOR, linewidth=1.5, label="Normal fit")
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("Log return (%)")
     ax.set_ylabel("Density")
     ax.set_title("M1 Log-Return Distribution", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -163,7 +170,7 @@ def _volume_series(df: pd.DataFrame) -> pd.Series | None:
         df: Input DataFrame supplying the rows used by this calculation.
 
     Returns:
-        Result of tick-count activity; ignores all-zero CFD ``vol`` / ``volume``.
+        Tick-count series from the first non-zero volume column, or ``None`` when every volume is zero.
     """
     from market_data.transforms.activity import activity_series
 
@@ -171,18 +178,19 @@ def _volume_series(df: pd.DataFrame) -> pd.Series | None:
 
 
 def _minute_to_hhmm(minute: float) -> str:
-    """Process to hhmm.
+    """Return the ``HH:MM`` label for a minute of the day.
 
     Args:
         minute: Numeric value used for the minute.
 
     Returns:
-        Text returned by ``_minute_to_hhmm``.
+        ``HH:MM`` label for a minute of the day.
     """
     m = int(minute) % (24 * 60)
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
+@figure_style
 def plot_session_profile(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -192,11 +200,11 @@ def plot_session_profile(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of mean range and volume by minute-of-day inside the NY window.
+        Figure with the mean range and volume by minute of the day inside the NY window.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -204,7 +212,7 @@ def plot_session_profile(
     ny = bars.loc[mask.to_numpy()].copy()
     vol_s = _volume_series(ny) if not ny.empty else None
     n_axes = 2 if vol_s is not None else 1
-    fig, axes_arr = plt.subplots(n_axes, 1, figsize=(12, 3 * n_axes), sharex=True)
+    fig, axes_arr = plt.subplots(n_axes, 1, figsize=figure_size(12, 3 * n_axes), sharex=True)
     axes = np.atleast_1d(axes_arr)
 
     if ny.empty:
@@ -229,12 +237,12 @@ def plot_session_profile(
         axes[-1].set_xlabel("Time of day")
         for ax in axes:
             ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _p: _minute_to_hhmm(x)))
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_split_overlay(
     bars: pd.DataFrame,
     train_end: str | pd.Timestamp,
@@ -246,17 +254,16 @@ def plot_split_overlay(
 
     Args:
         bars: Market bars to process.
-        train_end: Train end used by the operation described above.
-        test_start: Test start used by the operation described above.
-        out_path: Path or filename identifying the out.
+        train_end: Last timestamp of the training period.
+        test_start: First timestamp of the locked test period.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of close price with train/test split shading.
+        Figure with the close price and the train and test periods shaded.
     """
     _apply_style()
     close = bars["close"].astype(float)
-    # Downsample for readability on long histories.
     step = max(1, len(close) // 5000)
     plot_close = close.iloc[::step]
     te = pd.Timestamp(train_end)
@@ -268,7 +275,7 @@ def plot_split_overlay(
         if ts.tzinfo is None:
             ts = ts.tz_localize(idx.tz)
 
-    fig, ax = plt.subplots(figsize=(14, 4))
+    fig, ax = plt.subplots(figsize=figure_size(14, 4))
     ax.plot(
         plot_close.index,
         np.asarray(plot_close.to_numpy(), dtype=float),
@@ -294,10 +301,9 @@ def plot_split_overlay(
     ax.axvline(cast(Any, ts), color=SHORT_COLOR, linestyle="--", linewidth=1.0)
     ax.set_title("Train / Test Split on Price", fontweight="bold")
     ax.set_ylabel("Price")
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
     fig.autofmt_xdate()
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -307,11 +313,11 @@ def _select_hist_columns(numeric: pd.DataFrame, max_cols: int) -> list[str]:
     """Curated continuous + flag columns present in ``numeric``.
 
     Args:
-        numeric: Tabular data used for the numeric.
+        numeric: Numeric columns of the feature frame.
         max_cols: Numeric value used for the max cols.
 
     Returns:
-        Values returned by ``_select_hist_columns``, in the declared order.
+        Up to ``max_cols`` numeric column names chosen for histograms.
     """
     cols: list[str] = []
     for name in _HIST_CONTINUOUS:
@@ -325,6 +331,7 @@ def _select_hist_columns(numeric: pd.DataFrame, max_cols: int) -> list[str]:
     return cols[:max_cols]
 
 
+@figure_style
 def plot_feature_histograms(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -334,13 +341,13 @@ def plot_feature_histograms(
     """Grid of histograms for curated observation feature columns (NY bars).
 
     Args:
-        features: Feature values supplied to the operation.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
         max_cols: Numeric value used for the max cols.
 
     Returns:
-        Result of grid of histograms for curated observation feature columns (NY bars).
+        Figure with a grid of histograms for the curated observation feature columns on NY bars.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -350,7 +357,7 @@ def plot_feature_histograms(
     cols = _select_hist_columns(numeric, max_cols)
     n = max(1, len(cols))
     nrows = int(np.ceil(n / 3))
-    fig, axes = plt.subplots(nrows, 3, figsize=(12, 3 * nrows))
+    fig, axes = plt.subplots(nrows, 3, figsize=figure_size(12, 3 * nrows))
     axes_flat = np.atleast_1d(axes).ravel()
     flag_set = set(_HIST_FLAGS)
     for i, ax in enumerate(axes_flat):
@@ -361,7 +368,7 @@ def plot_feature_histograms(
         vals = numeric[col].replace([np.inf, -np.inf], np.nan).dropna()
         if vals.empty:
             ax.text(0.5, 0.5, "empty", ha="center", va="center", transform=ax.transAxes)
-            ax.set_title(col, fontsize=9)
+            ax.set_title(col, fontsize=TICK_SIZE)
             continue
         arr = vals.to_numpy(dtype=float)
         n_obs = len(arr)
@@ -381,13 +388,12 @@ def plot_feature_histograms(
             if clipped.size == 0:
                 clipped = arr
             ax.hist(clipped, bins=40, color=EQUITY_COLOR, alpha=0.8)
-        ax.set_title(f"{col}\nn={n_obs} 0%={pct_zero:.1f} med={med:.3g}", fontsize=8)
+        ax.set_title(f"{col}\nn={n_obs} 0%={pct_zero:.1f} med={med:.3g}", fontsize=NOTE_SIZE)
         ax.grid(True, axis="y")
     fig.suptitle(
         "Feature Distributions (NY bars, z-scored observations)",
         fontweight="bold",
     )
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -397,11 +403,11 @@ def _signal_columns(features: pd.DataFrame, names: tuple[str, ...]) -> list[str]
     """Match exact names plus ``{TF}_``-prefixed variants present in features.
 
     Args:
-        features: Feature values supplied to the operation.
-        names: Items supplied for the names, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        names: Column names to match.
 
     Returns:
-        Values returned by ``_signal_columns``, in the declared order.
+        Names of the signal columns in ``features`` among ``names``.
     """
     found: list[str] = []
     for name in names:
@@ -413,6 +419,7 @@ def _signal_columns(features: pd.DataFrame, names: tuple[str, ...]) -> list[str]
     return found
 
 
+@figure_style
 def plot_signal_counts(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -421,26 +428,26 @@ def plot_signal_counts(
     """Daily counts of PO3/FVG signals: events vs state flags in two panels.
 
     Args:
-        features: Feature values supplied to the operation.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of daily counts of PO3/FVG signals: events vs state flags in two panels.
+        Figure with daily PO3 and FVG signal counts in two panels: events and state flags.
     """
     _apply_style()
     event_cols = _signal_columns(features, _EVENT_SIGNAL_NAMES)
     state_cols = _signal_columns(features, _STATE_SIGNAL_NAMES)
-    fig, axes = plt.subplots(2, 1, figsize=(12, 7), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=figure_size(12, 7), sharex=True)
     days = pd.DatetimeIndex(features.index).normalize()
 
     def _draw(ax: Any, cols: list[str], title: str) -> None:
-        """Process the requested value.
+        """Draw the histogram panels for ``cols`` on ``ax``.
 
         Args:
-            ax: Ax used by the operation described above.
-            cols: Items supplied for the cols, in input order.
-            title: Text or path value identifying the title.
+            ax: Matplotlib axes to draw on.
+            cols: Column names to plot.
+            title: Plot or section title.
         """
         if not cols:
             ax.text(
@@ -457,10 +464,10 @@ def plot_signal_counts(
                 ax.plot(
                     daily.index,
                     np.asarray(daily.to_numpy(), dtype=float),
-                    label=col,
+                    label=display_label(col),
                     linewidth=1.2,
                 )
-            ax.legend(fontsize=7, ncol=2, loc="upper left")
+            ax.legend(fontsize=DENSE_SIZE, ncol=2, loc="upper left")
         ax.set_title(title, fontweight="bold")
         ax.set_ylabel("Count")
         ax.grid(True)
@@ -469,12 +476,12 @@ def plot_signal_counts(
     _draw(axes[1], state_cols, "Daily Signal Counts — state (minutes inside IFVG)")
     axes[1].set_xlabel("Date")
     fig.autofmt_xdate()
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_signals_for_day(
     features: pd.DataFrame,
     day: pd.Timestamp,
@@ -484,13 +491,13 @@ def plot_signals_for_day(
     """NY-session timeline of event/state flags for one calendar day.
 
     Args:
-        features: Feature values supplied to the operation.
-        day: Day used by the operation described above.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        day: Calendar day to draw.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of nY-session timeline of event/state flags for one calendar day.
+        Figure with the NY-session timeline of event and state flags for one calendar day.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -504,7 +511,7 @@ def plot_signals_for_day(
     event_cols = _signal_columns(features, _EVENT_SIGNAL_NAMES)
     state_cols = _signal_columns(features, _STATE_SIGNAL_NAMES)
     cols = event_cols + state_cols
-    fig, ax = plt.subplots(figsize=(12, max(3, 0.4 * max(1, len(cols)))))
+    fig, ax = plt.subplots(figsize=figure_size(12, max(3, 0.4 * max(1, len(cols)))))
     if day_feat.empty or not cols:
         ax.text(0.5, 0.5, "No NY signals", ha="center", va="center", transform=ax.transAxes)
     else:
@@ -516,11 +523,10 @@ def plot_signals_for_day(
             ys = np.full(hits.sum(), i, dtype=float)
             ax.scatter(times[hits.to_numpy()], ys, s=12, label=col, alpha=0.8)
         ax.set_yticks(range(len(cols)))
-        ax.set_yticklabels(cols, fontsize=8)
+        ax.set_yticklabels(cols, fontsize=NOTE_SIZE)
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))  # type: ignore[no-untyped-call]
     ax.set_title(f"NY Signals — {day_norm.date()}", fontweight="bold")
     ax.grid(True, axis="x", alpha=0.3)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -583,7 +589,7 @@ def _ny_session_days(bars: pd.DataFrame) -> list[pd.Timestamp]:
         bars: Market bars to process.
 
     Returns:
-        Values returned by ``_ny_session_days``, in the declared order.
+        Calendar days that have bars inside the NY session, in order.
     """
     idx = pd.DatetimeIndex(bars.index)
     mask = ny_session_mask(idx)
@@ -597,8 +603,8 @@ def _write_signals_by_day(features: pd.DataFrame, out_dir: Path, dpi: int) -> No
     """One NY-session signal timeline PNG per calendar day.
 
     Args:
-        features: Feature values supplied to the operation.
-        out_dir: Text or path value identifying the out dir.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_dir: Directory the per-day charts are written to.
         dpi: Resolution of generated plots, in dots per inch.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -620,11 +626,11 @@ def _slice_ny_day(
 
     Args:
         bars: Market bars to process.
-        day: Day used by the operation described above.
-        lookback_bars: Market bar or price data used for return (plot_bars for NY window, lookback_bars for signal detection).
+        day: Calendar day to draw.
+        lookback_bars: Bars of look-back before the day, used for signal detection.
 
     Returns:
-        DataFrame returned by ``_slice_ny_day``.
+        Bars of the NY session for ``day``, and the same bars with the lookback prepended.
     """
     idx = pd.DatetimeIndex(bars.index)
     day_norm = pd.Timestamp(day).normalize()
@@ -654,11 +660,11 @@ def _slice_calendar_day(
 
     Args:
         bars: Market bars to process.
-        day: Day used by the operation described above.
-        lookback_bars: Market bar or price data used for return (full calendar-day bars, lookback+day spine for zone geometry).
+        day: Calendar day to draw.
+        lookback_bars: Bars of look-back before the day, used for the zone geometry.
 
     Returns:
-        DataFrame returned by ``_slice_calendar_day``.
+        Bars of the calendar day ``day``, and the same bars with the lookback prepended.
     """
     idx = pd.DatetimeIndex(bars.index)
     day_norm = pd.Timestamp(day).normalize()
@@ -684,7 +690,7 @@ def _write_po3_charts(
 
     Args:
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
+        features: Feature DataFrame indexed by bar timestamp.
         out: Destination directory for generated output files.
         dpi: Resolution of generated plots, in dots per inch.
     """
@@ -721,17 +727,16 @@ def _write_po3_charts(
     by_day.mkdir(parents=True, exist_ok=True)
 
     def _plot_day(day: pd.Timestamp, path: Path) -> None:
-        """Process day.
+        """Save the per-day signal chart for ``day`` to ``path``.
 
         Args:
-            day: Day used by the operation described above.
-            path: Path to the input file or directory.
+            day: Calendar day to draw.
+            path: Destination file path.
         """
         plot_bars, lookback = _slice_calendar_day(bars, day)
         if plot_bars.empty:
             return
         day_signals = signals.reindex(lookback.index).fillna(0)
-        # Full broker day (~24h). 5min → ≤288 candles; allow headroom.
         plot_fvg_signals(
             lookback,
             day_signals,
@@ -741,8 +746,6 @@ def _write_po3_charts(
             out_path=path,
             dpi=dpi,
         )
-
-        # Overview = most recent trading day (full calendar day).
 
     try:
         _plot_day(days[-1], out / "po3_fvg_sample.png")

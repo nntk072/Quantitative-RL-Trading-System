@@ -38,6 +38,7 @@ from .protective_management import (
     _apply_tp_management,
     _default_sl_mode,
     _record_target_slot,
+    _tick_touch_execution,
     _tick_touch_quote,
 )
 from .runtime import BacktestSettings, BacktestState
@@ -83,35 +84,46 @@ def process_protective_and_account_events(
     is_last_ny_bar: Callable[[pd.DataFrame, int, bool], bool],
     eod_guard_due: bool,
 ) -> bool:
-    """Apply protective exits, guardrail liquidation, and session-end close.
+    """Apply protective exits, guardrail liquidation and the session-end close for one bar.
+
+    Mutates ``state`` (position, account, trade log, breach records) and the broker account.
+    Protective stops and targets take precedence; an EMA-21 exit is evaluated from the
+    completed bar only while a position with that exit remains open. When overnight blocking
+    is set and this is the last NY bar, an open position is closed at the session end.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        broker: Broker used by the operation described above.
-        guardrails: Guardrails used by the operation described above.
-        bars: Market bars to process.
-        row: Row index or record being processed.
+        state: Backtest state updated in place.
+        settings: Immutable backtest settings.
+        broker: Simulated broker used to close positions.
+        guardrails: Account guardrails checked after protective events.
+        bars: Market bars indexed by bar time.
+        row: Bar ``i`` OHLC row.
         feature_row: Causal feature values for the completed decision bar.
-        i: Numeric value used for the i.
-        bar_time: Bar time used by the operation described above.
-        bar_duration: Bar duration used by the operation described above.
-        session: Session identifier used by the operation.
-        is_ny: Whether to enable or require the is ny.
-        bar_quote: Items supplied for the bar quote, in input order.
-        entry_time: Entry time used by the operation described above.
-        position_active_in_bar: Whether to enable or require the position active in bar.
-        full_bar_available_after_entry: Whether to enable or require the full bar available after entry.
-        execution_rng: Execution rng used by the operation described above.
-        resolve_bar_execution: Resolve bar execution used by the operation described above.
-        fill_quote_event: Fill quote event used by the operation described above.
-        sl_tp_fill_quote: Items supplied for the sl tp fill quote, in input order.
-        bar_spread_price_units: Tabular data used for the bar spread price units.
-        is_last_ny_bar: Tabular data used for the is last ny bar.
+        i: Bar position being processed.
+        bar_time: Start time of bar ``i``.
+        bar_duration: Estimated bar length.
+        session: Session id of bar ``i``.
+        is_ny: Whether bar ``i`` is a NY-session bar.
+        bar_quote: Bar-derived ``(bid, ask)`` quote.
+        entry_time: Time the open position was entered, a lower bound for tick searches.
+        position_active_in_bar: Whether a position is active during this bar.
+        full_bar_available_after_entry: Whether the whole bar follows the entry time.
+        execution_rng: Generator used for randomized execution latency.
+        resolve_bar_execution: Callable returning the execution quote for the bar.
+        fill_quote_event: Callable resolving a delayed fill quote with timing metadata.
+        sl_tp_fill_quote: Builds the fill quote for an SL/TP hit from direction, price and cost model.
+        bar_spread_price_units: Converts a bar row's raw spread to price units.
+        is_last_ny_bar: Predicate for the last NY bar of a session.
         eod_guard_due: Whether this NY bar is followed by skipped bars before the next NY bar.
 
     Returns:
-        Whether process protective and account events meets the requested condition.
+        ``True`` when bar ``i`` is the last NY bar of its session, as given by ``is_last_ny_bar``.
+
+    Raises:
+        ValueError: If ``randomized_fill_latency_ms`` is outside ``[0, 30]`` or
+            ``max_tick_quote_wait_ms`` is not positive during the session-end close.
+        TickExecutionUnavailable: If a tick-only fill is required and no tick book or
+            executable tick is available.
     """
     tick_only_execution = (
         settings.tick_execution_required or settings.randomized_fill_latency_ms > 0
@@ -146,7 +158,7 @@ def process_protective_and_account_events(
                     execution_rng,
                     bar_minutes=max(1, int(round(bar_duration.total_seconds() / 60.0))),
                     max_latency_ns_exclusive=int(settings.randomized_fill_latency_ms * 1_000_000),
-                    max_quote_wait_ns=settings.max_tick_quote_wait_ms * 1_000_000,
+                    max_quote_wait_ns=None,
                     earliest_time=cursor_time,
                     event_seed=settings.execution_seed,
                     server_side_protective=settings.server_side_protective_orders,
@@ -246,7 +258,7 @@ def process_protective_and_account_events(
                 execution_rng,
                 bar_minutes=max(1, int(round(bar_duration.total_seconds() / 60.0))),
                 max_latency_ns_exclusive=int(settings.randomized_fill_latency_ms * 1_000_000),
-                max_quote_wait_ns=settings.max_tick_quote_wait_ms * 1_000_000,
+                max_quote_wait_ns=None,
                 earliest_time=entry_time,
                 event_seed=settings.execution_seed,
                 server_side_protective=settings.server_side_protective_orders,
@@ -332,8 +344,9 @@ def process_protective_and_account_events(
         if sl_hit:
             assert position.sl_price is not None
             stop_price = float(position.sl_price)
+            stop_fill_time: pd.Timestamp | None = None
             if tick_only_execution:
-                stop_quote = _tick_touch_quote(
+                stop_quote, stop_fill_time = _tick_touch_execution(
                     settings,
                     bar_time,
                     int(position.direction),
@@ -363,10 +376,16 @@ def process_protective_and_account_events(
                     "type": "stop_close",
                     "reason": "structure_sl",
                     "bar": i,
-                    "time": bar_time,
-                    "event_time_start": bar_time,
-                    "event_time_end": bar_time + bar_duration,
-                    "time_precision": "bar_interval",
+                    "time": bar_time if stop_fill_time is None else stop_fill_time,
+                    "fill_time": stop_fill_time,
+                    "actual_tick_time": stop_fill_time,
+                    "fill_quote_source": "tick"
+                    if stop_fill_time is not None
+                    else "bar_range_level",
+                    "event_time_start": bar_time if stop_fill_time is None else stop_fill_time,
+                    "event_time_end": (bar_time if stop_fill_time is None else stop_fill_time)
+                    + (bar_duration if stop_fill_time is None else pd.Timedelta(0)),
+                    "time_precision": "tick" if stop_fill_time is not None else "bar_interval",
                 },
                 session,
             )
@@ -388,6 +407,19 @@ def process_protective_and_account_events(
                 position.direction == -1 and exit_low <= target_price
             )
             if target_hit:
+                target_quote = sl_tp_fill_quote(
+                    int(position.direction), target_price, settings.cost_model
+                )
+                target_fill_time = None
+                if tick_only_execution:
+                    target_quote, target_fill_time = _tick_touch_execution(
+                        settings,
+                        bar_time,
+                        int(position.direction),
+                        target_price,
+                        entry_time,
+                        bar_duration,
+                    )
                 _record_target_slot(
                     state,
                     settings,
@@ -395,23 +427,17 @@ def process_protective_and_account_events(
                     position,
                     bar_index=i,
                     slot=slot,
-                    quote=(
-                        _tick_touch_quote(
-                            settings,
-                            bar_time,
-                            int(position.direction),
-                            target_price,
-                            entry_time,
-                            bar_duration,
-                        )
-                        if tick_only_execution
-                        else sl_tp_fill_quote(
-                            int(position.direction), target_price, settings.cost_model
-                        )
-                    ),
-                    fill_time=bar_time,
+                    quote=target_quote,
+                    fill_time=bar_time if target_fill_time is None else target_fill_time,
                     session=session,
-                    bar_duration=bar_duration,
+                    metadata={
+                        "fill_quote_source": "tick"
+                        if target_fill_time is not None
+                        else "bar_range_level",
+                        "fill_time": target_fill_time,
+                        "actual_tick_time": target_fill_time,
+                    },
+                    bar_duration=bar_duration if target_fill_time is None else None,
                 )
 
     if (
@@ -433,31 +459,35 @@ def process_protective_and_account_events(
     if tp_hit and state.position is not None:
         position = state.position
         assert position.tp_price is not None
+        target_quote = sl_tp_fill_quote(position.direction, position.tp_price, settings.cost_model)
+        target_fill_time = None
+        if tick_only_execution:
+            target_quote, target_fill_time = _tick_touch_execution(
+                settings,
+                bar_time,
+                int(position.direction),
+                float(position.tp_price),
+                entry_time,
+                bar_duration,
+            )
         _record_close(
             state,
             settings,
             broker,
             position,
-            (
-                _tick_touch_quote(
-                    settings,
-                    bar_time,
-                    int(position.direction),
-                    float(position.tp_price),
-                    entry_time,
-                    bar_duration,
-                )
-                if tick_only_execution
-                else sl_tp_fill_quote(position.direction, position.tp_price, settings.cost_model)
-            ),
+            target_quote,
             {
                 "type": "tp_close",
                 "reason": "structure_tp",
                 "bar": i,
-                "time": bar_time,
-                "event_time_start": bar_time,
-                "event_time_end": bar_time + bar_duration,
-                "time_precision": "bar_interval",
+                "time": bar_time if target_fill_time is None else target_fill_time,
+                "fill_time": target_fill_time,
+                "actual_tick_time": target_fill_time,
+                "fill_quote_source": "tick" if target_fill_time is not None else "bar_range_level",
+                "event_time_start": bar_time if target_fill_time is None else target_fill_time,
+                "event_time_end": (bar_time if target_fill_time is None else target_fill_time)
+                + (bar_duration if target_fill_time is None else pd.Timedelta(0)),
+                "time_precision": "tick" if target_fill_time is not None else "bar_interval",
             },
             session,
         )

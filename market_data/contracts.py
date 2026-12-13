@@ -18,7 +18,13 @@ class MarketEventSchema:
     time_field: str
 
     def __post_init__(self) -> None:
-        """Validate and initialize MarketEventSchema after construction."""
+        """Validate and initialize MarketEventSchema after construction.
+
+        Raises:
+            ValueError: If the event type, version, or time field is empty, ``fields`` is empty or
+                has
+                duplicates, or ``time_field`` is not among ``fields``.
+        """
         if not self.event_type or not self.version or not self.time_field:
             raise ValueError("event type, schema version, and time field are required")
         if not self.fields or len(set(self.fields)) != len(self.fields):
@@ -40,7 +46,13 @@ class DatasetRef:
     provenance_id: str
 
     def __post_init__(self) -> None:
-        """Validate and initialize DatasetRef after construction."""
+        """Validate and initialize DatasetRef after construction.
+
+        Raises:
+            ValueError: If the dataset, instrument, or provenance identity is empty, ``start`` or
+                ``end`` is timezone-naive, ``start`` is not before ``end``, or the timezone is
+                empty.
+        """
         if not self.dataset_id or not self.instrument_id or not self.provenance_id:
             raise ValueError("dataset, instrument, and provenance identities are required")
         if self.start.tzinfo is None or self.end.tzinfo is None:

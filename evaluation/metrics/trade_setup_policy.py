@@ -31,10 +31,10 @@ def _reference_timeframes(reference: object) -> tuple[list[str], bool]:
     Unprefixed candle references follow the execution resolver and mean M1.
 
     Args:
-        reference: Reference used by the operation described above.
+        reference: Reference name or spec.
 
     Returns:
-        Whether reference timeframes meets the requested condition.
+        Timeframe labels named by ``reference``, and whether the reference is a session anchor.
     """
     if reference is None or reference is pd.NA or reference is pd.NaT:
         return [], False
@@ -63,11 +63,11 @@ def summarize_trade_setup_decisions(
     """Return benchmark metrics for policy choices, entropy, and structural safety.
 
     Args:
-        decisions: Tabular data used for the decisions.
-        trades: Trade records used to calculate the requested report or metric.
+        decisions: Decision table, one row per decision.
+        trades: Trade table, one row per trade.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Benchmark metrics for the policy's choices, with its entropy and structural-safety measures.
     """
     decisions = decisions.rename(
         columns={
@@ -588,13 +588,13 @@ def _decision_open_linkage(decisions: pd.DataFrame, opens: pd.DataFrame) -> dict
 
 
 def _finite(value: object) -> float | None:
-    """Process the requested value.
+    """Return ``value`` as a finite float, or ``None`` when it cannot be coerced.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Result of process the requested value.
+        ``value`` as a finite float, or ``None`` when it cannot be coerced.
     """
     try:
         result = float(value)  # type: ignore[arg-type]

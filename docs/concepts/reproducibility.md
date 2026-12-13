@@ -19,5 +19,5 @@ Reanalysis should operate on preserved ledgers and manifests where possible,
 not silently regenerate different inputs. Missing provenance lowers the
 strength of a claim; it must not be filled with guessed values.
 
-See the [artifact guide](../modules/artifacts.md), and
+See the [artifact guide](../reference/packages/artifacts.md), and
 [checkpoint reference](../reference/checkpoint_compatibility.md).

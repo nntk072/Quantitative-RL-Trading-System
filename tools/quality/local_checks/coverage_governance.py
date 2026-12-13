@@ -22,7 +22,19 @@ from tools.quality.local_checks.run_evidence import (
 
 
 def verified_baseline_candidate(manifest_path: Path, ref: str) -> dict[str, Any]:
-    """Validate a clean, complete, commit-bound local measurement without promoting it."""
+    """Validate a clean, complete, commit-bound local measurement without promoting it.
+
+    Args:
+        manifest_path: Quality-run manifest JSON for a coverage run. The ``.coverage``, ``test-inventory.json``, ``coverage.ini``, and ``coverage.json`` files beside it are checked against the recorded hashes.
+        ref: Trusted Git ref resolved to a commit. Values starting with ``-`` are rejected.
+
+    Returns:
+        Dict with ``status`` (``"ok"``), ``source_commit``, ``git_tree_sha``, ``manifest_sha256``, ``summary`` (the aggregate coverage result), ``promoted`` (always ``False``), and a ``qualification`` note that local checks are not a remote attestation.
+
+    Raises:
+        ValueError: If the trusted ref is invalid, the baseline lacks a successful clean full run,
+            an evidence hash differs, or the baseline lock does not match its Git commit.
+    """
     if ref.startswith("-"):
         raise ValueError("Invalid trusted ref")
     verify_quality_manifest(manifest_path)
@@ -66,7 +78,11 @@ def verified_baseline_candidate(manifest_path: Path, ref: str) -> dict[str, Any]
 
 
 def source_quality_inventory() -> dict[str, Any]:
-    """Classify every tracked or unignored file by role and applicable language."""
+    """Classify every tracked or unignored file by role and applicable language.
+
+    Returns:
+        Dict with ``status`` (``"ok"``), ``count``, and ``files``. Each file entry has ``path``, a ``role`` (product, test, research, tooling, configuration, generated, vendored, or other), a ``language`` from the file suffix (``"other"`` when unmapped), and whether the path is a symlink.
+    """
     rows = []
     languages = {
         ".py": "python",
@@ -128,7 +144,17 @@ def _coverage_pragmas(text: str) -> list[dict[str, Any]]:
 
 
 def audit_quality_exclusions(base: str) -> dict[str, Any]:
-    """Compare current coverage pragmas and config with a trusted local Git ref."""
+    """Compare current coverage pragmas and config with a trusted local Git ref.
+
+    Args:
+        base: Trusted base ref. Its merge base with ``HEAD`` is the comparison point. Values starting with ``-`` are rejected.
+
+    Returns:
+        Dict with ``status`` (``"findings"`` when any coverage pragma was added, moved, or removed, is undocumented, or the coverage configuration changed; otherwise ``"ok"``), ``new_or_moved``, ``removed_or_moved``, ``undocumented`` (pragmas whose path is not listed in the coverage policy document), ``configuration_changed``, ``base`` (the merge-base commit), and ``inventory`` (non-empty pragma rows by path).
+
+    Raises:
+        ValueError: If the base ref is invalid.
+    """
     if base.startswith("-"):
         raise ValueError("Invalid base")
     merged = quality_git("merge-base", base, "HEAD").decode().strip()

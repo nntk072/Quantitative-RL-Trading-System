@@ -1,6 +1,9 @@
 module_id: training
 source_roots: [training, research_tools/training]
 api_paths:
+- training/reporting/arm_training_comparison.py
+- training/setup/observation_memmap.py
+- training/setup/tick_execution_preflight.py
 - training/artifacts/__init__.py
 - training/artifacts/aggregation.py
 - training/artifacts/manifests.py
@@ -53,6 +56,8 @@ caller_paths:
 - experiments/registry/resource_completion.py
 - experiments/registry/run_completion.py
 - tests/unit/training/test_legacy_base_identity.py
+- tests/unit/training/test_arm_training_comparison.py
+- tests/unit/training/test_mode_means_schema.py
 - tests/unit/training/test_seed_runtime_development_lifecycle.py
 - tests/unit/training/test_seed_runtime_bundle_export_contract.py
 - tests/unit/training/test_training_curves_optional_plot_dependency.py

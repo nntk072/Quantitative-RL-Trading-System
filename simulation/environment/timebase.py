@@ -10,13 +10,14 @@ BAR_TIME_TZ = "Etc/GMT-3"
 
 
 def _minutes_per_step(index: pd.DatetimeIndex) -> float:
-    """Return median positive bar spacing, with a one-minute fallback.
+    """Return the median positive bar spacing in minutes, with a one-minute fallback.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Datetime index of the bars.
 
     Returns:
-        Numeric result returned by ``_minutes_per_step``.
+        Median spacing, or the default when the index is missing, shorter than two rows or has no
+        positive spacing.
     """
     if index is None or len(index) < 2:
         return _DEFAULT_MINUTES_PER_STEP

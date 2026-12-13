@@ -13,30 +13,30 @@ from artifacts.atomic import write_json_atomic
 
 
 def utc() -> str:
-    """Return the current UTC timestamp in ISO-8601 form.
+    """Return the current UTC time as an ISO-8601 string.
 
     Returns:
-        Text returned by ``utc``.
+        The timestamp with its UTC offset.
     """
     return dt.datetime.now(dt.timezone.utc).isoformat()  # noqa: UP017
 
 
 def atomic_json(path: pathlib.Path, value: object) -> None:
-    """Atomically write a JSON-compatible value to the state path.
+    """Write a JSON-compatible value to the state path through the atomic writer.
 
     Args:
-        path: Path to the input file or directory.
-        value: Value to process.
+        path: State file to replace.
+        value: JSON-compatible value to write.
     """
     write_json_atomic(path, value, default=None)
 
 
 def record(path: pathlib.Path, value: dict[str, object]) -> None:
-    """Append one timestamped JSON record and flush it to the event log.
+    """Append one JSON record with a UTC timestamp to the event log and flush it.
 
     Args:
-        path: Path to the input file or directory.
-        value: Value to process.
+        path: Event log file to append to.
+        value: Event fields; a ``time`` entry is added with the current UTC timestamp.
     """
     with path.open("a", encoding="utf-8") as out:
         out.write(json.dumps({"timestamp": utc(), **value}, sort_keys=True) + "\n")
@@ -44,13 +44,13 @@ def record(path: pathlib.Path, value: dict[str, object]) -> None:
 
 
 def read_manifest(path: pathlib.Path) -> dict[str, Any]:
-    """Load a run manifest as a JSON mapping.
+    """Load a run manifest file as a JSON mapping.
 
     Args:
-        path: Path to the input file or directory.
+        path: Manifest file to read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The parsed mapping.
     """
     return cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
 
@@ -58,14 +58,18 @@ def read_manifest(path: pathlib.Path) -> dict[str, Any]:
 def validate_inputs(
     args: argparse.Namespace, variants: list[str] | None = None
 ) -> list[dict[str, Any]]:
-    """Validate CLI variant, seed, and resource values and expand the job list.
+    """Validate the CLI variant, seed, timestep, worker, and environment values, and expand them into the job list.
 
     Args:
-        args: Parsed command-line arguments for this operation.
-        variants: Optional explicit variant names; otherwise read the configured file.
+        args: Parsed command-line arguments.
+        variants: Explicit variant names, or ``None`` to read the configured variant file.
 
     Returns:
         Validated worker specifications in the requested variant order.
+
+    Raises:
+        ValueError: When a variant name is unsafe, the variant or seed list is empty or duplicated, a count is not positive,
+            or two jobs share a run key.
     """
     if variants is None:
         variants = [

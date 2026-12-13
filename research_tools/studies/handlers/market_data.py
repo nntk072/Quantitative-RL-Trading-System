@@ -16,6 +16,12 @@ def _write_json(path: Path, value: Any) -> None:
 
 
 def _raw_data_quality(root: Path, output_dir: Path) -> dict[str, Any]:
+    """Summarize the registered raw-data manifest's file identities as a data-quality audit.
+
+    Raises:
+        ValueError: If the manifest has no non-empty ``files`` list, or its file identities do not
+            match the listed files one to one.
+    """
     from market_data.quality_audit import build_report
 
     source_manifest_path = root / "evidence/research/data_identity/raw_data_manifest.json"
@@ -83,7 +89,21 @@ def _tick_coverage_and_quote_age(root: Path, output_dir: Path) -> dict[str, Any]
 
 
 def run_market_data_audit(root: Path, study: Mapping[str, Any], output_dir: Path) -> dict[str, Any]:
-    """Run one registered market-data diagnostic without changing source data."""
+    """Run one registered market-data diagnostic without changing source data.
+
+    Args:
+        root: Repository root that the diagnostic reads from.
+        study: Registered study mapping. Its ``audit_tool`` key selects the
+            diagnostic.
+        output_dir: Directory the selected diagnostic writes its outputs into.
+
+    Returns:
+        The dict returned by the selected diagnostic: ``market_data.raw_data_quality``
+        or ``market_data.tick_coverage_and_quote_age``.
+
+    Raises:
+        ValueError: If the registered tool ID is not a known market-data audit tool.
+    """
     tool_id = study["audit_tool"]
     if tool_id == "market_data.raw_data_quality":
         return _raw_data_quality(root, output_dir)

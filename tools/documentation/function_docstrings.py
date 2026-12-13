@@ -37,7 +37,15 @@ def _is_overload(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 
 
 def missing_docstrings(root: Path = ROOT) -> list[str]:
-    """Return source locations of functions without a docstring."""
+    """Return source locations of functions without a docstring.
+
+    Args:
+        root: Repository root whose function packages are scanned. Defaults to ``ROOT``.
+
+    Returns:
+        List of ``path:line: name has no docstring`` messages for each function that lacks a
+        docstring, in scan order.
+    """
     failures: list[str] = []
     for package in FUNCTION_ROOTS:
         for path in sorted((root / package).rglob("*.py")):
@@ -57,7 +65,11 @@ def missing_docstrings(root: Path = ROOT) -> list[str]:
 
 
 def main() -> int:
-    """Report function documentation gaps for the maintained code surface."""
+    """Report function documentation gaps for the maintained code surface.
+
+    Returns:
+        Process exit status: 0 when every checked function has a docstring, otherwise 1.
+    """
     failures = missing_docstrings()
     if failures:
         print("Function docstring checks failed:")

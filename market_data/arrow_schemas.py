@@ -228,8 +228,13 @@ def mt5_export_to_bars(
         source_id: Source identity written to every row.
 
     Returns:
-        The converted bar table, with every row that failed validation removed, and the problems.
+        The converted bar table (TICKVOL is a tick count stored in volume; it is not traded
+        volume; available_at equals close_time), with every row that failed validation removed, and
+        the problems.
         ``RowProblem.row`` indexes ``frame``; callers persist the problems as the quarantine record.
+
+    Raises:
+        ValueError: If ``timeframe`` is not a supported native timeframe.
     """
     minutes = _TIMEFRAME_MINUTES.get(timeframe)
     if minutes is None:

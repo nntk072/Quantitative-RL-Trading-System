@@ -30,6 +30,14 @@ TECHNICAL_D1_FEATURES = (
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes, read in 1 MiB blocks.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -38,7 +46,21 @@ def sha256_file(path: Path) -> str:
 
 
 def build_completed_daily_context(daily_bars: pd.DataFrame) -> pd.DataFrame:
-    """Build simple daily states and mark when each completed bar is usable."""
+    """Build simple daily states and mark when each completed bar is usable.
+
+    Args:
+        daily_bars: Daily bars with a ``close`` column and a timezone-aware ``DatetimeIndex``.
+
+    Returns:
+        DataFrame with one row per daily bar in time order. It holds the 5, 20 and 60 day log
+        returns, 20 day realized volatility, trend and volatility regime labels, ``available_at``
+        (the bar's close time, after which it may be used), and ``daily_bar_open``. Regime labels
+        are ``warmup`` until enough history exists.
+
+    Raises:
+        ValueError: If the daily bars lack a ``close`` column, or their index is not a
+            timezone-aware ``DatetimeIndex``.
+    """
     if "close" not in daily_bars:
         raise ValueError("daily bars must contain a close column")
     if not isinstance(daily_bars.index, pd.DatetimeIndex) or daily_bars.index.tz is None:
@@ -77,7 +99,17 @@ def build_completed_daily_context(daily_bars: pd.DataFrame) -> pd.DataFrame:
 
 
 def attach_completed_context(timestamps: pd.Series, daily_context: pd.DataFrame) -> pd.DataFrame:
-    """As-of join the last completed daily state to each decision timestamp."""
+    """As-of join the last completed daily state to each decision timestamp.
+
+    Args:
+        timestamps: Decision timestamps. Values that cannot be parsed are dropped from the result.
+        daily_context: Output of ``build_completed_daily_context``.
+
+    Returns:
+        DataFrame with one row per parseable input timestamp, in input order. Each row carries the
+        context of the latest daily bar whose ``available_at`` is at or before the decision time.
+        Decisions earlier than every ``available_at`` have missing context.
+    """
     decisions = pd.to_datetime(timestamps, utc=True, errors="coerce")
     available = daily_context.copy()
     available["available_at"] = pd.to_datetime(available["available_at"], utc=True)
@@ -197,6 +229,16 @@ def _regime_action_summary(trades: pd.DataFrame, daily_context: pd.DataFrame) ->
 def _load_and_join(
     run_dir: Path, daily_bars_path: Path
 ) -> tuple[pd.DataFrame, dict[str, Any], pd.DataFrame, pd.DataFrame]:
+    """Load the positions and daily bars for a run and join each open position to its outcome.
+
+    Returns:
+        The joined outcomes, the run manifest, the open-row table, and the daily context.
+
+    Raises:
+        ValueError: If the joined outcome count differs from the number of open rows, or the
+            positions ledger has no
+            net PnL column.
+    """
     trades_path = run_dir / "training" / "trades.csv"
     positions_path = run_dir / "training" / "positions.csv"
     manifest_path = run_dir / "run_manifest.json"
@@ -290,6 +332,15 @@ def generate_report(
     output_dir: Path,
     feature_rebuild_check: Path | None = None,
 ) -> None:
+    """Write the regime attribution report for one run.
+
+    Args:
+        run_dir: Run directory whose positions and manifest are attributed.
+        daily_bars_path: Daily bars used to build the completed daily context.
+        report_path: Markdown report file to write.
+        output_dir: Directory for the attribution outputs.
+        feature_rebuild_check: Optional feature rebuild artifact to verify against the run.
+    """
     joined, provenance, decisions, regime_actions = _load_and_join(run_dir, daily_bars_path)
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
     exposure = _feature_exposure(manifest, joined)
@@ -460,6 +511,11 @@ def generate_report(
 
 
 def main() -> int:
+    """Parse the command line and write the regime attribution report.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--daily-bars", type=Path, required=True)

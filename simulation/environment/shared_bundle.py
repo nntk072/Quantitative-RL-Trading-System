@@ -20,7 +20,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-BUNDLE_VERSION = 7
+BUNDLE_VERSION = 8
 _ARRAY_NAME = re.compile(r"^[A-Za-z0-9_]+$")
 _RELEVANT_CONFIG_PATHS = (
     "env.obs_window",
@@ -55,13 +55,16 @@ class BundleArrays:
     manifest: Mapping[str, Any]
 
     def __getitem__(self, name: str) -> NDArray[Any]:
-        """Return one named read-only array.
+        """Return the read-only array stored under ``name``.
 
         Args:
-            name: Name used to identify the requested file, artifact, or item.
+            name: Array name.
 
         Returns:
-            Array returned by ``__getitem__``.
+            The memory-mapped array.
+
+        Raises:
+            KeyError: If no array has that name.
         """
         return self.arrays[name]
 
@@ -91,14 +94,14 @@ def _bundle_file_identity(path: Path) -> tuple[int, int, int, int, int]:
 
 
 def _lookup_path(config: Mapping[str, Any], dotted_path: str) -> tuple[bool, Any]:
-    """Read a nested mapping value by dot path, including DictConfig values.
+    """Read a nested mapping value by dotted path, including DictConfig values.
 
     Args:
-        config: Configuration values used by this operation.
-        dotted_path: Path or filename identifying the dotted.
+        config: Mapping or mapping-like config.
+        dotted_path: Keys joined by ``.``.
 
     Returns:
-        Whether lookup path meets the requested condition.
+        ``(found, value)``; ``(False, None)`` when any key is missing or a level is not mapping-like.
     """
     current: Any = config
     for part in dotted_path.split("."):
@@ -112,13 +115,13 @@ def _lookup_path(config: Mapping[str, Any], dotted_path: str) -> tuple[bool, Any
 
 
 def _relevant_config(config: Mapping[str, Any]) -> dict[str, Any]:
-    """Keep only settings that affect the bundled environment data.
+    """Keep only the settings that affect the bundled environment data.
 
     Args:
-        config: Configuration values used by this operation.
+        config: Full run configuration.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Nested dict holding the paths listed in ``_RELEVANT_CONFIG_PATHS`` that exist in ``config``.
     """
     relevant: dict[str, Any] = {}
     for dotted_path in _RELEVANT_CONFIG_PATHS:
@@ -136,10 +139,10 @@ def _json_compatible(value: Any) -> Any:
     """Convert config containers into stable JSON primitives.
 
     Args:
-        value: Value to process.
+        value: Mapping, sequence, path or scalar.
 
     Returns:
-        Result of convert config containers into stable JSON primitives.
+        Dicts with string keys, lists, and paths as strings; other values unchanged.
     """
     if hasattr(value, "items"):
         return {str(key): _json_compatible(item) for key, item in value.items()}
@@ -158,17 +161,17 @@ def bundle_key(
     column_names: Mapping[str, Any] | None = None,
     labels: Mapping[str, Any] | None = None,
 ) -> str:
-    """Hash config, sources, interpretation metadata, and bundle format version.
+    """Hash config, sources, interpretation metadata and bundle format version into a key.
 
     Args:
-        config: Configuration values used by this operation.
-        source_fingerprints: Key-value data used for the source fingerprints.
-        bundle_version: Numeric value used for the bundle version.
+        config: Run configuration; only the relevant settings are hashed.
+        source_fingerprints: Content fingerprints of the source files and bars.
+        bundle_version: Bundle format version.
         column_names: Ordered names that define the meaning of feature arrays.
         labels: Labels used to interpret encoded bundle values.
 
     Returns:
-        Text returned by ``bundle_key``.
+        SHA-256 hex digest of the canonical JSON payload.
     """
     payload = {
         "bundle_version": bundle_version,
@@ -184,11 +187,11 @@ def bundle_key(
 
 
 def _write_array(path: Path, array: NDArray[Any]) -> None:
-    """Write and fsync one numpy array file without pickle support.
+    """Write one array to ``path`` as ``.npy`` without pickle support, then fsync it.
 
     Args:
-        path: Path to the input file or directory.
-        array: Array used by the operation described above.
+        path: Destination file.
+        array: Array to store.
     """
     with path.open("wb") as handle:
         np.save(handle, array, allow_pickle=False)
@@ -197,11 +200,11 @@ def _write_array(path: Path, array: NDArray[Any]) -> None:
 
 
 def _write_manifest(path: Path, manifest: Mapping[str, Any]) -> None:
-    """Write and fsync the bundle manifest.
+    """Write the manifest as sorted, indented JSON and fsync it.
 
     Args:
-        path: Path to the input file or directory.
-        manifest: Key-value data used for the manifest.
+        path: Destination file.
+        manifest: JSON-serializable manifest; unknown types are written as strings.
     """
     with path.open("w", encoding="utf-8") as handle:
         json.dump(manifest, handle, sort_keys=True, indent=2, default=str)
@@ -211,10 +214,10 @@ def _write_manifest(path: Path, manifest: Mapping[str, Any]) -> None:
 
 
 def _fsync_directory(path: Path) -> None:
-    """Flush directory entries before and after the atomic rename.
+    """Flush directory entries to disk so a rename is durable.
 
     Args:
-        path: Path to the input file or directory.
+        path: Directory to fsync.
     """
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     try:
@@ -237,10 +240,14 @@ def _sha256_file(path: Path) -> str:
 
 
 def _validate_arrays(arrays: Mapping[str, NDArray[Any]]) -> None:
-    """Reject unsafe names and object arrays before creating files.
+    """Reject empty bundles, unsafe array names and object-dtype arrays before creating files.
 
     Args:
-        arrays: Key-value data used for the arrays.
+        arrays: Arrays keyed by name.
+
+    Raises:
+        ValueError: If there are no arrays or a name is not a valid array name.
+        TypeError: If a value is not a numpy array or has object dtype.
     """
     if not arrays:
         raise ValueError("a bundle must contain at least one array")
@@ -264,17 +271,19 @@ def _write_bundle_directory(
     labels: Mapping[str, Any] | None,
     bundle_version: int,
 ) -> None:
-    """Write array files followed by the manifest inside a temporary dir.
+    """Write each array file and then the manifest into a temporary directory.
+
+    The manifest is written last, after every array has been fsynced and hashed.
 
     Args:
-        temp_path: Path or filename identifying the temp.
-        arrays: Key-value data used for the arrays.
-        key: Text or path value identifying the key.
-        config: Configuration values used by this operation.
-        source_fingerprints: Key-value data used for the source fingerprints.
-        column_names: Key-value data used for the column names.
-        labels: Key-value data used for the labels.
-        bundle_version: Numeric value used for the bundle version.
+        temp_path: Existing temporary directory.
+        arrays: Arrays keyed by name; saved as ``<name>.npy``.
+        key: Bundle key stored in the manifest.
+        config: Run configuration; only the relevant settings are stored.
+        source_fingerprints: Source file fingerprints.
+        column_names: Ordered column names for the feature arrays.
+        labels: Labels for interpreting encoded values.
+        bundle_version: Bundle format version.
     """
     array_manifest: dict[str, dict[str, Any]] = {}
     for name in sorted(arrays):
@@ -313,24 +322,29 @@ def build_bundle(
 ) -> Path:
     """Build or reuse a content-keyed bundle under ``cache_dir/shared_env``.
 
-    Builders for the same key serialize with ``flock``. The manifest is the
-    final file written in a private temporary directory, which is renamed into
-    place atomically only after every file has reached disk. ``reuse_only``
-    requires an existing bundle and checks its identity and arrays without
-    writing or repairing the cached bundle.
+    Builders for the same key serialize with ``flock``. The manifest is the final file written
+    in a private temporary directory, which is renamed into place atomically only after every
+    file has reached disk. An existing bundle is verified against the key, metadata and the
+    supplied arrays; ``reuse_only`` requires an existing bundle and never writes or repairs it.
 
     Args:
-        cache_dir: Directory used to store or read cached data.
-        arrays: Key-value data used for the arrays.
-        config: Configuration values used by this operation.
-        source_fingerprints: Key-value data used for the source fingerprints.
-        column_names: Key-value data used for the column names.
-        labels: Key-value data used for the labels.
-        bundle_version: Numeric value used for the bundle version.
-        reuse_only: Whether to enable or require the reuse only.
+        cache_dir: Cache directory.
+        arrays: Arrays keyed by name.
+        config: Run configuration; only the relevant settings enter the key.
+        source_fingerprints: Source file fingerprints.
+        column_names: Ordered column names for the feature arrays.
+        labels: Labels for interpreting encoded values.
+        bundle_version: Bundle format version.
+        reuse_only: Require an existing, valid bundle.
 
     Returns:
-        Path returned by ``build_bundle``.
+        Path of the bundle directory, named by its key.
+
+    Raises:
+        FileNotFoundError: If ``reuse_only`` is set and the bundle does not exist.
+        ValueError: If an existing bundle's key, metadata or array content disagrees with the
+            inputs, or the arrays are invalid.
+        TypeError: If an array is not a numpy array or has object dtype.
     """
     _validate_arrays(arrays)
     key = bundle_key(
@@ -417,13 +431,18 @@ def build_bundle(
 
 
 def load_bundle(path: Path | str) -> BundleArrays:
-    """Load each bundle array as a read-only memory map and validate metadata.
+    """Load each bundle array as a read-only memory map and validate its identity.
 
     Args:
-        path: Path to the input file or directory.
+        path: Bundle directory containing ``manifest.json``.
 
     Returns:
-        Array returned by ``load_bundle``.
+        Bundle arrays and manifest.
+
+    Raises:
+        ValueError: If the manifest key does not match the recomputed key or directory name,
+            the manifest has no arrays, a file name is invalid, a content digest, shape or dtype
+            disagrees with the manifest, an array is writable, or the bundle changes while loading.
     """
     bundle_path = Path(path)
     manifest_path = bundle_path / "manifest.json"

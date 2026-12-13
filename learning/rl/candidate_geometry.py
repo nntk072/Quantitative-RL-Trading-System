@@ -13,6 +13,7 @@ from decisioning.trade_setup import (
     CANDIDATE_GEOMETRY_FEATURE_VERSION,
 )
 
+#: Feature schema version this scorer accepts. Constructor calls with any other version are rejected.
 CANDIDATE_GEOMETRY_FEATURE_SCHEMA_VERSION = CANDIDATE_GEOMETRY_FEATURE_VERSION
 
 
@@ -37,17 +38,27 @@ class CandidateGeometryActorHeads(nn.Module):
         embedding_dim: int = 32,
         hidden_dim: int = 128,
     ) -> None:
-        """Initialize a candidate-geometry actor from named feature dimensions.
+        """Build the candidate embedding, geometry encoder, shared body, and output heads.
+
+        Output heads start with small orthogonal weights (gain 0.01) and zero biases, so the
+        initial scores and conditional actions are near zero.
 
         Args:
             market_latent_dim: Width of the market-state representation.
             candidate_feature_dim: Width of each candidate geometry vector.
             action_dim: Width of each candidate's continuous action vector.
             candidate_count: Number of candidate slots, including no-trade.
-            candidate_feature_names: Ordered names matching the feature dimension.
-            candidate_feature_schema_version: Version identifying the feature contract.
-            embedding_dim: Width of each setup/timeframe embedding.
+            candidate_feature_names: Ordered names matching the feature dimension. Must be unique
+                and non-empty.
+            candidate_feature_schema_version: Feature contract version. Must equal
+                ``CANDIDATE_GEOMETRY_FEATURE_SCHEMA_VERSION``.
+            embedding_dim: Width of each setup/timeframe embedding and of the geometry encoding.
             hidden_dim: Width of the shared candidate-scoring network.
+
+        Raises:
+            ValueError: If a dimension or the candidate count is not positive, a hidden width is
+                not positive, the feature names do not match ``candidate_feature_dim`` or are not
+                unique and non-empty, or the schema version is unsupported.
         """
         super().__init__()
         dimensions = (market_latent_dim, candidate_feature_dim, action_dim, candidate_count)
@@ -101,18 +112,24 @@ class CandidateGeometryActorHeads(nn.Module):
     ) -> torch.Tensor:
         """Return the shared hidden representation for every candidate slot.
 
-        This is intentionally public inside the learning package so a
-        hierarchical distribution can use exactly the same candidate
-        representation for selection and for selected-candidate execution
-        controls instead of rebuilding a second geometry network.
+        This is public inside the learning package so that a hierarchical distribution can use
+        the same candidate representation for selection and for the selected candidate's execution
+        controls, rather than building a second geometry network.
 
         Args:
-            market_latent: Encoded market state for each batch row.
-            candidate_ids: Stable setup IDs with shape ``[batch, candidates]``.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
+            candidate_ids: Stable setup IDs with shape ``[batch, candidates]``. Integer dtype,
+                each in ``[0, candidate_count)``.
             candidate_features: Geometry tensor with shape ``[batch, candidates, features]``.
+                Must be finite.
 
         Returns:
-            Hidden state for every candidate slot.
+            Hidden state with shape ``[batch, candidates, hidden_dim]``.
+
+        Raises:
+            ValueError: If the tensor ranks or shapes disagree, the candidate set is empty, the
+                batch sizes differ, the IDs are not integer or fall outside the catalog, or any
+                market or geometry value is not finite.
         """
         if market_latent.ndim != 2:
             raise ValueError("market_latent must have shape [batch, latent]")
@@ -152,15 +169,20 @@ class CandidateGeometryActorHeads(nn.Module):
         candidate_ids: torch.Tensor,
         candidate_features: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Score candidates and produce candidate-conditional action parameters.
+        """Score each candidate and produce its conditional action parameters.
 
         Args:
-            market_latent: Encoded market state for each batch row.
+            market_latent: Encoded market state with shape ``[batch, latent]``.
             candidate_ids: Stable setup IDs with shape ``[batch, candidates]``.
             candidate_features: Geometry tensor with shape ``[batch, candidates, features]``.
 
         Returns:
-            Candidate scores and conditional action parameters.
+            ``(scores, conditional_actions)``. ``scores`` has shape ``[batch, candidates]`` and
+            ``conditional_actions`` has shape ``[batch, candidates, action_dim]``. Scores are
+            unmasked.
+
+        Raises:
+            ValueError: Propagated from ``encode_candidates`` on invalid inputs.
         """
         hidden = self.encode_candidates(market_latent, candidate_ids, candidate_features)
         return self.score(hidden).squeeze(-1), self.conditional_action(hidden)
@@ -172,15 +194,21 @@ def apply_candidate_eligibility_mask(
     *,
     no_trade_slot: int = 0,
 ) -> torch.Tensor:
-    """Mask invalid proposals and require the designated no-trade slot.
+    """Set ineligible candidate scores to the dtype's minimum, after checking the no-trade slot.
 
     Args:
         scores: Candidate scores with shape ``[batch, slots]``.
         eligible: Boolean candidate eligibility mask with the same shape.
-        no_trade_slot: Slot that must remain eligible in every batch item.
+        no_trade_slot: Slot that must be eligible in every batch row.
 
     Returns:
-        Scores with ineligible candidates set to the dtype's minimum value.
+        New tensor of the same shape. Ineligible entries equal ``torch.finfo(scores.dtype).min``,
+        so they receive effectively zero probability under a softmax.
+
+    Raises:
+        ValueError: If the shapes differ or ``scores`` is not 2-D, ``eligible`` is not boolean,
+            ``no_trade_slot`` is out of range or a bool, the no-trade slot is ineligible in any row,
+            or any row has no eligible slot.
     """
     if scores.ndim != 2 or eligible.shape != scores.shape:
         raise ValueError("candidate scores and eligibility must have matching [batch, slots] shape")

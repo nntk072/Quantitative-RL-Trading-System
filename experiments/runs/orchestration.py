@@ -9,10 +9,10 @@ from experiments.orchestration.weekly import STRATEGIES, BatchSpec, WeeklyOrches
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse weekly orchestration options.
+    """Parse the weekly orchestration command-line options.
 
     Returns:
-        Result of parse weekly orchestration options.
+        The parsed options.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--week", type=int, required=True)
@@ -32,7 +32,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Execute configured weekly batches."""
+    """Run the configured weekly batches, retrying failed batches up to the configured limit.
+
+    Raises:
+        SystemExit: When the batch count is below one or the retry count is negative.
+    """
     args = parse_args()
     if args.batches < 1 or args.retries < 0:
         raise SystemExit("--batches must be positive and --retries must not be negative")

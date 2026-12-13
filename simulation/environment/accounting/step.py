@@ -22,12 +22,19 @@ class StepAccountingRuntimeMixin(RuntimeMixinBase):
     def _liquidate_position_at_episode_end(
         self, bar: BarView, bar_time: Any, *, reason: str = "data_end"
     ) -> None:
-        """Realize an open position at the final policy bar's close.
+        """Close any open position at the end of the episode and log an ``eod_close`` row.
+
+        In tick mode the position closes at the last tick of the final minute of data; with no
+        tick in that minute, or in non-tick mode, it closes at the final bar's quote. Does nothing
+        when no position is open.
 
         Args:
             bar: Final market bar used when no tick fill is required.
             bar_time: Timestamp of the final policy bar.
             reason: Terminal close reason recorded in the trade ledger.
+
+        Raises:
+            TickExecutionUnavailable: If tick-only fills are required and no ``TickBook`` is set.
         """
         position = self.position
         if position is None:
@@ -93,19 +100,26 @@ class StepAccountingRuntimeMixin(RuntimeMixinBase):
         truncated: bool,
         hard_breach: bool = False,
     ) -> tuple[bool, Any, float, float, dict[str, float]]:
-        """Record step accounting.
+        """Close out one step: liquidate at episode end, value the account, and compute the reward.
+
+        Liquidates any open position when this is the last data bar (``data_end``) or the
+        step cap is reached before ``done``. Handles repeated-payout events, then stamps the
+        equity curve with the latest fill time from this step's trade-log rows (or the bar end),
+        records the step PnL including any payout withdrawn this step, and calls the reward
+        function. An active peak-drawdown guard subtracts ``1.0`` from the reward.
 
         Args:
-            bar: Bar used by the operation described above.
+            bar: Current market bar.
             feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            step_trade_log_start: Numeric value used for the step trade log start.
-            done: Whether to enable or require the done.
-            truncated: Whether to enable or require the truncated.
+            bar_time: Start time of the current bar.
+            step_trade_log_start: Index into ``trade_log`` where this step's rows begin.
+            done: Whether the episode terminated on this step.
+            truncated: Whether the episode was truncated on this step.
             hard_breach: Whether a new hard risk event occurred on this transition.
 
         Returns:
-            Whether record step accounting meets the requested condition.
+            ``(done, valuation_time, pnl_step, reward, reward_parts)``; ``done`` becomes true on a
+            repeated-payout terminal event.
         """
         data_end = self._ny_pos + 1 >= len(self._ny_indices)
         step_limit = (

@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `trading.baselines.classic
 
 **Purpose:** Long-only hold. ``mode`` selects how often a new long is requested.
 
-**Exact API:** {py:obj}`trading.baselines.classical.BuyAndHoldStrategy` · **Source:** [trading/baselines/classical.py:34](../../../../trading/baselines/classical.py#L34)
+**Exact API:** {py:obj}`trading.baselines.classical.BuyAndHoldStrategy` · **Source:** [trading/baselines/classical.py:37](../../../../trading/baselines/classical.py#L37)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -35,7 +35,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Trend-following baseline combining EMA cross, MACD and RSI filter.
 
-**Exact API:** {py:obj}`trading.baselines.classical.EMAMACDRSIStrategy` · **Source:** [trading/baselines/classical.py:102](../../../../trading/baselines/classical.py#L102)
+**Exact API:** {py:obj}`trading.baselines.classical.EMAMACDRSIStrategy` · **Source:** [trading/baselines/classical.py:110](../../../../trading/baselines/classical.py#L110)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -62,7 +62,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Hold the sign of the previous NY session's close-to-close return.
 
-**Exact API:** {py:obj}`trading.baselines.classical.SessionMomentumStrategy` · **Source:** [trading/baselines/classical.py:157](../../../../trading/baselines/classical.py#L157)
+**Exact API:** {py:obj}`trading.baselines.classical.SessionMomentumStrategy` · **Source:** [trading/baselines/classical.py:169](../../../../trading/baselines/classical.py#L169)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 

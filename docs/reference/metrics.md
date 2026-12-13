@@ -126,5 +126,5 @@ Specialized analyses such as action diversity, setup selection, exit reasons,
 and cost attribution retain their own denominators. Per-idea and per-timeframe
 trade summaries use the canonical completed-position win-rate and profit-factor
 calculations; an unbounded profit factor is stored as `null` with an explicit
-availability reason. See the [evaluation guide](../modules/evaluation.md) and the
+availability reason. See the [evaluation guide](packages/evaluation.md) and the
 [research validation protocol](../research/validation_protocol.md).

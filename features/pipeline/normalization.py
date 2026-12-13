@@ -23,6 +23,11 @@ def _aligned_training_mask(df: pd.DataFrame, train_mask: pd.Series[Any]) -> pd.S
 
     Returns:
         Boolean mask aligned exactly to the feature index.
+
+    Raises:
+        ValueError: If either index is not unique, the mask is not boolean, the mask does not cover
+            every
+            feature row, or no row is selected.
     """
     if not df.index.is_unique or not train_mask.index.is_unique:
         raise ValueError("normalization fit requires unique row indexes")
@@ -49,6 +54,7 @@ def fit_rolling_zscore_state(
     The returned state is the exact mean and standard deviation available at
     the last training row under ``rolling_zscore``. Validation and live inputs
     must apply these constants; they must not refit from their own bars.
+    A zero standard deviation is stored as 1.0, and a non-finite statistic as ``None``.
 
     Args:
         df: Feature values used to fit the normalization statistics.
@@ -58,6 +64,11 @@ def fit_rolling_zscore_state(
 
     Returns:
         Serializable schema-versioned fit state with final means and scales.
+
+    Raises:
+        ValueError: If ``mode`` is unknown, ``window`` is not a positive integer, feature column
+            names
+            are not unique strings, or the mask is invalid (see ``_aligned_training_mask``).
     """
     if mode not in {"legacy_masked_window", "frozen_fold"}:
         raise ValueError(f"Unknown normalization mode: {mode}")
@@ -106,12 +117,20 @@ def fit_rolling_zscore_state(
 def apply_rolling_zscore_state(df: pd.DataFrame, state: dict[str, Any]) -> pd.DataFrame:
     """Apply a serialized train-only fit state without refitting on ``df``.
 
+    Statistics of ``None`` in the state yield NaN columns.
+
     Args:
         df: Feature rows to transform using the saved fit state.
         state: Serialized normalization state captured from training data.
 
     Returns:
         Normalized frame with the same rows and columns as ``df``.
+
+    Raises:
+        ValueError: If the state schema, mode, or window is unsupported, its columns differ from
+            ``df``,
+            the mean and scale mappings are missing or do not match the columns, one of a column's
+            statistics is missing, or a statistic is non-finite or the scale is not positive.
     """
     if state.get("schema") != ROLLING_ZSCORE_STATE_SCHEMA:
         raise ValueError("unsupported feature normalization fit-state schema")
@@ -163,6 +182,9 @@ def rolling_zscore(
 ) -> pd.DataFrame:
     """Apply a rolling z-score to each column.
 
+    Statistics come from trailing windows, so a row never uses later rows. With a ``train_mask``
+    they come from training rows only and later rows reuse the last training statistics.
+
     Args:
         df: Feature DataFrame.
         window: Look-back window for mean/std (bars).
@@ -176,7 +198,12 @@ def rolling_zscore(
             throughout validation, without validation input.
 
     Returns:
-        Normalised DataFrame (same shape as input).:
+        Normalised DataFrame (same shape as input). A zero standard deviation is replaced by 1.0, so
+        constant windows map to zero.
+
+    Raises:
+        ValueError: If ``mode`` is unknown, ``frozen_fold`` has no ``train_mask``, or the mask is
+            invalid (see ``_aligned_training_mask``).
     """
     if mode not in {"legacy_masked_window", "frozen_fold"}:
         raise ValueError(f"Unknown normalization mode: {mode}")

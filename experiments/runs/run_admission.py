@@ -16,16 +16,20 @@ def validate_admission_receipt(
     required_gates: Mapping[str, str | Sequence[str]],
     evidence_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Return a receipt only when identity, gate results, and evidence match.
+    """Return the receipt's validated metadata only when its identity, gate statuses, and evidence all match.
 
     Args:
-        receipt_path: receipt_path value used by validate admission receipt.
+        receipt_path: Path to the admission receipt JSON file.
         expected_identity: Registered checkpoint identity expected by the caller.
-        required_gates: required_gates value used by validate admission receipt.
-        evidence_root: evidence_root value used by validate admission receipt.
+        required_gates: Mapping from gate name to the status or statuses it must have.
+        evidence_root: Directory against which relative evidence paths are resolved, or ``None``.
 
     Returns:
-        The validated metadata required by the caller.
+        The receipt's validated metadata required by the caller.
+
+    Raises:
+        ValueError: When the receipt is not admitted, its schema or identity does not match, a required gate is not admitted,
+            or its evidence is missing, unavailable, or has a different SHA-256.
     """
     try:
         receipt = json.loads(Path(receipt_path).read_text(encoding="utf-8"))

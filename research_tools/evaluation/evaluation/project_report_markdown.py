@@ -35,7 +35,19 @@ def _hash_prefix(value: Any) -> str:
 
 
 def render_project_context(context: dict[str, Any]) -> str:
-    """Render architecture, recorded provenance, and training setup for non-experts."""
+    """Render architecture, recorded provenance, and training setup for non-experts.
+
+    Args:
+        context: Project context mapping collected by the report generator. It supplies the
+            pipeline diagram and its file, the source map of pipeline stages, the report-time
+            repository state, the experiment run source revision and snapshot, and the run
+            evidence. Missing settings are rendered as ``Not recorded``.
+
+    Returns:
+        Markdown section text ending with a newline. It holds the pipeline diagram, a table
+        mapping each stage to its source files, the recorded provenance, the run evidence
+        table, and a plain-language glossary.
+    """
     fence = chr(96) * 3
     lines = [
         "## How the repository produced these results",

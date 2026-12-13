@@ -31,7 +31,17 @@ class LiveRiskOverrides(TypedDict):
 
 @dataclass(frozen=True, slots=True)
 class LiveRiskConfiguration:
-    """Risk sizing and polling settings for the MT5 RL live runtime."""
+    """Risk sizing and polling settings for the MT5 RL live runtime.
+
+    Attributes:
+        risk_per_symbol: Per-symbol risk as a fraction of account balance.
+        max_total_risk: Aggregate stop risk plus reserve as a fraction of balance.
+        risk_per_symbol_usd_cap: Optional absolute per-symbol cap in account currency.
+        stop_loss_pips: Stop-loss distance used for sizing, in pips.
+        interval_minutes: Polling interval of the live runtime, in minutes.
+        execution_slippage_points: Modeled adverse stop slippage, in price points.
+        commission_per_lot: Modeled commission per lot per side, in account currency.
+    """
 
     risk_per_symbol: float = DEFAULT_RISK_PER_SYMBOL
     max_total_risk: float = DEFAULT_MAX_TOTAL_RISK
@@ -42,10 +52,10 @@ class LiveRiskConfiguration:
     commission_per_lot: float = DEFAULT_COMMISSION_PER_LOT
 
     def as_dict(self) -> LiveRiskOverrides:
-        """Return the validated risk settings as a plain mapping.
+        """Return the risk settings as a plain mapping of floats.
 
         Returns:
-            Validated risk values, including the optional USD sizing cap.
+            Mapping of every field converted to ``float``. The USD cap stays ``None`` when unset.
         """
         values = asdict(self)
         return {
@@ -60,14 +70,14 @@ class LiveRiskConfiguration:
 
 
 def _read_value(block: Any, key: str) -> Any:
-    """Read value.
+    """Read ``key`` from a mapping, a mapping-like object, or an attribute-bearing object.
 
     Args:
-        block: Block used by the operation described above.
-        key: Text or path value identifying the key.
+        block: Mapping, object with a ``get`` method, or plain object. ``None`` yields ``None``.
+        key: Field name to read.
 
     Returns:
-        Result of read value.
+        The stored value, or ``None`` when the field is absent.
     """
     if isinstance(block, Mapping):
         return block.get(key)
@@ -80,15 +90,23 @@ def _read_value(block: Any, key: str) -> Any:
 def load_live_risk_configuration(cfg: Any) -> LiveRiskConfiguration:
     """Resolve risk values from ``live_risk_overrides`` and validate them.
 
-    Missing configuration fields retain the documented repository defaults
-    with a warning. Non-finite or out-of-range risk and execution-cost values
-    fail closed so an incomplete config cannot silently enable invalid sizing.
+    Field sources: the optional USD cap comes from ``ftmo.risk_sizing_limit_usd``,
+    falling back to ``ftmo.risk_per_trade_limit``. ``execution_slippage_points``
+    and ``commission_per_lot`` come from the ``costs`` block. All other fields
+    come from ``live_risk_overrides``. A missing field keeps its module default
+    and logs a warning. Non-finite, boolean, or out-of-range values fail closed
+    so an incomplete config cannot silently enable invalid sizing. Zero is
+    accepted only for the two cost fields.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration mapping, or an object exposing the same blocks.
 
     Returns:
-        Result of resolve risk values from ``live_risk_overrides`` and validate them.
+        Validated live risk configuration.
+
+    Raises:
+        ValueError: If a provided value is boolean, non-numeric, non-finite, or
+            outside its allowed range. The message names the config path.
     """
     block = _read_value(cfg, "live_risk_overrides")
     defaults = LiveRiskConfiguration()

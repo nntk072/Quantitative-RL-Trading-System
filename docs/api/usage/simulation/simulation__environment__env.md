@@ -8,7 +8,7 @@ This page contains 6 public callable records owned by `simulation.environment.en
 
 **Purpose:** RL trading environment with structure-aware SL/TP and hybrid action space.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:36](../../../../simulation/environment/env.py#L36)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:39](../../../../simulation/environment/env.py#L39)
 
 **Observed usage:**
 
@@ -87,7 +87,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** RL trading environment with structure-aware SL/TP and hybrid action space.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:36](../../../../simulation/environment/env.py#L36)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:39](../../../../simulation/environment/env.py#L39)
 
 **Observed usage:**
 
@@ -164,23 +164,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `simulation.environment.env`
 
-**Purpose:** Create an environment whose persistent market arrays are read-only mmaps.
+**Purpose:** Create an environment whose persistent market arrays are read-only memory maps.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.from_bundle` · **Source:** [simulation/environment/env.py:517](../../../../simulation/environment/env.py#L517)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.from_bundle` · **Source:** [simulation/environment/env.py:577](../../../../simulation/environment/env.py#L577)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  bundle_path: Path or filename identifying the bundle.
-  **kwargs: Kwargs used by the operation described above.
+  bundle_path: Bundle directory produced by the bundle builder.
+  **kwargs: Remaining :class:`TradingEnv` constructor arguments.
   ```
 
 - **Returns:**
 
   ```text
-  Result of create an environment whose persistent market arrays are read-only mmaps.
+  Environment backed by the bundle.
   ```
 
 **Observed usage:**
@@ -238,7 +238,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reset the episode. On the native path the kernel resets and returns its observation.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.reset` · **Source:** [simulation/environment/env.py:497](../../../../simulation/environment/env.py#L497)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.reset` · **Source:** [simulation/environment/env.py:557](../../../../simulation/environment/env.py#L557)
 
 **Inputs and outputs:**
 
@@ -310,20 +310,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Gymnasium adapter for :meth:`transition`.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.step` · **Source:** [simulation/environment/env.py:550](../../../../simulation/environment/env.py#L550)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.step` · **Source:** [simulation/environment/env.py:613](../../../../simulation/environment/env.py#L613)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  action: Action to apply to the current state.
+  action: Action in the active action space.
   ```
 
 - **Returns:**
 
   ```text
-  Whether step meets the requested condition.
+  ``(observation, reward, terminated, truncated, info)``.
   ```
 
 **Observed usage:**
@@ -379,22 +379,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `simulation.environment.env`
 
-**Purpose:** Advance the simulator through its framework-neutral transition API.
+**Purpose:** Advance the simulator one decision step through its framework-neutral API.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.transition` · **Source:** [simulation/environment/env.py:569](../../../../simulation/environment/env.py#L569)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.transition` · **Source:** [simulation/environment/env.py:632](../../../../simulation/environment/env.py#L632)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  action: Action to apply to the current state.
+  action: Action in the active action space.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``np.ndarray[Any, Any]]`` values.
+  The step's observation, reward, termination flags and info.
+  ```
+
+- **Raises:**
+
+  ```text
+  DebugStepError: In debug-trace mode, on a non-finite reward or any step exception.
   ```
 
 **Observed usage:**
@@ -418,7 +424,7 @@ def test_native_transition_matches_gymnasium_step() -> None:
     _assert_same(native.as_gymnasium(), gym_result)
 ```
 
-2. [production caller: `step`](../../../../simulation/environment/env.py#L567)
+2. [production caller: `step`](../../../../simulation/environment/env.py#L630)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

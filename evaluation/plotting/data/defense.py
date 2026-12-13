@@ -20,6 +20,7 @@ from matplotlib.figure import Figure
 from numpy.typing import NDArray
 
 from evaluation.plotting.plots import EQUITY_COLOR, LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 from market_data.transforms.activity import activity_series
 from market_data.transforms.sessions import ny_session_mask
 
@@ -35,14 +36,14 @@ _EVENT_FLAGS = (
 
 
 def _first_col(df: pd.DataFrame, names: tuple[str, ...]) -> str | None:
-    """Process col.
+    """Return the first of ``names`` that is a column of ``df``, or ``None``.
 
     Args:
         df: Input DataFrame supplying the rows used by this calculation.
-        names: Items supplied for the names, in input order.
+        names: Column names to match.
 
     Returns:
-        Result of process col.
+        First name in ``names`` that is a column of ``df``, or ``None``.
     """
     for name in names:
         if name in df.columns:
@@ -54,14 +55,14 @@ def _first_col(df: pd.DataFrame, names: tuple[str, ...]) -> str | None:
 
 
 def _flag_union(features: pd.DataFrame, names: tuple[str, ...]) -> pd.Series:
-    """Process union.
+    """Return the union of the named boolean flags.
 
     Args:
-        features: Feature values supplied to the operation.
-        names: Items supplied for the names, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        names: Column names to match.
 
     Returns:
-        Result of process union.
+        Boolean series that is true wherever any of the named flags is true.
     """
     acc: pd.Series | None = None
     for name in names:
@@ -76,13 +77,13 @@ def _flag_union(features: pd.DataFrame, names: tuple[str, ...]) -> pd.Series:
 
 
 def _ny_mask(index: pd.DatetimeIndex) -> NDArray[np.bool_]:
-    """Process mask.
+    """Return the mask of bars inside the NY window.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Timestamp index of the bars.
 
     Returns:
-        Whether ny mask meets the requested condition.
+        Boolean mask of the index entries inside the NY session window.
     """
     return np.asarray(ny_session_mask(index), dtype=bool)
 
@@ -91,8 +92,8 @@ def _normal_qq(ax: Any, vals: NDArray[np.float64]) -> None:
     """QQ against N(0,1) using stdlib inverse CDF (no scipy).
 
     Args:
-        ax: Ax used by the operation described above.
-        vals: Vals used by the operation described above.
+        ax: Matplotlib axes to draw on.
+        vals: Values to plot.
     """
     x = np.sort(np.asarray(vals, dtype=float))
     n = int(x.size)
@@ -107,6 +108,7 @@ def _normal_qq(ax: Any, vals: NDArray[np.float64]) -> None:
     ax.plot(theo, theo, color="#333333", linewidth=0.8)
 
 
+@figure_style
 def plot_coverage_with_gaps(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -116,11 +118,11 @@ def plot_coverage_with_gaps(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of daily bar counts plus missing minutes vs a 1440-bar weekday.
+        Figure with the daily bar counts and the missing minutes against a full weekday.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -131,7 +133,7 @@ def plot_coverage_with_gaps(
         index=full.index,
     )
     missing = (expected - full.astype(float)).clip(lower=0.0)
-    fig, (ax0, ax1) = plt.subplots(2, 1, figsize=(12, 6), sharex=True)
+    fig, (ax0, ax1) = plt.subplots(2, 1, figsize=figure_size(12, 6), sharex=True)
     ax0.bar(full.index, np.asarray(full.to_numpy(), dtype=float), width=0.8, color=EQUITY_COLOR)
     ax0.set_ylabel("Bars / day")
     ax0.set_title("Daily coverage (full M1)", fontweight="bold")
@@ -144,12 +146,12 @@ def plot_coverage_with_gaps(
     ax1.grid(True, axis="y")
     ax1.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))  # type: ignore[no-untyped-call]
     fig.autofmt_xdate()
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_spread_regime(
     bars: pd.DataFrame,
     point_size: float = 0.01,
@@ -161,14 +163,14 @@ def plot_spread_regime(
     Args:
         bars: Market bars to process.
         point_size: Number specifying the point size for this operation.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of spread in price units: NY vs off-hours.
+        Figure comparing the spread in price units inside and outside the NY window.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     if "spread" not in bars.columns:
         ax.text(0.5, 0.5, "No spread column", ha="center", va="center", transform=ax.transAxes)
     else:
@@ -182,17 +184,17 @@ def plot_spread_regime(
             if vals.empty:
                 continue
             ax.hist(vals.to_numpy(), bins=60, density=True, alpha=0.55, label=label, color=color)
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("Spread (price units)")
     ax.set_ylabel("Density")
     ax.set_title("Spread regime: NY vs off-hours", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_activity_24h(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -202,14 +204,14 @@ def plot_activity_24h(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of mean tick-count activity by minute-of-day; NY window shaded.
+        Figure with mean tick-count activity by minute of the day, with the NY window shaded.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     act = activity_series(bars)
     idx = pd.DatetimeIndex(bars.index)
     if act is None:
@@ -224,7 +226,7 @@ def plot_activity_24h(
             linewidth=1.2,
         )
         ax.axvspan(16 * 60 + 30, 23 * 60, color=LONG_COLOR, alpha=0.12, label="NY")
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
         ax.set_xlim(0, 24 * 60)
         ax.xaxis.set_major_locator(mticker.MultipleLocator(120))
         ax.xaxis.set_major_formatter(
@@ -234,12 +236,12 @@ def plot_activity_24h(
     ax.set_ylabel("Mean tick count")
     ax.set_title("24h activity (tickvol; CFD vol ignored)", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_ny_return_tails(
     bars: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -249,11 +251,11 @@ def plot_ny_return_tails(
 
     Args:
         bars: Market bars to process.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of nY M1 log returns: log-y histogram + normal QQ.
+        Figure with the NY M1 log-return histogram on a log scale and a normal QQ plot.
     """
     _apply_style()
     idx = pd.DatetimeIndex(bars.index)
@@ -262,7 +264,7 @@ def plot_ny_return_tails(
     ratio = close / close.shift(1)
     rets = pd.Series(np.log(np.asarray(ratio.to_numpy(), dtype=float)), index=ratio.index)
     rets = rets.replace([np.inf, -np.inf], np.nan).dropna()
-    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(12, 4))
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=figure_size(12, 4))
     if rets.empty:
         ax0.text(0.5, 0.5, "No returns", ha="center", va="center", transform=ax0.transAxes)
     else:
@@ -276,12 +278,12 @@ def plot_ny_return_tails(
     ax0.set_xlabel("Log return (%)")
     ax0.set_ylabel("Count (log)")
     ax0.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_curated_feature_hists(
     features: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -290,12 +292,12 @@ def plot_curated_feature_hists(
     """Clipped histograms for a small observation subset (NY bars).
 
     Args:
-        features: Feature values supplied to the operation.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of clipped histograms for a small observation subset (NY bars).
+        Figure with clipped histograms of a curated feature subset on NY bars.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -303,7 +305,7 @@ def plot_curated_feature_hists(
     names = ("rsi", "atr_norm_price", "ret_1", "price_in_ifvg_bull", "po3_distribution")
     cols = [c for n in names if (c := _first_col(frame, (n,))) is not None]
     n = max(1, len(cols))
-    fig, axes = plt.subplots(1, n, figsize=(3.2 * n, 3.2))
+    fig, axes = plt.subplots(1, n, figsize=figure_size(3.2 * n, 3.2))
     axes_arr = np.atleast_1d(axes)
     for ax, col in zip(axes_arr, cols, strict=False):
         vals = frame[col].replace([np.inf, -np.inf], np.nan).dropna().to_numpy(dtype=float)
@@ -316,10 +318,9 @@ def plot_curated_feature_hists(
             lo, hi = np.percentile(vals, [1, 99])
             clipped = vals[(vals >= lo) & (vals <= hi)] if hi > lo else vals
             ax.hist(clipped, bins=40, color=EQUITY_COLOR, alpha=0.85)
-        ax.set_title(col, fontsize=8)
+        ax.set_title(col, fontsize=NOTE_SIZE)
         ax.grid(True, axis="y")
     fig.suptitle("Curated NY observation columns", fontweight="bold")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -331,12 +332,12 @@ def _split_mask(
     """Split mask.
 
     Args:
-        index: Position or label identifying the requested item.
-        train_end: Text or path value identifying the train end.
-        test_start: Text or path value identifying the test start.
+        index: Timestamp index of the bars.
+        train_end: Last timestamp of the training period.
+        test_start: First timestamp of the locked test period.
 
     Returns:
-        Whether split mask meets the requested condition.
+        Boolean masks of the train rows and the test rows, in that order.
     """
     te = pd.Timestamp(train_end)
     ts = pd.Timestamp(test_start)
@@ -349,6 +350,7 @@ def _split_mask(
     return np.asarray(index <= te, dtype=bool), np.asarray(index >= ts, dtype=bool)
 
 
+@figure_style
 def plot_event_rates(
     features: pd.DataFrame,
     train_end: str,
@@ -359,14 +361,14 @@ def plot_event_rates(
     """Percent of NY minutes with IFVG / PO3 / entry flags, train vs test.
 
     Args:
-        features: Feature values supplied to the operation.
-        train_end: Text or path value identifying the train end.
-        test_start: Text or path value identifying the test start.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        train_end: Last timestamp of the training period.
+        test_start: First timestamp of the locked test period.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of percent of NY minutes with IFVG / PO3 / entry flags, train vs test.
+        Figure with the percentage of NY minutes flagged for IFVG, PO3 and entries, train against test.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -383,21 +385,21 @@ def plot_event_rates(
         train_r.append(float(tr.mean() * 100.0) if len(tr) else 0.0)
         test_r.append(float(te.mean() * 100.0) if len(te) else 0.0)
     x = np.arange(len(labels), dtype=float)
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=figure_size(8, 4))
     ax.bar(x - 0.18, train_r, width=0.36, color=LONG_COLOR, label="Train")
     ax.bar(x + 0.18, test_r, width=0.36, color=SHORT_COLOR, label="Test")
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_ylabel("% of NY minutes")
     ax.set_title("PO3 / IFVG occupancy (sparsity)", fontweight="bold")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.grid(True, axis="y")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_ifvg_occupancy_monthly(
     features: pd.DataFrame,
     test_start: str = "2026-01-01",
@@ -407,13 +409,13 @@ def plot_ifvg_occupancy_monthly(
     """Monthly % of NY minutes inside IFVG, with locked-OOS line.
 
     Args:
-        features: Feature values supplied to the operation.
-        test_start: Text or path value identifying the test start.
-        out_path: Path or filename identifying the out.
+        features: Feature DataFrame indexed by bar timestamp.
+        test_start: First timestamp of the locked test period.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of monthly % of NY minutes inside IFVG, with locked-OOS line.
+        Figure with the monthly percentage of NY minutes inside an IFVG, with the locked-OOS line.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -421,7 +423,7 @@ def plot_ifvg_occupancy_monthly(
     ny = _ny_mask(idx)
     flag_ny = flag.loc[ny]
     monthly = flag_ny.resample("MS").mean() * 100.0
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     if monthly.empty:
         ax.text(0.5, 0.5, "No IFVG flags", ha="center", va="center", transform=ax.transAxes)
     else:
@@ -437,17 +439,17 @@ def plot_ifvg_occupancy_monthly(
         if xs.tz is not None and ts.tzinfo is None:
             ts = ts.tz_localize(xs.tz)
         ax.axvline(ts, color=SHORT_COLOR, linestyle="--", label="Locked OOS")  # type: ignore[arg-type]
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=NOTE_SIZE)
     ax.set_ylabel("% of NY minutes")
     ax.set_title("Monthly IFVG occupancy", fontweight="bold")
     ax.grid(True)
     fig.autofmt_xdate()
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_ifvg_event_study(
     bars: pd.DataFrame,
     features: pd.DataFrame,
@@ -461,15 +463,15 @@ def plot_ifvg_event_study(
 
     Args:
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        train_end: Text or path value identifying the train end.
+        features: Feature DataFrame indexed by bar timestamp.
+        train_end: Last timestamp of the training period.
         horizon: Numeric value used for the horizon.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
         seed: Random seed used to make sampling reproducible.
 
     Returns:
-        Result of purged train-only forward returns after IFVG+distribution vs random NY.
+        Figure with purged train-only forward returns after IFVG and distribution events against random NY minutes.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
@@ -491,17 +493,16 @@ def plot_ifvg_event_study(
         picks = rng.choice(ny_train, size=min(n_evt, len(ny_train)), replace=False)
         ctrl[picks] = True
     random_path = _mean_path(close, ctrl, horizon, purge=horizon)
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=figure_size(10, 4))
     h = np.arange(horizon + 1)
     ax.plot(h, event, color=LONG_COLOR, label="IFVG + distribution")
     ax.plot(h, random_path, color=SHORT_COLOR, linestyle="--", label="Random NY")
     ax.axhline(0.0, color="#888888", linewidth=0.7)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("Bars after onset")
     ax.set_ylabel("Mean close-to-close return")
     ax.set_title("Train event study (purged, NY)", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
@@ -513,13 +514,13 @@ def _mean_path(
     """Mean relative return path; skip onsets within *purge* bars of a prior pick.
 
     Args:
-        close: Close used by the operation described above.
-        onset: Onset used by the operation described above.
+        close: Close price per bar.
+        onset: Boolean mask of the bars where the event starts.
         horizon: Numeric value used for the horizon.
         purge: Numeric value used for the purge.
 
     Returns:
-        Array returned by ``_mean_path``.
+        Mean forward close path after each onset, over ``horizon`` bars.
     """
     acc = np.zeros(horizon + 1, dtype=float)
     n_used = 0
@@ -542,6 +543,7 @@ def _mean_path(
     return acc / n_used
 
 
+@figure_style
 def plot_pca_ifvg(
     features: pd.DataFrame,
     train_end: str,
@@ -553,22 +555,22 @@ def plot_pca_ifvg(
     """2-D PCA of technical columns, coloured by in-IFVG (NY train subsample).
 
     Args:
-        features: Feature values supplied to the operation.
-        train_end: Text or path value identifying the train end.
+        features: Feature DataFrame indexed by bar timestamp.
+        train_end: Last timestamp of the training period.
         max_points: Numeric value used for the max points.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
         seed: Random seed used to make sampling reproducible.
 
     Returns:
-        Result of 2-D PCA of technical columns, coloured by in-IFVG (NY train subsample).
+        Figure with a 2-D PCA of the technical columns, coloured by in-IFVG state, on the NY train subsample.
     """
     _apply_style()
     idx = pd.DatetimeIndex(features.index)
     train_m, _ = _split_mask(idx, train_end, "2099-01-01")
     ny = _ny_mask(idx)
     cols = [c for n in _TECH_PCA if (c := _first_col(features, (n,))) is not None]
-    fig, ax = plt.subplots(figsize=(6, 6))
+    fig, ax = plt.subplots(figsize=figure_size(6, 6))
     if len(cols) < 2:
         ax.text(0.5, 0.5, "Need ≥2 technical columns", ha="center", va="center")
         if out_path:
@@ -605,12 +607,11 @@ def plot_pca_ifvg(
         color=LONG_COLOR,
         label="in IFVG",
     )
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.set_xlabel("PC1")
     ax.set_ylabel("PC2")
     ax.set_title("Technical PCA coloured by IFVG", fontweight="bold")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig

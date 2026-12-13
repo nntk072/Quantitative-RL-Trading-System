@@ -30,6 +30,11 @@ def _sha256(path: Path) -> str:
 
 
 def _wall_clock(value: str, timezone: str) -> pd.Timestamp:
+    """Parse a proposal timestamp and convert it to the wall-clock timezone.
+
+    Raises:
+        ValueError: If the timestamp is not timezone-aware.
+    """
     timestamp = pd.Timestamp(value)
     if timestamp.tz is None:
         raise ValueError("proposal timestamps must be timezone-aware")
@@ -37,6 +42,11 @@ def _wall_clock(value: str, timezone: str) -> pd.Timestamp:
 
 
 def _verify_packet(packet: Path) -> None:
+    """Verify each file in a candidate proposal packet against its checksum manifest.
+
+    Raises:
+        ValueError: If a file's checksum does not match its manifest entry.
+    """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         if _sha256(packet / name.strip()) != expected:
@@ -46,6 +56,23 @@ def _verify_packet(packet: Path) -> None:
 def build_candidate_quote_coverage(
     *, config_path: Path, proposal_dir: Path, coverage_dir: Path, output_dir: Path
 ) -> dict[str, Any]:
+    """Build the candidate quote coverage audit for one proposal packet and write its outputs.
+
+    Args:
+        config_path: Research config YAML supplying the timezone and the training end date.
+        proposal_dir: Candidate proposal packet directory, verified against its checksums before
+            use.
+        coverage_dir: Minute quote coverage packet directory, verified against its checksums before
+            use.
+        output_dir: New directory for the interval coverage outputs. It must not exist.
+
+    Returns:
+        The coverage summary dict.
+
+    Raises:
+        ValueError: If the minute quote coverage index is not sorted and unique, or the proposal
+            packet lacks interval fields.
+    """
     _verify_packet(proposal_dir)
     _verify_packet(coverage_dir)
     cfg = load_config(config_path=config_path)
@@ -168,6 +195,7 @@ def build_candidate_quote_coverage(
 
 
 def main() -> None:
+    """Build the candidate quote coverage audit from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--proposal-dir", type=Path, default=DEFAULT_PROPOSALS)

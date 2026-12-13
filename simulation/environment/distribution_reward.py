@@ -31,12 +31,12 @@ class DistributionReward:
         sweep_penalty: float,
         distribution_bonus: float,
     ) -> None:
-        """Initialize DistributionReward and its owned state.
+        """Store the reward weights.
 
         Args:
-            entry_bonus: Numeric value used for the entry bonus.
-            sweep_penalty: Numeric value used for the sweep penalty.
-            distribution_bonus: Numeric value used for the distribution bonus.
+            entry_bonus: Reward added when the entry follows a failed opposing gap.
+            sweep_penalty: Penalty subtracted when it does not.
+            distribution_bonus: Extra reward when the entry is in the distribution phase.
         """
         self.entry_bonus = float(entry_bonus)
         self.sweep_penalty = float(sweep_penalty)
@@ -55,18 +55,19 @@ class DistributionReward:
     ) -> float:
         """Compute the entry-event reward for the current step.
 
-        Only a position *transition* (``position_changed`` and a non-zero
-        ``direction``) earns anything. The entry is consistent when the
-        open is on a distribution bar after the opposing gap failed.
+        Only a position transition (``position_changed`` and a non-zero ``direction``) earns
+        anything. The entry is consistent when the open is on a distribution bar after the
+        opposing gap failed.
 
         Args:
-            position_changed: Whether to enable or require the position changed.
-            direction: Signed trade direction: 1 for long and -1 for short.
-            distribution_after_ifvg: Whether to enable or require the distribution after ifvg.
-            distribution_phase: Whether to enable or require the distribution phase.
+            position_changed: Whether the position changed on this step.
+            direction: Signed trade direction: ``1`` long, ``-1`` short, ``0`` none.
+            distribution_after_ifvg: Whether the open follows a failed opposing gap.
+            distribution_phase: Whether the bar is in the distribution phase.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            ``entry_bonus`` or minus ``sweep_penalty``, plus ``distribution_bonus`` in the
+            distribution phase; ``0.0`` without a transition.
         """
         if not position_changed or direction == 0:
             return 0.0

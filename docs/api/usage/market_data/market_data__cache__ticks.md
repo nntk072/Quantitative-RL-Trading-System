@@ -15,14 +15,14 @@ This page contains 5 public callable records owned by `market_data.cache.ticks`.
 - **Args:**
 
   ```text
-  source_path: Path or filename identifying the source.
-  source_sha256: Text or path value identifying the source sha256.
-  timezone: Text or path value identifying the timezone.
+  source_path: Tick source file; stored as its resolved absolute path.
+  source_sha256: Content hash of the source file.
+  timezone: Timezone label used to interpret source timestamps.
   source_clock_model: Optional source-wall-clock interpretation model.
-  session_start: Session start used by the operation described above.
-  session_end: Session end used by the operation described above.
-  price_grid_identity: Text or path value identifying the price grid identity.
-  cache_version: Text or path value identifying the cache version.
+  session_start: Session start label applied when building the book, or ``None``.
+  session_end: Session end label applied when building the book, or ``None``.
+  price_grid_identity: Identity of the price grid applied to quotes.
+  cache_version: Cache version tag.
   start_inclusive: Optional first local calendar date included in the cache.
   end_inclusive: Optional last local calendar date included in the cache.
   ```
@@ -30,12 +30,13 @@ This page contains 5 public callable records owned by `market_data.cache.ticks`.
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Mapping with ``schema_version``, ``transform``, ``cache_id`` and the ``inputs`` that were
+  hashed into the id.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1305)
+1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1404)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -77,26 +78,27 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Load a tick cache only when its semantic identity and timestamp order match.
 
-**Exact API:** {py:obj}`market_data.cache.ticks.load_tick_cache` · **Source:** [market_data/cache/ticks.py:109](../../../../market_data/cache/ticks.py#L109)
+**Exact API:** {py:obj}`market_data.cache.ticks.load_tick_cache` · **Source:** [market_data/cache/ticks.py:114](../../../../market_data/cache/ticks.py#L114)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
-  expected_identity: Key-value data used for the expected identity.
+  cache_path: Path of the tick parquet file.
+  expected_identity: Identity mapping the stored manifest must equal exactly.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``load_tick_cache``.
+  The cached frame, or ``None`` when the cache is missing, incomplete, has a different
+  identity, or ``ts_ns`` is not non-decreasing.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1317)
+1. [production caller: `build_tick_book`](../../../../market_data/loading/ticks.py#L1416)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -127,20 +129,21 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Check that a tick parquet has its semantic completion manifest.
 
-**Exact API:** {py:obj}`market_data.cache.ticks.tick_cache_is_complete` · **Source:** [market_data/cache/ticks.py:91](../../../../market_data/cache/ticks.py#L91)
+**Exact API:** {py:obj}`market_data.cache.ticks.tick_cache_is_complete` · **Source:** [market_data/cache/ticks.py:95](../../../../market_data/cache/ticks.py#L95)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
+  cache_path: Path of the tick parquet file.
   ```
 
 - **Returns:**
 
   ```text
-  Whether tick cache is complete meets the requested condition.
+  ``True`` when the parquet matches its manifest and the manifest identity carries the
+  current tick-cache schema version and transform id; ``False`` otherwise.
   ```
 
 **Observed usage:**
@@ -158,7 +161,7 @@ def test_tick_cache_requires_complete_manifest_and_quote_columns(tmp_path: Path)
         write_tick_cache(cache_path, pd.DataFrame({"bid": [100.0]}), {"cache_id": "x"})
 ```
 
-2. [production caller: `main`](../../../../market_data/commands/prebuild_experiment_run_cache.py#L205)
+2. [production caller: `main`](../../../../market_data/commands/prebuild_experiment_run_cache.py#L242)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -196,18 +199,18 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
+  cache_path: Path of the tick parquet file.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``tick_cache_manifest_path``.
+  The manifest path, ``<cache_path>.manifest.json``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `tick_cache_is_complete`](../../../../market_data/cache/ticks.py#L102)
+1. [production caller: `tick_cache_is_complete`](../../../../market_data/cache/ticks.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -233,22 +236,28 @@ def tick_cache_is_complete(cache_path: str | Path) -> bool:
 
 **Purpose:** Atomically publish tick arrays and their semantic completion manifest.
 
-**Exact API:** {py:obj}`market_data.cache.ticks.write_tick_cache` · **Source:** [market_data/cache/ticks.py:128](../../../../market_data/cache/ticks.py#L128)
+**Exact API:** {py:obj}`market_data.cache.ticks.write_tick_cache` · **Source:** [market_data/cache/ticks.py:134](../../../../market_data/cache/ticks.py#L134)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_path: Path or filename identifying the cache.
-  frame: Input data frame to process.
-  identity: Key-value data used for the identity.
+  cache_path: Destination parquet path.
+  frame: Tick frame with ``ts_ns``, ``bid`` and ``ask`` columns. The index is not stored.
+  identity: Identity mapping recorded in the manifest.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_tick_cache``.
+  The parquet path that was written.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``frame`` lacks ``ts_ns``, ``bid`` or ``ask``, or is empty.
   ```
 
 **Observed usage:**

@@ -36,15 +36,15 @@ def write_bootstrap_cis(
     """Compute and persist bootstrap CIs for Sharpe / Sortino / MDD / win-rate.
 
     Args:
-        split_dir: Text or path value identifying the split dir.
+        split_dir: Split directory the artifacts are written to.
         equity: Current account equity in account currency.
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
         n_boot: Numeric value used for the n boot.
         level: Numeric value used for the level.
-        initial_balance: Initial balance used by the operation described above.
+        initial_balance: Starting account balance in USD.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Bootstrap confidence-interval results for the written metrics.
     """
     split_dir = Path(split_dir)
     split_dir.mkdir(parents=True, exist_ok=True)
@@ -82,13 +82,13 @@ def write_calibration_artifacts(
     check that does not require policy logits.
 
     Args:
-        split_dir: Text or path value identifying the split dir.
-        trades: Trade records used to calculate the requested report or metric.
+        split_dir: Split directory the artifacts are written to.
+        trades: Trade table, one row per trade.
         dpi: Resolution of generated plots, in dots per inch.
         save_plots: Whether to enable or require the save plots.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Calibration summary written to the split directory, or ``None`` when nothing was written.
     """
     pairs = pair_trades(trades) if not trades.empty else []
     if len(pairs) < 2:

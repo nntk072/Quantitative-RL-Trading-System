@@ -13,10 +13,10 @@ def _date_key(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
     """Calendar-day key in the series timezone (session-start grouping).
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Timestamp index of the bars.
 
     Returns:
-        Result of calendar-day key in the series timezone (session-start grouping).
+        Calendar day of each timestamp in the series timezone, used for session grouping.
     """
     return index.tz_convert(index.tz).normalize() if index.tz is not None else index.normalize()
 
@@ -28,7 +28,7 @@ def session_start_equity(equity: pd.Series) -> pd.Series:
         equity: Current account equity in account currency.
 
     Returns:
-        Result of equity at the first bar of each calendar day, forward-filled intra-day.
+        Equity at the first bar of each calendar day, forward-filled through the day.
     """
     if equity.empty:
         return equity.copy()
@@ -47,7 +47,7 @@ def daily_loss_limit_series(equity: pd.Series, daily_loss_limit: float) -> pd.Se
         daily_loss_limit: Numeric value used for the daily loss limit.
 
     Returns:
-        Result of fTMO daily stop: start-of-day equity minus the dollar daily-loss cap.
+        Daily loss limit level per bar: the start-of-day equity minus the dollar daily-loss cap.
     """
     return session_start_equity(equity) - float(daily_loss_limit)
 
@@ -59,7 +59,7 @@ def max_drawdown_pct(equity: pd.Series) -> pd.Series:
         equity: Current account equity in account currency.
 
     Returns:
-        Result of peak-to-trough drawdown in percent (0 at highs, negative underwater).
+        Peak-to-trough drawdown in percent, zero at new highs and negative underwater.
     """
     peak = equity.cummax().replace(0, np.nan)
     return (equity - peak) / peak * 100.0
@@ -72,7 +72,7 @@ def daily_drawdown_pct(equity: pd.Series) -> pd.Series:
         equity: Current account equity in account currency.
 
     Returns:
-        Result of intraday drawdown from that day's opening equity, in percent.
+        Intraday drawdown in percent from each day's opening equity.
     """
     start = session_start_equity(equity).replace(0, np.nan)
     return (equity - start) / start * 100.0
@@ -88,7 +88,7 @@ def daily_drawdown_usd(equity: pd.Series) -> pd.Series:
         equity: Current account equity in account currency.
 
     Returns:
-        Result of intraday drawdown from that day's opening equity, in dollars.
+        Intraday drawdown in USD from each day's opening equity.
     """
     return equity - session_start_equity(equity)
 
@@ -100,7 +100,7 @@ def daily_pnl(equity: pd.Series) -> pd.Series:
         equity: Current account equity in account currency.
 
     Returns:
-        Result of closed-bar session P&L: last equity of the day minus first.
+        Closed-bar session PnL: the last equity of each day minus the first.
     """
     if equity.empty:
         return pd.Series(dtype=float)
@@ -117,7 +117,7 @@ def drawdown_ylim(values: pd.Series, floor: float) -> tuple[float, float]:
         floor: Numeric value used for the floor.
 
     Returns:
-        Values returned by ``drawdown_ylim``, in the declared order.
+        ``(low, high)`` y-axis limits that cover the drawdown series and the floor.
     """
     observed = float(np.nanmin(np.asarray(values, dtype=float))) if len(values) else 0.0
     if np.isnan(observed):
@@ -130,8 +130,8 @@ def apply_mpl_date_axis(ax: Any, tz: Any | None = None) -> None:
     """Tick dates as month/day (not a lone year) on an equity-style axis.
 
     Args:
-        ax: Ax used by the operation described above.
-        tz: Tz used by the operation described above.
+        ax: Matplotlib axes to draw on.
+        tz: Timezone used for the axis labels, or ``None`` for the index timezone.
     """
     locator = mdates.AutoDateLocator(minticks=4, maxticks=10, tz=tz)  # type: ignore[no-untyped-call]
     formatter = mdates.ConciseDateFormatter(locator, tz=tz)  # type: ignore[no-untyped-call]

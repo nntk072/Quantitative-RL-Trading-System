@@ -22,6 +22,8 @@ artifacts from the retained raw CSVs and current source before making claims.
 ```{toctree}
 :hidden:
 
+distributional_methodology
+reproduction/README
 references
 multitimeframe_data_alignment
 feature_causality_and_availability
@@ -31,9 +33,5 @@ result_identity_and_evidence
 research_evidence_report
 validation_protocol
 evaluation_methodology
-laptop_research_readiness_plan1
-hpc_request_h02_l07
-findings_register
 limitations
-../research_reference
 ```

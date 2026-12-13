@@ -41,7 +41,7 @@ missing intervals, partial source windows, calendar transitions, and split
 separation. Focused suites are under `tests/unit/market_data/`; feature
 alignment and cache behavior are also covered in feature and integration tests.
 
-See the [market-data guide](../docs/modules/market_data.md),
+See the [market-data guide](../docs/reference/packages/market_data.md),
 [data flow](../docs/architecture/data_flow.md), and
 [causal-feature concept](../docs/concepts/market_structure.md).
 

@@ -46,10 +46,10 @@ DEFAULT_CONFIG = str(Path(__file__).resolve().parents[2] / "config" / "base" / "
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments.
+    """Parse the LSTM baseline command-line arguments.
 
     Returns:
-        Result of parse CLI arguments.
+        The parsed arguments.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bars-csv", required=True, help="OHLCV CSV with DatetimeIndex")
@@ -72,14 +72,14 @@ def parse_args() -> argparse.Namespace:
 
 
 def _load_csv(path: str, index_col: str | None) -> pd.DataFrame:
-    """Load a CSV with a datetime index.
+    """Load a CSV file, parsing the index column as datetimes.
 
     Args:
-        path: Path to the input file or directory.
-        index_col: Index col used by the operation described above.
+        path: CSV file to read.
+        index_col: Column to use as the index, or ``None`` for the default index.
 
     Returns:
-        DataFrame returned by ``_load_csv``.
+        The loaded frame.
     """
     df = pd.read_csv(path, index_col=index_col or 0, parse_dates=True)
     if not isinstance(df.index, pd.DatetimeIndex):
@@ -88,7 +88,11 @@ def _load_csv(path: str, index_col: str | None) -> pd.DataFrame:
 
 
 def main() -> None:
-    """Train on development data, then produce one exposed-period report."""
+    """Train the LSTM baseline on development data, then produce one report on the exposed period.
+
+    Raises:
+        SystemExit: When the features CSV is invalid or a split is empty for the given train end and test start.
+    """
     args = parse_args()
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -134,9 +138,7 @@ def main() -> None:
 
     model = LSTMSweepClassifier(x_train.shape[-1], hidden_size=args.hidden_size).to(device)
     optimiser = torch.optim.Adam(model.parameters(), lr=args.lr)
-    loss_fn = nn.CrossEntropyLoss(
-        weight=torch.tensor([1.0, 1.0, 1.0], device=device)  # classes: -1, 0, +1
-    )
+    loss_fn = nn.CrossEntropyLoss(weight=torch.tensor([1.0, 1.0, 1.0], device=device))
 
     for epoch in range(args.epochs):
         model.train()
@@ -154,8 +156,7 @@ def main() -> None:
 
         print(f"epoch {epoch + 1}/{args.epochs} loss={total / len(x_train):.4f}")
 
-    # Do not build, score, or otherwise inspect the exposed period until the
-    # fixed training schedule has completed.
+    # The exposed period is not built or scored until the fixed training schedule has completed.
     x_report, y_report = build_sweep_dataset(
         test_bars, test_features, window=args.window, horizon=args.horizon
     )
@@ -172,14 +173,12 @@ def main() -> None:
         features=test_features,
         obs_window=args.obs_window,
         continuous_actions=True,
-        # Eval mode: a breach blocks trading for the rest of the session
-        # instead of truncating the episode (mirrors run_backtest).
+        # A breach blocks trading for the rest of the session rather than truncating the episode, as in run_backtest.
         episodic=False,
     )
     metrics = run_episode(
         env,
-        # LSTMStrategy emits floats on the continuous [-1, 1] contract;
-        # TradingEnv's continuous decoder expects an ndarray action.
+        # LSTMStrategy emits floats in [-1, 1]; TradingEnv's continuous decoder needs an ndarray action.
         action_fn=lambda _obs: np.array([strategy.act_at(env.step_idx)], dtype=np.float32),
     )
     report = {

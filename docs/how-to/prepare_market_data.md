@@ -6,7 +6,7 @@ features or train a model.
 
 ## Before preparing
 
-1. Read the [market-data guide](../modules/market_data.md) and confirm the
+1. Read the [market-data guide](../reference/packages/market_data.md) and confirm the
    configured symbols, timeframes, timestamp convention, timezone, and split
    boundaries.
 2. Keep source files immutable. Record their identity and location outside the

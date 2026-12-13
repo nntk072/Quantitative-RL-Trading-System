@@ -80,6 +80,16 @@ def _summarize_execution_timing(events: list[dict[str, Any]]) -> dict[str, Any]:
     arrival_fills = [event for event in events if event["quote_wait_ms_after_arrival"] is not None]
 
     def distribution(values: list[float]) -> dict[str, int | float | None]:
+        """Summarize a sequence of timing values as a dict of distribution statistics.
+
+        Args:
+            values: Timing values in milliseconds. The caller passes only finite values
+                it has already selected.
+
+        Returns:
+            A dict with ``count``, and ``minimum``, ``median``, ``p95``, and ``maximum``.
+            The four statistics are ``None`` when ``values`` is empty.
+        """
         return {
             "count": len(values),
             "minimum": min(values) if values else None,
@@ -112,7 +122,11 @@ def _summarize_execution_timing(events: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _prepare_events(events: pd.DataFrame, source_timezone: str) -> pd.DataFrame:
-    """Select tick-backed fills and assign the quote side each fill needs."""
+    """Select tick-backed fills and assign the quote side each fill needs.
+
+    Raises:
+        ValueError: If the event ledger lacks required columns.
+    """
     columns = _column_map(events.columns)
     required = {"TYPE", "POSITION_ID", "ACTUAL_TICK_TIME", "DIRECTION"}
     missing = required.difference(columns)
@@ -209,6 +223,10 @@ def apply_configured_price_grid(
 
     Returns:
         A copied report with grid-quantized prices and fill comparisons.
+
+    Raises:
+        ValueError: If the price-grid increment is not finite and positive, or the grid was already
+            already applied to the report.
     """
     grid = float(increment)
     if not math.isfinite(grid) or grid <= 0:
@@ -218,6 +236,15 @@ def apply_configured_price_grid(
     result = copy.deepcopy(report)
 
     def quantized(value: float | None) -> float | None:
+        """Round ``value`` to the nearest price-grid step.
+
+        Args:
+            value: Price to quantize, or ``None``.
+
+        Returns:
+            The price rounded with ``quantize_prices`` on the enclosing ``grid``, or
+            ``None`` when ``value`` is ``None``.
+        """
         if value is None:
             return None
         return float(quantize_prices([value], grid)[0])
@@ -307,6 +334,11 @@ def correct_event_directions_from_ledgers(
 
     Returns:
         A copied report with corrected direction and required-side metrics.
+
+    Raises:
+        ValueError: If the direction refresh timezone differs from the report timezone, or a report
+            report event is missing from its ledger
+            or has a mismatched identity.
     """
     result = copy.deepcopy(report)
     if result.get("source_timezone_used_for_timestamp_join") != source_timezone:
@@ -461,6 +493,21 @@ class _TimestampGroup:
         missing_bid: bool,
         missing_ask: bool,
     ) -> None:
+        """Add one tick's bid or ask quote to this timestamp group.
+
+        Args:
+            raw_bid: Raw bid quote on this tick. Ignored for the min and max update
+                when ``missing_bid`` is ``True``.
+            raw_ask: Raw ask quote on this tick. Ignored for the min and max update
+                when ``missing_ask`` is ``True``.
+            carried_bid: Forward-filled bid in effect on this tick.
+            carried_ask: Forward-filled ask in effect on this tick.
+            missing_bid: ``True`` when the raw bid on this tick was missing or invalid.
+            missing_ask: ``True`` when the raw ask on this tick was missing or invalid.
+
+        The first valid carried pair records only ``first_valid_bid_carried`` and
+        ``first_valid_ask_carried``; the price and source-time fields are not set here.
+        """
         self.rows += 1
         self.missing_bid_rows += int(missing_bid)
         self.missing_ask_rows += int(missing_ask)
@@ -497,7 +544,30 @@ class _TimestampGroup:
         first_valid_bid_source_ns: int | None,
         first_valid_ask_source_ns: int | None,
     ) -> None:
-        """Merge one vectorized chunk's partial summary for this timestamp."""
+        """Merge one vectorized chunk's partial summary for this timestamp.
+
+        Args:
+            row_count: Number of tick rows in the chunk at this timestamp.
+            missing_bid_rows: Number of those rows with a missing or invalid raw bid.
+            missing_ask_rows: Number of those rows with a missing or invalid raw ask.
+            bid_min: Lowest present raw bid in the chunk, or ``inf`` when none.
+            bid_max: Highest present raw bid in the chunk, or ``-inf`` when none.
+            ask_min: Lowest present raw ask in the chunk, or ``inf`` when none.
+            ask_max: Highest present raw ask in the chunk, or ``-inf`` when none.
+            first_valid_bid_carried: Whether the bid was carried forward on the first
+                valid carried pair in the chunk, or ``None`` when the chunk has none.
+            first_valid_ask_carried: Whether the ask was carried forward on that pair,
+                or ``None`` when the chunk has none.
+            first_valid_bid: Carried bid of that pair, or ``None``.
+            first_valid_ask: Carried ask of that pair, or ``None``.
+            first_valid_bid_source_ns: Source time in nanoseconds of the last bid update
+                at or before that pair, or ``None``.
+            first_valid_ask_source_ns: Source time in nanoseconds of the last ask update
+                at or before that pair, or ``None``.
+
+        The first valid pair seen across chunks is kept; later chunks only update the
+        counts and the min and max ranges.
+        """
         self.rows += row_count
         self.missing_bid_rows += missing_bid_rows
         self.missing_ask_rows += missing_ask_rows
@@ -522,6 +592,16 @@ class _TimestampGroup:
         return None if value is None else pd.Timestamp(value, unit="ns", tz="UTC").isoformat()
 
     def as_record(self) -> dict[str, Any]:
+        """Return this timestamp group as a flat record of its quote fields.
+
+        Returns:
+            A dict with the source timestamp in UTC, the raw row and missing-side
+            counts, the raw bid and ask minima and maxima (``None`` when not finite),
+            the within-timestamp change flags, whether a first valid quote exists, the
+            carried flags, the stable-parser first valid bid and ask, and their source
+            times as UTC ISO strings. The stable-parser fields are ``None`` when no
+            valid carried pair was found.
+        """
         return {
             "source_timestamp_utc": pd.Timestamp(
                 self.timestamp_ns, unit="ns", tz="UTC"
@@ -563,6 +643,25 @@ def analyze_fill_alignment(
     ``tick_chunks`` must contain MT5 DATE/TIME/BID/ASK columns in source order.
     The timestamp timezone is required explicitly because local export values
     alone do not establish which clock the provider used.
+
+    Args:
+        event_ledger: Fill event ledger. ``_prepare_events`` selects tick-backed
+            fills and assigns the quote side each one needs.
+        tick_chunks: Iterable of DataFrames read once, in source order.
+        source_timezone: IANA timezone name used to localize the tick DATE and TIME
+            values to UTC.
+
+    Returns:
+        A dict with ``schema_version`` (``2``), ``source_timezone_used_for_timestamp_join``,
+        ``event_count``, ``tick_rows_scanned``, ``tick_timestamp_parse_failures``,
+        ``out_of_order_rows``, ``summary`` (event counts), ``execution_timing``,
+        ``interpretation_limits``, and ``events`` (one record per event with its
+        matched quote group, or ``None`` when no tick shares its timestamp).
+
+    Raises:
+        ValueError: If a tick chunk lacks the DATE, TIME, BID, or ASK columns, any
+            DATE or TIME value cannot be parsed, or the ticks are not monotonic in
+            time, either within a chunk or across chunks.
     """
     events = _prepare_events(event_ledger, source_timezone)
     wanted: dict[int, list[int]] = {}
@@ -817,6 +916,11 @@ def _read_tick_chunks(path: Path, chunksize: int) -> Iterator[pd.DataFrame]:
 
 
 def main() -> None:
+    """Write the fill quote source alignment analysis from the command line.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--events-csv",

@@ -137,7 +137,12 @@ class CandidateConditionalOutcome:
     estimand: str = "conditional_fixed_entry"
 
     def __post_init__(self) -> None:
-        """Validate outcome identity, chronology, and status-specific fields."""
+        """Validate outcome identity, chronology, and status-specific fields.
+
+        Raises:
+            ValueError: If the schema version, identity, or status is unsupported, the fill, exit,
+                and unresolved fields do not match the status, or a timestamp is out of order.
+        """
         if self.schema_version != CONDITIONAL_OUTCOME_SCHEMA_VERSION:
             raise ValueError("unsupported conditional outcome schema version")
         if not self.proposal_id.strip():
@@ -248,7 +253,12 @@ class CandidateBinaryLabel:
     net_r: float
 
     def __post_init__(self) -> None:
-        """Reject labels with invalid identity, chronology, or target semantics."""
+        """Reject labels with invalid identity, chronology, or target semantics.
+
+        Raises:
+            ValueError: If ``proposal_id`` is blank, ``outcome_end_at`` precedes ``decision_at``,
+                ``target`` is not 0 or 1, or ``target`` disagrees with the sign of the net return.
+        """
         if not self.proposal_id.strip():
             raise ValueError("proposal_id is required")
         decision_at = _timestamp_ns(self.decision_at, "decision_at")
@@ -291,6 +301,10 @@ def candidate_supervised_label(
 
     Returns:
         A binary label for a resolved outcome, or ``None`` for other statuses.
+
+    Raises:
+        ValueError: If the proposal and outcome identities differ, or the outcome ends before the
+            proposal's decision time.
     """
     if proposal.proposal_id != outcome.proposal_id:
         raise ValueError("proposal and outcome identities do not match")
@@ -329,6 +343,10 @@ def partition_candidate_labels(
 
     Returns:
         Split labels, including cross-boundary rows kept in explicit purge groups.
+
+    Raises:
+        ValueError: If a training or validation boundary is out of order: training starts after it
+            ends, training ends at or after validation starts, or validation starts after it ends.
     """
     train_start = _timestamp_ns(training_start, "training_start")
     train_end = _timestamp_ns(training_end, "training_end")
@@ -400,6 +418,10 @@ def candidate_interval_uniqueness_weights(
 
     Returns:
         Uniqueness weights aligned with ``labels``.
+
+    Raises:
+        ValueError: If the strata do not give one non-empty stratum per label, an outcome ends
+            before it starts, or the concurrency sweep goes negative.
     """
     if len(labels) != len(strata) or any(
         not isinstance(value, str) or not value.strip() for value in strata
@@ -490,7 +512,12 @@ class CandidateEpisodeSelectionRecord:
     outcome_end_at: str | None = None
 
     def __post_init__(self) -> None:
-        """Validate episode identity, disposition, and outcome-status invariants."""
+        """Validate episode identity, disposition, and outcome-status invariants.
+
+        Raises:
+            ValueError: If a required identity field is blank, ``direction`` is not -1 or 1, or
+                ``net_r`` is present or missing contrary to the outcome status.
+        """
         if (
             not self.symbol.strip()
             or not self.setup_family.strip()

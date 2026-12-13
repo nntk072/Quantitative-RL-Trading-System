@@ -55,6 +55,10 @@ def adverse_position_loss_limit_usd(
 ) -> float:
     """Resolve the adverse-excursion cutoff without placing it inside planned risk.
 
+    Returns ``configured_limit_usd`` unless ``respect_planned_risk`` is true and
+    ``planned_risk_usd`` is positive, in which case the larger of the configured
+    limit and ``planned_risk_multiplier * planned_risk_usd``.
+
     Args:
         configured_limit_usd: Configured dollar floor for adverse excursion.
         planned_risk_usd: Entry risk at the structural stop, if known.
@@ -83,20 +87,36 @@ def adverse_position_loss_limit_usd(
 class FTMOGuardrails:
     """Training-compatible account guardrails for daily and total loss limits.
 
+    Dollar-valued daily and maximum-loss fields are retained for source
+    compatibility; loss-floor calculations always use the percentage fields.
+
     Attributes:
-        max_loss_limit: Maximum permitted total account loss.
-        risk_per_trade_limit: Maximum risk budget for one trade.
+        daily_loss_limit: Compatibility dollar daily-loss value; not used by the loss floors.
+        max_loss_limit: Compatibility dollar total-loss value; not used by the loss floors.
+        risk_per_trade_limit: Hard per-trade risk in dollars when
+            ``limit_value_mode`` is ``fixed_usd``.
+        soft_daily_loss_limit: Compatibility dollar soft daily value.
+        soft_max_loss_limit: Compatibility dollar soft total-loss value; equal
+            to the hard limit by default, so there is no earlier soft shaping band.
+        trailing_dd_limit: Optional PPO-only hard cap from peak equity, as a
+            fraction of initial balance (0 disables).
+        soft_trailing_dd_limit: Soft counterpart of ``trailing_dd_limit`` (0 disables).
+        limit_value_mode: ``fixed_usd`` or ``percent_equity`` per-trade limit.
+        risk_per_trade_limit_pct: Per-trade risk as a fraction of current equity.
+        daily_loss_limit_pct: Hard daily loss as a fraction of initial balance.
+        soft_daily_loss_limit_pct: Soft daily loss as a fraction of initial balance.
+        max_loss_limit_initial_pct: Hard total loss as a fraction of initial balance.
+        soft_max_loss_limit_initial_pct: Soft total loss as a fraction of initial balance.
+        max_drawdown_mode: ``static``, ``eod`` or ``intraday_trailing`` loss floor.
+        max_room_risk_frac: Cap one trade at this share of the room left to the
+            nearest hard limit (0 disables).
     """
 
-    # Dollar-valued threshold fields below are retained for source compatibility;
-    # loss-floor calculations always use the percentage fields.
     daily_loss_limit: float = 5_000.0
     max_loss_limit: float = 10_000.0
     risk_per_trade_limit: float = 1_000.0
     soft_daily_loss_limit: float = 5_000.0
-    # Matches the hard limit, so there is no earlier soft shaping band.
     soft_max_loss_limit: float = 10_000.0
-    # Optional PPO-only fraction of *initial* balance as a dollar cap from peak.
     trailing_dd_limit: float = 0.0
     soft_trailing_dd_limit: float = 0.0
     limit_value_mode: str = "percent_equity"
@@ -106,9 +126,16 @@ class FTMOGuardrails:
     max_loss_limit_initial_pct: float = 0.10
     soft_max_loss_limit_initial_pct: float = 0.10
     max_drawdown_mode: MaximumLossDrawdownMode = "static"
+    max_room_risk_frac: float = 0.0
 
     def __post_init__(self) -> None:
-        """Validate and initialize FTMOGuardrails after construction."""
+        """Validate the mode names and fraction bounds of the configured limits.
+
+        Raises:
+            ValueError: If ``limit_value_mode`` or ``max_drawdown_mode`` is
+                unknown, a percentage limit is non-finite, negative or above 1,
+                or ``max_room_risk_frac`` is outside ``[0, 1]``.
+        """
         if self.limit_value_mode not in {"fixed_usd", "percent_equity"}:
             raise ValueError("ftmo.limit_value_mode must be 'fixed_usd' or 'percent_equity'")
         if self.max_drawdown_mode not in {"static", "eod", "intraday_trailing"}:
@@ -126,15 +153,17 @@ class FTMOGuardrails:
             raise ValueError("FTMO percentage limits must be finite and non-negative")
         if any(float(value) > 1.0 for value in percentages):
             raise ValueError("FTMO percentage limits must be fractions in [0, 1]")
+        if not 0.0 <= float(self.max_room_risk_frac) <= 1.0:
+            raise ValueError("ftmo.max_room_risk_frac must be in [0, 1]")
 
     def daily_limit_for(self, acc: AccountState) -> float:
         """Derive the hard daily-loss threshold from initial equity only.
 
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state; only ``initial_balance`` is read.
 
         Returns:
-            Numeric result returned by ``daily_limit_for``.
+            ``initial_balance * daily_loss_limit_pct`` in account currency.
         """
         return max(0.0, float(acc.initial_balance)) * float(self.daily_loss_limit_pct)
 
@@ -142,10 +171,10 @@ class FTMOGuardrails:
         """Derive the soft daily threshold from initial equity only.
 
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state; only ``initial_balance`` is read.
 
         Returns:
-            Numeric result returned by ``soft_daily_limit_for``.
+            ``initial_balance * soft_daily_loss_limit_pct`` in account currency.
         """
         return max(0.0, float(acc.initial_balance)) * float(self.soft_daily_loss_limit_pct)
 
@@ -153,10 +182,10 @@ class FTMOGuardrails:
         """Derive the maximum-loss allowance from initial equity only.
 
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state; only ``initial_balance`` is read.
 
         Returns:
-            Numeric result returned by ``max_loss_limit_for``.
+            ``initial_balance * max_loss_limit_initial_pct`` in account currency.
         """
         return max(0.0, float(acc.initial_balance)) * float(self.max_loss_limit_initial_pct)
 
@@ -206,46 +235,68 @@ class FTMOGuardrails:
         """Derive the soft maximum-loss threshold from initial equity only.
 
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state; only ``initial_balance`` is read.
 
         Returns:
-            Numeric result returned by ``soft_max_loss_limit_for``.
+            ``initial_balance * soft_max_loss_limit_initial_pct`` in account currency.
         """
         return max(0.0, float(acc.initial_balance)) * float(self.soft_max_loss_limit_initial_pct)
 
     def risk_per_trade_limit_for(self, acc: AccountState) -> float:
-        """Resolve the hard per-trade threshold from current equity if selected.
+        """Resolve the hard per-trade risk limit in account currency.
+
+        In ``percent_equity`` mode the limit is current equity times
+        ``risk_per_trade_limit_pct``; otherwise it is ``risk_per_trade_limit``.
+        When ``max_room_risk_frac`` is positive the limit is further capped at
+        that share of the smaller of the remaining daily and account capacity.
 
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state supplying equity and remaining capacity.
 
         Returns:
-            Numeric result returned by ``risk_per_trade_limit_for``.
+            The per-trade risk limit in account currency.
         """
         if self.limit_value_mode == "percent_equity":
-            return max(0.0, float(acc.equity)) * float(self.risk_per_trade_limit_pct)
-        return float(self.risk_per_trade_limit)
+            limit = max(0.0, float(acc.equity)) * float(self.risk_per_trade_limit_pct)
+        else:
+            limit = float(self.risk_per_trade_limit)
+        if self.max_room_risk_frac <= 0.0:
+            return limit
+        # Risk shrinks with the remaining room, so full stop losses alone never reach a floor.
+        room = min(
+            acc.remaining_daily_capacity(self.daily_limit_for(acc)),
+            acc.remaining_account_capacity(self.max_loss_floor_for(acc)),
+        )
+        return min(limit, float(self.max_room_risk_frac) * room)
 
     def check_daily(self, acc: AccountState) -> bool:
         """Return True (breached) if daily loss exceeds the hard limit.
 
+        The comparison is strict: a loss exactly at the limit is not a breach.
+        Daily PnL follows the account's daily-PnL basis.
+
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state to test.
 
         Returns:
-            Whether check daily meets the requested condition.
+            True when ``daily_pnl < -limit``.
         """
         risk_state = acc.to_risk_state(daily_loss_limit=self.daily_limit_for(acc))
+        # Hard daily breach is strict: a loss exactly at the limit is not a breach.
+        # check_soft_daily is inclusive and fires at equality.
         return risk_state.daily_pnl < -risk_state.daily_loss_limit
 
     def check_soft_daily(self, acc: AccountState) -> bool:
         """Return True when the soft brick is active (no new entries).
 
+        Soft limit only: it blocks new entries and does not close positions.
+        The comparison is inclusive: a loss exactly at the soft limit fires it.
+
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state to test.
 
         Returns:
-            Whether check soft daily meets the requested condition.
+            True when ``daily_pnl <= -soft_limit``; False when the soft limit is not positive.
         """
         soft = self.soft_daily_limit_for(acc)
         if soft <= 0.0:
@@ -260,10 +311,10 @@ class FTMOGuardrails:
         occurs only after equity moves below the active floor.
 
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state to test.
 
         Returns:
-            Whether check max drawdown meets the requested condition.
+            True when ``equity < floor`` (strict), using ``max_loss_floor_for``.
         """
         floor = self.max_loss_floor_for(acc)
         return float(acc.equity) < floor
@@ -271,11 +322,15 @@ class FTMOGuardrails:
     def check_trailing_dd(self, acc: AccountState) -> bool:
         """Return True if enabled peak-to-trough DD reaches its initial-balance cap.
 
+        Hard limit. Unlike the daily and maximum-loss checks, the comparison is
+        inclusive: a drawdown exactly at the cap is a breach.
+
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state to test.
 
         Returns:
-            Whether check trailing dd meets the requested condition.
+            True when ``peak_equity - equity >= trailing_dd_limit * initial_balance``;
+            always False when ``trailing_dd_limit`` is not positive.
         """
         hard = float(self.trailing_dd_limit)
         if hard <= 0.0:
@@ -286,11 +341,14 @@ class FTMOGuardrails:
     def check_soft_trailing_dd(self, acc: AccountState) -> bool:
         """Return True when the trailing-DD soft brick is active.
 
+        Soft limit; the comparison is inclusive.
+
         Args:
-            acc: Acc used by the operation described above.
+            acc: Account state to test.
 
         Returns:
-            Whether check soft trailing dd meets the requested condition.
+            True when ``peak_equity - equity >= soft_trailing_dd_limit * initial_balance``;
+            always False when the soft limit is not positive.
         """
         soft = float(self.soft_trailing_dd_limit)
         if soft <= 0.0:
@@ -301,16 +359,20 @@ class FTMOGuardrails:
     def check_trade_risk(self, risk: float, acc: AccountState | None = None) -> bool:
         """Return True (breached) if *risk* $ per trade exceeds the limit.
 
+        Risk equal to the limit is allowed, with a ``1e-9`` tolerance above it.
+
         Args:
-            risk: Numeric value used for the risk.
-            acc: Acc used by the operation described above.
+            risk: Planned loss of the trade in account currency.
+            acc: Account state for the equity-based limit; ``None`` uses the
+                fixed ``risk_per_trade_limit``.
 
         Returns:
-            Whether check trade risk meets the requested condition.
+            True when ``risk > limit + 1e-9``.
         """
         limit = self.risk_per_trade_limit if acc is None else self.risk_per_trade_limit_for(acc)
-        # Allow equality, including the final floating-point ulp introduced by
-        # converting an affordable stepped lot count back into dollar risk.
+        # Risk equal to the limit is allowed. The 1e-9 tolerance absorbs the final
+        # floating-point ulp from converting an affordable stepped lot count back
+        # into dollar risk.
         return float(risk) > float(limit) + 1e-9
 
     def any_breach(self, acc: AccountState) -> bool:
@@ -320,7 +382,8 @@ class FTMOGuardrails:
             acc: Current account state to evaluate.
 
         Returns:
-            True when a daily, total-loss, or trade-risk limit is exceeded.
+            True when the trailing-drawdown, daily-loss, or maximum-loss hard
+            check fires. Trade risk and the soft bricks are not included.
         """
         return self.check_trailing_dd(acc) or self.check_daily(acc) or self.check_max_drawdown(acc)
 
@@ -331,7 +394,8 @@ class FTMOGuardrails:
             acc: Current account state to evaluate.
 
         Returns:
-            Stable reason code for the first breach, otherwise None.
+            ``"trailing_dd"``, ``"max_drawdown"`` or ``"daily_loss"``, checked
+            in that order, otherwise None.
         """
         if self.check_trailing_dd(acc):
             return "trailing_dd"

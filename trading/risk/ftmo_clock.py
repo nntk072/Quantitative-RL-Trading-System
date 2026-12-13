@@ -14,7 +14,7 @@ _PRAGUE = ZoneInfo("Europe/Prague")
 
 
 class FTMOMidnightSnapshotUnavailable(RuntimeError):
-    """Required midnight balance/valuation state cannot be reconstructed."""
+    """Raised when the required midnight balance/valuation state cannot be reconstructed."""
 
 
 def ftmo_trading_day(timestamp: datetime | str) -> date:
@@ -25,6 +25,10 @@ def ftmo_trading_day(timestamp: datetime | str) -> date:
 
     Returns:
         The corresponding Prague local calendar date.
+
+    Raises:
+        ValueError: If ``timestamp`` is not a ``datetime`` or ISO string, or
+            is timezone-naive.
     """
     value = (
         datetime.fromisoformat(timestamp.replace("Z", "+00:00"))

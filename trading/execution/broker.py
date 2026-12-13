@@ -1,7 +1,7 @@
 """Order → fill broker model.
 
-All execution methods accept a ``(bid, ask)`` quote tuple so that fills
-honour real bid/ask pricing:
+All execution methods accept a ``(bid, ask)`` quote tuple (the ``Quote``
+alias) so that fills honour real bid/ask pricing:
 
 * Long open  → fill at ask  (buy order)
 * Long close → fill at bid  (sell order)
@@ -24,17 +24,21 @@ from trading.account import AccountState
 from .costs import CostModel
 
 Direction = Literal[-1, 0, 1]
-Quote = tuple[float, float]  # (bid, ask)
+Quote = tuple[float, float]
 
 
 def _validate_quote(quote: Quote) -> Quote:
     """Refuse impossible or non-finite executable prices before account mutation.
 
     Args:
-        quote: Quote used by the operation described above.
+        quote: ``(bid, ask)`` prices.
 
     Returns:
-        Result of refuse impossible or non-finite executable prices before account mutation.
+        The unchanged ``(bid, ask)`` pair.
+
+    Raises:
+        ValueError: If either price is non-finite, ``bid <= 0``, or ``ask < bid``
+            (a locked quote with ``ask == bid`` is accepted).
     """
     bid, ask = quote
     if not isfinite(bid) or not isfinite(ask) or bid <= 0.0 or ask < bid:
@@ -46,27 +50,37 @@ def _validate_quote(quote: Quote) -> Quote:
 class Position:
     """Open position state tracked by the broker adapter.
 
+    Identifiers and quantities (``position_id``, ``initial_size``,
+    ``filled_size``, ``fill_count``, ``position_net_pnl``) describe the
+    original position and its fills; they stay stable as ``size`` shrinks
+    through partial target execution.
+
     Attributes:
-        size: Signed position size, positive for long and negative for short.
-        entry_price: Average entry price for the open position.
+        direction: ``+1`` for long, ``-1`` for short.
+        size: Remaining open size in lots; always non-negative, zero once closed.
+        entry_price: Entry fill price for the open position.
+        margin_used: Margin reserved for the remaining size, in account currency.
+        mark_price: Last close-side mark (bid for long, ask for short), if marked.
+        sl_price: Current stop-loss price level.
+        tp_price: Current take-profit price level.
+        risk_frac: Fraction of the account risked for sizing.
+        rr_ratio: Reward-to-risk ratio used at entry.
     """
 
-    direction: int  # +1 long, -1 short
-    size: float  # lots
+    direction: int
+    size: float
     entry_price: float
     margin_used: float
     mark_price: float | None = None
-    # Identifiers and quantities describe the original position and its fills.
-    # They remain stable as size shrinks through partial target execution.
     position_id: str = ""
     initial_size: float = 0.0
     filled_size: float = 0.0
     fill_count: int = 0
     position_net_pnl: float = 0.0
-    sl_price: float | None = None  # stop loss price level
-    tp_price: float | None = None  # take profit price level
-    risk_frac: float | None = None  # risk fraction used for sizing
-    rr_ratio: float | None = None  # reward/risk ratio
+    sl_price: float | None = None
+    tp_price: float | None = None
+    risk_frac: float | None = None
+    rr_ratio: float | None = None
     entry_timestamp: object | None = None
     entry_atr: float | None = None
     best_favorable: float = 0.0
@@ -74,20 +88,15 @@ class Position:
     stale_counter: int = 0
     mfe: float = 0.0
     mae: float = 0.0
-    #: Planned loss at the structural stop in account currency. Set by the
-    #: environment at entry from the lot size and stop distance. The
-    #: intraday adverse-excursion guard uses it as its floor so sizing and
-    #: the guard cannot disagree.
+    #: Planned loss at the structural stop in account currency, set at entry.
     planned_risk_usd: float | None = None
-    #: Stop level as placed at entry. Breakeven management compares against
-    #: this, not against a rewritten ``sl_price``.
+    #: Stop level as placed at entry; breakeven compares against it, not ``sl_price``.
     sl_initial_price: float | None = None
     #: True once the stop has been moved to the breakeven level.
     breakeven_done: bool = False
-    #: Structural geometry chosen at entry. ``planned_rr`` is empty for an
-    #: EMA-21 exit. ``rr_ratio`` is not reused for that meaning.
     sl_ref: str = ""
     tp_ref: str = ""
+    #: Planned reward-to-risk at entry; empty for an EMA-21 exit, where ``rr_ratio`` is unused.
     planned_rr: float | None = None
     exit_mode: str = ""
     stop_distance: float = 0.0
@@ -130,17 +139,25 @@ class Broker:
     """Simple broker model used by the simulation execution layer.
 
     Attributes:
-        margin_pct: Required margin fraction.
-        contract_size: Units represented by one lot.
+        leverage: Account leverage; not read by this class's margin calculation.
+        margin_pct: Required margin fraction of notional (0.02 is 2%).
+        contract_size: Units represented by one lot (multiplier per lot).
+        cost_model: Fill-price and commission model; a default ``CostModel`` is
+            created when ``None``.
     """
 
     leverage: int = 50
-    margin_pct: float = 0.02  # 2%
-    contract_size: float = 1.0  # multiplier per lot
+    margin_pct: float = 0.02
+    contract_size: float = 1.0
     cost_model: CostModel = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
-        """Validate and initialize Broker after construction."""
+        """Validate ``contract_size`` and create the default cost model if unset.
+
+        Raises:
+            ValueError: If ``contract_size`` is a bool, non-numeric, non-finite,
+                or not positive.
+        """
         if (
             isinstance(self.contract_size, bool)
             or not isinstance(self.contract_size, (int, float))
@@ -172,23 +189,27 @@ class Broker:
     ) -> Position | None:
         """Attempt to open a position.
 
-        Long opens fill at ask; short opens fill at bid.
-        Returns the new ``Position`` or ``None`` if margin is insufficient or
-        *direction* is not a valid trade side (must be ``+1`` or ``-1``).
+        Long opens fill at ask; short opens fill at bid. Mutates ``acc`` in
+        place: the opening cost is deducted from ``acc.balance`` only when a
+        position is returned.
 
         Args:
-            acc: Acc used by the operation described above.
-            quote: Quote used by the operation described above.
-            lots: Numeric value used for the lots.
+            acc: Account charged for the opening cost; its equity is compared
+                against the required margin.
+            quote: ``(bid, ask)`` prices for the fill.
+            lots: Requested size in lots; must be finite and positive.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Result of attempt to open a position.
+            The new ``Position``, or ``None`` if ``direction`` is not ``+1`` or
+            ``-1`` (engine action codes such as an exit action must never open
+            a position), ``lots`` is non-finite or not positive, or equity is
+            strictly below the required margin.
+
+        Raises:
+            ValueError: If ``quote`` is invalid (see ``_validate_quote``).
         """
         if direction not in (1, -1) or not isfinite(lots) or lots <= 0.0:
-            # Regression guard: engine action codes like exit_action (e.g. 2)
-            # must never reach open_position. Reject rather than open a
-            # bogus position with an undefined side.
             return None
         bid, ask = _validate_quote(quote)
         fill = self.cost_model.fill_price(bid, ask, direction)
@@ -217,22 +238,29 @@ class Broker:
 
         Long closes fill at bid; short closes fill at ask.
         Commission is deducted from P&L before booking to the account.
+        Mutates ``acc`` (realised P&L booked) and ``position`` (``size`` and
+        ``margin_used`` reduced; a remainder is re-marked). A remaining size of
+        ``1e-9`` or less is zeroed.
 
         Args:
-            acc: Acc used by the operation described above.
-            position: Position used by the operation described above.
-            quote: Quote used by the operation described above.
-            size: Size used by the operation described above.
+            acc: Account that books the realised P&L.
+            position: Position to close; reduced in place.
+            quote: ``(bid, ask)`` prices for the fill.
+            size: Lots to close; ``None`` closes everything, and a larger value
+                is clamped to the remaining size.
 
         Returns:
-            tuple of (realised_pnl, fill_price)
+            ``(realised_pnl, fill_price)``, with P&L net of commission.
+
+        Raises:
+            ValueError: If the position has no remaining quantity, ``size`` is
+                non-finite or not positive, or ``quote`` is invalid.
         """
         if not isfinite(position.size) or position.size <= 0.0:
             raise ValueError("Cannot close a position with no remaining quantity")
         if size is not None and (not isfinite(float(size)) or float(size) <= 0.0):
             raise ValueError("Requested close quantity must be finite and positive")
         bid, ask = _validate_quote(quote)
-        # Closing direction is opposite to the position direction
         fill = self.cost_model.fill_price(bid, ask, -position.direction)
         close_size = position.size if size is None else min(float(size), position.size)
         cost = self.cost_model.total_cost(close_size)
@@ -265,13 +293,18 @@ class Broker:
         * Long positions are valued at bid (what you'd receive if you sold now).
         * Short positions are valued at ask (what you'd pay to buy back now).
 
+        Mutates ``position.mark_price`` and sets ``acc`` equity from the result.
+
         Args:
-            acc: Acc used by the operation described above.
-            position: Position used by the operation described above.
-            quote: Quote used by the operation described above.
+            acc: Account whose equity is updated from the unrealised P&L.
+            position: Position to value.
+            quote: ``(bid, ask)`` prices.
 
         Returns:
-            Numeric result returned by ``mark_to_market``.
+            Unrealised P&L in account currency.
+
+        Raises:
+            ValueError: If ``quote`` is invalid or the resulting equity is not finite.
         """
         bid, ask = _validate_quote(quote)
         mtm_price = bid if position.direction == 1 else ask

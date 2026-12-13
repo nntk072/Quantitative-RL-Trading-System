@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export E09 LaTeX tabular bodies, vector PDF figures, and thesis_artifact_map.tsv."""
+"""Export LaTeX tabular bodies, vector PDF figures, and campaign_artifact_map.tsv."""
 
 from __future__ import annotations
 
@@ -72,7 +72,14 @@ def _write_tex_table(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Generate E09 LaTeX tables, PDF figures, and thesis_artifact_map.tsv."""
+    """Generate LaTeX tables, PDF figures, and campaign_artifact_map.tsv.
+
+    Args:
+        argv: Command-line arguments without the program name. None reads ``sys.argv``.
+
+    Returns:
+        Process exit status. Always ``0`` on success; failures propagate as exceptions.
+    """
     parser = argparse.ArgumentParser(description="Export E09 campaign tables and figures.")
     parser.add_argument("--campaign-dir", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -112,7 +119,6 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
 
-    # 1. Primary arm outcomes table + seed dispersion figure
     seed_csv = root / "stage3_primary" / "primary_seed_outcomes.csv"
     if seed_csv.is_file():
         seed_df = pd.read_csv(seed_csv)
@@ -189,7 +195,6 @@ def main(argv: list[str] | None = None) -> int:
                 "Includes all designated seeds including breached paths",
             )
 
-            # Seed dispersion figure
             fig, ax = plt.subplots(figsize=(7.5, 4.2))
             arm_order = [
                 ("P", "price_only_m1"),
@@ -243,7 +248,6 @@ def main(argv: list[str] | None = None) -> int:
                 "Individual seed points and cohort means",
             )
 
-    # 2. Paired inference summary table
     paired_json = s5_dir / "paired_inference_summary.json"
     if paired_json.is_file():
         pdata = json.loads(paired_json.read_text(encoding="utf-8"))
@@ -282,7 +286,6 @@ def main(argv: list[str] | None = None) -> int:
             "Two-sided exact sign-flip and 10k seed-42 bootstrap",
         )
 
-    # 3. Nonlearning + supervised baseline table
     nb_csv = root / "stage1_baselines" / "nonlearning_baselines.csv"
     if nb_csv.is_file():
         nb_df = pd.read_csv(nb_csv)
@@ -321,7 +324,6 @@ def main(argv: list[str] | None = None) -> int:
             "Nonlearning Tier-0/Tier-1 baselines",
         )
 
-    # 4. Stress sensitivity table
     st_csv = s5_dir / "stress_test_sensitivity.csv"
     if st_csv.is_file():
         st_df = pd.read_csv(st_csv)
@@ -355,7 +357,6 @@ def main(argv: list[str] | None = None) -> int:
             "Adverse slippage/cost stress on existing data",
         )
 
-    # 5. Account equity paths PDF (from stage3_primary/account_paths if available)
     acct_dir = root / "stage3_primary" / "account_paths"
     if acct_dir.is_dir():
         fig, ax = plt.subplots(figsize=(8.0, 4.5))
@@ -411,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         plt.close(fig)
 
-    map_path = s5_dir / "thesis_artifact_map.tsv"
+    map_path = s5_dir / "campaign_artifact_map.tsv"
     pd.DataFrame(artifact_map_rows).to_csv(map_path, sep="\t", index=False)
     return 0
 

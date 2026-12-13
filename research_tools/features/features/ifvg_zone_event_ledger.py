@@ -80,7 +80,14 @@ def _ifvg_config(cfg: DictConfig) -> IFVGConfig:
 
 
 def _validate_scalar_projection(ledger: pd.DataFrame, scalar: pd.DataFrame) -> None:
-    """Require one newest per-zone row for every model-visible scalar pulse."""
+    """Require one newest per-zone row for every model-visible scalar pulse.
+
+    Raises:
+        ValueError: If the IFVG event ledger's columns are not unique.
+        AssertionError: If per-zone events disagree with the scalar confirmation rows, or the
+            selection disagrees with the scalar
+            source origin.
+    """
     if not ledger.empty and not ledger.columns.is_unique:
         raise ValueError("IFVG event ledger columns must be unique")
     selected = ledger.loc[ledger["selected_by_scalar"]] if not ledger.empty else ledger
@@ -100,7 +107,11 @@ def _validate_scalar_projection(ledger: pd.DataFrame, scalar: pd.DataFrame) -> N
 
 
 def _collision_table(ledger: pd.DataFrame, bars: pd.DataFrame) -> pd.DataFrame:
-    """Return only row/direction groups where scalar selection suppresses zones."""
+    """Return only row/direction groups where scalar selection suppresses zones.
+
+    Raises:
+        AssertionError: If a same-row IFVG collision does not select exactly one source gap.
+    """
     rows: list[dict[str, Any]] = []
     if ledger.empty:
         return pd.DataFrame(columns=COLLISION_COLUMNS)
@@ -163,7 +174,12 @@ def _monthly_summary(ledger: pd.DataFrame, bars: pd.DataFrame) -> pd.DataFrame:
 
 
 def _input_identity(cfg: DictConfig, symbol: str) -> dict[str, str]:
-    """Validate and identify the current local M1 input against its pinned manifest."""
+    """Validate and identify the current local M1 input against its pinned manifest.
+
+    Raises:
+        ValueError: If a training input is absent from the pinned manifest, or its size or mtime
+            differs from it.
+    """
     manifest = json.loads(RAW_MANIFEST.read_text(encoding="utf-8"))
     spec = cfg.data.datasets.training
     relative = (Path(str(spec.raw_dir)) / str(spec.m1_files[symbol])).as_posix()
@@ -212,7 +228,19 @@ def build_ledger(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build the training-only IFVG per-zone and scalar-collision evidence packet."""
+    """Build the training-only IFVG per-zone and scalar-collision evidence packet.
+
+    Args:
+        cfg: Full configuration. ``cfg.data.cache_dir`` is overwritten in place with the trade-setup census cache, and the training window is ``cfg.data.split.train_start`` through ``train_end``.
+        output_dir: Packet directory. It is created if missing, and the CSV tables, README, resolved configuration, metadata JSON, and checksum file are written into it.
+        config_path: Configuration file path recorded in the metadata, relative to the repository root when it lies inside it.
+
+    Returns:
+        Metadata dict written to ``event_ledger.json``. It records the descriptive status, source and configuration identities, the training period and row count, per-zone and scalar confirmation counts, collision group counts and their side and size breakdowns, and the list of output files.
+
+    Raises:
+        ValueError: If the configured training-only M1 input is empty.
+    """
     cfg.data.cache_dir = str(ROOT / "cache/trade_setup_opportunity_census")
     datasets = run_pipeline(cfg, datasets=["training"])
     symbol = str(cfg.data.primary)
@@ -365,6 +393,7 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the IFVG zone event ledger from the default configuration and output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

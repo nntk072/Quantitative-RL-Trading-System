@@ -42,6 +42,11 @@ class StructurePrioritySetupPolicy:
             idea_priority: Ordered setup families considered by the rule.
             timeframe_priority: Ordered setup timeframes considered per family.
             normalized_risk: Fixed risk coordinate emitted for every action.
+
+        Raises:
+            ValueError: If the action schema lacks the trade-setup or risk coordinates, the idea or
+                timeframe priorities are not unique supported values, or normalized risk is outside
+                [0, 1].
         """
         if "trade_setup" not in action_schema.names or "risk" not in action_schema.names:
             raise ValueError("action schema must contain trade_setup and risk coordinates")
@@ -88,6 +93,10 @@ class StructurePrioritySetupPolicy:
 
         Returns:
             Action vector selecting the preferred eligible setup or no-trade.
+
+        Raises:
+            ValueError: If the observation lacks a finite ``trade_setup_mask`` of the expected
+                shape, or NO_TRADE is not eligible.
         """
         if "trade_setup_mask" not in observation:
             raise ValueError("observation is missing trade_setup_mask")

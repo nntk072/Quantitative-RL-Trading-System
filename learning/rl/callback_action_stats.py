@@ -8,14 +8,18 @@ import numpy as np
 
 
 def _action_coordinate_names(env: Any, width: int) -> list[str]:
-    """Process coordinate names.
+    """Return one name per action coordinate, falling back to generic names.
+
+    The names come from the environment's ``action_schema`` (a dict, or an object with
+    ``to_dict``) under the ``coordinates`` key. Generic ``coordinate_<i>`` names are used when
+    they are missing or their count differs from ``width``.
 
     Args:
-        env: Environment whose state is read or updated.
-        width: Numeric value used for the width.
+        env: Environment whose ``action_schema`` supplies the coordinate names.
+        width: Expected number of action coordinates.
 
     Returns:
-        Values returned by ``_action_coordinate_names``, in the declared order.
+        List of ``width`` coordinate names.
     """
     schema = getattr(env, "action_schema", None)
     to_dict = getattr(schema, "to_dict", None)
@@ -29,12 +33,17 @@ def _action_coordinate_names(env: Any, width: int) -> list[str]:
 def _record_action_coordinates(
     totals: dict[str, dict[str, float]], action: Any, names: list[str]
 ) -> None:
-    """Record action coordinates.
+    """Add one action's per-coordinate values to the running totals.
+
+    ``totals`` is updated in place. Non-finite values are counted separately and excluded from
+    the count, sum, sum of squares, and extremes. An action whose size differs from ``names``
+    is skipped without changing ``totals``.
 
     Args:
-        totals: Key-value data used for the totals.
-        action: Action to apply to the current state.
-        names: Items supplied for the names, in input order.
+        totals: Running per-coordinate statistics keyed by coordinate name. Entries are created
+            on first use.
+        action: Action vector. It is flattened before the values are read.
+        names: Coordinate names, one per action element.
     """
     values = np.asarray(action, dtype=np.float64).reshape(-1)
     if values.size != len(names):
@@ -64,13 +73,16 @@ def _record_action_coordinates(
 def _summarize_action_coordinates(
     totals: dict[str, dict[str, float]],
 ) -> dict[str, dict[str, float | int]]:
-    """Summarize action coordinates.
+    """Turn running totals into per-coordinate count, mean, population std, and extremes.
+
+    Entries with no finite values report NaN for ``mean``, ``std``, ``min``, and ``max``.
 
     Args:
-        totals: Key-value data used for the totals.
+        totals: Running per-coordinate statistics, as built by ``_record_action_coordinates``.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, float | int]`` values.
+        Mapping from coordinate name to a dict with ``n`` (finite count), ``nonfinite_n``,
+        ``mean``, ``std``, ``min``, and ``max``.
     """
     summary: dict[str, dict[str, float | int]] = {}
     for name, item in totals.items():

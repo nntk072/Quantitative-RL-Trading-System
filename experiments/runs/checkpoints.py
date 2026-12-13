@@ -15,10 +15,14 @@ ROOT = repository_root(__file__)
 
 
 def main() -> int:
-    """Build checkpoint provenance for the requested experiment-run sources.
+    """Write the checkpoint provenance map for the requested experiment-run sources.
 
     Returns:
-        Numeric result returned by ``main``.
+        Process exit code; ``0`` on success.
+
+    Raises:
+        ValueError: When the variant file or seed list is empty or duplicated, or the output is outside this repository.
+        FileExistsError: When the output checkpoint map already exists.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

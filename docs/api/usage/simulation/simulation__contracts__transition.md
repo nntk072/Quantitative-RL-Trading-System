@@ -69,7 +69,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Whether as gymnasium meets the requested condition.
+  ``(observation, reward, terminated, truncated, info)`` with ``info`` copied to a plain dict.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

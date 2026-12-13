@@ -21,12 +21,21 @@ def pad_observation_window(
 ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
     """Left-pad a sequence window and mark which rows contain real events.
 
+    Only the last ``window`` rows are kept, so the output never contains
+    rows later than the newest input row. Padding rows are zero.
+
     Args:
-        seq: Seq used by the operation described above.
-        window: Numeric value used for the window.
+        seq: Event rows in time order, shape ``(n,)`` or ``(n, width)``.
+        window: Output length; must be a positive integer.
 
     Returns:
-        Array returned by ``pad_observation_window``.
+        ``(values, mask)``: ``values`` has shape ``(window, width)`` (width 1
+        for 1-D input) in float32, left-padded with zeros; ``mask`` has shape
+        ``(window,)`` with 1.0 for real rows and 0.0 for padding.
+
+    Raises:
+        ValueError: If ``window`` is not a positive integer or ``seq`` is not
+            1-D or 2-D.
     """
     values = np.asarray(seq, dtype=np.float32)
     if not isinstance(window, (int, np.integer)) or isinstance(window, bool) or window <= 0:
@@ -63,18 +72,29 @@ def normalized_account_vector(
 ) -> np.ndarray[Any, Any]:
     """Build the legacy normalized account input coordinates.
 
+    All inputs are the account and market values at the decision bar. A
+    non-positive ``initial_balance``, ``equity`` or ``close`` zeroes the
+    coordinate that divides by it.
+
     Args:
         equity: Current account equity in account currency.
-        initial_balance: Numeric value used for the initial balance.
-        pos_dir: Numeric value used for the pos dir.
-        open_pnl: Numeric value used for the open pnl.
-        dist_to_sl: Numeric value used for the dist to sl.
-        trailing_dd: Numeric value used for the trailing dd.
-        close: Numeric value used for the close.
-        entry_state: Entry state used by the operation described above.
+        initial_balance: Starting balance in account currency.
+        pos_dir: Position direction: 1 long, -1 short, 0 flat.
+        open_pnl: Unrealised P&L in account currency.
+        dist_to_sl: Entry-to-stop distance in price units.
+        trailing_dd: Trailing drawdown fraction, passed through.
+        close: Current close price.
+        entry_state: Optional entry lifecycle state appended as a one-hot tail.
 
     Returns:
-        Array returned by ``normalized_account_vector``.
+        Float32 vector ``[log(equity / initial), pos_dir, open_pnl / initial,
+        open_pnl / equity * 100, dist_to_sl / close, trailing_dd]`` with the
+        entry-state one-hot appended when given.
+
+    Raises:
+        ValueError: If an input is non-finite, ``equity`` is not positive
+            while ``initial_balance`` is, ``entry_state`` is unknown, or an
+            output coordinate is non-finite.
     """
     scalar_inputs = {
         "equity": equity,
@@ -155,7 +175,13 @@ V2_COORDINATES = (
 
 @dataclass(frozen=True)
 class ObservationSchema:
-    """Explicit coordinate names and version for the account branch."""
+    """Explicit coordinate names and version for the account branch.
+
+    Attributes:
+        version: Observation schema version.
+        coordinates: Coordinate names in vector order.
+        entry_state_visibility: Whether the entry-state one-hot tail is included.
+    """
 
     version: str
     coordinates: tuple[str, ...]
@@ -166,7 +192,7 @@ class ObservationSchema:
         """Return the total number of flattened observation coordinates.
 
         Returns:
-            Numeric result returned by ``width``.
+            ``len(coordinates)``.
         """
         return len(self.coordinates)
 
@@ -174,7 +200,8 @@ class ObservationSchema:
         """Return the ordered observation contract as JSON-compatible data.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Mapping with the version, width, ordered coordinate names, and
+            ``entry_state_visibility``.
         """
         return {
             "version": self.version,
@@ -188,15 +215,22 @@ def build_observation_schema(
     version: str = OBSERVATION_SCHEMA_V1,
     *,
     entry_state_visibility: bool = False,
+    entry_budget_visibility: bool = False,
 ) -> ObservationSchema:
     """Return a named schema; never infer semantics from a vector width.
 
     Args:
-        version: Text or path value identifying the version.
-        entry_state_visibility: Whether to enable or require the entry state visibility.
+        version: ``account-state-v1``, ``account-state-v2``, or the
+            repeated-payout identifier (which shares the v2 coordinates).
+        entry_state_visibility: Whether to append the four entry-state one-hot coordinates.
+        entry_budget_visibility: Whether to add session entries left and cooldown left.
 
     Returns:
-        Result of return a named schema; never infer semantics from a vector width.
+        Schema whose coordinates are the version's base coordinates, then the
+        optional budget coordinates, then the optional entry-state tail.
+
+    Raises:
+        ValueError: If ``version`` is unknown.
     """
     coordinates: tuple[str, ...]
     if version == OBSERVATION_SCHEMA_V1:
@@ -205,6 +239,9 @@ def build_observation_schema(
         coordinates = V2_COORDINATES
     else:
         raise ValueError(f"unknown observation schema version: {version!r}")
+    # Entry state stays last: the step-end code rewrites it as the vector tail.
+    if entry_budget_visibility:
+        coordinates = (*coordinates, "entry_trades_left_fraction", "entry_cooldown_left_fraction")
     if entry_state_visibility:
         coordinates = (*coordinates, *(f"entry_state_{name.lower()}" for name in ENTRY_STATES))
     return ObservationSchema(version, coordinates, entry_state_visibility)
@@ -248,9 +285,16 @@ def validate_observation_schema(
     """Validate saved observation semantics before checkpoint evaluation/resume.
 
     Args:
-        actual: Key-value data used for the actual.
-        expected: Expected used by the operation described above.
-        allow_legacy_v1: Whether to enable or require the allow legacy v1.
+        actual: Saved schema metadata (version, width, coordinates,
+            entry-state visibility), or ``None`` when the checkpoint has none.
+        expected: Schema requested for the current environment.
+        allow_legacy_v1: Whether a checkpoint without metadata is accepted
+            when the expected version is ``account-state-v1``.
+
+    Raises:
+        ValueError: If metadata is missing (and not allowed) or the saved
+            schema differs from ``expected``. The legacy repeated-payout
+            identifier is canonicalized before comparing.
     """
     if actual is None:
         if expected.version == OBSERVATION_SCHEMA_V1 and allow_legacy_v1:
@@ -273,14 +317,14 @@ def validate_observation_schema(
 
 
 def _ratio(numerator: float, denominator: float) -> float:
-    """Process the requested value.
+    """Divide, returning 0.0 when the denominator is not positive.
 
     Args:
-        numerator: Numeric value used for the numerator.
-        denominator: Numeric value used for the denominator.
+        numerator: Dividend.
+        denominator: Divisor; zero or negative gives 0.0.
 
     Returns:
-        Numeric result returned by ``_ratio``.
+        ``numerator / denominator`` or 0.0.
     """
     return float(numerator / denominator) if denominator > 0.0 else 0.0
 
@@ -323,36 +367,48 @@ def account_state_v2(
     ``active_sl_headroom_over_initial_risk`` is positive when the current price
     is on the safe side of the active stop.
 
+    Position-dependent coordinates are zero while flat. Each ratio is 0.0
+    when its denominator is not positive. All inputs describe the account and
+    position at the decision bar.
+
     Args:
         equity: Current account equity in account currency.
-        initial_balance: Numeric value used for the initial balance.
-        position_direction: Numeric value used for the position direction.
-        open_pnl: Numeric value used for the open pnl.
-        planned_risk_usd: Numeric value used for the planned risk usd.
-        trailing_drawdown_pct: Numeric value used for the trailing drawdown pct.
-        trailing_drawdown_limit: Numeric value used for the trailing drawdown limit.
-        daily_loss: Numeric value used for the daily loss.
-        daily_loss_limit: Numeric value used for the daily loss limit.
-        loss_from_initial: Numeric value used for the loss from initial.
-        max_loss_limit: Numeric value used for the max loss limit.
-        risk_per_trade_limit: Numeric value used for the risk per trade limit.
-        current_price: Numeric value used for the current price.
-        entry_price: Price at which the position was opened.
-        initial_sl_price: Initial sl price used by the operation described above.
-        active_sl_price: Active sl price used by the operation described above.
-        remaining_size: Number specifying the remaining size for this operation.
-        initial_size: Number specifying the initial size for this operation.
-        position_age_bars: Market bar or price data used for build normalized v2 state without changing account or risk semantics.
-        position_age_scale_bars: Market bar or price data used for build normalized v2 state without changing account or risk semantics.
-        tp_hit_mask: Boolean or status values aligned with the input tp hit.
-        tp_prices: Market bar or price data used for build normalized v2 state without changing account or risk semantics.
-        sl_mode: Text or path value identifying the sl mode.
-        tp_mode: Text or path value identifying the tp mode.
-        exit_mode: Text or path value identifying the exit mode.
-        entry_state: Entry state used by the operation described above.
+        initial_balance: Starting balance in account currency.
+        position_direction: Position side: -1, 0, or 1.
+        open_pnl: Unrealised P&L in account currency.
+        planned_risk_usd: Dollar risk planned at the structural stop.
+        trailing_drawdown_pct: Current trailing drawdown fraction.
+        trailing_drawdown_limit: Trailing drawdown limit in the same units.
+        daily_loss: Policy-canonical daily loss in account currency.
+        daily_loss_limit: Daily loss limit in account currency.
+        loss_from_initial: Current loss from the initial balance.
+        max_loss_limit: Maximum-loss limit in account currency.
+        risk_per_trade_limit: Per-trade risk limit in account currency.
+        current_price: Current price, also the denominator of the stop-width ratio.
+        entry_price: Position entry price.
+        initial_sl_price: Stop price at entry, or ``None``; defines initial risk.
+        active_sl_price: Current stop price, or ``None``.
+        remaining_size: Open size in lots.
+        initial_size: Size at entry in lots.
+        position_age_bars: Bars since entry; non-negative.
+        position_age_scale_bars: Positive scale that normalizes the age.
+        tp_hit_mask: Integer bitmask of hit targets (bits 0 to 2).
+        tp_prices: Three target prices, ``None`` for an inactive slot.
+        sl_mode: ``fixed``, ``breakeven`` or ``trailing``.
+        tp_mode: ``fixed``, ``breakeven`` or ``trailing``.
+        exit_mode: ``structural`` or ``ema_21``.
+        entry_state: Optional entry lifecycle state appended as a one-hot tail.
 
     Returns:
-        Array returned by ``account_state_v2``.
+        Float32 vector in ``V2_COORDINATES`` order, with the entry-state
+        one-hot appended when given.
+
+    Raises:
+        ValueError: If a numeric input is non-finite, ``tp_prices`` does not
+            have three entries, ``position_direction`` is not -1, 0 or 1, the
+            age scale is not positive, the age or a size is negative,
+            ``tp_hit_mask`` is not an integer within three bits, a mode is
+            unsupported, or the result is non-finite.
     """
     if not math.isfinite(float(equity)):
         raise ValueError("account-state-v2 input equity must be finite")

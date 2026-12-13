@@ -72,7 +72,11 @@ def _training_slice(frame: pd.DataFrame, start: str, end: str) -> pd.DataFrame:
 
 
 def _configured_timeframes(cfg: DictConfig) -> list[Timeframe]:
-    """Resolve FVG source timeframes using the feature builder's fallback."""
+    """Resolve FVG source timeframes using the feature builder's fallback.
+
+    Raises:
+        ValueError: If a configured FVG timeframe is not supported.
+    """
     configured = OmegaConf.select(cfg, "features.fvg_timeframes")
     if configured is None:
         configured = OmegaConf.select(cfg, "features.htf_timeframes")
@@ -101,7 +105,14 @@ def _fvg_config(cfg: DictConfig) -> FVGConfig:
 
 
 def _validate_scalar_projection(events: pd.DataFrame, scalar: pd.DataFrame) -> None:
-    """Require selected per-zone rows to reproduce scalar retest pulses."""
+    """Require selected per-zone rows to reproduce scalar retest pulses.
+
+    Raises:
+        ValueError: If the event ledger's columns are not unique.
+        AssertionError: If per-zone events disagree with the scalar retest rows, a zone's source
+            differs from its scalar origin, or
+            a zone is confirmed more than once on one row and side.
+    """
     if not events.empty and not events.columns.is_unique:
         raise ValueError("FVG event ledger columns must be unique")
     for side, flag, origin in (
@@ -170,7 +181,11 @@ def _source_events(
 def _collision_table(
     events: pd.DataFrame, bars_by_timeframe: dict[str, pd.DataFrame]
 ) -> pd.DataFrame:
-    """Summarize same-source-row/side zone overlaps hidden by the scalar."""
+    """Summarize same-source-row/side zone overlaps hidden by the scalar.
+
+    Raises:
+        AssertionError: If a same-row FVG collision does not choose exactly one source zone.
+    """
     rows: list[dict[str, Any]] = []
     for (timeframe, bar, side), group in events.groupby(
         ["source_timeframe", "confirmation_bar", "side"], sort=True
@@ -213,7 +228,12 @@ def _source_hashes() -> dict[str, str]:
 
 
 def _input_identity(cfg: DictConfig, symbol: str, timeframes: Sequence[str]) -> dict[str, str]:
-    """Validate every configured native source input against the pinned manifest."""
+    """Validate every configured native source input against the pinned manifest.
+
+    Raises:
+        ValueError: If a training input is absent from the pinned manifest, or its size or mtime
+            differs from it.
+    """
     manifest = json.loads(RAW_MANIFEST.read_text(encoding="utf-8"))
     spec = cfg.data.datasets.training
     manifest_by_path = {item["path"]: item for item in manifest["files"]}
@@ -243,7 +263,11 @@ def _input_identity(cfg: DictConfig, symbol: str, timeframes: Sequence[str]) -> 
 
 
 def _schedule_identity(cfg: DictConfig) -> dict[str, str] | None:
-    """Hash the configured session schedule used for MTF availability."""
+    """Hash the configured session schedule used for MTF availability.
+
+    Raises:
+        FileNotFoundError: If the configured session schedule does not exist.
+    """
     value = OmegaConf.select(cfg, "data.session_schedule_file")
     if value is None:
         return None
@@ -274,7 +298,29 @@ def build_ledger(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build a training-only per-zone FVG retest packet by source timeframe."""
+    """Build a training-only per-zone FVG retest packet by source timeframe.
+
+    Args:
+        cfg: Resolved research configuration. Its data and features sections select
+            the primary symbol, the training window, the source timeframes, and the
+            FVG settings.
+        output_dir: Directory the packet is written into. It holds the event and
+            collision CSVs, ``event_ledger.json``, ``resolved_config.yaml``,
+            ``README.md``, and ``OUTPUT_SHA256SUMS``.
+        config_path: Config file recorded in the summary. It is stored
+            repository-relative when it lies inside the repository.
+
+    Returns:
+        The summary dict also written to ``event_ledger.json``. It holds the status
+        and interpretation text, the source commit and source hashes, the training
+        period, the primary symbol, the source and derived timeframes, the FVG
+        configuration, per-timeframe counts, per-zone and scalar retest counts,
+        collision group counts, the session schedule identity, and the output file
+        list.
+
+    Raises:
+        ValueError: If the configured training-only M1 input is empty.
+    """
     cfg.data.cache_dir = str(ROOT / "cache/trade_setup_opportunity_census")
     datasets = run_pipeline(cfg, datasets=["training"])
     symbol = str(cfg.data.primary)
@@ -425,6 +471,7 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the FVG timeframe event ledger from the default configuration and output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

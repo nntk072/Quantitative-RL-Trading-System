@@ -161,6 +161,10 @@ def refusals(env: Any) -> list[str]:
         and str(getattr(env, "risk_mode", "")) == "dollar_band"
     ):
         names.append(REPEATED_PAYOUT)
+    # The kernel always starts at the first bar; a random-session reset is not ported.
+    reset_start_mode = str(getattr(env, "reset_start_mode", "first_bar"))
+    if reset_start_mode != "first_bar":
+        names.append(f"reset_start_mode_{reset_start_mode}")
     reward_mode = str(getattr(env, "reward_mode", "dsr"))
     if reward_mode not in _SUPPORTED_REWARDS_NATIVE + ("survival", "rr"):
         names.append(f"reward_{reward_mode}")

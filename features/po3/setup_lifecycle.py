@@ -68,6 +68,9 @@ def _origin_time_ns(state: pd.DataFrame, start: int, confirm_offset: int | None)
 
     Returns:
         Origin timestamp in nanoseconds, or ``None`` when no confirmation exists.
+
+    Raises:
+        ValueError: If the origin bar is not an integer index inside ``state``.
     """
     if confirm_offset is None:
         return None

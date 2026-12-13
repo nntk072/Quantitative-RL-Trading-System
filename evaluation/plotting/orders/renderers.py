@@ -19,9 +19,9 @@ def draw_order_levels_mpl(
     """Light SL/TP fills, the entry dash, candle marks, and offset arrows.
 
     Args:
-        ax: Ax used by the operation described above.
-        levels: Levels used by the operation described above.
-        stop_updates: Tabular data used for the stop updates.
+        ax: Matplotlib axes to draw on.
+        levels: Chart levels for the trade.
+        stop_updates: Stop-update events for the trade, or ``None``.
     """
     updates = pd.DataFrame() if stop_updates is None else stop_updates.copy()
     if not updates.empty:
@@ -241,13 +241,13 @@ def _arrow(
     """Triangle whose tip sits on ``price``, a little off the candle.
 
     Args:
-        ax: Ax used by the operation described above.
-        when: When used by the operation described above.
+        ax: Matplotlib axes to draw on.
+        when: Timestamp of the point to draw.
         price: Numeric value used for the price.
         point_up: Whether to enable or require the point up.
-        color: Text or path value identifying the color.
+        color: Matplotlib colour of the element.
         offset: Numeric value used for the offset.
-        label: Text or path value identifying the label.
+        label: Display label.
     """
     text_y = price - offset if point_up else price + offset
     ax.annotate(
@@ -264,8 +264,8 @@ def draw_order_levels_plotly(fig: Any, levels: OrderLevels) -> None:
     """Plotly twin of :func:`draw_order_levels_mpl`.
 
     Args:
-        fig: Fig used by the operation described above.
-        levels: Levels used by the operation described above.
+        fig: Figure to draw on.
+        levels: Chart levels for the trade.
     """
     import plotly.graph_objects as go
 
@@ -300,11 +300,11 @@ def draw_order_levels_plotly(fig: Any, levels: OrderLevels) -> None:
         )
 
     def _band(band: tuple[float, float] | None, color: str) -> None:
-        """Process the requested value.
+        """Draw the shaded price band on the figure, if ``band`` is set.
 
         Args:
-            band: Items supplied for the band, in input order.
-            color: Text or path value identifying the color.
+            band: ``(low, high)`` price band, or ``None``.
+            color: Matplotlib colour of the element.
         """
         if band is None:
             return

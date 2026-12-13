@@ -73,6 +73,9 @@ def compute_trade_metrics(
 
     Returns:
         TradeChartMetrics: Computed metrics for chart rendering.
+
+    Raises:
+        ValueError: If a trade direction is not +1 or -1.
     """
     entry_time = open_row.get("actual_tick_time")
     if pd.isna(entry_time) or not str(entry_time).strip():
@@ -106,22 +109,20 @@ def compute_trade_metrics(
     if len(trade_bars) > 0:
         trade_bars = trade_bars.loc[tradable_mask(trade_bars)]
 
-        # Fallback: if exit_price is nan, use close price from the close bar
     if np.isnan(exit_price) and len(trade_bars) > 0:
         exit_price = float(trade_bars["close"].iloc[-1])
 
-        # Compute MAE and MFE
     mfe_idx: pd.Timestamp
     mae_idx: pd.Timestamp
     mae_drawn = True
     mfe_drawn = True
     if len(trade_bars) > 0:
-        if direction == 1:  # Long
+        if direction == 1:
             mfe_price = float(trade_bars["high"].max())
             mae_price = float(trade_bars["low"].min())
             mfe_idx = pd.Timestamp(trade_bars["high"].idxmax())
             mae_idx = pd.Timestamp(trade_bars["low"].idxmin())
-        elif direction == -1:  # Short
+        elif direction == -1:
             mfe_price = float(trade_bars["low"].min())
             mae_price = float(trade_bars["high"].max())
             mfe_idx = pd.Timestamp(trade_bars["low"].idxmin())
@@ -136,32 +137,27 @@ def compute_trade_metrics(
         mae_drawn = False
         mfe_drawn = False
 
-        # Compute SL and TP levels
     sl_price = None
     tp_price = None
 
-    # Prefer per-trade SL/TP from trade log (structure-aware)
     if pd.notna(open_row.get("sl_price")):
         sl_price = float(open_row["sl_price"])
     elif max_loss_per_trade_usd is not None and not np.isnan(entry_price):
-        # Fallback: compute from USD-based config
         price_move = max_loss_per_trade_usd / (lots * contract_size)
-        if direction == 1:  # Long
+        if direction == 1:
             sl_price = entry_price - price_move
-        elif direction == -1:  # Short
+        elif direction == -1:
             sl_price = entry_price + price_move
         else:
             raise ValueError(f"Invalid trade direction: {direction} (expected +1 or -1)")
 
-            # Prefer per-trade TP from trade log (structure-aware)
     if pd.notna(open_row.get("tp_price")):
         tp_price = float(open_row["tp_price"])
     elif take_profit_per_trade_usd is not None and not np.isnan(entry_price):
-        # Fallback: compute from USD-based config
         price_move = take_profit_per_trade_usd / (lots * contract_size)
-        if direction == 1:  # Long
+        if direction == 1:
             tp_price = entry_price + price_move
-        elif direction == -1:  # Short
+        elif direction == -1:
             tp_price = entry_price - price_move
         else:
             raise ValueError(f"Invalid trade direction: {direction} (expected +1 or -1)")

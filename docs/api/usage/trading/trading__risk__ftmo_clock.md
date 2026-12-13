@@ -6,7 +6,7 @@ This page contains 2 public callable records owned by `trading.risk.ftmo_clock`.
 
 **Kind:** class · **Status:** stable · **Owner:** `trading.risk.ftmo_clock`
 
-**Purpose:** Required midnight balance/valuation state cannot be reconstructed.
+**Purpose:** Raised when the required midnight balance/valuation state cannot be reconstructed.
 
 **Exact API:** {py:obj}`trading.risk.ftmo_clock.FTMOMidnightSnapshotUnavailable` · **Source:** [trading/risk/ftmo_clock.py:16](../../../../trading/risk/ftmo_clock.py#L16)
 
@@ -20,7 +20,7 @@ Replace `...` with values that satisfy the input contract. This syntax guide is 
 instance = FTMOMidnightSnapshotUnavailable(...)
 ```
 
-**Lifecycle context:** Required midnight balance/valuation state cannot be reconstructed.
+**Lifecycle context:** Raised when the required midnight balance/valuation state cannot be reconstructed.
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -49,6 +49,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   The corresponding Prague local calendar date.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``timestamp`` is not a ``datetime`` or ISO string, or
+      is timezone-naive.
   ```
 
 **Observed usage:**

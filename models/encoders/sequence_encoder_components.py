@@ -1,4 +1,8 @@
-"""Shared mechanics for reusable sequence encoders."""
+"""Shared mechanics for reusable sequence encoders.
+
+Provides the causal ``Chomp1d`` trim, the account-vector embedding with its width check,
+and the valid-suffix helpers that keep left padding out of every encoder.
+"""
 
 from __future__ import annotations
 
@@ -20,10 +24,10 @@ class Chomp1d(nn.Module):
     """Trim right-side convolution padding to preserve causal output length."""
 
     def __init__(self, chomp_size: int) -> None:
-        """Initialize Chomp1d and its owned state.
+        """Store the number of rightmost time positions that ``forward`` removes.
 
         Args:
-            chomp_size: Number specifying the chomp size for this operation.
+            chomp_size: Count of trailing time steps to drop. ``0`` makes ``forward`` an identity.
         """
         super().__init__()
         self.chomp_size = chomp_size
@@ -32,7 +36,7 @@ class Chomp1d(nn.Module):
         """Remove right padding while preserving the causal convolution length.
 
         Args:
-            x: Channel-first convolution output with padded time dimension.
+            x: Channel-first convolution output ``[batch, channels, time]`` with padded time dimension.
 
         Returns:
             Contiguous output with ``chomp_size`` rightmost positions removed.
@@ -44,11 +48,11 @@ class BaseFeaturesExtractor(nn.Module):
     """Framework-neutral input/output contract for reusable encoders."""
 
     def __init__(self, observation_space: Any, features_dim: int) -> None:
-        """Initialize BaseFeaturesExtractor and its owned state.
+        """Store the observation space and the feature width reported to the policy.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            features_dim: Numeric value used for the features dim.
+            observation_space: Dict observation space the encoder is built for.
+            features_dim: Width of the feature vector the extractor returns.
         """
         super().__init__()
         self.observation_space = observation_space
@@ -56,14 +60,18 @@ class BaseFeaturesExtractor(nn.Module):
 
 
 def _resolve_account_dim(observation_space: Any, account_dim: int | None) -> int:
-    """Read the account input width from the configured observation space.
+    """Return the account vector width declared by a Dict observation space.
 
     Args:
-        observation_space: Observation space used by the operation described above.
-        account_dim: Account dim used by the operation described above.
+        observation_space: Observation space whose ``spaces["account"]`` entry is a 1-D Box.
+        account_dim: Expected account width, or ``None`` to accept the observed width.
 
     Returns:
-        Numeric result returned by ``_resolve_account_dim``.
+        Width of the ``account`` Box as an ``int``.
+
+    Raises:
+        TypeError: If the observation space is not a Dict, or ``account`` is missing or not a 1-D Box.
+        ValueError: If ``account_dim`` is given and differs from the observed width.
     """
     observation_spaces = getattr(observation_space, "spaces", None)
     if not isinstance(observation_spaces, Mapping):
@@ -84,10 +92,10 @@ class AccountMLP(nn.Module):
     """Map normalized account values to a fixed embedding."""
 
     def __init__(self, account_dim: int = BASE_ACCOUNT_DIM) -> None:
-        """Initialize AccountMLP and its owned state.
+        """Build the account embedding: Linear, LayerNorm, SiLU, Linear, all at ``ACCOUNT_EMB_DIM``.
 
         Args:
-            account_dim: Numeric value used for the account dim.
+            account_dim: Width of the normalized account vector fed to the first Linear layer.
         """
         super().__init__()
         self.net = nn.Sequential(
@@ -110,14 +118,17 @@ class AccountMLP(nn.Module):
 
 
 def _valid_lengths(seq: torch.Tensor, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-    """Per-row count of real timesteps. A missing mask means the window is full.
+    """Count real timesteps per row; a missing ``seq_mask`` means every row is full.
+
+    A 1-D mask or a single-row mask is broadcast across the batch. Counts are clamped to
+    ``[1, time]``, so an all-zero mask still yields one timestep.
 
     Args:
-        seq: Seq used by the operation described above.
-        observations: Observations to evaluate, in input order.
+        seq: Sequence tensor ``[batch, time, features]``; only its shape is read.
+        observations: Observation dict whose optional ``seq_mask`` entry marks real timesteps.
 
     Returns:
-        Result of per-row count of real timesteps. A missing mask means the window is full.
+        ``long`` tensor ``[batch]`` of valid-step counts on the device of ``seq``.
     """
     batch, timesteps, _ = seq.shape
     mask = observations.get("seq_mask")
@@ -136,15 +147,20 @@ def _encode_valid_suffix(
     lengths: torch.Tensor,
     encode_fn: Callable[[torch.Tensor], torch.Tensor],
 ) -> torch.Tensor:
-    """Run ``encode_fn`` on each distinct valid suffix. Pad values never enter.
+    """Encode each row's valid suffix, grouping rows by length so padding is never encoded.
+
+    Valid timesteps are the trailing ``length`` positions of each row, so left padding is
+    excluded. ``encode_fn`` runs once per distinct length, and the outputs are restored to
+    the original row order.
 
     Args:
-        seq: Seq used by the operation described above.
-        lengths: Lengths used by the operation described above.
-        encode_fn: Encode fn used by the operation described above.
+        seq: Sequence tensor ``[batch, time, features]`` with left padding.
+        lengths: Valid-step count per row, shape ``[batch]``.
+        encode_fn: Encoder applied to a ``[rows, length, features]`` suffix. It must return a
+            tensor whose first dimension is ``rows``.
 
     Returns:
-        Result of run ``encode_fn`` on each distinct valid suffix. Pad values never enter.
+        Encoder outputs for all rows, in the original batch order.
     """
     unique = torch.unique(lengths)
     if int(unique.numel()) == 1:

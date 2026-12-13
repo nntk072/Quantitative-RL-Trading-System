@@ -92,6 +92,11 @@ def _build_fvg_zone_features(
 
     Returns:
         Scalar feature frame and event ledger; the ledger is empty when disabled.
+
+    Raises:
+        ValueError: If ``max_zone_bars`` is negative, or the reaction buffer fraction in
+            ``fvg_config`` is
+            not finite and nonnegative.
     """
     if max_zone_bars < 0:
         raise ValueError("max_zone_bars must be nonnegative")

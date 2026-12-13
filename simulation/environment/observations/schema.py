@@ -71,6 +71,9 @@ def prepare_observation_feature_channels(
 
     Returns:
         Sanitized features, optionally concatenated with validity channels.
+
+    Raises:
+        ValueError: If ``values`` is not two-dimensional.
     """
     array = np.asarray(values, dtype=np.float32)
     if array.ndim != 2:
@@ -91,12 +94,15 @@ def split_obs_columns(
 ) -> tuple[np.ndarray[Any, Any], dict[str, np.ndarray[Any, Any]]]:
     """Route timeframe-prefixed features to their own model stream.
 
+    Columns whose prefix belongs to a configured higher timeframe go to that branch; columns
+    with an unconfigured higher-timeframe prefix are dropped; the rest form the base stream.
+
     Args:
-        names: Items supplied for the names, in input order.
-        timeframes: Items supplied for the timeframes, in input order.
+        names: Feature column names, in column order.
+        timeframes: Configured higher timeframes whose branches are populated.
 
     Returns:
-        Mapping from ``str`` keys to ``np.ndarray[Any, Any]]`` values.
+        ``(base_indices, {branch_key: indices})`` as int64 column positions.
     """
     m1: list[int] = []
     configured = {str(timeframe).upper() for timeframe in timeframes}
@@ -119,13 +125,13 @@ def split_obs_columns(
 
 
 def run_starts(block: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
-    """Index of the first row of each run of constant columns. NaN matches NaN.
+    """Return the index of the first row of each run of identical rows. NaN matches NaN.
 
     Args:
-        block: Block used by the operation described above.
+        block: Two-dimensional feature block.
 
     Returns:
-        Array returned by ``run_starts``.
+        Int64 row indices; empty when the block has no rows or no columns.
     """
     rows = int(block.shape[0]) if block.ndim == 2 else 0
     if rows == 0 or int(block.shape[1]) == 0:
@@ -147,17 +153,17 @@ def timeframe_starts(
 ) -> np.ndarray[Any, Any]:
     """Map completed timeframe candles to their first visible M1 decision row.
 
-    Boundaries come from resampled M1 timestamps rather than feature changes,
-    so identical consecutive feature rows remain separate candle observations.
+    Boundaries come from resampled M1 timestamps rather than feature changes, so identical
+    consecutive feature rows remain separate candle observations.
 
     Args:
-        index: Position or label identifying the requested item.
-        timeframe: Text or path value identifying the timeframe.
-        scheduled_closes: Key-value data used for the scheduled closes.
-        session_start: Text or path value identifying the session start.
+        index: Datetime index of the M1 rows.
+        timeframe: Higher timeframe label.
+        scheduled_closes: Optional scheduled close times by timeframe.
+        session_start: Session start time of day as ``HH:MM``.
 
     Returns:
-        Array returned by ``timeframe_starts``.
+        Sorted unique int64 row positions at or after each candle close.
     """
     if len(index) == 0:
         return np.zeros(0, dtype=np.int64)
@@ -688,6 +694,9 @@ def prepare_observation_feature_channels_many(
 
     Returns:
         Prepared windows, one per input, in order.
+
+    Raises:
+        ValueError: If any window is not two-dimensional.
     """
     arrays = [np.asarray(values, dtype=np.float32) for values in values_list]
     for array in arrays:
@@ -720,22 +729,22 @@ def closed_window(
     columns: np.ndarray[Any, Any] | None = None,
     include_validity: bool = False,
 ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
-    """Last ``length`` closed runs at or before ``end``, oldest to newest.
+    """Return the last ``length`` closed runs at or before ``end``, oldest to newest.
 
-    ``end`` is the decision row and is included. The row kept for the run that
-    contains it is ``end`` itself, so a candle that first appears later is absent.
-    A block with no columns is shape ``(length, 1)`` of zeros and a zero mask.
+    ``end`` is the decision row and is included. The row kept for the run that contains it is
+    ``end`` itself, so a candle that first appears later is absent. A block with no columns is
+    shape ``(length, 1)`` of zeros and a zero mask.
 
     Args:
-        block: Block used by the operation described above.
-        starts: Starts used by the operation described above.
-        end: Numeric value used for the end.
-        length: Numeric value used for the length.
-        columns: Columns used by the operation described above.
+        block: Two-dimensional feature block.
+        starts: Run start rows, ascending, from :func:`run_starts` or :func:`timeframe_starts`.
+        end: Decision row index (inclusive).
+        length: Window length in runs.
+        columns: Column positions to select; all columns when ``None``.
         include_validity: Append per-feature finite-value mask channels.
 
     Returns:
-        Array returned by ``closed_window``.
+        The padded window, as produced by ``pad_observation_window``.
     """
     if block.ndim != 2:
         empty = np.zeros((0, 1), dtype=np.float32)

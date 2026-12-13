@@ -53,14 +53,14 @@ MAX_LOSS_FRACTION_CONSTRAINT_COST_SCHEMA = "max_loss_fraction_constraint_cost_v1
 
 
 def _finite_constraint_cost(constraints: dict[str, Any], key: str) -> float:
-    """Process constraint cost.
+    """Return ``constraints[key]`` as a finite cost.
 
     Args:
         constraints: Key-value data used for the constraints.
-        key: Text or path value identifying the key.
+        key: Constraint name to read.
 
     Returns:
-        Numeric result returned by ``_finite_constraint_cost``.
+        Constraint cost from ``constraints[key]`` as a finite float.
     """
     value = constraints.get(key, 0.0)
     if isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
@@ -116,12 +116,15 @@ def evaluate_model(
         "D1",
     ),
     completed_htf_history_enabled: bool = True,
+    trade_pattern_filter: bool = False,
+    allowed_trade_patterns: tuple[Any, ...] | None = None,
     candidate_geometry_actions: bool = False,
     agent_entry_execution: bool = False,
     entry_state_machine: bool = False,
     candidate_max_age_bars: int = 5,
     arm_requires_retest: bool = False,
     entry_state_observation: bool = True,
+    entry_budget_observation: bool = False,
     observation_schema_version: str = "account-state-v1",
     observation_age_scale_bars: float = 60.0,
     reachable_r_validity_mask: bool = False,
@@ -206,14 +209,14 @@ def evaluate_model(
     Args:
         model: Model used for this operation.
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
+        features: Feature DataFrame indexed by bar timestamp.
         obs_window: Numeric value used for the obs window.
         initial_balance: Numeric value used for the initial balance.
-        cost_model: Cost model used by the operation described above.
+        cost_model: Execution cost model for the replay.
         broker_kwargs: Key-value data used for the broker kwargs.
         guardrail_kwargs: Key-value data used for the guardrail kwargs.
-        risk_frac_range: Items supplied for the risk frac range, in input order.
-        rr_ratio_range: Items supplied for the rr ratio range, in input order.
+        risk_frac_range: Risk-fraction values to sweep.
+        rr_ratio_range: Reward:risk ratio values to sweep.
         swing_buffer_pts: Numeric value used for the swing buffer pts.
         min_lot: Numeric value used for the min lot.
         max_lot: Numeric value used for the max lot.
@@ -227,39 +230,42 @@ def evaluate_model(
         use_sweep_reward: Whether to enable or require the use sweep reward.
         sweep_alpha: Numeric value used for the sweep alpha.
         sweep_beta: Numeric value used for the sweep beta.
-        sweep_hold_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
+        sweep_hold_bars: Bar count forwarded to the simulation environment as ``sweep_hold_bars``.
         dsr_weight: Numeric value used for the dsr weight.
         sweep_weight: Numeric value used for the sweep weight.
         block_overnight: Whether to enable or require the block overnight.
         eod_risk: Key-value data used for the eod risk.
         use_vae: Whether to enable or require the use vae.
-        vae: Vae used by the operation described above.
+        vae: Frozen VAE encoder.
         strategy: Strategy used to select or evaluate trades.
         strategy_actions: Whether to enable or require the strategy actions.
         trade_setup_actions: Whether to enable or require the trade setup actions.
         trade_setup_candidate_timeframes: Timeframes that can contribute setup candidates.
         completed_htf_history_enabled: Whether completed HTF history enters observations.
+        trade_pattern_filter: Whether entries must match ``allowed_trade_patterns``.
+        allowed_trade_patterns: Pattern mappings used when the filter is on.
         candidate_geometry_actions: Whether the policy consumes the fixed candidate
             price-geometry observation tensor.
         agent_entry_execution: Whether the policy selects market or limit execution.
         entry_state_machine: Whether to enable or require the entry state machine.
-        candidate_max_age_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
+        candidate_max_age_bars: Bar count forwarded to the simulation environment as ``candidate_max_age_bars``.
         arm_requires_retest: Whether to enable or require the arm requires retest.
         entry_state_observation: Whether to enable or require the entry state observation.
-        observation_schema_version: Text or path value identifying the observation schema version.
-        observation_age_scale_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
+        entry_budget_observation: Whether the account inputs show entries and cooldown left.
+        observation_schema_version: Schema version of the observations.
+        observation_age_scale_bars: Bar count forwarded to the simulation environment as ``observation_age_scale_bars``.
         reachable_r_validity_mask: Whether to append the reachable-R validity sequence channel.
         strict_research_eligibility: Whether to enable or require the strict research eligibility.
-        strategy_reward: Strategy reward used by the operation described above.
+        strategy_reward: Strategy reward configuration.
         strategy_weight: Numeric value used for the strategy weight.
         sl_buffer_pts: Numeric value used for the sl buffer pts.
         pre_ny_by_date: Key-value data used for the pre ny by date.
         min_sl_atr_mult: Numeric value used for the min sl atr mult.
         min_sl_points: Numeric value used for the min sl points.
         max_entries_per_session: Numeric value used for the max entries per session.
-        open_manipulation_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
-        entry_cooldown_bars: Market bar or price data used for walk a trained RL ``model`` over *bars*/*features* and collect trades.
-        reward_mode: Text or path value identifying the reward mode.
+        open_manipulation_bars: Opening blackout length in bars, from the session open.
+        entry_cooldown_bars: Bar count forwarded to the simulation environment as ``entry_cooldown_bars``.
+        reward_mode: Reward mode name.
         equity_log_growth_scale: Numeric value used for the equity log growth scale.
         equity_log_growth_peak_dd_weight: Penalty weight for peak drawdown under R1 reward.
         equity_log_growth_daily_dd_weight: Penalty weight for daily drawdown under R1 reward.
@@ -267,12 +273,12 @@ def evaluate_model(
         fixed_risk_usd: Numeric value used for the fixed risk usd.
         risk_band_max_usd: Numeric value used for the risk band max usd.
         risk_band_hold_below_usd: Numeric value used for the risk band hold below usd.
-        risk_mode: Text or path value identifying the risk mode.
+        risk_mode: Risk mode name.
         allow_ema_exit: Whether to enable or require the allow ema exit.
         ema_runner_fraction: Numeric value used for the ema runner fraction.
         entry_intensity_threshold: Numeric value used for the entry intensity threshold.
         peak_trailing_dd_limit: Numeric value used for the peak trailing dd limit.
-        tickbook: Tickbook used by the operation described above.
+        tickbook: Tick-quote book used to fill orders.
         tick_execution_required: Whether to enable or require the tick execution required.
         fill_delay_ms: Numeric value used for the fill delay ms.
         randomized_fill_latency_ms: Numeric value used for the randomized fill latency ms.
@@ -281,14 +287,14 @@ def evaluate_model(
         tick_fill_slippage_points: Market-fill slippage override. Defaults to the
             supplied ``cost_model.slippage_points``; explicit zero preserves a
             zero-slippage replay.
-        execution_seed: Execution seed used by the operation described above.
+        execution_seed: Seed for the fill jitter.
         agent_direction_control: Whether to enable or require the agent direction control.
         direction_override_threshold: Numeric value used for the direction override threshold.
         direction_only_actions: Whether the policy uses flat/long/short actions.
         direction_only_stop_atr_mult: ATR multiplier for the direction-only stop.
-        sl_mode: Text or path value identifying the sl mode.
-        tp_mode: Text or path value identifying the tp mode.
-        tp_reference: Text or path value identifying the tp reference.
+        sl_mode: Stop-loss mode name.
+        tp_mode: Take-profit mode name.
+        tp_reference: Take-profit reference name.
         allow_agent_sl_mode: Whether to enable or require the allow agent sl mode.
         sl_mode_defer_threshold: Numeric value used for the sl mode defer threshold.
         allow_agent_tp_mode: Whether to enable or require the allow agent tp mode.
@@ -301,9 +307,9 @@ def evaluate_model(
         mtf_windows: Key-value data used for the mtf windows.
         regime_observation: Whether to enable or require the regime observation.
         feature_validity_channels: Whether sequence streams include per-feature finite masks.
-        target_timeframes: Items supplied for the target timeframes, in input order.
+        target_timeframes: Timeframe labels for take-profit targets, for example ``'H1'``.
         scheduled_session_closes: Key-value data used for the scheduled session closes.
-        session_start: Text or path value identifying the session start.
+        session_start: Session start time, as text.
         session_end: Session close in the configured session timezone.
         session_timezone: IANA timezone used for session boundaries.
         source_clock_model: Interpretation of raw chart-index wall labels.
@@ -321,6 +327,14 @@ def evaluate_model(
         ``breach_events``, ``n_sessions``, ``n_breach_sessions``,:
         ``n_sessions_with_trades``, ``n_sessions_skipped`` — the same shape:
         produced by ``simulation.backtest.run_backtest``.:
+
+    Raises:
+        ValueError: If the evaluation environment does not use the requested sequence columns, the
+            execution seed is negative or missing for randomized tick fills, or the constrained-RL
+            checkpoint state or its loss-limit metadata is invalid.
+        RuntimeError: If a candidate-geometry rollout lacks a trade-setup action and Dict
+            observation, or the environment decision trace disagrees with the policy action or the
+            observation mask.
     """
     if (
         env is not None
@@ -383,12 +397,15 @@ def evaluate_model(
             trade_setup_actions=trade_setup_actions,
             trade_setup_candidate_timeframes=trade_setup_candidate_timeframes,
             completed_htf_history_enabled=completed_htf_history_enabled,
+            trade_pattern_filter=trade_pattern_filter,
+            allowed_trade_patterns=allowed_trade_patterns,
             candidate_geometry_actions=candidate_geometry_actions,
             agent_entry_execution=agent_entry_execution,
             entry_state_machine=entry_state_machine,
             candidate_max_age_bars=candidate_max_age_bars,
             arm_requires_retest=arm_requires_retest,
             entry_state_observation=entry_state_observation,
+            entry_budget_observation=entry_budget_observation,
             observation_schema_version=observation_schema_version,
             observation_age_scale_bars=observation_age_scale_bars,
             reachable_r_validity_mask=reachable_r_validity_mask,
@@ -810,6 +827,9 @@ def evaluate_model(
         if hard_breach_events
         else None
     )
+    fail_reason = (
+        str(hard_breach_events[0].get("reason") or "unspecified") if hard_breach_events else None
+    )
     episode_equity = final_info.get("episode_equity", {})
     completed_data_split = episode_equity.get("completed_data_split") is True
     episode_end_reason = episode_equity.get("episode_end_reason")
@@ -881,6 +901,7 @@ def evaluate_model(
         "exposure_fraction": float(exposure_bars / n_steps) if n_steps else 0.0,
         "exposure_measure": BAR_CLOSE_EXPOSURE_MEASURE,
         "fail_time": fail_time,
+        "fail_reason": fail_reason,
         "max_trailing_dd": float(max_drawdown(env.equity_curve)),
         "peak_eod_trailing_dd_limit_usd": float(
             episode_equity.get("peak_eod_trailing_dd_limit_usd", 0.0)
@@ -940,13 +961,16 @@ def evaluate_provider(
     """Evaluate a backend-neutral decision provider through the trading environment.
 
     Args:
-        provider: Provider used by the operation described above.
+        provider: Decision provider that maps observations to actions.
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        **kwargs: Kwargs used by the operation described above.
+        features: Feature DataFrame indexed by bar timestamp.
+        **kwargs: Keyword arguments forwarded to the provider.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Evaluation output dictionary for the provider's policy.
+
+    Raises:
+        TypeError: If ``provider`` does not implement the DecisionProvider interface.
     """
     if not hasattr(provider, "metadata") or not hasattr(provider, "predict"):
         raise TypeError("evaluate_provider requires a DecisionProvider implementation")

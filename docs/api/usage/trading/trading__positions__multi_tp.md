@@ -8,16 +8,16 @@ This page contains 2 public callable records owned by `trading.positions.multi_t
 
 **Purpose:** Disable invalid remaining TP slots without fabricating target prices.
 
-**Exact API:** {py:obj}`trading.positions.multi_tp.reorder_remaining_targets` · **Source:** [trading/positions/multi_tp.py:50](../../../../trading/positions/multi_tp.py#L50)
+**Exact API:** {py:obj}`trading.positions.multi_tp.reorder_remaining_targets` · **Source:** [trading/positions/multi_tp.py:56](../../../../trading/positions/multi_tp.py#L56)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  pos: Pos used by the operation described above.
-  point_size: Number specifying the point size for this operation.
-  price_tolerance: Numeric value used for the price tolerance.
+  pos: Position whose ``tp1_price``..``tp3_price`` are checked and edited.
+  point_size: Price increment; half of it is the minimum tolerance.
+  price_tolerance: Minimum price tolerance for the comparisons.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

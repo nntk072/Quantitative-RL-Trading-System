@@ -9,11 +9,11 @@ from pathlib import Path
 
 
 def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
-    """Process the requested value.
+    """Run ``callable_main`` with ``argv`` as ``sys.argv[1:]``, restoring ``sys.argv`` afterwards.
 
     Args:
-        callable_main: Callable main used by the operation described above.
-        argv: Items supplied for the argv, in input order.
+        callable_main: Entry point to call with ``argv`` installed as ``sys.argv``.
+        argv: Arguments to install as ``sys.argv[1:]`` for the call.
     """
     original = sys.argv
     try:

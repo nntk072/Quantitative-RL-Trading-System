@@ -6,7 +6,7 @@ This page contains 1 public callable records owned by `training.artifacts.snapsh
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.snapshots`
 
-**Purpose:** Retain the training artifact API while sharing one snapshot writer.
+**Purpose:** Write the run configuration snapshot through the shared snapshot writer.
 
 **Exact API:** {py:obj}`training.artifacts.snapshots.write_run_config_snapshot` · **Source:** [training/artifacts/snapshots.py:9](../../../../training/artifacts/snapshots.py#L9)
 
@@ -15,14 +15,14 @@ This page contains 1 public callable records owned by `training.artifacts.snapsh
 - **Args:**
 
   ```text
-  run_dir: Run dir used by the operation described above.
-  config: Configuration values used by this operation.
+  run_dir: Run directory that receives the snapshot.
+  config: Configuration to snapshot.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_run_config_snapshot``.
+  Path of the written snapshot.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

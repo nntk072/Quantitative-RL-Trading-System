@@ -4,14 +4,14 @@ from __future__ import annotations
 
 
 def payout_due(balance: float, target_balance: float) -> bool:
-    """Return whether balance has reached the payout target.
+    """Return whether ``balance`` has reached ``target_balance`` (inclusive, ``>=``).
 
     Args:
         balance: Current account balance.
         target_balance: Balance threshold that enables a payout.
 
     Returns:
-        Whether payout due meets the requested condition.
+        ``True`` when ``balance >= target_balance``.
     """
     return float(balance) >= float(target_balance)
 

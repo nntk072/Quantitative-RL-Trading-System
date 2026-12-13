@@ -36,6 +36,6 @@ Changing only the policy encoder does not require a new feature cache when its
 input schema is unchanged. Treat cache version and content identity as
 correctness checks, not as evidence that the feature implementation is valid.
 
-See [feature construction](../modules/features.md),
-[configuration](../config.md), and
+See [feature construction](../reference/packages/features.md),
+[configuration](../concepts/configuration_resolution.md), and
 [reproducibility requirements](../concepts/reproducibility.md).

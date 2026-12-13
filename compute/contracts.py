@@ -32,7 +32,12 @@ class ResourceProfile:
     accelerator_count: int = 0
 
     def __post_init__(self) -> None:
-        """Validate and initialize ResourceProfile after construction."""
+        """Reject non-positive CPU, memory, or walltime and inconsistent accelerator fields.
+
+        Raises:
+            ValueError: If CPU, memory, or walltime is not positive, the accelerator
+                count is negative, or a nonzero count has no accelerator kind.
+        """
         if self.cpu_count <= 0 or self.host_memory_bytes <= 0 or self.walltime_seconds <= 0:
             raise ValueError("resource profile CPU, memory, and walltime values must be positive")
         if self.accelerator_count < 0:
@@ -51,7 +56,11 @@ class JobSpec:
     environment: Mapping[str, str]
 
     def __post_init__(self) -> None:
-        """Validate and initialize JobSpec after construction."""
+        """Require a non-empty command and working directory.
+
+        Raises:
+            ValueError: If the command or working directory is empty.
+        """
         if not self.command or not self.working_directory:
             raise ValueError("job command and working directory are required")
 

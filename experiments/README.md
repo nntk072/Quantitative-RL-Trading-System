@@ -18,8 +18,8 @@ Actual settings belong in configuration, not catalog prose. Do not edit a
 frozen run record to make it match current defaults. Comparisons must preserve
 their declared matched factors, split, seed, and execution assumptions.
 
-See the [experiment guide](../docs/modules/experiments.md),
-[generated catalog](../docs/model_variants.md), and
+See the [experiment guide](../docs/reference/packages/experiments.md),
+[generated catalog](../docs/reference/model_variants.md), and
 [research validation protocol](../docs/research/validation_protocol.md).
 
 Every comparison family declares one research domain so results can be combined

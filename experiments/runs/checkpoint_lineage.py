@@ -25,22 +25,22 @@ def latest_resumable_checkpoint(
     max_steps: int | None = None,
     resume_id: str | None = None,
 ) -> pathlib.Path | None:
-    """Return the newest intact PPO checkpoint from a verified interrupted attempt.
+    """Return the newest intact PPO checkpoint of a verified interrupted attempt.
 
     When ``resume_id`` is given, the interrupted attempt must have recorded that same resume
     identity in its provenance. A missing or different recorded identity refuses the checkpoint,
     because a backend or performance-profile change makes exact resume invalid.
 
     Args:
-        experiment_run_out: Text or path value identifying the experiment run out.
-        key: Text or path value identifying the key.
-        previous_attempt: Numeric value used for the previous attempt.
-        fingerprint: Text or path value identifying the fingerprint.
-        max_steps: Number specifying the max steps for this operation.
-        resume_id: Resume identity the resumed attempt must match; ``None`` skips the check.
+        experiment_run_out: Experiment run output directory.
+        key: Run key whose checkpoints are searched.
+        previous_attempt: Interrupted attempt number to search.
+        fingerprint: Experiment run fingerprint the checkpoint must match.
+        max_steps: Optional upper bound on the checkpoint's step count.
+        resume_id: Resume identity the interrupted attempt must match; ``None`` skips the check.
 
     Returns:
-        Path returned by ``latest_resumable_checkpoint``.
+        The checkpoint path, or ``None`` when the attempt has no intact checkpoint within the bound.
     """
     attempt_out = ExperimentRunArtifactLayout(experiment_run_out).attempt(key, previous_attempt)
     try:
@@ -82,15 +82,22 @@ def latest_resumable_checkpoint(
 def validate_initial_checkpoints(
     map_path: pathlib.Path | None, jobs: list[dict[str, Any]], target_steps: int
 ) -> dict[str, dict[str, Any]]:
-    """Validate explicit parent-experiment-run checkpoints for a new lineage experiment run.
+    """Validate the explicit parent-experiment-run checkpoint map for a new lineage run.
+
+    Each entry is checked against its source experiment run: identity, attempt provenance, checksum, zip integrity,
+    numbered PPO filename, and step budget.
 
     Args:
-        map_path: Path or filename identifying the map.
-        jobs: Items supplied for the jobs, in input order.
-        target_steps: Number specifying the target steps for this operation.
+        map_path: Checkpoint map JSON file, or ``None``.
+        jobs: Jobs of the new run; the map must cover their keys exactly.
+        target_steps: Timestep budget of the new run.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, Any]`` values.
+        Validated entries keyed by run key; empty when ``map_path`` is ``None``.
+
+    Raises:
+        ValueError: When the map is malformed, does not cover the jobs' keys, or any source run, attempt, checkpoint,
+            checksum, or step count fails its check.
     """
     if map_path is None:
         return {}
@@ -231,15 +238,19 @@ def build_initial_checkpoint_map(
     required_keys: set[str],
     target_steps: int,
 ) -> dict[str, Any]:
-    """Build an explicit, checksummed parent-lineage map for incomplete runs.
+    """Build the checksummed parent-lineage map of incomplete runs from their source experiment runs.
 
     Args:
-        source_experiment_run_dirs: Items supplied for the source experiment run dirs, in input order.
-        required_keys: Required keys used by the operation described above.
-        target_steps: Number specifying the target steps for this operation.
+        source_experiment_run_dirs: Source experiment run directories, each with a verified source snapshot.
+        required_keys: Run keys the map must cover exactly.
+        target_steps: Timestep budget of the successor run.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``schema_version`` 1 and the sorted checkpoint records.
+
+    Raises:
+        ValueError: When a source snapshot is missing, unreadable, invalid, or inconsistent, a fingerprint is missing, or
+            the source runs do not cover the required keys exactly.
     """
     records: dict[str, dict[str, Any]] = {}
     for source_dir_raw in source_experiment_run_dirs:
@@ -324,14 +335,17 @@ def build_initial_checkpoint_map(
 def archive_initial_checkpoints(
     experiment_run_out: pathlib.Path, checkpoints: dict[str, dict[str, Any]]
 ) -> dict[str, pathlib.Path]:
-    """Copy validated bootstrap checkpoints into the successor experiment run.
+    """Copy the validated bootstrap checkpoints into the successor experiment run and verify each copy.
 
     Args:
-        experiment_run_out: Text or path value identifying the experiment run out.
-        checkpoints: Key-value data used for the checkpoints.
+        experiment_run_out: Successor experiment run output directory.
+        checkpoints: Validated checkpoint entries keyed by run key, with their source paths and checksums.
 
     Returns:
-        Mapping from ``str`` keys to ``pathlib.Path`` values.
+        Mapping from run key to the archived checkpoint path.
+
+    Raises:
+        RuntimeError: When a copied checkpoint does not match its expected checksum.
     """
     archived: dict[str, pathlib.Path] = {}
     for key, checkpoint in checkpoints.items():
@@ -358,21 +372,22 @@ def choose_resume_checkpoint(
     archived_bootstrap: dict[str, pathlib.Path],
     resume_id: str | None = None,
 ) -> tuple[pathlib.Path | None, str | None]:
-    """Prefer this experiment run's latest checkpoint, else its verified parent input.
+    """Choose the checkpoint a run key resumes from: its own interrupted attempt first, then its verified parent input.
 
     An interrupted attempt is reused only when its recorded resume identity equals ``resume_id``.
     Without a resume identity for the job, no interrupted-attempt checkpoint is reused.
 
     Args:
-        experiment_run_out: Text or path value identifying the experiment run out.
-        key: Text or path value identifying the key.
-        previous_attempt: Previous attempt used by the operation described above.
-        fingerprint: Text or path value identifying the fingerprint.
-        archived_bootstrap: Key-value data used for the archived bootstrap.
-        resume_id: Resume identity of the job, or ``None`` when the variant has none.
+        experiment_run_out: Experiment run output directory.
+        key: Run key being resumed.
+        previous_attempt: Interrupted attempt number, or ``None`` when there is none.
+        fingerprint: Experiment run fingerprint the checkpoint must match.
+        archived_bootstrap: Archived parent checkpoints keyed by run key.
+        resume_id: Resume identity the interrupted attempt must match; ``None`` skips the attempt.
 
     Returns:
-        Path returned by ``choose_resume_checkpoint``.
+        ``(checkpoint_path, source)`` where ``source`` is ``interrupted_experiment_run_attempt`` or
+        ``parent_experiment_run_checkpoint``; ``(None, None)`` when neither exists.
     """
     if previous_attempt is not None and resume_id is not None:
         checkpoint = latest_resumable_checkpoint(
@@ -389,14 +404,17 @@ def choose_resume_checkpoint(
 def verify_initial_checkpoint_models(
     archived: dict[str, pathlib.Path], lineage: dict[str, dict[str, Any]]
 ) -> dict[str, int]:
-    """Deserialize migrated PPO checkpoints on CPU and check saved step counts.
+    """Deserialize the migrated PPO checkpoints on CPU and check that their saved step counts match the lineage.
 
     Args:
-        archived: Key-value data used for the archived.
-        lineage: Key-value data used for the lineage.
+        archived: Archived checkpoint paths keyed by run key.
+        lineage: Validated lineage entries keyed by run key, each with its expected step count.
 
     Returns:
-        Mapping from ``str`` keys to ``int`` values.
+        The loaded step count for each run key.
+
+    Raises:
+        ValueError: When a loaded checkpoint's step count differs from the lineage's expected count.
     """
     import gc
 

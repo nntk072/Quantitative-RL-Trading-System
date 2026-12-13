@@ -48,6 +48,12 @@ def _write_json(path: Path, value: dict[str, Any]) -> None:
 
 
 def _parse_run(value: str) -> tuple[str, Path]:
+    """Parse a ``LABEL=/absolute/path`` run option.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not of the form ``LABEL=/absolute/path`` or the
+            the source run is not a directory.
+    """
     label, separator, raw_path = value.partition("=")
     if not separator or not LABEL_PATTERN.fullmatch(label) or not raw_path:
         raise argparse.ArgumentTypeError("--run must use LABEL=/absolute/path/to/run")
@@ -60,6 +66,16 @@ def _parse_run(value: str) -> tuple[str, Path]:
 def _experiment_run_manifest(
     run_dir: Path, *, allow_failed_source_experiment_run: bool = False
 ) -> tuple[Path, dict[str, Any]]:
+    """Load the experiment run manifest above a run directory.
+
+    Returns:
+        The manifest path and its parsed value.
+
+    Raises:
+        ValueError: If the manifest is not an object, has no job records, has an unsuccessful job
+            job when those are not
+            allowed, is nonterminal, or cannot be found above ``run_dir``.
+    """
     for parent in (run_dir, *run_dir.parents):
         candidate = parent / "experiment_run.json"
         if candidate.is_file():
@@ -101,6 +117,12 @@ def _experiment_run_manifest(
 def _source_identity(
     label: str, run_dir: Path, *, allow_failed_source_experiment_run: bool = False
 ) -> dict[str, Any]:
+    """Return the identity record of one source run.
+
+    Raises:
+        FileNotFoundError: If the source run manifest is missing.
+        ValueError: If the source run manifest is not an object or lacks its dataset identities.
+    """
     run_manifest_path = run_dir / "run_manifest.json"
     if not run_manifest_path.is_file():
         raise FileNotFoundError(f"source run manifest is missing: {run_manifest_path}")
@@ -149,6 +171,14 @@ def _source_identity(
 
 
 def _read_replay(output: Path, source: dict[str, Any], seed: int) -> dict[str, Any]:
+    """Read the saved replay of one seed and verify its identity against the source.
+
+    Raises:
+        FileExistsError: If the replay output directory exists without a manifest; an incomplete
+            replay is preserved, not overwritten.
+        FileNotFoundError: If a required replay output is missing.
+        ValueError: If the replay identity does not match the source.
+    """
     manifest_path = output / "reanalysis_manifest.json"
     if not manifest_path.is_file():
         raise FileExistsError(
@@ -192,6 +222,13 @@ def _read_replay(output: Path, source: dict[str, Any], seed: int) -> dict[str, A
 
 
 def _load_equity(path: Path) -> pd.Series:
+    """Read an equity CSV as a time-indexed series.
+
+    Raises:
+        ValueError: If the CSV is empty or lacks an ``equity`` column, its timestamps are not unique
+            unique and increasing, or its
+            values are not finite.
+    """
     frame = pd.read_csv(path, index_col=0, parse_dates=True)
     if "equity" not in frame.columns or frame.empty:
         raise ValueError(f"equity CSV is empty or lacks its equity column: {path}")
@@ -205,6 +242,14 @@ def _load_equity(path: Path) -> pd.Series:
 
 
 def _align_paths(paths: list[pd.Series], labels: list[str]) -> tuple[pd.DataFrame, list[int]]:
+    """Align equity paths on their shared timestamps.
+
+    Returns:
+        The aligned frame and the index of each path.
+
+    Raises:
+        ValueError: If no path is given, or the paths do not share a start timestamp.
+    """
     if not paths:
         raise ValueError("at least one stochastic replay is required")
     if any(path.index[0] != paths[0].index[0] for path in paths):
@@ -228,6 +273,11 @@ def _plot_split(
     replay_records: list[dict[str, Any]],
     output_dir: Path,
 ) -> dict[str, Any]:
+    """Plot the stochastic equity ensemble for one split and return its summary record.
+
+    Raises:
+        ValueError: If an equity peak is not positive.
+    """
     paths = [
         _load_equity(Path(record["output"]) / split / "equity.csv") for record in replay_records
     ]
@@ -585,6 +635,20 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Plot the stochastic equity ensemble for the given runs and seeds.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If the arguments are invalid, the test split is not explicitly allowed, seeds
+            seeds are fewer than two or
+            repeated, or run labels repeat.
+        FileExistsError: If an output would be replaced.
+        ValueError: If the source runs' dataset identities differ, a replay ledger or checkpoint
+            changed, or replays do not
+            share the same balance and datasets.
+    """
     args = _parse_args()
     if not args.allow_historical:
         raise SystemExit("pass --allow-historical to acknowledge the inspected test split")

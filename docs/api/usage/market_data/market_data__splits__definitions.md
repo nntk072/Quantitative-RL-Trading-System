@@ -8,20 +8,21 @@ This page contains 15 public callable records owned by `market_data.splits.defin
 
 **Purpose:** Extract *train_end* / *test_start* from config with fallback defaults.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:357](../../../../market_data/splits/definitions.py#L357)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:370](../../../../market_data/splits/definitions.py#L370)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
+  cfg: Run configuration; ``data.split.train_end`` and ``data.split.test_start`` are read.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``get_split_config``, in the declared order.
+  ``(train_end, test_start)`` as strings. A missing key falls back to ``"2025-12-31"`` and
+  ``"2026-01-01"`` respectively.
   ```
 
 **Observed usage:**
@@ -37,7 +38,7 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L143)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L148)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -68,24 +69,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
 
-**Purpose:** Boolean mask for the inclusive configured training date range.
+**Purpose:** Return a boolean mask for the inclusive configured training date range.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:393](../../../../market_data/splits/definitions.py#L393)
+**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:407](../../../../market_data/splits/definitions.py#L407)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  index: Position or label identifying the requested item.
-  train_end: Text or path value identifying the train end.
-  train_start: Train start used by the operation described above.
+  index: Bar timestamps, aligned with the returned mask.
+  train_end: Last date of the training range, inclusive.
+  train_start: Optional first date of the training range.
   ```
 
 - **Returns:**
 
   ```text
-  Result of boolean mask for the inclusive configured training date range.
+  Boolean series indexed by ``index``; ``True`` marks training rows.
   ```
 
 **Observed usage:**
@@ -140,7 +141,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Split aligned bars + features into train (≤ *train_end*) and test (≥ *test_start*).
 
-**Exact API:** {py:obj}`market_data.splits.definitions.split_train_test` · **Source:** [market_data/splits/definitions.py:248](../../../../market_data/splits/definitions.py#L248)
+**Exact API:** {py:obj}`market_data.splits.definitions.split_train_test` · **Source:** [market_data/splits/definitions.py:262](../../../../market_data/splits/definitions.py#L262)
 
 **Inputs and outputs:**
 
@@ -164,7 +165,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L245)
+1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L250)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -206,7 +207,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L243)
+1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L257)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -264,7 +265,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L231)
+1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L245)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -299,7 +300,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L190)
+1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L204)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -336,7 +337,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L235)
+1. [production caller: `split_chronological_intervals`](../../../../market_data/splits/definitions.py#L249)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -371,20 +372,21 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Extract *train_end* / *test_start* from config with fallback defaults.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:357](../../../../market_data/splits/definitions.py#L357)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:370](../../../../market_data/splits/definitions.py#L370)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
+  cfg: Run configuration; ``data.split.train_end`` and ``data.split.test_start`` are read.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``get_split_config``, in the declared order.
+  ``(train_end, test_start)`` as strings. A missing key falls back to ``"2025-12-31"`` and
+  ``"2026-01-01"`` respectively.
   ```
 
 **Observed usage:**
@@ -400,7 +402,7 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L143)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L148)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -433,20 +435,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Read the optional first train date without changing legacy split config.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_train_start_config` · **Source:** [market_data/splits/definitions.py:377](../../../../market_data/splits/definitions.py#L377)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_train_start_config` · **Source:** [market_data/splits/definitions.py:391](../../../../market_data/splits/definitions.py#L391)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
+  cfg: Run configuration; ``data.split.train_start`` is read.
   ```
 
 - **Returns:**
 
   ```text
-  Result of read the optional first train date without changing legacy split config.
+  The date as a string, or ``None`` when the key is missing, null, or blank.
   ```
 
 **Observed usage:**
@@ -468,7 +470,7 @@ def test_optional_train_start_config_treats_missing_and_blank_as_unset() -> None
     )
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L148)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L153)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -499,24 +501,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
 
-**Purpose:** Boolean mask for the inclusive configured training date range.
+**Purpose:** Return a boolean mask for the inclusive configured training date range.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:393](../../../../market_data/splits/definitions.py#L393)
+**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:407](../../../../market_data/splits/definitions.py#L407)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  index: Position or label identifying the requested item.
-  train_end: Text or path value identifying the train end.
-  train_start: Train start used by the operation described above.
+  index: Bar timestamps, aligned with the returned mask.
+  train_end: Last date of the training range, inclusive.
+  train_start: Optional first date of the training range.
   ```
 
 - **Returns:**
 
   ```text
-  Result of boolean mask for the inclusive configured training date range.
+  Boolean series indexed by ``index``; ``True`` marks training rows.
   ```
 
 **Observed usage:**
@@ -571,23 +573,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Split a single bar frame on the same date boundaries as ``split_train_test``.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.split_bars` · **Source:** [market_data/splits/definitions.py:309](../../../../market_data/splits/definitions.py#L309)
+**Exact API:** {py:obj}`market_data.splits.definitions.split_bars` · **Source:** [market_data/splits/definitions.py:321](../../../../market_data/splits/definitions.py#L321)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  train_end: Text or path value identifying the train end.
-  test_start: Text or path value identifying the test start.
-  train_start: Train start used by the operation described above.
+  bars: Market bars indexed by timestamp.
+  train_end: Last date included in the training set (inclusive, full local calendar day).
+  test_start: First date included in the test set (inclusive, midnight).
+  train_start: Optional first date of the training set; earlier rows are excluded from both
+      returned frames.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``split_bars``.
+  ``(train_bars, test_bars)``.
   ```
 
 **Observed usage:**
@@ -610,7 +613,7 @@ def test_split_bars_matches_split_train_test() -> None:
     assert te.index.equals(te_b.index)
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L246)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L251)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -643,7 +646,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Assign samples to ordered half-open roles and purge outcome crossings.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.split_chronological_intervals` · **Source:** [market_data/splits/definitions.py:154](../../../../market_data/splits/definitions.py#L154)
+**Exact API:** {py:obj}`market_data.splits.definitions.split_chronological_intervals` · **Source:** [market_data/splits/definitions.py:163](../../../../market_data/splits/definitions.py#L163)
 
 **Inputs and outputs:**
 
@@ -659,6 +662,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   Immutable assignments, resolved UTC boundaries, and exact counts.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the two timestamp sequences differ in length, ``roles`` is empty, role names
+      are blank or repeated, a role window is empty or overlaps the previous one, any
+      timestamp
+      is missing or timezone-naive, or an outcome ends before its decision.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -686,7 +698,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Split aligned bars + features into train (≤ *train_end*) and test (≥ *test_start*).
 
-**Exact API:** {py:obj}`market_data.splits.definitions.split_train_test` · **Source:** [market_data/splits/definitions.py:248](../../../../market_data/splits/definitions.py#L248)
+**Exact API:** {py:obj}`market_data.splits.definitions.split_train_test` · **Source:** [market_data/splits/definitions.py:262](../../../../market_data/splits/definitions.py#L262)
 
 **Inputs and outputs:**
 
@@ -710,7 +722,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L245)
+1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L250)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -762,6 +774,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   JSON-compatible split manifest.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``sample_ids`` is given and does not hold one unique non-empty string per
+      assignment.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

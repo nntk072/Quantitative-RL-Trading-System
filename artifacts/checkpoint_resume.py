@@ -41,7 +41,13 @@ def build_checkpoint_identity(
         requested_transitions: Registered transition budget for the fit.
 
     Returns:
-        The validated metadata required by the caller.
+        Identity mapping with every field normalized to ``str`` or ``int``.
+
+    Raises:
+        ValueError: If the campaign or arm is empty, the data manifest digest is
+            not 64 lowercase hex characters, the phase is not ``train_seed`` or
+            ``walk_forward_fold``, ``fold`` is set for ``train_seed`` (or missing
+            for ``walk_forward_fold``), or the transition budget is not positive.
     """
     if not campaign_id or not arm:
         raise ValueError("checkpoint identity requires a campaign and registered arm")
@@ -76,7 +82,7 @@ def checkpoint_receipt_path(checkpoint_path: Path) -> Path:
         checkpoint_path: Checkpoint archive associated with the receipt.
 
     Returns:
-        The result required by the caller.
+        ``checkpoint_path`` with ``.json`` appended to its full file name.
     """
     return Path(f"{checkpoint_path}.json")
 
@@ -85,10 +91,10 @@ def _file_sha256(path: Path) -> str:
     """Return the SHA-256 digest of a file without loading it all at once.
 
     Args:
-        path: File path read or updated by this operation.
+        path: File to hash, read in 1 MiB chunks.
 
     Returns:
-        The resulting text value.
+        Lowercase SHA-256 hex digest of the file contents.
     """
     hasher = hashlib.sha256()
     with path.open("rb") as stream:
@@ -110,10 +116,16 @@ def validate_checkpoint_receipt(
         checkpoint_path: Checkpoint archive associated with the receipt.
         expected_identity: Registered checkpoint identity expected by the caller.
         maximum_timesteps: Largest timestep count allowed by the registered budget.
-        require_training_runtime: require_training_runtime value used by validate checkpoint receipt.
+        require_training_runtime: Reject receipts that carry no resumable runtime sidecar.
 
     Returns:
-        The validated metadata required by the caller.
+        The parsed receipt.
+
+    Raises:
+        ValueError: If the receipt is missing, unreadable, or for a different
+            checkpoint or identity; lacks required runtime state; has invalid
+            step or hash metadata; has a step count outside ``(0, maximum_timesteps]``;
+            or the checkpoint or runtime file hash or ZIP integrity check fails.
     """
     checkpoint_path = Path(checkpoint_path)
     try:
@@ -174,7 +186,8 @@ def select_latest_verified_checkpoint(
         maximum_timesteps: Largest timestep count allowed by the registered budget.
 
     Returns:
-        The selected path, or None when no valid candidate exists.
+        The valid checkpoint with the most timesteps (a numbered file beats
+        ``ppo_latest.zip`` on ties), or ``None`` when no valid candidate exists.
     """
     candidates: list[tuple[int, int, Path]] = []
     for path in Path(directory).glob("*.zip"):
@@ -187,6 +200,7 @@ def select_latest_verified_checkpoint(
             )
         except ValueError:
             continue
+        # Tie-break: a numbered checkpoint outranks ppo_latest.zip at the same step count.
         numbered_checkpoint = path.name != "ppo_latest.zip"
         candidates.append((int(receipt["num_timesteps"]), int(numbered_checkpoint), path))
     if not candidates:
@@ -207,10 +221,16 @@ def write_checkpoint_receipt(
         checkpoint_path: Checkpoint archive associated with the receipt.
         identity: Registered identity metadata written into the receipt.
         num_timesteps: Number of environment transitions represented by the checkpoint.
-        training_runtime_sha256: Expected digest of the training runtime sidecar.
+        training_runtime_sha256: Expected digest of the ``.runtime`` sidecar; when
+            given, the receipt is written in the resumable schema.
 
     Returns:
-        The validated metadata required by the caller.
+        The receipt written next to the checkpoint.
+
+    Raises:
+        FileNotFoundError: If the checkpoint archive does not exist.
+        ValueError: If the archive is unreadable or empty, the timestep count is
+            not positive, or the runtime sidecar is missing or differs from its digest.
     """
     checkpoint_path = Path(checkpoint_path)
     if not checkpoint_path.is_file():

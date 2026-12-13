@@ -112,7 +112,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.data_sources.mt5_data`
 
-**Purpose:** Fetch recent rates for the configured symbol and timeframe.
+**Purpose:** Fetch up to 1000 most recent rates for the configured symbol and timeframe.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.data_sources.mt5_data.MT5Data.get_data` · **Source:** [integrations/mt5/domain/data_sources/mt5_data.py:25](../../../../integrations/mt5/domain/data_sources/mt5_data.py#L25)
 
@@ -121,7 +121,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Bar frame with timestamps converted from terminal epoch seconds.
+  Bar frame in terminal order, oldest first, with the MetaTrader rate columns.
   ```
 
 **Observed usage:**
@@ -170,16 +170,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.data_sources.mt5_data`
 
-**Purpose:** Return the configured broker symbol.
+**Purpose:** Return the broker symbol this source reads.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.data_sources.mt5_data.MT5Data.get_symbol` · **Source:** [integrations/mt5/domain/data_sources/mt5_data.py:37](../../../../integrations/mt5/domain/data_sources/mt5_data.py#L37)
+**Exact API:** {py:obj}`integrations.mt5.domain.data_sources.mt5_data.MT5Data.get_symbol` · **Source:** [integrations/mt5/domain/data_sources/mt5_data.py:42](../../../../integrations/mt5/domain/data_sources/mt5_data.py#L42)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Text returned by ``get_symbol``.
+  Broker symbol name passed at construction.
   ```
 
 **Observed usage:**

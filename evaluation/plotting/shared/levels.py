@@ -39,12 +39,12 @@ def at_sample_extreme(
 
     Args:
         bars: Market bars to process.
-        t_open: T open used by the operation described above.
+        t_open: Entry timestamp of the trade.
         direction: Signed trade direction: 1 for long and -1 for short.
-        recent_bars: Market bar or price data used for true when the recent candles themselves hold the sample high or low.
+        recent_bars: Number of recent bars scanned for the sample high or low.
 
     Returns:
-        Whether at sample extreme meets the requested condition.
+        Whether the recent candles hold the sample high or low for the trade's direction.
     """
     if bars.empty or direction not in (1, -1):
         return False
@@ -74,10 +74,10 @@ def chart_ylim(
     Args:
         candle_lo: Numeric value used for the candle lo.
         candle_hi: Numeric value used for the candle hi.
-        extra: Items supplied for the extra, in input order.
+        extra: Extra values to add to the range.
 
     Returns:
-        Values returned by ``chart_ylim``, in the declared order.
+        ``(low, high)`` y-axis limits that cover the candles and the extra levels.
     """
     lo = float(candle_lo)
     hi = float(candle_hi)

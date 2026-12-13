@@ -8,23 +8,23 @@ This page contains 2 public callable records owned by `artifacts.atomic`. Status
 
 **Purpose:** Atomically serialize JSON using the repository's canonical formatting.
 
-**Exact API:** {py:obj}`artifacts.atomic.write_json_atomic` · **Source:** [artifacts/atomic.py:111](../../../../artifacts/atomic.py#L111)
+**Exact API:** {py:obj}`artifacts.atomic.write_json_atomic` · **Source:** [artifacts/atomic.py:116](../../../../artifacts/atomic.py#L116)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
-  value: Value to process.
-  default: Default used by the operation described above.
-  new_file_mode: New file mode used by the operation described above.
+  path: Destination file to create or replace.
+  value: JSON-serializable object, written with sorted keys, two-space indent, and a trailing newline.
+  default: ``json.dumps`` fallback for unserializable objects; ``None`` raises ``TypeError`` instead.
+  new_file_mode: POSIX mode bits applied only when ``path`` does not yet exist.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_json_atomic``.
+  The destination path after the atomic replace succeeds.
   ```
 
 **Observed usage:**
@@ -74,7 +74,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Write text by replacing the destination atomically.
 
-**Exact API:** {py:obj}`artifacts.atomic.write_text_atomic` · **Source:** [artifacts/atomic.py:77](../../../../artifacts/atomic.py#L77)
+**Exact API:** {py:obj}`artifacts.atomic.write_text_atomic` · **Source:** [artifacts/atomic.py:82](../../../../artifacts/atomic.py#L82)
 
 **Inputs and outputs:**
 
@@ -90,7 +90,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Path returned by ``write_text_atomic``.
+  The destination path after the atomic replace succeeds.
   ```
 
 **Observed usage:**
@@ -110,7 +110,7 @@ def test_atomic_writers_create_parent_and_replace_content(tmp_path: Path) -> Non
     assert json.loads(json_path.read_text(encoding="utf-8")) == {"a": 1, "b": 2}
 ```
 
-2. [production caller: `write_json_atomic`](../../../../artifacts/atomic.py#L132)
+2. [production caller: `write_json_atomic`](../../../../artifacts/atomic.py#L137)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

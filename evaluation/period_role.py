@@ -57,6 +57,10 @@ def evaluation_period_start(cfg: Any, *, testing_dataset_requested: bool = True)
 
     Returns:
         Inclusive first decision date, or ``None`` for development-only runs.
+
+    Raises:
+        ValueError: If the test or development dates are missing or not ``YYYY-MM-DD``, or the
+            development period is out of order with the training end or with its own end date.
     """
     evaluation = _evaluation_config(cfg)
     role = evaluation_period_role(cfg)

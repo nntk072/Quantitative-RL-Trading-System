@@ -20,7 +20,7 @@ resolved config -> dataset/cache -> environment workers -> learner
 Recovery requires matching run identity, resolved configuration, data/cache
 identity, model schema, and compatible checkpoint state. A completed step
 budget or saved checkpoint alone is not a successful trading result. See the
-[training guide](../docs/modules/training.md),
+[training guide](../docs/reference/packages/training.md),
 [run how-to](../docs/how-to/run_training.md), and
 [data flow](../docs/architecture/data_flow.md).
 Callback behavior is described in the local [callback guide](callbacks/README.md).

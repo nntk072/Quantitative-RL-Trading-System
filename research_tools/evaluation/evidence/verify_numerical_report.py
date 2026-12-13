@@ -90,6 +90,11 @@ def _sha256(path: Path) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -351,7 +356,16 @@ def verify_split(
     initial_balance: float,
     periods_per_year: int,
 ) -> list[str]:
-    """Recompute a split's metrics and check its raw fill/position diagnostics."""
+    """Recompute a split's metrics and check its raw fill/position diagnostics.
+
+    Args:
+        split_dir: Split artifact directory. It must contain ``equity.csv``, ``trades.csv``, ``fills.csv``, ``positions.csv``, ``breach_events.csv``, ``metrics.json``, ``evaluation_diagnostics.json``, and ``session_activity.json``.
+        initial_balance: Starting account balance, in account currency, used to recompute the metrics and to check the initial balance recorded in the artifacts.
+        periods_per_year: Annualization periods per year used to recompute the metrics. It must match the recorded metric protocol.
+
+    Returns:
+        List of error strings. The list is empty when every check passes. A missing artifact, a missing equity column, or missing diagnostics returns early with a single error.
+    """
     errors: list[str] = []
     required = (
         "equity.csv",
@@ -1265,6 +1279,15 @@ def _backend_parity_audit_errors(
             errors.append(f"cannot read source run manifest {source_manifest_path}: {exc}")
 
     def dataset_hashes_match(left: Any, right: Any) -> bool:
+        """Return whether two dataset hash records agree on every recorded hash.
+
+        Args:
+            left: One dataset hash record: a mapping from dataset name to a mapping with a ``sha256`` string.
+            right: The other dataset hash record, compared with ``left``.
+
+        Returns:
+            ``True`` when both records are mappings with the same dataset names and equal ``sha256`` strings for every dataset; otherwise ``False``.
+        """
         return (
             isinstance(left, dict)
             and isinstance(right, dict)
@@ -1453,7 +1476,18 @@ def _backend_parity_audit_errors(
 def verify_report_directory(
     run_dir: Path, *, backend_parity_reports: list[Path] | None = None
 ) -> dict[str, Any]:
-    """Validate provenance gates and numerical artifacts for both evaluation splits."""
+    """Validate provenance gates and numerical artifacts for both evaluation splits.
+
+    Args:
+        run_dir: Reanalysis run directory. It must contain ``reanalysis_manifest.json``, ``report_export_timing.json``, and ``config.yaml``.
+        backend_parity_reports: Optional cross-backend parity report paths. They are required when the manifest's backend-parity disposition is ``cross_backend_requires_checkpoint_parity``.
+
+    Returns:
+        Dict with ``schema_version``, ``status`` (``"passed"`` or ``"failed"``), ``evidence_class`` (always ``"historical_exploratory_not_confirmatory"``), ``run_dir``, ``checkpoint_sha256``, the verified deleted dirty source records and their count, ``backend_parity_reports``, and ``errors``. When a root artifact is missing, only ``status`` and ``errors`` are returned.
+
+    Raises:
+        TypeError: If the resolved config is not an object.
+    """
     errors: list[str] = []
     manifest_path = run_dir / "reanalysis_manifest.json"
     timing_path = run_dir / "report_export_timing.json"
@@ -1638,6 +1672,14 @@ def verify_report_directory(
 
 
 def main() -> int:
+    """Verify a numerical report directory and print the result.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=Path, help="Historical checkpoint reanalysis directory")
     parser.add_argument(

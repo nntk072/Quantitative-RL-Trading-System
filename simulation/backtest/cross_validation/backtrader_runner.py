@@ -23,18 +23,18 @@ def run_backtest(
     strategy: type[bt.Strategy] = CrossOverStrategy,
     **kwargs: Any,
 ) -> bt.Cerebro:
-    """Run a backtest with the given data feed and strategy.
+    """Run ``strategy`` on ``data_feed`` in Backtrader and print summary statistics.
 
-    Returns the ``cerebro`` instance after the run so callers can inspect
-    analyzers or portfolio value.
+    Uses 100,000 starting cash and 0.1% commission, attaches Sharpe, drawdown, returns and
+    trade analyzers, prints their results, and opens a candlestick plot.
 
     Args:
-        data_feed: Data feed used by the operation described above.
-        strategy: Strategy used to select or evaluate trades.
-        **kwargs: Kwargs used by the operation described above.
+        data_feed: Backtrader data feed to add to the engine.
+        strategy: Strategy class to run.
+        **kwargs: Parameters forwarded to ``cerebro.addstrategy``.
 
     Returns:
-        Result of run a backtest with the given data feed and strategy.
+        The ``bt.Cerebro`` instance after the run, for inspecting analyzers or portfolio value.
     """
     cerebro = bt.Cerebro()
     cerebro.adddata(data_feed)
@@ -70,13 +70,20 @@ def run_backtest(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run a standalone Backtrader strategy from a local CSV file.
+    """Run a single Backtrader backtest from a local CSV file.
+
+    The ``macd`` and ``ema_macd`` choices both run the signal-following strategy with
+    actions from ``trading.baselines.macd_ema50_baseline``; ``crossover`` uses the
+    moving-average crossover strategy.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
 
     Returns:
-        Numeric result returned by ``main``.
+        Process exit code, always ``0`` on success.
+
+    Raises:
+        SystemExit: If the file given by ``--data-path`` does not exist.
     """
     import argparse
 

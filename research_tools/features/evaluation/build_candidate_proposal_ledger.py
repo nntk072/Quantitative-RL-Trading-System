@@ -40,7 +40,10 @@ from features.context.trade_setup_candidates import (
 from features.technical.indicators import atr as calculate_atr
 from market_data.loading import build_tick_books
 from market_data.loading.market_data_ingestion import run_pipeline
-from simulation.environment.trading_environment_factory import strategy_from_cfg
+from simulation.environment.trading_environment_factory import (
+    configured_min_sl_points,
+    strategy_from_cfg,
+)
 from trading.orders import place_strategy_order
 
 ROOT = repository_root(__file__)
@@ -80,6 +83,12 @@ def _sha256_file(path: Path) -> str:
 
 
 def _training_input_hashes(cfg: DictConfig) -> dict[str, str]:
+    """Verify each training input against the local data manifest and return its SHA-256 hashes.
+
+    Raises:
+        ValueError: If an input is absent from the manifest, or its size or SHA-256 differs from the
+            the manifest.
+    """
     manifest = json.loads(DATA_MANIFEST.read_text(encoding="utf-8"))
     by_path = {str(item["path"]): item for item in manifest["files"]}
     spec = cfg.data.datasets.training
@@ -182,14 +191,19 @@ def _production_menus(
     entry_price: float,
     reachable_distance: float,
 ) -> CandidateProposalGeometry | None:
+    """Return the production geometry menu for a candidate, or ``None`` when it has none.
+
+    Raises:
+        ValueError: If ``risk.rr_range`` does not contain exactly two values.
+    """
     atr_value = pd.to_numeric(pd.Series([row.get("atr_5", np.nan)]), errors="coerce").iloc[0]
     atr = float(atr_value) if np.isfinite(atr_value) and atr_value > 0.0 else 0.0
     min_distance = max(
-        float(cfg.risk.get("min_sl_points", 0.0)),
+        configured_min_sl_points(cfg),
         float(cfg.risk.get("min_sl_atr_mult", 0.5)) * atr,
     )
     max_tp_distance = float(reachable_distance)
-    rr_values = tuple(float(value) for value in cfg.risk.get("rr_range", (1.5, 5.0)))
+    rr_values = tuple(float(value) for value in cfg.risk.get("rr_range", (1.0, 5.0)))
     if len(rr_values) != 2:
         raise ValueError("risk.rr_range must contain exactly two values")
     rr_bounds = (rr_values[0], rr_values[1])
@@ -240,7 +254,31 @@ def build_ledger(
     config_path: Path,
     ttl_minutes: int = PROPOSAL_TTL_MINUTES,
 ) -> dict[str, Any]:
-    """Generate training-only candidate proposals and a coverage/refusal census."""
+    """Generate training-only candidate proposals and a coverage/refusal census.
+
+    Args:
+        cfg: Resolved configuration. It is changed in place: ``entry_ideas`` is enabled and the
+            cache directory is redirected to the census cache.
+        output_dir: Directory for the proposal packet. It must not already exist; it is created.
+        config_path: Path of the configuration file, recorded relative to the repository.
+        ttl_minutes: Proposal time-to-live in minutes. It must be positive.
+
+    Returns:
+        Manifest dict for the packet, with its status and schema version, the input and source
+        hashes, the decision and eligibility contracts, event and proposal counts, and the output
+        file hashes.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already exists.
+        ValueError: If ``ttl_minutes`` is not positive.
+        ValueError: If the configuration does not enable ``env.strategy_actions``.
+        ValueError: If the training M1 bars are empty, have duplicate timestamps, or lack session
+            labels or IDs.
+        ValueError: If the training feature matrix does not align uniquely to the M1 index.
+        ValueError: If the features lack ``atr_5``, which production structural geometry requires.
+        ValueError: If the configured training TickBook is missing.
+        AssertionError: If a candidate with catalog members lacks its semantic metadata.
+    """
     if output_dir.exists():
         raise FileExistsError(f"refusing to overwrite existing proposal packet: {output_dir}")
     if ttl_minutes <= 0:
@@ -385,6 +423,21 @@ def build_ledger(
                 _row: pd.Series = row,
                 _position: int = int(position),
             ) -> CandidateProposalGeometry | None:
+                """Return the production geometry for one entry price.
+
+                Args:
+                    price: Entry price at which the production geometry is evaluated.
+                    _candidate: Catalog candidate captured from the enclosing loop as a default
+                        value.
+                    _row: Decision-time feature row captured from the enclosing loop as a default
+                        value.
+                    _position: Position of the row in the bar index, captured from the enclosing
+                        loop. It selects the reachable distance.
+
+                Returns:
+                    Production ``CandidateProposalGeometry`` for the entry price, or None when no
+                    geometry is available.
+                """
                 geometry = _production_menus(
                     cfg=cfg,
                     strategy=strategy,
@@ -591,6 +644,11 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the candidate proposal ledger from the command-line config and output directory.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

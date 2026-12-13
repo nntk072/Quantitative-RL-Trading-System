@@ -32,7 +32,6 @@ from integrations.mt5.robot.cross_over_robot import CrossOverRobot
 load_dotenv()
 configure_logging()
 
-# Configuration from environment variables with sensible defaults
 terminal_path = os.getenv("MT5_TERMINAL_PATH", r"C:\Program Files\MetaTrader 5\terminal64.exe")
 login = os.getenv("LOGIN", "")
 password = os.getenv("PASSWORD", "")
@@ -49,15 +48,24 @@ logger.info(f"Lot size: {lot_size}")
 logger.info(f"Paper trading: {paper_trading}")
 logger.info("=" * 60)
 
-# Global robot instance - will be created lazily
 _cross_over_robot: CrossOverRobot | None = None
 
 
 def get_robot() -> CrossOverRobot:
-    """Lazy initialization of the trading robot.
+    """Return the shared robot, creating it on first call after logging in to MT5.
+
+    Creation logs in through ``ensure_mt5_logged_in``, builds an H1 ``MT5Data``
+    for ``symbol``, a ``CrossOverStrategy`` on that data, an ``MT5Trader``, and
+    the ``CrossOverRobot``. Later calls return the same instance.
 
     Returns:
-        Result of lazy initialization of the trading robot.
+        The shared ``CrossOverRobot``.
+
+    Raises:
+        RuntimeError: If ``PAPER_TRADING`` is false. The check runs before any MT5 call.
+        RuntimeError: Raised by ``ensure_mt5_logged_in`` if the terminal fails to
+            initialize or the login is rejected.
+        ValueError: Raised by ``ensure_mt5_logged_in`` if ``LOGIN`` is not an integer.
     """
     global _cross_over_robot
 
@@ -74,7 +82,6 @@ def get_robot() -> CrossOverRobot:
             terminal_path=terminal_path,
         )
 
-        # Initialize components
         eurusd_h1_data = MT5Data(symbol, mt5.TIMEFRAME_H1)
         cross_over_strategy = CrossOverStrategy(eurusd_h1_data)
         mt5_trader = MT5Trader()
@@ -83,8 +90,6 @@ def get_robot() -> CrossOverRobot:
         )
 
     return _cross_over_robot
-
-    # Scheduler setup: run every 60 minutes
 
 
 scheduler = sched.scheduler(time.time, time.sleep)
@@ -108,7 +113,14 @@ def schedule_hourly() -> None:
 
 
 def start_scheduler() -> None:
-    """Start the hourly scheduler in a daemon thread."""
+    """Start the hourly scheduler in a daemon thread.
+
+    The first cycle is queued at zero delay. The thread does not keep the process alive.
+
+    Returns:
+        The started daemon thread. The annotation is ``None``, so callers should
+        not depend on the value.
+    """
     scheduler.enter(0, 1, schedule_hourly)
     t = threading.Thread(target=scheduler.run, daemon=True)
     t.start()
@@ -116,7 +128,10 @@ def start_scheduler() -> None:
 
 
 def main() -> None:
-    """Run once when requested, otherwise schedule hourly cycles."""
+    """Run one cycle and exit with ``--once``. Otherwise run one cycle, then schedule hourly cycles.
+
+    Without ``--once``, the process blocks until Ctrl+C.
+    """
     parser = argparse.ArgumentParser(description="Run the single-symbol MT5 demo.")
     parser.add_argument("--once", action="store_true", help="Run one cycle and exit.")
     args = parser.parse_args()
@@ -129,7 +144,6 @@ def main() -> None:
     logger.info("Starting scheduler (every 60 minutes)...")
     logger.info("Press Ctrl+C to stop.")
 
-    # Run one immediate cycle to show it's working
     logger.info("Running initial trade cycle...")
     run_job()
     start_scheduler()

@@ -35,7 +35,7 @@
 - `decisioning/observation_state.py` (stable account-vector input width)
 - `decisioning/actions.py` and `decisioning/observations.py` (checkpoint schemas)
 - `models/factory/` owns encoder ID resolution; `learning/rl/agent.py` composes the selected encoder with PPO/SAC.
-- `docs/model_variants.md` is generated from `config/variant_catalog.yaml`; it links architecture IDs to comparison families without duplicating run settings.
+- `docs/reference/model_variants.md` is generated from `config/variant_catalog.yaml`; it links architecture IDs to comparison families without duplicating run settings.
 - SB3-specific policies and distributions stay in `learning/rl/`; the dependency
   gate prevents framework imports from entering `models/`.
 - Model modules do not depend on the learning backend.

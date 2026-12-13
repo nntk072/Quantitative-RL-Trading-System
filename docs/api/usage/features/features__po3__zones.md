@@ -8,13 +8,13 @@ This page contains 3 public callable records owned by `features.po3.zones`. Stat
 
 **Purpose:** A drawable FVG/IFVG zone rectangle.
 
-**Exact API:** {py:obj}`features.po3.zones.FVGZone` · **Source:** [features/po3/zones.py:33](../../../../features/po3/zones.py#L33)
+**Exact API:** {py:obj}`features.po3.zones.FVGZone` · **Source:** [features/po3/zones.py:32](../../../../features/po3/zones.py#L32)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `build_fvg_zones`](../../../../features/po3/zones.py#L127)
+1. [production caller: `build_fvg_zones`](../../../../features/po3/zones.py#L134)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -41,7 +41,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return zones
 ```
 
-2. [production caller: `build_fvg_zones_for_plot`](../../../../features/po3/zones.py#L236)
+2. [production caller: `build_fvg_zones_for_plot`](../../../../features/po3/zones.py#L247)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -64,9 +64,9 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
                     )
                 )
 
-                # --- LTF IFVG: start at confirmation candle on LTF ---
     ltf_bars = resample(m1_bars, ltf)  # type: ignore[arg-type]
     if len(ltf_bars) >= 3:
+        ltf_fvg = detect_fvg(ltf_bars, config=fvg_config)
 # … caller assertions omitted …
 ```
 
@@ -81,7 +81,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Build drawable zone rectangles from PO3 signal columns.
 
-**Exact API:** {py:obj}`features.po3.zones.build_fvg_zones` · **Source:** [features/po3/zones.py:58](../../../../features/po3/zones.py#L58)
+**Exact API:** {py:obj}`features.po3.zones.build_fvg_zones` · **Source:** [features/po3/zones.py:57](../../../../features/po3/zones.py#L57)
 
 **Inputs and outputs:**
 
@@ -102,6 +102,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   list[FVGZone]: One zone per formation event, ordered by start timestamp.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``max_zone_bars`` is negative, or ``bars`` and ``signals`` do not have
+      identical
+      indexes.
   ```
 
 **Observed usage:**
@@ -150,7 +158,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build drawable FVG/IFVG zones from native HTF/LTF candles (plot-only).
 
-**Exact API:** {py:obj}`features.po3.zones.build_fvg_zones_for_plot` · **Source:** [features/po3/zones.py:174](../../../../features/po3/zones.py#L174)
+**Exact API:** {py:obj}`features.po3.zones.build_fvg_zones_for_plot` · **Source:** [features/po3/zones.py:185](../../../../features/po3/zones.py#L185)
 
 **Inputs and outputs:**
 
@@ -158,16 +166,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   m1_bars: One-minute OHLCV bars used to build the sequences.
-  htf: Text or path value identifying the htf.
-  ltf: Text or path value identifying the ltf.
-  fvg_config: Fvg config used by the operation described above.
-  ifvg_config: Ifvg config used by the operation described above.
+  htf: Higher timeframe label for the FVG zones.
+  ltf: Lower timeframe label for the IFVG zones.
+  fvg_config: Gap detection settings; defaults apply when ``None``.
+  ifvg_config: IFVG confirmation settings; defaults apply when ``None``.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``build_fvg_zones_for_plot``, in the declared order.
+  Zones sorted by start timestamp; empty when ``m1_bars`` is empty.
   ```
 
 **Observed usage:**

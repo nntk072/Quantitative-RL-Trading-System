@@ -40,14 +40,30 @@ class ActionDecodingMixin(RuntimeMixinBase):
         action: int | float | np.ndarray[Any, Any],
         feat_row: FeatureRow | pd.Series | None,
     ) -> tuple[int, float, float, str]:
-        """Decode strategy action.
+        """Decode a strategy or trade-setup action vector into an entry decision.
+
+        Raw coordinates are clipped to ``[-1, 1]`` and mapped to the unit interval
+        (``u = 0.5 * (raw + 1)``). For trade-setup schemas the categorical coordinate selects a
+        candidate: a no-trade choice or an ineligible candidate (rejected as
+        ``trade_setup_inactive``) holds. Otherwise the strategy's ``context_direction``, optionally
+        overridden by the agent's direction coordinate, gives the side; low entry intensity holds.
+        Risk fraction maps ``u`` into ``risk_frac_range``. The stop anchor, target fraction,
+        target selections, exit mode, stop and target modes, and simplex logits are written to
+        ``self._selected_*`` attributes, and ``self._decision_action`` records the raw and unit
+        coordinates. Mutates the entry diagnostics counters and those attributes.
 
         Args:
-            action: Action to apply to the current state.
-            feat_row: Feature values for the current market bar.
+            action: Action vector with exactly ``action_schema.width`` finite entries.
+            feat_row: Feature values for the current bar; ``None`` forces a hold.
 
         Returns:
-            Values returned by ``_decode_strategy_action``, in the declared order.
+            ``(direction, risk_frac, rr_ratio, tp_mode)``. ``direction`` is ``1``, ``-1`` or ``0``;
+            ``rr_ratio`` is the selected target fraction; ``tp_mode`` is the decoded target mode, or
+            ``"rr"`` when no target-mode dimension is present and agent target modes are off.
+
+        Raises:
+            ValueError: If the vector width differs from the schema width, any value is not
+                finite, or a trade-setup schema has no categorical setup coordinate.
         """
         assert isinstance(
             self.action_schema,
@@ -81,7 +97,12 @@ class ActionDecodingMixin(RuntimeMixinBase):
             candidate_id = trade_setup_id_from_box(float(raw[candidate_index]))
             candidate = trade_setup_candidate(candidate_id)
             self._selected_trade_setup = candidate
-            candidate_mask = self._trade_setup_mask_for_step()
+            offered = getattr(self, "_offered_trade_setup_mask", None)
+            candidate_mask = (
+                offered[1]
+                if offered is not None and offered[0] == int(self.step_idx)
+                else self._trade_setup_mask_for_step()
+            )
             candidate_eligible = candidate_id == NO_TRADE_ID or (
                 feat_row is not None and bool(candidate_mask[candidate_id] > 0.0)
             )
@@ -168,20 +189,19 @@ class ActionDecodingMixin(RuntimeMixinBase):
             r_lo, r_hi = self.risk_frac_range
             risk_frac = r_lo + float(u[indices["risk"]]) * (r_hi - r_lo)
             rr_ratio = self._selected_tp_fraction
-        # Extract stop/risk for the non-categorical strategy action schema.
         elif u.size == self.action_schema.width:
             sl_raw = float(raw[indices["stop"]])
             self._selected_sl_anchor = float(np.clip(sl_raw + 1.0, 0.0, 2.0))
             r_lo, r_hi = self.risk_frac_range
             risk_frac = r_lo + float(u[indices["risk"]]) * (r_hi - r_lo)
             if self.allow_multi_tp:
-                # Extract tp1_sel, tp2_sel, tp3_sel (raw unit-interval 0..1)
                 self._selected_tp_selections = (
                     float(u[indices["tp1_sel"]]),
                     float(u[indices["tp2_sel"]]),
                     float(u[indices["tp3_sel"]]),
                 )
-                # rr_ratio from tp3 (primary TP slot) for legacy downstream use
+                # The tp3 selection (primary TP slot) is the target fraction and is also
+                # passed downstream as the legacy rr_ratio value.
                 self._selected_tp_fraction = float(u[indices["tp3_sel"]])
                 rr_ratio = self._selected_tp_fraction
             else:
@@ -192,11 +212,9 @@ class ActionDecodingMixin(RuntimeMixinBase):
             risk_frac = self.risk_frac_range[0]
             rr_ratio = 0.0
 
-            # Extract exit dim
         if u.size > exit_idx and self.allow_ema_exit:
             self._selected_exit_mode = "ema_21" if float(u[exit_idx]) >= 0.5 else "structural"
 
-            # Decode sl_mode
         self._selected_sl_mode = "structural"
         self._sl_mode_explicit = False
         if trade_setup_mode and geometry is not None:
@@ -213,7 +231,6 @@ class ActionDecodingMixin(RuntimeMixinBase):
         else:
             self._selected_sl_mode = self.sl_mode
 
-            # Decode tp_mode
         self._tp_mode_explicit = False
         if trade_setup_mode and geometry is not None and geometry.has_tp_mode:
             self._selected_tp_mode = geometry.tp_mode
@@ -232,7 +249,6 @@ class ActionDecodingMixin(RuntimeMixinBase):
             tp_mode = self.tp_mode if self.allow_agent_tp_mode else "rr"
             self._selected_tp_mode = tp_mode
 
-            # Decode z1/z2 for simplex
         if simplex_offset and u.size > z_idx + 1:
             self._selected_tp_z = (float(u[z_idx]), float(u[z_idx + 1]))
         else:
@@ -257,13 +273,18 @@ class ActionDecodingMixin(RuntimeMixinBase):
     def _decode_continuous_action(
         self, action: int | float | np.ndarray[Any, Any]
     ) -> tuple[int, float, float, str]:
-        """Decode continuous action.
+        """Decode a single continuous coordinate into a side and risk fraction.
+
+        Positive values go long and negative values go short, with ``risk_frac`` equal to
+        ``max_risk_frac`` times the absolute value; zero holds with zero risk. ``rr_ratio`` is the
+        lower bound of ``rr_ratio_range`` and the target mode is ``"rr"``.
 
         Args:
-            action: Action to apply to the current state.
+            action: Scalar, or an array whose first element is used (empty arrays count as 0).
 
         Returns:
-            Values returned by ``_decode_continuous_action``, in the declared order.
+            ``(direction, risk_frac, rr_ratio, tp_mode)`` where ``direction`` is ``1`` long, ``-1``
+            short or ``0`` hold.
         """
         tp_mode = "rr"
         if isinstance(action, np.ndarray):
@@ -285,18 +306,23 @@ class ActionDecodingMixin(RuntimeMixinBase):
     def _decode_discrete_action(
         self, action: int | float | np.ndarray[Any, Any]
     ) -> tuple[int, float, float, str]:
-        """Decode discrete action.
+        """Decode the 20-way discrete action into a side, risk level and reward-to-risk level.
+
+        ``0`` holds. ``1``-``9`` enter long and ``10``-``18`` enter short; within each block the index
+        ``idx`` selects ``risk_frac_range`` at its low, middle or high (``idx // 3``) and
+        ``rr_ratio_range`` at its low, middle or high (``idx % 3``). Any other value, including
+        ``19`` (exit), holds here.
 
         Args:
-            action: Action to apply to the current state.
+            action: Discrete action id.
 
         Returns:
-            Values returned by ``_decode_discrete_action``, in the declared order.
+            ``(direction, risk_frac, rr_ratio, tp_mode)`` where ``direction`` is ``1`` long, ``-1``
+            short or ``0`` hold.
         """
         tp_mode = "rr"
         risk_frac = self.risk_frac_range[0]
         rr_ratio = self.rr_ratio_range[0]
-        # Discrete actions
         if action == 0:
             discrete_action = 0
         elif 1 <= action <= 9:
@@ -333,7 +359,7 @@ class ActionDecodingMixin(RuntimeMixinBase):
             ]
             risk_frac = risk_levels[risk_variant]
             rr_ratio = rr_levels[rr_variant]
-        else:  # action == 19
+        else:
             discrete_action = 0
             risk_frac = self.risk_frac_range[0]
             rr_ratio = self.rr_ratio_range[0]
@@ -342,13 +368,17 @@ class ActionDecodingMixin(RuntimeMixinBase):
     def _decode_direction_action(
         self, action: int | float | np.ndarray[Any, Any]
     ) -> tuple[int, float, float, str]:
-        """Decode flat, long, or short without setup-derived controls.
+        """Decode flat, long or short without setup-derived controls.
 
         Args:
-            action: One categorical direction value: flat, long, or short.
+            action: One finite categorical value: ``0`` flat, ``1`` long, ``2`` short.
 
         Returns:
-            Direction, default risk fraction, default reward/risk ratio, and mode.
+            ``(direction, risk_frac, rr_ratio, "rr")`` with the lower bound of each range as the
+            default risk fraction and reward-to-risk ratio.
+
+        Raises:
+            ValueError: If the action is not a single finite value equal to ``0``, ``1`` or ``2``.
         """
         value = np.asarray(action).reshape(-1)
         if value.size != 1 or not np.isfinite(value.astype(np.float64)).all():
@@ -364,14 +394,21 @@ class ActionDecodingMixin(RuntimeMixinBase):
         action: int | float | np.ndarray[Any, Any],
         feat_row: FeatureRow | pd.Series | None = None,
     ) -> tuple[int, float, float, str]:
-        """Decode strategy, continuous, or discrete actions through their stable schemas.
+        """Decode an action under the configured action mode and apply entry-risk holds.
+
+        Resets the per-decision selection state, then delegates to the direction-only, strategy,
+        continuous or discrete decoder in that priority order. An entry is converted to a hold
+        when ``risk_frac`` does not exceed ``risk_floor`` (only when ``fixed_risk_usd <= 0``), or in
+        ``dollar_band`` mode when the implied dollar risk is below ``risk_band_hold_below_usd``.
+        Each such hold increments ``hold_risk_floor``.
 
         Args:
-            action: Action to apply to the current state.
+            action: Raw action in the active action space.
             feat_row: Feature values for the current market bar.
 
         Returns:
-            Values returned by ``_decode_action``, in the declared order.
+            ``(direction, risk_frac, rr_ratio, tp_mode)`` where ``direction`` is ``1`` long, ``-1``
+            short or ``0`` hold.
         """
         self._selected_sl_anchor = 0.0
         self._selected_trade_setup = None

@@ -16,11 +16,9 @@ class CrossOverStrategy(bt.Strategy):
     )
 
     def __init__(self) -> None:
-        # Keep a reference to the "close" line in the data[0] dataseries
-        """Initialize CrossOverStrategy and its owned state."""
+        """Create the close line, the two moving averages with their crossover, and a MACD."""
         self.dataclose = self.datas[0].close
 
-        # Create the moving average indicators
         self.ma_short = bt.indicators.SimpleMovingAverage(
             self.dataclose,
             period=self.p.ma_short_period,
@@ -30,43 +28,37 @@ class CrossOverStrategy(bt.Strategy):
             period=self.p.ma_long_period,
         )
 
-        # Add MACD indicator
         self.macd = bt.indicators.MACD(
             self.dataclose, period_me1=12, period_me2=26, period_signal=9
         )
 
-        # To keep track of pending orders
         self.order = None
         self.buyprice = None
         self.buycomm = None
 
-        # Add a CrossOver indicator
         self.crossover = bt.indicators.CrossOver(self.ma_short, self.ma_long)
 
     def log(self, txt: str, dt: object | None = None, doprint: bool = False) -> None:
-        """Logging function.
+        """Print ``txt`` prefixed by the date when printing is enabled.
 
         Args:
-            txt: Text or path value identifying the txt.
-            dt: Dt used by the operation described above.
-            doprint: Whether to enable or require the doprint.
+            txt: Message to print.
+            dt: Date or datetime shown before the message; defaults to the current bar's date.
+            doprint: Print even when the ``printlog`` parameter is false.
         """
         if self.params.printlog or doprint:  # type: ignore[attr-defined]
             dt = dt or self.datas[0].datetime.date(0)
             print(f"{dt.isoformat() if hasattr(dt, 'isoformat') else str(dt)} {txt}")
 
     def notify_order(self, order) -> None:
-        """Update strategy state when a broker order changes status.
+        """Log fills and clear the pending order when the broker reports a final status.
 
         Args:
-            order: Order used by the operation described above.
+            order: Backtrader order whose status changed; ``Submitted`` and ``Accepted`` are ignored.
         """
         if order.status in [order.Submitted, order.Accepted]:
-            # Buy/Sell order submitted/accepted to/by broker - Nothing to do
             return
 
-            # Check if an order has been completed
-            # Attention: broker could reject order if not enough cash
         if order.status in [order.Completed]:
             if order.isbuy():
                 self.log(
@@ -76,7 +68,7 @@ class CrossOverStrategy(bt.Strategy):
                 )
                 self.buyprice = order.executed.price
                 self.buycomm = order.executed.comm
-            else:  # Sell
+            else:
                 self.log(
                     f"SELL EXECUTED, Price: {order.executed.price:.2f}, "
                     f"Cost: {order.executed.value:.2f}, "
@@ -86,14 +78,13 @@ class CrossOverStrategy(bt.Strategy):
         elif order.status in [order.Canceled, order.Margin, order.Rejected]:
             self.log("Order Canceled/Margin/Rejected")
 
-            # Reset orders
         self.order = None
 
     def notify_trade(self, trade) -> None:
-        """Record the result when a broker trade closes.
+        """Log gross and net profit when a trade closes.
 
         Args:
-            trade: Trade used by the operation described above.
+            trade: Backtrader trade; ignored until ``isclosed`` is true.
         """
         if not trade.isclosed:
             return
@@ -101,26 +92,21 @@ class CrossOverStrategy(bt.Strategy):
         self.log(f"OPERATION PROFIT, GROSS: {trade.pnl:.2f}, NET: {trade.pnlcomm:.2f}")
 
     def next(self) -> None:
-        # Log the closing price of the series
         """Evaluate the latest bar and submit a crossover order when eligible."""
         self.log(f"Close: {self.dataclose[0]:.2f}")
 
-        # Check if an order is pending
         if self.order:
             return
 
-            # Check if we are in the market
         if not self.position:
-            # Not yet in market, look for buy signal
-            if self.crossover > 0:  # if ma_short crosses above ma_long
+            if self.crossover > 0:
                 self.log(f"BUY CREATE, {self.dataclose[0]:.2f}")
-                self.order = self.buy()  # Keep track of the created order
+                self.order = self.buy()
 
         else:
-            # Already in market, look for sell signal
-            if self.crossover < 0:  # if ma_short crosses below ma_long
+            if self.crossover < 0:
                 self.log(f"SELL CREATE, {self.dataclose[0]:.2f}")
-                self.order = self.sell()  # Keep track of the created order
+                self.order = self.sell()
 
     def stop(self) -> None:
         """Report final strategy state after the backtest ends."""

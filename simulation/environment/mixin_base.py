@@ -11,13 +11,15 @@ class RuntimeMixinBase:
     if TYPE_CHECKING:
 
         def __getattr__(self, name: str) -> Any:
-            """Process RuntimeMixinBase.
+            """Declare that mixins may read attributes provided by the composed environment.
+
+            Defined only for static type checking; never executed at runtime.
 
             Args:
-                name: Name used to identify the requested file, artifact, or item.
+                name: Attribute name looked up on the composed environment.
 
             Returns:
-                Result of process RuntimeMixinBase.
+                The attribute value (typed ``Any``).
             """
             ...
 

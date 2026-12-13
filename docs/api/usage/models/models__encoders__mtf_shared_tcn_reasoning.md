@@ -6,9 +6,9 @@ This page contains 3 public callable records owned by `models.encoders.mtf_share
 
 **Kind:** class · **Status:** stable · **Owner:** `models.encoders.mtf_shared_tcn_reasoning`
 
-**Purpose:** One shared causal TCN processes all nine timeframe streams.
+**Purpose:** Nine-stream MTF encoder with per-stream adapters feeding one shared causal TCN core.
 
-**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:77](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L77)
+**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:81](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L81)
 
 **Observed usage:**
 
@@ -65,16 +65,18 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.mtf_shared_tcn_reasoning`
 
-**Purpose:** Return the shared encoder architecture and stream map for checkpoint provenance.
+**Purpose:** Describe the shared-core architecture for checkpoint provenance.
 
-**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.encoder_provenance` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:131](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L131)
+**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.encoder_provenance` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:148](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L148)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Dict with ``encoder_id``, ``adapter_width``, ``branch_count``, ``shared_core``,
+  ``token_dim``, ``latent_dim``, ``attention_heads``, ``attention_feedforward_dim``,
+  and ``htf_summary_type`` (``"shared_causal_tcn"``).
   ```
 
 **Observed usage:**
@@ -123,22 +125,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.mtf_shared_tcn_reasoning`
 
-**Purpose:** Encode multiple timeframe streams with a shared temporal convolution.
+**Purpose:** Encode the nine streams through the shared core and attend over their tokens.
 
-**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:149](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L149)
+**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:168](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L168)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping of stream sequences, masks, and account tensors.
+  observations: Mapping with each stream's ``seq`` ``[batch, time, features]`` and
+      ``seq_mask`` ``[batch, time]`` pair, plus ``account`` ``[batch, account_dim]``.
   ```
 
 - **Returns:**
 
   ```text
-  Fused latent representation with account context.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the pooled cross-timeframe latent
+  followed by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -152,7 +156,7 @@ instance = SharedTCNMTFReasoningEncoder(...)
 result = instance.forward(observations=...)
 ```
 
-**Lifecycle context:** This callable participates in `SharedTCNMTFReasoningEncoder`: One shared causal TCN processes all nine timeframe streams. Related public lifecycle methods: {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.encoder_provenance`, {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.forward`
+**Lifecycle context:** This callable participates in `SharedTCNMTFReasoningEncoder`: Nine-stream MTF encoder with per-stream adapters feeding one shared causal TCN core. Related public lifecycle methods: {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.encoder_provenance`, {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

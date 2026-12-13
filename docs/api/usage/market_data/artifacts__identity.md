@@ -15,13 +15,13 @@ This page contains 1 public callable records owned by `artifacts.identity`. Stat
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
+  path: File to hash, read in 8 MiB chunks.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``file_sha256``.
+  Lowercase SHA-256 hex digest of the file contents.
   ```
 
 **Observed usage:**

@@ -14,7 +14,7 @@ This page contains 3 public callable records owned by `trading.risk.budget`. Sta
 
 **Observed usage:**
 
-1. [production caller: `approve_dynamic_risk`](../../../../trading/risk/budget.py#L66)
+1. [production caller: `approve_dynamic_risk`](../../../../trading/risk/budget.py#L76)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -50,7 +50,7 @@ def approve_dynamic_risk(
 
 **Purpose:** Approve risk after applying policy, account, and execution-cost limits.
 
-**Exact API:** {py:obj}`trading.risk.budget.approve_dynamic_risk` · **Source:** [trading/risk/budget.py:36](../../../../trading/risk/budget.py#L36)
+**Exact API:** {py:obj}`trading.risk.budget.approve_dynamic_risk` · **Source:** [trading/risk/budget.py:40](../../../../trading/risk/budget.py#L40)
 
 **Inputs and outputs:**
 
@@ -68,7 +68,8 @@ def approve_dynamic_risk(
 - **Returns:**
 
   ```text
-  Approved risk and the policy cap used to constrain it.
+  Approved risk and the policy cap used to constrain it, plus the
+  requested amount and execution reserve.
   ```
 
 **Observed usage:**
@@ -100,7 +101,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/account-state-risk-prop-constraints.ipynb)
+2. [tutorial example: `account-state-risk-prop-constraints · code cell 2`](../../../../docs/subjects/trading-risk-and-execution/examples/account-state-risk-prop-constraints.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -152,7 +153,7 @@ print(
 
 **Purpose:** Resolve a non-negative dollar risk request from equity and a fraction.
 
-**Exact API:** {py:obj}`trading.risk.budget.risk_budget_from_equity` · **Source:** [trading/risk/budget.py:23](../../../../trading/risk/budget.py#L23)
+**Exact API:** {py:obj}`trading.risk.budget.risk_budget_from_equity` · **Source:** [trading/risk/budget.py:27](../../../../trading/risk/budget.py#L27)
 
 **Inputs and outputs:**
 
@@ -160,13 +161,13 @@ print(
 
   ```text
   equity: Current account equity in account currency.
-  risk_fraction: Numeric value used for the risk fraction.
+  risk_fraction: Fraction of equity to risk.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``risk_budget_from_equity``.
+  ``max(0, equity * risk_fraction)`` in account currency.
   ```
 
 **Observed usage:**

@@ -11,7 +11,13 @@ from market_data.transforms.align import align_timeframes, timeframe_close_times
 
 
 def build_synthetic_alignment_example() -> pd.DataFrame:
-    """Return one HTF event aligned correctly and with a deliberately naive fill."""
+    """Return one HTF event aligned correctly and with a deliberately naive fill.
+
+    Returns:
+        DataFrame on a one-minute index with ``causal_close_available``, the M5 event aligned only
+        after its bar closes, and ``naive_open_available``, the same event forward-filled from the
+        bar open, which exposes it early.
+    """
     minute_index = pd.date_range("2025-01-01 00:00", periods=20, freq="1min", tz="UTC")
     m1 = pd.DataFrame(index=minute_index)
     htf_index = pd.date_range("2025-01-01 00:00", periods=4, freq="5min", tz="UTC")
@@ -27,7 +33,11 @@ def build_synthetic_alignment_example() -> pd.DataFrame:
 
 
 def plot_feature_availability_example(output: Path) -> None:
-    """Write a labeled synthetic HTF availability comparison figure."""
+    """Write a labeled synthetic HTF availability comparison figure.
+
+    Args:
+        output: Destination path for the PNG figure. Its parent directory is created.
+    """
     import matplotlib.pyplot as plt
 
     frame = build_synthetic_alignment_example()

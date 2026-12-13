@@ -62,7 +62,15 @@ def _definitions(tree: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef |
     """Return definitions that own runtime behavior and need source documentation."""
 
     def overloaded(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-        """Return whether a function definition is a static overload stub."""
+        """Return whether a function definition is a static overload stub.
+
+        Args:
+            node: Function definition to inspect.
+
+        Returns:
+            ``True`` when one of the node's decorators is ``overload``, either as a bare name or
+            as an attribute such as ``typing.overload``.
+        """
         return any(
             (isinstance(decorator, ast.Name) and decorator.id == "overload")
             or (isinstance(decorator, ast.Attribute) and decorator.attr == "overload")
@@ -130,7 +138,20 @@ def _comment_metrics(path: Path) -> tuple[int, int, int, list[dict[str, Any]]]:
 
 
 def audit_sources(root: Path, source_paths: Iterable[Path]) -> dict[str, Any]:
-    """Measure AST docstring and lexical comment inventory for source paths."""
+    """Measure AST docstring and lexical comment inventory for source paths.
+
+    Args:
+        root: Repository root. Each path is reported relative to it.
+        source_paths: Python source files to measure. They are sorted before use. A file
+            that fails to parse is recorded in ``parse_errors`` and skipped.
+
+    Returns:
+        Dictionary of counts. It holds the file and line totals, the number of definitions
+        and how many carry a docstring, the Google-style and NumPy-style section counts,
+        the module docstring count, the explicit ``__all__`` export counts, the comment
+        token counts, the low-signal comment candidates with their total and list, and
+        ``parse_errors``.
+    """
     source_paths = sorted(source_paths)
     definitions = all_documented = module_docstrings = documented = google = numpy = 0
     comments = standalone = inline = 0
@@ -200,7 +221,21 @@ def audit_sources(root: Path, source_paths: Iterable[Path]) -> dict[str, Any]:
 
 
 def audit_tests(root: Path, test_paths: Iterable[Path]) -> dict[str, Any]:
-    """Count test modules and AST test cases by path-based suite ownership."""
+    """Count test modules and AST test cases by path-based suite ownership.
+
+    Args:
+        root: Repository root. Each path is reported relative to it.
+        test_paths: Python test files to count. Each file is parsed with ``ast`` and not
+            imported. The suite is the directory directly under ``tests/``, or
+            ``"legacy"`` for files outside it.
+
+    Returns:
+        Dictionary with the total file count, the count of test modules (names starting
+        with ``test_`` or ending with ``_test.py``), the count of functions and methods
+        named ``test_*``, and the count of classes with a ``test_*`` method directly in
+        their body. It also carries the file, module, and function counts broken down by
+        suite.
+    """
     suite_python_files: Counter[str] = Counter()
     suite_test_modules: Counter[str] = Counter()
     suite_cases: Counter[str] = Counter()
@@ -401,7 +436,18 @@ def _percent(numerator: int, denominator: int) -> float | None:
 
 
 def build_audit(root: Path = ROOT) -> dict[str, Any]:
-    """Return a deterministic snapshot of tracked and unignored repository files."""
+    """Return a deterministic snapshot of tracked and unignored repository files.
+
+    Args:
+        root: Repository root to audit. Defaults to the module ``ROOT``.
+
+    Returns:
+        Dictionary with the ``repository`` path, the ``head_and_branch`` lines from
+        ``git rev-parse``, the ``production`` and ``tests`` audit sections, the file
+        accountability section, and a ``documentation`` section. The documentation section
+        counts tracked Markdown pages under ``docs`` and reports which package directories
+        lack a ``README.md``.
+    """
     git_paths = _git_paths(root)
     tracked = [path for path in git_paths if path.is_file()]
     packages = _package_names(root)
@@ -450,7 +496,17 @@ def build_audit(root: Path = ROOT) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the repository source, test, and documentation inventory."""
+    """Print the repository source, test, and documentation inventory.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. ``--root`` selects the repository and
+            ``--include-comment-candidates`` keeps the low-signal comment list in the output.
+
+    Returns:
+        ``1`` when the production audit recorded any parse errors, otherwise ``0``. The
+        JSON audit is printed to standard output before the status is returned.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--include-comment-candidates", action="store_true")

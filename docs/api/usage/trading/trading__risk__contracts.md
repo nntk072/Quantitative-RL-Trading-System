@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `trading.risk.contracts`. 
 
 **Purpose:** Risk-policy result for one requested trade.
 
-**Exact API:** {py:obj}`trading.risk.contracts.RiskDecision` · **Source:** [trading/risk/contracts.py:60](../../../../trading/risk/contracts.py#L60)
+**Exact API:** {py:obj}`trading.risk.contracts.RiskDecision` · **Source:** [trading/risk/contracts.py:70](../../../../trading/risk/contracts.py#L70)
 
 **Inputs and outputs:**
 
@@ -54,7 +54,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate requested risk without depending on a broker or policy model.
 
-**Exact API:** {py:obj}`trading.risk.contracts.RiskPolicy` · **Source:** [trading/risk/contracts.py:83](../../../../trading/risk/contracts.py#L83)
+**Exact API:** {py:obj}`trading.risk.contracts.RiskPolicy` · **Source:** [trading/risk/contracts.py:100](../../../../trading/risk/contracts.py#L100)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -81,7 +81,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Account risk state provided to a risk policy.
 
-**Exact API:** {py:obj}`trading.risk.contracts.RiskState` · **Source:** [trading/risk/contracts.py:24](../../../../trading/risk/contracts.py#L24)
+**Exact API:** {py:obj}`trading.risk.contracts.RiskState` · **Source:** [trading/risk/contracts.py:23](../../../../trading/risk/contracts.py#L23)
 
 **Inputs and outputs:**
 
@@ -140,7 +140,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate requested risk against the current account state.
 
-**Exact API:** {py:obj}`trading.risk.contracts.RiskPolicy.decide` · **Source:** [trading/risk/contracts.py:86](../../../../trading/risk/contracts.py#L86)
+**Exact API:** {py:obj}`trading.risk.contracts.RiskPolicy.decide` · **Source:** [trading/risk/contracts.py:103](../../../../trading/risk/contracts.py#L103)
 
 **Inputs and outputs:**
 

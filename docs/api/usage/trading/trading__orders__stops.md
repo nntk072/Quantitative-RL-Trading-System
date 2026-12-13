@@ -1,14 +1,14 @@
 # Trading · `orders.stops`
 
-This page contains 3 public callable records owned by `trading.orders.stops`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 4 public callable records owned by `trading.orders.stops`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `filter_sl_candidates`
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.orders.stops`
 
-**Purpose:** Keep SL levels on the correct side and at least ``min_dist`` away.
+**Purpose:** Keep SL levels strictly on the protective side and at least ``min_dist`` away.
 
-**Exact API:** {py:obj}`trading.orders.stops.filter_sl_candidates` · **Source:** [trading/orders/stops.py:77](../../../../trading/orders/stops.py#L77)
+**Exact API:** {py:obj}`trading.orders.stops.filter_sl_candidates` · **Source:** [trading/orders/stops.py:79](../../../../trading/orders/stops.py#L79)
 
 **Inputs and outputs:**
 
@@ -16,15 +16,15 @@ This page contains 3 public callable records owned by `trading.orders.stops`. St
 
   ```text
   direction: Signed trade direction: 1 for long and -1 for short.
-  entry_price: Price at which the position was opened.
-  candidates: Items supplied for the candidates, in input order.
-  min_dist: Numeric value used for the min dist.
+  entry_price: Proposed entry price.
+  candidates: ``(name, level)`` pairs in input order.
+  min_dist: Minimum entry-to-stop distance in price units.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``filter_sl_candidates``, in the declared order.
+  The surviving ``(name, level)`` pairs in input order.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -52,35 +52,36 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the PO3 manipulation state that filters structural stops.
 
-**Exact API:** {py:obj}`trading.orders.stops.manipulation_state` · **Source:** [trading/orders/stops.py:49](../../../../trading/orders/stops.py#L49)
+**Exact API:** {py:obj}`trading.orders.stops.manipulation_state` · **Source:** [trading/orders/stops.py:50](../../../../trading/orders/stops.py#L50)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
+  row: Feature row with the ``po3_manipulation_*`` flags.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``manipulation_state``.
+  ``"done"`` when the manipulation has ended, else ``"against"`` while it
+  is active, else ``"none"``. The ended flag takes precedence.
   ```
 
 **Observed usage:**
 
-1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L270)
+1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L366)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        standard_deviation_timeframes = (
-            (str(trade_setup.setup_timeframe),)
-            if str(trade_setup.idea) == "standard_deviation"
-            else None
-        )
+            known = bool(np.isfinite(value))
+            if smallest_mult > 0.0:
+                min_dist = max(float(min_dist), smallest_mult * float(value) if known else np.inf)
+            if largest_mult > 0.0:
+                max_dist = largest_mult * float(value) if known else 0.0
     state = manipulation_state(feat_row)
     buf = stop_buffer(buffer_pts)
     stops, stop_audit = stop_menu(
@@ -95,36 +96,96 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/trading/index`
 
-## `stop_menu`
+## `stop_buffer`
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.orders.stops`
 
-**Purpose:** Build structural stops and audit every rejected level.
+**Purpose:** Return the configured structural stop buffer, clamped at zero.
 
-**Exact API:** {py:obj}`trading.orders.stops.stop_menu` · **Source:** [trading/orders/stops.py:108](../../../../trading/orders/stops.py#L108)
+**Exact API:** {py:obj}`trading.orders.stops.stop_buffer` · **Source:** [trading/orders/stops.py:67](../../../../trading/orders/stops.py#L67)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  strategy: Strategy used to select or evaluate trades.
-  direction: Signed trade direction: 1 for long and -1 for short.
-  entry_price: Price at which the position was opened.
-  row: Row index or record being processed.
-  min_dist: Numeric value used for the min dist.
-  buffer: Numeric value used for the buffer.
-  manipulation: Text or path value identifying the manipulation.
-  htf: Items supplied for the htf, in input order.
-  min_timeframe: Text or path value identifying the min timeframe.
-  standard_deviation_timeframes: Items supplied for the standard deviation timeframes, in input order.
-  price_increment: Price increment used by the operation described above.
+  buffer_pts: Configured buffer in price points.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any]]`` values.
+  ``max(float(buffer_pts), 0.0)``.
+  ```
+
+**Observed usage:**
+
+1. [production caller: `place_strategy_order`](../../../../trading/orders/entries.py#L367)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            if smallest_mult > 0.0:
+                min_dist = max(float(min_dist), smallest_mult * float(value) if known else np.inf)
+            if largest_mult > 0.0:
+                max_dist = largest_mult * float(value) if known else 0.0
+    state = manipulation_state(feat_row)
+    buf = stop_buffer(buffer_pts)
+    stops, stop_audit = stop_menu(
+        strategy,
+        direction=direction,
+        entry_price=float(entry_price),
+        row=feat_row,
+# … caller assertions omitted …
+```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
+## `stop_menu`
+
+**Kind:** function · **Status:** stable · **Owner:** `trading.orders.stops`
+
+**Purpose:** Build structural stops and audit every rejected level.
+
+**Exact API:** {py:obj}`trading.orders.stops.stop_menu` · **Source:** [trading/orders/stops.py:113](../../../../trading/orders/stops.py#L113)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  strategy: Provides ``sl_candidates(direction=, row=)`` and optionally
+      ``sl_reference`` and ``manipulation_filter`` (``"against"`` or ``"follow"``).
+  direction: Signed trade direction: 1 for long and -1 for short.
+  entry_price: Proposed entry price.
+  row: Feature row at the decision time; only fields known then are read.
+  min_dist: Minimum entry-to-stop distance in price units.
+  buffer: Distance added beyond each reference level, in price units.
+  manipulation: PO3 manipulation state from ``manipulation_state``.
+  htf: Higher timeframes whose swing references may supply stops.
+  min_timeframe: Lowest reference timeframe allowed to supply a stop.
+  standard_deviation_timeframes: Active standard-deviation entry
+      timeframes, or ``None`` when no such entry is active.
+  price_increment: Tick size for stop rounding, or ``None`` for no rounding.
+  ```
+
+- **Returns:**
+
+  ```text
+  ``(menu, audit)``. ``menu`` holds ``(name, stop_price, distance)``
+  for eligible stops, nearest first. ``audit`` lists every considered
+  level with its status (``eligible`` or ``rejected``) and reason.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``1``, ``price_increment``
+      is not finite and positive, or a timeframe label is unknown.
   ```
 
 **Observed usage:**

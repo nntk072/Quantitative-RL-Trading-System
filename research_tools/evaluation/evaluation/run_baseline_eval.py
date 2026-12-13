@@ -47,7 +47,17 @@ from trading.baselines import (  # noqa: E402
 
 
 def build_strategies(bars: pd.DataFrame) -> dict[str, BaseStrategy]:
-    """Instantiate each precomputed baseline over the evaluation bars."""
+    """Instantiate each precomputed baseline over the evaluation bars.
+
+    Args:
+        bars: OHLCV bars for the evaluation period. Its length sets the bar count of the
+            buy-and-hold baselines, and the other baselines are computed from it.
+
+    Returns:
+        Dictionary mapping each baseline name (``always_flat``, ``buy_and_hold``, ``ema_macd_rsi``,
+        ``breakout``, ``session_momentum``, ``macd_histogram``, and ``rsi_mean_reversion``) to its
+        strategy instance. ``always_flat`` is buy-and-hold with size zero.
+    """
     return {
         "always_flat": BuyAndHoldStrategy(n_bars=len(bars), size=0.0),
         "buy_and_hold": BuyAndHoldStrategy(n_bars=len(bars)),
@@ -62,7 +72,11 @@ def build_strategies(bars: pd.DataFrame) -> dict[str, BaseStrategy]:
 def _discrete_signal_actions(
     name: str, bars: pd.DataFrame, *, start_index: int
 ) -> pd.Series | None:
-    """Build exit-capable actions for the precomputed signal-series arms."""
+    """Build exit-capable actions for the precomputed signal-series arms.
+
+    Raises:
+        ValueError: If ``start_index`` is outside the bar series.
+    """
     if name == "macd_histogram":
         targets = macd_baseline(bars)
     elif name == "rsi_mean_reversion":
@@ -77,7 +91,14 @@ def _discrete_signal_actions(
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments."""
+    """Parse CLI arguments.
+
+    Returns:
+        Parsed namespace with ``bars_csv``, ``features_csv`` (``None`` when omitted), ``train_end``
+        (default ``"2025-12-31"``), ``test_start`` (default ``"2026-01-01"``), ``strategies`` (a
+        list of baseline names; default ``always_flat``, ``buy_and_hold``, ``ema_macd_rsi``, and
+        ``breakout``), and ``out_dir`` (default ``"outputs/rl_runs"``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bars-csv", required=True, help="OHLCV CSV with DatetimeIndex")
     parser.add_argument("--features-csv", help="Feature CSV; defaults to numeric bars columns")
@@ -106,7 +127,12 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Evaluate baselines on a configured report split and persist metrics."""
+    """Evaluate baselines on a configured report split and persist metrics.
+
+    Raises:
+        SystemExit: If the test split is empty.
+        TypeError: If the bar index is not a ``DatetimeIndex``.
+    """
     args = parse_args()
     bars = pd.read_csv(args.bars_csv, index_col=0, parse_dates=True)
     features = (
@@ -166,6 +192,21 @@ def main() -> None:
             *,
             env: Any = env,
         ) -> Any:
+            """Return the action for one observation, preferring a precomputed signal action.
+
+            Args:
+                obs: Observation from the environment. It is not used; the action is read from the
+                    bar index of ``env``.
+                _strategy: Baseline strategy bound when the closure is created.
+                _discrete_actions: Precomputed discrete action series, or ``None``. When present,
+                    its value at the environment's current step is returned instead of the strategy
+                    action.
+                env: Environment whose ``step_idx`` selects the bar. Keyword-only.
+
+            Returns:
+                An ``int`` discrete action when ``_discrete_actions`` is set; otherwise a
+                one-element ``float32`` NumPy array holding the strategy's action at ``step_idx``.
+            """
             del obs
             if _discrete_actions is not None:
                 return int(_discrete_actions.iloc[env.step_idx])

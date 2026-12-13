@@ -416,7 +416,8 @@ def test_environment_and_backtest_reconcile_realized_and_open_account_transition
 
 @pytest.mark.parametrize(
     ("tick_execution_required", "randomized_fill_latency_ms", "tick_slippage"),
-    [(True, 0.0, 0.0), (True, 0.0, 0.1), (True, 30.0, 0.1), (False, 30.0, 0.0)],
+    # The cap must cover the 0.2-point spread plus any adverse move, or the entry is refused.
+    [(True, 0.0, 0.0), (True, 0.0, 0.5), (True, 30.0, 0.5), (False, 30.0, 0.0)],
 )
 @pytest.mark.parametrize(("env_action", "direction"), [(1, 1), (10, -1)])
 def test_environment_and_backtest_match_on_one_shared_tick_execution_trace(
@@ -484,7 +485,9 @@ def test_environment_and_backtest_match_on_one_shared_tick_execution_trace(
     env.step(env_action)
     env_open = next(event for event in env.trade_log if event["type"] == "open")
     assert env.position is not None
-    expected_open_price = 100.2 + tick_slippage if direction == 1 else 100.0 - tick_slippage
+    # Tick-based entry slippage: the fill tick's bid equals the bar open (100.0), so the adverse
+    # move from the open is zero and the entry pays no slippage.
+    expected_open_price = 100.2 if direction == 1 else 100.0
     expected_mark_price = 100.0 if direction == 1 else 100.2
     expected_entry_equity = (
         50_000.0
@@ -534,7 +537,9 @@ def test_environment_and_backtest_match_on_one_shared_tick_execution_trace(
     env_close = next(event for event in env.trade_log if event["type"] == "close")
     backtest_open = result["trades"].loc[result["trades"]["type"] == "open"].iloc[0]
     backtest_close = result["trades"].loc[result["trades"]["type"] == "close"].iloc[0]
-    expected_close_price = 99.5 - tick_slippage if direction == 1 else 99.7 + tick_slippage
+    # Tick-based closes: a long sells the 99.5 bid, 0.5 below the bar close (100.0), capped;
+    # a short buys the 99.7 ask, above the bar close by no adverse amount.
+    expected_close_price = 99.5 - min(tick_slippage, 0.5) if direction == 1 else 99.7
     assert env_open["price"] == pytest.approx(expected_open_price)
     assert env_open["equity"] == pytest.approx(expected_entry_equity)
     assert backtest_open["equity"] == pytest.approx(expected_entry_equity)
