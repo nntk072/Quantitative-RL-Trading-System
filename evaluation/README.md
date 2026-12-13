@@ -18,7 +18,7 @@ Evaluation should reconcile from trade/equity ledgers. It reports observed
 historical outcomes, not a guarantee of future performance. Previously
 exposed periods must not be represented as untouched confirmation.
 
-See the [evaluation guide](../docs/modules/evaluation.md),
+See the [evaluation guide](../docs/reference/packages/evaluation.md),
 [evaluation flow](../docs/architecture/data_flow.md), and
 [validation protocol](../docs/research/validation_protocol.md).
 

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="648pt" height="201.6pt" viewBox="0 0 648 201.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.6, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 201.6 
+L 648 201.6 
+L 648 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 13.272232 138.065186 
+L 114.708156 138.065186 
+Q 122.412151 138.065186 122.412151 135.890291 
+L 122.412151 72.81834 
+Q 122.412151 70.643445 114.708156 70.643445 
+L 13.272232 70.643445 
+Q 5.568238 70.643445 5.568238 72.81834 
+L 5.568238 135.890291 
+Q 5.568238 138.065186 13.272232 138.065186 
+z
+" clip-path="url(#p7defa3eab2)" style="fill: #d55e00; stroke: #555555; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 141.672136 138.065186 
+L 243.10806 138.065186 
+Q 250.812055 138.065186 250.812055 135.890291 
+L 250.812055 72.81834 
+Q 250.812055 70.643445 243.10806 70.643445 
+L 141.672136 70.643445 
+Q 133.968142 70.643445 133.968142 72.81834 
+L 133.968142 135.890291 
+Q 133.968142 138.065186 141.672136 138.065186 
+z
+" clip-path="url(#p7defa3eab2)" style="fill: #ffffff; stroke: #555555; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 270.07204 138.065186 
+L 371.507964 138.065186 
+Q 379.211959 138.065186 379.211959 135.890291 
+L 379.211959 72.81834 
+Q 379.211959 70.643445 371.507964 70.643445 
+L 270.07204 70.643445 
+Q 262.368046 70.643445 262.368046 72.81834 
+L 262.368046 135.890291 
+Q 262.368046 138.065186 270.07204 138.065186 
+z
+" clip-path="url(#p7defa3eab2)" style="fill: #ffffff; stroke: #555555; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 398.471944 138.065186 
+L 499.907868 138.065186 
+Q 507.611863 138.065186 507.611863 135.890291 
+L 507.611863 72.81834 
+Q 507.611863 70.643445 499.907868 70.643445 
+L 398.471944 70.643445 
+Q 390.76795 70.643445 390.76795 72.81834 
+L 390.76795 135.890291 
+Q 390.76795 138.065186 398.471944 138.065186 
+z
+" clip-path="url(#p7defa3eab2)" style="fill: #ffffff; stroke: #555555; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 526.871848 138.065186 
+L 628.307772 138.065186 
+Q 636.011767 138.065186 636.011767 135.890291 
+L 636.011767 72.81834 
+Q 636.011767 70.643445 628.307772 70.643445 
+L 526.871848 70.643445 
+Q 519.167854 70.643445 519.167854 72.81834 
+L 519.167854 135.890291 
+Q 519.167854 138.065186 526.871848 138.065186 
+z
+" clip-path="url(#p7defa3eab2)" style="fill: #009e73; stroke: #555555; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(13.197694 101.930722)">Run ends: attempt status</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(30.823319 111.19291)">failed (validator)</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(152.010098 101.930722)">Artifact validator re-</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(142.098848 111.19291)">run on the same attempt</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(273.766252 101.930722)">Original attempt record</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(290.709377 111.19291)">left unchanged</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(401.595531 97.188378)">Separate record written</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(398.489281 106.450566)">under reports/attempt_re</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(423.342406 115.935253)">verifications/</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(528.52856 101.930722)">Admitted or refused (CLI</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif" transform="translate(542.034185 111.19291)">exit status 0 or 1)</text>
+   </g>
+   <g id="patch_7">
+    <path d="M 120.558565 104.354316 
+Q 128.188467 104.354316 134.812139 104.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+    <path d="M 130.812139 102.354316 
+L 134.812139 104.354316 
+L 130.812139 106.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 248.958469 104.354316 
+Q 256.588371 104.354316 263.212043 104.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+    <path d="M 259.212043 102.354316 
+L 263.212043 104.354316 
+L 259.212043 106.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 377.358373 104.354316 
+Q 384.988275 104.354316 391.611947 104.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+    <path d="M 387.611947 102.354316 
+L 391.611947 104.354316 
+L 387.611947 106.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 505.758277 104.354316 
+Q 513.388179 104.354316 520.011851 104.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+    <path d="M 516.011851 102.354316 
+L 520.011851 104.354316 
+L 516.011851 106.354316 
+" style="fill: none; stroke: #555555; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #555555" x="324" y="194.974935" transform="rotate(-0 324 194.974935)">The reverification writes a separate record; the original attempt record is not edited.</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="3.00024" y="11.358521" transform="rotate(-0 3.00024 11.358521)">Artifact admission and reverification (what changed, and what did not)</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p7defa3eab2">
+   <rect x="3.00024" y="17.358521" width="641.99952" height="181.241239"/>
+  </clipPath>
+ </defs>
+</svg>

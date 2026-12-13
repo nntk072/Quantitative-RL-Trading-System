@@ -7,6 +7,12 @@ constants stay local to this module.
 
 from __future__ import annotations
 
+import argparse
+import io
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
@@ -34,8 +40,12 @@ WHITE = "#ffffff"
 
 @figure_style
 def architecture_figure() -> Figure:
-    """Package layout as sketched in the architecture block of AGENTS.md."""
-    fig, ax = canvas(11.5, 5.0, "System architecture (package layout as sketched in AGENTS.md)")
+    """Conceptual package layout; the generated dependency graph is authoritative."""
+    fig, ax = canvas(
+        11.5,
+        5.0,
+        "Package layout (conceptual; the generated dependency graph lists the actual imports)",
+    )
     ax.set_ylim(-0.08, 1.0)
     width = 0.13
     xs = [0.01, 0.18, 0.35, 0.52, 0.69, 0.86]
@@ -71,7 +81,7 @@ def architecture_figure() -> Figure:
     draw_arrow(ax, (xs[0] + width, 0.095), (xs[1], 0.095))
     draw_caption(
         ax,
-        "Arrows are the AGENTS.md sketch links: features to learning, compute to learning, "
+        "Arrows show the intended layering: features to learning, compute to learning, "
         "experiments to training, evaluation to simulation and reports.",
         y=-0.05,
     )
@@ -253,8 +263,8 @@ def reverification_flow_figure() -> Figure:
         ("run ends: attempt status failed (validator)", ORANGE),
         ("artifact validator re-run on the same attempt", WHITE),
         ("original attempt record left unchanged", WHITE),
-        ("separate reverification record written under reports/", WHITE),
-        ("admitted or refused, with the reason (CLI exit 0 or 1)", GREEN),
+        ("separate record written under reports/attempt_reverifications/", WHITE),
+        ("admitted or refused (CLI exit status 0 or 1)", GREEN),
     ]
     nodes = [
         Node(x, 0.34, 0.17, 0.36, text, colour, size=8, wrap=24)
@@ -268,10 +278,64 @@ def reverification_flow_figure() -> Figure:
     return fig
 
 
+ROOT = Path(__file__).resolve().parents[2]
+FIGURE_DIR = ROOT / "docs/_static/figures"
+SVG_RC = {"svg.hashsalt": "qrl-schematic", "svg.fonttype": "none"}
+
+PUBLISHED: dict[str, Callable[[], Figure]] = {
+    "architecture-overview": architecture_figure,
+    "trade-lifecycle": trade_lifecycle_figure,
+    "observation-to-order": observation_to_order_figure,
+    "higher-timeframe-alignment": htf_alignment_figure,
+    "artifact-reverification": reverification_flow_figure,
+}
+
+
+def render_svg(builder: Callable[[], Figure]) -> bytes:
+    """Return the SVG bytes of one schematic; the output is byte-identical across runs."""
+    figure = builder()
+    buffer = io.BytesIO()
+    with plt.rc_context(SVG_RC):
+        figure.savefig(buffer, format="svg", metadata={"Date": None})
+    plt.close(figure)
+    return buffer.getvalue()
+
+
+def main(argv: list[str] | None = None, *, directory: Path = FIGURE_DIR) -> int:
+    """Write the published schematics (--write) or fail when a committed SVG has drifted (--check)."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--write", action="store_true", help="write the SVG files")
+    mode.add_argument("--check", action="store_true", help="fail if committed SVG files differ")
+    args = parser.parse_args(argv)
+    drifted: list[str] = []
+    for name, builder in PUBLISHED.items():
+        target = directory / f"{name}.svg"
+        content = render_svg(builder)
+        if args.write:
+            directory.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        elif not target.is_file() or target.read_bytes() != content:
+            drifted.append(str(target))
+    if args.check and drifted:
+        print("Schematic figures are out of date; run schematic_diagrams --write:")
+        print("\n".join(f"- {path}" for path in drifted))
+        return 1
+    print(f"{len(PUBLISHED)} schematic figures {'written' if args.write else 'are current'}.")
+    return 0
+
+
 __all__ = [
+    "PUBLISHED",
     "architecture_figure",
     "htf_alignment_figure",
+    "main",
     "observation_to_order_figure",
+    "render_svg",
     "reverification_flow_figure",
     "trade_lifecycle_figure",
 ]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

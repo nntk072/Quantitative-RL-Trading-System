@@ -17,9 +17,9 @@ executable between bar boundaries.
 
 ## Key terms
 
-- [Quote](../../glossary.md)
-- [Availability time](../../glossary.md)
-- [M1 / M3 / M5](../../glossary.md)
+- [Quote](../../reference/glossary.md)
+- [Availability time](../../reference/glossary.md)
+- [M1 / M3 / M5](../../reference/glossary.md)
 
 ## Explanation
 
@@ -71,7 +71,7 @@ See the [contract reference](../../reference/subjects/ticks-and-resampling.md) f
 
 - [Prepare market data](../../how-to/prepare_market_data.md) before constructing
   bars or quote caches.
-- For quote execution, use the [tick execution notebook](../../learn/tutorials/advanced/tick_execution.ipynb)
+- For quote execution, use the [tick execution notebook](../../tutorials/notebooks/advanced/tick_execution.ipynb)
   and the execution subject guide.
 - For a resampling example, run the notebook embedded below.
 
@@ -88,8 +88,6 @@ The input and output contract is kept with the [reference page](../../reference/
 - The notebook assertions check the aggregate values on a small fixture.
 - Research evidence: no claim about fill quality or tick-feed completeness is
   made here.
-
-Independent QA: [five source-claim checks](../qa/ticks-and-resampling.md).
 
 ## Limits and common mistakes
 

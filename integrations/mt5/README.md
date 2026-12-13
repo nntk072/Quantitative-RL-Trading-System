@@ -54,4 +54,4 @@ idempotency, reconnection, and unsupported features explicit. Use fakes or a
 broker sandbox to test timeouts, rejections, partial execution, and duplicate
 requests. Focused coverage is under `tests/unit/live/` and integration tests;
 live deployment is a separate operator workflow. See the
-[integration guide](../../docs/modules/integrations.md).
+[integration guide](../../docs/reference/packages/integrations.md).

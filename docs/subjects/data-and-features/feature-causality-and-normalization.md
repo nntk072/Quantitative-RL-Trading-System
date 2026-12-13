@@ -16,11 +16,16 @@ rows without refitting.
 
 ## Key terms
 
-- [Availability time](../../glossary.md)
-- [Training mask](../../glossary.md)
-- [Normalization state](../../glossary.md)
+- [Availability time](../../reference/glossary.md)
+- [Training mask](../../reference/glossary.md)
+- [Normalization state](../../reference/glossary.md)
 
 ## Explanation
+
+A feature is causal when the value exposed at decision time uses only data that
+was available by that time. This is a timestamp contract, not just an
+indicator formula.
+
 
 ### The rule
 
@@ -56,9 +61,82 @@ feature calculation continuous while restricting fitted state to the fold.
   contract.
 - Dropping bars to enforce session eligibility alters rolling context.
 
+### Completed higher-timeframe bars
+
+The M1 spine is the decision-time reference. For open-stamped bars, a higher
+timeframe candle becomes visible at its close, not at its open. The canonical
+alignment helper shifts a higher-timeframe series before forward-filling it;
+when availability timestamps are provided, it aligns the value at those
+close times (including shortened scheduled-session bars). Secondary symbols
+are joined backward as-of so the selected source timestamp is not later than
+the primary timestamp.
+
+```text
+M1 decision time t → latest source bar with availability_time ≤ t
+```
+
+Never backward-fill market inputs. When a caller has already moved an event to
+its actual availability timestamp, it must not accidentally shift that event a
+second time; see the `completed_bars` contract in
+[`market_data/transforms/align.py`](../../../market_data/transforms/align.py).
+
+```{figure} ../../_static/figures/higher-timeframe-alignment.svg
+:alt: A higher-timeframe bar is visible only after it closes: a decision at 10:30 uses the 09:00 H1 bar, which is available from 10:00, and not the 10:00 bar, which is available from 11:00.
+:width: 100%
+
+Higher-timeframe values follow the causality rule: visible only after the bar closes, with no backward fill.
+```
+
+### Fitting statistics
+
+The `frozen_fold` normalization mode fits rolling statistics on training
+observations only, then forward-fills the final available training statistics
+through validation. `legacy_masked_window` keeps its historical calendar-row
+window for fitting, then carries the last training statistics through held-out
+rows. State the mode with the fold/split used.
+
+### Causality audit
+
+For each feature, identify:
+
+1. the raw source columns and source timeframe;
+2. the event/candle completion time needed to calculate it;
+3. any confirmation or invalidation delay;
+4. the alignment and missing-value behavior;
+5. the fitting partition for normalization;
+6. a prefix test showing that appending future rows does not change past
+   feature values.
+
+The repository has prefix-causality tests for assembled and real-market
+features. See [data time and validation](../../concepts/data_time_and_validation.md),
+[feature catalog](../../reference/feature_catalog.md), and
+[causality tests](../../../tests/unit/features/test_assembled_causality.py).
+
+### Cache identity
+
+The content hash includes the feature-cache version, relevant resolved feature
+and session configuration, full time indexes and selected OHLCV/spread fields
+for both instruments, train mask, normalization mode when non-legacy, and
+timeframe inputs. Cache invalidation therefore depends on content identity as
+well as `FEATURE_CACHE_VERSION`.
+
+### Decision-time sequence
+
+```mermaid
+sequenceDiagram
+    participant H as Higher-timeframe candle
+    participant F as Aligned feature row
+    participant P as M1-close decision
+    Note over H: The candle is still forming, and its final values are unknown.
+    F->>P: Before H1 close: latest completed candle
+    H-->>F: H1 closes, and its final values become available
+    F->>P: Next M1-close decision: completed H1 value
+```
+
+
 ## Worked example
 
-The [causal-feature notebook](../../learn/tutorials/02_causal_features.ipynb)
+The [causal-feature notebook](../../tutorials/notebooks/02_causal_features.ipynb)
 compares a source timeframe with the values made visible on the decision
 timeline. Its example uses a bounded fixture and does not claim predictive
 value.
@@ -96,8 +174,6 @@ The input and output contract is kept with the [reference page](../../reference/
   invariance for its registered configurations.
 - Research evidence: prefix tests verify a software property for their named
   inputs; they do not establish profitable trading behavior.
-
-Independent QA: [five source-claim checks](../qa/feature-causality-and-normalization.md).
 
 ## Limits and common mistakes
 

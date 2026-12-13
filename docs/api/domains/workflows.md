@@ -10,4 +10,4 @@ The package boundary separates run orchestration from scientific interpretation.
 
 ## Entry points
 
-Read [training and experiments](../../framework/training_and_experiments), [evaluation and artifacts](../../framework/evaluation_and_artifacts), the [evaluation tutorial](../../learn/tutorials/05_evaluation.ipynb), and [experiment design](../../concepts/experiment_design). Generated references: {doc}`training <../generated/training/index>`, {doc}`evaluation <../generated/evaluation/index>`, {doc}`experiments <../generated/experiments/index>`, and {doc}`artifacts <../generated/artifacts/index>`.
+Read [training and experiments](../../architecture/runtime/training), [evaluation and artifacts](../../architecture/runtime/evaluation), the [evaluation tutorial](../../tutorials/notebooks/05_evaluation.ipynb), and [experiment design](../../subjects/evaluation-and-research/experiment-design-controls-ablations). Generated references: {doc}`training <../generated/training/index>`, {doc}`evaluation <../generated/evaluation/index>`, {doc}`experiments <../generated/experiments/index>`, and {doc}`artifacts <../generated/artifacts/index>`.

@@ -17,9 +17,9 @@ value is present or eligible.
 
 ## Key terms
 
-- [Observation schema](../../glossary.md)
-- [Action mask](../../glossary.md)
-- [Availability time](../../glossary.md)
+- [Observation schema](../../reference/glossary.md)
+- [Action mask](../../reference/glossary.md)
+- [Availability time](../../reference/glossary.md)
 
 ## Explanation
 

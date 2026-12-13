@@ -12,11 +12,11 @@ This subject groups confirmed swings, liquidity sweeps, paired-symbol SMT, PO3 s
 
 ## Key terms
 
-- [Availability time](../../glossary.md)
-- [SMT](../../glossary.md)
-- [PO3](../../glossary.md)
-- [FVG](../../glossary.md)
-- [IFVG](../../glossary.md)
+- [Availability time](../../reference/glossary.md)
+- [SMT](../../reference/glossary.md)
+- [PO3](../../reference/glossary.md)
+- [FVG](../../reference/glossary.md)
+- [IFVG](../../reference/glossary.md)
 
 ## Explanation
 

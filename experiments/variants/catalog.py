@@ -20,7 +20,7 @@ from training.configuration.variant_resolution import (
 from training.configuration.variant_risk_policy import load_variant_ftmo_config
 
 CATALOG_PATH = PROJECT_ROOT / "config" / "variant_catalog.yaml"
-CATALOG_PAGE_PATH = PROJECT_ROOT / "docs" / "model_variants.md"
+CATALOG_PAGE_PATH = PROJECT_ROOT / "docs" / "reference" / "model_variants.md"
 _COMPARISON_TYPES = {"descriptive", "ladder", "matched", "screening"}
 _ROLES = {"candidate", "control", "reference", "rung", "treatment"}
 _DOMAINS = {"data", "environment", "learning", "representation", "trading"}

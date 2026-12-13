@@ -10,7 +10,7 @@ The framework supports historical research; it does not guarantee profitable tra
 - [Documentation index](docs/README.md)
 - [Python API reference](https://nntk072.github.io/Quantitative-RL-Trading-System/api/)
 - [System architecture](docs/architecture/README.md)
-- [Module guides](docs/modules/README.md)
+- [Module guides](docs/reference/packages/README.md)
 - [Concepts](docs/concepts/README.md)
 - [Reference contracts](docs/reference/README.md)
 - [Research and evidence](docs/research/README.md)

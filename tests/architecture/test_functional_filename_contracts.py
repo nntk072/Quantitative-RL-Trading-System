@@ -134,7 +134,9 @@ def test_active_repository_files_avoid_generic_placeholder_filenames() -> None:
 
 
 def test_operational_docs_match_live_market_cache_versions() -> None:
-    config_doc = (ROOT / "docs" / "config.md").read_text(encoding="utf-8")
+    config_doc = (ROOT / "docs" / "concepts" / "configuration_resolution.md").read_text(
+        encoding="utf-8"
+    )
     architecture_map = (ROOT / ".agents" / "architecture.md").read_text(encoding="utf-8")
 
     assert (

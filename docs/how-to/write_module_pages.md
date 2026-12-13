@@ -1,7 +1,7 @@
 # Write and maintain module pages
 
 Use this guide when you add or change a package page in
-[`docs/modules/`](../modules/README.md). The pages follow two published
+[`docs/reference/packages/`](../reference/packages/README.md). The pages follow two published
 standards:
 
 - [Diátaxis](https://diataxis.fr/): a module page is explanation plus reference
@@ -29,7 +29,7 @@ sections, such as *Run lifecycle*, may appear between *Inputs and outputs* and
 | Limitations | The boundaries of what the package guarantees. Not to-do items. |
 | Implementation reference | The source paths that implement the package. |
 
-[`README.md`](../modules/README.md) and `repository_layout.md` are not package
+[`README.md`](../reference/packages/README.md) and `repository_layout.md` are not package
 pages and are exempt.
 
 ## What is enforced
@@ -64,8 +64,8 @@ pages and are exempt.
 
 ## Adding a package page
 
-1. Create `docs/modules/<package>.md` with the required sections, in order.
-2. Add a row for it to [`docs/modules/README.md`](../modules/README.md).
+1. Create `docs/reference/packages/<package>.md` with the required sections, in order.
+2. Add a row for it to [`docs/reference/packages/README.md`](../reference/packages/README.md).
 3. Run `python -m tools.documentation.check_docs`, then
    `python -m tools.documentation.inventory --write`.
 4. Run `python -m pytest tests/architecture/test_documentation_contracts.py -q`.

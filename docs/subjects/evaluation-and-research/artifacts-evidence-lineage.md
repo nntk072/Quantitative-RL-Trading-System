@@ -15,7 +15,7 @@ A file digest identifies the bytes that were saved.
 
 ## Key terms
 
-- [Artifact and evidence levels](../../glossary.md)
+- [Artifact and evidence levels](../../reference/glossary.md)
 - [Artifact storage and provenance](../../reference/artifacts.md)
 - [Research result identity](../../research/result_identity_and_evidence.md)
 

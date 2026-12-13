@@ -18,9 +18,9 @@ splitter emits non-overlapping test folds.
 
 ## Key terms
 
-- [Walk-forward](../../glossary.md)
-- [Purge / embargo](../../glossary.md)
-- [OOS](../../glossary.md)
+- [Walk-forward](../../reference/glossary.md)
+- [Purge / embargo](../../reference/glossary.md)
+- [OOS](../../reference/glossary.md)
 
 ## Explanation
 
@@ -58,7 +58,7 @@ they do not define it.
 
 ## Worked example
 
-The [walk-forward notebook](../../learn/tutorials/06_walk_forward_validation.ipynb)
+The [walk-forward notebook](../../tutorials/notebooks/06_walk_forward_validation.ipynb)
 shows chronological partitions and the required gaps on a deterministic
 example. It is a procedure demonstration, not a performance result.
 
@@ -93,8 +93,6 @@ The input and output contract is kept with the [reference page](../../reference/
   fold-local feature fitting stays inside train indices.
 - Research evidence: this explanation makes no claim that any fold establishes
   generalization beyond its recorded data period.
-
-Independent QA: [five source-claim checks](../qa/splits-and-walk-forward.md).
 
 ## Limits and common mistakes
 

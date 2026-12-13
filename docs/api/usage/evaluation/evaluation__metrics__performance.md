@@ -238,7 +238,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/learn/tutorials/05_evaluation.ipynb)
+1. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/tutorials/notebooks/05_evaluation.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -717,7 +717,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/learn/tutorials/05_evaluation.ipynb)
+1. [tutorial example: `05_evaluation · code cell 2`](../../../../docs/tutorials/notebooks/05_evaluation.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -97,9 +97,11 @@ api_paths:
 - tools/documentation/check_docs.py
 - tools/documentation/check_notebooks.py
 - tools/documentation/configuration_reference.py
+- tools/documentation/deployment_reference.py
 - tools/documentation/figures.py
 - tools/documentation/function_docstrings.py
 - tools/documentation/inventory.py
+- tools/documentation/mermaid_lint.py
 - tools/documentation/package_dependency_model.py
 - tools/documentation/public_api_inventory.py
 - tools/quality/coverage_report.py
@@ -215,8 +217,11 @@ caller_paths:
 - tests/unit/tooling/test_configuration_reference.py
 - tests/unit/tooling/test_coverage_report.py
 - tests/unit/tooling/test_dependency_security_gate.py
+- tests/unit/tooling/test_code_diagrams.py
 - tests/unit/tooling/test_documentation_api_usage.py
 - tests/unit/tooling/test_documentation_inventory.py
+- tests/unit/tooling/test_figure_references.py
+- tests/unit/tooling/test_mermaid_lint.py
 - tests/unit/tooling/test_public_api.py
 - tests/unit/tooling/test_repository_audit.py
 - tests/unit/tooling/test_research_script_migration.py

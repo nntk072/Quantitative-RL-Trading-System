@@ -12,9 +12,9 @@ The order-block module records a price zone from the last opposing candle before
 
 ## Key terms
 
-- [Order block](../../glossary.md)
-- [Availability time](../../glossary.md)
-- [M1 / M3 / M5](../../glossary.md)
+- [Order block](../../reference/glossary.md)
+- [Availability time](../../reference/glossary.md)
+- [M1 / M3 / M5](../../reference/glossary.md)
 
 ## Explanation
 

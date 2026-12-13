@@ -26,4 +26,5 @@ run_experiment
 troubleshooting
 configuration_recipes
 write_module_pages
+diagram_conventions
 ```

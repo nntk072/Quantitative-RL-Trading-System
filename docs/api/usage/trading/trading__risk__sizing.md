@@ -227,36 +227,33 @@ def test_compute_sl_tp_long() -> None:
     assert tp == 112.0
 ```
 
-2. [tutorial example: `03_trading_and_risk · code cell 2`](../../../../docs/learn/tutorials/03_trading_and_risk.ipynb)
+2. [tutorial example: `stops-targets-multi-tp-exits · code cell 2`](../../../../docs/subjects/trading-risk-and-execution/examples/stops-targets-multi-tp-exits.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-import matplotlib.pyplot as plt
+from math import isclose
 
-from trading.risk.sizing import compute_lots, compute_sl_tp_long, stop_loss_risk_usd
+from trading.orders.selection import decode_tp_fractions, decode_tp_selections, validate_tp_levels
+from trading.risk.sizing import compute_sl_tp_long, compute_sl_tp_short
 
-entry = 100.0
-stop, target = compute_sl_tp_long(entry, last_swing_low=96.0, buffer_pts=0.5, rr_ratio=2.0)
-requested_risk_usd = 200.0
-lots = compute_lots(
-    equity=10_000.0,
-    risk_frac=0.02,
-    entry_price=entry,
-    sl_price=stop,
-    min_lot=0.01,
-    max_lot=100.0,
-    risk_usd=requested_risk_usd,
-)
-actual_risk = stop_loss_risk_usd(entry - stop, lots, contract_size=1.0)
+long_sl, long_tp = compute_sl_tp_long(100.0, 98.0, buffer_pts=1.0, rr_ratio=2.0)
+short_sl, short_tp = compute_sl_tp_short(100.0, 102.0, buffer_pts=1.0, rr_ratio=2.0)
+assert (long_sl, long_tp) == (97.0, 106.0)
+assert (short_sl, short_tp) == (103.0, 94.0)
+slots = decode_tp_selections(0, 1, 2, menu_size=3)
+assert slots == (0, 1, 2)
+assert decode_tp_selections(None, None, None, menu_size=3) == (None, None, 0)
+fractions = decode_tp_fractions(0.0, 0.0, slots)
+assert len(fractions) == 3 and isclose(sum(fractions), 1.0)
+assert validate_tp_levels(1, 100.0, long_sl, (102.0, 104.0, long_tp))
+assert not validate_tp_levels(1, 100.0, long_sl, (104.0, 102.0, long_tp))
 print(
     {
-        "entry": entry,
-        "stop": stop,
-        "target": target,
-        "lots": round(lots, 3),
-        "risk_usd": round(actual_risk, 2),
-        "reward_risk": (target - entry) / (entry - stop),
+        "long": (long_sl, long_tp),
+        "short": (short_sl, short_tp),
+        "slots": slots,
+        "fractions": fractions,
     }
 )
 ```

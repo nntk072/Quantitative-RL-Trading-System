@@ -13,10 +13,10 @@ An entry has a direction, a stop, and one or more targets. The order layer const
 
 ## Key terms
 
-- [Trade setup](../../glossary.md)
-- [Action schema](../../glossary.md)
-- [Risk budget](../../glossary.md)
-- [R multiple](../../glossary.md)
+- [Trade setup](../../reference/glossary.md)
+- [Action schema](../../reference/glossary.md)
+- [Risk budget](../../reference/glossary.md)
+- [R multiple](../../reference/glossary.md)
 
 ## Explanation
 

@@ -16,10 +16,10 @@ and what it is doing.
 
 ## Key terms
 
-- [Experiment run](../../glossary.md)
-- [Rollout geometry](../../glossary.md)
-- [Artifact](../../glossary.md)
-- [Variant](../../glossary.md)
+- [Experiment run](../../reference/glossary.md)
+- [Rollout geometry](../../reference/glossary.md)
+- [Artifact](../../reference/glossary.md)
+- [Variant](../../reference/glossary.md)
 
 ## Explanation
 
@@ -101,7 +101,7 @@ examples/triton-slurm-hardware-performance
 
 - Read the [Triton runbook](../../operations/triton.md) for current session,
   storage, and resource procedures.
-- Inspect the [compute module guide](../../modules/compute.md) for device,
+- Inspect the [compute module guide](../../reference/packages/compute.md) for device,
   precision, and scheduler responsibilities.
 - Read the [performance guide](../../operations/performance.md) before
   comparing data load, environment steps, learner updates, or artifact writes.

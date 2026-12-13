@@ -17,11 +17,11 @@ variants, use the experiment and evaluation workflows with a declared design.
 
 ## Key terms
 
-- [Observation schema](../../glossary.md)
-- [Action schema](../../glossary.md)
-- [Checkpoint](../../glossary.md)
-- [Experiment run](../../glossary.md)
-- [Artifact and lineage](../../glossary.md)
+- [Observation schema](../../reference/glossary.md)
+- [Action schema](../../reference/glossary.md)
+- [Checkpoint](../../reference/glossary.md)
+- [Experiment run](../../reference/glossary.md)
+- [Artifact and lineage](../../reference/glossary.md)
 
 ## Explanation
 

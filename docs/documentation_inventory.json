@@ -1,30 +1,20 @@
 {
-  "page_count": 474,
+  "page_count": 424,
   "pages": [
     {
       "links": [
         "https://nntk072.github.io/Quantitative-RL-Trading-System/",
         "https://nntk072.github.io/Quantitative-RL-Trading-System/api/",
-        "architecture/README.md",
-        "modules/README.md",
-        "learn/foundations.md",
-        "concepts/README.md",
-        "reference/README.md",
-        "model_variants.md",
-        "glossary.md",
-        "config.md",
-        "research/README.md",
-        "research/research_evidence_report.md",
-        "concepts/reproducibility.md",
-        "operations/triton.md",
-        "operations/README.md",
-        "operations/RUNNING_COMMANDS.md",
-        "deployment/README.md",
-        "decisions/repository_standards.md",
-        "decisions/README.md",
         "tutorials/README.md",
         "how-to/README.md",
-        "research/README.md"
+        "reference/README.md",
+        "concepts/README.md",
+        "architecture/README.md",
+        "decisions/README.md",
+        "operations/README.md",
+        "deployment/README.md",
+        "research/README.md",
+        "research/reproduction/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/README.md",
@@ -36,9 +26,9 @@
     },
     {
       "links": [
-        "../../modules/configuration",
+        "../../reference/packages/configuration",
         "../../reference/configuration",
-        "../../framework/training_and_experiments"
+        "../../architecture/runtime/training"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/domains/configuration.md",
@@ -52,8 +42,8 @@
     },
     {
       "links": [
-        "../../framework/market_data_and_features",
-        "../../learn/tutorials/02_causal_features.ipynb",
+        "../../subjects/data-and-features/feature-causality-and-normalization",
+        "../../tutorials/notebooks/02_causal_features.ipynb",
         "../../reference/feature_catalog"
       ],
       "orphan_status": "in toctree",
@@ -83,9 +73,9 @@
     },
     {
       "links": [
-        "../../framework/models_and_learning",
+        "../../architecture/model_and_policy_architecture",
         "../../concepts/observations_and_actions",
-        "../../learn/tutorials/advanced/custom_encoder.ipynb"
+        "../../tutorials/notebooks/advanced/custom_encoder.ipynb"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/domains/models.md",
@@ -99,8 +89,8 @@
     },
     {
       "links": [
-        "../../framework/live_and_infrastructure",
-        "../../modules/integrations"
+        "../../architecture/runtime/live_execution",
+        "../../reference/packages/integrations"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/domains/runtime.md",
@@ -114,10 +104,10 @@
     },
     {
       "links": [
-        "../../framework/trading_and_simulation",
-        "../../concepts/risk_and_account_limits",
+        "../../architecture/runtime/environment_step",
+        "../../subjects/trading-risk-and-execution/account-state-risk-prop-constraints",
         "../../reference/action_schemas",
-        "../../learn/tutorials/04_environment.ipynb"
+        "../../tutorials/notebooks/04_environment.ipynb"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/domains/trading.md",
@@ -132,10 +122,10 @@
     {
       "links": [
         "../../research/README",
-        "../../framework/training_and_experiments",
-        "../../framework/evaluation_and_artifacts",
-        "../../learn/tutorials/05_evaluation.ipynb",
-        "../../concepts/experiment_design"
+        "../../architecture/runtime/training",
+        "../../architecture/runtime/evaluation",
+        "../../tutorials/notebooks/05_evaluation.ipynb",
+        "../../subjects/evaluation-and-research/experiment-design-controls-ablations"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/domains/workflows.md",
@@ -731,7 +721,7 @@
         "../../../../tests/integration/backtest/test_agent_selected_entry_execution.py#L74",
         "../../../../decisioning/trade_setup.py#L166",
         "../../../../tests/unit/decisioning/test_trade_setup_contract.py#L25",
-        "../../../../docs/learn/tutorials/advanced/trade_setup_policy.ipynb"
+        "../../../../docs/tutorials/notebooks/advanced/trade_setup_policy.ipynb"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/decisioning/decisioning__trade_setup.md",
@@ -873,7 +863,7 @@
         "../../../../evaluation/metrics/performance.py#L938",
         "../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L271",
         "../../../../evaluation/metrics/performance.py#L640",
-        "../../../../docs/learn/tutorials/05_evaluation.ipynb",
+        "../../../../docs/tutorials/notebooks/05_evaluation.ipynb",
         "../../../../evaluation/metrics/performance.py#L1012",
         "../../../../evaluation/metrics/performance.py#L883",
         "../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L314",
@@ -889,7 +879,7 @@
         "../../../../evaluation/metrics/performance.py#L938",
         "../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L271",
         "../../../../evaluation/metrics/performance.py#L640",
-        "../../../../docs/learn/tutorials/05_evaluation.ipynb",
+        "../../../../docs/tutorials/notebooks/05_evaluation.ipynb",
         "../../../../evaluation/metrics/performance.py#L1012",
         "../../../../evaluation/metrics/performance.py#L883",
         "../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L314",
@@ -3904,7 +3894,7 @@
         "../../../../tests/unit/trading/test_risk.py#L37",
         "../../../../trading/risk/sizing.py#L33",
         "../../../../tests/unit/trading/test_risk.py#L83",
-        "../../../../docs/learn/tutorials/03_trading_and_risk.ipynb",
+        "../../../../docs/subjects/trading-risk-and-execution/examples/stops-targets-multi-tp-exits.ipynb",
         "../../../../trading/risk/sizing.py#L63",
         "../../../../tests/unit/trading/test_risk.py#L97",
         "../../../../docs/subjects/trading-risk-and-execution/examples/stops-targets-multi-tp-exits.ipynb",
@@ -4233,12 +4223,12 @@
         "cross_cutting_concerns.md",
         "quality_attributes.md",
         "risks_and_technical_debt.md",
-        "../modules/README.md"
+        "../reference/packages/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/README.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Architecture"
       ],
       "section": "architecture",
       "status": "current",
@@ -4349,7 +4339,12 @@
     },
     {
       "links": [
-        "../model_variants.md"
+        "../reference/model_variants.md",
+        "../tutorials/notebooks/advanced/custom_encoder.ipynb",
+        "model_and_policy_architecture",
+        "../concepts/observations_and_actions",
+        "../reference/model_architectures",
+        "../api/domains/models"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/model_and_policy_architecture.md",
@@ -4367,6 +4362,23 @@
       "section": "architecture",
       "status": "current",
       "title": "Quality attributes",
+      "type": "developer"
+    },
+    {
+      "links": [
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/config/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/scripts/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/tools/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/baseline/README.md",
+        "dependency_model.md",
+        "data_flow.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/architecture/repository_layout.md",
+      "primary_navigation_owner": [],
+      "section": "architecture",
+      "status": "current",
+      "title": "Repository layout",
       "type": "developer"
     },
     {
@@ -4430,7 +4442,15 @@
     },
     {
       "links": [
-        "../../modules/evaluation.md"
+        "../../reference/packages/evaluation.md",
+        "../../api/domains/workflows",
+        "../../tutorials/notebooks/05_evaluation.ipynb",
+        "../../reference/artifacts",
+        "../../reference/metrics",
+        "../../research/README",
+        "../../research/README",
+        "../../research/reproduction/README",
+        "../../api/domains/workflows"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/runtime/evaluation.md",
@@ -4442,7 +4462,7 @@
     },
     {
       "links": [
-        "../../model_variants.md"
+        "../../reference/model_variants.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/runtime/experiment_run.md",
@@ -4454,7 +4474,9 @@
     },
     {
       "links": [
-        "../../deployment/paper-to-live.md"
+        "../../deployment/paper-to-live.md",
+        "../../api/domains/runtime",
+        "../../api/domains/engineering"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/runtime/live_execution.md",
@@ -4466,8 +4488,16 @@
     },
     {
       "links": [
-        "../../modules/training.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/training/README.md"
+        "../../reference/packages/training.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/training/README.md",
+        "../../how-to/run_experiment",
+        "../../tutorials/notebooks/advanced/experiment_comparison.ipynb",
+        "../../reference/packages/training",
+        "../../reference/packages/experiments",
+        "../../subjects/evaluation-and-research/experiment-design-controls-ablations",
+        "../../research/evaluation_methodology",
+        "../../research/validation_protocol",
+        "../../api/domains/workflows"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/runtime/training.md",
@@ -4479,52 +4509,104 @@
     },
     {
       "links": [
-        "../index",
-        "runtime/data_and_features",
-        "../learn/tutorials/advanced/multi_timeframe_features.ipynb",
-        "../concepts/observations_and_actions",
-        "runtime/environment_step",
-        "../concepts/execution_and_costs",
-        "model_and_policy_architecture",
-        "runtime/training",
-        "runtime/experiment_run",
-        "runtime/evaluation"
+        "../reference/generated_views.md",
+        "building_blocks.md",
+        "context.md",
+        "data_flow.md",
+        "data_flow.md",
+        "dependency_model.md",
+        "deployment.md",
+        "domain_model.md",
+        "model_and_policy_architecture.md",
+        "model_and_policy_architecture.md",
+        "runtime/data_and_features.md",
+        "runtime/environment_step.md",
+        "runtime/evaluation.md",
+        "runtime/evaluation.md",
+        "runtime/experiment_run.md",
+        "runtime/live_execution.md",
+        "runtime/training.md",
+        "../concepts/observations_and_actions.md",
+        "../concepts/trade_lifecycle.md",
+        "../decisions/po3_ifvg_decisions.md",
+        "../index.md",
+        "../reference/generated_views.md",
+        "../reference/generated_views.md",
+        "../reference/generated_views.md",
+        "../reference/packages/artifacts.md",
+        "../reference/packages/artifacts.md",
+        "../reference/packages/compute.md",
+        "../reference/packages/compute.md",
+        "../reference/packages/configuration.md",
+        "../reference/packages/decisioning.md",
+        "../reference/packages/decisioning.md",
+        "../reference/packages/evaluation.md",
+        "../reference/packages/evaluation.md",
+        "../reference/packages/experiments.md",
+        "../reference/packages/experiments.md",
+        "../reference/packages/features.md",
+        "../reference/packages/features.md",
+        "../reference/packages/integrations.md",
+        "../reference/packages/integrations.md",
+        "../reference/packages/learning.md",
+        "../reference/packages/learning.md",
+        "../reference/packages/live.md",
+        "../reference/packages/live.md",
+        "../reference/packages/market_data.md",
+        "../reference/packages/market_data.md",
+        "../reference/packages/models.md",
+        "../reference/packages/models.md",
+        "../reference/packages/simulation.md",
+        "../reference/packages/simulation.md",
+        "../reference/packages/trading.md",
+        "../reference/packages/trading.md",
+        "../reference/packages/training.md",
+        "../subjects/data-and-features/feature-causality-and-normalization.md",
+        "../subjects/market-structure-and-setups/trade-setups.md",
+        "../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md",
+        "../subjects/trading-risk-and-execution/execution-fills-costs.md",
+        "../tutorials/project_tour.md",
+        "../_static/figures/architecture-overview.svg",
+        "../index.md",
+        "../_static/figures/artifact-reverification.svg",
+        "runtime/evaluation.md",
+        "runtime/environment_step.md",
+        "runtime/evaluation.md",
+        "../subjects/data-and-features/feature-causality-and-normalization.md",
+        "../_static/figures/higher-timeframe-alignment.svg",
+        "../subjects/data-and-features/feature-causality-and-normalization.md",
+        "model_and_policy_architecture.md",
+        "../concepts/observations_and_actions.md",
+        "../_static/figures/observation-to-order.svg",
+        "../concepts/observations_and_actions.md",
+        "../index.md",
+        "../_static/figures/trade-geometry.svg",
+        "../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md",
+        "../concepts/trade_lifecycle.md",
+        "../_static/figures/trade-lifecycle.svg",
+        "../concepts/trade_lifecycle.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/architecture/visual_index.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
+      "primary_navigation_owner": [],
       "section": "architecture",
       "status": "current",
-      "title": "Architecture and research visuals",
+      "title": "Diagrams and figures",
       "type": "developer"
     },
     {
       "links": [
-        "architecture/README.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/architecture.md",
-      "primary_navigation_owner": [],
-      "section": "home",
-      "status": "current",
-      "title": "Architecture page moved",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "partial_observability.md",
-        "sequence_models.md",
-        "ppo_rollout_geometry.md",
-        "sac.md",
-        "constrained_rl.md",
+        "../subjects/learning/mdp-and-pomdp.md",
+        "../subjects/learning/neural-encoders-and-multitimeframe.md",
+        "../subjects/learning/ppo-and-rollout-geometry.md",
+        "../subjects/learning/sac.md",
+        "../subjects/learning/constrained-rl.md",
         "data_time_and_validation.md",
         "trade_lifecycle.md",
-        "research_statistics.md",
+        "../subjects/evaluation-and-research/multiple-testing-cost-stress.md",
         "math_notation.md",
-        "simulation_live_parity.md",
-        "trade_setups.md",
+        "../subjects/platform-and-operations/live-paper-metatrader.md",
+        "../subjects/market-structure-and-setups/trade-setups.md",
         "observations_and_actions.md",
         "market_structure.md",
         "liquidity_sweeps.md",
@@ -4532,17 +4614,17 @@
         "po3.md",
         "smt.md",
         "order_blocks.md",
-        "execution_and_costs.md",
-        "risk_and_account_limits.md",
-        "rewards.md",
-        "experiment_design.md",
+        "../subjects/trading-risk-and-execution/execution-fills-costs.md",
+        "../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md",
+        "../subjects/trading-risk-and-execution/reward-and-attribution.md",
+        "../subjects/evaluation-and-research/experiment-design-controls-ablations.md",
         "reproducibility.md",
         "../reference/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/concepts/README.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4551,36 +4633,23 @@
     },
     {
       "links": [
-        "../../market_data/transforms/align.py",
-        "data_time_and_validation.md",
-        "../reference/feature_catalog.md",
-        "../../tests/unit/features/test_assembled_causality.py"
+        "../reference/observation_schemas.md",
+        "../reference/action_schemas.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/market_data/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/features/README.md",
+        "reproducibility.md",
+        "../reference/cli.md",
+        "../reference/model_variants.md",
+        "../reference/configuration.md"
       ],
       "orphan_status": "in toctree",
-      "path": "docs/concepts/causality.md",
+      "path": "docs/concepts/configuration_resolution.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
-      "title": "Causality and feature visibility",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../../learning/rl/callbacks.py",
-        "risk_and_account_limits.md",
-        "rewards.md",
-        "../framework/training_and_experiments.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/constrained_rl.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Constrained reinforcement learning",
+      "title": "Configuration",
       "type": "explanation"
     },
     {
@@ -4589,47 +4658,18 @@
         "../reference/configuration.md",
         "../research/validation_protocol.md",
         "../../market_data/splits/walkforward.py",
-        "causality.md",
+        "../subjects/data-and-features/feature-causality-and-normalization.md",
         "../how-to/build_feature_cache.md",
         "../reference/cache_and_schema_versions.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/concepts/data_time_and_validation.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
       "title": "Market time, resampling, and validation",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../modules/simulation.md",
-        "../operations/triton.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/execution_and_costs.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Execution and costs",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../model_variants.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/experiment_design.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Experiment design",
       "type": "explanation"
     },
     {
@@ -4642,7 +4682,7 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/fvg_ifvg.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4658,7 +4698,7 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/liquidity_sweeps.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4670,7 +4710,7 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/market_structure.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4681,12 +4721,12 @@
       "links": [
         "../reference/metrics.md",
         "../reference/rewards.md",
-        "ppo_rollout_geometry.md"
+        "../subjects/learning/ppo-and-rollout-geometry.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/concepts/math_notation.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4701,7 +4741,7 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/observations_and_actions.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4717,27 +4757,11 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/order_blocks.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
       "title": "Order-block feature definition",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "sequence_models.md",
-        "causality.md",
-        "../reference/observation_schemas.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/partial_observability.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Partial observability in trading",
       "type": "explanation"
     },
     {
@@ -4750,7 +4774,7 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/po3.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4759,137 +4783,17 @@
     },
     {
       "links": [
-        "../../learning/rl/agent.py",
-        "../../training/runner/configuration_stage.py",
-        "../../training/artifacts/manifests.py",
-        "../framework/training_and_experiments.md",
-        "../reference/artifacts.md",
-        "../operations/performance.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/ppo_rollout_geometry.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "PPO rollout geometry",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../modules/artifacts.md",
+        "../reference/packages/artifacts.md",
         "../reference/checkpoint_compatibility.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/concepts/reproducibility.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
       "title": "Reproducibility",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../reference/metrics.md",
-        "experiment_design.md",
-        "../research/validation_protocol.md",
-        "../research/evaluation_methodology.md",
-        "execution_and_costs.md",
-        "../research/README.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/research_statistics.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Evaluation statistics and selection risk",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../reference/rewards.md",
-        "../modules/learning.md",
-        "../modules/evaluation.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/rewards.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Rewards",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../_static/figures/trade-geometry.svg"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/risk_and_account_limits.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Risk and account limits",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../../learning/rl/agent.py",
-        "ppo_rollout_geometry.md",
-        "../reference/action_schemas.md",
-        "../../tests/integration/test_sac_agent_integration.py"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/sac.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Soft Actor-Critic (SAC)",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/models/encoders/README.md",
-        "../reference/model_architectures.md",
-        "causality.md",
-        "../learn/tutorials/advanced/multi_timeframe_features.ipynb",
-        "../reference/model_architectures.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/sequence_models.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Sequence models and multi-timeframe encoders",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../deployment/paper-to-live.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/live/runtime/README.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/integrations/mt5/README.md",
-        "execution_and_costs.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/simulation_live_parity.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Simulation and live/paper parity",
       "type": "explanation"
     },
     {
@@ -4901,7 +4805,7 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/smt.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
@@ -4918,49 +4822,12 @@
       "orphan_status": "in toctree",
       "path": "docs/concepts/trade_lifecycle.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Concepts"
       ],
       "section": "concepts",
       "status": "current",
       "title": "Trade lifecycle: from policy output to account state",
       "type": "explanation"
-    },
-    {
-      "links": [
-        "../reference/action_schemas.md",
-        "../reference/observation_schemas.md",
-        "../reference/trade_setup_catalog.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/concepts/trade_setups.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "concepts",
-      "status": "current",
-      "title": "Trade setups",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "reference/observation_schemas.md",
-        "reference/action_schemas.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/market_data/README.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/features/README.md",
-        "concepts/reproducibility.md",
-        "reference/cli.md",
-        "model_variants.md",
-        "reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/config.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "home",
-      "status": "current",
-      "title": "Configuration",
-      "type": "developer"
     },
     {
       "links": [
@@ -4978,9 +4845,9 @@
     },
     {
       "links": [
-        "../modules/features.md",
-        "../modules/decisioning.md",
-        "../modules/trading.md"
+        "../reference/packages/features.md",
+        "../reference/packages/decisioning.md",
+        "../reference/packages/trading.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/decisions/po3_ifvg_decisions.md",
@@ -5086,166 +4953,6 @@
       "type": "developer"
     },
     {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/distributional_methodology.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "home",
-      "status": "current",
-      "title": "Distributional Performance Methodology",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../api/domains/workflows",
-        "../architecture/runtime/evaluation",
-        "../learn/tutorials/05_evaluation.ipynb",
-        "../reference/artifacts",
-        "../reference/metrics",
-        "../research/README",
-        "../research/README",
-        "../reproduce/index",
-        "../api/domains/workflows"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/evaluation_and_artifacts.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Evaluation and artifacts",
-      "type": "explanation"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/index.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Framework guide",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../api/domains/runtime",
-        "../api/domains/engineering",
-        "../architecture/runtime/live_execution",
-        "../modules/integrations",
-        "../deployment/delivery",
-        "../deployment/paper-to-live",
-        "../deployment/environments"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/live_and_infrastructure.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Live runtime and infrastructure",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../learn/tutorials/02_causal_features.ipynb",
-        "../modules/market_data",
-        "../modules/features",
-        "../reference/feature_catalog",
-        "../how-to/prepare_market_data",
-        "../reference/feature_catalog",
-        "../api/domains/data",
-        "../reference/cache_and_schema_versions"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/market_data_and_features.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Market data and features",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../learn/tutorials/advanced/custom_encoder.ipynb",
-        "../architecture/model_and_policy_architecture",
-        "../concepts/observations_and_actions",
-        "../reference/model_architectures",
-        "../api/domains/models"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/models_and_learning.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Models and learning",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../learn/tutorials/03_trading_and_risk.ipynb",
-        "../learn/tutorials/04_environment.ipynb",
-        "../concepts/risk_and_account_limits",
-        "../concepts/trade_setups",
-        "../concepts/execution_and_costs",
-        "../api/domains/trading",
-        "../reference/public_contracts",
-        "../reference/action_schemas",
-        "../reference/risk_and_execution"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/trading_and_simulation.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Trading and simulation",
-      "type": "explanation"
-    },
-    {
-      "links": [
-        "../how-to/run_experiment",
-        "../learn/tutorials/advanced/experiment_comparison.ipynb",
-        "../modules/training",
-        "../modules/experiments",
-        "../concepts/experiment_design",
-        "../research/evaluation_methodology",
-        "../research/validation_protocol",
-        "../api/domains/workflows"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/framework/training_and_experiments.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "framework",
-      "status": "current",
-      "title": "Training and experiments",
-      "type": "explanation"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/glossary.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "home",
-      "status": "current",
-      "title": "Glossary",
-      "type": "developer"
-    },
-    {
       "links": [
         "../concepts/README.md",
         "../reference/README.md",
@@ -5260,7 +4967,9 @@
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/README.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "How-to guides",
@@ -5269,13 +4978,15 @@
     {
       "links": [
         "prepare_market_data.md",
-        "../modules/features.md",
-        "../config.md",
+        "../reference/packages/features.md",
+        "../concepts/configuration_resolution.md",
         "../concepts/reproducibility.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/build_feature_cache.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Build a feature cache",
@@ -5285,18 +4996,35 @@
       "links": [
         "../reference/configuration.md",
         "../operations/README.md",
-        "../model_variants.md",
-        "../learn/tutorials/advanced/multi_timeframe_features.ipynb",
-        "../concepts/causality.md",
-        "../concepts/constrained_rl.md",
+        "../reference/model_variants.md",
+        "../tutorials/notebooks/advanced/multi_timeframe_features.ipynb",
+        "../subjects/data-and-features/feature-causality-and-normalization.md",
+        "../subjects/learning/constrained-rl.md",
         "../reference/cache_and_schema_versions.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/configuration_recipes.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Configuration recipes",
+      "type": "how-to"
+    },
+    {
+      "links": [
+        "../architecture/visual_index.md",
+        "../reference/generated_views.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/how-to/diagram_conventions.md",
+      "primary_navigation_owner": [
+        "How-To"
+      ],
+      "section": "how-to",
+      "status": "current",
+      "title": "Diagram conventions",
       "type": "how-to"
     },
     {
@@ -5305,7 +5033,9 @@
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/evaluate_checkpoint.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Evaluate a checkpoint",
@@ -5313,13 +5043,15 @@
     },
     {
       "links": [
-        "../modules/market_data.md",
+        "../reference/packages/market_data.md",
         "build_feature_cache.md",
         "../concepts/reproducibility.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/prepare_market_data.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Prepare market data",
@@ -5327,13 +5059,15 @@
     },
     {
       "links": [
-        "../concepts/experiment_design.md",
-        "../model_variants.md",
+        "../subjects/evaluation-and-research/experiment-design-controls-ablations.md",
+        "../reference/model_variants.md",
         "../operations/triton.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/run_experiment.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Run a configured experiment",
@@ -5345,7 +5079,9 @@
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/run_training.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Run a training job",
@@ -5360,13 +5096,15 @@
         "../reference/checkpoint_compatibility.md",
         "../operations/triton.md",
         "../deployment/environments.md",
-        "../concepts/risk_and_account_limits.md",
+        "../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md",
         "../reference/risk_and_execution.md",
         "build_feature_cache.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/troubleshooting.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Troubleshooting by symptom",
@@ -5374,18 +5112,20 @@
     },
     {
       "links": [
-        "../modules/README.md",
+        "../reference/packages/README.md",
         "https://diataxis.fr/",
         "README.md",
         "../reference/configuration.md",
         "https://developers.google.com/style",
-        "../modules/README.md",
+        "../reference/packages/README.md",
         "../reference/configuration.md",
-        "../modules/README.md"
+        "../reference/packages/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/write_module_pages.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "How-To"
+      ],
       "section": "how-to",
       "status": "current",
       "title": "Write and maintain module pages",
@@ -5394,14 +5134,15 @@
     {
       "links": [
         "research/limitations.md",
-        "learn/index",
-        "learn/tutorials/01_market_data.ipynb",
-        "learn/tutorials/04_environment.ipynb",
-        "framework/index",
+        "architecture/dependency_model.md",
+        "tutorials/README",
+        "tutorials/notebooks/01_market_data.ipynb",
+        "tutorials/notebooks/04_environment.ipynb",
+        "reference/README",
         "api/index",
         "research/README",
-        "reproduce/result_registry",
-        "reproduce/index",
+        "research/reproduction/result_registry",
+        "research/reproduction/README",
         "research/research_evidence_report",
         "deployment/README",
         "deployment/delivery",
@@ -5415,558 +5156,6 @@
       "section": "home",
       "status": "current",
       "title": "Quantitative RL Trading System",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../index.md",
-        "../framework/index.md",
-        "../concepts/rewards.md",
-        "../concepts/execution_and_costs.md",
-        "../reference/action_schemas.md",
-        "../concepts/observations_and_actions.md",
-        "../reference/observation_schemas.md",
-        "../concepts/partial_observability.md",
-        "../../learning/rl/agent.py",
-        "../../config/base/default.yaml",
-        "../concepts/ppo_rollout_geometry.md",
-        "../concepts/sac.md",
-        "../concepts/constrained_rl.md",
-        "../concepts/trade_lifecycle.md",
-        "../reference/action_schemas.md",
-        "../reproduce/result_registry.md",
-        "../concepts/reproducibility.md",
-        "tutorials/01_market_data.ipynb",
-        "tutorials/02_causal_features.ipynb",
-        "tutorials/03_trading_and_risk.ipynb",
-        "tutorials/04_environment.ipynb",
-        "tutorials/05_evaluation.ipynb",
-        "tutorials/06_walk_forward_validation.ipynb",
-        "tutorials/07_action_schema_contract.ipynb",
-        "../reproduce/index.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/foundations.md",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Foundations: quantitative trading and reinforcement learning",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "foundations.md",
-        "foundations.md",
-        "../tutorials/README",
-        "../tutorials/end_to_end_path.md",
-        "../tutorials/first_reproducible_run.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/index.md",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Learn Quant",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../../api/domains/data",
-        "../../how-to/prepare_market_data",
-        "../../framework/market_data_and_features"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/01_market_data.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Market data basics",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../api/domains/data",
-        "../../api/domains/data",
-        "../../reference/feature_catalog",
-        "../../reference/cache_and_schema_versions"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/02_causal_features.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Causal feature engineering",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../api/domains/trading",
-        "../../concepts/risk_and_account_limits",
-        "../../reference/risk_and_execution"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/03_trading_and_risk.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Trading and risk",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../api/domains/trading",
-        "../../architecture/runtime/environment_step",
-        "../../reproduce/environment_trace.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/04_environment.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "One TradingEnv step",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../api/domains/workflows",
-        "../../research/evaluation_methodology",
-        "../../reference/metrics"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/05_evaluation.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Evaluation basics",
-      "type": "tutorial"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/06_walk_forward_validation.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Purged walk-forward validation",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../reference/action_schemas.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/07_action_schema_contract.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Named actions and schema order",
-      "type": "tutorial"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/constrained_reward_signals.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Reward and cost signals",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../../api/domains/models",
-        "../../../reference/model_architectures"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/custom_encoder.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Custom encoder workflow",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../../concepts/experiment_design",
-        "../../../api/domains/workflows",
-        "../../../how-to/run_experiment"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/experiment_comparison.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Matched experiment comparison",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../../api/domains/data",
-        "../../../framework/market_data_and_features",
-        "../../../reference/cache_and_schema_versions"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/multi_timeframe_features.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Multi-timeframe causal alignment",
-      "type": "tutorial"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/ppo_rollout_geometry.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "PPO rollout geometry",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../../concepts/sac.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/sac_continuous_policy.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "SAC continuous-action policy smoke",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../../concepts/execution_and_costs",
-        "../../../api/domains/data",
-        "../../../architecture/runtime/environment_step"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/tick_execution.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Tick execution timeline",
-      "type": "tutorial"
-    },
-    {
-      "links": [
-        "../../../concepts/trade_setups",
-        "../../../reference/trade_setup_catalog",
-        "../../../api/domains/trading"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/learn/tutorials/advanced/trade_setup_policy.ipynb",
-      "primary_navigation_owner": [
-        "Learn"
-      ],
-      "section": "learn",
-      "status": "current",
-      "title": "Trade-setup policy schema",
-      "type": "tutorial"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/model_variants.md",
-      "primary_navigation_owner": [
-        "Framework"
-      ],
-      "section": "home",
-      "status": "current",
-      "title": "Model and Experiment Variant Catalog",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "configuration.md",
-        "market_data.md",
-        "features.md",
-        "trading.md",
-        "decisioning.md",
-        "simulation.md",
-        "models.md",
-        "learning.md",
-        "training.md",
-        "evaluation.md",
-        "experiments.md",
-        "artifacts.md",
-        "compute.md",
-        "live.md",
-        "integrations.md",
-        "repository_layout.md",
-        "../architecture/README.md",
-        "../architecture/README.md",
-        "../concepts/README.md",
-        "../reference/README.md",
-        "../research/README.md",
-        "../operations/triton.md",
-        "../how-to/write_module_pages.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/README.md",
-      "primary_navigation_owner": [
-        "Modules"
-      ],
-      "section": "modules",
-      "status": "current",
-      "title": "Module guide",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/artifacts.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Artifacts module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../operations/triton.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/compute.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Compute module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../config.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/configuration.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Configuration module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "trading.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/decisioning.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Decisioning module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../research/validation_protocol.md",
-        "../research/validation_protocol.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/evaluation.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Evaluation module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../model_variants.md",
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/experiments.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Experiments module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/features.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Features module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/integrations.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Integrations module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../reference/observation_schemas.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/learning.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Learning module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/live.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Live runtime module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../../market_data/splits/walkforward.py",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/market_data/cache/README.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/market_data.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Market data module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../model_variants.md",
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../reference/observation_schemas.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/models.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Models module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/config/README.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/scripts/README.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/tools/README.md",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/baseline/README.md",
-        "../architecture/dependency_model.md",
-        "../architecture/data_flow.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/repository_layout.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Repository layout",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/simulation.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Simulation and environment module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/trading.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Trading module",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../reference/public_api.md",
-        "../reference/configuration.md",
-        "../research/validation_protocol.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/modules/training.md",
-      "primary_navigation_owner": [],
-      "section": "modules",
-      "status": "current",
-      "title": "Training module",
       "type": "developer"
     },
     {
@@ -6038,8 +5227,8 @@
     {
       "links": [
         "../concepts/README.md",
-        "../modules/README.md",
-        "../glossary.md",
+        "packages/README.md",
+        "glossary.md",
         "api_examples.md",
         "public_contracts.md",
         "public_api.md",
@@ -6057,14 +5246,14 @@
         "risk_and_execution.md",
         "experiment_runs.md",
         "manifest_schemas.md",
-        "../model_variants.md",
-        "../config.md",
+        "model_variants.md",
+        "../concepts/configuration_resolution.md",
         "subjects/index.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/README.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6073,12 +5262,12 @@
     },
     {
       "links": [
-        "../concepts/trade_setups.md"
+        "../subjects/market-structure-and-setups/trade-setups.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/action_schemas.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6096,14 +5285,14 @@
         "cache_and_schema_versions.md",
         "../api/domains/models.md",
         "../../learning/rl/agent.py",
-        "../learn/foundations.md",
+        "../tutorials/foundations.md",
         "../api/domains/runtime.md",
         "../architecture/runtime/environment_step.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/api_examples.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6112,14 +5301,14 @@
     },
     {
       "links": [
-        "../modules/artifacts.md",
+        "packages/artifacts.md",
         "../concepts/reproducibility.md",
         "checkpoint_compatibility.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/artifacts.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6135,7 +5324,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/cache_and_schema_versions.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6144,12 +5333,12 @@
     },
     {
       "links": [
-        "../concepts/trade_setups.md"
+        "../subjects/market-structure-and-setups/trade-setups.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/checkpoint_compatibility.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6163,7 +5352,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/cli.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6179,7 +5368,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/configuration.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6196,7 +5385,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/experiment_runs.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6210,11 +5399,39 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/feature_catalog.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
       "title": "Feature catalog",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "configuration.md",
+        "action_schemas.md",
+        "observation_schemas.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/generated_views.md",
+      "primary_navigation_owner": [
+        "Reference"
+      ],
+      "section": "reference",
+      "status": "current",
+      "title": "Generated views",
+      "type": "reference"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/glossary.md",
+      "primary_navigation_owner": [
+        "Reference"
+      ],
+      "section": "reference",
+      "status": "current",
+      "title": "Glossary",
       "type": "reference"
     },
     {
@@ -6228,7 +5445,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/manifest_schemas.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6237,13 +5454,13 @@
     },
     {
       "links": [
-        "../modules/evaluation.md",
+        "packages/evaluation.md",
         "../research/validation_protocol.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/metrics.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -6252,17 +5469,29 @@
     },
     {
       "links": [
-        "../model_variants.md",
+        "model_variants.md",
         "configuration.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/model_architectures.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
       "title": "Model and encoder architectures",
+      "type": "reference"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/model_variants.md",
+      "primary_navigation_owner": [
+        "Reference"
+      ],
+      "section": "reference",
+      "status": "current",
+      "title": "Model and Experiment Variant Catalog",
       "type": "reference"
     },
     {
@@ -6274,11 +5503,254 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/observation_schemas.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
       "title": "Observation schemas",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "configuration.md",
+        "market_data.md",
+        "features.md",
+        "trading.md",
+        "decisioning.md",
+        "simulation.md",
+        "models.md",
+        "learning.md",
+        "training.md",
+        "evaluation.md",
+        "experiments.md",
+        "artifacts.md",
+        "compute.md",
+        "live.md",
+        "integrations.md",
+        "../../architecture/repository_layout.md",
+        "../../architecture/README.md",
+        "../../architecture/README.md",
+        "../../concepts/README.md",
+        "../README.md",
+        "../../research/README.md",
+        "../../operations/triton.md",
+        "../../how-to/write_module_pages.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/README.md",
+      "primary_navigation_owner": [
+        "Reference"
+      ],
+      "section": "reference",
+      "status": "current",
+      "title": "Module guide",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/artifacts.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Artifacts module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "../../operations/triton.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/compute.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Compute module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "../../concepts/configuration_resolution.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/configuration.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Configuration module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "trading.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/decisioning.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Decisioning module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "../../research/validation_protocol.md",
+        "../../research/validation_protocol.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/evaluation.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Evaluation module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../model_variants.md",
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/experiments.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Experiments module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/features.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Features module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/integrations.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Integrations module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "../observation_schemas.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/learning.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Learning module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/live.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Live runtime module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "../../../market_data/splits/walkforward.py",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/market_data/cache/README.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/market_data.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Market data module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../model_variants.md",
+        "../public_api.md",
+        "../configuration.md",
+        "../observation_schemas.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/models.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Models module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/simulation.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Simulation and environment module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/trading.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Trading module",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../public_api.md",
+        "../configuration.md",
+        "../../research/validation_protocol.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/reference/packages/training.md",
+      "primary_navigation_owner": [],
+      "section": "reference",
+      "status": "current",
+      "title": "Training module",
       "type": "reference"
     },
     {
@@ -7165,7 +6637,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/public_api.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7182,7 +6654,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/public_contracts.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7191,12 +6663,12 @@
     },
     {
       "links": [
-        "../concepts/rewards.md"
+        "../subjects/trading-risk-and-execution/reward-and-attribution.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/rewards.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7207,14 +6679,14 @@
       "links": [
         "../api/usage/trading/trading__risk__contracts",
         "../architecture/runtime/environment_step.md",
-        "../concepts/execution_and_costs.md",
-        "../concepts/risk_and_account_limits.md",
+        "../subjects/trading-risk-and-execution/execution-fills-costs.md",
+        "../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md",
         "checkpoint_compatibility.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/risk_and_execution.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7225,12 +6697,12 @@
       "links": [
         "../../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md",
         "../risk_and_execution.md",
-        "../../glossary.md"
+        "../glossary.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/account-state-risk-prop-constraints.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7244,7 +6716,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/action-schemas-and-parameterization.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7259,7 +6731,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/artifacts-evidence-lineage.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7274,7 +6746,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/cache-identity.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7289,7 +6761,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/constrained-rl.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7304,7 +6776,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/evaluation-metrics-inference.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7315,12 +6787,12 @@
       "links": [
         "../../subjects/trading-risk-and-execution/execution-fills-costs.md",
         "../risk_and_execution.md",
-        "../../modules/integrations.md"
+        "../packages/integrations.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/execution-fills-costs.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7334,7 +6806,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/experiment-design-controls-ablations.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7349,7 +6821,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/feature-causality-and-normalization.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7361,7 +6833,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/index.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7376,7 +6848,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/live-paper-metatrader.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7392,7 +6864,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/market-data-and-sessions.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7407,7 +6879,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/mdp-and-pomdp.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7421,7 +6893,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/multiple-testing-cost-stress.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7436,7 +6908,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/neural-encoders-and-multitimeframe.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7450,7 +6922,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/observations-and-masks.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7464,7 +6936,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/order-blocks-and-premium-discount.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7479,7 +6951,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/ppo-and-rollout-geometry.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7489,13 +6961,13 @@
     {
       "links": [
         "../../operations/RUNNING_COMMANDS.md",
-        "../../config.md",
+        "../../concepts/configuration_resolution.md",
         "live-paper-metatrader.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/product-overview.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7510,7 +6982,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/research-findings-negative-results.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7525,7 +6997,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/reward-and-attribution.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7540,7 +7012,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/sac.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7555,7 +7027,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/security-and-dependencies.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7570,7 +7042,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/splits-and-walk-forward.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7586,7 +7058,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/stops-targets-multi-tp-exits.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7600,7 +7072,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/swings-liquidity-smt-po3-fvg-ifvg.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7615,7 +7087,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/technical-indicators.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7630,7 +7102,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/ticks-and-resampling.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7646,7 +7118,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/trade-setups.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7661,7 +7133,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/training-seeds-resume-checkpoints.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7676,7 +7148,7 @@
       "orphan_status": "in toctree",
       "path": "docs/reference/subjects/triton-slurm-hardware-performance.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
@@ -7686,108 +7158,18 @@
     {
       "links": [
         "checkpoint_compatibility.md",
-        "../concepts/trade_setups.md",
+        "../subjects/market-structure-and-setups/trade-setups.md",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/decisioning/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/reference/trade_setup_catalog.md",
       "primary_navigation_owner": [
-        "Framework"
+        "Reference"
       ],
       "section": "reference",
       "status": "current",
       "title": "Trade-setup candidate catalog",
       "type": "reference"
-    },
-    {
-      "links": [
-        "../architecture/runtime/environment_step",
-        "../api/domains/trading",
-        "../learn/tutorials/04_environment.ipynb",
-        "../research/limitations"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/reproduce/environment_trace.ipynb",
-      "primary_navigation_owner": [
-        "Reproduce"
-      ],
-      "section": "reproduce",
-      "status": "current",
-      "title": "Deterministic environment trace",
-      "type": "reproduction"
-    },
-    {
-      "links": [
-        "../research/validation_protocol.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/reproduce/evidence_audit.md",
-      "primary_navigation_owner": [
-        "Reproduce"
-      ],
-      "section": "reproduce",
-      "status": "current",
-      "title": "Research evidence audit status",
-      "type": "reproduction"
-    },
-    {
-      "links": [
-        "result_registry.md",
-        "../reference/artifacts.md",
-        "evidence_audit.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/reproduce/how_to_read_a_run.md",
-      "primary_navigation_owner": [
-        "Reproduce"
-      ],
-      "section": "reproduce",
-      "status": "current",
-      "title": "How to read a run",
-      "type": "reproduction"
-    },
-    {
-      "links": [
-        "result_registry",
-        "../concepts/reproducibility",
-        "../research/evaluation_methodology",
-        "https://github.com/nntk072/Quantitative-RL-Trading-System/tree/main/evidence/research"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/reproduce/index.md",
-      "primary_navigation_owner": [
-        "Reproduce"
-      ],
-      "section": "reproduce",
-      "status": "current",
-      "title": "Reproduce recorded results",
-      "type": "reproduction"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/reproduce/result_registry.md",
-      "primary_navigation_owner": [
-        "Reproduce"
-      ],
-      "section": "reproduce",
-      "status": "current",
-      "title": "Research result registry",
-      "type": "reproduction"
-    },
-    {
-      "links": [
-        "concepts/reproducibility.md"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/reproducibility.md",
-      "primary_navigation_owner": [
-        "Reproduce"
-      ],
-      "section": "home",
-      "status": "current",
-      "title": "Reproducibility reference moved",
-      "type": "developer"
     },
     {
       "links": [
@@ -7813,6 +7195,16 @@
       "section": "research",
       "status": "research status is stated on page",
       "title": "Candidate geometry feature contract",
+      "type": "research"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/research/distributional_methodology.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "Distributional Performance Methodology",
       "type": "research"
     },
     {
@@ -7897,14 +7289,78 @@
     },
     {
       "links": [
+        "result_registry",
+        "../../concepts/reproducibility",
+        "../evaluation_methodology",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/tree/main/evidence/research"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/research/reproduction/README.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "Reproduce recorded results",
+      "type": "research"
+    },
+    {
+      "links": [
+        "../../architecture/runtime/environment_step",
+        "../../api/domains/trading",
+        "../../tutorials/notebooks/04_environment.ipynb",
+        "../limitations"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/research/reproduction/environment_trace.ipynb",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "Deterministic environment trace",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../validation_protocol.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/research/reproduction/evidence_audit.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "Research evidence audit status",
+      "type": "research"
+    },
+    {
+      "links": [
+        "result_registry.md",
+        "../../reference/artifacts.md",
+        "evidence_audit.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/research/reproduction/how_to_read_a_run.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "How to read a run",
+      "type": "research"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/research/reproduction/result_registry.md",
+      "primary_navigation_owner": [],
+      "section": "research",
+      "status": "research status is stated on page",
+      "title": "Research result registry",
+      "type": "research"
+    },
+    {
+      "links": [
         "../../evidence/research/data_identity/raw_data_manifest.json",
         "../research/validation_protocol.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/research/research_evidence_report.md",
-      "primary_navigation_owner": [
-        "Research"
-      ],
+      "primary_navigation_owner": [],
       "section": "research",
       "status": "research status is stated on page",
       "title": "Research evidence status",
@@ -7924,8 +7380,8 @@
     },
     {
       "links": [
-        "../modules/simulation.md",
-        "../modules/evaluation.md"
+        "../reference/packages/simulation.md",
+        "../reference/packages/evaluation.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/research/validation_protocol.md",
@@ -7934,6 +7390,20 @@
       "status": "research status is stated on page",
       "title": "Validation protocol",
       "type": "research"
+    },
+    {
+      "links": [
+        "dependency_security_status.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/security/README.md",
+      "primary_navigation_owner": [
+        "Security"
+      ],
+      "section": "security",
+      "status": "current",
+      "title": "Security",
+      "type": "developer"
     },
     {
       "links": [
@@ -7952,14 +7422,13 @@
     {
       "links": [
         "feature-causality-and-normalization.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../reference/subjects/cache-identity.md",
         "../../how-to/build_feature_cache.md",
         "../../reference/cache_and_schema_versions.md",
-        "../../reference/subjects/cache-identity.md",
-        "../qa/cache-identity.md"
+        "../../reference/subjects/cache-identity.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/data-and-features/cache-identity.md",
@@ -8033,15 +7502,18 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../learn/tutorials/02_causal_features.ipynb",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../../market_data/transforms/align.py",
+        "../../concepts/data_time_and_validation.md",
+        "../../reference/feature_catalog.md",
+        "../../../tests/unit/features/test_assembled_causality.py",
+        "../../tutorials/notebooks/02_causal_features.ipynb",
         "../../reference/subjects/feature-causality-and-normalization.md",
         "../../how-to/build_feature_cache.md",
         "splits-and-walk-forward.md",
-        "../../reference/subjects/feature-causality-and-normalization.md",
-        "../qa/feature-causality-and-normalization.md"
+        "../../reference/subjects/feature-causality-and-normalization.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/data-and-features/feature-causality-and-normalization.md",
@@ -8067,16 +7539,15 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../learn/tutorials/01_market_data.ipynb",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../tutorials/notebooks/01_market_data.ipynb",
         "../../reference/subjects/market-data-and-sessions.md",
         "../../how-to/prepare_market_data.md",
         "splits-and-walk-forward.md",
         "ticks-and-resampling.md",
-        "../../reference/subjects/market-data-and-sessions.md",
-        "../qa/market-data-and-sessions.md"
+        "../../reference/subjects/market-data-and-sessions.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/data-and-features/market-data-and-sessions.md",
@@ -8091,15 +7562,14 @@
     {
       "links": [
         "../../research/result_identity_and_evidence.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../learn/tutorials/06_walk_forward_validation.ipynb",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../tutorials/notebooks/06_walk_forward_validation.ipynb",
         "../../reference/subjects/splits-and-walk-forward.md",
         "../../how-to/configuration_recipes.md",
         "../../how-to/run_experiment.md",
         "../../reference/subjects/splits-and-walk-forward.md",
-        "../qa/splits-and-walk-forward.md",
         "../../research/validation_protocol.md"
       ],
       "orphan_status": "in toctree",
@@ -8114,14 +7584,13 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../reference/subjects/technical-indicators.md",
         "../../reference/feature_catalog.md",
         "cache-identity.md",
-        "../../reference/subjects/technical-indicators.md",
-        "../qa/technical-indicators.md"
+        "../../reference/subjects/technical-indicators.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/data-and-features/technical-indicators.md",
@@ -8136,14 +7605,13 @@
     {
       "links": [
         "../../reference/risk_and_execution.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../reference/subjects/ticks-and-resampling.md",
         "../../how-to/prepare_market_data.md",
-        "../../learn/tutorials/advanced/tick_execution.ipynb",
-        "../../reference/subjects/ticks-and-resampling.md",
-        "../qa/ticks-and-resampling.md"
+        "../../tutorials/notebooks/advanced/tick_execution.ipynb",
+        "../../reference/subjects/ticks-and-resampling.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/data-and-features/ticks-and-resampling.md",
@@ -8157,7 +7625,7 @@
     },
     {
       "links": [
-        "../../glossary.md",
+        "../../reference/glossary.md",
         "../../reference/artifacts.md",
         "../../research/result_identity_and_evidence.md",
         "../../reference/artifacts.md",
@@ -8178,7 +7646,7 @@
     },
     {
       "links": [
-        "../../glossary.md",
+        "../../reference/glossary.md",
         "../../reference/metrics.md",
         "../../research/validation_protocol.md",
         "../../reference/metrics.md",
@@ -8252,6 +7720,7 @@
         "../../research/validation_protocol.md",
         "../market-structure-and-setups/trade-setups.md",
         "../data-and-features/splits-and-walk-forward.md",
+        "../../reference/model_variants.md",
         "../../research/validation_protocol.md",
         "../../research/evaluation_methodology.md",
         "../../reference/trade_setup_catalog.md",
@@ -8284,7 +7753,13 @@
       "links": [
         "../../research/validation_protocol.md",
         "../trading-risk-and-execution/execution-fills-costs.md",
-        "../../reproduce/result_registry.md",
+        "../../research/reproduction/result_registry.md",
+        "../../reference/metrics.md",
+        "experiment-design-controls-ablations.md",
+        "../../research/validation_protocol.md",
+        "../../research/evaluation_methodology.md",
+        "../trading-risk-and-execution/execution-fills-costs.md",
+        "../../research/README.md",
         "../../research/validation_protocol.md",
         "../trading-risk-and-execution/execution-fills-costs.md",
         "../../reference/subjects/multiple-testing-cost-stress.md",
@@ -8302,7 +7777,7 @@
     },
     {
       "links": [
-        "../../reproduce/result_registry.md",
+        "../../research/reproduction/result_registry.md",
         "../../research/result_identity_and_evidence.md",
         "../../research/validation_protocol.md",
         "../../research/result_identity_and_evidence.md",
@@ -8335,11 +7810,15 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../../learning/rl/callbacks.py",
+        "../trading-risk-and-execution/account-state-risk-prop-constraints.md",
+        "../trading-risk-and-execution/reward-and-attribution.md",
+        "../../architecture/runtime/training.md",
         "examples/constrained-rl.ipynb",
         "../../reference/subjects/constrained-rl.md",
         "../../reference/subjects/constrained-rl.md"
@@ -8428,11 +7907,14 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "neural-encoders-and-multitimeframe.md",
+        "../data-and-features/feature-causality-and-normalization.md",
+        "../../reference/observation_schemas.md",
         "examples/mdp-and-pomdp.ipynb",
         "../../reference/subjects/mdp-and-pomdp.md",
         "../../reference/subjects/mdp-and-pomdp.md"
@@ -8449,11 +7931,16 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/models/encoders/README.md",
+        "../../reference/model_architectures.md",
+        "../data-and-features/feature-causality-and-normalization.md",
+        "../../tutorials/notebooks/advanced/multi_timeframe_features.ipynb",
+        "../../reference/model_architectures.md",
         "examples/neural-encoders-and-multitimeframe.ipynb",
         "../../reference/subjects/neural-encoders-and-multitimeframe.md",
         "../../reference/subjects/neural-encoders-and-multitimeframe.md"
@@ -8470,11 +7957,17 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../../learning/rl/agent.py",
+        "../../../training/runner/configuration_stage.py",
+        "../../../training/artifacts/manifests.py",
+        "../../architecture/runtime/training.md",
+        "../../reference/artifacts.md",
+        "../../operations/performance.md",
         "examples/ppo-and-rollout-geometry.ipynb",
         "../../reference/subjects/ppo-and-rollout-geometry.md",
         "../../reference/subjects/ppo-and-rollout-geometry.md"
@@ -8491,11 +7984,15 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../../learning/rl/agent.py",
+        "ppo-and-rollout-geometry.md",
+        "../../reference/action_schemas.md",
+        "../../../tests/integration/test_sac_agent_integration.py",
         "examples/sac.ipynb",
         "../../reference/subjects/sac.md",
         "../../reference/subjects/sac.md"
@@ -8512,11 +8009,11 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "examples/training-seeds-resume-checkpoints.ipynb",
         "../../reference/subjects/training-seeds-resume-checkpoints.md",
         "../../reference/subjects/training-seeds-resume-checkpoints.md"
@@ -8534,9 +8031,9 @@
     {
       "links": [
         "observations-and-masks.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "examples/action-schemas-and-parameterization.ipynb",
         "../../reference/subjects/action-schemas-and-parameterization.md",
         "../../reference/action_schemas.md",
@@ -8620,9 +8117,9 @@
     {
       "links": [
         "action-schemas-and-parameterization.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "examples/observations-and-masks.ipynb",
         "../../reference/subjects/observations-and-masks.md",
         "../../reference/observation_schemas.md",
@@ -8644,9 +8141,9 @@
     {
       "links": [
         "swings-liquidity-smt-po3-fvg-ifvg.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../reference/feature_catalog.md",
         "swings-liquidity-smt-po3-fvg-ifvg.md",
         "../../reference/risk_and_execution.md",
@@ -8664,11 +8161,11 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../how-to/build_feature_cache.md",
         "../../reference/feature_catalog.md",
         "../data-and-features/feature-causality-and-normalization.md",
@@ -8686,10 +8183,13 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/action_schemas.md",
+        "../../reference/observation_schemas.md",
+        "../../reference/trade_setup_catalog.md",
         "../../reference/trade_setup_catalog.md",
         "../../reference/action_schemas.md",
         "../../reference/observation_schemas.md",
@@ -8763,11 +8263,15 @@
       "links": [
         "../../deployment/paper-to-live.md",
         "../../architecture/runtime/live_execution.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../deployment/paper-to-live.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/live/runtime/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/integrations/mt5/README.md",
+        "../trading-risk-and-execution/execution-fills-costs.md",
         "../../deployment/paper-to-live.md#current-status",
         "../../reference/observation_schemas.md",
         "../../reference/subjects/live-paper-metatrader.md",
@@ -8786,11 +8290,11 @@
     },
     {
       "links": [
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../architecture/README.md",
         "../../research/README.md",
         "../../operations/RUNNING_COMMANDS.md",
@@ -8818,9 +8322,9 @@
     {
       "links": [
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/c0d982f94ab9df8b2a9ddd013d2ae9a562573529/SECURITY.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/c0d982f94ab9df8b2a9ddd013d2ae9a562573529/SECURITY.md",
         "../../security/dependency_security_status.md",
         "../../reference/subjects/security-and-dependencies.md",
@@ -8840,13 +8344,13 @@
       "links": [
         "../../operations/triton.md",
         "../../deployment/environments.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../deployment/environments.md",
         "../../operations/triton.md",
-        "../../modules/compute.md",
+        "../../reference/packages/compute.md",
         "../../operations/performance.md",
         "../../reference/subjects/triton-slurm-hardware-performance.md",
         "../../reference/subjects/triton-slurm-hardware-performance.md"
@@ -8862,337 +8366,14 @@
       "type": "developer"
     },
     {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/account-state-risk-prop-constraints.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Account state, risk, prop constraints",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/action-schemas-and-parameterization.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Action schemas and parameterization",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/artifacts-evidence-lineage.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for artifacts and evidence lineage",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../data-and-features/cache-identity.md",
-        "../../reference/subjects/cache-identity.md",
-        "../data-and-features/examples/cache-identity.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/cache-identity.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: cache-identity",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/constrained-rl.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Constrained RL",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/evaluation-metrics-inference.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for evaluation metrics and inference",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/execution-fills-costs.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Execution, fills, costs",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/experiment-design-controls-ablations.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for experiment design, controls and ablations",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../data-and-features/feature-causality-and-normalization.md",
-        "../../reference/subjects/feature-causality-and-normalization.md",
-        "../data-and-features/examples/feature-causality-and-normalization.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/feature-causality-and-normalization.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: feature-causality-and-normalization",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/live-paper-metatrader.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for live, paper, and MetaTrader",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../data-and-features/market-data-and-sessions.md",
-        "../../reference/subjects/market-data-and-sessions.md",
-        "../data-and-features/examples/market-data-and-sessions.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/market-data-and-sessions.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: market-data-and-sessions",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/mdp-and-pomdp.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: MDP and POMDP",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/multiple-testing-cost-stress.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for multiple testing and cost stress",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/neural-encoders-and-multitimeframe.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Neural encoders and multitimeframe observations",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/observations-and-masks.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Observations and masks",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/order-blocks-and-premium-discount.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Order blocks and premium/discount",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/ppo-and-rollout-geometry.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: PPO and rollout geometry",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/product-overview.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for product overview",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/research-findings-negative-results.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for research findings and negative results",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/reward-and-attribution.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Reward and attribution",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/sac.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: SAC",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/security-and-dependencies.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for security and dependencies",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../data-and-features/splits-and-walk-forward.md",
-        "../../reference/subjects/splits-and-walk-forward.md",
-        "../data-and-features/examples/splits-and-walk-forward.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/splits-and-walk-forward.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: splits-and-walk-forward",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/stops-targets-multi-tp-exits.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Stops, targets, multi-TP exits",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/swings-liquidity-smt-po3-fvg-ifvg.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Swings, liquidity, SMT, PO3, FVG, and IFVG",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../data-and-features/technical-indicators.md",
-        "../../reference/subjects/technical-indicators.md",
-        "../data-and-features/examples/technical-indicators.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/technical-indicators.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: technical-indicators",
-      "type": "developer"
-    },
-    {
-      "links": [
-        "../data-and-features/ticks-and-resampling.md",
-        "../../reference/subjects/ticks-and-resampling.md",
-        "../data-and-features/examples/ticks-and-resampling.ipynb"
-      ],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/ticks-and-resampling.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: ticks-and-resampling",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/trade-setups.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Trade setups",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/training-seeds-resume-checkpoints.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA: Training seeds, resume, and checkpoints",
-      "type": "developer"
-    },
-    {
-      "links": [],
-      "orphan_status": "in toctree",
-      "path": "docs/subjects/qa/triton-slurm-hardware-performance.md",
-      "primary_navigation_owner": [],
-      "section": "subjects",
-      "status": "current",
-      "title": "QA for Triton, Slurm, hardware, and performance",
-      "type": "developer"
-    },
-    {
       "links": [
         "../../reference/subjects/account-state-risk-prop-constraints.md",
-        "../../concepts/risk_and_account_limits.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "account-state-risk-prop-constraints.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../_static/figures/trade-geometry.svg",
         "../../how-to/configuration_recipes.md",
         "../../reference/risk_and_execution.md",
         "../../how-to/evaluate_checkpoint.md",
@@ -9252,11 +8433,13 @@
     {
       "links": [
         "../../reference/subjects/execution-fills-costs.md",
-        "../../concepts/execution_and_costs.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "execution-fills-costs.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/packages/simulation.md",
+        "../../operations/triton.md",
         "../../how-to/prepare_market_data.md",
         "../../how-to/evaluate_checkpoint.md",
         "stops-targets-multi-tp-exits.md",
@@ -9288,13 +8471,16 @@
       "links": [
         "../../reference/subjects/reward-and-attribution.md",
         "../../reference/rewards.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../reference/rewards.md",
-        "../../concepts/rewards.md",
+        "../../reference/packages/learning.md",
+        "../../reference/packages/evaluation.md",
+        "../../reference/rewards.md",
+        "reward-and-attribution.md",
         "../../how-to/evaluate_checkpoint.md",
         "../../research/validation_protocol.md",
         "../../reference/subjects/reward-and-attribution.md"
@@ -9313,10 +8499,10 @@
       "links": [
         "../market-structure-and-setups/action-schemas-and-parameterization.md",
         "../../reference/subjects/stops-targets-multi-tp-exits.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
-        "../../glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
+        "../../reference/glossary.md",
         "../../reference/action_schemas.md",
         "../../reference/cache_and_schema_versions.md",
         "../market-structure-and-setups/trade-setups.md",
@@ -9335,13 +8521,16 @@
     },
     {
       "links": [
+        "foundations.md",
         "end_to_end_path.md",
-        "../learn/index",
+        "project_tour.md",
         "first_reproducible_run.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/tutorials/README.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
       "section": "tutorials",
       "status": "current",
       "title": "Tutorials",
@@ -9349,24 +8538,26 @@
     },
     {
       "links": [
-        "../learn/tutorials/01_market_data.ipynb",
-        "../learn/tutorials/02_causal_features.ipynb",
-        "../learn/tutorials/03_trading_and_risk.ipynb",
-        "../learn/tutorials/04_environment.ipynb",
-        "../learn/tutorials/05_evaluation.ipynb",
-        "../reproduce/environment_trace.ipynb",
-        "../reproduce/result_registry.md",
-        "../learn/tutorials/06_walk_forward_validation.ipynb",
-        "../learn/tutorials/07_action_schema_contract.ipynb",
-        "../learn/tutorials/advanced/ppo_rollout_geometry.ipynb",
-        "../learn/tutorials/advanced/sac_continuous_policy.ipynb",
-        "../learn/tutorials/advanced/constrained_reward_signals.ipynb",
-        "../concepts/execution_and_costs.md",
+        "notebooks/01_market_data.ipynb",
+        "notebooks/02_causal_features.ipynb",
+        "notebooks/03_trading_and_risk.ipynb",
+        "notebooks/04_environment.ipynb",
+        "notebooks/05_evaluation.ipynb",
+        "../research/reproduction/environment_trace.ipynb",
+        "../research/reproduction/result_registry.md",
+        "notebooks/06_walk_forward_validation.ipynb",
+        "notebooks/07_action_schema_contract.ipynb",
+        "notebooks/advanced/ppo_rollout_geometry.ipynb",
+        "notebooks/advanced/sac_continuous_policy.ipynb",
+        "notebooks/advanced/constrained_reward_signals.ipynb",
+        "../subjects/trading-risk-and-execution/execution-fills-costs.md",
         "../concepts/reproducibility.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/tutorials/end_to_end_path.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
       "section": "tutorials",
       "status": "current",
       "title": "End-to-end learning path",
@@ -9382,7 +8573,9 @@
       ],
       "orphan_status": "in toctree",
       "path": "docs/tutorials/first_reproducible_run.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
       "section": "tutorials",
       "status": "current",
       "title": "First reproducible run",
@@ -9390,14 +8583,278 @@
     },
     {
       "links": [
+        "../index.md",
         "../architecture/README.md",
-        "../modules/README.md",
+        "../subjects/trading-risk-and-execution/reward-and-attribution.md",
+        "../subjects/trading-risk-and-execution/execution-fills-costs.md",
+        "../reference/action_schemas.md",
+        "../concepts/observations_and_actions.md",
+        "../reference/observation_schemas.md",
+        "../subjects/learning/mdp-and-pomdp.md",
+        "../../learning/rl/agent.py",
+        "../../config/base/default.yaml",
+        "../subjects/learning/ppo-and-rollout-geometry.md",
+        "../subjects/learning/sac.md",
+        "../subjects/learning/constrained-rl.md",
+        "../concepts/trade_lifecycle.md",
+        "../reference/action_schemas.md",
+        "../research/reproduction/result_registry.md",
+        "../concepts/reproducibility.md",
+        "notebooks/01_market_data.ipynb",
+        "notebooks/02_causal_features.ipynb",
+        "notebooks/03_trading_and_risk.ipynb",
+        "notebooks/04_environment.ipynb",
+        "notebooks/05_evaluation.ipynb",
+        "notebooks/06_walk_forward_validation.ipynb",
+        "notebooks/07_action_schema_contract.ipynb",
+        "../research/reproduction/README.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/foundations.md",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Foundations: quantitative trading and reinforcement learning",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../api/domains/data",
+        "../../how-to/prepare_market_data",
+        "../../subjects/data-and-features/feature-causality-and-normalization"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/01_market_data.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Market data basics",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../api/domains/data",
+        "../../api/domains/data",
+        "../../reference/feature_catalog",
+        "../../reference/cache_and_schema_versions"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/02_causal_features.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Causal feature engineering",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../api/domains/trading",
+        "../../subjects/trading-risk-and-execution/account-state-risk-prop-constraints",
+        "../../reference/risk_and_execution"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/03_trading_and_risk.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Trading and risk",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../api/domains/trading",
+        "../../architecture/runtime/environment_step",
+        "../../research/reproduction/environment_trace.ipynb"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/04_environment.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "One TradingEnv step",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../api/domains/workflows",
+        "../../research/evaluation_methodology",
+        "../../reference/metrics"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/05_evaluation.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Evaluation basics",
+      "type": "tutorial"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/06_walk_forward_validation.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Purged walk-forward validation",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../reference/action_schemas.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/07_action_schema_contract.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Named actions and schema order",
+      "type": "tutorial"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/constrained_reward_signals.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Reward and cost signals",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../../api/domains/models",
+        "../../../reference/model_architectures"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/custom_encoder.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Custom encoder workflow",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../../subjects/evaluation-and-research/experiment-design-controls-ablations",
+        "../../../api/domains/workflows",
+        "../../../how-to/run_experiment"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/experiment_comparison.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Matched experiment comparison",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../../api/domains/data",
+        "../../../subjects/data-and-features/feature-causality-and-normalization",
+        "../../../reference/cache_and_schema_versions"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/multi_timeframe_features.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Multi-timeframe causal alignment",
+      "type": "tutorial"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/ppo_rollout_geometry.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "PPO rollout geometry",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../../subjects/learning/sac.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/sac_continuous_policy.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "SAC continuous-action policy smoke",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../../subjects/trading-risk-and-execution/execution-fills-costs",
+        "../../../api/domains/data",
+        "../../../architecture/runtime/environment_step"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/tick_execution.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Tick execution timeline",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../../../subjects/market-structure-and-setups/trade-setups",
+        "../../../reference/trade_setup_catalog",
+        "../../../api/domains/trading"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/tutorials/notebooks/advanced/trade_setup_policy.ipynb",
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
+      "section": "tutorials",
+      "status": "current",
+      "title": "Trade-setup policy schema",
+      "type": "tutorial"
+    },
+    {
+      "links": [
+        "../architecture/README.md",
+        "../reference/packages/README.md",
         "../concepts/README.md",
         "../reference/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/tutorials/project_tour.md",
-      "primary_navigation_owner": [],
+      "primary_navigation_owner": [
+        "Tutorials"
+      ],
       "section": "tutorials",
       "status": "current",
       "title": "Project tour",

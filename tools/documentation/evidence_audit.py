@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "docs/reproduce/evidence_audit.md"
+OUTPUT = ROOT / "docs/research/reproduction/evidence_audit.md"
 RAW_MANIFEST = ROOT / "evidence/research/data_identity/raw_data_manifest.json"
 
 
@@ -36,7 +36,7 @@ def render_audit(root: Path = ROOT) -> str:
             "- Feature-cache compatibility: **not revalidated**",
             "- Refreshed data-quality, simulator, policy-training, and baseline results: **not generated**",
             "",
-            "The raw-data manifest establishes file identity only. It does not validate the retained cache, execution semantics, or a scientific claim. Regenerate evidence under the active [research validation protocol](../research/validation_protocol.md).",
+            "The raw-data manifest establishes file identity only. It does not validate the retained cache, execution semantics, or a scientific claim. Regenerate evidence under the active [research validation protocol](../validation_protocol.md).",
             "",
         ]
     )

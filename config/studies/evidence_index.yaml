@@ -1,7 +1,7 @@
 schema_version: 1
 roots:
   - docs/research
-  - docs/reproduce
+  - docs/research/reproduction
   - docs/security/evidence
   - docs/architecture/migrations
   - evidence
@@ -14,6 +14,10 @@ items:
     kind: feature_contract
     status: design_reference
     study_ids: [features.candidate_geometry_and_proposal_preflight, evaluation.candidate_geometry_value]
+  - path: docs/research/distributional_methodology.md
+    kind: evaluation_method
+    status: guidance
+    study_ids: [evaluation.metrics_and_inference]
   - path: docs/research/evaluation_methodology.md
     kind: evaluation_method
     status: guidance
@@ -50,11 +54,11 @@ items:
     kind: validation_protocol
     status: protocol_reference
     study_ids: [experiments.registered_research_configs, training.survival_admission_and_locked_data, training.full_path_survival_qualification]
-  - path: docs/reproduce/result_registry.md
+  - path: docs/research/reproduction/result_registry.md
     kind: result_registry
     status: procedure_not_result_approval
     study_ids: [artifacts.identity_and_atomic_storage, experiments.registered_research_configs, evaluation.provenance_and_checkpoint_reanalysis]
-  - path: docs/reproduce/evidence_audit.md
+  - path: docs/research/reproduction/evidence_audit.md
     kind: evidence_audit_method
     status: procedure_not_audit_result
     study_ids: [artifacts.manifest_and_promotion, repo_tooling.script_inputs_and_output_provenance]
@@ -66,15 +70,15 @@ items:
     kind: compatibility_policy
     status: current_runtime_guidance
     study_ids: [configuration.resolved_identity, artifacts.identity_and_atomic_storage]
-  - path: docs/reproduce/environment_trace.ipynb
+  - path: docs/research/reproduction/environment_trace.ipynb
     kind: deterministic_environment_trace
     status: software_trace_not_research_result
     study_ids: [simulation.accounting_reward_and_telemetry, features.causal_availability]
-  - path: docs/reproduce/how_to_read_a_run.md
+  - path: docs/research/reproduction/how_to_read_a_run.md
     kind: run_evidence_interpretation_guide
     status: current_guidance
     study_ids: [evaluation.provenance_and_checkpoint_reanalysis, artifacts.manifest_and_promotion]
-  - path: docs/reproduce/index.md
+  - path: docs/research/reproduction/README.md
     kind: reproduction_level_index
     status: current_guidance
     study_ids: [experiments.registered_research_configs, evaluation.provenance_and_checkpoint_reanalysis]

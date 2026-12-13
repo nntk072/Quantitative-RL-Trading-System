@@ -13,6 +13,27 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "docs/figure_registry.json"
 IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 IMAGE_SUFFIXES = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".gif"}
+FIGURE_DIRECTIVE = re.compile(r"^\s*(?:`{3,}|:{3,})\{(?:figure|image)\}\s+(\S+)\s*$")
+OPTION = re.compile(r"^\s*:([A-Za-z][\w-]*):\s*(.*?)\s*$")
+
+
+def image_references(text: str) -> list[tuple[str, str]]:
+    """Return (alt text, target) for Markdown images and MyST figure or image directives."""
+    references = list(IMAGE.findall(text))
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        match = FIGURE_DIRECTIVE.match(line)
+        if not match:
+            continue
+        alt = ""
+        for option_line in lines[index + 1 :]:
+            option = OPTION.match(option_line)
+            if not option:
+                break
+            if option.group(1) == "alt":
+                alt = option.group(2)
+        references.append((alt, match.group(1)))
+    return references
 
 
 def validate() -> list[str]:
@@ -49,7 +70,7 @@ def validate() -> list[str]:
     for page in (ROOT / "docs").rglob("*.md"):
         if "_build" in page.parts:
             continue
-        for alt_text, target in IMAGE.findall(page.read_text(encoding="utf-8")):
+        for alt_text, target in image_references(page.read_text(encoding="utf-8")):
             if not alt_text.strip():
                 errors.append(f"{page.relative_to(ROOT)}: image has empty alt text: {target}")
             if Path(target.split("#", maxsplit=1)[0]).suffix.lower() in IMAGE_SUFFIXES:

@@ -21,6 +21,10 @@ sequenceDiagram
     E->>A: ledger, metrics, plots and report
 ```
 
-The generated [variant catalog](../../model_variants.md) explains what each
+The generated [variant catalog](../../reference/model_variants.md) explains what each
 configured arm represents. It is not a runtime settings source. Frozen run
 records preserve the settings and identity actually used.
+
+## Experiment contracts
+
+A variant is a resolved treatment, not a filename label. Its identity must preserve the effective config and relevant source/data identity. Recovery should distinguish resumable incomplete work from completed immutable runs. The experiment runner owns provenance and lifecycle; scientific interpretation belongs in the result report and evidence registry.

@@ -15,7 +15,7 @@ computed over completed positions or independent training seeds.
 
 ## Key terms
 
-- [Drawdown, OOS and walk-forward](../../glossary.md)
+- [Drawdown, OOS and walk-forward](../../reference/glossary.md)
 - [Performance metrics and units](../../reference/metrics.md)
 - [Period role and the primary outcome](../../research/validation_protocol.md)
 

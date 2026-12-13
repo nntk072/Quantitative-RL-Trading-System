@@ -8,4 +8,4 @@ Keep public strategy/provider contracts independent of broker SDK types. Adapter
 
 ## Entry points
 
-Use [live and infrastructure](../../framework/live_and_infrastructure) for system boundaries and the [integration module guide](../../modules/integrations) for the broker boundary. Generated references: {doc}`live <../generated/live/index>` and {doc}`integrations <../generated/integrations/index>`.
+Use [live and infrastructure](../../architecture/runtime/live_execution) for system boundaries and the [integration module guide](../../reference/packages/integrations) for the broker boundary. Generated references: {doc}`live <../generated/live/index>` and {doc}`integrations <../generated/integrations/index>`.

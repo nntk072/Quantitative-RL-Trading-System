@@ -49,11 +49,13 @@ account guardrails, and checkpoint schemas all affect reported results.
 
 Each substantial source package has a local `README.md` for its concepts,
 contracts, runtime behavior, configuration, tests, and extension points. The
-[module guide](../modules/README.md) provides the cross-package reading order.
+[module guide](../reference/packages/README.md) provides the cross-package reading order.
 
 ```{toctree}
 :hidden:
 
+visual_index
+repository_layout
 context
 building_blocks
 dependency_model
@@ -73,5 +75,4 @@ runtime/experiment_run
 runtime/live_execution
 runtime/training
 migrations/README
-../architecture
 ```

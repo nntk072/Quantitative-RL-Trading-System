@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from tools.documentation.mermaid_lint import validate as validate_mermaid
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGES = (
     "configuration",
@@ -305,6 +307,66 @@ def module_page_gaps(document: Path) -> list[str]:
     return gaps
 
 
+DOCUMENT_SECTIONS = (
+    "api",
+    "architecture",
+    "concepts",
+    "decisions",
+    "deployment",
+    "how-to",
+    "operations",
+    "reference",
+    "research",
+    "security",
+    "subjects",
+    "tutorials",
+)
+DOCUMENT_ROOT_PAGES = frozenset({"README.md", "index.md"})
+SECTION_ENTRY_PAGES = ("README.md", "index.md")
+RETIRED_DOCUMENT_PATHS = (
+    "docs/framework/",
+    "docs/learn/",
+    "docs/reproduce/",
+    "docs/modules/",
+    "docs/subjects/qa/",
+    "docs/config.md",
+    "docs/glossary.md",
+    "docs/model_variants.md",
+    "docs/distributional_methodology.md",
+    "docs/architecture.md",
+    "docs/reproducibility.md",
+)
+
+
+def information_architecture_errors(root: Path) -> list[str]:
+    """Return layout failures: every page sits in a named section, and each section has an entry page."""
+    errors: list[str] = []
+    for path in sorted((root / "docs").iterdir()):
+        if path.is_dir():
+            if path.name.startswith(("_", ".")):
+                continue
+            if path.name not in DOCUMENT_SECTIONS:
+                errors.append(
+                    f"docs/{path.name}: not a documentation section; expected one of {', '.join(DOCUMENT_SECTIONS)}"
+                )
+            elif not any((path / entry).is_file() for entry in SECTION_ENTRY_PAGES):
+                errors.append(f"docs/{path.name}: section has no README.md or index.md entry page")
+        elif path.suffix == ".md" and path.name not in DOCUMENT_ROOT_PAGES:
+            errors.append(f"docs/{path.name}: top-level pages must be index.md or README.md")
+    return errors
+
+
+def retired_path_errors(root: Path) -> list[str]:
+    """Return references to documentation paths that the restructure retired."""
+    errors: list[str] = []
+    for document in maintained_markdown(root):
+        text = document.read_text(encoding="utf-8")
+        for retired in RETIRED_DOCUMENT_PATHS:
+            if retired in text:
+                errors.append(f"{document.relative_to(root)}: references retired path {retired}")
+    return errors
+
+
 def validate(root: Path) -> list[str]:
     """Return documentation contract failures for a repository tree."""
     errors: list[str] = []
@@ -324,7 +386,7 @@ def validate(root: Path) -> list[str]:
             errors.append(
                 f"{document.relative_to(root)}:{line_number}: missing source path {target}"
             )
-    for page in sorted((root / "docs/modules").glob("*.md")):
+    for page in sorted((root / "docs/reference/packages").glob("*.md")):
         if page.name in NON_PACKAGE_MODULE_PAGES:
             continue
         for section in module_page_gaps(page):
@@ -335,12 +397,15 @@ def validate(root: Path) -> list[str]:
     if index.is_file():
         index_text = index.read_text(encoding="utf-8")
         required_sections = (
-            "learn/index",
-            "framework/index",
+            "tutorials/README",
+            "how-to/README",
+            "concepts/README",
+            "architecture/README",
+            "reference/README",
             "api/index",
             "research/README",
-            "reproduce/index",
             "operations/README",
+            "deployment/README",
         )
         if ":glob:" in index_text:
             errors.append("docs/index.md: root navigation must use explicit page references")
@@ -356,6 +421,9 @@ def validate(root: Path) -> list[str]:
             errors.append(
                 f"{notebook.relative_to(root)}:{line_number}: missing local link {target}"
             )
+    errors.extend(information_architecture_errors(root))
+    errors.extend(retired_path_errors(root))
+    errors.extend(validate_mermaid(root))
     return errors
 
 

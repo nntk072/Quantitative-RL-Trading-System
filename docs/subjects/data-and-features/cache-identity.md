@@ -17,9 +17,9 @@ replace hashing the relevant contents.
 
 ## Key terms
 
-- [Feature-cache identity](../../glossary.md)
-- [Artifact](../../glossary.md)
-- [Lineage](../../glossary.md)
+- [Feature-cache identity](../../reference/glossary.md)
+- [Artifact](../../reference/glossary.md)
+- [Lineage](../../reference/glossary.md)
 
 ## Explanation
 
@@ -91,8 +91,6 @@ The input and output contract is kept with the [reference page](../../reference/
   cache semantics; use the feature tests above for this contract.
 - Research evidence: cache identity verifies invalidation behavior, not data
   provenance by itself.
-
-Independent QA: [five source-claim checks](../qa/cache-identity.md).
 
 ## Limits and common mistakes
 

@@ -16,9 +16,9 @@ affected private artifacts out of reports intended for public discussion.
 
 ## Key terms
 
-- [Artifact](../../glossary.md)
-- [Lineage](../../glossary.md)
-- [Checkpoint](../../glossary.md)
+- [Artifact](../../reference/glossary.md)
+- [Lineage](../../reference/glossary.md)
+- [Checkpoint](../../reference/glossary.md)
 
 ## Explanation
 

@@ -20,4 +20,4 @@ For empirical results, specify the return sampling interval, units, annualizatio
 equity definition, and resampling unit. Notation does not replace the
 implementation contract; see [metrics](../reference/metrics.md),
 [reward definitions](../reference/rewards.md), and
-[PPO rollout geometry](ppo_rollout_geometry.md).
+[PPO rollout geometry](../subjects/learning/ppo-and-rollout-geometry.md).

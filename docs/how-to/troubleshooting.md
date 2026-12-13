@@ -60,7 +60,7 @@ Inspect the reported guardrail/rejection reason, account equity, daily and
 trailing drawdown values, planned stop risk, position size, execution reserve,
 and current open exposure. Distinguish the strategy stop, account-level hard
 loss backstop, and episode termination. See
-[risk/account limits](../concepts/risk_and_account_limits.md) and
+[risk/account limits](../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md) and
 [risk/execution reference](../reference/risk_and_execution.md).
 
 ## Bad or stale feature cache

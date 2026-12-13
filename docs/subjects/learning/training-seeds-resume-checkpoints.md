@@ -12,11 +12,11 @@ A seed labels one stochastic training path inside a resolved run. The training r
 
 ## Key terms
 
-- [Checkpoint](../../glossary.md)
-- [Experiment run](../../glossary.md)
-- [Lineage](../../glossary.md)
-- [Artifact](../../glossary.md)
-- [Variant](../../glossary.md)
+- [Checkpoint](../../reference/glossary.md)
+- [Experiment run](../../reference/glossary.md)
+- [Lineage](../../reference/glossary.md)
+- [Artifact](../../reference/glossary.md)
+- [Variant](../../reference/glossary.md)
 
 ## Explanation
 

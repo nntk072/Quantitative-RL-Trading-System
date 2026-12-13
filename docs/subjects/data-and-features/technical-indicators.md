@@ -16,9 +16,9 @@ does not imply that a strategy has predictive value.
 
 ## Key terms
 
-- [Warm-up](../../glossary.md)
-- [Prefix invariance](../../glossary.md)
-- [Session VWAP](../../glossary.md)
+- [Warm-up](../../reference/glossary.md)
+- [Prefix invariance](../../reference/glossary.md)
+- [Session VWAP](../../reference/glossary.md)
 
 ## Explanation
 
@@ -88,8 +88,6 @@ The input and output contract is kept with the [reference page](../../reference/
 - The notebook checks deterministic outputs and prefix invariance on a small
   fixture.
 - Research evidence: no indicator performance claim is made by this page.
-
-Independent QA: [five source-claim checks](../qa/technical-indicators.md).
 
 ## Limits and common mistakes
 

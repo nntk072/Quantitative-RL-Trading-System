@@ -1428,7 +1428,7 @@ def test_candidate_ids_and_semantics_round_trip_for_the_full_catalog() -> None:
 # … caller assertions omitted …
 ```
 
-2. [tutorial example: `trade_setup_policy · code cell 2`](../../../../docs/learn/tutorials/advanced/trade_setup_policy.ipynb)
+2. [tutorial example: `trade_setup_policy · code cell 2`](../../../../docs/tutorials/notebooks/advanced/trade_setup_policy.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

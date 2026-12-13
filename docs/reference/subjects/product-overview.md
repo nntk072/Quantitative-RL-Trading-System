@@ -24,7 +24,7 @@ and bounded verification.
 ## Settings and artifacts
 
 - `config/base/default.yaml` owns canonical runtime defaults. Use the
-  [configuration guide](../../config.md) for load and override behavior.
+  [configuration guide](../../concepts/configuration_resolution.md) for load and override behavior.
 - CLI targets own workflow-specific argument validation and outputs. Follow
   the workflow's saved configuration and artifact identity for reproduction.
 - MT5 scripts use separate root entry points and host requirements. Read the

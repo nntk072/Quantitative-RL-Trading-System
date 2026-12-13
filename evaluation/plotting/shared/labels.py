@@ -19,7 +19,7 @@ RUN_LABELS: dict[str, str] = {
     "setup_m1": "Setup actions, M1 bars",
     "setup_mtf_masked_history": "Setup actions, multi-timeframe, HTF history masked",
     "setup_mtf_completed_history": "Setup actions, multi-timeframe, completed HTF history",
-    # v102 pilot variants (docs/model_variants.md, the "Changes" column).
+    # v102 pilot variants (docs/reference/model_variants.md, the "Changes" column).
     "ladder_a0_flat": "Reference policy, no learned stops",
     "ladder_a1_sl": "Learned stop-loss",
     "ladder_a2_tp": "Learned take-profit",

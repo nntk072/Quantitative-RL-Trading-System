@@ -57,7 +57,7 @@ def test_maintained_documentation_has_local_guides_and_resolving_links() -> None
 def test_every_package_module_page_has_the_standard_sections() -> None:
     gaps = {
         page.name: module_page_gaps(page)
-        for page in sorted((ROOT / "docs/modules").glob("*.md"))
+        for page in sorted((ROOT / "docs/reference/packages").glob("*.md"))
         if page.name not in {"README.md", "repository_layout.md"}
     }
 

@@ -10,7 +10,7 @@ and make failures observable. Historical simulation parity is a separate
 claim that requires evidence; shared interfaces alone do not prove identical
 fills.
 
-See the [live guide](../docs/modules/live.md),
+See the [live guide](../docs/reference/packages/live.md),
 [live execution sequence](../docs/architecture/runtime/live_execution.md),
 and [deployment boundary](../docs/deployment/paper-to-live.md).
 

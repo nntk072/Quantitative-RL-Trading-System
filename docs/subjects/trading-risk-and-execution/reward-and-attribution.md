@@ -13,13 +13,34 @@ The environment first records the account transition, then calculates a configur
 
 ## Key terms
 
-- [MDP](../../glossary.md)
-- [R multiple](../../glossary.md)
-- [DSR](../../glossary.md)
-- [Episode](../../glossary.md)
-- [Risk budget](../../glossary.md)
+- [MDP](../../reference/glossary.md)
+- [R multiple](../../reference/glossary.md)
+- [DSR](../../reference/glossary.md)
+- [Episode](../../reference/glossary.md)
+- [Risk budget](../../reference/glossary.md)
 
 ## Explanation
+
+The reward is the signal used to update the policy. It is not the same thing
+as net account return, a trade ledger, or an evaluation score. Reward modes
+must be declared in the resolved run configuration and interpreted alongside
+account outcomes.
+
+The repository supports multiple reward families, including differential
+Sharpe, realized PnL, R-multiple, and normalized equity-change objectives.
+Their scale, discounting, episode reset, and treatment of open positions can
+differ. A reward change is a research intervention and should not be silently
+introduced into a baseline.
+
+Good reward validation checks sign and scale against account transitions,
+ensures execution costs are not counted twice, and verifies that a flat or
+loss-making trajectory does not receive an unexplained favorable objective.
+Training reward improvement alone is not evidence of improved trading.
+
+See [reward reference](../../reference/rewards.md),
+[learning](../../reference/packages/learning.md), and
+[evaluation](../../reference/packages/evaluation.md).
+
 
 ### Account before reward
 
@@ -53,6 +74,7 @@ The step `info` includes `reward_parts` alongside account equity, position state
 
 The reward mode may include soft-band charges, breach penalties, or strategy shaping. A close PnL can be positive while the final reward is negative. Conversely, a dense equity reward can move before a position closes. That difference is a configuration and accounting question; it is not by itself an attribution bug. Sources: `simulation/environment/rewards.py`, `simulation/environment/reward_initialization.py`, `simulation/environment/accounting/step.py`.
 
+
 ## Worked example
 
 The paired Tier A notebook uses fixed after-cost equity changes. It checks that `EquityDeltaReward` telescopes over a short path, that its `pnl` part matches each step, and that a breach returns the breach component. No policy is trained and no trading performance is inferred.
@@ -66,7 +88,7 @@ examples/reward-and-attribution
 ## Tasks
 
 - Check the [reward reference](../../reference/rewards.md) before changing how a reward mode is interpreted.
-- Use [reward concept](../../concepts/rewards.md) for optimization interpretation.
+- Use [reward concept](reward-and-attribution.md) for optimization interpretation.
 - Use [evaluate checkpoint](../../how-to/evaluate_checkpoint.md) for outcome metrics.
 - Follow [validation protocol](../../research/validation_protocol.md) before making an OOS claim.
 

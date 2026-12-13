@@ -17,9 +17,9 @@ boundary; the schema makes that interpretation explicit.
 
 ## Key terms
 
-- [Action schema](../../glossary.md)
-- [Observation schema](../../glossary.md)
-- [Trade setup](../../glossary.md)
+- [Action schema](../../reference/glossary.md)
+- [Observation schema](../../reference/glossary.md)
+- [Trade setup](../../reference/glossary.md)
 
 ## Explanation
 

@@ -11,7 +11,7 @@ live execution uses broker adapters behind the trading contracts.
 The detailed system map, dependency direction, runtime flows, and domain
 boundaries are maintained in the [architecture guide](docs/architecture/README.md).
 Package ownership and implementation entry points are listed in the
-[module guide](docs/modules/README.md). Exact observation and action contracts
+[module guide](docs/reference/packages/README.md). Exact observation and action contracts
 are documented in the [reference section](docs/reference/README.md).
 
 The main dependency direction is:

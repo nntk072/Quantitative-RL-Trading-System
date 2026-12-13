@@ -16,9 +16,9 @@ in the feature dataset.
 
 ## Key terms
 
-- [Broker timezone](../../glossary.md)
-- [Availability time](../../glossary.md)
-- [M1 / M3 / M5](../../glossary.md)
+- [Broker timezone](../../reference/glossary.md)
+- [Availability time](../../reference/glossary.md)
+- [M1 / M3 / M5](../../reference/glossary.md)
 
 ## Explanation
 
@@ -56,7 +56,7 @@ timezone rather than an implied UTC midnight or New York close.
 
 ## Worked example
 
-The [market-data notebook](../../learn/tutorials/01_market_data.ipynb) reads a
+The [market-data notebook](../../tutorials/notebooks/01_market_data.ipynb) reads a
 small bundled bar sample, checks ordering and OHLC validity, and plots a short
 window. It is a software example, not evidence of strategy performance.
 
@@ -88,8 +88,6 @@ The input and output contract is kept with the [reference page](../../reference/
 - `tests/unit/features/test_htf_alignment.py` covers when completed bars become
   available on the decision index.
 - Research evidence: no market-performance result is claimed by this guide.
-
-Independent QA: [five source-claim checks](../qa/market-data-and-sessions.md).
 
 ## Limits and common mistakes
 

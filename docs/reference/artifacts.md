@@ -10,4 +10,4 @@ A manifest may include a schema version, creation time, retention class, parent 
 
 Artifact writers use shared layouts and atomic write helpers where supported. Retention categories distinguish run-retained evidence from rebuildable caches and disposable temporary files. Never delete a run output based solely on its extension or size; identify its lineage and recovery value first.
 
-See the [artifact package guide](../modules/artifacts.md), [reproducibility](../concepts/reproducibility.md), and [checkpoint compatibility](checkpoint_compatibility.md).
+See the [artifact package guide](packages/artifacts.md), [reproducibility](../concepts/reproducibility.md), and [checkpoint compatibility](checkpoint_compatibility.md).

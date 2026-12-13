@@ -15,7 +15,7 @@ systems interpret.
 Schema version, field order, category order, and mask meaning are serialized
 compatibility requirements. Do not rename or reinterpret them in place.
 Reader-facing meaning is documented in the
-[trade-setup concept](../docs/concepts/trade_setups.md).
+[trade-setup concept](../docs/subjects/market-structure-and-setups/trade-setups.md).
 
 ## Contract flow
 
@@ -43,7 +43,7 @@ model, learner, and evaluation suites test downstream use.
 
 See [observation schemas](../docs/reference/observation_schemas.md),
 [action schemas](../docs/reference/action_schemas.md), and the
-[decisioning guide](../docs/modules/decisioning.md).
+[decisioning guide](../docs/reference/packages/decisioning.md).
 
 ## Purpose
 

@@ -9,16 +9,22 @@ The account ledger holds balance, equity, session anchors, and loss measures. Ri
 - Use this guide to distinguish realized balance from marked equity.
 - Use it to audit a rejected risk request or a loss-floor event.
 - Use the [subject reference](../../reference/subjects/account-state-risk-prop-constraints.md) for field and version details.
-- Use [risk and account limits](../../concepts/risk_and_account_limits.md) for the broader account flow.
+- Use [risk and account limits](account-state-risk-prop-constraints.md) for the broader account flow.
 
 ## Key terms
 
-- [Risk budget](../../glossary.md)
-- [R multiple](../../glossary.md)
-- [Episode](../../glossary.md)
-- [Rollout](../../glossary.md)
+- [Risk budget](../../reference/glossary.md)
+- [R multiple](../../reference/glossary.md)
+- [Episode](../../reference/glossary.md)
+- [Rollout](../../reference/glossary.md)
 
 ## Explanation
+
+Risk management has two layers. The policy can choose or react to position
+risk, while the environment enforces hard account and order guardrails. A
+learned penalty or observation feature is not a substitute for those hard
+checks.
+
 
 ### Account quantities
 
@@ -49,6 +55,54 @@ Payout handling can reanchor the daily session and preserve a locked floor. It m
 ### Why the sequence matters
 
 The account first records the after-cost equity path; the policy then checks risk and floors using that path. Using a trade's planned stop loss as if it were the only possible loss would ignore execution gaps and costs. The execution reserve and capacity checks keep the request below modeled account limits; they cannot guarantee actual broker loss is capped. Sources: `trading/account/account_state.py`, `trading/risk/budget.py`, `simulation/environment/risk/runtime.py`.
+
+### Main quantities
+
+- **Planned trade risk:** modeled loss at the proposed protective stop, before
+  any later stop movement.
+- **Daily loss:** policy-specific loss measured against the current session
+  anchor. Its accounting semantics are selected by account policy.
+- **Maximum loss:** loss relative to initial account capital or the configured
+  account floor.
+- **Trailing drawdown:** decline from a high-water mark, if enabled.
+- **Exposure and remaining size:** current open position after partial exits.
+
+The account observation exposes normalized ratios where the selected schema
+supports them. The guardrail implementation remains authoritative for
+accept/reject and termination decisions.
+
+For a long position, the distance from entry to stop is planned risk per unit;
+the distance from entry to target is planned reward per unit. Size and
+instrument value scale both amounts, while costs and actual fills determine
+realized outcomes.
+
+![Long-position price geometry: stop below entry defines planned risk per unit, and target above entry defines planned reward per unit.](../../_static/figures/trade-geometry.svg)
+
+### Decision flow
+
+```mermaid
+flowchart TD
+    I[Proposed intent] --> S[Validate stop and planned risk]
+    S --> D[Check daily and account capacity]
+    D --> T[Check trailing policy if enabled]
+    T -->|valid| F[Execute order]
+    S -->|invalid| R[Reject and record reason]
+    D -->|limit reached| R
+    T -->|limit reached| R
+    F --> M[Mark equity and remaining risk]
+```
+
+Configured values, units, fixed-versus-equity-relative interpretation, and
+whether a rule is a hard stop or a learned cost must be read from the resolved
+run configuration. Do not infer semantics from a YAML key name alone.
+
+### Research interpretation
+
+Survival and profitability are separate outcomes. A candidate that avoids
+breach but remains flat or loses money is not a successful sustainable-growth
+policy. Reports should show breaches, drawdown, return, trade expectancy,
+exposure, and sample size together.
+
 
 ## Worked example
 

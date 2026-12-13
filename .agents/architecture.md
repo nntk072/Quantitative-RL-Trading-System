@@ -1,10 +1,10 @@
 # Architecture Map — Quantitative-RL-Trading-System
 
-> Agent navigation map. The authoritative narrative is [docs/architecture.md](../docs/architecture.md).
+> Agent navigation map. The authoritative narrative is [docs/architecture/README.md](../docs/architecture/README.md).
 
 Package ownership is summarized below; task-specific context and ownership
 boundaries are maintained in [`.agents/domain_maps/`](domain_maps/) and the
-corresponding [architecture guide](../docs/architecture.md).
+corresponding [architecture guide](../docs/architecture/README.md).
 
 ## Dependency Graph
 

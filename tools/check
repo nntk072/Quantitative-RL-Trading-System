@@ -97,7 +97,11 @@ run_docs() {
   run_module pytest -q \
     tests/architecture/test_documentation_contracts.py \
     tests/unit/tooling/test_documentation_inventory.py \
-    tests/unit/tooling/test_documentation_api_usage.py
+    tests/unit/tooling/test_documentation_api_usage.py \
+    tests/unit/tooling/test_mermaid_lint.py \
+    tests/unit/tooling/test_code_diagrams.py \
+    tests/unit/tooling/test_diagram_atlas.py \
+    tests/unit/tooling/test_figure_references.py
   run_module tools.documentation.check_notebooks
   run_module tools.documentation.inventory --check
   run_module tools.documentation.figures
@@ -108,6 +112,9 @@ run_docs() {
   run_module tools.documentation.function_docstrings
   run_module tools.documentation.configuration_reference --check
   run_module tools.documentation.deployment_reference --check
+  run_module tools.documentation.code_diagrams --check
+  run_module tools.documentation.diagram_atlas --check
+  run_module tools.documentation.schematic_diagrams --check
   run_module tools.documentation.package_dependency_model --check
   run_module experiments.variants.catalog --check
   run_module sphinx -W --keep-going -b html docs docs/_build/html

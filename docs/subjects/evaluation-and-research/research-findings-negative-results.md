@@ -16,7 +16,7 @@ visible.
 
 ## Key terms
 
-- [Reproduction levels R1–R4](../../reproduce/result_registry.md)
+- [Reproduction levels R1–R4](../../research/reproduction/result_registry.md)
 - [Research result manifest](../../research/result_identity_and_evidence.md)
 - [Development and report-only periods](../../research/validation_protocol.md)
 

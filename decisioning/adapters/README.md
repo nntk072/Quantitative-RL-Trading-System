@@ -11,5 +11,5 @@ with the model checkpoint. Simulator and live callers depend on this shared
 meaning; vendor and broker translation belongs elsewhere.
 
 Focused tests are in `tests/unit/decisioning/` and model checkpoint tests are
-in `tests/unit/models/`. See the [decisioning guide](../../docs/modules/decisioning.md)
+in `tests/unit/models/`. See the [decisioning guide](../../docs/reference/packages/decisioning.md)
 and [action schema reference](../../docs/reference/action_schemas.md).

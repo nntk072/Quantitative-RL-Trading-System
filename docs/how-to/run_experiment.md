@@ -6,8 +6,8 @@ identity and recovery; it does not redefine market or fill semantics.
 
 ## Before launch
 
-1. Read the [experiment-design concept](../concepts/experiment_design.md) and
-   [model/variant catalog](../model_variants.md).
+1. Read the [experiment-design concept](../subjects/evaluation-and-research/experiment-design-controls-ablations.md) and
+   [model/variant catalog](../reference/model_variants.md).
 2. Resolve each selected variant and compare the effective configuration,
    including its risk policy and feature inputs.
 3. Confirm data/cache identity, seed list, step budget, output destination, and

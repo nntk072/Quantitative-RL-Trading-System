@@ -17,6 +17,13 @@ the policy's output width is insufficient evidence of compatibility.
 
 ## From observation to order
 
+```{figure} ../_static/figures/observation-to-order.svg
+:alt: Market data and account state form the observation; the policy's decoded action becomes a proposed intent. The account changes only when the environment accepts the intent, and a rejected intent records its reason.
+:width: 100%
+
+Summary of the path from observation to order. The flowchart below gives the detail.
+```
+
 ```mermaid
 flowchart LR
     D[Timestamped market data] --> F[Causal features]
