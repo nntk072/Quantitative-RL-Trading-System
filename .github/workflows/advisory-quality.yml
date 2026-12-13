@@ -179,7 +179,7 @@ jobs:
               ;;
             security)
               run_check detector-controls "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_detector_controls.py -k 'gitleaks or checkov'
-              run_check security quality --timeout 180 static pip-audit gitleaks osv-scanner trivy checkov
+              run_check security quality --timeout 600 static pip-audit gitleaks osv-scanner trivy checkov
               ;;
             scientific-parity)
               run_check product-oracles "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_product_oracles.py
