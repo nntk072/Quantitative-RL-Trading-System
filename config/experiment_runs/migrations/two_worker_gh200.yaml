@@ -1,0 +1,17 @@
+# Reviewed worker-allocation migration for an experiment run that has not started a trainer attempt.
+# `experiments/runs/identity_migration.py` reads this file; every allocation and identity value it
+# checks comes from here, so the module itself carries no study-specific values.
+reason: >-
+  The reviewed allocation uses two workers on the approved two-node shape; each 48-CPU task
+  reserves one CPU for the experiment run resource sampler.
+required_machine: aarch64
+allocation:
+  node_count: 2
+  nodes: [gpuarm1, gpuarm2]
+  workers: 2
+  cpus_per_worker: 47
+  gpus_per_node: 1
+original:
+  workers: 1
+  worker_nodes: [gpuarm1]
+  worker_cpus: 48

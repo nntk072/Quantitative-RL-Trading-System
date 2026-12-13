@@ -35,7 +35,7 @@ caller_paths:
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
 - experiments/runs/execution.py
-- experiments/runs/preflight_migration.py
+- experiments/runs/identity_migration.py
 - experiments/runs/reporting.py
 - experiments/runs/state_store.py
 - experiments/runs/status.py

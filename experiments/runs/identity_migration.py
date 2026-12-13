@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Record and apply a experiment-run-identity migration before any trainer attempt."""
+"""Record a reviewed worker-allocation migration for an experiment run before any trainer attempt.
+
+The migration changes the worker shape recorded in a run manifest, re-fingerprints the run from
+the same identity fields the trainer uses, and preserves the original manifest and source
+snapshot. It refuses to run once a trainer attempt or completed-run marker exists. The allocation
+and the original identity come from a reviewed policy file, passed with ``--policy``.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +18,7 @@ import shutil
 import socket
 import time
 import zipfile
+from dataclasses import dataclass
 from typing import Any
 
 import yaml
@@ -31,15 +38,111 @@ from experiments.runs.source_snapshot import (
 from experiments.runs.state_store import atomic_json, read_manifest
 
 
-def main() -> int:
-    """Validate migration inputs and emit the bounded preflight report.
+@dataclass(frozen=True)
+class AllocationShape:
+    """The Slurm allocation a migration must run on and the worker shape it records.
+
+    Attributes:
+        node_count: Required number of Slurm nodes (``SLURM_NNODES``).
+        nodes: Required host names, in the order Slurm expands them.
+        workers: Required worker count.
+        cpus_per_worker: Required CPUs reserved for each worker.
+        gpus_per_node: Required GPUs per node.
+    """
+
+    node_count: int
+    nodes: tuple[str, ...]
+    workers: int
+    cpus_per_worker: int
+    gpus_per_node: int
+
+
+@dataclass(frozen=True)
+class OriginalIdentity:
+    """The worker identity the manifest must still carry before the migration.
+
+    Attributes:
+        workers: Worker count recorded in the manifest.
+        worker_nodes: Host names recorded in the manifest.
+        worker_cpus: CPUs per worker recorded in the manifest.
+    """
+
+    workers: int
+    worker_nodes: tuple[str, ...]
+    worker_cpus: int
+
+
+@dataclass(frozen=True)
+class MigrationPolicy:
+    """A reviewed worker-allocation migration, read from a policy file.
+
+    Attributes:
+        reason: Human-readable justification recorded in the migration report.
+        required_machine: CPU architecture the workers must run on (``platform.machine()``).
+        allocation: The allocation the migration must run on and the shape it records.
+        original: The identity the manifest must carry before the migration.
+    """
+
+    reason: str
+    required_machine: str
+    allocation: AllocationShape
+    original: OriginalIdentity
+
+
+def load_migration_policy(path: pathlib.Path) -> MigrationPolicy:
+    """Read and validate a migration policy file.
+
+    Args:
+        path: YAML file with ``reason``, ``required_machine``, ``allocation``, and ``original``.
 
     Returns:
-        Numeric result returned by ``main``.
+        The validated policy.
+
+    Raises:
+        ValueError: When a required field is missing or has the wrong shape.
+    """
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"migration policy is not a mapping: {path}")
+    try:
+        allocation = raw["allocation"]
+        original = raw["original"]
+        return MigrationPolicy(
+            reason=str(raw["reason"]),
+            required_machine=str(raw["required_machine"]),
+            allocation=AllocationShape(
+                node_count=int(allocation["node_count"]),
+                nodes=tuple(str(node) for node in allocation["nodes"]),
+                workers=int(allocation["workers"]),
+                cpus_per_worker=int(allocation["cpus_per_worker"]),
+                gpus_per_node=int(allocation["gpus_per_node"]),
+            ),
+            original=OriginalIdentity(
+                workers=int(original["workers"]),
+                worker_nodes=tuple(str(node) for node in original["worker_nodes"]),
+                worker_cpus=int(original["worker_cpus"]),
+            ),
+        )
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"migration policy is missing or malformed ({exc}): {path}") from exc
+
+
+def main() -> int:
+    """Validate the reviewed migration inputs against the frozen run specification and record the migration.
+
+    Returns:
+        Process exit code; ``0`` on success, including an exact rerun of a recorded migration.
+
+    Raises:
+        FileNotFoundError: When the experiment run manifest is missing.
+        ValueError: When the run specification, variant file, job list, or source snapshot record does not match the frozen values.
+        RuntimeError: When the allocation, fingerprint, manifest, source snapshot, market-data inputs, or migration record differs
+            from the reviewed values, or a trainer attempt or completed-run marker already exists.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-id", required=True)
     parser.add_argument("--experiment-run-spec", required=True, type=pathlib.Path)
+    parser.add_argument("--policy", required=True, type=pathlib.Path)
     parser.add_argument("--expected-fingerprint", required=True)
     parser.add_argument("--workers", required=True, type=int)
     parser.add_argument("--worker-cpus", required=True, type=int)
@@ -47,17 +150,23 @@ def main() -> int:
     parser.add_argument("--worker-gpus-per-node", required=True, type=int)
     parser.add_argument("--fast-reports", action="store_true")
     args = parser.parse_args()
+    policy = load_migration_policy(args.policy.resolve())
+    shape = policy.allocation
 
     job_id = os.environ.get("SLURM_JOB_ID")
     node_list = os.environ.get("SLURM_JOB_NODELIST") or os.environ.get("SLURM_NODELIST")
-    if not job_id or not node_list or os.environ.get("SLURM_NNODES") != "2":
-        raise RuntimeError("preflight migration must run in the approved two-node allocation")
-    if args.workers != 2 or args.worker_cpus != 47 or args.worker_gpus_per_node != 1:
-        raise RuntimeError("migration parameters differ from the reviewed P7 allocation")
+    if not job_id or not node_list or os.environ.get("SLURM_NNODES") != str(shape.node_count):
+        raise RuntimeError("preflight migration must run in the approved reviewed allocation")
+    if (
+        args.workers != shape.workers
+        or args.worker_cpus != shape.cpus_per_worker
+        or args.worker_gpus_per_node != shape.gpus_per_node
+    ):
+        raise RuntimeError("migration parameters differ from the reviewed allocation")
 
     nodes = expand_slurm_hosts(node_list)
-    if nodes != ["gpuarm1", "gpuarm2"]:
-        raise RuntimeError(f"unexpected P7 allocation nodes: {nodes}")
+    if nodes != list(shape.nodes):
+        raise RuntimeError(f"unexpected allocation nodes: {nodes}")
 
     experiment_run_artifacts = ArtifactLayout(ROOT / "outputs").gpu_experiment_run(
         args.experiment_run_id
@@ -95,7 +204,7 @@ def main() -> int:
         or manifest.get("evaluation") != evaluation
         or manifest.get("fast_reports") is not args.fast_reports
     ):
-        raise ValueError("experiment run manifest no longer matches the frozen P7 specification")
+        raise ValueError("experiment run manifest no longer matches the frozen specification")
     original_fingerprint = str(manifest.get("fingerprint", ""))
     if original_fingerprint != args.expected_fingerprint:
         if (
@@ -146,10 +255,11 @@ def main() -> int:
     if marker_root.exists() and any(marker_root.glob("*.done")):
         raise RuntimeError("completed-run markers exist; refusing preflight-only migration")
 
+    original = policy.original
     if (
-        manifest.get("workers") != 1
-        or manifest.get("worker_nodes") != ["gpuarm1"]
-        or manifest.get("worker_cpus") != 48
+        manifest.get("workers") != original.workers
+        or manifest.get("worker_nodes") != list(original.worker_nodes)
+        or manifest.get("worker_cpus") != original.worker_cpus
     ):
         raise RuntimeError("original experiment run identity differs from the reviewed preflight")
 
@@ -187,9 +297,10 @@ def main() -> int:
             shutil.copy2(source, destination)
 
     runtime = runtime_metadata()
-    if runtime.get("machine") != "aarch64":
+    if runtime.get("machine") != policy.required_machine:
         raise RuntimeError(
-            f"P7 workers require the native GH200 architecture: {runtime.get('machine')}"
+            f"migrated workers require the {policy.required_machine} architecture: "
+            f"{runtime.get('machine')}"
         )
     raw_config = yaml.safe_load((ROOT / "config" / "base" / "default.yaml").read_text())
     data_inputs = experiment_run_data_inputs(raw_config["data"])
@@ -238,17 +349,14 @@ def main() -> int:
         "schema_version": 1,
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "experiment_run_id": args.experiment_run_id,
-        "reason": (
-            "P7 allocation was corrected to two workers on the approved two-node shape; "
-            "each 48-CPU task reserves one CPU for the experiment run resource sampler."
-        ),
+        "reason": policy.reason,
         "trainer_attempts_before_migration": 0,
         "previous_fingerprint": original_fingerprint,
         "new_fingerprint": fingerprint,
         "previous_identity": {
-            "workers": 1,
-            "worker_nodes": ["gpuarm1"],
-            "worker_cpus": 48,
+            "workers": original.workers,
+            "worker_nodes": list(original.worker_nodes),
+            "worker_cpus": original.worker_cpus,
         },
         "new_identity": identity,
         "preserved_manifest": str(old_manifest_copy.relative_to(out)),

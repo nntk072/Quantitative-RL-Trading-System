@@ -11,8 +11,40 @@ from typing import Any
 import pytest
 import yaml
 
-from experiments.runs import preflight_migration as migration
+from experiments.runs import identity_migration as migration
 from experiments.runs import source_snapshot
+
+POLICY_PATH = (
+    Path(__file__).resolve().parents[3]
+    / "config"
+    / "experiment_runs"
+    / "migrations"
+    / "two_worker_gh200.yaml"
+)
+
+
+def test_packaged_policy_matches_the_reviewed_allocation() -> None:
+    policy = migration.load_migration_policy(POLICY_PATH)
+
+    assert policy.allocation == migration.AllocationShape(
+        node_count=2,
+        nodes=("gpuarm1", "gpuarm2"),
+        workers=2,
+        cpus_per_worker=47,
+        gpus_per_node=1,
+    )
+    assert policy.original == migration.OriginalIdentity(
+        workers=1, worker_nodes=("gpuarm1",), worker_cpus=48
+    )
+    assert policy.required_machine == "aarch64"
+
+
+def test_policy_missing_a_required_field_is_rejected(tmp_path: Path) -> None:
+    broken = tmp_path / "policy.yaml"
+    broken.write_text("reason: x\nrequired_machine: aarch64\nallocation: {}\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="missing or malformed"):
+        migration.load_migration_policy(broken)
 
 
 def _prepare_migration(
@@ -96,11 +128,13 @@ def _prepare_migration(
         sys,
         "argv",
         [
-            "preflight_migration",
+            "identity_migration",
             "--experiment-run-id",
             run_id,
             "--experiment-run-spec",
             str(spec_path),
+            "--policy",
+            str(POLICY_PATH),
             "--expected-fingerprint",
             "old-fingerprint",
             "--workers",
@@ -155,8 +189,8 @@ def test_main_records_preflight_migration_and_accepts_exact_rerun(
 @pytest.mark.parametrize(
     ("environment", "expected_message"),
     [
-        ({"SLURM_JOB_ID": None}, "approved two-node allocation"),
-        ({"SLURM_NNODES": "1"}, "approved two-node allocation"),
+        ({"SLURM_JOB_ID": None}, "reviewed allocation"),
+        ({"SLURM_NNODES": "1"}, "reviewed allocation"),
     ],
 )
 def test_main_rejects_calls_outside_approved_two_node_allocation(
@@ -245,11 +279,13 @@ def test_main_rejects_invalid_preserved_source_snapshot(
         migration.main()
 
 
-def test_main_rejects_unexpected_p7_nodes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_rejects_unexpected_allocation_nodes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _run_root, _manifest = _prepare_migration(tmp_path, monkeypatch)
     monkeypatch.setattr(migration, "expand_slurm_hosts", lambda _hosts: ["gpuarm1"])
 
-    with pytest.raises(RuntimeError, match="unexpected P7 allocation nodes"):
+    with pytest.raises(RuntimeError, match="unexpected allocation nodes"):
         migration.main()
 
 
@@ -297,7 +333,7 @@ def test_main_rejects_frozen_manifest_configuration_mismatch(
     manifest["timesteps"] += 1
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
-    with pytest.raises(ValueError, match="no longer matches the frozen P7 specification"):
+    with pytest.raises(ValueError, match="no longer matches the frozen specification"):
         migration.main()
 
 
@@ -416,7 +452,7 @@ def test_main_rejects_existing_preserved_copy_with_different_contents(
 
 @pytest.mark.parametrize(
     ("runtime_machine", "expected_message"),
-    [("x86_64", "require the native GH200 architecture")],
+    [("x86_64", "require the aarch64 architecture")],
 )
 def test_main_rejects_runtime_on_unsupported_architecture(
     tmp_path: Path,
@@ -469,7 +505,7 @@ def test_main_rejects_conflicting_existing_migration_record(
 
 
 def test_module_entrypoint_requires_cli_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["preflight_migration"])
+    monkeypatch.setattr(sys, "argv", ["identity_migration"])
     module_path = migration.__file__
     assert module_path is not None
 

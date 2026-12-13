@@ -15,7 +15,7 @@ api_paths:
 caller_paths:
 - tests/unit/compute/test_worker_visible_device_tokens.py
 - experiments/runs/execution.py
-- experiments/runs/preflight_migration.py
+- experiments/runs/identity_migration.py
 - learning/rl/agent.py
 - tests/integration/test_device.py
 - tests/unit/compute/test_compute_contracts.py
