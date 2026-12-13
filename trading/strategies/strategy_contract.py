@@ -14,11 +14,11 @@ def columns_matching(columns: Iterable[object], stem: str) -> tuple[str, ...]:
     """Column names equal to ``stem`` or ending with ``_{stem}``.
 
     Args:
-        columns: Items supplied for the columns, in input order.
-        stem: Text or path value identifying the stem.
+        columns: Column labels, converted to text.
+        stem: Exact name or suffix after an underscore.
 
     Returns:
-        Values returned by ``columns_matching``, in the declared order.
+        Matching names in the order of ``columns``.
     """
     suffix = "_" + stem
     return tuple(str(col) for col in columns if str(col) == stem or str(col).endswith(suffix))
@@ -35,8 +35,7 @@ class TradingStrategy(ABC):
 
     manipulation_filter: str = "against"
 
-    #: Set: the stop is the nearest swing level and the targets are real levels at this
-    #: reward:risk or more. None: the policy picks from the full stop and target menus.
+    #: Minimum reward:risk for nearest-swing stops and real-level targets; None keeps full menus.
     min_reward_risk: float | None = None
 
     #: A setup's stop is at least this many ATRs of its own timeframe away. 0 is off.
@@ -48,8 +47,7 @@ class TradingStrategy(ABC):
     #: Feature columns required by this strategy's feature checks.
     required_features: tuple[str, ...] = ()
 
-    #: Raw price-level columns kept for execution/risk but excluded from the
-    #: model's normalized sequence observation.
+    #: Raw price-level columns kept for execution and risk, not in the normalized observation.
     raw_columns: tuple[str, ...] = ()
 
     @abstractmethod
@@ -58,10 +56,11 @@ class TradingStrategy(ABC):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar; only information available
+                at decision time may be used.
 
         Returns:
-            Whether validate entry meets the requested condition.
+            True when the entry is allowed.
         """
 
     @abstractmethod
@@ -70,10 +69,10 @@ class TradingStrategy(ABC):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Result of structural SL reference price, or None if unavailable/invalid.
+            The structural stop reference price, or ``None`` when unavailable or invalid.
         """
 
     @abstractmethod
@@ -85,14 +84,14 @@ class TradingStrategy(ABC):
             row: Row index or record being processed.
 
         Returns:
-            Mapping from ``str`` keys to ``float`` values.
+            Target level name mapped to its price.
         """
 
     def bind_columns(self, columns: Iterable[object]) -> None:
         """Remember column positions once, when the environment is built.
 
         Args:
-            columns: Items supplied for the columns, in input order.
+            columns: Column labels of the feature frame the environment will serve.
         """
         return None
 
@@ -102,10 +101,10 @@ class TradingStrategy(ABC):
         Default is flat (hold). Strategy overlays override for trader actions.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``context_direction``.
+            ``-1`` short, ``0`` flat, or ``+1`` long; the base class returns ``0``.
         """
         return 0
 
@@ -116,9 +115,9 @@ class TradingStrategy(ABC):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Values returned by ``sl_candidates``, in the declared order.
+            ``(name, price)`` stop levels; the base class returns an empty list.
         """
         return []

@@ -31,7 +31,18 @@ from trading.orders.timeframes import source_timeframe as reference_timeframe
 
 @dataclass(frozen=True)
 class TargetReference:
-    """Provenance for one executable candidate; None means unverified metadata."""
+    """Provenance for one executable target candidate; None means unverified metadata.
+
+    Attributes:
+        name: Candidate name; merged levels are joined with ``|``.
+        timeframe: Source candle timeframe, or ``""`` for session and day levels.
+        original_price: Level price before front-running and tick rounding, if known.
+        adjusted_price: Executable price after front-running and tick rounding.
+        confirmed_at: ISO confirmation time of the first named source, if recorded.
+        reason: ``"selected"`` when the policy chose it, else ``"eligible"``.
+        sources: Individual level names merged into this candidate.
+        fallback_reason: Set when no level fell inside the reward-to-risk window.
+    """
 
     name: str
     timeframe: str
@@ -45,7 +56,38 @@ class TargetReference:
 
 @dataclass(frozen=True)
 class OrderGeometry:
-    """One working stop and one exit, or a refusal."""
+    """One working stop and one exit, or a refusal.
+
+    Attributes:
+        sl_price: Chosen stop price, or ``None`` when no stop was chosen.
+        tp_price: Nearest active target price, or ``None`` for an EMA-21 exit or refusal.
+        sl_ref: Name of the stop reference level.
+        tp_ref: Name of the target reference, or ``"ema_21"`` for an EMA-21 exit.
+        sl_buffer: Buffer applied beyond the stop reference, in price units.
+        planned_rr: Nearest target distance divided by stop distance, if defined.
+        exit_mode: ``"structural"`` or ``"ema_21"``.
+        manipulation: PO3 manipulation state used to filter stops.
+        n_sl: Number of eligible stops.
+        n_tp: Number of eligible targets.
+        rejected: True when no order should be placed.
+        reject_kind: Why it was refused (``sl``, ``pattern``, ``tp``, ``ema``,
+            ``ema_runner_target``), or ``""``.
+        sl_index: Index of the chosen stop in the stop menu, or ``-1``.
+        tp_index: Index of the nearest chosen target in the target menu, or ``-1``.
+        sl_menu: ``(name, price)`` pairs of every eligible stop.
+        tp_menu: ``(name, price)`` pairs of every eligible target.
+        tp1_price: Price of the first take-profit slot, if active.
+        tp2_price: Price of the second take-profit slot, if active.
+        tp3_price: Price of the third take-profit slot, if active.
+        tp1_ref: Reference name of the first slot.
+        tp2_ref: Reference name of the second slot.
+        tp3_ref: Reference name of the third slot.
+        tp_lot_fractions: Lot fraction per active slot, in slot order.
+        tp_indices: Target-menu index per slot, ``None`` when inactive.
+        tp_references: Provenance for every target candidate.
+        sl_candidate_audit: Audit rows for every considered stop level.
+        ema_runner_fraction: Fraction of the position left to the EMA-21 runner.
+    """
 
     sl_price: float | None
     tp_price: float | None
@@ -79,13 +121,13 @@ class OrderGeometry:
 def _menu_pairs(
     menu: list[tuple[str, float, float]],
 ) -> tuple[tuple[str, float], ...]:
-    """``(name, price)`` pairs from a ``(name, price, distance)`` menu.
+    """Drop the distance from a ``(name, price, distance)`` menu.
 
     Args:
-        menu: Items supplied for the menu, in input order.
+        menu: Menu rows in order.
 
     Returns:
-        Values returned by ``_menu_pairs``, in the declared order.
+        ``(name, price)`` pairs in the same order.
     """
     return tuple((str(name), float(price)) for name, price, _ in menu)
 
@@ -103,16 +145,17 @@ def _with_menus(
     """Attach the full candidate ladders so a chart can list every option.
 
     Args:
-        geometry: Geometry used by the operation described above.
-        stops: Items supplied for the stops, in input order.
-        targets: Items supplied for the targets, in input order.
-        row: Row index or record being processed.
-        source_prices: Market bar or price data used for attach the full candidate ladders so a chart can list every option.
-        fallback_reason: Fallback reason used by the operation described above.
-        stop_audit: Items supplied for the stop audit, in input order.
+        geometry: Geometry to copy; it is not modified.
+        stops: Eligible ``(name, price, distance)`` stops.
+        targets: Eligible ``(name, price, distance)`` targets.
+        row: Feature row used to read ``<name>_confirmed_at`` for provenance.
+        source_prices: Level prices before adjustment, keyed by source name.
+        fallback_reason: Recorded on each target when the reward-to-risk
+            window had no level.
+        stop_audit: Audit rows for every considered stop level.
 
     Returns:
-        Result of attach the full candidate ladders so a chart can list every option.
+        A copy of ``geometry`` carrying the menus, target provenance, and stop audit.
     """
     selected = {i for i in geometry.tp_indices if i is not None}
     if not selected and geometry.tp_index >= 0 and geometry.exit_mode != "ema_21":
@@ -152,11 +195,14 @@ def select_index(fraction: float, n: int) -> int:
     candidates must land on the farther one.
 
     Args:
-        fraction: Numeric value used for the fraction.
-        n: Numeric value used for the n.
+        fraction: Selection in ``[0, 1]``; values outside are clipped.
+        n: Number of candidates.
 
     Returns:
-        Numeric result returned by ``select_index``.
+        ``min(int(fraction * n), n - 1)``.
+
+    Raises:
+        ValueError: If ``n`` is not positive.
     """
     if n <= 0:
         raise ValueError("n must be positive")
@@ -177,15 +223,20 @@ def dynamic_tp(
     Strategy entries do not call this. They pick a structural price or an
     EMA-21 exit.
 
+    The target distance is the stop distance plus ``reward_fraction`` of the
+    room beyond it.
+
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
-        entry_price: Price at which the position was opened.
-        sl_price: Numeric value used for the sl price.
-        reward_fraction: Numeric value used for the reward fraction.
-        max_tp_distance: Max tp distance used by the operation described above.
+        entry_price: Proposed entry price.
+        sl_price: Stop price.
+        reward_fraction: Share of the extra room to use, clipped to ``[0, 1]``.
+        max_tp_distance: Maximum reachable distance, or ``None`` for no cap.
 
     Returns:
-        Whether dynamic tp meets the requested condition.
+        ``(tp_price, rr_rejected)``. ``(None, False)`` for an invalid direction
+        or a stop distance of ``1e-12`` or less; ``(None, True)`` when the stop
+        distance exceeds the room; otherwise the price and ``False``.
     """
     if direction not in (1, -1):
         return None, False
@@ -194,6 +245,8 @@ def dynamic_tp(
         return None, False
     frac = float(np.clip(reward_fraction, 0.0, 1.0))
     room = float(max_tp_distance) if max_tp_distance is not None else float("nan")
+    # Risk equal to the room is allowed; the 1e-9 slack mirrors the tolerance that
+    # FTMOGuardrails.check_trade_risk applies above its limit.
     if np.isfinite(room) and room + 1e-9 < risk:
         return None, True
     extra = (room - risk) if np.isfinite(room) and room > risk else 0.0
@@ -230,36 +283,56 @@ def place_strategy_order(
     """Pick the stop, then a structural target or an EMA-21 exit.
 
     ``exit_mode`` is ``ema_21`` or ``structural``. A missing ``ema_21`` does
-    not fall back to a structural target. No survivor means no order.
+    not fall back to a structural target. No survivor means no order. An
+    ``ema_21`` request is treated as structural when the strategy sets
+    ``min_reward_risk``.
+
+    Only values on ``feat_row`` and ``entry_price`` are read, so the geometry
+    uses information available at the decision time. The reward-to-risk
+    ``rr_bounds`` are applied inside ``target_menu``; when no target lies in
+    the window the geometry's targets record ``no_structural_reference_within_rr_window``.
 
     Args:
-        strategy: Strategy used to select or evaluate trades.
+        strategy: Supplies stop candidates and optional ``min_reward_risk``,
+            ``min_stop_setup_atr_mult``, ``max_stop_setup_atr_mult`` and
+            ``manipulation_filter``.
         direction: Signed trade direction: 1 for long and -1 for short.
-        entry_price: Price at which the position was opened.
-        feat_row: Feature values for the current market bar.
-        min_dist: Numeric value used for the min dist.
-        sl_fraction: Numeric value used for the sl fraction.
-        tp_fraction: Numeric value used for the tp fraction.
-        exit_mode: Text or path value identifying the exit mode.
-        buffer_pts: Numeric value used for the buffer pts.
-        max_tp_distance: Numeric value used for the max tp distance.
-        rr_bounds: Items supplied for the rr bounds, in input order.
-        htf: Items supplied for the htf, in input order.
-        entry_timeframe_floor: Text or path value identifying the entry timeframe floor.
-        standard_deviation_timeframes: Items supplied for the standard deviation timeframes, in input order.
-        tp_selections: Items supplied for the tp selections, in input order.
-        tp_z: Items supplied for the tp z, in input order.
-        allow_multi_tp: Whether to enable or require the allow multi tp.
-        allow_simplex: Whether to enable or require the allow simplex.
-        target_front_run_pts: Numeric value used for the target front run pts.
-        price_increment: Price increment used by the operation described above.
-        ema_runner_fraction: Numeric value used for the ema runner fraction.
-        trade_setup: Trade setup used by the operation described above.
+        entry_price: Proposed entry price.
+        feat_row: Feature row at the decision time.
+        min_dist: Minimum entry-to-stop distance in price units; raised to the
+            setup ATR floor when one applies.
+        sl_fraction: Position along the stop menu, as a multiple of the anchor
+            stop distance; the stop nearest that distance is chosen.
+        tp_fraction: Fraction in ``[0, 1]`` mapped onto the target menu; also the
+            raw selection for every slot when multi-TP is on without ``tp_selections``.
+        exit_mode: ``ema_21`` or ``structural``.
+        buffer_pts: Stop buffer in price points; clamped at zero.
+        max_tp_distance: Maximum target distance from entry.
+        rr_bounds: Optional inclusive ``(low, high)`` reward-to-risk window.
+        htf: Higher timeframes consulted for structure levels.
+        entry_timeframe_floor: Lowest reference timeframe allowed; replaced by
+            the setup timeframe when ``trade_setup`` is given.
+        standard_deviation_timeframes: Active standard-deviation entry
+            timeframes; replaced when ``trade_setup`` is given.
+        tp_selections: Raw selections for the three take-profit slots.
+        tp_z: Two simplex logits that split lots across active slots.
+        allow_multi_tp: Whether to decode several take-profit slots.
+        allow_simplex: Whether ``tp_z`` may set unequal lot fractions.
+        target_front_run_pts: Distance by which targets stop short of a level.
+        price_increment: Tick size for rounding, or ``None``.
+        ema_runner_fraction: Share of the position left to the EMA-21 runner, in ``[0, 1)``.
+        trade_setup: Setup descriptor with ``idea`` and ``setup_timeframe``.
         stop_allowed: Optional test of a stop price. Only passing stops can be chosen;
             if the menu has stops and none passes, ``reject_kind`` is ``pattern``.
 
     Returns:
-        Result of pick the stop, then a structural target or an EMA-21 exit.
+        An ``OrderGeometry``; ``rejected`` is true with a ``reject_kind`` when
+        no stop or target survives.
+
+    Raises:
+        ValueError: If ``ema_runner_fraction`` is outside ``[0, 1)``, the
+            setup ATR stop bounds are on but the ``atr_points`` column is
+            missing, or the stop or target menus reject their inputs.
     """
     # Structural exits end a trade at its stop or target, whatever exit the policy asks for.
     signal_exit = exit_mode == "ema_21" and getattr(strategy, "min_reward_risk", None) is None
@@ -755,23 +828,25 @@ def resolve_strategy_entry(
 ) -> tuple[float | None, float | None, bool]:
     """Return ``(sl, tp, rr_rejected)`` for a structural target.
 
-    ``rr_rejected`` is true when every profit-side price was inside the stop
-    or beyond a finite session reach. Dollar size is left to the caller.
+    ``rr_rejected`` is true when placement was rejected for lack of an eligible
+    target (``reject_kind == "tp"``). Dollar size is left to the caller.
 
     Args:
-        strategy: Strategy used to select or evaluate trades.
+        strategy: Supplies stop candidates.
         direction: Signed trade direction: 1 for long and -1 for short.
-        entry_price: Price at which the position was opened.
-        reward_fraction: Numeric value used for the reward fraction.
-        feat_row: Feature values for the current market bar.
-        min_dist: Numeric value used for the min dist.
-        sl_anchor: Numeric value used for the sl anchor.
-        buffer_pts: Numeric value used for the buffer pts.
-        max_tp_distance: Numeric value used for the max tp distance.
-        htf: Items supplied for the htf, in input order.
+        entry_price: Proposed entry price.
+        reward_fraction: Fraction in ``[0, 1]`` selecting the target.
+        feat_row: Feature row at the decision time.
+        min_dist: Minimum entry-to-stop distance in price units.
+        sl_anchor: Stop selection fraction passed as ``sl_fraction``.
+        buffer_pts: Stop buffer in price points.
+        max_tp_distance: Maximum target distance from entry.
+        htf: Higher timeframes consulted for structure levels.
 
     Returns:
-        Whether resolve strategy entry meets the requested condition.
+        ``(sl, tp, rr_rejected)``: both prices are ``None`` when placement is
+        rejected, and ``rr_rejected`` is true only when the rejection was for
+        lack of a target.
     """
     placed = place_strategy_order(
         strategy,

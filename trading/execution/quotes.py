@@ -23,7 +23,13 @@ def adverse_tick_fill_quote(
         opening: Whether the quote is used to open or close the position.
 
     Returns:
-        Adjusted bid/ask pair with the untouched side preserved.
+        Adjusted bid/ask pair with the untouched side preserved. Opening a long
+        raises the ask, opening a short lowers the bid, closing a long lowers
+        the bid, and closing a short raises the ask.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1``, or
+            ``slippage_points`` is non-finite or negative.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -61,7 +67,11 @@ def adverse_points_vs_reference(
         opening: Whether the quote opens the position.
 
     Returns:
-        Non-negative adverse distance in price points.
+        Non-negative adverse distance in price points; favorable moves give 0.0.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1`` or ``reference``
+            is not finite.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -89,6 +99,10 @@ def undo_adverse_tick_slippage_quote(
 
     Returns:
         Bid and ask before the modeled slippage adjustment.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1``, or
+            ``slippage_points`` is non-finite or negative.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -121,6 +135,10 @@ def undo_adverse_quote_level_slippage(
 
     Returns:
         Bid and ask before the modeled quote-level shift.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1``, or
+            ``slippage_points`` is non-finite or negative.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -136,11 +154,12 @@ def raw_spread_to_price(raw_spread_points: float | None, point_size: float) -> f
     """Convert a broker-reported spread to price units, preserving missing values.
 
     Args:
-        raw_spread_points: Raw spread points used by the operation described above.
-        point_size: Number specifying the point size for this operation.
+        raw_spread_points: Broker-reported spread in points, or ``None`` if missing.
+        point_size: Price increment of one point.
 
     Returns:
-        Result of convert a broker-reported spread to price units, preserving missing values.
+        ``raw_spread_points * point_size`` in price units, or ``None`` when the
+        input is ``None`` or non-finite.
     """
     if raw_spread_points is None:
         return None
@@ -154,12 +173,13 @@ def quote_from_bar_price(
     """Build a quote from a bar price and raw broker spread points.
 
     Args:
-        cost_model: Cost model used by the operation described above.
-        price: Numeric value used for the price.
-        spread_points: Spread points used by the operation described above.
+        cost_model: Supplies the point size and the fallback spread.
+        price: Bar price, treated as the bid.
+        spread_points: Raw broker spread in points, or ``None`` to use the
+            cost model's default spread.
 
     Returns:
-        Values returned by ``quote_from_bar_price``, in the declared order.
+        ``(bid, ask)`` with ``bid = price`` and ``ask = price + spread``.
     """
     spread = raw_spread_to_price(spread_points, cost_model.point_size)
     return cost_model.bar_quote(float(price), bar_spread=spread)
@@ -188,6 +208,9 @@ def exit_side_bar_range(
 
     Returns:
         The low and high prices for the position's executable exit side.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1``.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -204,11 +227,14 @@ def protective_level_fill_quote(
 
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
-        hit_price: Numeric value used for the hit price.
-        cost_model: Cost model used by the operation described above.
+        hit_price: Protective level price that was reached.
+        cost_model: Supplies the spread and the slippage applied to the level.
 
     Returns:
-        Values returned by ``protective_level_fill_quote``, in the declared order.
+        ``(bid, ask)``. A long exit fills at ``bid = hit_price - slippage``
+        with the ask above it by the spread. Any other direction value is
+        treated as a short: ``ask = hit_price + slippage`` with the bid below
+        it by the spread.
     """
     spread = float(cost_model.spread_points)
     slippage = float(cost_model.slippage_points)
@@ -225,16 +251,21 @@ def bar_stop_trigger_price(
     bar_open: float,
     opening_spread: float,
 ) -> float:
-    """Account for a bar opening through its protective stop.
+    """Return the price at which a protective stop triggers, allowing for a gap.
+
+    A long stop triggers at the lower of the stop and the bar open (bid). A
+    short stop triggers at the higher of the stop and the opening ask, which is
+    the open plus the spread. A gap through the stop therefore fills at the
+    worse opening price rather than at the stop level.
 
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
-        stop_price: Numeric value used for the stop price.
-        bar_open: Numeric value used for the bar open.
-        opening_spread: Numeric value used for the opening spread.
+        stop_price: Stop level.
+        bar_open: Bar open price (bid).
+        opening_spread: Spread at the open, in price units.
 
     Returns:
-        Numeric result returned by ``bar_stop_trigger_price``.
+        Trigger price in price units.
     """
     if direction == 1:
         return min(float(stop_price), float(bar_open))
@@ -253,13 +284,14 @@ def bar_stop_fill_quote(
 
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
-        stop_price: Numeric value used for the stop price.
-        bar_open: Numeric value used for the bar open.
-        raw_spread_points: Raw spread points used by the operation described above.
-        cost_model: Cost model used by the operation described above.
+        stop_price: Stop level.
+        bar_open: Bar open price (bid).
+        raw_spread_points: Raw broker spread in points for the bar, or
+            ``None`` to use the cost model's default spread.
+        cost_model: Supplies the point size, default spread, and slippage.
 
     Returns:
-        Values returned by ``bar_stop_fill_quote``, in the declared order.
+        ``(bid, ask)`` from ``protective_level_fill_quote`` at the trigger price.
     """
     spread = raw_spread_to_price(raw_spread_points, cost_model.point_size)
     if spread is None:

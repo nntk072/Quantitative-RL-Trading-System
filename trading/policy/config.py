@@ -8,14 +8,14 @@ from typing import Any
 
 
 def _float_or_default(value: Any, default: float) -> float:
-    """Process or default.
+    """Convert ``value`` to float, using ``default`` when it is ``None``.
 
     Args:
-        value: Value to process.
-        default: Numeric value used for the default.
+        value: Value convertible to float, or ``None``.
+        default: Result for ``None``.
 
     Returns:
-        Numeric result returned by ``_float_or_default``.
+        ``default`` for ``None``, else ``float(value)``.
     """
     return default if value is None else float(value)
 
@@ -24,19 +24,34 @@ def _float_or_default(value: Any, default: float) -> float:
 class TradingPolicyConfig:
     """Resolved account and payout policy settings used by simulation and live strategies.
 
-    Attributes:
-        operating_balance: Account balance retained after a payout.
-        profit_target_balance: Balance required to trigger payout eligibility.
-        account_floor: Minimum permitted account equity.
-        payout_amount: Optional configured payout amount.
-        risk_state_schema_version: Version of the account risk-state contract.
-        daily_pnl_basis: Signed daily-PnL basis consumed by risk checks.
-        daily_loss_includes_open_pnl: Whether current unrealized PnL is included.
-        daily_loss_reset_source: Dataset key that determines a daily reset.
-
     ``mode`` selects account lifecycle behavior. ``daily_pnl_basis`` separately
     selects the daily-loss contract. When omitted, it defaults to session equity
     for every account lifecycle mode.
+
+    Attributes:
+        mode: ``"legacy"`` or ``"repeated_payout"``.
+        operating_balance: Account balance retained after a payout.
+        profit_target_balance: Balance required to trigger payout eligibility.
+        account_floor: Minimum permitted account equity; recomputed from
+            ``max_loss_limit_initial_pct`` when that is set.
+        max_loss_limit_initial_pct: Maximum loss as a fraction of operating
+            balance; derived from ``account_floor`` when ``None``.
+        daily_loss_limit_pct: Daily loss allowance as a fraction of operating balance.
+        min_agent_risk_frac: Lower bound on the agent's risk fraction.
+        max_agent_risk_frac: Upper bound on the agent's risk fraction.
+        execution_reserve_usd: Dollar reserve for modeled execution costs.
+        payout_trigger: Payout trigger rule; only ``realized_balance_flat``
+            is accepted for repeated payouts.
+        continue_after_payout: Whether evaluation continues after a payout.
+        trailing_dd_limit: Account trailing-drawdown cap; must be zero for repeated payouts.
+        enforce_remaining_daily_capacity: Whether sizing respects remaining daily capacity.
+        enforce_remaining_account_capacity: Whether sizing respects remaining account capacity.
+        repeated_eval: Whether evaluation repeats across payout cycles.
+        risk_state_schema_version: Version of the account risk-state contract.
+        daily_pnl_basis: Signed daily-PnL basis consumed by risk checks.
+        daily_loss_includes_open_pnl: Whether current unrealized PnL is included.
+        daily_loss_reset_source: Reset rule for the daily-loss anchor
+            (``supplied_session_id_transition`` or ``prague_midnight``).
     """
 
     mode: str = "legacy"
@@ -64,7 +79,7 @@ class TradingPolicyConfig:
         """Return whether the account policy enables repeated payouts.
 
         Returns:
-            Whether repeated payout meets the requested condition.
+            True when ``mode`` is ``"repeated_payout"``.
         """
         return self.mode == "repeated_payout"
 
@@ -86,6 +101,10 @@ class TradingPolicyConfig:
 
         Returns:
             Validated immutable trading-policy configuration.
+
+        Raises:
+            ValueError: If a historical dollar limit must be converted but
+                ``operating_balance`` is not positive.
         """
         normalized = dict(values)
         initial = float(normalized.get("operating_balance", 100_000.0))
@@ -102,7 +121,12 @@ class TradingPolicyConfig:
         return cls(**normalized)
 
     def __post_init__(self) -> None:
-        """Resolve risk semantics and derive the dollar floor from its percentage."""
+        """Resolve risk semantics and derive the dollar floor from its percentage.
+
+        Fills a missing ``daily_pnl_basis`` with ``session_net_equity`` and a
+        missing ``daily_loss_includes_open_pnl`` from the basis, then derives
+        ``max_loss_limit_initial_pct`` from ``account_floor`` or the reverse.
+        """
         basis = self.daily_pnl_basis
         if basis is None:
             basis = "session_net_equity"
@@ -135,7 +159,14 @@ class TradingPolicyConfig:
         """Validate payout thresholds and account-floor relationships.
 
         Returns:
-            Result of validate payout thresholds and account-floor relationships.
+            This configuration, unchanged, when every check passes.
+
+        Raises:
+            ValueError: If the mode, schema, daily or maximum-loss percentage,
+                daily-PnL basis, open-PnL inclusion, or reset source is invalid
+                or inconsistent, or a repeated-payout constraint on targets,
+                floors, agent risk bounds, reserve, trigger, continuation,
+                trailing drawdown or capacity enforcement is violated.
         """
         if self.mode not in {"legacy", "repeated_payout"}:
             raise ValueError(f"unknown trading_policy.mode: {self.mode!r}")
@@ -194,7 +225,7 @@ class TradingPolicyConfig:
         """Return the policy settings as a JSON-compatible mapping.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Field names mapped to values, from ``dataclasses.asdict``.
         """
         return asdict(self)
 
@@ -207,6 +238,9 @@ def resolve_trading_policy(cfg: Any) -> TradingPolicyConfig:
 
     Returns:
         Validated policy settings with defaults applied.
+
+    Raises:
+        ValueError: If the resolved settings fail ``validate``.
     """
     block = cfg.get("trading_policy", {}) if hasattr(cfg, "get") else {}
     if block is None:
@@ -290,5 +324,8 @@ def resolve_trading_policy_mapping(cfg: Mapping[str, Any]) -> TradingPolicyConfi
 
     Returns:
         Validated policy settings with defaults applied.
+
+    Raises:
+        ValueError: If the resolved settings fail ``validate``.
     """
     return resolve_trading_policy(dict(cfg))

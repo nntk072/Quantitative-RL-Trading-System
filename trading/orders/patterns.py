@@ -119,7 +119,11 @@ def session_of(time: datetime | pd.Timestamp) -> str:
         time: Timezone-aware decision time.
 
     Returns:
-        The session label.
+        The session label: ``first`` before 10:30, ``middle`` from 10:30 to
+        before 13:00, ``last`` from 13:00 (America/Chicago).
+
+    Raises:
+        ValueError: If ``time`` is timezone-naive.
     """
     stamp = pd.Timestamp(time)
     if stamp.tzinfo is None:
@@ -157,7 +161,14 @@ def validate_trade_patterns(
         patterns: Configured pattern mappings.
 
     Returns:
-        The normalised patterns.
+        The normalised patterns: ``timeframe`` upper-cased, ``setup`` as text,
+        and ``stop_atr`` as a ``(lo, hi)`` float pair with ``hi`` possibly ``None``.
+
+    Raises:
+        ValueError: If a pattern is not a mapping, has a key outside
+            ``PATTERN_KEYS``, or has an invalid ``direction``, ``session``,
+            ``h1_trend`` or ``stop_atr`` (``lo`` must be finite and ``hi``
+            null or finite and strictly greater than ``lo``).
     """
     normalized: list[dict[str, Any]] = []
     for raw in patterns or ():
@@ -283,7 +294,12 @@ def pattern_allowed(
         atr_m15: Last completed M15 ATR in price units.
 
     Returns:
-        True when at least one pattern matches every key it lists.
+        True when at least one pattern matches every key it lists. A
+        ``stop_atr`` band is the half-open interval ``[lo, hi)`` in M15 ATR units.
+
+    Raises:
+        ValueError: If ``direction`` is not ``+1`` or ``-1``, ``time`` is
+            timezone-naive, or ``patterns`` fail validation.
     """
     if direction not in (1, -1):
         raise ValueError("direction must be +1 or -1")
@@ -333,6 +349,10 @@ def pattern_possible_before_stop(
 
     Returns:
         True when at least one pattern matches every stop-independent key it lists.
+
+    Raises:
+        ValueError: If ``direction`` is not ``+1`` or ``-1``, ``time`` is
+            timezone-naive, or ``patterns`` fail validation.
     """
     if direction not in (1, -1):
         raise ValueError("direction must be +1 or -1")

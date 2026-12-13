@@ -15,6 +15,11 @@ def confirmed_swing_trailing_stop_price(
 ) -> float | None:
     """Return a confirmed-swing stop only when it tightens and stays protective.
 
+    The candidate is the swing price offset ``buffer_points`` beyond the swing
+    against the position. ``None`` is returned when it equals the current stop
+    (relative and absolute tolerance ``1e-12``), does not strictly tighten it,
+    or when the latest close is not strictly on the favorable side of it.
+
     Args:
         direction: Position direction, ``1`` for long or ``-1`` for short.
         swing_price: Confirmed structural swing used as the stop reference.
@@ -24,6 +29,10 @@ def confirmed_swing_trailing_stop_price(
 
     Returns:
         Tighter protective stop price, or ``None`` when it is not valid.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``1``, a numeric input is
+            non-finite or boolean, or ``buffer_points`` is negative.
     """
     if isinstance(direction, bool) or direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
@@ -80,7 +89,11 @@ def tightened_breakeven_stop_price(
         buffer_points: Offset beyond entry in instrument points.
 
     Returns:
-        Improved breakeven stop price, or ``None`` if it would not tighten.
+        Improved breakeven stop price, or ``None`` if it would not strictly tighten.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``1``, a numeric input is
+            non-finite or boolean, or ``buffer_points`` is negative.
     """
     if isinstance(direction, bool) or direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
@@ -127,10 +140,8 @@ def breakeven_stop_price(
     """Return a tighter breakeven stop when the favorable-R trigger is reached.
 
     ``None`` means that the trigger is disabled, the initial risk distance is
-    unavailable, or the proposed stop would not tighten the current stop.
-
-    Raises:
-        ValueError: If direction, prices, or management settings are invalid.
+    unavailable, or the proposed stop would not tighten the current stop. The
+    trigger is inclusive: reaching exactly ``trigger_r`` initial-risk units fires it.
 
     Args:
         direction: Position direction, ``1`` for long or ``-1`` for short.
@@ -143,6 +154,12 @@ def breakeven_stop_price(
 
     Returns:
         Tighter breakeven stop after the threshold, or ``None`` if not triggered.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``1``, a numeric input is
+            non-finite or boolean, ``best_favorable_points`` or ``buffer_points``
+            is negative, or ``initial_stop_price`` is not beyond entry on the
+            adverse side.
     """
     if isinstance(direction, bool) or direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")

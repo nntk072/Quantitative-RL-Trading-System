@@ -1,4 +1,5 @@
-# Execution quotes, fills, broker state, and cost contracts.
+"""Execution quotes, fills, broker state, and cost contracts."""
+
 from .broker import Broker, Position
 from .costs import (
     COST_US100,
