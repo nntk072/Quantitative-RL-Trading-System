@@ -33,19 +33,19 @@ from features.po3.fvg_detection import FVGConfig, detect_fvg
 from features.po3.ifvg_detection import IFVGConfig, detect_ifvg_confirmation
 from features.technical.indicators import atr
 
-# State-machine states.
 _IDLE, _MANIP_LONG, _MANIP_SHORT, _DIST_LONG, _DIST_SHORT = 0, 1, 2, 3, 4
 
 
 def _asian_context(asian_levels: pd.DataFrame | None, n: int) -> npt.NDArray[np.bool_]:
-    """Per-bar mask: True where Asian accumulation levels are available.
+    """Return a per-bar mask of where Asian accumulation levels are available.
 
     Args:
-        asian_levels: Tabular data used for the asian levels.
-        n: Numeric value used for the n.
+        asian_levels: Frame with ``asian_high`` and ``asian_low``, or ``None``.
+        n: Number of bars, used when no Asian levels are supplied.
 
     Returns:
-        Whether asian context meets the requested condition.
+        Boolean array of length ``n``. All ``True`` when ``asian_levels`` is ``None`` or has no
+        ``asian_high`` column; otherwise ``True`` where both levels are present.
     """
     if asian_levels is None or "asian_high" not in asian_levels.columns:
         return np.ones(n, dtype=bool)
@@ -189,7 +189,7 @@ def build_distribution_after_ifvg(
     bull_confirmed: npt.NDArray[np.float64],
     bear_confirmed: npt.NDArray[np.float64],
 ) -> npt.NDArray[np.float64]:
-    """1 on distribution bars after the opposing gap fails in this leg.
+    """Return 1 on distribution bars after the opposing gap fails in this leg.
 
     A sell-side manipulation is the long setup, and a buy-side manipulation
     is the short setup. The leg starts disarmed. A bullish inverse-gap
@@ -199,14 +199,15 @@ def build_distribution_after_ifvg(
     not carry over.
 
     Args:
-        distribution_direction: Distribution direction used by the operation described above.
-        manipulation_active: Manipulation active used by the operation described above.
-        manipulation_direction: Manipulation direction used by the operation described above.
-        bull_confirmed: Bull confirmed used by the operation described above.
-        bear_confirmed: Bear confirmed used by the operation described above.
+        distribution_direction: Per-bar distribution direction; positive is long, negative short,
+            zero none.
+        manipulation_active: Per-bar flag that a manipulation leg is active.
+        manipulation_direction: Per-bar manipulation direction; positive is buy-side.
+        bull_confirmed: Per-bar bullish inverse-gap confirmation flag.
+        bear_confirmed: Per-bar bearish inverse-gap confirmation flag.
 
     Returns:
-        Array returned by ``build_distribution_after_ifvg``.
+        Float array of 0.0 and 1.0, aligned with the inputs.
     """
     n = int(distribution_direction.shape[0])
     out = np.zeros(n, dtype=float)
@@ -268,11 +269,11 @@ def build_ifvg_zone_features(
         atr_period: ATR period used to normalise the price-to-zone distance.
 
     Returns:
-        pd.DataFrame: Columns ``ifvg_bull_active``, ``ifvg_bull_low``, ``ifvg_bull_high``,
-            ``price_in_ifvg_bull``, ``ifvg_bull_distance_atr``, ``ifvg_retest_bull``,
-            ``ifvg_bull_origin`` and the bearish mirrors. ``ifvg_*_origin`` is the
-            low (bull) or high (bear) of candle 1 in the 1-2-3 that left the gap.
-            Distance is 5 when no zone is live or ATR is unavailable.
+        Columns ``ifvg_bull_active``, ``ifvg_bull_low``, ``ifvg_bull_high``,
+        ``price_in_ifvg_bull``, ``ifvg_bull_distance_atr``, ``ifvg_retest_bull``,
+        ``ifvg_bull_origin`` and the bearish mirrors, plus age, origin, and confirmation-time
+        columns. ``ifvg_*_origin`` is the low (bull) or high (bear) of candle 1 in the 1-2-3 that
+        left the gap. Distance is 5 when no zone is live or ATR is unavailable.
     """
     n = len(bars)
     idx = bars.index
@@ -352,16 +353,20 @@ def build_ifvg_zone_features(
     fvg_bear_hi = fvg["fvg_bearish_high"].to_numpy(dtype=float)
 
     def _candle1(confirm_i: int, zlo: float, zhi: float, *, bull: bool) -> float:
-        """Low of candle 1 for a bull gap, high of candle 1 for a bear gap.
+        """Return the low of candle 1 for a bull gap, or the high of candle 1 for a bear gap.
+
+        Walks back from ``confirm_i`` to the gap whose bounds match ``zlo`` and ``zhi`` and takes
+        the
+        candle two bars before it.
 
         Args:
-            confirm_i: Numeric value used for the confirm i.
-            zlo: Numeric value used for the zlo.
-            zhi: Numeric value used for the zhi.
-            bull: Whether to enable or require the bull.
+            confirm_i: Bar index of the confirmation.
+            zlo: Lower bound of the zone.
+            zhi: Upper bound of the zone.
+            bull: Whether the gap is bullish.
 
         Returns:
-            Numeric result returned by ``_candle1``.
+            The price, or NaN when no matching gap exists or it has no candle 1.
         """
         flag = fvg_bull_flag if bull else fvg_bear_flag
         lo = fvg_bull_lo if bull else fvg_bear_lo
@@ -523,16 +528,25 @@ def align_ifvg_zone_timeframes(
     next HTF boundary, after the confirming candle has closed. M1 wins when
     confirmations of the same side coincide; otherwise the first timeframe
     in mapping order wins. Origin bars are translated to M1 bar indexes before
-    passing the merged events to the M1 PO3 state machine.
+    passing the merged events to the M1 PO3 state machine. Values are forward
+    aligned from the bar close; nothing is backward filled.
 
     Args:
-        primary_bars: Market bar or price data used for causally align HTF IFVG zones and merge their confirmation pulses.
-        primary_zones: Tabular data used for the primary zones.
-        higher: Tabular data used for the higher.
-        availability_times: Tabular data used for the availability times.
+        primary_bars: M1 bars that define the output index.
+        primary_zones: IFVG zone features of the M1 bars.
+        higher: Mapping of timeframe label to ``(resampled bars, native zone features)``.
+        availability_times: Optional per-timeframe bar close timestamps; when given they define when
+            each
+            higher-timeframe value becomes visible.
 
     Returns:
-        DataFrame returned by ``align_ifvg_zone_timeframes``.
+        ``(primary zones merged with higher-timeframe confirmations, per-timeframe aligned zone
+        blocks)``. The second frame is empty when ``higher`` is empty.
+
+    Raises:
+        ValueError: If the primary bars and zones, or a higher-timeframe's bars and zones, do not
+            share
+            an index, or a timeframe label is unsupported.
     """
     from market_data.transforms.align import align_timeframes
 

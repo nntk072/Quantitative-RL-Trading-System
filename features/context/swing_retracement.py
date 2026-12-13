@@ -30,13 +30,13 @@ SWING_LEVELS = (
 
 
 def level_token(value: float) -> str:
-    """Stable column-name token for a configured ladder level.
+    """Return a stable column-name token for a configured ladder level.
 
     Args:
-        value: Value to process.
+        value: Ladder level, for example ``-0.5`` or ``0.786``.
 
     Returns:
-        Text returned by ``level_token``.
+        The level with ``-`` as ``neg_`` and ``.`` as ``_``.
     """
     return f"{value:g}".replace("-", "neg_").replace(".", "_")
 
@@ -61,15 +61,21 @@ def build_swing_retracement_features(
     leg is invalid or unavailable.
 
     Args:
-        bars: Market bars to process.
-        swing_period: Numeric value used for the swing period.
-        atr_mult: Numeric value used for the atr mult.
-        retracement_low: Numeric value used for the retracement low.
-        retracement_high: Numeric value used for the retracement high.
-        level_values: Items supplied for the level values, in input order.
+        bars: OHLC bars with ``open``, ``high``, ``low`` and ``close`` columns.
+        swing_period: Pivot lookback in bars; at least 1.
+        atr_mult: Minimum leg size in ATR multiples; finite and nonnegative.
+        retracement_low: Lower bound of the retracement band as a fraction of the leg.
+        retracement_high: Upper bound of the retracement band as a fraction of the leg.
+        level_values: Ladder levels for which price and distance columns are emitted.
 
     Returns:
-        DataFrame returned by ``build_swing_retracement_features``.
+        Frame indexed like ``bars`` with the retracement direction, flags, and level columns.
+
+    Raises:
+        ValueError: If ``swing_period`` is below 1, ``atr_mult`` is negative or not finite, the band
+            does not satisfy ``0 <= low < high <= 1``, a required OHLC column is missing, or the
+            levels
+            are empty, non-finite, duplicated, or collide as column tokens.
     """
     if swing_period < 1:
         raise ValueError("swing_period must be positive")

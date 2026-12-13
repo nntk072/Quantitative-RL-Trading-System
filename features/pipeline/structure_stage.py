@@ -65,19 +65,31 @@ def append_structure_features(
 ) -> tuple[pd.DataFrame, pd.DataFrame | None, dict[str, pd.DataFrame]]:
     """Append M1 and optional MTF structure features in causal source order.
 
+    Each higher timeframe's swing levels are computed on its own bars with a confirmation delay of
+    one timeframe duration. Alignment onto the M1 index is delegated to ``align_blocks``;
+    higher-timeframe
+    values must become available only after the source bar closes, using forward alignment and no
+    backward fill.
+
     Args:
-        primary: Tabular data used for the primary.
-        features: Feature values supplied to the operation.
-        feature_config: Feature config used by the operation described above.
-        cfg: Run configuration used by this operation.
-        resample_pair: Resample pair used by the operation described above.
-        align_blocks: Align blocks used by the operation described above.
-        timeframe_list: Timeframe list used by the operation described above.
-        enabled: Enabled used by the operation described above.
-        default_timeframes: Items supplied for the default timeframes, in input order.
+        primary: Primary-instrument M1 bars.
+        features: Feature matrix built so far; it is not modified.
+        feature_config: Feature configuration, or ``None`` to skip the stage.
+        cfg: Run configuration; ``env.obs_window``, ``features.structure.swing_candidate_count``,
+            ``features.structure.candidate_price_increment`` and ``costs.point_size`` are read.
+        resample_pair: Returns ``(primary, secondary)`` bars for a timeframe.
+        align_blocks: Aligns per-timeframe blocks onto the primary index.
+        timeframe_list: Resolves the configured timeframes of a feature block.
+        enabled: Resolves whether a feature block is enabled.
+        default_timeframes: Timeframes used when the structure block configures none.
 
     Returns:
-        Mapping from ``str`` keys to ``pd.DataFrame]`` values.
+        ``(features, M1 swing levels, per-timeframe swing levels)``. The second item is ``None`` and
+        the third empty when ``feature_config`` is ``None``; the third is empty when the structure
+        block is disabled.
+
+    Raises:
+        ValueError: If ``features.structure.swing_candidate_count`` is not between 1 and 3.
     """
     if feature_config is None:
         return features, None, {}

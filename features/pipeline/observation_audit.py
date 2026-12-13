@@ -1,7 +1,7 @@
 """Observation scale audit: forbidden columns, raw price scale and dominant columns in the policy input.
 
 Training statistics use the train rows only. Dev statistics use the dev rows only. The three gates are
-the pre-declared checks of plan G1: no forbidden column (VWAP), no column whose training median ``|x|``
+the pre-declared checks: no forbidden column (VWAP), no column whose training median ``|x|``
 exceeds ``raw_scale_median_abs`` (a raw price level reached the observation), and no column holding more
 than ``dominant_share_max`` of the dev sum of squares. That last gate cannot pass with fewer than
 ten columns, because the largest share is then at least 1/10.
@@ -36,6 +36,8 @@ def observation_scale_table(
 ) -> pd.DataFrame:
     """Per-column scale statistics of the numeric observation columns.
 
+    Training statistics use the train rows only; dev statistics use the dev rows only.
+
     Args:
         obs: Observation frame, one row per decision bar.
         train_rows: Boolean mask of the training rows.
@@ -44,6 +46,10 @@ def observation_scale_table(
 
     Returns:
         One row per numeric column, sorted by dev sum-of-squares share (largest first).
+
+    Raises:
+        ValueError: If a mask length differs from ``obs``, either mask selects no row, or the masks
+            overlap.
     """
     train = np.asarray(train_rows, dtype=bool)
     dev = np.asarray(dev_rows, dtype=bool)

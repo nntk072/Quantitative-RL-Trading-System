@@ -19,21 +19,23 @@ def build_po3_phase_features(
     classic PO3 arc: accumulation (session open) → manipulation (middle) →
     distribution (session close). This is a function of the timestamp only,
     so it is identical across timeframes once aligned onto the M1 spine —
-    computed once here rather than duplicated per TF.
-
-    Returns a DataFrame indexed like ``index``. Its ``po3_phase`` column is -1
-    outside the session and 0/1/2 for accumulation, manipulation, and
-    distribution while active. Its ``session_progress`` column is the fraction
-    of session elapsed, clipped to [0, 1]; the phase sentinel distinguishes
-    clipped out-of-session values from active session boundaries.
+    computed once here rather than duplicated per TF. No bar is removed; bars
+    outside the session are tagged, not dropped.
 
     Args:
-        index: Position or label identifying the requested item.
-        session_start: Text or path value identifying the session start.
-        session_end: Text or path value identifying the session end.
+        index: Bar timestamps. The session window is read in the index's own timezone.
+        session_start: Session start as ``HH:MM``.
+        session_end: Session end as ``HH:MM``; must be later than ``session_start``.
 
     Returns:
-        DataFrame returned by ``build_po3_phase_features``.
+        A DataFrame indexed like ``index``. Its ``po3_phase`` column is -1
+        outside the session and 0/1/2 for accumulation, manipulation, and
+        distribution while active. Its ``session_progress`` column is the fraction
+        of session elapsed, clipped to [0, 1]; the phase sentinel distinguishes
+        clipped out-of-session values from active session boundaries.
+
+    Raises:
+        ValueError: If ``session_end`` is not later than ``session_start``.
     """
     tz = index.tz
     start_ts = pd.Timestamp(f"2000-01-01 {session_start}").tz_localize(tz)

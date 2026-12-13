@@ -33,18 +33,24 @@ def build_policy_market_context(
     decision-time causality.
 
     Args:
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        tickbook: Tickbook used by the operation described above.
-        schedule_path: Path or filename identifying the schedule.
-        session_start: Text or path value identifying the session start.
-        session_end: Text or path value identifying the session end.
+        bars: Market bars; the index must equal that of ``features``.
+        features: Feature frame with ``atr_5``.
+        tickbook: Bid/ask tick book used for quote aggregates. Required.
+        schedule_path: CSV schedule with ``session_date``, ``scheduled_ny_close_broker_time`` and
+            ``scheduled_short`` columns.
+        session_start: Session start as ``HH:MM``.
+        session_end: Default session end as ``HH:MM``.
         session_tz: IANA timezone for NY schedule features; ``None`` keeps legacy behavior.
         source_clock_model: Interpretation of source-index wall labels.
-        bar_minutes: Numeric value used for the bar minutes.
+        bar_minutes: Bar length in minutes, used for the quote window.
 
     Returns:
-        DataFrame returned by ``build_policy_market_context``.
+        Policy-market context columns indexed like ``bars``.
+
+    Raises:
+        ValueError: If the bars are empty or their index differs from ``features``, the tick book is
+            missing or empty, ``close`` or ``atr_5`` is absent, or the schedule lacks required
+            columns or repeats a date.
     """
     if bars.empty or not bars.index.equals(features.index):
         raise ValueError("bars and features must have the same nonempty index")
@@ -166,8 +172,8 @@ def attach_policy_market_context(
 
     Args:
         bars: Market bars used to determine session dates and ranges.
-        features: Existing feature frame to extend.
-        tickbook: Optional tick data used by the context builder.
+        features: Existing feature frame to extend; it is not modified.
+        tickbook: Tick data used by the context builder; required by it.
         schedule_path: Session schedule used to resolve policy windows.
         session_start: Local session start time in HH:MM form.
         session_end: Local session end time in HH:MM form.
@@ -176,6 +182,10 @@ def attach_policy_market_context(
 
     Returns:
         Feature frame with policy-market context columns appended.
+
+    Raises:
+        ValueError: If the context cannot be built (see :func:`build_policy_market_context`) or a
+            context column already exists in ``features``.
     """
     context = build_policy_market_context(
         bars,
@@ -194,13 +204,16 @@ def attach_policy_market_context(
 
 
 def _minute_of_day(value: str) -> int:
-    """Process of day.
+    """Convert an ``HH:MM`` string to minutes after midnight.
 
     Args:
-        value: Value to process.
+        value: Clock time such as ``"16:30"``.
 
     Returns:
-        Numeric result returned by ``_minute_of_day``.
+        Minutes after midnight.
+
+    Raises:
+        ValueError: If ``value`` is not a valid ``HH:MM`` time.
     """
     parts = value.split(":")
     if len(parts) != 2:

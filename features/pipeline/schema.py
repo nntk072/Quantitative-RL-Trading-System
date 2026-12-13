@@ -134,9 +134,9 @@ OBSERVATION_METADATA_SUFFIXES = (
 OBS_RAW_PRICE_COLUMNS = MTF_RAW_SUFFIXES
 
 
-# Absolute price levels (about 21,000 to 26,000 on US100) that are not
-# normalized, or whose z-score drifts with the price level. They stay in the
-# feature frame because stops, entries and exits read them, but are not model
+# Absolute price levels that are not normalized, or whose z-score drifts with the price
+# level. They stay in the feature frame because stops, entries and exits read them, but
+# are not model
 # inputs: the observation keeps the scale-free ``*_dist``, ATR-distance and
 # ratio columns. Matched with an optional timeframe prefix (``H1_ema_50``).
 # ``select_legacy_obs_columns`` does not use this, so old checkpoints replay.
@@ -151,11 +151,9 @@ OBSERVATION_PRICE_LEVEL_PATTERN = re.compile(
     r")$"
 )
 
-# Unbounded magnitudes: price distances in M1 ATR(5) units (a higher-timeframe
-# swing can be thousands away), ``atr_5`` itself, sweep velocities, the Asian
-# session range in points, timeframe codes in minutes (up to 1440), retracement
-# fractions (up to about 500), bar ages (up to about 225) and the volume spike
-# ratio (up to about 50). ``reachable_r`` is compressed in
+# Unbounded magnitudes: ATR-unit price distances, ``atr_5`` itself, sweep
+# velocities, the Asian session range in points, timeframe codes, retracement
+# fractions, bar ages and the volume spike ratio. ``reachable_r`` is compressed in
 # ``features.context.reachability.attach_reachable_r``. The observation
 # takes ``sign(x) * log1p(|x|)``; the feature frame keeps the raw value.
 OBSERVATION_HEAVY_TAIL_PATTERN = re.compile(
@@ -192,11 +190,12 @@ def select_legacy_obs_columns(
     """Reproduce the pre-sequence-schema observation filter for explicit legacy replay.
 
     Args:
-        features: Feature values supplied to the operation.
-        raw_columns: Items supplied for the raw columns, in input order.
+        features: Feature matrix; it is not modified.
+        raw_columns: Exact raw column names to drop; columns that match a raw multi-timeframe stem
+            are dropped as well.
 
     Returns:
-        DataFrame returned by ``select_legacy_obs_columns``.
+        Numeric columns that remain after the drops.
     """
     drop_cols = [c for c in raw_columns if c in features.columns]
     mtf_raw = {
@@ -219,13 +218,20 @@ def select_obs_columns(
 ) -> pd.DataFrame:
     """Select model columns, excluding raw prices, price levels and absolute metadata.
 
+    Drops raw columns, absolute-time and identifier columns, price-level columns, and unprefixed
+    aliases of ``M1_`` columns, then applies the signed log to heavy-tailed columns.
+
     Args:
-        features: Feature values supplied to the operation.
-        raw_columns: Items supplied for the raw columns, in input order.
+        features: Feature matrix; it is not modified.
+        raw_columns: Exact raw column names to drop.
         observation_feature_allowlist: Optional exact ordered subset of sequence feature columns.
 
     Returns:
-        DataFrame returned by ``select_obs_columns``.
+        The selected numeric columns, or exactly the allowlisted columns in the allowlist order.
+
+    Raises:
+        ValueError: If the allowlist is empty, has duplicates, or names a column that is not an
+            observation column.
     """
     legacy = select_legacy_obs_columns(features, raw_columns)
     metadata_cols = [

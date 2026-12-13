@@ -19,6 +19,18 @@ from features.technical.structure import structure_levels
 
 @dataclass
 class _DiagnosticZone:
+    """Diagnostic record of one order-block zone used to log retest events.
+
+    Attributes:
+        zone_id: Sequence number of the zone.
+        low: Lower price bound of the zone.
+        high: Upper price bound of the zone.
+        created_at: Bar index at which the zone became observable.
+        origin_at: Bar index of the candle that forms the zone.
+        pending: Retest awaiting confirmation as ``(bar index, extreme price)``, or ``None``.
+        left: Whether price has closed outside the zone since it was created.
+    """
+
     zone_id: int
     low: float
     high: float
@@ -49,16 +61,21 @@ def _build_order_block_features(
     confirmed by a later close back outside it.
 
     Args:
-        bars: Market bars to process.
-        swing_period: Numeric value used for the swing period.
-        impulse_atr: Numeric value used for the impulse atr.
-        search_bars: Market bar or price data used for return active bullish/bearish OB zones, retests, ages, and ATR distances.
-        max_age_bars: Market bar or price data used for return active bullish/bearish OB zones, retests, ages, and ATR distances.
-        atr_period: Numeric value used for the atr period.
+        bars: OHLC bars with ``open``, ``high``, ``low`` and ``close`` columns.
+        swing_period: Swing lookback in bars; at least 1.
+        impulse_atr: Minimum displacement size in ATR units; finite and nonnegative.
+        search_bars: Bars searched back from the displacement for the originating candle; at least
+            1.
+        max_age_bars: Bars after which an active zone expires; at least 1.
+        atr_period: ATR period.
         capture_events: Whether to retain every active zone's diagnostic retest events.
 
     Returns:
         Scalar features and, when requested, a zone-scoped retest event ledger.
+
+    Raises:
+        ValueError: If a period or age is below 1, ``impulse_atr`` is negative or not finite, or an
+            OHLC column is missing.
     """
     if swing_period < 1 or search_bars < 1 or max_age_bars < 1:
         raise ValueError("order-block periods and age must be positive")

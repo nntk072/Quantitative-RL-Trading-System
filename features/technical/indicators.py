@@ -155,6 +155,9 @@ def adx(df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
 
     Returns:
         A frame containing ``adx``, ``plus_di``, and ``minus_di``.
+
+    Raises:
+        ValueError: If ``period`` is below 1.
     """
     if period < 1:
         raise ValueError("period must be positive")
@@ -255,10 +258,13 @@ def vwap_level(df: pd.DataFrame) -> pd.Series:
     (MT5 tick count). This is not exchange volume; CFD ``<VOL>`` is unused.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
+        df: OHLC bars with a ``session_id`` column and tick-count activity.
 
     Returns:
-        Result of tick-count session VWAP (resets per ``session_id``).
+        Series named ``vwap``.
+
+    Raises:
+        ValueError: If ``session_id`` or tick-count activity is missing.
     """
     from market_data.transforms.activity import activity_series
 
@@ -278,13 +284,13 @@ def vwap_level(df: pd.DataFrame) -> pd.Series:
 
 
 def vwap_from_session(df: pd.DataFrame) -> pd.Series:
-    """Normalized (close - vwap) / vwap distance using ``session_id``.
+    """Normalized ``(close - vwap) / vwap`` distance using ``session_id``.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
+        df: OHLC bars with a ``session_id`` column and tick-count activity.
 
     Returns:
-        Result of normalized (close - vwap) / vwap distance using ``session_id``.
+        Series named ``vwap_dist``.
     """
     vwap = vwap_level(df)
     dist = (df["close"] - vwap) / vwap.replace(0, np.nan)
@@ -295,11 +301,11 @@ def returns(close: pd.Series, horizons: list[int]) -> pd.DataFrame:
     """Log returns at multiple horizons.
 
     Args:
-        close: Tabular data used for the close.
-        horizons: Items supplied for the horizons, in input order.
+        close: Close prices; zeros are treated as missing.
+        horizons: Lookback lengths in bars.
 
     Returns:
-        DataFrame returned by ``returns``.
+        Frame with one ``ret_{h}`` column per horizon.
     """
     log_c = np.log(close.replace(0, np.nan))
     out = {}
@@ -340,14 +346,17 @@ def ny_session_clock(
     after the z-score and must not be rescaled.
 
     Args:
-        index: Position or label identifying the requested item.
-        start: Text or path value identifying the start.
-        end: Text or path value identifying the end.
+        index: Bar index; must be timezone-aware when ``source_clock_model`` is not ``native``.
+        start: Session start as ``HH:MM``.
+        end: Session end as ``HH:MM``.
         session_tz: IANA timezone for session boundaries; ``None`` keeps index wall time.
         source_clock_model: Interpretation of source-index wall labels.
 
     Returns:
-        DataFrame returned by ``ny_session_clock``.
+        Frame indexed like ``index`` with the session clock columns.
+
+    Raises:
+        ValueError: If a non-native source clock is used with a timezone-naive index.
     """
     start_h, start_m = (int(part) for part in start.split(":"))
     end_h, end_m = (int(part) for part in end.split(":"))
@@ -360,7 +369,7 @@ def ny_session_clock(
     if session_tz is not None:
         if local.tz is None:
             if source_clock_model != "native":
-                raise ValueError(  # pragma: no cover - non-native clocks are aware or rejected earlier
+                raise ValueError(  # pragma: no cover -- aware or rejected earlier
                     f"source clock {source_clock_model!r} requires a timezone-aware index"
                 )
             local = local.tz_localize(session_tz)
@@ -385,10 +394,10 @@ def time_features(index: pd.DatetimeIndex) -> pd.DataFrame:
     """Cyclical sin/cos encoding of time-of-day and day-of-week.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Bar index.
 
     Returns:
-        DataFrame returned by ``time_features``.
+        Frame with ``tod_sin``, ``tod_cos``, ``dow_sin`` and ``dow_cos``.
     """
     hour_min = index.hour + index.minute / 60.0
     tod_sin = np.sin(2 * np.pi * hour_min / 24.0)
@@ -405,11 +414,11 @@ def atr_normalized_price(df: pd.DataFrame, period: int = 14) -> pd.Series:
     """Close distance from previous close, normalised by ATR.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        period: Numeric value used for the period.
+        df: OHLC bars.
+        period: ATR period.
 
     Returns:
-        Result of close distance from previous close, normalised by ATR.
+        Series of close-to-close change in ATR units; NaN where the ATR is zero.
     """
     atr_s = atr(df, period)
     return df["close"].diff() / atr_s.replace(0, np.nan)

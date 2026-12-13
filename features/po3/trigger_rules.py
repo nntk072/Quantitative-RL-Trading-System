@@ -42,6 +42,9 @@ def detect_entry_trigger(
     2. **ltf_fvg**: LTF FVG forms in direction of the trade after confirmation
     3. **close_through**: Strong close completely through the IFVG zone
 
+    A trigger uses only zones confirmed on earlier rows, so a confirmation cannot trigger on its own
+    row.
+
     Args:
         bars (pd.DataFrame): OHLC DataFrame with 'high', 'low', 'close' columns.
         ifvg_df (pd.DataFrame): IFVG confirmation output from detect_ifvg_confirmation().
@@ -53,6 +56,9 @@ def detect_entry_trigger(
             - entry_long: 1 if long entry trigger detected
             - entry_short: 1 if short entry trigger detected
             - entry_trigger_type: Type of trigger ('retest', 'ltf_fvg', 'close_through')
+
+    Raises:
+        ValueError: If ``bars`` and ``ifvg_df`` do not have identical indexes.
     """
     if config is None:
         config = EntryConfig()
@@ -62,7 +68,6 @@ def detect_entry_trigger(
     if not df.index.equals(ifvg_df.index):
         raise ValueError("bars and IFVG signals must have identical indexes")
 
-    # Track confirmed IFVG zones
     confirmed_bullish_ifvg: list[tuple[int, float, float]] = []
     confirmed_bearish_ifvg: list[tuple[int, float, float]] = []
 
@@ -118,7 +123,6 @@ def detect_entry_trigger(
         close_price = close_arr[i]
 
         if entry_type == "retest":
-            # Long entry: price retests bullish IFVG zone
             for _idx, fvg_low, fvg_high in confirmed_bullish_ifvg[:]:
                 fvg_size = fvg_high - fvg_low
                 if fvg_size > 0:
@@ -128,7 +132,6 @@ def detect_entry_trigger(
                         out_trigger_type[i] = "retest"
                         break
 
-                        # Short entry: price retests bearish IFVG zone
             for _idx, fvg_low, fvg_high in confirmed_bearish_ifvg[:]:
                 fvg_size = fvg_high - fvg_low
                 if fvg_size > 0:
@@ -139,14 +142,12 @@ def detect_entry_trigger(
                         break
 
         elif entry_type == "close_through":
-            # Long entry: strong close above bearish IFVG
             for _idx, _fvg_low, fvg_high in confirmed_bearish_ifvg[:]:
                 if close_price > fvg_high:
                     out_entry_long[i] = 1
                     out_trigger_type[i] = "close_through"
                     break
 
-                    # Short entry: strong close below bullish IFVG
             for _idx, fvg_low, _fvg_high in confirmed_bullish_ifvg[:]:
                 if close_price < fvg_low:
                     out_entry_short[i] = 1
@@ -240,12 +241,10 @@ def detect_htf_fvg(
     """
     from market_data.transforms.resample import resample
 
-    # Resample to HTF
     htf_bars = timeframe_bars
     if htf_bars is None:
         htf_bars = resample(m1_bars, htf)  # type: ignore[arg-type]
 
-        # Detect FVG on HTF
     if config is None:
         config = FVGConfig()
     htf_fvg = detect_fvg(htf_bars, config=config)
@@ -323,17 +322,14 @@ def detect_ltf_ifvg(
     """
     from market_data.transforms.resample import resample
 
-    # Resample M1 to primary TF
     primary_bars = timeframe_bars
     if primary_bars is None:
         primary_bars = resample(m1_bars, primary_tf)  # type: ignore[arg-type]
 
-        # Detect FVG on primary TF
     if fvg_config is None:
         fvg_config = FVGConfig()
     primary_fvg = detect_fvg(primary_bars, config=fvg_config)
 
-    # Detect IFVG confirmation on primary TF
     if ifvg_config is None:
         ifvg_config = IFVGConfig()
     primary_ifvg = detect_ifvg_confirmation(primary_bars, primary_fvg, config=ifvg_config)
@@ -406,7 +402,6 @@ def detect_po3_entries(
             - entry_short: 1 if short entry signal
             - entry_trigger_type: Type of entry trigger that fired
     """
-    # Detect the higher-timeframe fair-value gap.
     htf = str(htf).upper()
     primary_tf = str(primary_tf).upper()
     timeframe_bars = timeframe_bars or {}
@@ -419,7 +414,6 @@ def detect_po3_entries(
         availability_times=availability_times.get(htf),
     )
 
-    # Confirm the gap inversion on the lower timeframe.
     ltf_ifvg = detect_ltf_ifvg(
         m1_bars,
         primary_tf=primary_tf,
@@ -429,7 +423,6 @@ def detect_po3_entries(
         availability_times=availability_times.get(primary_tf),
     )
 
-    # Generate entry triggers from the confirmed lower-timeframe inversion.
     # Match the column names expected by detect_entry_trigger.
     ifvg_for_entry = ltf_ifvg.rename(
         columns={
@@ -448,7 +441,6 @@ def detect_po3_entries(
         config=entry_config,
     )
 
-    # Combine all results
     result = pd.concat([htf_fvg, ltf_ifvg, entry_result], axis=1)
 
     return result

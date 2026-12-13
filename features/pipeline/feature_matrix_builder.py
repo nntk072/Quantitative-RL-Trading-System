@@ -227,8 +227,17 @@ def build_features(
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
+    Higher-timeframe blocks are computed on their own source bars and aligned onto the M1 index at
+    the source bar's close time, using forward alignment and no backward fill, so a row never sees
+    a bar that is still forming. Normalization statistics are fitted on ``train_mask`` rows only;
+    later rows reuse the last training statistics. Session labels are not used to remove rows.
+
+    A cached matrix is reused only when its stored hash equals the content hash of the inputs and
+    configuration (and, when ``fit_state_path`` is given, a matching fit state exists); otherwise
+    the matrix is rebuilt and the cache replaced.
+
     Args:
-        primary: Cleaned, session-filtered M1 DataFrame (US100).
+        primary: Cleaned, session-labelled M1 DataFrame (US100) with every bar kept.
         secondary: US500 M1 DataFrame for SMT divergence (optional but recommended).
         cfg: Full OmegaConf config; ``cfg.features`` sub-node is used.
         train_mask: Boolean Series aligned to primary index; True = training bar.
@@ -242,7 +251,21 @@ def build_features(
         cache_required: Fail unless the exact existing cache and fit state validate.
 
     Returns:
-        DataFrame returned by ``build_features``.
+        Feature matrix indexed like ``primary``.
+
+    Raises:
+        ValueError: If ``fit_state_path`` and ``fitted_normalization_state`` are both given, a
+            required
+            cache is combined with ``force`` or has no path, a fit state is requested without a
+            training
+            mask, the supplied fit state does not match the schema, configuration, mode or window or
+            lacks
+            a stage fit, a required cache fails validation, the entry-idea retracement bounds or
+            timeframes
+            are invalid, or a configured PO3 mode is unsupported.
+        FileNotFoundError: If ``cache_required`` is set and the cache file does not exist.
+        RuntimeError: If the build finishes without capturing the matrix normalization fit it must
+            persist.
     """
     expected_hash = feature_cache_content_hash(
         cfg,
@@ -334,6 +357,7 @@ def build_features(
         audit_ready = requested_reference_mode != "htf_confirmed" or (
             sweep_audit_path is not None and sweep_audit_path.exists()
         )
+        # A stale or pre-hash cache is rebuilt, never silently reused.
         if (
             audit_ready
             and state_ready
@@ -341,7 +365,6 @@ def build_features(
             and meta_path.read_text(encoding="utf-8").strip() == expected_hash
         ):
             return pd.read_parquet(cache_path)
-            # Stale or pre-hash cache: rebuild rather than silently reuse.
 
     if cache_required:
         raise ValueError(
@@ -350,7 +373,7 @@ def build_features(
 
     feat_cfg = cfg.features if cfg is not None else None
     captured_stages: dict[str, dict[str, Any]] = {}
-    secondary_m1: pd.DataFrame | None = secondary  # M1 copy kept for per-TF resampling
+    secondary_m1: pd.DataFrame | None = secondary
     primary_timeframes = {str(tf).upper(): frame for tf, frame in (timeframe_bars or {}).items()}
     primary_timeframes["M1"] = primary
     secondary_timeframe_frames = {
@@ -428,15 +451,14 @@ def build_features(
     if feat_cfg is not None:
         feat = build_indicators(primary, feat_cfg)
     else:
-        # fallback: basic returns only
         feat = pd.DataFrame(
             {"ret_1": np.log(primary["close"]).diff()},
             index=primary.index,
         )
 
-        # M1 block is z-scored with the rest; per-TF blocks join before
-        # normalisation for the same treatment. Secondary is resampled from its
-        # own M1 bars so each TF compares like-for-like bars.
+    # M1 block is z-scored with the rest; per-TF blocks join before
+    # normalisation for the same treatment. Secondary is resampled from its
+    # own M1 bars so each TF compares like-for-like bars.
     if (
         secondary is not None
         and feat_cfg is not None
@@ -453,7 +475,7 @@ def build_features(
         smt_blocks: dict[str, pd.DataFrame] = {}
         for tf in smt_tfs:
             if str(tf) == "M1":
-                continue  # M1 already present unprefixed
+                continue
             pri_tf, sec_tf = resample_market_pair(
                 primary,
                 secondary_m1,
@@ -472,9 +494,9 @@ def build_features(
         if smt_blocks:
             feat = align_blocks(feat, smt_blocks)
 
-            # Run the same indicator build on each HTF's own bars, then causally
-            # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
-            # columns are z-scored like the M1 ones.
+    # Run the same indicator build on each HTF's own bars, then causally
+    # forward-fill onto the M1 spine. Done BEFORE normalisation so HTF
+    # columns are z-scored like the M1 ones.
     source_columns: list[str] = []
     source_tfs = _source_normalized_timeframes(feat_cfg)
     if feat_cfg is not None:
@@ -532,10 +554,8 @@ def build_features(
             )
             feat = pd.concat([feat, po3], axis=1)
 
-            # FVG zones cover the primary timeframe and configured higher timeframes.
-            # build_fvg_zone_features is TF-agnostic, so this is purely what goes
-            # into the loop: ["M1"] + htf_timeframes (config-overridable via
-            # fvg_timeframes), giving M1_fvg_*/M5_fvg_*/... columns.
+        # FVG zones cover M1 and the configured higher timeframes (``fvg_timeframes``
+        # overrides), giving M1_fvg_*/M5_fvg_*/... columns.
         if bool(getattr(feat_cfg, "include_fvg_ifvg", False)):
             fvg_cfg_tfs = getattr(feat_cfg, "fvg_timeframes", None)
             if fvg_cfg_tfs is not None:
@@ -967,7 +987,7 @@ def build_features(
         hash_path = path.with_name(path.name + ".hash")
         try:
             feat.to_parquet(temporary_path)
-            # shortcut: assumes no concurrent cross-identity cache-path reuse; add locking if needed.
+            # shortcut: no lock, concurrent builds on one cache path can race, add one if needed.
             hash_path.unlink(missing_ok=True)
             os.replace(temporary_path, path)
         finally:
@@ -985,7 +1005,7 @@ def build_features(
             "window": normalization_window,
             "stages": captured_stages,
         }
-        if "matrix" not in captured_stages:  # pragma: no cover - valid persistence paths capture it
+        if "matrix" not in captured_stages:  # pragma: no cover -- fresh fit always captures it
             raise RuntimeError("feature builder did not capture its matrix normalization fit")
         write_json_atomic(fit_state_path, final_state, default=None)
 
