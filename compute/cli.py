@@ -9,11 +9,16 @@ from pathlib import Path
 
 
 def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
-    """Process the requested value.
+    """Run a command entry point with ``sys.argv`` temporarily replaced by ``argv``.
+
+    ``sys.argv`` is restored afterwards. A nonzero integer result is raised as ``SystemExit``.
 
     Args:
-        callable_main: Callable main used by the operation described above.
-        argv: Items supplied for the argv, in input order.
+        callable_main: Argument-free entry point that reads ``sys.argv``.
+        argv: Arguments placed after the program name in ``sys.argv``.
+
+    Raises:
+        SystemExit: If ``callable_main`` returns a nonzero integer.
     """
     original = sys.argv
     try:

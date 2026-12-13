@@ -5,6 +5,9 @@ traded bar's ask and kept until the last bid, the $10,000 max loss, or the
 $5,000 daily loss. Overnight financing uses the MT5 points swap, with
 Wednesday counted three times. Margin is checked at 1:50 during the session
 and 1:15 while the position is carried overnight.
+
+Module constants hold the US100 contract specification for the configured
+account. ``SWAP_LONG_POINTS`` is the long swap in MT5 points.
 """
 
 from __future__ import annotations
@@ -14,7 +17,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-# US100 contract specification for the configured account. Swap long is in MT5 points.
 POINT_SIZE = 0.01
 CONTRACT_SIZE = 1.0
 SPREAD = 0.6
@@ -32,28 +34,31 @@ def swap_usd_per_lot(
     point_size: float = POINT_SIZE,
     contract_size: float = CONTRACT_SIZE,
 ) -> float:
-    """Dollar swap for one lot for one night. Negative is a charge.
+    """Convert an MT5 swap in points to dollars per lot per night.
 
     Args:
-        swap_points: Numeric value used for the swap points.
-        point_size: Number specifying the point size for this operation.
-        contract_size: Number specifying the contract size for this operation.
+        swap_points: Swap in MT5 points for one night.
+        point_size: Price increment of one point.
+        contract_size: Contract size per lot.
 
     Returns:
-        Numeric result returned by ``swap_usd_per_lot``.
+        ``swap_points * point_size * contract_size``; negative is a charge.
     """
     return float(swap_points) * float(point_size) * float(contract_size)
 
 
 def _slice_from_warmup(bars: pd.DataFrame, obs_window: int = OBS_WINDOW) -> pd.DataFrame:
-    """Process from warmup.
+    """Drop the first ``obs_window`` bars, which the environment never trades.
 
     Args:
-        bars: Market bars to process.
-        obs_window: Numeric value used for the obs window.
+        bars: Market bars in time order.
+        obs_window: Number of leading warm-up bars to skip.
 
     Returns:
-        DataFrame returned by ``_slice_from_warmup``.
+        ``bars`` from position ``obs_window`` onward.
+
+    Raises:
+        ValueError: If ``bars`` has no more than ``obs_window`` rows.
     """
     if len(bars) <= obs_window:
         raise ValueError("need bars after the observation window")
@@ -61,13 +66,15 @@ def _slice_from_warmup(bars: pd.DataFrame, obs_window: int = OBS_WINDOW) -> pd.D
 
 
 def _night_multiplier(previous_day: pd.Timestamp) -> int:
-    """MT5 posts three nights of swap on Wednesday.
+    """Return how many nights of swap are charged when leaving ``previous_day``.
+
+    MT5 posts three nights of swap on Wednesday.
 
     Args:
-        previous_day: Previous day used by the operation described above.
+        previous_day: Calendar day the position is carried out of.
 
     Returns:
-        Numeric result returned by ``_night_multiplier``.
+        3 for a Wednesday, else 1.
     """
     return 3 if int(previous_day.dayofweek) == 2 else 1
 
@@ -94,6 +101,10 @@ def fit_hold_lots(
     Returns:
         Lots and the train moves that set them. The used lot is the tighter
         of the max-loss lot and the daily-loss lot.
+
+    Raises:
+        ValueError: If ``bars`` has no more than ``obs_window`` rows, or the
+            training path never trades below the entry price.
     """
     path = _slice_from_warmup(bars, obs_window)
     per_lot = swap_usd_per_lot() if swap_per_lot is None else float(swap_per_lot)
@@ -135,23 +146,32 @@ def simulate_hold(
 ) -> dict[str, Any]:
     """Mark a fixed-lot long from the first traded ask to the last bid.
 
-    The position closes early when equity has fallen by ``max_loss_usd`` from
-    the start, or by ``daily_loss_usd`` from that session's starting equity.
+    The position closes early when the bar-low equity has fallen by
+    ``max_loss_usd`` from ``initial_balance``, or by ``daily_loss_usd`` from
+    that session's starting equity. Both comparisons are inclusive (``>=``),
+    so a loss exactly at the limit closes the position. The maximum-loss
+    check runs first.
 
     Args:
-        bars: Market bars to process.
-        lots: Numeric value used for the lots.
-        initial_balance: Numeric value used for the initial balance.
-        max_loss_usd: Numeric value used for the max loss usd.
-        daily_loss_usd: Numeric value used for the daily loss usd.
-        swap_per_lot: Swap per lot used by the operation described above.
-        spread: Numeric value used for the spread.
-        obs_window: Numeric value used for the obs window.
-        leverage_intraday: Numeric value used for the leverage intraday.
-        leverage_swing: Numeric value used for the leverage swing.
+        bars: Market bars in time order with ``close`` and ``low`` columns.
+        lots: Fixed position size in lots.
+        initial_balance: Starting balance in account currency.
+        max_loss_usd: Maximum loss from ``initial_balance``.
+        daily_loss_usd: Maximum loss from the session's starting equity.
+        swap_per_lot: Overnight charge per lot; defaults to the US100 long swap.
+        spread: Bid/ask width in price units; entry fills at close plus spread.
+        obs_window: Bars skipped before the first fill.
+        leverage_intraday: Leverage applied to the margin check within a session.
+        leverage_swing: Leverage applied once the position is carried overnight.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Entry and exit prices, exit ``reason`` (``held_to_end``, ``max_loss``
+        or ``daily_loss``), price, swap, and total P&L, return percent,
+        maximum margin, ``margin_ok`` (strictly below ``initial_balance``),
+        ``n_trades``, ``breach_count``, and the index return percent.
+
+    Raises:
+        ValueError: If ``bars`` has no more than ``obs_window`` rows.
     """
     path = _slice_from_warmup(bars, obs_window)
     per_lot = swap_usd_per_lot() if swap_per_lot is None else float(swap_per_lot)
@@ -217,14 +237,15 @@ def simulate_hold(
 
 
 def _nights_between(start: pd.Timestamp, end: pd.Timestamp) -> int:
-    """Process between.
+    """Count swap nights between two timestamps, weighting Wednesday three times.
 
     Args:
-        start: Start used by the operation described above.
-        end: End used by the operation described above.
+        start: Entry timestamp.
+        end: Later timestamp, in the same timezone as ``start``.
 
     Returns:
-        Numeric result returned by ``_nights_between``.
+        Sum of ``_night_multiplier`` over each calendar day from ``start`` up
+        to but excluding the day of ``end``.
     """
     days = pd.date_range(start.normalize(), end.normalize(), freq="D", tz=start.tz)
     total = 0
@@ -234,14 +255,14 @@ def _nights_between(start: pd.Timestamp, end: pd.Timestamp) -> int:
 
 
 def _worst_session_drop(path: pd.DataFrame, ts: pd.DatetimeIndex) -> float:
-    """Process session drop.
+    """Return the largest per-day drop from the day's first close to its lowest low.
 
     Args:
-        path: Path to the input file or directory.
-        ts: Ts used by the operation described above.
+        path: Bars with ``close`` and ``low`` columns.
+        ts: Local timestamps aligned to ``path`` rows, used to group by day.
 
     Returns:
-        Numeric result returned by ``_worst_session_drop``.
+        Largest drop in price units, floored at 0.0.
     """
     day = ts.normalize()
     worst = 0.0
@@ -253,14 +274,14 @@ def _worst_session_drop(path: pd.DataFrame, ts: pd.DatetimeIndex) -> float:
 
 
 def _margin(price: float, lots: float, leverage: int) -> float:
-    """Process the requested value.
+    """Return the margin in account currency required for ``lots`` at ``price``.
 
     Args:
-        price: Numeric value used for the price.
-        lots: Numeric value used for the lots.
-        leverage: Numeric value used for the leverage.
+        price: Instrument price.
+        lots: Position size in lots.
+        leverage: Account leverage divisor.
 
     Returns:
-        Numeric result returned by ``_margin``.
+        ``price * lots * CONTRACT_SIZE / leverage``.
     """
     return float(price) * float(lots) * CONTRACT_SIZE / float(leverage)

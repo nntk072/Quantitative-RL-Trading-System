@@ -51,13 +51,13 @@ log = logging.getLogger(__name__)
 
 
 def _macd_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Placeholder - will be replaced by precomputed policy in main().
+    """Return flat (``0``) for any bar. Registry placeholder; ``main`` replaces it with the precomputed MACD policy.
 
     Args:
-        obs: Obs used by the operation described above.
+        obs: Observation window; not read.
 
     Returns:
-        Numeric result returned by ``_macd_policy``.
+        ``0``.
     """
     return 0
 
@@ -65,31 +65,28 @@ def _macd_policy(obs: np.ndarray[Any, Any]) -> int:
 def _make_indexed_policy(
     actions_series: pd.Series, obs_window: int
 ) -> Callable[[np.ndarray[Any, Any]], int]:
-    """Build a stateful policy for precomputed actions.
+    """Build a stateful policy that returns the precomputed action for the current absolute bar index.
 
-    The policy returns the action for the current absolute bar index.
-
-    Mirrors ``_create_macd_policy``: starts at ``obs_window`` because the
-    engine drives ``policy(obs)`` with ``obs = feat_array[i - obs_window : i]``,
-    so the first call corresponds to absolute bar index ``obs_window``.
+    The first call corresponds to absolute bar index ``obs_window``, because the engine calls
+    ``policy(obs)`` with ``obs = feat_array[i - obs_window : i]``.
 
     Args:
-        actions_series: Tabular data used for the actions series.
-        obs_window: Numeric value used for the obs window.
+        actions_series: Precomputed actions indexed by bar position.
+        obs_window: Observation window length used by the engine.
 
     Returns:
-        Array returned by ``_make_indexed_policy``.
+        A policy callable that maps each observation to the action for its bar.
     """
     state = {"i": obs_window}
 
     def policy(obs: np.ndarray[Any, Any]) -> int:
-        """Return the precomputed action at the current absolute bar index.
+        """Return the precomputed action for the current absolute bar index.
 
         Args:
-            obs: Obs used by the operation described above.
+            obs: Observation window; not read.
 
         Returns:
-            Numeric result returned by ``policy``.
+            The precomputed action for the current bar.
         """
         i = state["i"]
         action = int(actions_series.iloc[i]) if i < len(actions_series) else 0
@@ -100,33 +97,25 @@ def _make_indexed_policy(
 
 
 def _ema_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Placehodler — replaced by a real indexed policy in main().
-
-    Kept as a module-level no-op so the ``STRATEGIES`` registry below can
-    import cleanly; the actual EMA crossover is wired in main() via
-    :func:`ema_crossover` and :func:`_make_indexed_policy`.
+    """Return flat (``0``) for any bar. Registry placeholder; ``main`` wires in the indexed EMA crossover policy.
 
     Args:
-        obs: Obs used by the operation described above.
+        obs: Observation window; not read.
 
     Returns:
-        Numeric result returned by ``_ema_policy``.
+        ``0``.
     """
     return 0
 
 
 def _rsi_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Placeholder — replaced by a real indexed policy in main().
-
-    Kept as a module-level no-op so the ``STRATEGIES`` registry below can
-    import cleanly; the actual RSI mean-reversion is wired in main() via
-    :func:`rsi_mean_reversion` and :func:`_make_indexed_policy`.
+    """Return flat (``0``) for any bar. Registry placeholder; ``main`` wires in the indexed RSI policy.
 
     Args:
-        obs: Obs used by the operation described above.
+        obs: Observation window; not read.
 
     Returns:
-        Numeric result returned by ``_rsi_policy``.
+        ``0``.
     """
     return 0
 
@@ -139,7 +128,13 @@ STRATEGIES = {
 
 
 def main() -> None:
-    """Run the selected baseline strategy over train and test market splits."""
+    """Run the selected baseline strategy over the train and test market splits.
+
+    For the MACD baseline, actions are ``+1`` long, ``-1`` short, ``0`` hold, and ``2`` exit (passed as ``exit_action``).
+
+    Raises:
+        ValueError: When the resolved trading policy does not define a daily PnL basis.
+    """
     parser = argparse.ArgumentParser(description="Run baseline strategy backtests.")
     parser.add_argument(
         "--strategy",
@@ -170,7 +165,6 @@ def main() -> None:
     daily_pnl_basis = cast(RiskDailyPnlBasis, daily_pnl_basis_value)
     primary_sym = cfg.data.primary
     secondary_sym = cfg.data.secondary
-    # Date-based train / test split
     train_end, test_start = get_split_config(cfg)
     evaluation_start = evaluation_period_start(cfg) or test_start
     train_start = get_train_start_config(cfg)
@@ -217,7 +211,6 @@ def main() -> None:
         test_start,
     )
 
-    # Tick books
     tick_books = build_tick_books(
         cfg,
         force=args.force,
@@ -253,7 +246,6 @@ def main() -> None:
     except Exception:
         pass
 
-        # For MACD baseline: precompute actions and create special policy
     macd_train_actions = None
     macd_test_actions = None
     ema_train_actions = None
@@ -262,12 +254,10 @@ def main() -> None:
     rsi_test_actions = None
 
     if args.strategy == "macd":
-        # Precompute MACD actions (returns series with +1, -1, 0, 2)
         macd_train_actions = macd_ema50_baseline(train_bars)
         if not development_only:
             macd_test_actions = macd_ema50_baseline(test_bars)
 
-        # Disable SL/TP for MACD baseline
         max_loss_per_trade = None
 
         log.info(
@@ -276,7 +266,6 @@ def main() -> None:
             "" if development_only else "s",
         )
     elif args.strategy == "ema":
-        # Real EMA crossover: 9 vs 21 on close.
         ema_train_actions = ema_crossover(train_bars, fast=9, slow=21)
         if not development_only:
             ema_test_actions = ema_crossover(test_bars, fast=9, slow=21)
@@ -286,7 +275,6 @@ def main() -> None:
             "" if development_only else "s",
         )
     elif args.strategy == "rsi":
-        # Real RSI mean-reversion: <30 long, >70 short, neutral=flat.
         rsi_train_actions = rsi_mean_reversion(train_bars, period=14)
         if not development_only:
             rsi_test_actions = rsi_mean_reversion(test_bars, period=14)
@@ -299,18 +287,17 @@ def main() -> None:
     def _create_macd_policy(
         actions_series: pd.Series | None, obs_window: int
     ) -> Callable[[np.ndarray[Any, Any]], int]:
-        """Create a policy that returns precomputed action for each bar.
+        """Create a policy that returns the precomputed MACD action for each bar.
 
-        Critical: Start at obs_window so engine bar i maps to actions_series.iloc[i],
-        not to actions_series.iloc[i - obs_window]. This ensures MACD crosses align
-        with the bars where they actually occur.
+        The index starts at ``obs_window`` so that engine bar ``i`` maps to ``actions_series.iloc[i]``, not to
+        ``actions_series.iloc[i - obs_window]``. This keeps MACD crosses aligned with the bars where they occur.
 
         Args:
-            actions_series: Tabular data used for the actions series.
-            obs_window: Numeric value used for the obs window.
+            actions_series: Precomputed MACD actions for the split, or ``None``.
+            obs_window: Observation window length used by the engine.
 
         Returns:
-            Array returned by ``_create_macd_policy``.
+            A policy callable that maps each observation to the action for its bar.
         """
         state = {"i": obs_window}
         series = actions_series if actions_series is not None else pd.Series(dtype=float)
@@ -319,10 +306,10 @@ def main() -> None:
             """Return the precomputed MACD action aligned to the absolute bar.
 
             Args:
-                obs: Obs used by the operation described above.
+                obs: Observation window; not read.
 
             Returns:
-                Numeric result returned by ``policy``.
+                The precomputed action for the current bar.
             """
             action = 0
             if state["i"] < len(series):
@@ -334,7 +321,6 @@ def main() -> None:
 
     policy = STRATEGIES[args.strategy]
 
-    # Precomputed policies per strategy
     train_precomputed_policy = None
     test_precomputed_policy = None
     if args.strategy == "macd":
@@ -363,23 +349,21 @@ def main() -> None:
         label: str,
         indexed_policy: Callable[[np.ndarray[Any, Any]], int] | None = None,
     ) -> tuple[dict[str, Any], PerformanceMetrics]:
-        """Run the requested value.
+        """Run one backtest over the given bars and return its result payload and performance metrics.
 
         Args:
-            bars: Market bars to process.
-            feats: Tabular data used for the feats.
-            ticks: Ticks used by the operation described above.
-            label: Text or path value identifying the label.
-            indexed_policy: Indexed policy used by the operation described above.
+            bars: Market bars for the split.
+            feats: Feature frame aligned with ``bars``.
+            ticks: Tick book for bid and ask fills, or ``None``.
+            label: Split label used in log messages.
+            indexed_policy: Precomputed indexed policy that overrides the strategy policy when given.
 
         Returns:
-            Mapping from ``str`` keys to ``Any], PerformanceMetrics`` values.
+            ``(result, metrics)`` from the backtest run.
         """
         log.info("Running backtest [%s] strategy=%s …", label, args.strategy)
 
-        # Use the precomputed policy if we built one (macd/ema/rsi), else
-        # fall back to the generic STRATEGIES entry. This is the spot where
-        # the placeholders are overridden with real indicator logic.
+        # A precomputed indexed policy takes precedence over the STRATEGIES placeholder when one was built.
         run_policy = indexed_policy if indexed_policy is not None else policy
 
         result = run_backtest(

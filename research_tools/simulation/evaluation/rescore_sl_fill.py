@@ -45,6 +45,9 @@ from market_data.splits.definitions import (  # noqa: E402
     split_train_test,
 )
 from models.encoders import GRUEncoder, TCNEncoder, TransformerEncoder  # noqa: E402
+from simulation.environment.trading_environment_factory import (  # noqa: E402
+    configured_min_sl_points,
+)
 from training.setup.environments import (  # noqa: E402
     eval_guardrail_kwargs,
     max_loss_per_trade,
@@ -189,7 +192,7 @@ def _eval_common(cfg) -> dict:
         strategy_weight=strategy_weight,
         sl_buffer_pts=float(cfg.env.get("sl_buffer_pts", 0.0)),
         min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=float(cfg.risk.get("min_sl_points", 0.0)),
+        min_sl_points=configured_min_sl_points(cfg),
         max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
         entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
         reward_mode=str(cfg.env.get("reward_mode", "dsr")),
@@ -219,6 +222,22 @@ def _split_block(result: dict, metrics, closes: list[dict]) -> dict:
 
 
 def rescore_one(name: str, source: Path, out_root: Path) -> dict:
+    """Rescore one SL fill run and return its summary record.
+
+    Args:
+        name: Run label. It names the output subdirectory under ``out_root`` and is recorded in the
+            checklist.
+        source: Source run directory containing ``config.yaml``, ``model/ppo_final.zip``, and the
+            original ``training/trades.csv`` and ``testing/trades.csv`` files.
+        out_root: Root directory. Outputs are written to ``out_root / name``, and existing files
+            there are overwritten.
+
+    Returns:
+        Checklist dict with the run name, source path, reward mode, strategy-action flag, PPO batch
+        size, train and test split summaries, fill deltas against the original trades, the original
+        train and test PnL totals, and the April 20 long-trade summary. The same dict is written to
+        ``checklist.json``.
+    """
     cfg = OmegaConf.load(source / "config.yaml")
     ckpt = source / "model" / "ppo_final.zip"
     log.info("Loading %s from %s", name, ckpt)
@@ -318,6 +337,11 @@ def rescore_one(name: str, source: Path, out_root: Path) -> dict:
 
 
 def main() -> None:
+    """Rescore the SL fill for the requested run from the command line.
+
+    Raises:
+        SystemExit: If the requested run name is unknown.
+    """
     only = sys.argv[1] if len(sys.argv) > 1 else None
     out_root = ROOT / "outputs" / "rescore_sl_fill"
     out_root.mkdir(parents=True, exist_ok=True)

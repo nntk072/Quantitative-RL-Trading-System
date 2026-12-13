@@ -9,7 +9,7 @@ specify a reward. Those are separate choices recorded by a run configuration.
 
 The IDs below come from `models/architecture_ids.py` and are resolved by
 `models/factory/encoder_registry.py`. The generated
-[variant catalog](../model_variants.md) reports which algorithm and encoder
+[variant catalog](model_variants.md) reports which algorithm and encoder
 pairs are selectable in the current experiment matrix; registration alone does
 not make a combination a configured experiment.
 

@@ -8,15 +8,15 @@ This page contains 4 public callable records owned by `compute.environment.preci
 
 **Purpose:** Configure allocator and backend kernels before PPO's first GPU allocation.
 
-**Exact API:** {py:obj}`compute.environment.precision.configure_accelerator_for_training` · **Source:** [compute/environment/precision.py:93](../../../../compute/environment/precision.py#L93)
+**Exact API:** {py:obj}`compute.environment.precision.configure_accelerator_for_training` · **Source:** [compute/environment/precision.py:99](../../../../compute/environment/precision.py#L99)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  device_hint: Device hint used by the operation described above.
-  cudnn_benchmark: Whether to enable or require the cudnn benchmark.
+  device_hint: Device hint; CPU returns without configuration.
+  cudnn_benchmark: Value assigned to ``torch.backends.cudnn.benchmark`` on CUDA.
   ```
 
 **Observed usage:**
@@ -40,7 +40,7 @@ def test_cpu_accelerator_setup_is_an_early_noop(monkeypatch: pytest.MonkeyPatch)
     assert "PYTORCH_CUDA_ALLOC_CONF" not in __import__("os").environ
 ```
 
-2. [production caller: `configure_cuda_for_training`](../../../../compute/environment/precision.py#L132)
+2. [production caller: `configure_cuda_for_training`](../../../../compute/environment/precision.py#L144)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -60,17 +60,17 @@ def configure_cuda_for_training(
 
 **Kind:** function · **Status:** stable · **Owner:** `compute.environment.precision`
 
-**Purpose:** Backward-compatible alias for accelerator-wide training setup.
+**Purpose:** Backward-compatible alias for ``configure_accelerator_for_training``.
 
-**Exact API:** {py:obj}`compute.environment.precision.configure_cuda_for_training` · **Source:** [compute/environment/precision.py:123](../../../../compute/environment/precision.py#L123)
+**Exact API:** {py:obj}`compute.environment.precision.configure_cuda_for_training` · **Source:** [compute/environment/precision.py:135](../../../../compute/environment/precision.py#L135)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  device_hint: Device hint used by the operation described above.
-  cudnn_benchmark: Whether to enable or require the cudnn benchmark.
+  device_hint: Device hint forwarded unchanged.
+  cudnn_benchmark: Forwarded unchanged.
   ```
 
 **Observed usage:**
@@ -116,22 +116,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the selected accelerator autocast context, or a CPU no-op.
 
-**Exact API:** {py:obj}`compute.environment.precision.get_autocast_context` · **Source:** [compute/environment/precision.py:68](../../../../compute/environment/precision.py#L68)
+**Exact API:** {py:obj}`compute.environment.precision.get_autocast_context` · **Source:** [compute/environment/precision.py:74](../../../../compute/environment/precision.py#L74)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  device: Compute device on which to perform the operation.
-  dtype: Dtype used by the operation described above.
-  enabled: Enabled used by the operation described above.
+  device: Device hint; non-CUDA devices get a no-op context.
+  dtype: Autocast dtype; defaults to the device choice from ``get_autocast_dtype``.
+  enabled: Pass ``False`` to force a no-op context.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return the selected accelerator autocast context, or a CPU no-op.
+  A ``torch.autocast`` context for CUDA, otherwise ``nullcontext``.
   ```
 
 **Observed usage:**
@@ -179,14 +179,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Choose the encoder autocast dtype for a CUDA device.
 
-**Exact API:** {py:obj}`compute.environment.precision.get_autocast_dtype` · **Source:** [compute/environment/precision.py:31](../../../../compute/environment/precision.py#L31)
+**Exact API:** {py:obj}`compute.environment.precision.get_autocast_dtype` · **Source:** [compute/environment/precision.py:34](../../../../compute/environment/precision.py#L34)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  device: Compute device on which to perform the operation.
+  device: Device hint; non-CUDA devices never autocast.
   override: One of auto, fp16, bf16, fp32.
   ```
 
@@ -194,6 +194,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   The autocast dtype, or None for no autocast.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``override`` is not one of the accepted values or ``device`` is invalid.
   ```
 
 **Observed usage:**

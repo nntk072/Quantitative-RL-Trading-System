@@ -18,7 +18,14 @@ GENERATOR = "scripts/research/analysis/models/verify_configured_observation_acti
 
 
 def display_path(path: Path) -> str:
-    """Return a repository-relative path when available, otherwise an absolute path."""
+    """Return a repository-relative path when available, otherwise an absolute path.
+
+    Args:
+        path: Path to display.
+
+    Returns:
+        Repository-relative POSIX path when ``path`` lies under the repository root; otherwise ``str(path)`` unchanged.
+    """
     try:
         return path.relative_to(ROOT).as_posix()
     except ValueError:
@@ -26,6 +33,14 @@ def display_path(path: Path) -> str:
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks.
+
+    Args:
+        path: File to hash. It is read in 1 MiB chunks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes (``str``).
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -34,6 +49,17 @@ def sha256(path: Path) -> str:
 
 
 def load_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object with string keys.
+
+    Args:
+        path: UTF-8 JSON file to read.
+
+    Returns:
+        The top-level JSON object as ``dict[str, Any]``, with only string keys.
+
+    Raises:
+        ValueError: If the value is not a JSON object or has non-string keys.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -43,6 +69,14 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
+    """Read a UTF-8 CSV file into a list of row dicts keyed by its header.
+
+    Args:
+        path: UTF-8 CSV file with a header row. It is opened with ``newline=""`` so embedded line breaks are preserved.
+
+    Returns:
+        One dict per data row keyed by the header names. Values are strings, and cells absent from a short row are ``None``.
+    """
     with path.open("r", encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
 
@@ -52,6 +86,22 @@ def contract_record(
     report: dict[str, Any],
     current_input_hashes: dict[str, str],
 ) -> dict[str, Any]:
+    """Check one configured-contract report against current source and raw-input hashes.
+
+    Args:
+        path: Contract report JSON, used in error messages.
+        report: Parsed contract report.
+        current_input_hashes: Current SHA-256 of each raw input, keyed by path.
+
+    Returns:
+        A summary record for the contract, built from the report's identity and scope fields.
+
+    Raises:
+        ValueError: If an implementation source or raw input hash differs, the action/mask contract
+            contract is
+            not the 109-choice contract, or the report records evaluation activity or economic
+            output.
+    """
     identity = report["identity"]
     sources = identity["implementation_sources"]
     source_checks = [
@@ -110,6 +160,21 @@ def contract_record(
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Verify the control and conditioned contract reports and write the verification outputs.
+
+    Writes a JSON report, a README, and an ``SHA256SUMS`` file into ``--output-dir``.
+
+    Args:
+        argv: Argument list without the program name, or ``None`` to read ``sys.argv``.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the matched control and conditioned contracts differ in action schema,
+            observation shapes, training window, or processed datasets; if the control conditions on
+            setup ID or the conditioned variant does not; if the catalog does not have 108 rows or
+            the
+            supported-row count is not 24; or if the trace inventory is inconsistent.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--control-contract", type=Path, required=True)
     parser.add_argument("--conditioned-contract", type=Path, required=True)

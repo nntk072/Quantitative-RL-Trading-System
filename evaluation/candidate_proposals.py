@@ -76,6 +76,11 @@ def build_decision_proposals(
 
     Returns:
         Market and zone-limit proposals with independently built order geometry.
+
+    Raises:
+        ValueError: If the candidate is no-trade, lacks an idea or setup timeframe, has a non-
+            positive or crossed quote, a non-positive price increment, a direction other than -1 or
+            1, or source-zone bounds out of order.
     """
     if candidate.is_no_trade:
         raise ValueError("NO_TRADE does not produce an executable candidate proposal")

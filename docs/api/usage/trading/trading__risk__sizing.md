@@ -93,22 +93,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Size the stop exposure so stop risk plus per-lot costs fit the budget.
 
-**Exact API:** {py:obj}`trading.risk.sizing.compute_lots_with_execution_reserve` · **Source:** [trading/risk/sizing.py:151](../../../../trading/risk/sizing.py#L151)
+**Exact API:** {py:obj}`trading.risk.sizing.compute_lots_with_execution_reserve` · **Source:** [trading/risk/sizing.py:152](../../../../trading/risk/sizing.py#L152)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  total_risk_budget_usd: Numeric value used for the total risk budget usd.
+  total_risk_budget_usd: Total dollar budget for stop risk plus execution reserve.
   equity: Current account equity in account currency.
-  risk_frac: Numeric value used for the risk frac.
-  entry_price: Price at which the position was opened.
-  sl_price: Numeric value used for the sl price.
-  contract_size: Number specifying the contract size for this operation.
-  execution_reserve_per_lot: Numeric value used for the execution reserve per lot.
-  min_lot: Numeric value used for the min lot.
-  max_lot: Numeric value used for the max lot.
+  risk_frac: Equity risk fraction passed through to ``compute_lots``
+      (ignored there because an explicit dollar risk is supplied).
+  entry_price: Proposed entry price.
+  sl_price: Stop price.
+  contract_size: Units represented by one lot.
+  execution_reserve_per_lot: Modeled execution cost per lot in dollars.
+  min_lot: Smallest tradable size.
+  max_lot: Largest tradable size.
   point_value: Account-currency value of one price unit per contract-size unit.
   lot_step: Broker volume increment. The result is rounded down to this step.
   ```
@@ -116,7 +117,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``compute_lots_with_execution_reserve``.
+  Affordable lots rounded down to ``lot_step``; ``0.0`` when the budget,
+  stop distance or all-in risk is not positive, or the result is below ``min_lot``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``lot_step`` is not finite and positive.
   ```
 
 **Observed usage:**
@@ -227,36 +235,33 @@ def test_compute_sl_tp_long() -> None:
     assert tp == 112.0
 ```
 
-2. [tutorial example: `03_trading_and_risk · code cell 2`](../../../../docs/learn/tutorials/03_trading_and_risk.ipynb)
+2. [tutorial example: `stops-targets-multi-tp-exits · code cell 2`](../../../../docs/subjects/trading-risk-and-execution/examples/stops-targets-multi-tp-exits.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-import matplotlib.pyplot as plt
+from math import isclose
 
-from trading.risk.sizing import compute_lots, compute_sl_tp_long, stop_loss_risk_usd
+from trading.orders.selection import decode_tp_fractions, decode_tp_selections, validate_tp_levels
+from trading.risk.sizing import compute_sl_tp_long, compute_sl_tp_short
 
-entry = 100.0
-stop, target = compute_sl_tp_long(entry, last_swing_low=96.0, buffer_pts=0.5, rr_ratio=2.0)
-requested_risk_usd = 200.0
-lots = compute_lots(
-    equity=10_000.0,
-    risk_frac=0.02,
-    entry_price=entry,
-    sl_price=stop,
-    min_lot=0.01,
-    max_lot=100.0,
-    risk_usd=requested_risk_usd,
-)
-actual_risk = stop_loss_risk_usd(entry - stop, lots, contract_size=1.0)
+long_sl, long_tp = compute_sl_tp_long(100.0, 98.0, buffer_pts=1.0, rr_ratio=2.0)
+short_sl, short_tp = compute_sl_tp_short(100.0, 102.0, buffer_pts=1.0, rr_ratio=2.0)
+assert (long_sl, long_tp) == (97.0, 106.0)
+assert (short_sl, short_tp) == (103.0, 94.0)
+slots = decode_tp_selections(0, 1, 2, menu_size=3)
+assert slots == (0, 1, 2)
+assert decode_tp_selections(None, None, None, menu_size=3) == (None, None, 0)
+fractions = decode_tp_fractions(0.0, 0.0, slots)
+assert len(fractions) == 3 and isclose(sum(fractions), 1.0)
+assert validate_tp_levels(1, 100.0, long_sl, (102.0, 104.0, long_tp))
+assert not validate_tp_levels(1, 100.0, long_sl, (104.0, 102.0, long_tp))
 print(
     {
-        "entry": entry,
-        "stop": stop,
-        "target": target,
-        "lots": round(lots, 3),
-        "risk_usd": round(actual_risk, 2),
-        "reward_risk": (target - entry) / (entry - stop),
+        "long": (long_sl, long_tp),
+        "short": (short_sl, short_tp),
+        "slots": slots,
+        "fractions": fractions,
     }
 )
 ```
@@ -315,7 +320,7 @@ def test_compute_sl_tp_short() -> None:
     assert tp == 88.0  # 100 - 2*(106-100)
 ```
 
-2. [tutorial example: `stops-targets-multi-tp-exits · code cell 2`](../../../../docs/subjects/C_trading_risk_execution/examples/stops-targets-multi-tp-exits.ipynb)
+2. [tutorial example: `stops-targets-multi-tp-exits · code cell 2`](../../../../docs/subjects/trading-risk-and-execution/examples/stops-targets-multi-tp-exits.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -365,15 +370,15 @@ print(
 
   ```text
   stop_distance: Entry-to-stop distance in price units.
-  lots: Numeric value used for the lots.
-  contract_size: Number specifying the contract size for this operation.
-  point_value: Numeric value used for the point value.
+  lots: Position size in lots.
+  contract_size: Units represented by one lot.
+  point_value: Account-currency value per price unit per contract-size unit.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``stop_loss_risk_usd``.
+  ``abs(stop_distance) * lots * contract_size * point_value``, never negative.
   ```
 
 **Observed usage:**

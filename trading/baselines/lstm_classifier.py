@@ -45,6 +45,10 @@ def build_sweep_dataset(
     Returns:
         Tuple ``(X, y)`` where ``X`` is ``(n_samples, window, n_features)``
         float32 and ``y`` is ``(n_samples,)`` int64 with values in {-1, 0, 1}.
+
+    Raises:
+        ValueError: If no asian/london high or low is finite anywhere, or no
+            sample can be formed from ``bars``.
     """
     levels = detect_session_levels(bars)
     close = bars["close"].astype(float).to_numpy()
@@ -56,7 +60,6 @@ def build_sweep_dataset(
     asian_low = levels.get("asian_low", pd.Series(np.nan, index=bars.index)).to_numpy(dtype=float)
     london_low = levels.get("london_low", pd.Series(np.nan, index=bars.index)).to_numpy(dtype=float)
 
-    # Check if we have any valid session levels at all
     has_any_high = np.isfinite(asian_high).any() or np.isfinite(london_high).any()
     has_any_low = np.isfinite(asian_low).any() or np.isfinite(london_low).any()
     if not (has_any_high or has_any_low):
@@ -66,9 +69,8 @@ def build_sweep_dataset(
             "with sufficient bars (min_bars_per_session=50 default)."
         )
 
-        # Suppress "All-NaN slice encountered" RuntimeWarning from numpy when
-        # some rows lack valid session levels (expected for early bars before
-        # first session completes). We handle per-row validity in the loop below.
+    # Early bars precede the first completed session, so nanmax/nanmin warn on
+    # all-NaN rows; the labelling loop below handles those rows as invalid.
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", "All-NaN slice encountered", RuntimeWarning)
         highs = np.nanmax(np.column_stack([asian_high, london_high]), axis=1)
@@ -121,7 +123,7 @@ class LSTMSweepClassifier(nn.Module):
         num_layers: int = 1,
         dropout: float = 0.0,
     ) -> None:
-        """Initialise the classifier.
+        """Build the LSTM and a linear three-class head.
 
         Args:
             n_features: Number of input features per timestep.
@@ -143,10 +145,11 @@ class LSTMSweepClassifier(nn.Module):
         """Return logits of shape ``(batch, 3)`` for classes {-1, 0, 1}.
 
         Args:
-            x: X used by the operation described above.
+            x: Feature windows of shape ``(batch, time, n_features)``.
 
         Returns:
-            Result of return logits of shape ``(batch, 3)`` for classes {-1, 0, 1}.
+            Logits of shape ``(batch, 3)`` from the last LSTM step, columns
+            ordered as classes -1, 0, +1.
         """
         output, _ = self.lstm(x)
         logits: torch.Tensor = self.head(output[:, -1, :])
@@ -174,10 +177,12 @@ class LSTMStrategy(BaseStrategy):
         Args:
             model: Trained classifier (switched to eval mode internally).
             features: Feature matrix covering the evaluation bars.
-            window: Feature window used at prediction time.
+            window: Feature window used at prediction time. Class index 2 is
+                label +1 (long) and index 0 is label -1 (short).
             long_size: Positive action magnitude for upward sweeps.
             short_size: Negative action magnitude for downward sweeps.
-            threshold: Minimum softmax probability to act.
+            threshold: Minimum softmax probability to act (inclusive, ``>=``).
+                The long class is tested before the short class.
         """
         model.eval()
         values = np.nan_to_num(features.to_numpy(dtype=np.float32), nan=0.0)
@@ -188,20 +193,20 @@ class LSTMStrategy(BaseStrategy):
             for i in range(window, n):
                 seq = torch.from_numpy(values[i - window : i]).unsqueeze(0).to(device)
                 probs = torch.softmax(model(seq), dim=-1)[0]
-                if probs[2] >= threshold:  # class index 2 == label +1
+                if probs[2] >= threshold:
                     actions[i] = long_size
-                elif probs[0] >= threshold:  # class index 0 == label -1
+                elif probs[0] >= threshold:
                     actions[i] = short_size
         self._signals = actions
         super().__init__(len(actions))
 
     def _signal(self, idx: int) -> float:
-        """Process LSTMStrategy.
+        """Return the precomputed classifier action for bar ``idx``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Absolute bar index; bars before ``window`` are flat.
 
         Returns:
-            Numeric result returned by ``_signal``.
+            ``long_size``, ``short_size``, or ``0.0``.
         """
         return float(self._signals[idx])

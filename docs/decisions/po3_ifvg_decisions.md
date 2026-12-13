@@ -2,7 +2,7 @@
 
 This page records the current entry and confirmation rules for PO3, fair-value-gap (FVG), and inverse fair-value-gap (IFVG) setups. It describes intended behavior; it does not claim that every rule has passed market-data validation or produced profitable trades.
 
-For the system boundaries, read [Features](../modules/features.md), [Decisioning](../modules/decisioning.md), and [Trading](../modules/trading.md). Exact runtime settings belong in configuration. Run-specific provenance belongs in machine-readable run records.
+For the system boundaries, read [Features](../reference/packages/features.md), [Decisioning](../reference/packages/decisioning.md), and [Trading](../reference/packages/trading.md). Exact runtime settings belong in configuration. Run-specific provenance belongs in machine-readable run records.
 
 ## Setup sequence
 

@@ -22,7 +22,11 @@ def _debt_cycles(graph: dict[str, set[str]]) -> list[list[str]]:
     components: list[list[str]] = []
 
     def visit_node(node: str) -> None:
-        """Visit a dependency and close its strongly connected component."""
+        """Visit a dependency and close its strongly connected component.
+
+        Args:
+            node: Module name being visited in the depth-first traversal of the import graph.
+        """
         nonlocal index
         indices[node] = low[node] = index
         index += 1
@@ -52,7 +56,18 @@ def _debt_cycles(graph: dict[str, set[str]]) -> list[list[str]]:
 
 
 def audit_technical_debt() -> dict[str, Any]:
-    """Report approximate complexity, duplicate bodies, module size and suppression inventory."""
+    """Report approximate complexity, duplicate bodies, module size and suppression inventory.
+
+    Returns:
+        A dict with ``status`` (``"findings"`` when an import cycle or a duplicate
+        function body exists, otherwise ``"ok"``), ``modules`` (line count per
+        product source file), ``functions`` (line span and approximate cyclomatic
+        complexity per function), ``suppressions`` (lines with ``type: ignore``,
+        ``noqa``, pragma, or ``nosec`` markers), ``cycles``, ``duplicate_bodies``
+        (groups of two or more functions with identical AST bodies), and
+        ``qualification``. The qualification states that these AST heuristics are
+        review leads, not proof of defective or dead code.
+    """
     sources = {
         p: (ROOT / p).read_text()
         for p in quality_source_paths()

@@ -12,7 +12,11 @@ from models.auxiliary.vae import VAE
 
 
 class VAEFeatureExtractor(BaseFeaturesExtractor):
-    """Expose the VAE latent and account vector through an SB3 extractor."""
+    """Expose the VAE latent and the account vector as one SB3 feature vector.
+
+    The output is ``[latent, account]``, with width ``latent_dim + account_width``. The latent is
+    the encoder posterior mean, taken from ``vae_z`` when present or computed from ``pre_ny_seq``.
+    """
 
     def __init__(
         self,
@@ -21,13 +25,19 @@ class VAEFeatureExtractor(BaseFeaturesExtractor):
         freeze: bool = True,
         account_dim: int | None = None,
     ) -> None:
-        """Initialize VAEFeatureExtractor and its owned state.
+        """Validate the account width, store the VAE, and freeze its parameters when requested.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            vae: Vae used by the operation described above.
-            freeze: Whether to enable or require the freeze.
-            account_dim: Account dim used by the operation described above.
+            observation_space: Dict observation space with a 1-D ``account`` Box.
+            vae: VAE whose encoder supplies the latent. Its parameters are modified in place when
+                ``freeze`` is true.
+            freeze: Whether to set ``requires_grad`` to false on every VAE parameter.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+
+        Raises:
+            TypeError: If the observation space is not a Dict, or ``account`` is not a Box with a shape.
+            ValueError: If ``account_dim`` is given and differs from the observed account width.
         """
         if not isinstance(observation_space, spaces.Dict):
             raise TypeError("VAEFeatureExtractor requires a Dict observation space")
@@ -50,13 +60,18 @@ class VAEFeatureExtractor(BaseFeaturesExtractor):
                 parameter.requires_grad = False
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Encode ``pre_ny_seq`` (or use precomputed ``vae_z``) and append account state.
+        """Return the VAE latent followed by the account vector.
+
+        The latent is ``vae_z`` when that key is present. Otherwise it is the encoder posterior
+        mean of ``pre_ny_seq``, computed on the VAE's device without sampling. The latent is moved
+        to the account tensor's device before concatenation.
 
         Args:
-            observations: Observations to evaluate, in input order.
+            observations: Mapping with ``account`` and either ``vae_z`` (a precomputed latent)
+                or ``pre_ny_seq`` (a sequence ``[batch, seq_len, n_features]``).
 
         Returns:
-            Result of encode ``pre_ny_seq`` (or use precomputed ``vae_z``) and append account state.
+            Tensor ``[batch, latent_dim + account_width]``.
         """
         account = observations["account"]
         if "vae_z" in observations:

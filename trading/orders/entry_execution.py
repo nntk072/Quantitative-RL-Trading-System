@@ -18,8 +18,9 @@ def limit_price_from_atr_offset(
     """Place a passive limit from the decision close and round by trade side.
 
     Long limits are rounded down to the price grid; short limits are rounded
-    up. The decision close is a causal reference, while the eventual fill must
-    still be established by executable quote data.
+    up, so rounding never makes the order less passive. The decision close is
+    a causal reference, while the eventual fill must still be established by
+    executable quote data.
 
     Args:
         direction: Trade direction, ``1`` for long or ``-1`` for short.
@@ -30,6 +31,12 @@ def limit_price_from_atr_offset(
 
     Returns:
         Passive limit price rounded to the instrument's price grid.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1``, any input is
+            non-finite, ``reference_price``, ``atr`` or ``point_size`` is not
+            positive, ``offset_atr`` is negative, or the unrounded price is not
+            positive.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")
@@ -44,6 +51,8 @@ def limit_price_from_atr_offset(
     if raw_price <= 0.0:
         raise ValueError("limit price must remain positive")
     ticks = raw_price / float(point_size)
+    # The 1e-12 epsilon keeps an exact tick multiple from rounding one tick away;
+    # longs floor and shorts ceil, so rounding never makes the order less passive.
     rounded_ticks = math.floor(ticks + 1e-12) if direction == 1 else math.ceil(ticks - 1e-12)
     return float(rounded_ticks * float(point_size))
 
@@ -55,6 +64,8 @@ def limit_order_expiry(
 ) -> pd.Timestamp:
     """Return the inclusive expiry timestamp for an M1-bar TTL.
 
+    The result is ``submission_time + ttl_bars * bar_duration``.
+
     Args:
         submission_time: Time the limit order became active.
         ttl_bars: Number of bar durations for which the order remains valid.
@@ -62,6 +73,11 @@ def limit_order_expiry(
 
     Returns:
         Time at which the order's final eligible bar expires.
+
+    Raises:
+        ValueError: If ``ttl_bars`` is not a positive integer, ``bar_duration``
+            is not a positive ``pandas.Timedelta``, or ``submission_time`` is
+            timezone-naive.
     """
     if isinstance(ttl_bars, bool) or ttl_bars < 1 or int(ttl_bars) != ttl_bars:
         raise ValueError("ttl_bars must be a positive integer")

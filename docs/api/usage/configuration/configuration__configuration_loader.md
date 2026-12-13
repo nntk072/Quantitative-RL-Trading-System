@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `configuration.configurati
 
 **Purpose:** Apply ``key=value`` string overrides on top of an already-merged ``cfg``.
 
-**Exact API:** {py:obj}`configuration.configuration_loader.apply_overrides` · **Source:** [configuration/configuration_loader.py:95](../../../../configuration/configuration_loader.py#L95)
+**Exact API:** {py:obj}`configuration.configuration_loader.apply_overrides` · **Source:** [configuration/configuration_loader.py:99](../../../../configuration/configuration_loader.py#L99)
 
 **Inputs and outputs:**
 
@@ -22,7 +22,16 @@ This page contains 4 public callable records owned by `configuration.configurati
 - **Returns:**
 
   ```text
-  Result of apply ``key=value`` string overrides on top of an already-merged ``cfg``.
+  The same ``cfg`` object after the overrides are applied.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``cfg`` is not a mapping, an override key is not in the
+      defaults, a list or mapping override is malformed, or an optimizer
+      value is invalid.
+  ConfigSchemaError: If an override value has a type that differs from the default.
   ```
 
 **Observed usage:**
@@ -42,7 +51,7 @@ def test_configuration_override_rejects_non_mapping_default_schema(monkeypatch) 
         apply_overrides(config, ["ppo.learning_rate=0.01"])
 ```
 
-2. [production caller: `load_config`](../../../../configuration/configuration_loader.py#L51)
+2. [production caller: `load_config`](../../../../configuration/configuration_loader.py#L48)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -54,9 +63,6 @@ def load_config(
     cfg_path = Path(config_path) if config_path else None
     base = _load_default_config()
     extra = load_config_overlay(cfg_path) if cfg_path is not None else OmegaConf.create()
-    # Merge over default.yaml: works both for Chain B/F variant *fragments*
-    # (config/features_*_mtf.yaml only override the features.* keys they set,
-    # everything else comes from defaults) and for full standalone configs.
     cfg = merge_config_overlay(base, extra)
     return apply_overrides(cfg, overrides)
 ```
@@ -70,7 +76,7 @@ def load_config(
 
 **Kind:** function · **Status:** stable · **Owner:** `configuration.configuration_loader`
 
-**Purpose:** Load config from ``config_path`` (the root config/base/default.yaml when None), then apply overrides.
+**Purpose:** Load the default config, merge an optional YAML overlay, then apply overrides.
 
 **Exact API:** {py:obj}`configuration.configuration_loader.load_config` · **Source:** [configuration/configuration_loader.py:30](../../../../configuration/configuration_loader.py#L30)
 
@@ -149,20 +155,26 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Load one YAML mapping and reject list/scalar roots before merging.
 
-**Exact API:** {py:obj}`configuration.configuration_loader.load_config_overlay` · **Source:** [configuration/configuration_loader.py:54](../../../../configuration/configuration_loader.py#L54)
+**Exact API:** {py:obj}`configuration.configuration_loader.load_config_overlay` · **Source:** [configuration/configuration_loader.py:51](../../../../configuration/configuration_loader.py#L51)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  path: Path to the input file or directory.
+  path: YAML file to read.
   ```
 
 - **Returns:**
 
   ```text
-  Result of load one YAML mapping and reject list/scalar roots before merging.
+  Parsed YAML mapping.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the YAML root is not a mapping.
   ```
 
 **Observed usage:**
@@ -214,14 +226,21 @@ def _load_default_config() -> DictConfig:
 - **Args:**
 
   ```text
-  base: Base used by the operation described above.
-  overlay: Key-value data used for the overlay.
+  base: Complete configuration that defines the allowed keys and value types.
+  overlay: Partial configuration whose values replace those in ``base``.
   ```
 
 - **Returns:**
 
   ```text
-  Result of validate a partial config against ``base`` and merge it once.
+  New merged configuration with optimizer values validated.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If either root is not a mapping or an optimizer value is invalid.
+  ConfigSchemaError: If ``overlay`` has unknown keys or mismatched value types.
   ```
 
 **Observed usage:**
@@ -241,7 +260,7 @@ def test_configuration_overlay_and_override_reject_invalid_roots(tmp_path) -> No
         merge_config_overlay(OmegaConf.create([]), {})  # type: ignore[arg-type]
 ```
 
-2. [production caller: `load_config`](../../../../configuration/configuration_loader.py#L50)
+2. [production caller: `load_config`](../../../../configuration/configuration_loader.py#L47)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -253,9 +272,6 @@ def load_config(
     cfg_path = Path(config_path) if config_path else None
     base = _load_default_config()
     extra = load_config_overlay(cfg_path) if cfg_path is not None else OmegaConf.create()
-    # Merge over default.yaml: works both for Chain B/F variant *fragments*
-    # (config/features_*_mtf.yaml only override the features.* keys they set,
-    # everything else comes from defaults) and for full standalone configs.
     cfg = merge_config_overlay(base, extra)
     return apply_overrides(cfg, overrides)
 ```

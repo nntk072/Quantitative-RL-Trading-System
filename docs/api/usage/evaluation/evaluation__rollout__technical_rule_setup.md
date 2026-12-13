@@ -12,7 +12,7 @@ This page contains 7 public callable records owned by `evaluation.rollout.techni
 
 **Observed usage:**
 
-1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L380)
+1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L382)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -49,11 +49,11 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Expose the fixed technical rule through the trained-policy rollout API.
 
-**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel` · **Source:** [evaluation/rollout/technical_rule_setup.py:147](../../../../evaluation/rollout/technical_rule_setup.py#L147)
+**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel` · **Source:** [evaluation/rollout/technical_rule_setup.py:158](../../../../evaluation/rollout/technical_rule_setup.py#L158)
 
 **Observed usage:**
 
-1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L379)
+1. [test fixture: `test_technical_rule_uses_the_same_eligible_setup_rollout`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L381)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -92,7 +92,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return fixed rule settings and permitted decision-time information.
 
-**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupPolicy.metadata` · **Source:** [evaluation/rollout/technical_rule_setup.py:109](../../../../evaluation/rollout/technical_rule_setup.py#L109)
+**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupPolicy.metadata` · **Source:** [evaluation/rollout/technical_rule_setup.py:120](../../../../evaluation/rollout/technical_rule_setup.py#L120)
 
 **Inputs and outputs:**
 
@@ -128,7 +128,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return action-coordinate names expected by the policy.
 
-**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.hybrid_action_coordinates` · **Source:** [evaluation/rollout/technical_rule_setup.py:168](../../../../evaluation/rollout/technical_rule_setup.py#L168)
+**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.hybrid_action_coordinates` · **Source:** [evaluation/rollout/technical_rule_setup.py:179](../../../../evaluation/rollout/technical_rule_setup.py#L179)
 
 **Inputs and outputs:**
 
@@ -164,7 +164,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return this adapter as the policy-compatible rollout object.
 
-**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.policy` · **Source:** [evaluation/rollout/technical_rule_setup.py:159](../../../../evaluation/rollout/technical_rule_setup.py#L159)
+**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.policy` · **Source:** [evaluation/rollout/technical_rule_setup.py:170](../../../../evaluation/rollout/technical_rule_setup.py#L170)
 
 **Inputs and outputs:**
 
@@ -200,7 +200,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return metadata describing the wrapped deterministic policy.
 
-**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.policy_metadata` · **Source:** [evaluation/rollout/technical_rule_setup.py:177](../../../../evaluation/rollout/technical_rule_setup.py#L177)
+**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.policy_metadata` · **Source:** [evaluation/rollout/technical_rule_setup.py:188](../../../../evaluation/rollout/technical_rule_setup.py#L188)
 
 **Inputs and outputs:**
 
@@ -236,7 +236,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Predict one action and return the standard absent-state value.
 
-**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.predict` · **Source:** [evaluation/rollout/technical_rule_setup.py:185](../../../../evaluation/rollout/technical_rule_setup.py#L185)
+**Exact API:** {py:obj}`evaluation.rollout.technical_rule_setup.TechnicalRuleSetupRolloutModel.predict` · **Source:** [evaluation/rollout/technical_rule_setup.py:196](../../../../evaluation/rollout/technical_rule_setup.py#L196)
 
 **Inputs and outputs:**
 

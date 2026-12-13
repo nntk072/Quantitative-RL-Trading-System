@@ -15,14 +15,14 @@ This page contains 2 public callable records owned by `evaluation.reporting.eval
 - **Args:**
 
   ```text
-  run_dir: Text or path value identifying the run dir.
+  run_dir: Run directory that holds the run artifacts.
   lineage: Key-value data used for the lineage.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Evaluation manifest describing the bundle and its source artifacts.
   ```
 
 **Observed usage:**
@@ -86,14 +86,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  run_dir: Text or path value identifying the run dir.
+  run_dir: Run directory that holds the run artifacts.
   lineage: Key-value data used for the lineage.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_evaluation_manifest``.
+  Path of the written evaluation manifest.
   ```
 
 **Observed usage:**
@@ -121,7 +121,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `main`](../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1087)
+2. [production caller: `main`](../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1098)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -75,7 +75,17 @@ def _inferred_type(value: Any) -> str:
 
 
 def render_configuration_reference(config: Mapping[str, Any]) -> str:
-    """Render a stable Markdown inventory from parsed configuration defaults."""
+    """Render a stable Markdown inventory from parsed configuration defaults.
+
+    Args:
+        config: Parsed YAML mapping of the defaults file. Every leaf is listed under its
+            dotted key path, sorted by path.
+
+    Returns:
+        Markdown text for the configuration reference page. It holds an introduction and a
+        table with one row per leaf key giving the key path, the inferred value type, the
+        default as compact JSON, and the owning domain. The text ends with a newline.
+    """
     rows = [
         "# Configuration reference",
         "",
@@ -104,7 +114,19 @@ def render_configuration_reference(config: Mapping[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write the configuration reference or check it against base defaults."""
+    """Write the configuration reference or check it against base defaults.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. ``--write`` regenerates the reference and ``--check`` fails when
+            the committed reference is stale.
+
+    Returns:
+        ``0`` after writing the reference, when the committed reference matches the
+        defaults, or when no flag is given. ``1`` in ``--check`` mode when the committed
+        reference is missing or differs from the rendered text. The parser exits with a
+        usage error instead of returning when the defaults file is not a mapping.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--write", action="store_true", help="write the generated reference")

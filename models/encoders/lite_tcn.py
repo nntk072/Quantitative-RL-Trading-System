@@ -22,13 +22,13 @@ class _DepthwiseSeparableConv1d(nn.Module):
     """Causal temporal convolution with depthwise and pointwise factors."""
 
     def __init__(self, channels: int, kernel_size: int, dilation: int, dropout: float) -> None:
-        """Initialize _DepthwiseSeparableConv1d and its owned state.
+        """Build a causal depthwise convolution followed by a 1x1 pointwise convolution.
 
         Args:
-            channels: Numeric value used for the channels.
-            kernel_size: Number specifying the kernel size for this operation.
-            dilation: Numeric value used for the dilation.
-            dropout: Numeric value used for the dropout.
+            channels: Channel count of the depthwise and pointwise convolutions.
+            kernel_size: Depthwise convolution kernel width.
+            dilation: Depthwise convolution dilation; the causal padding is ``(kernel_size - 1) * dilation``.
+            dropout: Dropout probability applied after the activation.
         """
         super().__init__()
         padding = (kernel_size - 1) * dilation
@@ -65,13 +65,13 @@ class _LiteTemporalBlock(nn.Module):
     """Residual block with two depthwise-separable causal convolutions."""
 
     def __init__(self, channels: int, kernel_size: int, dilation: int, dropout: float) -> None:
-        """Initialize _LiteTemporalBlock and its owned state.
+        """Build two depthwise-separable convolutions that share one dilation.
 
         Args:
-            channels: Numeric value used for the channels.
-            kernel_size: Number specifying the kernel size for this operation.
-            dilation: Numeric value used for the dilation.
-            dropout: Numeric value used for the dropout.
+            channels: Channel count of the block.
+            kernel_size: Depthwise convolution kernel width.
+            dilation: Dilation applied by both convolutions.
+            dropout: Dropout probability inside each convolution.
         """
         super().__init__()
         self.temporal = nn.Sequential(
@@ -112,18 +112,23 @@ class LiteTCNEncoder(BaseFeaturesExtractor):
         dropout: float = 0.1,
         account_dim: int | None = None,
     ) -> None:
-        """Initialize LiteTCNEncoder and its owned state.
+        """Build the 1x1 input projection, the residual blocks, and the latent projection.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            seq_len: Number of consecutive bars in each input sequence.
-            n_features: Number of feature columns in each observation.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Numeric value used for the channels.
-            dilations: Items supplied for the dilations, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
+            observation_space: Dict observation space with a 1-D ``account`` Box.
+            seq_len: Bars per input window. Stored on the module; no layer is sized from it.
+            n_features: Feature count per bar; the input width of the 1x1 projection.
+            latent_dim: Width of the projected latent from the last valid timestep.
+            channels: Channel count shared by the input projection and every block.
+            dilations: Dilation of each block, in order.
+            kernel_size: Depthwise convolution kernel width in every block.
+            dropout: Dropout probability inside each separable convolution.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+
+        Raises:
+            ValueError: If ``dilations`` is empty or holds a value below 1, or if ``channels``
+                or ``kernel_size`` is below 1.
         """
         super().__init__(observation_space, features_dim=latent_dim + ACCOUNT_EMB_DIM)
         if not dilations or any(dilation < 1 for dilation in dilations):
@@ -147,21 +152,21 @@ class LiteTCNEncoder(BaseFeaturesExtractor):
 
     @property
     def receptive_field(self) -> int:
-        """Return the number of input bars visible at a block's last timestep.
+        """Return the number of input bars visible at the last timestep of the full stack.
 
         Returns:
-            Numeric result returned by ``receptive_field``.
+            Receptive field in bars: ``1 + 2 * (kernel_size - 1) * sum(dilations)``.
         """
         return int(1 + 2 * (self.kernel_size - 1) * sum(self.dilations))
 
     def _encode_hidden(self, seq: torch.Tensor) -> torch.Tensor:
-        """Return every causal hidden state as ``[batch, time, channels]``.
+        """Compute the causal hidden state at every timestep.
 
         Args:
-            seq: Seq used by the operation described above.
+            seq: Sequence tensor ``[rows, time, features]``.
 
         Returns:
-            Result of return every causal hidden state as ``[batch, time, channels]``.
+            Hidden states ``[rows, time, channels]``. Position ``t`` depends only on inputs up to ``t``.
         """
         hidden = self.input_proj(seq.transpose(1, 2))
         for block in self.blocks:
@@ -171,24 +176,28 @@ class LiteTCNEncoder(BaseFeaturesExtractor):
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
         """Encode sequence and account observations with the lightweight temporal convolution.
 
+        Each row is convolved over its valid suffix only, so left padding never enters the
+        convolution. The latent is read at the last valid timestep.
+
         Args:
-            observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+            observations: Mapping with ``seq`` ``[batch, time, features]`` and
+                ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
 
         Returns:
-            Concatenated latent sequence representation and account embedding.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
         """
         seq = observations["seq"]
         account = observations["account"]
         lengths = _valid_lengths(seq, observations)
 
         def _encode(valid: torch.Tensor) -> torch.Tensor:
-            """Process LiteTCNEncoder.
+            """Encode one group of valid suffixes into latent vectors.
 
             Args:
-                valid: Valid used by the operation described above.
+                valid: Valid suffixes ``[rows, length, features]``, all of one length.
 
             Returns:
-                Result of process LiteTCNEncoder.
+                Latent vectors ``[rows, latent_dim]``.
             """
             hidden = self._encode_hidden(valid)
             return cast(torch.Tensor, self.proj(hidden[:, -1, :]))

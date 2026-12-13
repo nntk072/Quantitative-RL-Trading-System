@@ -89,6 +89,18 @@ def _sha256(path: Path) -> str:
 
 
 def _checkpoint_provenance(run_dir: Path, checkpoint: Path) -> tuple[Path, dict[str, Any]]:
+    """Load the nearest ``attempt_provenance.json`` above the source run directory.
+
+    Args:
+        run_dir: Source run directory; its ancestors are searched nearest first.
+        checkpoint: Checkpoint being audited. It is not opened by this helper.
+
+    Returns:
+        The path of the provenance file and its parsed JSON value.
+
+    Raises:
+        FileNotFoundError: If no ancestor of ``run_dir`` contains the provenance file.
+    """
     for parent in run_dir.parents:
         path = parent / "attempt_provenance.json"
         if path.is_file():
@@ -143,7 +155,16 @@ def _equal(left: Any, right: Any) -> bool:
 
 
 def compare_results(frame_result: dict[str, Any], bundle_result: dict[str, Any]) -> dict[str, bool]:
-    """Compare the outputs that determine policy behavior and reported results."""
+    """Compare the outputs that determine policy behavior and reported results.
+
+    Args:
+        frame_result: Result dict from the frame-based evaluation, holding every compared field.
+        bundle_result: Result dict from replaying the saved bundle environment, with the same keys.
+
+    Returns:
+        Dict mapping each compared field name to whether its frame-based and bundle values are
+        equal. Equality is recursive and treats matching NaN floats as equal.
+    """
     fields = (
         "equity",
         "trades",
@@ -203,7 +224,25 @@ def select_split(
     *,
     evaluation_role: str = "final_report_only",
 ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
-    """Choose the exact saved training or role-scoped evaluation split for parity."""
+    """Choose the exact saved training or role-scoped evaluation split for parity.
+
+    Args:
+        split: ``"train"`` for the saved training split or ``"test"`` for the evaluation split.
+        train_bars: Training-period bar frame.
+        test_bars: Test-period bar frame.
+        train_features: Training-period feature frame aligned with ``train_bars``.
+        test_features: Test-period feature frame aligned with ``test_bars``.
+        evaluation_role: Role label for the test split. ``"development_validation"`` is returned as
+            is; any other value is labelled as a previously inspected selection test.
+
+    Returns:
+        Tuple of the selected bar frame, the selected feature frame, and a label for the evaluation
+        role: ``in_sample_training``, ``development_validation``, or
+        ``previously_inspected_selection_acknowledged_test``.
+
+    Raises:
+        ValueError: If ``split`` is not ``"train"`` or ``"test"``.
+    """
     if split == "train":
         return train_bars, train_features, "in_sample_training"
     if split == "test":
@@ -216,7 +255,12 @@ def select_split(
 def _resolve_audit_targets(
     split: str, output: Path, bundle_dir: Path, *, cwd: Path
 ) -> list[tuple[str, Path, Path]]:
-    """Resolve one or both split outputs without allowing overwrites."""
+    """Resolve one or both split outputs without allowing overwrites.
+
+    Raises:
+        ValueError: If the output and bundle paths overlap or ``split`` is unsupported.
+        FileExistsError: If the parity output or bundle directory already exists.
+    """
     cwd = cwd.resolve()
     output = output.resolve()
     bundle_dir = bundle_dir.resolve()
@@ -286,6 +330,23 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    """Audit one saved checkpoint against its source run and write the parity report and bundle.
+
+    Loads the run config and manifest, validates the checkpoint against them (manifest hash,
+    stop-candidate schema, observation schema), and writes the parity report and bundle. Existing
+    outputs are refused by the target resolver rather than overwritten.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileNotFoundError: If the checkpoint file is missing.
+        TypeError: If the source run manifest is not a JSON object.
+        ValueError: If the run lacks ordered sequence coordinates without the legacy flag, if a
+            Box-action checkpoint has a non-overlay config, if the saved config hash does not
+            match the source manifest, or if randomized tick-fill parity lacks an execution seed.
+    """
     args = _build_parser().parse_args()
     run_dir = args.run.resolve()
     targets = _resolve_audit_targets(args.split, args.output, args.bundle_dir, cwd=Path.cwd())

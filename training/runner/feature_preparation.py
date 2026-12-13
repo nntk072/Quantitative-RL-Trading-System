@@ -22,20 +22,24 @@ def build_split_scoped_features(
     symbol: str | None = None,
     force: bool = False,
 ) -> pd.DataFrame:
-    """Build features with normalization fitted only on development rows.
+    """Build features whose normalization is fitted only on development rows.
 
     Args:
         primary: Primary market bars in chronological order.
         cfg: Resolved feature configuration.
         train_end: Inclusive last training date.
-        train_start: Optional inclusive first training date.
-        secondary: Optional secondary-symbol bars.
-        cache_dir: Optional content-addressed feature-cache directory.
-        symbol: Primary symbol, required when ``cache_dir`` is provided.
-        force: Rebuild the cache when one is used.
+        train_start: Inclusive first training date, or ``None`` for the start of ``primary``.
+        secondary: Secondary-symbol bars, or ``None``.
+        cache_dir: Content-addressed feature-cache directory, or ``None`` to skip the cache.
+        symbol: Primary symbol; required when ``cache_dir`` is provided.
+        force: Rebuild the cache even when a matching entry exists.
 
     Returns:
         Feature rows aligned to ``primary``.
+
+    Raises:
+        TypeError: When ``primary`` does not have a ``DatetimeIndex``.
+        ValueError: When ``cache_dir`` is given without ``symbol``.
     """
     if not isinstance(primary.index, pd.DatetimeIndex):
         raise TypeError("split-scoped feature construction requires a DatetimeIndex")

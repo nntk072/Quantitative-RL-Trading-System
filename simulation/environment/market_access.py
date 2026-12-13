@@ -15,19 +15,18 @@ class MarketAccessMixin(RuntimeMixinBase):
     """Read bars and feature rows through a uniform frame/bundle interface."""
 
     def _bar_time(self, idx: int) -> pd.Timestamp:
-        """Return bar ``idx`` as a tz-aware Timestamp in the broker timezone.
+        """Return bar ``idx`` as a timezone-aware Timestamp in the broker timezone.
 
-        Frame-mode Helsinki source labels may carry the fixed ``Etc/GMT-3``
-        chart carrier; interpret those wall labels with the DST-aware Helsinki
-        zone. Bundle mode stores UTC epoch values in a naive ``datetime64[ns]``
-        array, which must be localized to UTC. Already-aware frame instants are
-        preserved. All paths return the broker timezone representation.
+        Frame-mode Helsinki source labels may carry the fixed ``Etc/GMT-3`` chart carrier; those
+        wall labels are interpreted with the DST-aware Helsinki zone. Bundle mode stores UTC epoch
+        values in a naive ``datetime64[ns]`` array, which is localized to UTC. Already-aware frame
+        instants are preserved. Results are cached per bar-time array object (cleared at 4096 entries).
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Bar index.
 
         Returns:
-            Result of return bar ``idx`` as a tz-aware Timestamp in the broker timezone.
+            The bar time in ``BAR_TIME_TZ``.
         """
         # The conversion depends only on the bar index and the immutable bar-time array, and the
         # step path asks for the same bar several times, so results are cached per array object.
@@ -57,10 +56,10 @@ class MarketAccessMixin(RuntimeMixinBase):
         return result
 
     def _create_account(self) -> AccountState:
-        """Factory for fresh account state.
+        """Create a fresh account state from the initial balance and trading policy.
 
         Returns:
-            Result of factory for fresh account state.
+            New ``AccountState`` with the policy mode and daily-PnL basis override.
         """
         return AccountState(
             initial_balance=self.initial_balance,
@@ -94,13 +93,13 @@ class MarketAccessMixin(RuntimeMixinBase):
             self._spread_arr = np.full(n, np.nan, dtype=np.float64)
 
     def _bar_at(self, idx: int) -> BarView:
-        """OHLC (+ spread) view for bar ``idx`` without pandas.
+        """Return the OHLC and spread view of bar ``idx`` without pandas.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Bar index.
 
         Returns:
-            Result of oHLC (+ spread) view for bar ``idx`` without pandas.
+            ``BarView`` with open, high, low, close and spread.
         """
         return BarView(
             open=float(self._open_arr[idx]),
@@ -111,13 +110,13 @@ class MarketAccessMixin(RuntimeMixinBase):
         )
 
     def _feature_row_at(self, idx: int) -> FeatureRow:
-        """Feature-matrix row view for bar ``idx`` without ``pd.Series``.
+        """Return the feature-matrix row of bar ``idx`` without building a ``pd.Series``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Bar index.
 
         Returns:
-            Result of feature-matrix row view for bar ``idx`` without ``pd.Series``.
+            ``FeatureRow`` over the row values, tagged with the bar's feature time in milliseconds.
         """
         return FeatureRow(
             self._features_arr[idx],
@@ -126,10 +125,10 @@ class MarketAccessMixin(RuntimeMixinBase):
         )
 
     def _current_session_id(self) -> int:
-        """Return the session_id for the current bar.
+        """Return the session id of the current bar.
 
         Returns:
-            Numeric result returned by ``_current_session_id``.
+            The id, or ``0`` when session ids are unavailable or ``step_idx`` is out of range.
         """
         if self._session_ids_arr is not None and 0 <= self.step_idx < len(self._session_ids_arr):
             return int(self._session_ids_arr[self.step_idx])

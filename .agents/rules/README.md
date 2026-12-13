@@ -20,10 +20,16 @@ the current activity; platform profiles point to these shared rules.
 | [study-planning.md](study-planning.md) | Full study coverage, representative examples, and implementation scope |
 | [testing-rules.md](testing-rules.md) | Test design and assertions |
 | [python-coding-standards.md](python-coding-standards.md) | Python edits |
+| [documentation-standards.md](documentation-standards.md) | Docstrings, package READMEs, and Sphinx/GitHub Pages docs |
 | [security-rules.md](security-rules.md) | Security-sensitive changes and commit review |
 | [ci-verification.md](ci-verification.md) | Local gates and hosted CI |
 | [git-commit-rules.md](git-commit-rules.md) | Authorized commit/push work |
-| [triton-slurm.md](triton-slurm.md) | Triton resources, allocations, and polling |
+| [triton-slurm.md](triton-slurm.md) | Triton resources, allocations, and polling: index of the `slurm/` topic files |
+| [slurm/access-and-authorization.md](slurm/access-and-authorization.md) | Triton access, authorization, tmux and srun workflow |
+| [slurm/allocation-and-availability.md](slurm/allocation-and-availability.md) | Allocation preflight, limits, GPU families, time, memory, and CPU |
+| [slurm/gpu-inventory-and-queueing.md](slurm/gpu-inventory-and-queueing.md) | GPU inventory and queueing rules |
+| [slurm/mig-slices.md](slurm/mig-slices.md) | MIG slice QOS limit, sizing, speed, and checkpoints |
+| [slurm/experiment-runs.md](slurm/experiment-runs.md) | Experiment run status, results, and train plus eval |
 | [agent-tools.md](agent-tools.md) | Project-local optional tool setup; manual reference |
 | [code-review-graph.md](code-review-graph.md) | Code Review Graph command reference; invocation criteria are centralized |
 | [graphify-obsidian.md](graphify-obsidian.md) | Graphify/Obsidian installation and vault boundary |

@@ -84,10 +84,10 @@ def process_io_bytes(pids: set[int]) -> tuple[int, int, int, int]:
     """Aggregate Linux process I/O counters for the experiment run process tree.
 
     Args:
-        pids: Pids used by the operation described above.
+        pids: Process IDs to sum; unreadable processes are skipped.
 
     Returns:
-        Values returned by ``process_io_bytes``, in the declared order.
+        Totals of ``rchar``, ``wchar``, ``read_bytes``, and ``write_bytes``, in that order.
     """
     totals = [0, 0, 0, 0]
     keys = ("rchar", "wchar", "read_bytes", "write_bytes")
@@ -113,11 +113,11 @@ def _process_stat_cpu_usec(text: str, ticks_per_second: int) -> int:
     """Read user+system CPU time from one Linux ``/proc/<pid>/stat`` record.
 
     Args:
-        text: Text or path value identifying the text.
-        ticks_per_second: Numeric value used for the ticks per second.
+        text: Contents of a ``/proc/<pid>/stat`` file.
+        ticks_per_second: Kernel clock ticks per second (``SC_CLK_TCK``).
 
     Returns:
-        Numeric result returned by ``_process_stat_cpu_usec``.
+        User plus system CPU time in microseconds; 0 if the record is too short.
     """
     # comm is parenthesized and may itself contain spaces or ')' characters.
     fields = text[text.rfind(")") + 2 :].split()
@@ -131,10 +131,10 @@ def process_tree_cpu_usec(pids: set[int]) -> int:
     """Aggregate cumulative user+system CPU time for the tracked process tree.
 
     Args:
-        pids: Pids used by the operation described above.
+        pids: Process IDs to sum; unreadable or malformed records are skipped.
 
     Returns:
-        Numeric result returned by ``process_tree_cpu_usec``.
+        Cumulative CPU time in microseconds.
     """
     ticks_per_second = int(os.sysconf("SC_CLK_TCK"))
     total = 0
@@ -153,12 +153,12 @@ def cgroup_file(
     """Find a cgroup v2 or v1 memory file for this process, safely below root.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        proc_cgroup: Proc cgroup used by the operation described above.
-        cgroup_root: Cgroup root used by the operation described above.
+        name: Cgroup file name, such as ``memory.current``.
+        proc_cgroup: Override for ``/proc/self/cgroup`` (for tests).
+        cgroup_root: Override for ``/sys/fs/cgroup`` (for tests).
 
     Returns:
-        Path returned by ``cgroup_file``.
+        An existing file whose resolved path stays under the root, or ``None``.
     """
     root = cgroup_root or pathlib.Path("/sys/fs/cgroup")
     proc = proc_cgroup or pathlib.Path("/proc/self/cgroup")
@@ -202,12 +202,12 @@ def allocation_cgroup_file(
     """Resolve a Slurm job-level cgroup file, not the sampler's step cgroup.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        proc_cgroup: Proc cgroup used by the operation described above.
-        cgroup_root: Cgroup root used by the operation described above.
+        name: Cgroup file name, such as ``memory.max``.
+        proc_cgroup: Override for ``/proc/self/cgroup`` (for tests).
+        cgroup_root: Override for ``/sys/fs/cgroup`` (for tests).
 
     Returns:
-        Path returned by ``allocation_cgroup_file``.
+        The file in the nearest ancestor cgroup named ``job_*``, else the process cgroup's file, else ``None``.
     """
     root = cgroup_root or pathlib.Path("/sys/fs/cgroup")
     path = cgroup_file(name, proc_cgroup=proc_cgroup, cgroup_root=root)
@@ -243,7 +243,8 @@ def cgroup_memory_scope() -> str:
     """Label whether memory fields cover the Slurm job or only the sampler step.
 
     Returns:
-        Text returned by ``cgroup_memory_scope``.
+        ``slurm_job`` if a job-level cgroup file differs from the process cgroup file,
+        ``process_cgroup`` if they are the same, or ``unavailable`` if neither exists.
     """
     for name in ("memory.current", "memory.usage_in_bytes"):
         process_path = cgroup_file(name)
@@ -258,7 +259,8 @@ def gpu_sample() -> tuple[list[int], list[int]]:
     """Return utilization and memory use for each visible GPU, in device order.
 
     Returns:
-        Values returned by ``gpu_sample``, in the declared order.
+        Per-GPU utilization percentages and memory used in MiB; two empty lists if
+        ``nvidia-smi`` fails.
     """
     try:
         result = subprocess.run(

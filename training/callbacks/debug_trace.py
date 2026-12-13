@@ -29,13 +29,17 @@ Collector = Callable[[Any, Mapping[str, Any]], Mapping[str, Any]]
 
 
 def merge_env_stats(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Sum per-env windows and scale reward parts to per 1k steps.
+    """Combine per-environment debug windows into one summary.
+
+    Reward parts are summed and scaled to a per-1k-step rate. Means are weighted by step
+    count, and missing or empty windows are skipped.
 
     Args:
-        rows: Items supplied for the rows, in input order.
+        rows: Per-environment window mappings from ``debug_flush``; ``None`` or empty entries are ignored.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Summary mapping with ``reward_steps``, ``reward_per_1k``, breach, open, shaping,
+        entry-risk, soft-band, spike, and nonzero-fraction fields.
     """
     usable = [row for row in rows if row]
     n = sum(int(row.get("n", 0)) for row in usable)
@@ -74,13 +78,13 @@ def merge_env_stats(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def collect_rollout(model: Any) -> dict[str, Any]:
-    """Return, value, and account correlations from the current rollout buffer.
+    """Return the return, value, and account correlations of the current rollout buffer.
 
     Args:
-        model: Model used for this operation.
+        model: Model whose rollout buffer is read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping of the correlation statistics; empty entries when the buffer has too few samples.
     """
     empty = {
         "timesteps": int(getattr(model, "num_timesteps", 0) or 0),
@@ -141,13 +145,13 @@ def collect_rollout(model: Any) -> dict[str, Any]:
 
 
 def policy_std(model: Any) -> float | None:
-    """Mean Gaussian std after the post-update clamp, or None when absent.
+    """Return the mean Gaussian standard deviation of the policy, or ``None`` when it has no ``log_std``.
 
     Args:
-        model: Model used for this operation.
+        model: Stable-Baselines3 model whose ``policy.log_std`` is read.
 
     Returns:
-        Result of mean Gaussian std after the post-update clamp, or None when absent.
+        Mean of ``exp(log_std)`` across action dimensions, or ``None`` for policies without ``log_std``.
     """
     log_std = getattr(getattr(model, "policy", None), "log_std", None)
     if log_std is None:
@@ -156,13 +160,13 @@ def policy_std(model: Any) -> float | None:
 
 
 def account_weights(model: Any) -> list[float]:
-    """The six linear account-value weights, or an empty list.
+    """Return the linear account-value weights of the policy as a list of floats.
 
     Args:
-        model: Model used for this operation.
+        model: Stable-Baselines3 model whose ``policy.account_value_weight`` is read.
 
     Returns:
-        Values returned by ``account_weights``, in the declared order.
+        The flattened weight values, or an empty list when the policy has no such weight.
     """
     weight = getattr(getattr(model, "policy", None), "account_value_weight", None)
     if weight is None:
@@ -171,13 +175,15 @@ def account_weights(model: Any) -> list[float]:
 
 
 def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
-    """Checks for the failures already seen, plus a wiring check.
+    """Build the built-in health checks in their evaluation order.
 
     Args:
-        thresholds: Key-value data used for the thresholds.
+        thresholds: Overrides for the check thresholds, keyed as read by each check. Missing keys use
+            the built-in defaults.
 
     Returns:
-        Values returned by ``builtin_checks``, in the declared order.
+        Checks for explained variance, policy std band, reward dominance, shaping, open-PnL correlation,
+        and wiring. Each check maps recent records to a failure reason, or to an empty string when it passes.
     """
     cfg = dict(thresholds or {})
     ev_floor = float(cfg.get("ev_floor", 0.2))
@@ -189,13 +195,13 @@ def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
     corr_windows = int(cfg.get("corr_windows", 3))
 
     def explained_variance(records: Sequence[Mapping[str, Any]]) -> str:
-        """Flag a sustained run of explained-variance values below the floor.
+        """Flag explained variance that stays at or below the floor for the whole recent window.
 
         Args:
-            records: Items supplied for the records, in input order.
+            records: Recent update records, oldest first. The first record is treated as warm-up and ignored.
 
         Returns:
-            Text returned by ``explained_variance``.
+            ``"explained variance"`` when the window is full and every value is at or below the floor, else ``""``.
         """
         body = list(records)[1:]
         if len(body) < ev_windows:
@@ -206,13 +212,14 @@ def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
         return ""
 
     def std_band(records: Sequence[Mapping[str, Any]]) -> str:
-        """Flag a missing, non-finite, or out-of-band policy standard deviation.
+        """Flag a missing, non-finite, or out-of-band policy standard deviation in the latest record.
 
         Args:
-            records: Items supplied for the records, in input order.
+            records: Recent update records, oldest first; only the last record is read.
 
         Returns:
-            Text returned by ``std_band``.
+            ``"policy std"`` when the latest ``std`` is non-finite or outside the configured band,
+            ``""`` when it is inside the band or absent.
         """
         std = records[-1].get("std") if records else None
         if std is None:
@@ -223,13 +230,13 @@ def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
         return ""
 
     def reward_dominates(records: Sequence[Mapping[str, Any]]) -> str:
-        """Flag a non-PnL reward component that overwhelms the PnL component.
+        """Flag a non-PnL reward part that is much larger than the PnL part in the latest record.
 
         Args:
-            records: Items supplied for the records, in input order.
+            records: Recent update records, oldest first; only the last record is read.
 
         Returns:
-            Text returned by ``reward_dominates``.
+            ``"reward part <name>"`` for the first offending part, or ``""`` when none dominates.
         """
         parts = dict(records[-1].get("reward_per_1k", {})) if records else {}
         pnl = abs(float(parts.get("pnl", 0.0)))
@@ -242,13 +249,13 @@ def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
         return ""
 
     def shaping(records: Sequence[Mapping[str, Any]]) -> str:
-        """Flag shaping rewards that dominate the observed return scale.
+        """Flag shaping rewards that were active while holding or repeated in a soft band.
 
         Args:
-            records: Items supplied for the records, in input order.
+            records: Recent update records, oldest first; only the last record is read.
 
         Returns:
-            Text returned by ``shaping``.
+            ``"shaping on hold"`` or ``"soft band repeat"`` when either condition holds, else ``""``.
         """
         row = records[-1] if records else {}
         if int(row.get("shape_on_hold", 0)) > 0:
@@ -258,13 +265,13 @@ def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
         return ""
 
     def open_pnl(records: Sequence[Mapping[str, Any]]) -> str:
-        """Flag repeated weak value correlation with account open PnL.
+        """Flag a window where value is weakly correlated with open PnL while the bootstrap correlation is strong.
 
         Args:
-            records: Items supplied for the records, in input order.
+            records: Recent update records, oldest first. The first record is treated as warm-up and ignored.
 
         Returns:
-            Text returned by ``open_pnl``.
+            ``"value ignores open pnl"`` when the full window meets both conditions, else ``""``.
         """
         body = list(records)[1:]
         if len(body) < corr_windows:
@@ -279,13 +286,13 @@ def builtin_checks(thresholds: Mapping[str, Any] | None = None) -> list[Check]:
         return ""
 
     def wiring(records: Sequence[Mapping[str, Any]]) -> str:
-        """Flag missing required policy and environment wiring diagnostics.
+        """Flag a mismatch between the policy's breach penalty and the evaluation breach penalty, or a non-zero PnL DSR weight.
 
         Args:
-            records: Items supplied for the records, in input order.
+            records: Recent update records, oldest first; only the last record is read.
 
         Returns:
-            Text returned by ``wiring``.
+            The first failure reason, or ``""`` when the record has no wiring fields or passes.
         """
         row = records[-1] if records else {}
         if "breach_penalty" not in row and "pnl_dsr_weight" not in row:
@@ -316,14 +323,14 @@ class FlightRecorder:
         thresholds: Mapping[str, Any] | None = None,
         extra_checks: Sequence[Check] | None = None,
     ) -> None:
-        """Initialize FlightRecorder and its owned state.
+        """Create the recorder, its output directory, and its ring buffer of recent updates.
 
         Args:
-            directory: Directory used by the operation described above.
-            ring_size: Number specifying the ring size for this operation.
-            checks: Items supplied for the checks, in input order.
-            thresholds: Key-value data used for the thresholds.
-            extra_checks: Items supplied for the extra checks, in input order.
+            directory: Output directory; created if absent. Incidents are appended to ``incident.jsonl`` inside it.
+            ring_size: Number of recent update snapshots kept for incident history; at least 1.
+            checks: Checks to run on each update, or ``None`` for the built-in set.
+            thresholds: Overrides for the built-in check thresholds.
+            extra_checks: Additional checks appended after the built-in or supplied checks.
         """
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -339,10 +346,10 @@ class FlightRecorder:
         self.wiring_path = self.directory / "debug_wiring.json"
 
     def write_wiring(self, payload: Mapping[str, Any]) -> None:
-        """Write stable architecture and environment wiring metadata for the run.
+        """Write the stable architecture and environment wiring metadata for the run.
 
         Args:
-            payload: Key-value data used for the payload.
+            payload: Wiring metadata to write.
         """
         snap = jsonable(dict(payload))
         self.wiring_path.write_text(json.dumps(snap, indent=2) + "\n", encoding="utf-8")
@@ -355,10 +362,10 @@ class FlightRecorder:
             self._write_incident(reason, snap, "")
 
     def record(self, snapshot: Mapping[str, Any]) -> None:
-        """Append one update. Write an incident when the snapshot is unhealthy.
+        """Append one update to the flight recorder, and write an incident when the snapshot is unhealthy.
 
         Args:
-            snapshot: Key-value data used for the snapshot.
+            snapshot: Update snapshot to record.
         """
         reason = nonfinite_reason(snapshot)
         snap = jsonable(dict(snapshot))
@@ -374,11 +381,14 @@ class FlightRecorder:
         self.ring.append(snap)
 
     def capture(self, reason: str, snapshot: Mapping[str, Any] | None = None) -> None:
-        """Record an exception. A second capture of the same traceback is skipped.
+        """Write an incident line for the exception being handled.
+
+        An exception already captured by this recorder is skipped. A traceback identical to the
+        previous one is also skipped.
 
         Args:
-            reason: Text or path value identifying the reason.
-            snapshot: Key-value data used for the snapshot.
+            reason: Short label stored in the incident record.
+            snapshot: Optional snapshot stored with the incident; converted to JSON-safe values.
         """
         current = sys.exc_info()[1]
         if current is not None and getattr(current, "_debug_captured", False):
@@ -395,12 +405,12 @@ class FlightRecorder:
         self._write_incident(reason, snap, "" if text == "NoneType: None\n" else text)
 
     def _write_incident(self, reason: str, snapshot: Mapping[str, Any], tb: str) -> None:
-        """Write incident.
+        """Append one incident record with its traceback and the recent update history.
 
         Args:
-            reason: Text or path value identifying the reason.
-            snapshot: Key-value data used for the snapshot.
-            tb: Text or path value identifying the tb.
+            reason: Short label stored in the incident record.
+            snapshot: Snapshot stored with the incident; converted to JSON-safe values.
+            tb: Formatted traceback text, or an empty string when there is none.
         """
         _append_jsonl(
             self.incident_path,
@@ -414,13 +424,13 @@ class FlightRecorder:
 
 
 def nonfinite_reason(snapshot: Mapping[str, Any]) -> str:
-    """Name the first non-finite number, or return an empty string.
+    """Name the first non-finite number in the snapshot, or return an empty string when all are finite.
 
     Args:
-        snapshot: Key-value data used for the snapshot.
+        snapshot: Update snapshot to check.
 
     Returns:
-        Text returned by ``nonfinite_reason``.
+        The reason text naming the first non-finite key, or ``""``.
     """
     for key, value in _walk(snapshot):
         if isinstance(value, float) and not math.isfinite(value):
@@ -436,17 +446,27 @@ def install_flight_recorder(
     extra_checks: Sequence[Check] | None = None,
     extra_collectors: Sequence[Collector] | None = None,
 ) -> FlightRecorder:
-    """Wrap ``learn`` and ``train``, and enable env counters when the env has them.
+    """Attach a flight recorder to a model by wrapping its ``train`` and ``learn`` methods.
+
+    Enables the environment debug counters when the vectorized environment supports them and
+    writes the wiring diagnostics once.
 
     Args:
-        model: Model used for this operation.
-        directory: Directory used by the operation described above.
-        thresholds: Key-value data used for the thresholds.
-        extra_checks: Items supplied for the extra checks, in input order.
-        extra_collectors: Items supplied for the extra collectors, in input order.
+        model: Stable-Baselines3 model to instrument; its ``train`` and ``learn`` are replaced.
+        directory: Output directory for the recorder.
+        thresholds: Overrides for the built-in check thresholds; ``ring_size`` sets the history length.
+        extra_checks: Additional health checks run on every update.
+        extra_collectors: Callables ``(model, snapshot)`` returning mappings merged into each update snapshot.
 
     Returns:
-        Result of wrap ``learn`` and ``train``, and enable env counters when the env has them.
+        The installed ``FlightRecorder``.
+
+    Raises:
+        DebugStepError: Not raised directly by this function. A ``DebugStepError`` from the wrapped
+            ``train`` or ``learn`` is recorded as an incident and re-raised as its ``original``
+            exception when one is attached, otherwise as the ``DebugStepError`` itself.
+        Exception: Any other exception from the wrapped ``train`` or ``learn`` is recorded as a
+            ``train exception`` or ``learn exception`` incident and re-raised unchanged.
     """
     cfg = dict(thresholds or {})
     recorder = FlightRecorder(
@@ -469,14 +489,19 @@ def install_flight_recorder(
     train = model.train
 
     def _train(*args: Any, **kwargs: Any) -> Any:
-        """Train the requested value.
+        """Run the wrapped ``train`` call, then record its snapshot or capture its failure.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to the original ``train``.
+            **kwargs: Keyword arguments forwarded to the original ``train``.
 
         Returns:
-            Result of train the requested value.
+            The value returned by the original ``train``.
+
+        Raises:
+            DebugStepError: Re-raised as its ``original`` exception when one is attached; otherwise the
+                ``DebugStepError`` itself. Any other exception is recorded as a ``train exception`` incident
+                and re-raised unchanged.
         """
         rollout = collect_rollout(model)
         try:
@@ -502,14 +527,19 @@ def install_flight_recorder(
     learn = model.learn
 
     def _learn(*args: Any, **kwargs: Any) -> Any:
-        """Process the requested value.
+        """Run the wrapped ``learn`` call and record any failure as an incident.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to the original ``learn``.
+            **kwargs: Keyword arguments forwarded to the original ``learn``.
 
         Returns:
-            Result of process the requested value.
+            The value returned by the original ``learn``.
+
+        Raises:
+            DebugStepError: Re-raised as its ``original`` exception when one is attached; otherwise the
+                ``DebugStepError`` itself. Any other exception is recorded as a ``learn exception`` incident
+                and re-raised unchanged.
         """
         try:
             return learn(*args, **kwargs)
@@ -527,13 +557,14 @@ def install_flight_recorder(
 
 
 def _flush_env_stats(model: Any) -> dict[str, Any]:
-    """Process env stats.
+    """Collect and merge the debug windows from the vectorized environments.
 
     Args:
-        model: Model used for this operation.
+        model: Model whose ``get_env()`` result may expose ``env_method``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The merged summary from ``merge_env_stats``; an empty summary when the environment has no
+        debug support or the call fails with ``AttributeError`` or ``TypeError``.
     """
     vec = model.get_env()
     if not hasattr(vec, "env_method"):
@@ -550,15 +581,16 @@ def _monte_carlo(
     starts: Any,
     gamma: float,
 ) -> np.ndarray[Any, np.dtype[np.floating[Any]]]:
-    """Process carlo.
+    """Compute the discounted return-to-go for each step, restarting at episode boundaries.
 
     Args:
-        rewards: Rewards used by the operation described above.
-        starts: Starts used by the operation described above.
-        gamma: Numeric value used for the gamma.
+        rewards: Reward array shaped ``(steps, lanes)``.
+        starts: Episode-start flags shaped like ``rewards``, or one per step. A flag at step ``t+1``
+            cuts the return at step ``t``. ``None`` means no cuts.
+        gamma: Discount factor applied to the continuation.
 
     Returns:
-        Array returned by ``_monte_carlo``.
+        Array shaped like ``rewards`` holding the discounted return from each step.
     """
     start_arr = np.asarray(starts, dtype=float) if starts is not None else np.zeros_like(rewards)
     if start_arr.ndim == 1:
@@ -576,14 +608,15 @@ def _corr(
     left: np.ndarray[Any, np.dtype[np.floating[Any]]],
     right: np.ndarray[Any, np.dtype[np.floating[Any]]],
 ) -> float:
-    """Process the requested value.
+    """Return the Pearson correlation of two arrays, truncated to their common length.
 
     Args:
-        left: Left used by the operation described above.
-        right: Right used by the operation described above.
+        left: First series; flattened to one dimension.
+        right: Second series; flattened to one dimension.
 
     Returns:
-        Numeric result returned by ``_corr``.
+        The correlation, or ``0.0`` when fewer than two values exist or either series has
+        (near-)zero variance.
     """
     x_all = np.asarray(left, dtype=float).reshape(-1)
     y_all = np.asarray(right, dtype=float).reshape(-1)
@@ -598,11 +631,11 @@ def _corr(
 
 
 def _append_jsonl(path: Path, payload: Mapping[str, Any]) -> None:
-    """Process jsonl.
+    """Append one JSON object as a line to ``path`` and flush.
 
     Args:
-        path: Path to the input file or directory.
-        payload: Key-value data used for the payload.
+        path: JSONL file to append to.
+        payload: Mapping written as one JSON line after conversion to JSON-safe values.
     """
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(jsonable(dict(payload))) + "\n")
@@ -610,14 +643,14 @@ def _append_jsonl(path: Path, payload: Mapping[str, Any]) -> None:
 
 
 def _walk(value: Any, prefix: str = "") -> list[tuple[str, Any]]:
-    """Process the requested value.
+    """Yield every leaf value of a nested mapping or sequence with its dotted or indexed path.
 
     Args:
-        value: Value to process.
-        prefix: Text or path value identifying the prefix.
+        value: Mapping, list, tuple, or scalar to walk.
+        prefix: Path prefix for the leaves.
 
     Returns:
-        Values returned by ``_walk``, in the declared order.
+        ``(path, value)`` pairs in traversal order. A scalar root is reported as ``"value"`` when no prefix is given.
     """
     found: list[tuple[str, Any]] = []
     if isinstance(value, dict):

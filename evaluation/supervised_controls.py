@@ -102,6 +102,10 @@ class TrainOnlyStandardizer:
 
         Returns:
             Fitted ``TrainOnlyStandardizer`` instance.
+
+        Raises:
+            ValueError: If ``x`` is empty or not two-dimensional, or the sample weights sum to zero
+                or less.
         """
         x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
         if x_arr.ndim != 2 or x_arr.shape[0] == 0:
@@ -167,6 +171,9 @@ class WeightedLogisticRegression:
 
         Returns:
             Fitted ``WeightedLogisticRegression`` instance.
+
+        Raises:
+            ValueError: If ``reg_lambda`` is not finite and positive.
         """
         x_arr, y_arr, w_arr = _validate_xyw(x, y, sample_weight)
         if self.reg_lambda <= 0.0 or not math.isfinite(self.reg_lambda):
@@ -219,6 +226,9 @@ class WeightedLogisticRegression:
 
         Returns:
             Predicted positive-class probabilities.
+
+        Raises:
+            RuntimeError: If the model has not been fitted.
         """
         if self.standardizer_ is None or self.coef_ is None:
             raise RuntimeError("WeightedLogisticRegression must be fitted before predict_proba")
@@ -497,7 +507,6 @@ class PlattCalibrator:
         lr = WeightedLogisticRegression(reg_lambda=0.05, max_iter=60)
         lr.fit(logits_in, y_arr, sample_weight=sample_weight)
         assert lr.standardizer_ is not None and lr.coef_ is not None
-        # Unscale back to raw logit coordinates
         slope = float(lr.coef_[0] / lr.standardizer_.scale[0])
         intercept = float(lr.intercept_ - slope * lr.standardizer_.mean[0])
         if not math.isfinite(slope) or not math.isfinite(intercept) or slope <= 0.0:
@@ -611,6 +620,10 @@ def compute_binary_classification_metrics(
 
     Returns:
         Dictionary of weighted classification and calibration metrics.
+
+    Raises:
+        ValueError: If ``y_true`` and ``y_prob`` are empty or misaligned, or the sample weights sum
+            to zero or less.
     """
     y_arr = np.asarray(y_true, dtype=np.float64).reshape(-1)
     p_arr = np.clip(np.asarray(y_prob, dtype=np.float64).reshape(-1), 1e-6, 1.0 - 1e-6)
@@ -693,6 +706,9 @@ def select_development_threshold(
 
     Returns:
         Dictionary containing the chosen threshold and selection metadata.
+
+    Raises:
+        ValueError: If ``y_prob`` and ``net_r`` are empty or misaligned.
     """
     p = np.asarray(y_prob, dtype=np.float64).reshape(-1)
     r = np.asarray(net_r, dtype=np.float64).reshape(-1)
@@ -717,7 +733,6 @@ def select_development_threshold(
         if w_sel <= 0.0:
             continue
         mean_sel = float(np.sum(w[sel] * r[sel]) / w_sel)
-        # Prefer thresholds improving expected R with non-degenerate support
         score = mean_sel * math.sqrt(float(count) / float(len(p)))
         if score > best_score:
             best_score = score
@@ -763,6 +778,9 @@ def fit_chronological_meta_model(
 
     Returns:
         Dictionary with fitted model, calibrator, chosen threshold, and metrics.
+
+    Raises:
+        ValueError: If ``model_family`` is not supported.
     """
     n_train = len(y_train)
     split_idx = max(1, min(n_train - 1, int(round((1.0 - inner_val_fraction) * n_train))))

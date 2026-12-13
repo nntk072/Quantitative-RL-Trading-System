@@ -39,7 +39,14 @@ DEFAULT_OUTPUT = ROOT / "evidence/research/market_data_quality/configured_timefr
 
 
 def sha256_file(path: Path) -> str:
-    """Hash one input file in bounded memory."""
+    """Hash one input file in bounded memory.
+
+    Args:
+        path: File to hash, read in 8 MiB chunks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -52,7 +59,21 @@ def compare_bar_frames(
     derived: pd.DataFrame,
     columns: tuple[str, ...] = OHLCV_COLUMNS,
 ) -> dict[str, Any]:
-    """Compare row identity and declared numeric fields without hiding gaps."""
+    """Compare row identity and declared numeric fields without hiding gaps.
+
+    Args:
+        native: Bar frame from the native timeframe file, indexed by bar open time.
+        derived: Bar frame resampled from M1 data, indexed by bar open time.
+        columns: Columns to compare. A column absent from either frame is listed under
+            ``missing_comparison_columns`` and skipped.
+
+    Returns:
+        Dict with row counts and first and last timestamps for each frame, the counts of timestamps
+        present in only one frame, ``missing_comparison_columns``, and ``field_comparisons``. Each
+        field entry holds the compared row count, mismatch row count, maximum absolute delta over
+        finite pairs, and the first mismatch timestamp. Values match when both are NaN or they are
+        close within a relative and absolute tolerance of 1e-10.
+    """
     missing_native = derived.index.difference(native.index)
     extra_native = native.index.difference(derived.index)
     common = native.index.intersection(derived.index).sort_values()
@@ -116,7 +137,18 @@ def compare_bar_frames(
 def compare_spread_aggregations(
     native: pd.DataFrame, m1: pd.DataFrame, timeframe: str
 ) -> dict[str, Any]:
-    """Compare native spread with M1 mean and last-value aggregation separately."""
+    """Compare native spread with M1 mean and last-value aggregation separately.
+
+    Args:
+        native: Native timeframe bar frame that carries a ``spread`` column.
+        m1: M1 bar frame that carries a ``spread`` column.
+        timeframe: Timeframe key in ``RULES``, such as ``H1``, used to resample M1 spread.
+
+    Returns:
+        Dict with ``status``, one of ``missing_spread_source``, ``matches_m1_mean_and_last``,
+        ``matches_m1_mean``, ``matches_m1_last``, or ``differs_from_m1_mean_and_last``, plus the
+        mean and last-value comparison entries against the native spread.
+    """
     if "spread" not in native.columns or "spread" not in m1.columns:
         return {
             "status": "missing_spread_source",
@@ -158,7 +190,21 @@ def availability_summary(
     scheduled_closes: dict[str, str],
     session_start: str,
 ) -> dict[str, Any]:
-    """Measure the first M1 timestamp at or after each higher-bar close."""
+    """Measure the first M1 timestamp at or after each higher-bar close.
+
+    Args:
+        m1: M1 bar frame indexed by bar open time. Its timestamps define availability.
+        timeframe_bars: Higher-timeframe bar frame whose close times are measured.
+        timeframe: Timeframe key in ``RULES``.
+        scheduled_closes: Configured session close map passed to ``timeframe_close_times``.
+        session_start: Session start time string passed to ``timeframe_close_times``.
+
+    Returns:
+        Dict with the number of higher-timeframe rows, rows with no later M1 bar, rows whose first
+        visible M1 bar is exactly at close, rows whose first visible M1 bar is after close, the
+        maximum first-M1 delay in seconds, and p50, p90, and p99 delay quantiles in seconds. Delay
+        values are ``None`` when no delay is observed.
+    """
     close_times = timeframe_close_times(
         timeframe_bars,
         timeframe,
@@ -196,7 +242,21 @@ def source_row_coverage_summary(
     scheduled_closes: dict[str, str],
     session_start: str,
 ) -> dict[str, Any]:
-    """Compare observed M1 rows in each HTF interval with its nominal minute grid."""
+    """Compare observed M1 rows in each HTF interval with its nominal minute grid.
+
+    Args:
+        m1: M1 bar frame indexed by bar open time, whose rows are counted per interval.
+        timeframe_bars: Higher-timeframe bar frame whose open times define the intervals.
+        timeframe: Timeframe key in ``RULES``.
+        scheduled_closes: Configured session close map passed to ``timeframe_close_times``.
+        session_start: Session start time string passed to ``timeframe_close_times``.
+
+    Returns:
+        Dict comparing observed M1 row counts with the nominal one-minute grid in each bar interval,
+        including counts of short, over-full, and empty bars, the first short bar timestamp, and
+        minimum, median, and maximum summaries of observed rows, expected rows, and the
+        observed-to-expected ratio.
+    """
     close_times = timeframe_close_times(
         timeframe_bars,
         timeframe,
@@ -264,7 +324,19 @@ def source_row_coverage_summary(
 
 
 def configured_path(root: Path, raw_dir: str, filename: str) -> Path:
-    """Resolve one configured relative market-input path."""
+    """Resolve one configured relative market-input path.
+
+    Args:
+        root: Repository root. The resolved path must lie inside it.
+        raw_dir: Configured raw data directory, relative to ``root``.
+        filename: Configured file name inside ``raw_dir``.
+
+    Returns:
+        Resolved absolute path to an existing regular file.
+
+    Raises:
+        FileNotFoundError: If the configured timeframe file does not exist.
+    """
     path = (root / raw_dir / filename).resolve()
     path.relative_to(root.resolve())
     if not path.is_file():
@@ -278,7 +350,22 @@ def audit_dataset(
     dataset_name: str,
     dataset: DictConfig,
 ) -> list[dict[str, Any]]:
-    """Audit each configured symbol/timeframe in one split export."""
+    """Audit each configured symbol/timeframe in one split export.
+
+    Args:
+        cfg: Loaded configuration supplying symbols, timezone, derived timeframes, session schedule,
+            and session start.
+        root: Repository root against which the configured raw paths are resolved.
+        dataset_name: Split name, ``training`` or ``testing``. The testing split is labelled
+            ``exposed_report_only`` in the output.
+        dataset: Dataset configuration block with ``raw_dir``, ``m1_files``, and
+            ``timeframe_files``.
+
+    Returns:
+        List with one result dict per configured symbol and timeframe. Each dict holds the origin
+        (native or derived from M1, or missing configuration), source paths and digests, M1
+        coverage, availability, source row coverage, spread comparison, and a status.
+    """
     raw_dir = str(dataset.raw_dir)
     m1_files = dataset.get("m1_files", {})
     timeframe_files = dataset.get("timeframe_files", {})
@@ -387,7 +474,22 @@ def build_report(
     *,
     config_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Load configured local splits and compare all supplied timeframes."""
+    """Load configured local splits and compare all supplied timeframes.
+
+    Args:
+        root: Repository root used to resolve configured paths and the output display paths.
+        config_path: Configuration YAML. When None, ``config/base/default.yaml`` under ``root`` is
+            used. A relative path is resolved against ``root``.
+
+    Returns:
+        Report dict with schema and audit identity fields, the configured clock and timezone
+        metadata, the M1 aggregation policy, and ``timeframes``, the concatenated results of
+        ``audit_dataset`` for the training and testing splits.
+
+    Raises:
+        ValueError: If the configuration has no ``data.datasets`` or the configured dataset split is
+            split is missing.
+    """
     selected_config = config_path or root / "config/base/default.yaml"
     if not selected_config.is_absolute():
         selected_config = root / selected_config
@@ -458,7 +560,11 @@ def build_report(
 
 
 def main() -> int:
-    """Write a machine-readable local parity and first-availability report."""
+    """Write a machine-readable local parity and first-availability report.
+
+    Returns:
+        Process exit status. Always ``0`` on success; failures propagate as exceptions.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "config/base/default.yaml")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)

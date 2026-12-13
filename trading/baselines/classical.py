@@ -16,14 +16,17 @@ from .step_indexed_strategy import BaseStrategy
 
 
 def _ny_session_day(index: pd.DatetimeIndex, tz: str = "Etc/GMT-3") -> pd.Series:
-    """Calendar day of each bar that falls in 16:30–23:00. Else missing.
+    """Label each bar in the NY session window with its local calendar day.
+
+    The window is 16:30 to 23:00 inclusive on the ``tz`` clock. A tz-naive
+    index is localized to ``tz``.
 
     Args:
-        index: Position or label identifying the requested item.
-        tz: Text or path value identifying the tz.
+        index: Bar timestamps.
+        tz: Clock in which the session window is evaluated.
 
     Returns:
-        Result of calendar day of each bar that falls in 16:30–23:00. Else missing.
+        Series on ``index`` holding the normalized local day, or NaT outside the window.
     """
     ts = index.tz_convert(tz) if index.tz is not None else index.tz_localize(tz)
     minutes = ts.hour * 60 + ts.minute
@@ -59,6 +62,10 @@ class BuyAndHoldStrategy(BaseStrategy):
             mode: ``always``, ``intraday``, or ``swing``.
             tz: Session clock. Broker time for the configured market data is ``Etc/GMT-3``.
             entry_from: Earliest absolute bar index eligible for the single swing entry.
+
+        Raises:
+            ValueError: If ``mode`` is unknown, ``always`` lacks ``n_bars``, or
+                ``intraday``/``swing`` lacks ``bars`` with a DatetimeIndex.
         """
         if mode not in {"always", "intraday", "swing"}:
             raise ValueError(f"unknown buy-and-hold mode: {mode}")
@@ -86,13 +93,14 @@ class BuyAndHoldStrategy(BaseStrategy):
         super().__init__(len(self._signals))
 
     def _signal(self, idx: int) -> float:
-        """Process BuyAndHoldStrategy.
+        """Return the long request for bar ``idx``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Absolute bar index; ignored in ``always`` mode.
 
         Returns:
-            Numeric result returned by ``_signal``.
+            The constant ``size`` in ``always`` mode, else the precomputed
+            per-bar request (``size`` on entry bars, 0.0 elsewhere).
         """
         if self._signals is None:
             return self._size
@@ -124,6 +132,10 @@ class EMAMACDRSIStrategy(BaseStrategy):
             rsi_period: RSI lookback.
             rsi_overbought: Block new longs above this RSI.
             rsi_oversold: Block new shorts below this RSI.
+
+        Note:
+            Signals at bar ``t`` use the close of bar ``t``; the strategy
+            interface acts on the completed bar.
         """
         close = bars["close"].astype(float)
         ema_f = close.ewm(span=ema_fast, adjust=False).mean()
@@ -143,13 +155,13 @@ class EMAMACDRSIStrategy(BaseStrategy):
         super().__init__(len(self._signals))
 
     def _signal(self, idx: int) -> float:
-        """Process EMAMACDRSIStrategy.
+        """Return the precomputed trend action for bar ``idx``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Absolute bar index.
 
         Returns:
-            Numeric result returned by ``_signal``.
+            ``1.0`` long, ``-1.0`` short, or ``0.0`` hold.
         """
         return float(self._signals[idx])
 
@@ -169,6 +181,9 @@ class SessionMomentumStrategy(BaseStrategy):
         Args:
             bars: OHLCV frame with a DatetimeIndex and a ``close`` column.
             tz: Session clock. Broker time for the configured market data is ``Etc/GMT-3``.
+
+        Raises:
+            ValueError: If ``bars`` does not have a DatetimeIndex.
         """
         if not isinstance(bars.index, pd.DatetimeIndex):
             raise ValueError("session momentum requires a DatetimeIndex")
@@ -198,12 +213,13 @@ class SessionMomentumStrategy(BaseStrategy):
         super().__init__(len(self._signals))
 
     def _signal(self, idx: int) -> float:
-        """Process SessionMomentumStrategy.
+        """Return the precomputed session-momentum action for bar ``idx``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Absolute bar index.
 
         Returns:
-            Numeric result returned by ``_signal``.
+            Sign of the previous session's return for bars inside a session,
+            ``0.0`` for the first session and for bars outside any session.
         """
         return float(self._signals[idx])

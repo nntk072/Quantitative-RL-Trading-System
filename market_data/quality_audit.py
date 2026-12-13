@@ -56,7 +56,11 @@ def _timestamp_columns(header: list[str]) -> tuple[str, str | None]:
         header: Column names read from a tab-separated market export.
 
     Returns:
-        DATE column name and the TIME column name, if present.
+        DATE column name and the TIME column name, or ``None`` when there is no TIME column.
+        Names match case-insensitively with or without angle brackets.
+
+    Raises:
+        ValueError: If no DATE column is present.
     """
     upper = {name.upper(): name for name in header}
     date_name = upper.get("<DATE>") or upper.get("DATE")
@@ -221,6 +225,9 @@ def scan_csv(
 ) -> dict[str, Any]:
     """Stream one market export and summarize its structural data quality.
 
+    The export kind is inferred from the header: ``<BID>`` and ``<ASK>`` columns mean ticks,
+    anything else is treated as bars.
+
     Args:
         path: Market bar or tick export to scan.
         chunksize: Maximum rows parsed at once.
@@ -230,6 +237,12 @@ def scan_csv(
 
     Returns:
         Counts, bounds, and observed quality diagnostics for the source file.
+
+    Raises:
+        ValueError: If the header has no DATE column, tick exports lack ``BID``, ``ASK``, ``LAST``
+            or
+            ``VOLUME``, bar exports lack ``OPEN``, ``HIGH``, ``LOW`` or ``CLOSE``, or an unexpected
+            tick-flag cross-tab key appears.
     """
     with path.open(encoding="utf-8-sig") as stream:
         header = [value.strip() for value in stream.readline().rstrip("\r\n").split("\t")]
@@ -388,7 +401,7 @@ def scan_csv(
                 for group_key, count in cross_tab.items():
                     if (
                         not isinstance(group_key, tuple) or len(group_key) != 2
-                    ):  # pragma: no cover - value_counts keys are 2-tuples
+                    ):  # pragma: no cover -- value_counts keys are 2-tuples
                         raise ValueError("unexpected tick flag cross-tab key")
                     flag, side = group_key
                     flag_quote_side_counts[(str(flag), str(side))] += int(count)
@@ -718,7 +731,13 @@ def build_report(campaign_path: Path, *, chunksize: int = CHUNK_ROWS) -> dict[st
 
 
 def main() -> None:
-    """Run the campaign input audit CLI and write its report once."""
+    """Run the campaign input audit CLI and write its report once.
+
+    Prints a JSON summary of the headline counts and the report path.
+
+    Raises:
+        FileExistsError: If the output path already exists; existing evidence is never overwritten.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)

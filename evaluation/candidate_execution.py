@@ -267,6 +267,11 @@ def replay_candidate_proposal(
 
     Returns:
         Conditional outcome status, timestamps, prices, and net-R result.
+
+    Raises:
+        ValueError: If a replay option is non-positive, non-finite, negative where forbidden, or not
+            boolean; if an execution cost or the contract size is invalid; or if the quote-coverage
+            cutoff precedes the eligible action time.
     """
     if (
         not isinstance(max_quote_wait_ms, (int, np.integer))

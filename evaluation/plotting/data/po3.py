@@ -27,11 +27,11 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_size, figure_style
 from features.po3.zones import FVGZone, build_fvg_zones_for_plot
 
 log = logging.getLogger(__name__)
 
-# Zone colors (matched to the repo's LONG/SHORT theme).
 HTF_FVG_BULL_COLOR = "#1b7a3d"  # darker green  (M15 imbalance)
 HTF_FVG_BEAR_COLOR = "#b33131"  # darker red    (M15 imbalance)
 LTF_IFVG_BULL_COLOR = "#81d4a8"  # light green  (confirmed M5 IFVG)
@@ -46,10 +46,10 @@ def _resample_ohlc(bars: pd.DataFrame, candle_tf: str) -> pd.DataFrame:
 
     Args:
         bars: Market bars to process.
-        candle_tf: Text or path value identifying the candle tf.
+        candle_tf: Candle timeframe label, for example ``'5min'``.
 
     Returns:
-        DataFrame returned by ``_resample_ohlc``.
+        OHLC bars resampled to ``candle_tf``, without empty candles.
     """
     ohlcv = bars[["open", "high", "low", "close"]].copy()
     agg_spec: dict[str, str] = {"open": "first", "high": "max", "low": "min", "close": "last"}
@@ -67,8 +67,8 @@ def _draw_candles(ax: Axes, ohlcv: pd.DataFrame) -> None:
     paints the chart as solid blobs.
 
     Args:
-        ax: Ax used by the operation described above.
-        ohlcv: Tabular data used for the ohlcv.
+        ax: Matplotlib axes to draw on.
+        ohlcv: OHLC bar DataFrame, indexed by bar timestamp.
     """
     xs = np.asarray(mdates.date2num(ohlcv.index), dtype=float)  # type: ignore[no-untyped-call,type-var]
     spacing = float(np.median(np.diff(xs))) if len(xs) >= 2 else 1.0 / (24.0 * 60.0)
@@ -96,13 +96,13 @@ def _draw_candles(ax: Axes, ohlcv: pd.DataFrame) -> None:
 
 
 def _zone_color(zone: FVGZone) -> str:
-    """Process color.
+    """Return the fill colour for the zone's direction.
 
     Args:
-        zone: Zone used by the operation described above.
+        zone: Zone object to draw.
 
     Returns:
-        Text returned by ``_zone_color``.
+        Fill colour for the zone's direction.
     """
     if zone.kind == "htf_fvg":
         return HTF_FVG_BULL_COLOR if zone.side == "bullish" else HTF_FVG_BEAR_COLOR
@@ -113,10 +113,10 @@ def _candle_half_width(ohlcv: pd.DataFrame) -> float:
     """Half candle body width in matplotlib date units (matches ``_draw_candles``).
 
     Args:
-        ohlcv: Tabular data used for the ohlcv.
+        ohlcv: OHLC bar DataFrame, indexed by bar timestamp.
 
     Returns:
-        Numeric result returned by ``_candle_half_width``.
+        Half the candle width in matplotlib date units.
     """
     xs = np.asarray(mdates.date2num(ohlcv.index), dtype=float)  # type: ignore[no-untyped-call,type-var]
     spacing = float(np.median(np.diff(xs))) if len(xs) >= 2 else 1.0 / (24.0 * 60.0)
@@ -127,12 +127,12 @@ def _snap_ts_to_candle_x(ts: pd.Timestamp, ohlcv: pd.DataFrame, *, side: str) ->
     """Map a zone timestamp to the left (``side='left'``) or right candle edge.
 
     Args:
-        ts: Ts used by the operation described above.
-        ohlcv: Tabular data used for the ohlcv.
-        side: Text or path value identifying the side.
+        ts: Timestamp to convert.
+        ohlcv: OHLC bar DataFrame, indexed by bar timestamp.
+        side: Candle edge: ``'left'`` or ``'right'``.
 
     Returns:
-        Numeric result returned by ``_snap_ts_to_candle_x``.
+        Date-number x coordinate of the candle nearest to ``ts`` on the chosen ``side``.
     """
     idx = ohlcv.index
     loc = int(idx.searchsorted(ts, side="left"))
@@ -149,9 +149,9 @@ def _draw_zones(ax: Axes, zones: list[FVGZone], ohlcv: pd.DataFrame) -> None:
     """Overlay translucent zone rectangles snapped to displayed candle edges.
 
     Args:
-        ax: Ax used by the operation described above.
-        zones: Items supplied for the zones, in input order.
-        ohlcv: Tabular data used for the ohlcv.
+        ax: Matplotlib axes to draw on.
+        zones: Zone objects to draw.
+        ohlcv: OHLC bar DataFrame, indexed by bar timestamp.
     """
     if not zones:
         return
@@ -167,7 +167,6 @@ def _draw_zones(ax: Axes, zones: list[FVGZone], ohlcv: pd.DataFrame) -> None:
         x1 = min(_snap_ts_to_candle_x(zone.end_ts, ohlcv, side="right"), x_max)
         if x1 <= x0:
             continue
-            # Filled (invalidated) zones are faded more than active ones.
         alpha = 0.28 if zone.invalidated else 0.40
         color = _zone_color(zone)
         ax.add_patch(
@@ -187,9 +186,9 @@ def _draw_entries(ax: Axes, signals: pd.DataFrame, ohlcv: pd.DataFrame) -> None:
     """Scatter entry markers at the containing candle's close.
 
     Args:
-        ax: Ax used by the operation described above.
-        signals: Tabular data used for the signals.
-        ohlcv: Tabular data used for the ohlcv.
+        ax: Matplotlib axes to draw on.
+        signals: Signal table with one row per signal.
+        ohlcv: OHLC bar DataFrame, indexed by bar timestamp.
     """
     for col, marker, color in (
         ("entry_long", "^", ENTRY_LONG_COLOR),
@@ -218,6 +217,7 @@ def _draw_entries(ax: Axes, signals: pd.DataFrame, ohlcv: pd.DataFrame) -> None:
             ax.scatter(xs, ys, marker=marker, s=55, color=color, zorder=5, label=col)
 
 
+@figure_style
 def plot_fvg_signals(
     bars: pd.DataFrame,
     signals: pd.DataFrame,
@@ -256,7 +256,10 @@ def plot_fvg_signals(
         max_zones: Optional cap on the number of zones drawn.
 
     Returns:
-        Result of render PO3/IFVG signals on a candlestick chart.
+        Figure with the candlestick chart, the FVG and IFVG zones, and the signal markers.
+
+    Raises:
+        ValueError: If no bars or candles remain after applying the window or resampling.
     """
     _apply_style()
 
@@ -286,14 +289,13 @@ def plot_fvg_signals(
     if ohlcv.empty:
         raise ValueError("No candles to plot after resampling.")
 
-    fig, ax = plt.subplots(figsize=(14, 7))
+    fig, ax = plt.subplots(figsize=figure_size(14, 7))
     _draw_candles(ax, ohlcv)
     _draw_zones(ax, zones, ohlcv)
 
     if show_entries:
         _draw_entries(ax, signals, ohlcv)
 
-        # Legend with representative proxies.
     handles: list[Any] = [
         Rectangle((0, 0), 1, 1, facecolor=HTF_FVG_BULL_COLOR, alpha=0.4, label="HTF bullish FVG"),
         Rectangle((0, 0), 1, 1, facecolor=HTF_FVG_BEAR_COLOR, alpha=0.4, label="HTF bearish FVG"),
@@ -323,7 +325,7 @@ def plot_fvg_signals(
             handles.append(
                 Line2D([], [], marker="v", color=ENTRY_SHORT_COLOR, ls="None", label="Short entry")
             )
-    ax.legend(handles=handles, fontsize=8, loc="best", framealpha=0.9)
+    ax.legend(handles=handles, fontsize=NOTE_SIZE, loc="best", framealpha=0.9)
 
     ax.set_title("PO3 (AMD) + HTF/LTF IFVG Signals")
     ax.set_ylabel("Price")
@@ -335,12 +337,12 @@ def plot_fvg_signals(
     )
     ax.grid(True, which="both", alpha=0.2)
 
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_annotated_ny_session(
     bars: pd.DataFrame,
     features: pd.DataFrame,
@@ -357,15 +359,18 @@ def plot_annotated_ny_session(
 
     Args:
         bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        day: Day used by the operation described above.
+        features: Feature DataFrame indexed by bar timestamp.
+        day: Calendar day to draw.
         rr_ratio: Numeric value used for the rr ratio.
-        candle_tf: Text or path value identifying the candle tf.
-        out_path: Path or filename identifying the out.
+        candle_tf: Candle timeframe label, for example ``'5min'``.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of nY-window pedagogy chart: Asian range, IFVG, entry, structural SL, RR TP.
+        Figure with the annotated NY-window chart: Asian range, IFVG, entry, structural SL and RR TP.
+
+    Raises:
+        ValueError: If the day has no NY-session bars.
     """
     from evaluation.plotting.data.exploration import _slice_ny_day
     from market_data.transforms.sessions import ny_session_mask
@@ -390,7 +395,6 @@ def plot_annotated_ny_session(
         max_zones=6,
     )
     ax = fig.axes[0]
-    # Asian range + first entry SL/TP (RR, not 3-scale).
     for col, style in (("asian_high", "--"), ("asian_low", "--")):
         if col in features.columns:
             val = features[col].reindex(plot_bars.index).dropna()

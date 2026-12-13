@@ -24,14 +24,14 @@ class MarketDataSource(Protocol):
         """Return the broker symbol represented by this data source.
 
         Returns:
-            Text returned by ``get_symbol``.
+            Symbol name the source serves.
         """
 
     def get_data(self) -> pd.DataFrame:
         """Return the latest market bars available for the configured symbol.
 
         Returns:
-            DataFrame returned by ``get_data``.
+            Bar data frame the source currently holds.
         """
 
 
@@ -42,7 +42,7 @@ class LiveStrategy(Protocol):
         """Return the instrument and its current directional signal.
 
         Returns:
-            Values returned by ``signal``, in the declared order.
+            Instrument symbol and its current directional signal.
         """
 
 

@@ -41,6 +41,7 @@ def _trade_pnls(path: Path) -> np.ndarray:
 
 
 def main() -> None:
+    """Compute the deflated Sharpe family statistics and print the result."""
     root = ROOT / "outputs" / "rescore_sl_fill"
     rows = []
     for name in FAMILY:

@@ -19,10 +19,10 @@ def pair_trades(trades: pd.DataFrame) -> list[tuple[pd.Series, pd.Series]]:
     with a different order's PnL on the chart).
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        Values returned by ``pair_trades``, in the declared order.
+        List of ``(open_row, close_row)`` pairs in trade order.
     """
     if "bar" in trades.columns and trades["bar"].notna().any():
         trades = trades.sort_values("bar", kind="stable")

@@ -9,9 +9,10 @@ from integrations.mt5.domain.volatility_analyzer import VolatilityAnalyzer
 
 
 class MultiSymbolManager:
-    """Manage multiple symbol data sources and their configurations.
+    """Own one ``MT5Data`` source and one volatility metric set per symbol.
 
-    Handles symbol selection, data fetching, and volatility analysis.
+    Symbols the terminal cannot select are skipped with a warning, so
+    ``data_sources`` can hold fewer entries than ``symbols``.
     """
 
     def __init__(
@@ -23,15 +24,20 @@ class MultiSymbolManager:
         symbols: list[str],
         timeframe: int = mt5.TIMEFRAME_H1,
     ):
-        """Initialize Multi-Symbol Manager.
+        """Log in, then create a data source for each symbol the terminal can select.
 
         Args:
-            login: MT5 account login
-            server: MT5 server name
-            password: MT5 account password
-            terminal_path: Path to MT5 terminal executable
-            symbols: List of symbols to manage
-            timeframe: MT5 timeframe for data
+            login: MT5 account login.
+            server: MT5 server name.
+            password: MT5 account password.
+            terminal_path: Path to the MetaTrader terminal executable.
+            symbols: Symbols to manage. The list is stored by reference, so
+                ``add_symbol`` and ``remove_symbol`` change it.
+            timeframe: MetaTrader ``TIMEFRAME_*`` constant for every data source.
+
+        Raises:
+            ValueError: If ``login`` is not an integer account number.
+            RuntimeError: If the terminal fails to initialize or the login is rejected.
         """
         self.login = login
         self.server = server
@@ -40,7 +46,6 @@ class MultiSymbolManager:
         self.symbols = symbols
         self.timeframe = timeframe
 
-        # Initialize/login once per process (safe to call multiple times)
         ensure_mt5_logged_in(
             login=login,
             password=password,
@@ -48,17 +53,19 @@ class MultiSymbolManager:
             terminal_path=terminal_path,
         )
 
-        # Initialize data sources for each symbol
         self.data_sources: dict[str, MT5Data] = {}
         self.volatility_metrics: dict[str, dict[str, Any]] = {}
 
         self._initialize_data_sources()
 
     def _initialize_data_sources(self) -> None:
-        """Initialize data sources for all symbols."""
+        """Create a data source for each configured symbol that the terminal can select.
+
+        Symbols that cannot be selected are skipped with a warning. Exceptions
+        are logged per symbol and do not stop the loop.
+        """
         for symbol in self.symbols:
             try:
-                # Select symbol in MT5
                 if not mt5.symbol_select(symbol, True):
                     logger.warning(f"Symbol {symbol} not available, skipping")
                     continue
@@ -72,13 +79,13 @@ class MultiSymbolManager:
                 logger.error(f"Error initializing data source for {symbol}: {e}")
 
     def get_data_source(self, symbol: str) -> MT5Data | None:
-        """Get data source for a symbol.
+        """Return the data source for one symbol.
 
         Args:
-            symbol: Trading symbol
+            symbol: Trading symbol.
 
         Returns:
-            MT5Data instance or None if not found
+            The ``MT5Data`` for ``symbol``, or ``None`` when the symbol is not managed.
         """
         return self.data_sources.get(symbol)
 
@@ -91,10 +98,14 @@ class MultiSymbolManager:
         return self.data_sources.copy()
 
     def update_volatility_metrics(self, analyzer: VolatilityAnalyzer) -> None:
-        """Update volatility metrics for all symbols.
+        """Recompute volatility metrics for every managed symbol.
+
+        A symbol whose analysis returns ``None`` or raises keeps the metrics
+        stored by an earlier call. Stale metrics can therefore keep feeding the
+        sizing path after a failed refresh.
 
         Args:
-            analyzer: VolatilityAnalyzer instance
+            analyzer: Analyzer that computes the metrics.
         """
         for symbol in self.symbols:
             try:
@@ -124,20 +135,20 @@ class MultiSymbolManager:
         return self.volatility_metrics.copy()
 
     def add_symbol(self, symbol: str) -> bool:
-        """Add a new symbol to the manager.
+        """Start managing a symbol, creating its data source and appending it to ``symbols``.
 
         Args:
-            symbol: Trading symbol to add
+            symbol: Trading symbol to add.
 
         Returns:
-            True if successfully added, False otherwise
+            ``True`` when the symbol was added, or was already managed (nothing changes).
+            ``False`` when the terminal cannot select it or creating the source raises.
         """
         if symbol in self.data_sources:
             logger.warning(f"Symbol {symbol} already exists")
             return True
 
         try:
-            # Select symbol in MT5
             if not mt5.symbol_select(symbol, True):
                 logger.error(f"Symbol {symbol} not available")
                 return False
@@ -154,13 +165,14 @@ class MultiSymbolManager:
             return False
 
     def remove_symbol(self, symbol: str) -> bool:
-        """Remove a symbol from the manager.
+        """Stop managing a symbol and drop its data source and metrics.
 
         Args:
-            symbol: Trading symbol to remove
+            symbol: Trading symbol to remove.
 
         Returns:
-            True if successfully removed, False otherwise
+            ``True`` when the symbol was removed. ``False`` when it was not managed
+            or the removal raises.
         """
         if symbol not in self.data_sources:
             logger.warning(f"Symbol {symbol} not found")
@@ -195,5 +207,10 @@ class MultiSymbolManager:
         return list(self.data_sources.keys())
 
     def __del__(self) -> None:
-        """Cleanup MT5 connection."""
+        """Call ``mt5.shutdown()`` when the manager is garbage collected.
+
+        Warning: ``mt5.shutdown()`` closes the terminal connection for the whole
+        process. Other analyzers and managers that share it are affected when
+        this object is collected.
+        """
         mt5.shutdown()

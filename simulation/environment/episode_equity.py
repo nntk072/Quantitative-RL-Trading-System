@@ -9,13 +9,13 @@ import pandas as pd
 
 
 def equity_slope(equity: pd.Series | np.ndarray[Any, Any]) -> float:
-    """Least-squares slope of equity against bar order. Flat is 0.
+    """Return the least-squares slope of equity against bar order.
 
     Args:
-        equity: Current account equity in account currency.
+        equity: Equity path in account currency, one value per step.
 
     Returns:
-        Numeric result returned by ``equity_slope``.
+        Slope in account currency per step; ``0.0`` for fewer than two points or any non-finite value.
     """
     y = np.asarray(equity, dtype=float)
     if y.size < 2 or not np.isfinite(y).all():
@@ -36,20 +36,25 @@ def assess_equity_snapshot(
     peak_eod_trailing_dd_limit_usd: float = 0.0,
     max_peak_eod_trailing_dd_usd: float = 0.0,
 ) -> dict[str, Any]:
-    """Report policy fit and hard-risk survival separately with equity diagnostics.
+    """Report policy fit and hard-risk survival separately, with equity diagnostics.
+
+    A rule is checked only when its limit is positive. The result is ``ok`` when the percentage
+    peak-drawdown rule, the dollar end-of-day peak-drawdown rule (inclusive of the limit) and
+    the hard-risk (no breach) condition all hold; ``reason`` lists the failures.
 
     Args:
-        end_equity: Numeric value used for the end equity.
-        initial: Numeric value used for the initial.
-        slope: Numeric value used for the slope.
-        max_peak_trailing_dd: Numeric value used for the max peak trailing dd.
-        breached: Whether to enable or require the breached.
-        peak_trailing_dd_limit: Numeric value used for the peak trailing dd limit.
-        peak_eod_trailing_dd_limit_usd: Numeric value used for the peak eod trailing dd limit usd.
-        max_peak_eod_trailing_dd_usd: Numeric value used for the max peak eod trailing dd usd.
+        end_equity: Final equity in account currency.
+        initial: Starting equity in account currency.
+        slope: Equity slope from :func:`equity_slope`.
+        max_peak_trailing_dd: Largest peak-to-trough drawdown as a fraction of the peak.
+        breached: Whether a hard risk breach occurred.
+        peak_trailing_dd_limit: Percentage peak-drawdown limit; ``0`` disables the rule.
+        peak_eod_trailing_dd_limit_usd: Dollar end-of-day drawdown limit; ``0`` disables the rule.
+        max_peak_eod_trailing_dd_usd: Largest observed end-of-day drawdown in dollars.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Dict with ``ok``, equity and drawdown values, the per-rule enabled and ok flags,
+        ``breached`` and a comma-joined ``reason`` (``"ok"`` when nothing failed).
     """
     end = float(end_equity)
     start = float(initial)
@@ -96,23 +101,23 @@ def assess_train_equity(
     peak_eod_trailing_dd_limit_usd: float = 0.0,
     max_peak_eod_trailing_dd_usd: float = 0.0,
 ) -> dict[str, Any]:
-    """Return policy-fit and hard-risk diagnostics plus PnL/drawdown metrics.
+    """Return policy-fit and hard-risk diagnostics plus PnL and drawdown metrics for an equity path.
 
     ``peak_trailing_dd_limit`` activates the intraday percentage rule, while
-    ``peak_eod_trailing_dd_limit_usd`` activates the fixed-dollar EOD rule.
-    A zero limit disables that rule. A policy miss is a diagnostic, not a
-    reason to stop PPO optimization.
+    ``peak_eod_trailing_dd_limit_usd`` activates the fixed-dollar end-of-day rule. A zero limit
+    disables that rule. A policy miss is a diagnostic, not a reason to stop PPO optimization.
 
     Args:
-        equity: Current account equity in account currency.
-        initial: Numeric value used for the initial.
-        breached: Whether to enable or require the breached.
-        peak_trailing_dd_limit: Numeric value used for the peak trailing dd limit.
-        peak_eod_trailing_dd_limit_usd: Numeric value used for the peak eod trailing dd limit usd.
-        max_peak_eod_trailing_dd_usd: Numeric value used for the max peak eod trailing dd usd.
+        equity: Equity path in account currency.
+        initial: Starting equity in account currency.
+        breached: Whether a hard risk breach occurred.
+        peak_trailing_dd_limit: Percentage peak-drawdown limit; ``0`` disables the rule.
+        peak_eod_trailing_dd_limit_usd: Dollar end-of-day drawdown limit; ``0`` disables the rule.
+        max_peak_eod_trailing_dd_usd: Largest observed end-of-day drawdown in dollars.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The mapping produced by :func:`assess_equity_snapshot`; for an empty path, a not-ok
+        mapping with reason ``empty_equity``.
     """
     if equity is None or len(equity) == 0:
         return {
@@ -142,13 +147,13 @@ def assess_train_equity(
 
 
 def _max_peak_trailing_dd(equity: pd.Series | np.ndarray[Any, Any]) -> float:
-    """Largest peak-to-trough drawdown on the path, as a fraction of the peak.
+    """Return the largest peak-to-trough drawdown on the path as a fraction of the running peak.
 
     Args:
-        equity: Current account equity in account currency.
+        equity: Equity path in account currency.
 
     Returns:
-        Numeric result returned by ``_max_peak_trailing_dd``.
+        Maximum fractional drawdown; ``0.0`` for an empty path.
     """
     y = np.asarray(equity, dtype=float)
     if y.size == 0:

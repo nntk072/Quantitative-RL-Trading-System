@@ -12,6 +12,7 @@ from trading.execution import (
     TRADE_CASHFLOW_SCHEMA_VERSION,
     Broker,
     Position,
+    adverse_points_vs_reference,
     adverse_tick_fill_quote,
     undo_adverse_quote_level_slippage,
 )
@@ -32,6 +33,8 @@ def _needs_adverse_market_slippage(record: Mapping[str, Any]) -> bool:
     Returns:
         Whether the close quote receives the configured market slippage.
     """
+    if record.get("type") in {"tp_close", "tp_partial_close"}:
+        return False  # a target is a resting limit fill: no adverse slippage
     source = record.get("fill_quote_source")
     if source == "tick":
         return True
@@ -120,14 +123,24 @@ def stamp_exit(
     record: dict[str, Any],
     fill_price: float,
 ) -> None:
-    """Attach one exactly-once fill and completed-position accounting row.
+    """Stamp one close fill with identity, size, and cashflow fields, mutating ``record`` and ``pos``.
+
+    Fills in missing execution metadata from ``state.current_execution_meta``, derives the
+    closed size as the initial size minus already-filled size minus remaining size, advances
+    ``pos.filled_size`` and ``pos.fill_count``, and assigns ``position_id``/``fill_id`` on
+    first use. Gross price PnL uses the entry-to-fill price move, direction, closed size,
+    contract size, and point value. The exit commission and the allocated entry commission
+    both come from ``cost_model.total_cost(close_size)``; ``net_pnl`` is the broker ``pnl``
+    already on ``record`` minus that entry allocation, and is accumulated on the position.
+    ``position_net_pnl`` is written only when the position is fully closed.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        pos: Pos used by the operation described above.
-        record: Key-value data used for the record.
-        fill_price: Numeric value used for the fill price.
+        state: Backtest state; ``current_execution_meta`` and ``position_sequence`` are read.
+        settings: Backtest settings supplying contract size and the cost model.
+        pos: Position being closed; ``filled_size``, ``fill_count``, ``position_id`` and
+            ``position_net_pnl`` are updated in place.
+        record: Close-event row updated in place; must hold the broker ``pnl`` when present.
+        fill_price: Executed exit price in index points.
     """
     for key, value in state.current_execution_meta.items():
         record.setdefault(key, value)
@@ -178,6 +191,26 @@ def stamp_exit(
         record["position_net_pnl"] = pos.position_net_pnl
 
 
+def _bar_close_reference(settings: BacktestSettings, record: Mapping[str, Any]) -> float:
+    """Return the close of the bar in which a market close happened.
+
+    This is the reference price for measuring a tick-based slippage move.
+
+    Args:
+        settings: Backtest settings carrying the bar closes.
+        record: Close-event fields with the bar index under ``bar``.
+
+    Returns:
+        Close price of the record's bar.
+
+    Raises:
+        ValueError: If ``settings.bar_closes`` is not set.
+    """
+    if settings.bar_closes is None:
+        raise ValueError("tick-based market closes need settings.bar_closes")
+    return float(settings.bar_closes[int(record["bar"])])
+
+
 def _record_close(
     state: BacktestState,
     settings: BacktestSettings,
@@ -189,17 +222,26 @@ def _record_close(
     *,
     size: float | None = None,
 ) -> None:
-    """Record close.
+    """Close ``position`` at ``quote``, record fill-cost provenance, and append the close row.
+
+    Decides where adverse slippage applies. Tick execution and bar-open discretionary
+    closes receive adverse slippage here: the configured tick slippage, capped at the
+    adverse move from the reference price (the stop level for a stop close, otherwise the
+    bar close). Protective OHLC fills already carry the cost-model slippage in their quote,
+    so it is undone only to report the pre-execution quote and is not applied twice.
+    The broker then closes the position, and the row is stamped by :func:`stamp_exit`,
+    appended to ``state.trade_log``, and the session is added to
+    ``state.sessions_with_trades``. ``state.position`` is cleared when no size remains.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        broker: Broker used by the operation described above.
-        position: Position used by the operation described above.
-        quote: Items supplied for the quote, in input order.
-        record: Key-value data used for the record.
-        session: Session identifier used by the operation.
-        size: Optional position quantity to close; ``None`` closes all remaining size.
+        state: Backtest state whose account, trade log and position are updated.
+        settings: Backtest settings supplying slippage, tick book and cost model.
+        broker: Broker that performs the close and returns realized PnL.
+        position: Open position being closed or partially closed.
+        quote: Executable ``(bid, ask)`` quote in index points before slippage handling.
+        record: Close-event row, updated in place with provenance, PnL, price and equity.
+        session: Session id recorded as having traded.
+        size: Quantity to close; ``None`` closes all remaining size.
     """
     pre_execution_quote = tuple(map(float, quote))
     slippage_applied_now = _needs_adverse_market_slippage(record)
@@ -217,11 +259,25 @@ def _record_close(
     # slippage here. Bar-open discretionary closes also need it, while
     # protective OHLC fills already embed the cost-model adjustment in their
     # trigger/exit quote and must not receive it a second time.
+    tick_slippage = 0.0
     if slippage_applied_now:
+        # Tick-based, as the environment: a stop pays the tick move beyond its level, capped.
+        tick_slippage = float(settings.tick_fill_slippage_points)
+        if settings.tickbook is not None:
+            if record.get("type") == "stop_close" and position.sl_price is not None:
+                reference = float(position.sl_price)
+            else:
+                reference = _bar_close_reference(settings, record)
+            tick_slippage = min(
+                tick_slippage,
+                adverse_points_vs_reference(
+                    quote, int(position.direction), reference, opening=False
+                ),
+            )
         quote = adverse_tick_fill_quote(
             quote,
             int(position.direction),
-            settings.tick_fill_slippage_points,
+            tick_slippage,
             opening=False,
         )
     elif slippage_baked_into_quote:
@@ -232,7 +288,7 @@ def _record_close(
             opening=False,
         )
     slippage_points_applied = (
-        float(settings.tick_fill_slippage_points)
+        tick_slippage
         if slippage_applied_now
         else float(settings.cost_model.slippage_points)
         if slippage_baked_into_quote

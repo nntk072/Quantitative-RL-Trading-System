@@ -52,6 +52,13 @@ def _path_identity(path: Path) -> str:
 
 
 def _parse_arm(value: str) -> tuple[str, Path, Path]:
+    """Parse a ``NAME=/path/to/fills.csv`` option and locate its ``positions.csv``.
+
+    Raises:
+        argparse.ArgumentTypeError: If the name is not lowercase identifier text, the fills file is
+            is missing or not
+            named ``fills.csv``, or the matching positions file is missing.
+    """
     name, separator, fills_value = value.partition("=")
     if not separator or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
         raise argparse.ArgumentTypeError("arm must be NAME=/path/to/fills.csv")
@@ -65,6 +72,13 @@ def _parse_arm(value: str) -> tuple[str, Path, Path]:
 
 
 def _parse_named_path(value: str) -> tuple[str, Path]:
+    """Parse a ``NAME=/path/to/config.yaml`` option.
+
+    Raises:
+        argparse.ArgumentTypeError: If the name is not lowercase identifier text, or the file is
+            missing or not
+            named ``config.yaml``.
+    """
     name, separator, path_value = value.partition("=")
     if not separator or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
         raise argparse.ArgumentTypeError("config must be NAME=/path/to/config.yaml")
@@ -90,6 +104,11 @@ def _tick_settings(config_path: Path) -> tuple[str, str, float | None]:
 
 
 def _utc_timestamp(value: Any, *, position_id: str, field: str) -> pd.Timestamp:
+    """Parse a position timestamp and require that it carries a timezone.
+
+    Raises:
+        ValueError: If the timestamp has no timezone.
+    """
     timestamp = pd.Timestamp(value)
     if timestamp.tzinfo is None:
         raise ValueError(f"{position_id} {field} is missing a timezone")
@@ -99,6 +118,11 @@ def _utc_timestamp(value: Any, *, position_id: str, field: str) -> pd.Timestamp:
 def _quote_at_exact_time(
     book: TickBook, timestamp: pd.Timestamp, *, position_id: str, event: str
 ) -> tuple[float, float, int]:
+    """Return the bid, ask, and row index of the TickBook quote at an exact timestamp.
+
+    Raises:
+        ValueError: If no TickBook row exists at that exact time.
+    """
     timestamp_ns = timestamp.value
     first = int(np.searchsorted(book._ts, timestamp_ns, side="left"))
     last = int(np.searchsorted(book._ts, timestamp_ns, side="right"))
@@ -117,6 +141,30 @@ def summarize_arm(
     fills_path: Path,
     book: TickBook,
 ) -> pd.DataFrame:
+    """Summarize one arm's positions and fills into a per-position table.
+
+    Each completed position is checked against its fills and the TickBook quotes at its entry and
+    exit times.
+
+    Args:
+        name: Lowercase arm label, used in error messages.
+        positions_path: Arm ``positions.csv`` with one row per position. Rows with a true
+            ``completed`` value are summarized.
+        fills_path: Arm ``fills.csv`` event ledger, linked to positions by ``position_id``.
+        book: Production TickBook whose quotes are checked at each fill's exact tick time.
+
+    Returns:
+        A DataFrame with one row per completed position.
+
+    Raises:
+        ValueError: If the positions or fills lack required columns, position IDs repeat or disagree
+            disagree between the
+            two files, a position lacks one open fill or a close fill, its final close timestamp is
+            invalid, its
+            direction is not -1 or 1, it exits before entry, its quotes or stop geometry disagree
+            with the
+            TickBook, or its modeled stop risk is invalid.
+    """
     positions = pd.read_csv(positions_path, low_memory=False)
     fills = pd.read_csv(fills_path, low_memory=False)
     required_positions = {
@@ -272,6 +320,11 @@ def _distribution(values: pd.Series) -> dict[str, Any]:
 
 
 def _write_csv_exclusive(frame: pd.DataFrame, path: Path) -> str:
+    """Write a DataFrame to a new CSV file and return its SHA-256 hex digest.
+
+    Raises:
+        FileExistsError: If ``path`` already exists. Evidence is never overwritten.
+    """
     payload = frame.to_csv(index=False, lineterminator="\n").encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -298,6 +351,28 @@ def run(
     quality_report_path: Path,
     output_dir: Path,
 ) -> dict[str, Any]:
+    """Summarize the excursions of the given arms and write the evidence packet.
+
+    Args:
+        arms: ``(name, positions_path, fills_path)`` for each arm.
+        configs: ``(name, config_path)`` for each arm; names must match the arm names.
+        tick_csv: TickBook CSV that every arm is evaluated against.
+        quality_report_path: Local quality report that must list the tick CSV with a matching hash.
+        output_dir: Directory for the new evidence packet; it must not exist.
+
+    Returns:
+        The packet summary dict.
+
+    Raises:
+        ValueError: If no arm is given, arm names repeat, configs do not match the arms one to one,
+            one, arms disagree on
+            TickBook timezone or grid, the tick CSV has no matching quality record or a different
+            hash, or an arm's
+            data is invalid (from ``summarize_arm``).
+        FileExistsError: If ``output_dir`` already exists.
+        FileNotFoundError: If the config, tick CSV, or quality report is missing.
+        RuntimeError: If the tick CSV changes while the summary is running.
+    """
     if not arms:
         raise ValueError("at least one --arm is required")
     names = [name for name, _, _ in arms]
@@ -459,6 +534,12 @@ def run(
 
 
 def main() -> None:
+    """Summarize selected policy trade excursions for the given arms and print the packet location.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the arms cannot be summarized (from ``run``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--arm",

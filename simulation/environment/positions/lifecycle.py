@@ -34,17 +34,21 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         event_time: Any = None,
         bar_idx: int | None = None,
     ) -> None:
-        """Record every stop mutation with the first bar on which it applies.
+        """Record a stop mutation with the first bar on which it applies.
+
+        Nothing is logged when the stop did not change or the environment has no trade log. The
+        effective time is the start of the bar after ``bar_idx``, since a stop moved on a bar cannot
+        act on that bar's earlier prices.
 
         Args:
-            pos: Pos used by the operation described above.
-            previous: Previous used by the operation described above.
-            reference: Text or path value identifying the reference.
-            reference_price: Reference price used by the operation described above.
-            reason: Text or path value identifying the reason.
-            buffer_points: Stop buffer used by the operation described above.
-            event_time: Event time used by the operation described above.
-            bar_idx: Bar idx used by the operation described above.
+            pos: Position whose stop moved.
+            previous: Stop price before the change.
+            reference: Name of the level the new stop is anchored to.
+            reference_price: Price of that level.
+            reason: Why the stop moved.
+            buffer_points: Stop buffer in points; defaults to the configured stop buffer.
+            event_time: Time recorded on the event.
+            bar_idx: Bar on which the move was decided.
         """
         if not hasattr(self, "trade_log") or previous == pos.sl_price:
             return
@@ -79,15 +83,15 @@ class PositionRuntimeMixin(RuntimeMixinBase):
     ) -> None:
         """Move the stop to breakeven once the trade has earned its risk.
 
-        Only ever tightens toward entry: never widens a stop and never rewrites
-        a stop that already sits at or beyond breakeven. Disabled when
-        ``breakeven_trigger_r <= 0``.
+        Only ever tightens toward entry: never widens a stop and never rewrites a stop that already
+        sits at or beyond breakeven. Disabled when ``breakeven_trigger_r <= 0`` and applied at most
+        once per position. Mutates the position and logs a stop update.
 
         Args:
-            pos: Pos used by the operation described above.
-            favorable: Numeric value used for the favorable.
-            event_time: Event time used by the operation described above.
-            bar_idx: Bar idx used by the operation described above.
+            pos: Open position.
+            favorable: Best favorable excursion in price points.
+            event_time: Time recorded on the stop-update event.
+            bar_idx: Bar on which the move was decided.
         """
         if self._breakeven_trigger_r <= 0.0 or pos.breakeven_done:
             return
@@ -126,16 +130,17 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         bar_idx: int | None = None,
         event_time: Any = None,
     ) -> None:
-        """Tighten only against a confirmed swing on the protective side.
+        """Tighten the stop only against a confirmed swing on the protective side.
 
-        Swing feature values must already be available at the decision bar;
-        the current tradeable bar close constrains stop geometry when known.
+        Swing feature values must already be available at the decision bar; the current tradeable
+        bar close constrains stop geometry when known. Acts only for positions in ``trailing`` stop
+        mode. Mutates the position and logs a stop update when the stop moved.
 
         Args:
-            pos: Pos used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_idx: Bar idx used by the operation described above.
-            event_time: Event time used by the operation described above.
+            pos: Open position.
+            feat_row: Feature row with ``last_swing_low``, ``last_swing_high`` and ``close``.
+            bar_idx: Bar on which the move was decided.
+            event_time: Time recorded on the stop-update event.
         """
         if pos.sl_mode != "trailing":
             return
@@ -187,8 +192,10 @@ class PositionRuntimeMixin(RuntimeMixinBase):
     def _reorder_tp_levels_safe(self, pos: Position) -> None:
         """Enforce remaining target ordering via the trading domain invariant.
 
+        Mutates the position's target levels in place.
+
         Args:
-            pos: Pos used by the operation described above.
+            pos: Open position.
         """
         cost_model = getattr(self, "cost_model", None)
         point_size = float(getattr(cost_model, "point_size", _PRICE_TOL))
@@ -207,18 +214,21 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         event_time: Any,
         bar_idx: int | None,
     ) -> None:
-        """Record the TP mutation and the first bar on which it can execute.
+        """Record a target mutation and the first bar on which it can execute.
+
+        Also stores ``reference`` on the position's slot reference attribute. Does nothing when the
+        environment has no trade log.
 
         Args:
-            pos: Pos used by the operation described above.
-            slot: Numeric value used for the slot.
-            previous: Numeric value used for the previous.
-            price: Numeric value used for the price.
-            reference: Text or path value identifying the reference.
-            reference_price: Reference price used by the operation described above.
-            reason: Text or path value identifying the reason.
-            event_time: Event time used by the operation described above.
-            bar_idx: Bar idx used by the operation described above.
+            pos: Position whose target moved.
+            slot: Target slot, 1 to 3.
+            previous: Target price before the change.
+            price: New target price.
+            reference: Name of the level the target is anchored to.
+            reference_price: Price of that level.
+            reason: Why the target moved.
+            event_time: Time recorded on the event.
+            bar_idx: Bar on which the move was decided.
         """
         if not hasattr(self, "trade_log"):
             return
@@ -252,18 +262,19 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         event_time: Any = None,
         bar_idx: int | None = None,
     ) -> None:
-        """Pull the nearest unhit TP to entry ± alpha*initial-R, at most once.
+        """Pull the nearest unhit target to entry plus or minus alpha times the initial risk, at most once.
 
-        This legacy ``breakeven`` TP mode does not modify the stop. A pullback
-        level already crossed by the current market is left unchanged to avoid
-        creating a retroactive limit fill.
+        This legacy ``breakeven`` target mode does not modify the stop. The target moves only when it
+        tightens the target and the new level is still ahead of ``current_price``, so a level already
+        crossed by the market is left unchanged to avoid a retroactive limit fill. Mutates the
+        position and logs a target update.
 
         Args:
-            pos: Pos used by the operation described above.
-            favorable: Numeric value used for the favorable.
-            current_price: Current price used by the operation described above.
-            event_time: Event time used by the operation described above.
-            bar_idx: Bar idx used by the operation described above.
+            pos: Open position.
+            favorable: Best favorable excursion in price points (unused by the pull-back level).
+            current_price: Current price; when ``None`` the still-ahead check passes.
+            event_time: Time recorded on the update event.
+            bar_idx: Bar on which the move was decided.
         """
         if not self.allow_agent_tp_mode or pos.tp_breakeven_done:
             return
@@ -273,12 +284,12 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         risk_pts = abs(pos.entry_price - float(sl0))
         if risk_pts <= 0:
             return
-        alpha = self.tp_breakeven_alpha  # config field, default 0.5
+        alpha = self.tp_breakeven_alpha
         if pos.direction == 1:
             new_tp = pos.entry_price + alpha * risk_pts
         else:
             new_tp = pos.entry_price - alpha * risk_pts
-            # Apply only to nearest active TP (tp1 if active, else tp2, else tp3)
+        # Apply only to nearest active TP (tp1 if active, else tp2, else tp3)
         for slot, attr in enumerate(("tp1_price", "tp2_price", "tp3_price"), start=1):
             if pos.tp_hit_mask & (1 << (slot - 1)):
                 continue
@@ -315,13 +326,18 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         event_time: Any = None,
         bar_idx: int | None = None,
     ) -> None:
-        """Extend only the nearest unhit TP to a newer, executable swing.
+        """Extend only the nearest unhit target to a newer, executable swing.
+
+        The candidate level is the confirmed swing rounded outward to a tick (up for longs, down for
+        shorts). It is skipped when it is not beyond the current close, does not improve the slot, or
+        would reach a later active slot's target (within half a tick), because that would discard the
+        later slot's allocated quantity. Mutates the position and logs a target update.
 
         Args:
-            pos: Pos used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            event_time: Event time used by the operation described above.
-            bar_idx: Bar idx used by the operation described above.
+            pos: Open position.
+            feat_row: Feature row with ``last_swing_high``, ``last_swing_low`` and ``close``.
+            event_time: Time recorded on the update event.
+            bar_idx: Bar on which the move was decided.
         """
         if not self.allow_agent_tp_mode or pos.tp_mode != "trailing":
             return
@@ -351,9 +367,9 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         if close is not None and pos.direction * (candidate - close) <= 0:
             return
 
-            # Target slot identities and allocated quantities are stable. One
-            # confirmed swing updates only the nearest remaining slot; later legs
-            # keep their original distinct references and ordering.
+        # Target slot identities and allocated quantities are stable. One
+        # confirmed swing updates only the nearest remaining slot; later legs
+        # keep their original distinct references and ordering.
         for slot in (1, 2, 3):
             if pos.tp_hit_mask & (1 << (slot - 1)):
                 continue
@@ -407,17 +423,25 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         bar_idx: int | None = None,
         fill_time: Any | None = None,
     ) -> None:
-        """Age, stale-progress, breakeven, and max-loss guards for a position.
+        """Run the age, progress, stop-mode, target-mode and adverse-loss guards for a position.
+
+        In order: close when the position is older than the maximum age (strictly greater); update
+        the best favorable and adverse excursions from the bar; advance the stop and target modes
+        forward only unless the agent overrode them; apply breakeven and trailing stops and
+        target adjustments; update the stale-progress counter; close when the adverse notional
+        reaches the end-of-day adverse cut (inclusive); and, on an end-of-day check, close when the
+        stale counter reaches the configured bar count (inclusive). Mutates the position, and may
+        close it.
 
         Args:
-            bar: Bar used by the operation described above.
-            bar_time: Bar time used by the operation described above.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            eod: Whether to enable or require the eod.
-            feat_row: Feature values for the current market bar.
-            bar_idx: Bar idx used by the operation described above.
-            fill_time: Fill time used by the operation described above.
+            bar: Completed market bar.
+            bar_time: Start time of the bar.
+            fill_bid: Bid used for a forced close.
+            fill_ask: Ask used for a forced close.
+            eod: Whether to apply the end-of-day stale-position check.
+            feat_row: Feature row; the bar itself is used when ``None``.
+            bar_idx: Bar index of the decision.
+            fill_time: Fill time for a forced close.
         """
         pos = self.position
         if pos is None:
@@ -455,7 +479,6 @@ class PositionRuntimeMixin(RuntimeMixinBase):
             bar_idx=bar_idx,
             event_time=bar_time,
         )
-        # Advance the TP mode state machine (monotonic: fixed → breakeven → trailing).
         if self.allow_agent_tp_mode and not pos.tp_mode_overridden:
             default_tp = self._default_tp_mode(pos)
             if _TP_MODE_RANK.get(default_tp, 0) > _TP_MODE_RANK.get(pos.tp_mode, 0):
@@ -499,14 +522,17 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         *,
         fill_time: Any | None = None,
     ) -> None:
-        """Process close guard.
+        """Close the open position at a guard-selected quote and log an ``eod_close`` event.
+
+        Under required tick execution the fill uses the first executable tick quote at the order
+        time, with no quote-wait deadline. Does nothing when no position is open.
 
         Args:
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            reason: Text or path value identifying the reason.
-            bar_time: Bar time used by the operation described above.
-            fill_time: Fill time used by the operation described above.
+            fill_bid: Bid for the close.
+            fill_ask: Ask for the close.
+            reason: Guard that fired, stored as the close reason.
+            bar_time: Start time of the bar.
+            fill_time: Time of the fill quote; defaults to one bar after ``bar_time`` for tick lookup.
         """
         if self.position is None:
             return

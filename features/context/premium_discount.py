@@ -43,7 +43,6 @@ PD_CONTEXT_FEATURE_COLUMNS = (
     "ctx_prev_week_low_dist_atr",
     "ctx_prev_week_in_premium",
     "ctx_prev_week_in_discount",
-    # Trader-context bias (model-facing floats; no raw price levels).
     "htf_day_bias",
     "htf_day_bias_available",
     "manip_reverses_htf",
@@ -63,16 +62,17 @@ PD_CONTEXT_RAW_COLUMNS = (
 
 
 def _atr_dist(level: pd.Series, close: pd.Series, atr: pd.Series, *, side: str) -> pd.Series:
-    """ATR-normalised distance; ``side='high'`` → (level-close)/atr, else (close-level)/atr.
+    """Return the ATR-normalised distance between a level and the close.
 
     Args:
-        level: Tabular data used for the level.
-        close: Tabular data used for the close.
-        atr: Tabular data used for the atr.
-        side: Text or path value identifying the side.
+        level: Price level per bar.
+        close: Close price per bar.
+        atr: ATR per bar; non-positive values give NaN.
+        side: ``"high"`` gives ``(level - close) / atr``; anything else gives ``(close - level) /
+            atr``.
 
     Returns:
-        Result of aTR-normalised distance; ``side='high'`` → (level-close)/atr, else (close-level)/atr.
+        Series of distances in ATR units.
     """
     safe = atr.where(atr > 0)
     if side == "high":
@@ -85,14 +85,21 @@ def _prior_calendar_hl(
     *,
     freq: str,
 ) -> pd.DataFrame:
-    """Previous completed calendar day/week H/L in the index timezone (causal).
+    """Return the previous completed calendar day or week high and low in the index timezone.
+
+    Each bar receives the high and low of the period before its own, so no value includes
+    the bar's own period (causal).
 
     Args:
-        bars: Market bars to process.
-        freq: Text or path value identifying the freq.
+        bars: Bars with ``high`` and ``low`` columns and a ``DatetimeIndex``.
+        freq: ``"D"`` for calendar days or ``"W"`` for ISO weeks.
 
     Returns:
-        DataFrame returned by ``_prior_calendar_hl``.
+        Frame with ``ctx_prev_day_high``/``ctx_prev_day_low`` or the ``ctx_prev_week_*`` pair, NaN
+        before the first completed period.
+
+    Raises:
+        ValueError: If ``freq`` is not ``"D"`` or ``"W"``.
     """
     idx = pd.DatetimeIndex(bars.index)
     if freq == "D":
@@ -122,7 +129,7 @@ def _session_completed_and_running(
     bars: pd.DataFrame,
     session: pd.Series,
 ) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
-    """Completed Asia H/L + completed/live London H/L per bar (causal).
+    """Return completed Asia and completed or running London high and low per bar (causal).
 
     Asia completed extremes for calendar date D become visible from the first
     London (or later) bar of D. London completed extremes become visible from
@@ -130,11 +137,12 @@ def _session_completed_and_running(
     extremes so far.
 
     Args:
-        bars: Market bars to process.
-        session: Session identifier used by the operation.
+        bars: Bars with ``high`` and ``low`` columns and a ``DatetimeIndex``.
+        session: Session label per bar: ``asia``, ``london``, ``ny`` or another value for closed.
 
     Returns:
-        Values returned by ``_session_completed_and_running``, in the declared order.
+        ``(asia high, asia low, london high, london low)`` as series; NaN where the range is not yet
+        available.
     """
     idx = pd.DatetimeIndex(bars.index)
     dates = pd.Series(idx.date, index=idx)
@@ -149,7 +157,6 @@ def _session_completed_and_running(
     lon_hi = np.full(n, np.nan)
     lon_lo = np.full(n, np.nan)
 
-    # Per-date accumulators for the forming session extremes.
     day_asia_hi: dict[object, float] = {}
     day_asia_lo: dict[object, float] = {}
     day_asia_done: dict[object, bool] = {}
@@ -186,7 +193,6 @@ def _session_completed_and_running(
             else:
                 day_lon_hi[d] = max(day_lon_hi[d], h)
                 day_lon_lo[d] = min(day_lon_lo[d], lo_i)
-                # Live/running London range during London.
             lon_hi[i] = day_lon_hi[d]
             lon_lo[i] = day_lon_lo[d]
         elif s == "ny":
@@ -227,6 +233,14 @@ def build_pd_context_features(
 ) -> pd.DataFrame:
     """Build fixed-width session-routed PD context columns.
 
+    The Asia range is exposed during London and NY; the London range is exposed during London
+    (running)
+    and NY (completed). Inactive ranges are 0.0, while active but unavailable ranges stay non-finite
+    so
+    the policy's validity channels can identify them. ``htf_day_bias`` is +1 when the close is in
+    discount (long bias), -1 in premium (short bias), and 0 for chop or no range; the companion
+    ``htf_day_bias_available`` marks bars with a valid range.
+
     Args:
         bars: M1 (or any) OHLC frame with a tz-aware DatetimeIndex.
         atr: ATR series aligned to ``bars`` (zeros/NaN → distance features NaN).
@@ -235,7 +249,9 @@ def build_pd_context_features(
         source_clock_model: Interpretation of source-index wall labels.
 
     Returns:
-        DataFrame returned by ``build_pd_context_features``.
+        Frame indexed like ``bars`` with the active-session flags, routed Asia and London levels and
+        ATR distances, premium/discount flags, day bias, and previous day and week context. No bar
+        is removed.
     """
     labeled = add_session_labels(
         bars[["open", "high", "low", "close"]].copy(),
@@ -253,7 +269,6 @@ def build_pd_context_features(
     is_london = session == "london"
     is_ny = session == "ny"
 
-    # Routing masks: which session ranges may appear in the observation.
     asia_active = is_london | is_ny
     london_active = is_london | is_ny
 
@@ -270,7 +285,6 @@ def build_pd_context_features(
     comp_hi = pd.Series(np.nan, index=bars.index, dtype=float)
     comp_lo = pd.Series(np.nan, index=bars.index, dtype=float)
 
-    # London: max/min of completed Asia and running London (when present).
     lon_comp_hi = pd.concat([ctx_asia_high, ctx_london_high], axis=1).max(axis=1)
     lon_comp_lo = pd.concat([ctx_asia_low, ctx_london_low], axis=1).min(axis=1)
     comp_hi = comp_hi.where(~is_london, lon_comp_hi)
@@ -316,8 +330,6 @@ def build_pd_context_features(
     out["ctx_in_discount"] = in_disc.astype(float)
 
     # Same-day HTF bias from Asia+London composite mid vs close (causal).
-    # +1 discount/long, -1 premium/short, 0 chop / unavailable. The companion
-    # availability feature distinguishes valid neutral state from no range.
     htf_bias: np.ndarray[Any, Any] = np.zeros(len(bars), dtype=float)
     htf_bias = np.where(in_disc.to_numpy(), 1.0, htf_bias)
     htf_bias = np.where(in_prem.to_numpy(), -1.0, htf_bias)
@@ -348,21 +360,21 @@ def build_htf_pd_distance_features(
     swing_period: int = 5,
     atr_mult: float = 0.0,
 ) -> pd.DataFrame:
-    """HTF swing + session-range PD distances on a single timeframe's bars.
+    """Return HTF swing and session-range PD distances on a single timeframe's bars.
 
     Returns columns without a TF prefix; callers align via ``align_timeframes``.
-    Distances use the HTF bar's close and the caller's M1 ATR after alignment
-    is not available here — we normalise by an ATR computed on ``bars`` so the
-    values are scale-free before causal ffill onto M1.
+    Distances use the HTF bar's close and are normalised by an ATR computed on ``bars``
+    (period 5), so the values are scale-free before the causal forward fill onto M1.
 
     Args:
-        bars: Market bars to process.
-        atr_m1: Tabular data used for the atr m1.
-        swing_period: Numeric value used for the swing period.
-        atr_mult: Numeric value used for the atr mult.
+        bars: Bars of one timeframe.
+        atr_m1: Unused; kept so callers that pass an M1 ATR stay compatible.
+        swing_period: Swing lookback in bars.
+        atr_mult: Minimum swing size in ATR multiples.
 
     Returns:
-        DataFrame returned by ``build_htf_pd_distance_features``.
+        Frame indexed like ``bars`` with swing high and low distances, session mid distances, and
+        premium and discount flags.
     """
     from features.technical.indicators import atr as atr_fn
     from features.technical.structure import detect_session_levels, structure_levels
@@ -399,10 +411,12 @@ def build_trader_context_features(feat: pd.DataFrame) -> pd.DataFrame:
     is on (manip/context columns fall back to HTF bias).
 
     Args:
-        feat: Tabular data used for the feat.
+        feat: Feature frame with ``htf_day_bias`` or ``ctx_in_discount`` and ``ctx_in_premium``, and
+            optional PO3 manipulation and distribution columns.
 
     Returns:
-        DataFrame returned by ``build_trader_context_features``.
+        Frame indexed like ``feat`` with ``htf_day_bias``, ``manip_reverses_htf`` and
+        ``context_trade_direction``.
     """
     n = len(feat)
     idx = feat.index
@@ -445,7 +459,6 @@ def build_trader_context_features(feat: pd.DataFrame) -> pd.DataFrame:
         else np.zeros(n)
     )
 
-    # Impulse opposes HTF bias (both nonzero and opposite signs).
     reverses = ((manip_active > 0) & (htf != 0) & (manip_dir != 0) & (manip_dir * htf < 0)).astype(
         float
     )
@@ -453,11 +466,9 @@ def build_trader_context_features(feat: pd.DataFrame) -> pd.DataFrame:
     ctx: np.ndarray[Any, Any] = np.zeros(n, dtype=float)
     in_dist = (dist > 0) | (manip_end > 0)
     ctx = np.where(in_dist & (dist_dir != 0), dist_dir, ctx)
-    # Intended reversal side while manip is active and reverses HTF.
     rev_side = np.where(htf != 0, -np.sign(htf), 0.0)
     use_rev = (~in_dist) & (manip_active > 0) & (reverses > 0)
     ctx = np.where(use_rev, rev_side, ctx)
-    # Otherwise follow HTF bias when still unset.
     unset = ctx == 0
     ctx = np.where(unset & (htf != 0), htf, ctx)
 

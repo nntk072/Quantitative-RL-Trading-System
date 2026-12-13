@@ -41,7 +41,22 @@ def _resolved_config_sha256(path: Path) -> str:
 
 
 def build_manifest(protocol_path: Path) -> dict[str, Any]:
-    """Build a manifest containing no model outcomes or report-period results."""
+    """Build a manifest containing no model outcomes or report-period results.
+
+    Args:
+        protocol_path: Research protocol file. Its ``policy`` section names the control,
+            canonical survival, and price-geometry configuration files, with paths relative
+            to the repository root.
+
+    Returns:
+        Manifest dictionary. It holds the schema and artifact role, the source commit and
+        whether the working tree is dirty with its dirty paths, the protocol path and file
+        and semantic SHA-256 values, the file and resolved-config hashes of each of the
+        three configurations, the list of forbidden inputs, and the parsed protocol.
+
+    Raises:
+        FileNotFoundError: If a configuration file named by the protocol is missing.
+    """
     protocol = load_research_protocol(protocol_path)
     policy = protocol["policy"]
     configs: dict[str, dict[str, str]] = {}
@@ -87,6 +102,11 @@ def build_manifest(protocol_path: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Build the prospective execution protocol manifest, write it to the output path, and print it.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
     parser.add_argument("--output", type=Path, required=True)

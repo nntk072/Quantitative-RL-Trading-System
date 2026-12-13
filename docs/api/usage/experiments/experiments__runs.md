@@ -6,7 +6,7 @@ This page contains 1 public callable records owned by `experiments.runs`. Status
 
 **Kind:** function · **Status:** stable · **Owner:** `experiments.runs`
 
-**Purpose:** Run the experiment run controller through its canonical composition root.
+**Purpose:** Run the experiment controller through its canonical composition root.
 
 **Exact API:** {py:obj}`experiments.runs.run_experiment` · **Source:** [experiments/runs/__init__.py:6](../../../../experiments/runs/__init__.py#L6)
 
@@ -15,12 +15,12 @@ This page contains 1 public callable records owned by `experiments.runs`. Status
 - **Returns:**
 
   ```text
-  Numeric result returned by ``run_experiment``.
+  Process exit code from ``main``.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_experiment_run_package_entrypoint_delegates_to_controller`](../../../../tests/unit/experiments/test_experiment_run_artifacts.py#L1327)
+1. [test fixture: `test_experiment_run_package_entrypoint_delegates_to_controller`](../../../../tests/unit/experiments/test_experiment_run_artifacts.py#L1442)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

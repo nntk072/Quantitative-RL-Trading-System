@@ -18,6 +18,7 @@ from trading.execution import (
     FILL_COST_PROVENANCE_SCHEMA_VERSION,
     TRADE_CASHFLOW_SCHEMA_VERSION,
     Broker,
+    adverse_points_vs_reference,
     adverse_tick_fill_quote,
 )
 from trading.orders import OrderGeometry, place_strategy_order
@@ -31,6 +32,7 @@ from trading.risk import (
     stop_loss_risk_usd,
 )
 
+from ..entry_candidate_mask import pattern_stop_filter
 from .accounting import _record_close
 from .runtime import BacktestSettings, BacktestState
 
@@ -64,18 +66,28 @@ def _repeated_payout_size(
     entry_price: float,
     stop_price: float,
 ) -> tuple[float, dict[str, float]]:
-    """Size one position against repeated-payout account capacity and reserves.
+    """Size one position against repeated-payout risk capacity and execution reserve.
+
+    The requested risk (``risk_frac`` of equity) is approved against the daily and account
+    capacity, then capped by the per-trade limit and ``max_loss_per_trade_usd``. Lots come
+    from the approved budget less the modeled per-lot execution reserve (slippage and
+    commission), bounded by ``min_lot``/``max_lot`` and rounded to ``lot_step``.
 
     Args:
-        state: Mutable account state used for capacity calculations.
-        settings: Backtest and execution settings for the position.
-        guardrails: Account-level risk constraints.
-        risk_frac: Policy-selected fraction of eligible risk capacity.
+        state: Account state used for equity and remaining capacity.
+        settings: Backtest settings with the trading policy, cost model and lot limits.
+        guardrails: Account guardrails supplying the per-trade limit and loss floor.
+        risk_frac: Policy-selected fraction of equity requested as risk.
         entry_price: Planned entry price.
-        stop_price: Planned stop price used to compute position risk.
+        stop_price: Planned stop price; ``entry_price - stop_price`` is the stop distance.
 
     Returns:
-        Approved lot size and a breakdown of requested, approved, and reserved risk.
+        Approved lot size and a dict with ``requested_risk_usd``, ``approved_risk_usd``,
+        ``execution_reserve_usd``, ``modeled_stop_risk_usd``, ``risk_cash`` and
+        ``all_in_risk_usd``.
+
+    Raises:
+        ValueError: If ``settings.trading_policy`` is missing or not in repeated-payout mode.
     """
     policy = settings.trading_policy
     if policy is None or not policy.repeated_payout:
@@ -156,36 +168,51 @@ def apply_policy_action(
     selected_geometry: TradeSetupGeometryChoice | None = None,
     entry_reference_price: float | None = None,
 ) -> None:
-    """Apply one policy action using the next executable quote.
+    """Apply one policy action at decision bar ``i``, mutating ``state`` and the broker account.
+
+    The exit action closes the open position at the resolved bar execution quote, with no
+    quote-wait cap. A long or short action first closes an opposing position, then returns
+    without entering if a position is still open or if overnight blocking is set and the next
+    bar is the last NY bar. Otherwise it resolves the entry quote and appends a ``reject``
+    row to ``state.trade_log`` when no executable tick arrives within the wait cap (tick book
+    present) or when the tick entry cost exceeds ``tick_fill_slippage_points``. Accepted
+    entries are sized, given stop and target levels, opened through the broker, and logged.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        broker: Broker used by the operation described above.
-        guardrails: Guardrails used by the operation described above.
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
-        i: Numeric value used for the i.
-        bar_time: Bar time used by the operation described above.
-        session: Session identifier used by the operation.
-        action: Action to apply to the current state.
-        resolve_bar_execution: Resolve bar execution used by the operation described above.
-        is_last_ny_bar: Predicate for the last bar in the active session.
+        state: Backtest state; the position, trade log and sessions-with-trades are updated.
+        settings: Immutable backtest settings.
+        broker: Simulated broker used to open and close positions.
+        guardrails: Account guardrails supplying risk limits.
+        bars: Market bars indexed by bar time.
+        features: Feature frame aligned to ``bars``.
+        i: Decision bar position.
+        bar_time: Timestamp of decision bar ``i``.
+        session: Session id of the decision bar.
+        action: Signal; ``1`` long, ``-1`` short, ``settings.exit_action`` close, otherwise hold.
+        resolve_bar_execution: Callable returning ``(quote, time, source, metadata)`` for an
+            optional order submission time.
+        is_last_ny_bar: Predicate for the last NY bar of a session.
         feature_index: Original decision row for a scheduled delayed entry.
         decision_bar_time: Original policy decision bar for a delayed entry.
-        order_submission_time: Timestamp when the market/limit order became active.
+        order_submission_time: Timestamp when the market or limit order became active.
         order_id: Identifier of a scheduled delayed entry.
         decision_id: Identifier of the policy decision that created this action.
-        trade_setup: Canonical setup identity selected by the policy, when
-            running the opt-in mask-aware action path.
-        trade_setup_event_identity: Source-event timestamp identity selected
-            for the setup, propagated through delayed orders and position events.
-        selected_risk_frac: Risk fraction selected by a schema-versioned policy.
-        selected_geometry: Stop, target, and exit coordinates selected by a
-            schema-versioned setup policy.
-        entry_reference_price: Intended order price used to size and place
-            protection for a pending limit fill. The broker still records the
-            actual executable quote as the position entry price.
+        trade_setup: Canonical setup identity selected by the policy, when running the
+            mask-aware action path.
+        trade_setup_event_identity: Source-event timestamp identity selected for the setup,
+            propagated through delayed orders and position events.
+        selected_risk_frac: Risk fraction selected by a schema-versioned policy; falls back
+            to ``settings.risk_frac``.
+        selected_geometry: Stop, target, and exit coordinates selected by a schema-versioned
+            setup policy.
+        entry_reference_price: Intended order price used to size and place protection for a
+            pending limit fill. The broker still records the actual executable quote as the
+            position entry price.
+
+    Raises:
+        ValueError: If ``entry_reference_price`` is given but is not finite and positive.
+        TickExecutionUnavailable: Re-raised when the entry quote cannot be resolved and no tick
+            book is configured.
     """
     selected_setup_context: dict[str, Any] = {}
     if trade_setup is not None:
@@ -278,11 +305,35 @@ def apply_policy_action(
         market_entry_slippage_applied = (
             entry_order_type == "market" and settings.tick_fill_slippage_points > 0.0
         )
+        entry_slippage = (
+            float(settings.tick_fill_slippage_points) if market_entry_slippage_applied else 0.0
+        )
+        if market_entry_slippage_applied and settings.tickbook is not None:
+            # Tick-based, as the environment: spread plus the bid's move from the bar open.
+            # Above the cap the trade is not opened.
+            open_reference = float(bars.iloc[i]["open"])
+            spread_in = (fq[1] - fq[0]) if action == 1 else 0.0
+            adverse_in = adverse_points_vs_reference(fq, action, open_reference, opening=True)
+            if spread_in + adverse_in > settings.tick_fill_slippage_points:
+                state.trade_log.append(
+                    {
+                        "type": "reject",
+                        "decision_id": decision_id,
+                        "order_id": order_id,
+                        **selected_setup_context,
+                        "reason": "entry_cost_above_cap",
+                        "bar": i,
+                        "time": bar_time,
+                        "direction": action,
+                    }
+                )
+                return
+            entry_slippage = min(settings.tick_fill_slippage_points, adverse_in)
         entry_quote = (
             adverse_tick_fill_quote(
                 fq,
                 action,
-                settings.tick_fill_slippage_points,
+                entry_slippage,
                 opening=True,
             )
             if market_entry_slippage_applied
@@ -375,6 +426,19 @@ def apply_policy_action(
                         else 0.0
                     ),
                     trade_setup=trade_setup,
+                    stop_allowed=(
+                        pattern_stop_filter(
+                            settings.allowed_trade_patterns,
+                            setup=trade_setup,
+                            direction=action,
+                            entry_price=entry_price_for_calc,
+                            time=settings.pattern_times[i],  # type: ignore[index]
+                            h1_trend=float(settings.pattern_h1_trend[i]),  # type: ignore[index]
+                            atr_m15=float(settings.pattern_atr_m15[i]),  # type: ignore[index]
+                        )
+                        if settings.trade_pattern_filter
+                        else None
+                    ),
                 )
                 sl_price = placed_geometry.sl_price
                 tp_price = placed_geometry.tp_price
@@ -382,9 +446,11 @@ def apply_policy_action(
                     placed_geometry.exit_mode == "ema_21" or tp_price is not None
                 )
                 if not order_valid:
-                    reason = {"tp": "no_valid_tp", "ema": "no_ema_exit"}.get(
-                        placed_geometry.reject_kind, "no_valid_sl"
-                    )
+                    reason = {
+                        "tp": "no_valid_tp",
+                        "ema": "no_ema_exit",
+                        "pattern": "pattern_not_allowed",
+                    }.get(placed_geometry.reject_kind, "no_valid_sl")
                     state.trade_log.append(
                         {
                             "type": "reject",
@@ -587,6 +653,10 @@ def apply_policy_action(
                 or not selected_geometry.has_sl_mode
                 or selected_geometry.sl_mode_explicit
             )
+            if getattr(settings.strategy, "min_reward_risk", None) is not None:
+                # Structural exits: the stop stays where the trade was opened.
+                position.sl_mode = "fixed"
+                position.sl_mode_overridden = True
             position.tp_mode = (
                 selected_geometry.tp_mode if selected_geometry is not None else settings.tp_mode
             )
@@ -686,21 +756,15 @@ def apply_policy_action(
                 "pre_execution_quote_ask": pre_execution_quote[1],
                 "broker_execution_quote_bid": float(entry_quote[0]),
                 "broker_execution_quote_ask": float(entry_quote[1]),
-                "slippage_points_applied_here": (
-                    float(settings.tick_fill_slippage_points)
-                    if market_entry_slippage_applied
-                    else 0.0
-                ),
+                "slippage_points_applied_here": entry_slippage
+                if market_entry_slippage_applied
+                else 0.0,
                 "slippage_applied_here": market_entry_slippage_applied,
                 "slippage_application_mode": (
                     "transacted_side" if market_entry_slippage_applied else "none"
                 ),
                 "entry_slippage_applied": market_entry_slippage_applied,
-                "entry_slippage_points": (
-                    float(settings.tick_fill_slippage_points)
-                    if market_entry_slippage_applied
-                    else 0.0
-                ),
+                "entry_slippage_points": entry_slippage if market_entry_slippage_applied else 0.0,
                 "equity": state.account.equity,
                 **execution_meta,
                 **repeated_risk_metadata,

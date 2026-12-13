@@ -6,27 +6,27 @@ This page contains 8 public callable records owned by `simulation.environment.ob
 
 **Kind:** function · **Status:** stable · **Owner:** `simulation.environment.observations.schema`
 
-**Purpose:** Last ``length`` closed runs at or before ``end``, oldest to newest.
+**Purpose:** Return the last ``length`` closed runs at or before ``end``, oldest to newest.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window` · **Source:** [simulation/environment/observations/schema.py:715](../../../../simulation/environment/observations/schema.py#L715)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window` · **Source:** [simulation/environment/observations/schema.py:724](../../../../simulation/environment/observations/schema.py#L724)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  block: Block used by the operation described above.
-  starts: Starts used by the operation described above.
-  end: Numeric value used for the end.
-  length: Numeric value used for the length.
-  columns: Columns used by the operation described above.
+  block: Two-dimensional feature block.
+  starts: Run start rows, ascending, from :func:`run_starts` or :func:`timeframe_starts`.
+  end: Decision row index (inclusive).
+  length: Window length in runs.
+  columns: Column positions to select; all columns when ``None``.
   include_validity: Append per-feature finite-value mask channels.
   ```
 
 - **Returns:**
 
   ```text
-  Array returned by ``closed_window``.
+  The padded window, as produced by ``pad_observation_window``.
   ```
 
 **Observed usage:**
@@ -78,7 +78,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Raw float32 rows of ``closed_window`` before sanitizing and padding.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window_raw` · **Source:** [simulation/environment/observations/schema.py:172](../../../../simulation/environment/observations/schema.py#L172)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.closed_window_raw` · **Source:** [simulation/environment/observations/schema.py:178](../../../../simulation/environment/observations/schema.py#L178)
 
 **Inputs and outputs:**
 
@@ -100,7 +100,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `_prepare_closed_window_with_prefix_cache`](../../../../simulation/environment/observations/schema.py#L407)
+1. [production caller: `_prepare_closed_window_with_prefix_cache`](../../../../simulation/environment/observations/schema.py#L413)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -145,6 +145,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   Sanitized features, optionally concatenated with validity channels.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``values`` is not two-dimensional.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_unavailable_active_distances_remain_nonfinite`](../../../../tests/unit/features/test_pd_context.py#L204)
@@ -166,7 +172,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         np.testing.assert_array_equal(channels[0, 3:], np.zeros(3, dtype=np.float32))
 ```
 
-2. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1196)
+2. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1334)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -199,7 +205,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** ``prepare_observation_feature_channels`` for several windows in one pass.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.prepare_observation_feature_channels_many` · **Source:** [simulation/environment/observations/schema.py:674](../../../../simulation/environment/observations/schema.py#L674)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.prepare_observation_feature_channels_many` · **Source:** [simulation/environment/observations/schema.py:680](../../../../simulation/environment/observations/schema.py#L680)
 
 **Inputs and outputs:**
 
@@ -214,6 +220,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   Prepared windows, one per input, in order.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If any window is not two-dimensional.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -239,22 +251,22 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** function · **Status:** stable · **Owner:** `simulation.environment.observations.schema`
 
-**Purpose:** Index of the first row of each run of constant columns. NaN matches NaN.
+**Purpose:** Return the index of the first row of each run of identical rows. NaN matches NaN.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.run_starts` · **Source:** [simulation/environment/observations/schema.py:121](../../../../simulation/environment/observations/schema.py#L121)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.run_starts` · **Source:** [simulation/environment/observations/schema.py:127](../../../../simulation/environment/observations/schema.py#L127)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  block: Block used by the operation described above.
+  block: Two-dimensional feature block.
   ```
 
 - **Returns:**
 
   ```text
-  Array returned by ``run_starts``.
+  Int64 row indices; empty when the block has no rows or no columns.
   ```
 
 **Observed usage:**
@@ -306,7 +318,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1351)
+1. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1489)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -328,7 +340,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_get_observation`](../../../../simulation/environment/observations/runtime.py#L339)
+2. [production caller: `_get_observation`](../../../../simulation/environment/observations/runtime.py#L476)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -336,7 +348,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller setup omitted …
                 pre_ny_seq = self.pre_ny_by_date.get(day_key)
             elif self.pre_ny_data is not None and len(self.pre_ny_data) > 0:
-                # Legacy: each row is a flattened (seq_len * n_features) vector
+                # A flat pre-NY frame stores each row as a flattened (seq_len * n_features) vector.
                 current_idx = min(self.step_idx, len(self.pre_ny_data) - 1)
                 flat = np.asarray(self.pre_ny_data.iloc[current_idx].values, dtype=np.float32)
                 flat = sanitize_observation_values(flat)
@@ -359,26 +371,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Route timeframe-prefixed features to their own model stream.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.split_obs_columns` · **Source:** [simulation/environment/observations/schema.py:88](../../../../simulation/environment/observations/schema.py#L88)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.split_obs_columns` · **Source:** [simulation/environment/observations/schema.py:91](../../../../simulation/environment/observations/schema.py#L91)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  names: Items supplied for the names, in input order.
-  timeframes: Items supplied for the timeframes, in input order.
+  names: Feature column names, in column order.
+  timeframes: Configured higher timeframes whose branches are populated.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``np.ndarray[Any, Any]]`` values.
+  ``(base_indices, {branch_key: indices})`` as int64 column positions.
   ```
 
 **Observed usage:**
 
-1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1091)
+1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1173)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -398,7 +410,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_initialize_observation_arrays`](../../../../simulation/environment/observation_arrays_initialization.py#L339)
+2. [production caller: `_initialize_observation_arrays`](../../../../simulation/environment/observation_arrays_initialization.py#L349)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -429,23 +441,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Map completed timeframe candles to their first visible M1 decision row.
 
-**Exact API:** {py:obj}`simulation.environment.observations.schema.timeframe_starts` · **Source:** [simulation/environment/observations/schema.py:142](../../../../simulation/environment/observations/schema.py#L142)
+**Exact API:** {py:obj}`simulation.environment.observations.schema.timeframe_starts` · **Source:** [simulation/environment/observations/schema.py:148](../../../../simulation/environment/observations/schema.py#L148)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  index: Position or label identifying the requested item.
-  timeframe: Text or path value identifying the timeframe.
-  scheduled_closes: Key-value data used for the scheduled closes.
-  session_start: Text or path value identifying the session start.
+  index: Datetime index of the M1 rows.
+  timeframe: Higher timeframe label.
+  scheduled_closes: Optional scheduled close times by timeframe.
+  session_start: Session start time of day as ``HH:MM``.
   ```
 
 - **Returns:**
 
   ```text
-  Array returned by ``timeframe_starts``.
+  Sorted unique int64 row positions at or after each candle close.
   ```
 
 **Observed usage:**

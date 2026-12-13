@@ -13,6 +13,7 @@ from configuration import load_config
 from market_data.loading import run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config
 from simulation.environment.env import TradingEnv
+from simulation.environment.trading_environment_factory import configured_min_sl_points
 from training.configuration.strategy_overlays import merge_strategy_config
 from training.runner.feature_preparation import build_split_scoped_features
 from training.setup.environments import (
@@ -27,6 +28,16 @@ FULL = Path("outputs/20260920_210733_rl_train_seed50")
 
 
 def make_env(cfg, bars, feat):
+    """Build a probe environment for one configuration, bar set, and feature set.
+
+    Args:
+        cfg: Resolved configuration supplying the strategy and risk ranges.
+        bars: M1 bars for the environment.
+        feat: Feature frame aligned with ``bars``.
+
+    Returns:
+        ``TradingEnv`` built with the strategy and risk ranges from ``cfg``.
+    """
     strategy, strategy_reward, strategy_weight = strategy_from_cfg(cfg)
     risk_frac_range, rr_ratio_range = strategy_risk_ranges(cfg)
     return TradingEnv(
@@ -51,7 +62,7 @@ def make_env(cfg, bars, feat):
         block_overnight=bool(cfg.env.get("block_overnight", True)),
         eod_risk=dict(cfg.env.get("eod_risk", {})),
         min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=float(cfg.risk.get("min_sl_points", 0.0)),
+        min_sl_points=configured_min_sl_points(cfg),
         max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
         entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
         reward_mode=str(cfg.env.get("reward_mode", "dsr")),
@@ -60,6 +71,16 @@ def make_env(cfg, bars, feat):
 
 
 def probe(run: Path, bars, feat, n_steps=2000):
+    """Step the probe environment and print its open-position diagnostics.
+
+    The function prints the results and returns nothing.
+
+    Args:
+        run: Run directory holding ``config.yaml`` and the ``model/ppo_final`` checkpoint.
+        bars: M1 bars for the probe environment.
+        feat: Feature frame aligned with ``bars``.
+        n_steps: Maximum number of environment steps to take.
+    """
     cfg = OmegaConf.load(run / "config.yaml")
     model = PPO.load(str(run / "model" / "ppo_final"), device="cuda")
     env = make_env(cfg, bars, feat)
@@ -100,6 +121,7 @@ def probe(run: Path, bars, feat, n_steps=2000):
 
 
 def main():
+    """Run the seed-50 open-position probe and print the result."""
     cfg = load_config(
         config_path="config/features/full_po3_mtf.yaml",
         overrides=[
@@ -113,7 +135,6 @@ def main():
     frames = run_pipeline(cfg, force=False)
     primary_sym = cfg.data.primary
     primary_m1 = frames[primary_sym]["M1"]
-    # secondary
     sec = cfg.data.get("secondary")
     secondary_m1 = frames[sec]["M1"] if sec else None
     train_end, _ = get_split_config(cfg)
@@ -127,7 +148,6 @@ def main():
         cache_dir=Path(cfg.data.cache_dir),
         symbol=str(primary_sym),
     )
-    # short NY slice from train
     bars = primary_m1.iloc[:5000]
     feat = features.reindex(bars.index).fillna(0)
     probe(MVP, bars, feat)

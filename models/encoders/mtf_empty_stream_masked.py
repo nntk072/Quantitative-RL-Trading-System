@@ -25,13 +25,14 @@ class MTFEmptyStreamMaskedV1Encoder(MTFEncoder):
     }
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Encode timeframe streams, excluding any stream with no valid rows.
+        """Encode timeframe streams, zeroing any stream with no valid timestep.
 
         Args:
-            observations: Sequence, validity-mask, and account tensors keyed by stream.
+            observations: Per-stream sequence and mask tensors keyed by the ``(seq, mask)``
+                pairs of ``MTFEncoder``, plus ``account``.
 
         Returns:
-            Fused market latent concatenated with the encoded account state.
+            Tensor whose last dimension is the fused market latent width plus ``ACCOUNT_EMB_DIM``.
         """
         parts: list[torch.Tensor] = []
         for branch, (seq_key, mask_key) in zip(self.branches, self._keys, strict=True):

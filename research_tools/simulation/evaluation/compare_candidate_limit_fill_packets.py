@@ -31,7 +31,28 @@ def compare_limit_fill_frames(
     exact: pd.DataFrame,
     strict: pd.DataFrame,
 ) -> dict[str, Any]:
-    """Compare rows already restricted to paired limit-entry outcomes."""
+    """Compare rows already restricted to paired limit-entry outcomes.
+
+    Args:
+        exact: Outcome rows under the exact-touch fill assumption. Each row needs ``proposal_id``,
+            ``outcome_id``, ``status``, and ``net_r``; ``outcome_id`` must be unique and
+            non-missing.
+        strict: Outcome rows under the trade-through fill assumption, with the same requirements.
+
+    Returns:
+        Dictionary with ``schema_version`` (``"candidate-limit-fill-sensitivity.v1"``), ``status``,
+        ``paired_limit_outcome_count``, the status counts of each frame, ``status_transitions``
+        (counts keyed by ``"exact -> strict"`` status pairs), ``both_resolved_count`` (pairs with
+        finite ``net_r`` where both sides are ``filled_resolved``), and ``strict_minus_exact_net_r``
+        (mean, median, minimum, and maximum of the paired differences, or ``None`` when there are
+        none). It also states ``policy_value_claim`` (``False``), ``uncertainty_claim``
+        (``"not_estimated"``), and the interpretation limits.
+
+    Raises:
+        ValueError: If an outcome frame lacks a required column, has missing or duplicate outcome
+            IDs, the two frames' outcome IDs differ, or the paired outcomes refer to different
+            proposals.
+    """
     required = {"proposal_id", "outcome_id", "status", "net_r"}
     for label, frame in (("exact-touch", exact), ("trade-through", strict)):
         missing = sorted(required - set(frame.columns))
@@ -91,6 +112,16 @@ def compare_limit_fill_frames(
 
 
 def _packet_rows(packet: Path, proposals: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Read and validate the outcome rows of one limit-fill packet.
+
+    Returns:
+        The outcome rows of the packet.
+
+    Raises:
+        ValueError: If the packet is incomplete, fails its checksum or manifest hash, declares an
+            an unsupported limit fill assumption,
+            or contains unknown proposal identities.
+    """
     manifest_path = packet / "outcome_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("status") != "training_conditional_outcomes_with_coverage_dispositions":
@@ -118,7 +149,25 @@ def _packet_rows(packet: Path, proposals: pd.DataFrame) -> tuple[pd.DataFrame, d
 
 
 def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> dict[str, Any]:
-    """Validate packet pairing and compare all limit-entry outcome rows."""
+    """Validate packet pairing and compare all limit-entry outcome rows.
+
+    Args:
+        exact_dir: Packet directory for the exact-touch fill assumption. It holds
+            ``outcome_manifest.json`` and the outcome parquet.
+        strict_dir: Packet directory for the trade-through fill assumption, with the same layout.
+        proposal_dir: Proposal ledger directory whose manifest and ``candidate_proposals.parquet``
+            both packets must reference.
+
+    Returns:
+        Report dictionary from ``compare_limit_fill_frames``, extended with ``packet_provenance``
+        (manifest hashes and the verified-match flags) and ``comparator_source`` (path and hash of
+        this module).
+
+    Raises:
+        ValueError: If the packets reference a different manifest or parquet, lack the expected
+            exact-touch or trade-through fill assumption, differ outside the fill rule, or use
+            different execution parameters.
+    """
     exact_manifest = json.loads((exact_dir / "outcome_manifest.json").read_text(encoding="utf-8"))
     strict_manifest = json.loads((strict_dir / "outcome_manifest.json").read_text(encoding="utf-8"))
     proposal_manifest_path = proposal_dir / "proposal_ledger_manifest.json"
@@ -178,6 +227,13 @@ def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> di
 
 
 def main() -> int:
+    """Compare two candidate limit-fill packets from the command line.
+
+    Returns:
+        ``0`` after the report is written to ``--report`` (default ``REPORT_NAME`` in the exact
+        packet directory), its checksum is recorded in ``OUTPUT_SHA256SUMS``, and the report is
+        printed.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--exact-dir", type=Path, default=ROOT / "evidence/research/candidate_outcomes"

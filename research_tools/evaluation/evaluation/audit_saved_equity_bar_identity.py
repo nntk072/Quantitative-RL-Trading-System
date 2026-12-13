@@ -224,7 +224,22 @@ def audit_saved_equity_bar_identity(
     *,
     symbol: str = "US100.cash",
 ) -> dict[str, Any]:
-    """Write exact frame-hash comparisons for all four selected A4 partitions."""
+    """Write exact frame-hash comparisons for all four selected A4 partitions.
+
+    Args:
+        packet_root: Root of the saved A4 packets. Each ``<arm>_<partition>`` directory holds the
+            ``evidence_manifest.json`` for that arm and partition.
+        cache_root: Root of the M1 bar cache. Each partition's ``<symbol>_M1_v4-semantic-manifest.parquet``
+            is read from its partition subdirectory.
+        output: JSON path the report is written to. Its parent directory is created if missing.
+        symbol: Symbol whose bars are rebuilt for the comparison.
+
+    Returns:
+        Report dict with ``status`` (``exact_source_rebuild_match`` or ``incomplete``), the scope
+        statement, the hash algorithm, the analysis script identity, digests of the reconstruction
+        sources, per-partition results, and the match and identity-mismatch counts. The same dict is
+        written to ``output``.
+    """
     partitions = [
         _partition_report(
             arm=arm,
@@ -272,6 +287,11 @@ def audit_saved_equity_bar_identity(
 
 
 def main() -> int:
+    """Audit that the saved equity series match their bar identities and print the result.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--packet-root",

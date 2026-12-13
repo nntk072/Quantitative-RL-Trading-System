@@ -6,22 +6,22 @@ This page contains 9 public callable records owned by `training.artifacts.manife
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Return declared coordinate names and flags, never infer from width.
+**Purpose:** Return the declared action coordinate names and flags, never inferred from the action width.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.action_schema_manifest` · **Source:** [training/artifacts/manifests.py:228](../../../../training/artifacts/manifests.py#L228)
+**Exact API:** {py:obj}`training.artifacts.manifests.action_schema_manifest` · **Source:** [training/artifacts/manifests.py:232](../../../../training/artifacts/manifests.py#L232)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  env: Environment whose state is read or updated.
+  env: Environment whose action schema is read.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  The action schema mapping, or ``None`` when the environment declares none.
   ```
 
 **Observed usage:**
@@ -55,22 +55,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Return the action space width for logging.
+**Purpose:** Return the width of the environment's action space.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.action_space_width` · **Source:** [training/artifacts/manifests.py:208](../../../../training/artifacts/manifests.py#L208)
+**Exact API:** {py:obj}`training.artifacts.manifests.action_space_width` · **Source:** [training/artifacts/manifests.py:212](../../../../training/artifacts/manifests.py#L212)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  env: Environment whose state is read or updated.
+  env: Environment whose action space is read.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return the action space width for logging.
+  The discrete action count, or the first dimension of a vector action space; ``None`` when neither is available.
   ```
 
 **Observed usage:**
@@ -106,7 +106,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Build the training_log.json dict from run results.
+**Purpose:** Build the ``training_log.json`` mapping from one run's results.
 
 **Exact API:** {py:obj}`training.artifacts.manifests.build_training_log` · **Source:** [training/artifacts/manifests.py:44](../../../../training/artifacts/manifests.py#L44)
 
@@ -115,37 +115,43 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  seed: Random seed used to make sampling reproducible.
-  mvp: Whether to enable or require the mvp.
-  algo: Text or path value identifying the algo.
-  arch: Text or path value identifying the arch.
-  reward: Text or path value identifying the reward.
-  timesteps: Numeric value used for the timesteps.
-  train_bars: Market bar or price data used for build the training_log.json dict from run results.
-  test_bars: Market bar or price data used for build the training_log.json dict from run results.
+  seed: Seed of the run.
+  mvp: Whether the run used the capped MVP configuration.
+  algo: Learning algorithm name.
+  arch: Encoder architecture name.
+  reward: Legacy CLI reward selector, such as the DSR or sweep shaping choice.
+  timesteps: Training timesteps executed.
+  train_bars: Number of training bars.
+  test_bars: Number of test bars.
   test_m: Test metrics, or ``None`` when report-only evaluation was not run.
   test_result: Report-only result, or ``None`` when it was not evaluated.
-  environment_reward_mode: Text or path value identifying the environment reward mode.
-  equity_log_growth_scale: Numeric value used for the equity log growth scale.
-  equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
-  equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
-  equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
-  train_result: Key-value data used for the train result.
-  strategy: Strategy used to select or evaluate trades.
-  strategy_actions: Whether to enable or require the strategy actions.
-  action_space_width: Number specifying the action space width for this operation.
-  observation_account_dim: Observation account dim used by the operation described above.
-  observation_space_shapes: Items supplied for the observation space shapes, in input order.
-  action_schema: Key-value data used for the action schema.
-  observation_schema: Key-value data used for the observation schema.
-  env_flags: Boolean or status values aligned with the input env flags.
-  oos_role: Text or path value identifying the oos role.
+  environment_reward_mode: Reward objective used by the environment.
+  equity_log_growth_scale: Scale of the log-growth equity objective.
+  equity_log_growth_peak_dd_weight: Penalty per peak drawdown percentage point in the log-growth objective.
+  equity_log_growth_daily_dd_weight: Penalty per daily drawdown percentage point in the log-growth objective.
+  equity_log_growth_breach_penalty: Negative penalty applied to a new hard risk event.
+  train_result: Training-split result mapping, or ``None``.
+  strategy: Strategy name used to select or evaluate trades.
+  strategy_actions: Whether the strategy supplies actions.
+  action_space_width: Width of the action space, or ``None``.
+  observation_account_dim: Account observation dimension, or ``None``.
+  observation_space_shapes: Observation stream shapes keyed by stream name.
+  action_schema: Action schema mapping, or ``None``.
+  observation_schema: Observation schema mapping, or ``None``.
+  env_flags: Environment flags recorded when provided.
+  oos_role: Role of the report-only split: ``final_report_only`` or ``development_only``.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  The training log mapping.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: When the test metrics and the report-only result are not both present or both absent.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -171,7 +177,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Build separately labeled train and report-only test entry funnels.
+**Purpose:** Build separately labelled train and report-only test entry funnels.
 
 **Exact API:** {py:obj}`training.artifacts.manifests.entry_funnel_by_split` · **Source:** [training/artifacts/manifests.py:19](../../../../training/artifacts/manifests.py#L19)
 
@@ -180,19 +186,19 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  train_result: Key-value data used for the train result.
-  test_result: Key-value data used for the test result.
+  train_result: Training-split result mapping, or ``None``.
+  test_result: Report-only test result mapping, or ``None``.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``dict[str, Any]`` values.
+  Mapping from split name to that split's entry funnel.
   ```
 
 **Observed usage:**
 
-1. [production caller: `aggregate_seed_results`](../../../../training/artifacts/aggregation.py#L210)
+1. [production caller: `aggregate_seed_results`](../../../../training/artifacts/aggregation.py#L215)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -214,7 +220,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_training_log`](../../../../training/artifacts/manifests.py#L191)
+2. [production caller: `build_training_log`](../../../../training/artifacts/manifests.py#L195)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -243,22 +249,22 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Return the account observation dimension from the env's observation space.
+**Purpose:** Return the width of the account observation block in the environment's observation space.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_account_dim` · **Source:** [training/artifacts/manifests.py:548](../../../../training/artifacts/manifests.py#L548)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_account_dim` · **Source:** [training/artifacts/manifests.py:564](../../../../training/artifacts/manifests.py#L564)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  env: Environment whose state is read or updated.
+  env: Environment whose observation space is read.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``observation_account_dim``.
+  The account block length, or ``0`` when the observation space has no account block.
   ```
 
 **Observed usage:**
@@ -294,22 +300,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Return explicit account observation coordinate meanings.
+**Purpose:** Return the explicit meanings of the account observation coordinates.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_schema_manifest` · **Source:** [training/artifacts/manifests.py:245](../../../../training/artifacts/manifests.py#L245)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_schema_manifest` · **Source:** [training/artifacts/manifests.py:249](../../../../training/artifacts/manifests.py#L249)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  env: Environment whose state is read or updated.
+  env: Environment whose observation schema is read.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  The observation schema mapping, or ``None`` when the environment declares none.
   ```
 
 **Observed usage:**
@@ -366,7 +372,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return every observation branch shape for the run manifest.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_space_shapes` · **Source:** [training/artifacts/manifests.py:566](../../../../training/artifacts/manifests.py#L566)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_space_shapes` · **Source:** [training/artifacts/manifests.py:582](../../../../training/artifacts/manifests.py#L582)
 
 **Inputs and outputs:**
 
@@ -415,22 +421,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Return the ordered source-column record retained for sequence compatibility.
+**Purpose:** Return the ordered source-column record kept for sequence compatibility.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.sequence_feature_schema_manifest` · **Source:** [training/artifacts/manifests.py:372](../../../../training/artifacts/manifests.py#L372)
+**Exact API:** {py:obj}`training.artifacts.manifests.sequence_feature_schema_manifest` · **Source:** [training/artifacts/manifests.py:382](../../../../training/artifacts/manifests.py#L382)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  env: Environment whose state is read or updated.
+  env: Environment whose selected source columns are read.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  The sequence feature schema mapping.
+  ```
+
+- **Raises:**
+
+  ```text
+  RuntimeError: When the training environment does not expose sequence feature columns.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -456,27 +468,33 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.manifests`
 
-**Purpose:** Persist the effective optimizer/reward/risk protocol for later reproduction.
+**Purpose:** Persist the effective optimizer, reward, and risk protocol of a training run for later reproduction.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.training_protocol_manifest` · **Source:** [training/artifacts/manifests.py:394](../../../../training/artifacts/manifests.py#L394)
+**Exact API:** {py:obj}`training.artifacts.manifests.training_protocol_manifest` · **Source:** [training/artifacts/manifests.py:407](../../../../training/artifacts/manifests.py#L407)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  model: Model used for this operation.
-  cfg: Run configuration used by this operation.
-  args: Parsed command-line arguments for this operation.
-  seed: Random seed used to make sampling reproducible.
-  requested_steps: Number specifying the requested steps for this operation.
-  algo: Text or path value identifying the algo.
+  model: Trained model whose optimizer settings are recorded.
+  cfg: Resolved run configuration.
+  args: Parsed command-line arguments of the run.
+  seed: Seed of the run.
+  requested_steps: Timesteps requested for the run.
+  algo: Learning algorithm name.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  The protocol mapping, including the quality lineage and constrained-RL settings.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: When ``algo`` is not a supported training algorithm.
   ```
 
 **Observed usage:**

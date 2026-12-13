@@ -10,4 +10,4 @@ Keep reusable encoders free of trainer-specific assumptions. A schema, architect
 
 ## Entry points
 
-Read [models and learning](../../framework/models_and_learning), the [observation/action concepts](../../concepts/observations_and_actions), and the [custom encoder tutorial](../../learn/tutorials/advanced/custom_encoder.ipynb). Generated references: {doc}`models <../generated/models/index>` and {doc}`learning <../generated/learning/index>`.
+Read [models and learning](../../architecture/model_and_policy_architecture), the [observation/action concepts](../../concepts/observations_and_actions), and the [custom encoder tutorial](../../tutorials/notebooks/advanced/custom_encoder.ipynb). Generated references: {doc}`models <../generated/models/index>` and {doc}`learning <../generated/learning/index>`.

@@ -53,11 +53,16 @@ def _finite_feature(feature_row: pd.Series | None, name: str) -> float | None:
 
 
 def _default_sl_mode(position: Position | None, feature_row: pd.Series | None) -> str:
-    """Choose a structure-aware stop mode from the open trade context.
+    """Choose the default stop mode from the open trade's excursion and swing context.
+
+    ``breakeven`` when the maximum adverse excursion has reached the entry stop-reference
+    distance; ``fixed`` when that reference is not reached and the target is still farther
+    than the current swing; otherwise ``trailing`` if the current swing is beyond the swing
+    recorded at entry (higher for longs, lower for shorts), else ``fixed``.
 
     Args:
-        position: Current position with entry, stop, and swing references.
-        feature_row: Latest structural features available for the position.
+        position: Current position with entry, stop and swing references; ``None`` gives ``fixed``.
+        feature_row: Latest structural features, read for the last swing high or low.
 
     Returns:
         Stop mode: ``fixed``, ``breakeven``, or ``trailing``.
@@ -155,17 +160,23 @@ def _apply_tp_management(
     next_bar_time: pd.Timestamp | None,
     current_price: float,
 ) -> None:
-    """Apply the selected TP breakeven/trailing behavior after current triggers.
+    """Move target levels for the position's TP mode after this bar's triggers, in place.
+
+    ``breakeven`` pulls the first unhit target toward entry by ``tp_breakeven_alpha`` of the
+    initial risk, once, and only when that tightens the target and it stays ahead of
+    ``current_price``. ``trailing`` moves the target to the latest swing level, rounded to the
+    tick (up for longs, down for shorts), when it lies ahead of the current price. Each update
+    appends a ``tp_update`` row to ``state.trade_log`` effective at the next bar.
 
     Args:
-        position: Open position whose target levels may be updated.
+        position: Open position whose target levels may be updated in place.
         settings: Backtest execution and management settings.
-        state: Mutable account and trade-event state.
-        feature_row: Current structural features for trailing references.
+        state: Mutable state receiving ``tp_update`` events.
+        feature_row: Current structural features for the trailing swing references.
         bar_index: Current bar index in the backtest.
         bar_time: Timestamp for the bar being processed.
         next_bar_time: Timestamp of the next bar, if available.
-        current_price: Price used to ensure updated targets remain ahead.
+        current_price: Price that updated targets must remain ahead of.
     """
     if position.tp_mode == "breakeven" and not position.tp_breakeven_done:
         initial_stop = (
@@ -217,6 +228,8 @@ def _apply_tp_management(
         return
     increment = float(settings.cost_model.point_size)
     scaled = swing / increment
+    # Longs round the swing up to the next tick (ceil) and shorts round it down (floor). The
+    # opposite-signed epsilons keep an exact tick multiple from moving a full increment.
     candidate = (
         float(np.ceil(scaled - 1e-12) * increment)
         if position.direction == 1
@@ -338,18 +351,18 @@ def _tick_touch_quote(
     entry_time: pd.Timestamp | None,
     bar_duration: pd.Timedelta,
 ) -> tuple[float, float]:
-    """Return the quote selected for an OHLC-confirmed protective touch.
+    """Return the quote for a stop or target that bar OHLC reached without a crossing tick.
 
     Args:
         settings: Backtest configuration and executable tick book.
         bar_time: Start time of the bar that reached the protective level.
-        direction: Position direction, either long (1) or short (-1).
+        direction: Position direction, ``1`` long or ``-1`` short.
         level: Stop or target price reached by the bar.
-        entry_time: Optional position entry time used to exclude earlier ticks.
+        entry_time: Position entry time used to exclude earlier ticks.
         bar_duration: Duration of the triggering bar.
 
     Returns:
-        Executable bid/ask quote selected for the protective exit.
+        Executable ``(bid, ask)`` quote selected for the protective exit.
     """
     return _tick_touch_execution(settings, bar_time, direction, level, entry_time, bar_duration)[0]
 

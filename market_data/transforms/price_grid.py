@@ -15,10 +15,14 @@ def configured_price_grid_increment(cfg: Any) -> float | None:
     """Return the active data price grid, or ``None`` when discretization is off.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration; the ``data.price_discretization`` block is read.
 
     Returns:
-        Result of return the active data price grid, or ``None`` when discretization is off.
+        The grid increment in price units, or ``None`` when the block is absent or not enabled.
+
+    Raises:
+        ValueError: If ``rounding`` is not the supported mode, or the increment is not a finite
+            positive number while discretization is enabled.
     """
     grid = OmegaConf.select(cfg, "data.price_discretization")
     if not grid or not bool(grid.get("enabled", False)):
@@ -40,11 +44,14 @@ def quantize_prices(values: Any, increment: float) -> np.ndarray[Any, np.dtype[n
     them at its established boundary.
 
     Args:
-        values: Values to process, in input order.
-        increment: Numeric value used for the increment.
+        values: Prices, in input order; converted to ``float64``.
+        increment: Grid spacing in price units. Must be finite and positive.
 
     Returns:
-        Array returned by ``quantize_prices``.
+        ``float64`` array of the rounded prices, same shape as ``values``.
+
+    Raises:
+        ValueError: If ``increment`` is not finite and positive.
     """
     step = float(increment)
     if not np.isfinite(step) or step <= 0.0:
@@ -59,11 +66,16 @@ def quantize_bar_prices(bars: pd.DataFrame, increment: float | None) -> pd.DataF
     """Return bars with OHLC prices mapped onto *increment*; metadata is unchanged.
 
     Args:
-        bars: Market bars to process.
-        increment: Increment used by the operation described above.
+        bars: Bars with ``open``, ``high``, ``low`` and ``close`` columns. It is not modified.
+        increment: Grid spacing in price units, or ``None`` to skip rounding.
 
     Returns:
-        DataFrame returned by ``quantize_bar_prices``.
+        ``bars`` itself when ``increment`` is ``None``; otherwise a copy with the four price columns
+        rounded.
+
+    Raises:
+        ValueError: If ``increment`` is given and a price column is missing, or the increment is
+            invalid.
     """
     if increment is None:
         return bars
@@ -76,13 +88,13 @@ def quantize_bar_prices(bars: pd.DataFrame, increment: float | None) -> pd.DataF
 
 
 def price_grid_identity(increment: float | None) -> str:
-    """Stable identity string for source-cache validation.
+    """Return the stable identity string recorded for source-cache validation.
 
     Args:
-        increment: Increment used by the operation described above.
+        increment: Grid spacing in price units, or ``None`` when no grid is applied.
 
     Returns:
-        Text returned by ``price_grid_identity``.
+        ``"price-grid:none"`` without a grid, otherwise the rounding mode and increment.
     """
     if increment is None:
         return "price-grid:none"
@@ -90,15 +102,16 @@ def price_grid_identity(increment: float | None) -> str:
 
 
 def tick_cache_filename(symbol: str, increment: float | None, cache_version: str) -> str:
-    """Cache filename that separates raw and discretized quote books.
+    """Return the tick-cache file name that separates raw and discretized quote books.
 
     Args:
-        symbol: Text or path value identifying the symbol.
-        increment: Increment used by the operation described above.
-        cache_version: Text or path value identifying the cache version.
+        symbol: Instrument symbol embedded in the name.
+        increment: Grid spacing in price units, or ``None`` for the raw book.
+        cache_version: Cache version tag embedded in the name.
 
     Returns:
-        Text returned by ``tick_cache_filename``.
+        ``<symbol>_ticks_<cache_version>.parquet`` for the raw book, with a ``_grid_<mode>_<step>``
+        suffix when a grid is applied.
     """
     grid = f"{float(increment):.12g}".replace(".", "p") if increment is not None else ""
     suffix = "" if increment is None else f"_grid_{ROUNDING_MODE}_{grid}"

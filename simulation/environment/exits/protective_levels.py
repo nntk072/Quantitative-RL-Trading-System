@@ -134,21 +134,21 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
     ) -> None:
         """Check whether the open position hit its SL or TP on this bar.
 
-        With a tick book, the first bid (long) or ask (short) beyond the
-        level is the fill. ``fill_delay_ms`` is 0, so a later tick is not
-        used: a stop cannot bounce back to a better price. That crossing
-        tick is already through the level, so a loss can exceed $100 and a
-        target can pay more than $100. A bar-range touch with no crossing tick
-        fills at the first later executable quote even when it improves on the
-        level. This protective path has no quote-wait deadline. In tick mode,
-        absence of a later quote remains unresolved. If both levels sit inside
-        one bar and there is no crossing tick, the stop wins.
+        With a tick book, the first bid (long) or ask (short) beyond the level is the fill.
+        ``fill_delay_ms`` is 0, so a later tick is not used: a stop cannot bounce back to a better
+        price. That crossing tick is already through the level, so a loss can exceed the planned
+        risk and a target can pay more than planned. A bar-range touch with no crossing tick fills
+        at the first later executable quote even when it improves on the level. This protective
+        path has no quote-wait deadline. In tick mode, absence of a later quote remains unresolved.
+        If both levels sit inside one bar and there is no crossing tick, the stop wins. A level is
+        reached when the price is at or beyond it (inclusive). Mutates the position, trade log and
+        account.
 
         Args:
-            bar: Bar used by the operation described above.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            bar_idx: Bar idx used by the operation described above.
+            bar: Completed bar whose high and low are tested.
+            fill_bid: Unused; touch detection uses the bar range.
+            fill_ask: Unused; touch detection uses the bar range.
+            bar_idx: Bar index to test; defaults to the current step index.
         """
         if self.position is None:
             return
@@ -202,7 +202,17 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
         tick_hit = None if has_tick_slots else self._tick_exit_quote(log_time)
         if tick_hit is not None:
             kind, quote, fill_time, execution_meta = tick_hit
-            pnl, fill_price = self._close_at_quote(self.position, quote, tick_fill=True)
+            # Stop: market fill measured from the stop level. Target: limit fill, no slippage.
+            pnl, fill_price = self._close_at_quote(
+                self.position,
+                quote,
+                tick_fill=kind == "sl",
+                reference=(
+                    float(self.position.sl_price)
+                    if kind == "sl" and self.position.sl_price is not None
+                    else None
+                ),
+            )
             record = {
                 "type": "stop_close" if kind == "sl" else "tp_close",
                 "pnl": pnl,
@@ -243,6 +253,7 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                 self.position,
                 quote,
                 tick_fill=execution is not None,
+                reference=float(self.position.sl_price),
             )
             record = {
                 "type": "stop_close",
@@ -313,11 +324,11 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         self._sl_tp_fill_quote(int(pos.direction), float(slot_px))
                     )
                     fill_time = log_time if execution is None else execution[1]
+                    # Target: a limit fill, no adverse slippage.
                     pnl, fill_price = self._close_at_quote(
                         pos,
                         quote,
                         size=close_size,
-                        tick_fill=execution is not None,
                     )
                     pos.tp_hit_mask |= hit_mask_bit
                     setattr(pos, f"tp{slot_num}_price", None)
@@ -404,10 +415,10 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         int(self.position.direction), float(self.position.tp_price)
                     )
                 )
+                # Target: a limit fill, no adverse slippage.
                 pnl, fill_price = self._close_at_quote(
                     self.position,
                     tp_quote,
-                    tick_fill=execution is not None,
                 )
                 record = {
                     "type": "tp_close",
@@ -440,15 +451,15 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
     def _check_multi_tp_ticks(self, bar_time: pd.Timestamp, idx: int) -> bool:
         """Replay observed bid/ask crossings in order, respecting remaining TP lots.
 
-        Return True when a tick produced any exit. The caller must then avoid
-        applying the bar's ambiguous OHLC crossings to the same position.
+        Returns ``True`` when a tick produced any exit. The caller must then avoid applying the
+        bar's ambiguous OHLC crossings to the same position.
 
         Args:
-            bar_time: Bar time used by the operation described above.
-            idx: Numeric value used for the idx.
+            bar_time: Start time of the bar to replay.
+            idx: Bar index.
 
         Returns:
-            Whether check multi tp ticks meets the requested condition.
+            ``True`` when any tick exit (stop or target leg) occurred.
         """
         book = self._tickbook
         pos = self.position
@@ -524,7 +535,12 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         "fill_quote_source": "tick",
                     }
                 remaining = pos.size
-                pnl, fill_price = self._close_at_quote(pos, (bid, ask), tick_fill=True)
+                pnl, fill_price = self._close_at_quote(
+                    pos,
+                    (bid, ask),
+                    tick_fill=True,
+                    reference=float(pos.sl_price) if pos.sl_price is not None else None,
+                )
                 record = {
                     "type": "stop_close",
                     "pnl": pnl,
@@ -613,9 +629,8 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                 ]
                 close_size = target_close_size(pos, slot_num, is_final=not remaining_slots)
 
-                pnl, fill_price = self._close_at_quote(
-                    pos, (bid, ask), size=close_size, tick_fill=True
-                )
+                # Target: a limit fill, no adverse slippage.
+                pnl, fill_price = self._close_at_quote(pos, (bid, ask), size=close_size)
                 pos.tp_hit_mask |= bit
                 setattr(pos, f"tp{slot_num}_price", None)
                 record = {
@@ -678,8 +693,8 @@ def _pending_tp_sl_quotes(
 ) -> Iterator[tuple[int, float, float]]:
     """Yield only the bar quotes that could stop out or fill a target for the open position.
 
-    A quote that reaches neither the stop nor an open target does nothing in the replay loop,
-    so skipping it changes no state. The candidate is re-evaluated from the position's current
+    A quote that reaches neither the stop nor an open target does nothing in the replay loop, so
+    skipping it changes no state. The candidate is re-evaluated from the position's current
     levels after every yielded quote, so a fill that moves a level is respected. Entry and
     last-fill filters stay in the replay loop.
 
@@ -690,8 +705,7 @@ def _pending_tp_sl_quotes(
         bar_minutes: Bar length in minutes.
 
     Yields:
-        Quote nanoseconds (UTC), bid and ask, in timestamp order.
-        The value managed within the operation's context.
+        ``(quote_ns_utc, bid, ask)`` in timestamp order.
     """
     ts, bid_arr, ask_arr = book.bar_arrays(bar_time, bar_minutes=bar_minutes)
     count = int(ts.shape[0])
@@ -715,15 +729,20 @@ def _pending_tp_sl_quotes(
 
 
 def _level_reached(prices: Any, level: float, direction: int) -> Any:
-    """Vector form of ``tick_price_reaches_level`` over a slice of exit prices.
+    """Return which exit prices reach or cross a protective level (vectorized).
+
+    The comparison is inclusive: a price equal to ``level`` counts as reached.
 
     Args:
         prices: Executable exit prices, one per tick.
         level: Protective price level.
-        direction: +1 for an upward crossing, -1 for a downward crossing.
+        direction: ``+1`` for an upward crossing, ``-1`` for a downward crossing.
 
     Returns:
         Boolean array, True where the tick reaches or crosses the level.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``+1``.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or +1")

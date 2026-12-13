@@ -1,6 +1,5 @@
 # Security and dependency check contract
 
-**Status:** draft
 **Source of truth:** `pyproject.toml`; `uv.lock`; `tools/check`; `scripts/dev/security/dependency_audit.py`; `scripts/dev/security/secret_scan.py`
 
 ## Checks
@@ -31,3 +30,14 @@ for scan or parse failure. Finding details use filename, line, and
 detector type. See the [dependency scan status](../../security/dependency_security_status.md)
 for the tracked audit scope and the [security policy](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/c0d982f94ab9df8b2a9ddd013d2ae9a562573529/SECURITY.md)
 for reporting procedure.
+
+## Contract details
+
+| Item | Contract | Source |
+|---|---|---|
+| Dependency identity | Runtime declarations, extras, markers and sources resolve through the committed lockfile | `pyproject.toml`; `uv.lock` |
+| Lock check | Canonical check runs the make lock-consistency target | `tools/check::run_deps`; `Makefile` |
+| Audit input | Frozen runtime + dev export for Linux audit invocation | `scripts/dev/security/dependency_audit.py::run_audit` |
+| Exceptions | Package plus advisory, reason, impact, review date | `scripts/dev/security/dependency_audit.py::load_exceptions` |
+| Skips | Unexpected unauditable dependencies fail the audit | `scripts/dev/security/dependency_audit.py::unexpected_skips` |
+| Credential findings | Safe location/detector fields, with defined exclusions | `scripts/dev/security/secret_scan.py::findings_from_baseline` and `main` |

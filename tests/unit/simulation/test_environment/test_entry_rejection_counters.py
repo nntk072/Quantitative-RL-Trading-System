@@ -108,7 +108,9 @@ def test_registry_covers_every_counter() -> None:
     from simulation.environment.entry_diagnostics import _empty_entry_diag
 
     buckets = {
-        key for key in _empty_entry_diag(entry_state_machine=True) if key.startswith("rejected_")
+        key
+        for key in _empty_entry_diag(entry_state_machine=True, trade_pattern_filter=True)
+        if key.startswith("rejected_")
     }
     assert set(_REJECTION_COUNTERS.values()) == buckets
 

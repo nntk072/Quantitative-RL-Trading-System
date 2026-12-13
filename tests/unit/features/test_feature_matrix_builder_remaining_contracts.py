@@ -12,6 +12,8 @@ import pytest
 
 from configuration import load_config
 from features.pipeline.feature_matrix_builder import build_features
+from features.pipeline.schema import select_obs_columns
+from features.technical.indicators import ema
 
 
 def _primary_with_daily_sessions() -> pd.DataFrame:
@@ -157,3 +159,32 @@ def test_disabled_smt_feature_block_omits_m1_and_higher_timeframe_smt() -> None:
 
     assert not any(str(column).startswith("smt_") for column in features.columns)
     assert not any("_smt_" in str(column) for column in features.columns)
+
+
+def test_built_matrix_keeps_ema_21_as_raw_price_level() -> None:
+    primary = _primary_with_daily_sessions()
+    cfg = load_config(config_path="config/base/default.yaml")
+    cfg.features.htf_timeframes = []
+    cfg.features.structure.enabled = False
+    cfg.features.smt.enabled = False
+    cfg.features.zscore_window = 10
+
+    features = build_features(primary, cfg=cfg, force=True)
+
+    expected = ema(primary["close"], 21).reindex(features.index)
+    pd.testing.assert_series_equal(features["ema_21"], expected, check_names=False)
+
+
+def test_m1_fvg_signals_are_readable_under_the_unprefixed_primary_names() -> None:
+    """Setup readers use unprefixed names for M1; without them M1 FVG retests never fire."""
+    primary = _primary_with_daily_sessions()
+    cfg = load_config(config_path="config/base/default.yaml")
+    cfg.features.htf_timeframes = []
+    cfg.features.include_fvg_ifvg = True
+
+    features = build_features(primary, cfg=cfg, force=True)
+
+    for name in ("fvg_retest_bull", "fvg_bear_active", "fvg_bull_low"):
+        pd.testing.assert_series_equal(features[name], features[f"M1_{name}"], check_names=False)
+    observed = set(map(str, select_obs_columns(features).columns))
+    assert not observed & {"fvg_retest_bull", "fvg_bear_active", "fvg_bull_low"}

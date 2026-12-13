@@ -10,11 +10,12 @@ The framework supports historical research; it does not guarantee profitable tra
 - [Documentation index](docs/README.md)
 - [Python API reference](https://nntk072.github.io/Quantitative-RL-Trading-System/api/)
 - [System architecture](docs/architecture/README.md)
-- [Module guides](docs/modules/README.md)
+- [Module guides](docs/reference/packages/README.md)
 - [Concepts](docs/concepts/README.md)
 - [Reference contracts](docs/reference/README.md)
 - [Research and evidence](docs/research/README.md)
-- [Operations](docs/operations/triton.md)
+- [Deployment](docs/deployment/README.md): delivery, environments, and paper-to-live gates
+- [Cluster operations (Triton only)](docs/operations/triton.md)
 
 ## Runtime path
 
@@ -36,7 +37,7 @@ Configuration controls selected data, features, model, action schema, account ri
 
 ## Setup
 
-The project targets Python 3.12+. Install with `uv sync`; architecture-specific virtual environments and Triton storage guidance are in [operations](docs/operations/triton.md). On Triton use `.venv` on ARM/GH200 and `.venv-x86` on x86_64 nodes; do not run a venv executable on the other CPU architecture.
+The project targets Python 3.12+. Install with `uv sync`; architecture-specific virtual environments and Triton storage guidance are in [operations](docs/operations/triton.md). On Triton use `.venv-arm` on ARM/GH200 and `.venv-x86` on x86_64 nodes; do not run a venv executable on the other CPU architecture.
 
 The current user-facing commands are exposed by the project installation:
 

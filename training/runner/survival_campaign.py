@@ -20,16 +20,21 @@ def validate_survival_campaign(
     args: Any,
     create: bool,
 ) -> dict[str, Any]:
-    """Create or verify the immutable source and protocol identity for a campaign.
+    """Create or verify the immutable source and protocol identity of a survival campaign.
 
     Args:
-        run_dir: Directory containing campaign identity metadata.
+        run_dir: Directory containing the campaign identity file.
         cfg: Loaded configuration used by the campaign.
-        args: Parsed arguments defining seeds and validation protocol.
-        create: Whether a missing identity may be created.
+        args: Parsed arguments defining the seeds and validation protocol.
+        create: Whether a missing identity file may be created.
 
     Returns:
-        Validated campaign identity mapping.
+        The validated campaign identity mapping.
+
+    Raises:
+        FileNotFoundError: When the identity file is missing and ``create`` is false.
+        ValueError: When the source tree is not clean and identifiable, the identity file is unreadable, or the saved source
+            or protocol identity differs from the current one.
     """
     current_source = source_state(ROOT)
     if not current_source.get("available") or current_source.get("dirty_files"):

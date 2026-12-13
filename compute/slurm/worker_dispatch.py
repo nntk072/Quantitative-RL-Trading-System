@@ -48,13 +48,13 @@ ENV_KEYS = (
 
 
 def _host_key(value: str) -> str:
-    """Process key.
+    """Strip the domain from a host name.
 
     Args:
-        value: Value to process.
+        value: Host name, possibly fully qualified.
 
     Returns:
-        Text returned by ``_host_key``.
+        The part before the first dot.
     """
     return value.split(".", maxsplit=1)[0]
 
@@ -63,10 +63,17 @@ def _parse_srun(argv: list[str]) -> dict[str, Any]:
     """Parse only the fixed worker_command() options used by the experiment run.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: ``srun`` options followed by the worker command.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``node``, ``cwd``, ``argv``, ``cpu_ids`` (decoded from the CPU mask),
+        ``gpu_count``, and ``gpu_id``.
+
+    Raises:
+        ValueError: If an option is unsupported, a GPU or CPU binding is invalid,
+            node, working directory, CPU mask, or command is missing, the step is
+            not one node and one task, the CPU mask is empty or larger than the
+            step CPU envelope, or more than one GPU is requested.
     """
     node: str | None = None
     cwd: str | None = None
@@ -147,14 +154,15 @@ def _parse_srun(argv: list[str]) -> dict[str, Any]:
 
 
 def _paths(queue: Path, node: str) -> tuple[Path, Path, Path, Path]:
-    """Process the requested value.
+    """Derive the queue directories for one node under the current Slurm job.
 
     Args:
-        queue: Text or path value identifying the queue.
-        node: Text or path value identifying the node.
+        queue: Root directory of the worker queue.
+        node: Node name, possibly fully qualified.
 
     Returns:
-        Path returned by ``_paths``.
+        The node's pending and claimed directories, the job-wide results directory,
+        and the node's ready-marker file, in that order.
     """
     root = queue / str(os.environ.get("SLURM_JOB_ID", "unknown"))
     host = root / _host_key(node)
@@ -162,10 +170,18 @@ def _paths(queue: Path, node: str) -> tuple[Path, Path, Path, Path]:
 
 
 def _request() -> int:
-    """Process the requested value.
+    """Submit this process's ``srun`` arguments to the node manager and wait for the result.
+
+    Waits up to 60 seconds for the manager's ready marker, writes the request
+    atomically, and installs SIGTERM/SIGINT handlers that mark the request cancelled.
 
     Returns:
-        Numeric result returned by ``_request``.
+        The exit code of the dispatched worker.
+
+    Raises:
+        RuntimeError: If ``EXPERIMENT_RUN_WORKER_QUEUE`` is not set.
+        TimeoutError: If the manager does not become ready within 60 seconds.
+        ValueError: If the ``srun`` arguments are unsupported (from ``_parse_srun``).
     """
     queue_value = os.environ.get("EXPERIMENT_RUN_WORKER_QUEUE")
     if not queue_value:
@@ -193,7 +209,11 @@ def _request() -> int:
 
         Args:
             signum: Signal number delivered to the worker shim.
-            _frame: Python signal frame supplied by the runtime.
+            _frame: Python signal frame supplied by the runtime. It is not read.
+
+        Raises:
+            SystemExit: Always, with status ``128 + signum``, after the cancel marker is
+                touched.
         """
         cancel_dir.mkdir(parents=True, exist_ok=True)
         cancel_path.touch()
@@ -212,6 +232,7 @@ def _request() -> int:
         "job_id": os.environ.get("SLURM_JOB_ID"),
         "stdout_path": os.readlink("/proc/self/fd/1"),
     }
+    # Write under a .tmp suffix, then rename: the manager globs *.json and must never read a partial request.
     temporary = request_path.with_suffix(".tmp")
     temporary.write_text(json.dumps(payload), encoding="utf-8")
     os.replace(temporary, request_path)
@@ -224,15 +245,15 @@ def _request() -> int:
 
 
 def _log_path(env: dict[str, str], cwd: str, argv: list[str]) -> Path:
-    """Process path.
+    """Choose the log file for a dispatched worker.
 
     Args:
-        env: Environment whose state is read or updated.
-        cwd: Text or path value identifying the cwd.
-        argv: Items supplied for the argv, in input order.
+        env: Worker environment; ``OUT_DIR`` and ``LOG_DIR`` select a per-attempt log.
+        cwd: Fallback directory for the default log name.
+        argv: Worker command; a ``--out`` value is used when no attempt directory applies.
 
     Returns:
-        Path returned by ``_log_path``.
+        The per-attempt log, the ``--out`` path, or ``experiment_run_worker_dispatch.log`` under ``cwd``.
     """
     out_dir = env.get("OUT_DIR")
     log_dir = env.get("LOG_DIR")
@@ -246,12 +267,12 @@ def _log_path(env: dict[str, str], cwd: str, argv: list[str]) -> Path:
 
 
 def _write_result(results: Path, request_id: str, returncode: int) -> None:
-    """Write result.
+    """Atomically record a worker's exit code for the waiting shim.
 
     Args:
-        results: Text or path value identifying the results.
-        request_id: Text or path value identifying the request id.
-        returncode: Numeric value used for the returncode.
+        results: Directory holding result files.
+        request_id: Request whose result is written as ``<request_id>.json``.
+        returncode: Exit code of the worker process.
     """
     result_path = results / f"{request_id}.json"
     temporary = result_path.with_suffix(".tmp")
@@ -260,14 +281,17 @@ def _write_result(results: Path, request_id: str, returncode: int) -> None:
 
 
 def _gpu_device_for_request(payload: dict[str, Any], allocated_devices: list[str]) -> str | None:
-    """Process device for request.
+    """Select the Slurm-visible GPU token requested by a worker.
 
     Args:
-        payload: Key-value data used for the payload.
-        allocated_devices: Items supplied for the allocated devices, in input order.
+        payload: Parsed request with ``gpu_count`` and ``gpu_id``.
+        allocated_devices: ``CUDA_VISIBLE_DEVICES`` tokens of the allocation, in order.
 
     Returns:
-        Result of process device for request.
+        The token at index ``gpu_id``, or ``None`` when the request needs no GPU.
+
+    Raises:
+        RuntimeError: If ``gpu_id`` is not within the visible devices.
     """
     if not payload["gpu_count"]:
         return None
@@ -281,14 +305,21 @@ def _gpu_device_for_request(payload: dict[str, Any], allocated_devices: list[str
 
 
 def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
-    """Process the requested value.
+    """Start a worker subprocess pinned to its CPUs and GPU, logging to a file.
+
+    The child runs in a new session with ``RESUME_CHECKPOINT`` removed and
+    ``CUDA_VISIBLE_DEVICES`` set to the selected GPU or removed for CPU work.
 
     Args:
-        payload: Key-value data used for the payload.
-        results: Text or path value identifying the results.
+        payload: Request with ``argv``, ``cwd``, ``env``, ``cpu_ids``, ``gpu_count``, and ``request_id``.
+        results: Result directory; not used by this function.
 
     Returns:
-        Result of process the requested value.
+        The running process, annotated with its log path and request ID.
+
+    Raises:
+        RuntimeError: If a GPU is requested but the manager has no ``CUDA_VISIBLE_DEVICES``
+            binding or the requested index is not visible.
     """
     env = dict(os.environ)
     env.pop("RESUME_CHECKPOINT", None)
@@ -305,8 +336,8 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
             raise RuntimeError("GPU worker manager has no Slurm CUDA_VISIBLE_DEVICES binding")
         selected_device = cast(str, _gpu_device_for_request(payload, allocated_devices))
         env["CUDA_VISIBLE_DEVICES"] = selected_device
-        # The child sees the selected physical device as logical CUDA device zero.
-        # The canonical variant launcher re-exports GPU_ID; pass the Slurm-visible token.
+        # The child sees the selected device as logical CUDA device zero, but the variant
+        # launcher re-exports GPU_ID, so pass the Slurm-visible token rather than an index.
         env["GPU_ID"] = selected_device
     else:
         env.pop("CUDA_VISIBLE_DEVICES", None)
@@ -330,6 +361,7 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
             env=env,
             stdout=log_stream,
             stderr=subprocess.STDOUT,
+            # New process group so the manager's killpg cancels the whole worker tree.
             start_new_session=True,
             preexec_fn=apply_affinity,
         )
@@ -341,10 +373,18 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
 
 
 def _manager() -> int:
-    """Process the requested value.
+    """Serve worker requests on this node until the allocation is done and the queue drains.
+
+    Publishes a ready marker with CPU, memory, and GPU metadata, then polls
+    pending requests, launches workers, forwards cancel markers (SIGTERM, then
+    SIGKILL after 60 seconds), and records each worker's exit code.
 
     Returns:
-        Numeric result returned by ``_manager``.
+        0 once the allocation done marker exists and no work is pending or running.
+
+    Raises:
+        RuntimeError: If ``EXPERIMENT_RUN_WORKER_QUEUE`` or ``SLURM_JOB_ID`` is not set.
+        KeyError: If ``EXPERIMENT_RUN_OUT_DIR`` is not set.
     """
     queue_value = os.environ.get("EXPERIMENT_RUN_WORKER_QUEUE")
     node_value = os.environ.get("SLURMD_NODENAME") or socket.gethostname()

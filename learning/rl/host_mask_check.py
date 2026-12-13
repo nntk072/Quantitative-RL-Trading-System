@@ -2,8 +2,8 @@
 
 The trade-setup eligibility mask is validated on every observation batch the vector env
 returns, before the policy can read it. That is the same condition the per-call device check
-enforces, performed on numpy data with no GPU synchronisation. The rollout collector then runs
-with the per-call device check relaxed, and only for this environment.
+enforces, performed on numpy data with no GPU synchronization. The rollout collector then runs
+with the per-call device check relaxed, and that relaxation is scoped to rollout collection.
 """
 
 from __future__ import annotations
@@ -38,6 +38,9 @@ class EligibilityCheckedVecEnv(VecEnvWrapper):
 
         Returns:
             Observations from the wrapped environment.
+
+        Raises:
+            ValueError: If the returned eligibility mask fails the check.
         """
         obs = self.venv.reset()
         self._check(obs)
@@ -55,7 +58,10 @@ class EligibilityCheckedVecEnv(VecEnvWrapper):
         """Collect the step results and check the observations they carry.
 
         Returns:
-            Step results from the wrapped environment.
+            Step results ``(obs, rewards, dones, infos)`` from the wrapped environment.
+
+        Raises:
+            ValueError: If the returned eligibility mask fails the check.
         """
         obs, rewards, dones, infos = self.venv.step_wait()
         self._check(obs)
@@ -78,10 +84,13 @@ class EligibilityCheckedVecEnv(VecEnvWrapper):
 
 
 def install_host_mask_check(model: Any) -> None:
-    """Check trade-setup masks on the host and relax the per-call device check in rollouts.
+    """Wrap the model's env in an eligibility check and scope the device check's relaxation to rollouts.
+
+    Replaces ``model.env`` with an ``EligibilityCheckedVecEnv`` and wraps
+    ``model.collect_rollouts`` so the per-call device mask check is relaxed during collection.
 
     Args:
-        model: PPO model whose policy is the trade-setup conditioned policy.
+        model: PPO model whose policy is the trade-setup conditioned policy. Modified in place.
 
     Raises:
         ValueError: If the policy does not expose a trade-setup mask contract.
@@ -97,18 +106,21 @@ def install_host_mask_check(model: Any) -> None:
 
 
 def _prevalidated(collect: Callable[..., Any], policy: Any) -> Callable[..., Any]:
-    """Run a rollout collection with the per-call device mask check relaxed.
+    """Wrap ``collect`` so it runs inside the prevalidated-mask context.
+
+    The wrapper sets ``policy._collecting_rollout`` for the duration of the call and clears it
+    afterward, even when ``collect`` raises.
 
     Args:
         collect: Original ``collect_rollouts`` bound method.
         policy: Policy whose rollout forward may be replayed from a graph during collection.
 
     Returns:
-        Wrapped collector.
+        Callable with the same signature as ``collect``.
     """
 
     def _collect(*args: Any, **kwargs: Any) -> Any:
-        """Collect a rollout under the prevalidated-mask context.
+        """Collect a rollout inside the prevalidated-mask context.
 
         Args:
             *args: Positional arguments for ``collect_rollouts``.
@@ -129,11 +141,10 @@ def _prevalidated(collect: Callable[..., Any], policy: Any) -> Callable[..., Any
 
 @contextmanager
 def _no_device_mask_check() -> Iterator[None]:
-    """Enter the prevalidated-mask context; the host check covers these observations.
+    """Enter the prevalidated-mask context, where the host check covers the observations.
 
     Yields:
-        Control returns to the caller inside the context.
-        The value managed within the operation's context.
+        None. Device mask checks are relaxed for the duration of the context.
     """
     with masks_prevalidated():
         yield

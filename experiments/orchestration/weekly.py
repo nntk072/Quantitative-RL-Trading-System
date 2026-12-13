@@ -49,33 +49,33 @@ class RunSpec:
 
 
 def _json_dump(path: Path, value: Any) -> None:
-    """Process dump.
+    """Write ``value`` to ``path`` as JSON through the atomic writer.
 
     Args:
-        path: Path to the input file or directory.
-        value: Value to process.
+        path: Destination JSON file; parent directories are created by the writer.
+        value: JSON-serializable value; non-serializable values are written with ``str``.
     """
     write_json_atomic(path, value, default=None)
 
 
 def _hash(value: Any) -> str:
-    """Process the requested value.
+    """Return a short, stable content hash of a JSON-like value.
 
     Args:
-        value: Value to process.
+        value: Value hashed through its key-sorted JSON encoding.
 
     Returns:
-        Text returned by ``_hash``.
+        The first 16 hex characters of the SHA-256 digest.
     """
     payload = json.dumps(value, sort_keys=True, default=str).encode()
     return hashlib.sha256(payload).hexdigest()[:16]
 
 
 def _git_commit() -> str:
-    """Process commit.
+    """Return the current Git commit, or ``"unknown"`` when it cannot be read.
 
     Returns:
-        Text returned by ``_git_commit``.
+        The full ``HEAD`` commit hash, or ``"unknown"`` when Git is missing or the directory is not a repository.
     """
     try:
         return subprocess.check_output(
@@ -86,14 +86,14 @@ def _git_commit() -> str:
 
 
 def _relative_link(path: Path, report: Path) -> str:
-    """Process link.
+    """Return a link from the report to a path, relative to the report's directory when possible.
 
     Args:
-        path: Path to the input file or directory.
-        report: Text or path value identifying the report.
+        path: Target path.
+        report: Report file the link is written into.
 
     Returns:
-        Text returned by ``_relative_link``.
+        A POSIX-style relative path when ``path`` is under the report's directory, otherwise the POSIX form of ``path``.
     """
     return (
         Path(path).relative_to(report.parent).as_posix()
@@ -103,14 +103,14 @@ def _relative_link(path: Path, report: Path) -> str:
 
 
 def render_batch_report(batch_dir: Path, manifest: dict[str, Any]) -> str:
-    """Render a Markdown report retaining successful and failed runs.
+    """Render the Markdown report for one batch, keeping both successful and failed runs.
 
     Args:
-        batch_dir: Text or path value identifying the batch dir.
-        manifest: Key-value data used for the manifest.
+        batch_dir: Batch directory the run links are relative to.
+        manifest: Batch manifest mapping with its run records.
 
     Returns:
-        Text returned by ``render_batch_report``.
+        The Markdown report text.
     """
     lines = [f"# Batch {manifest['batch']}", "", f"**Objective:** {manifest['objective']}", ""]
     lines.append("| Strategy | Seed | Status | Retry of | Artifacts |")
@@ -128,14 +128,14 @@ def render_batch_report(batch_dir: Path, manifest: dict[str, Any]) -> str:
 
 
 def render_weekly_report(week_dir: Path, batches: Iterable[dict[str, Any]]) -> str:
-    """Render a weekly index linking every batch and run.
+    """Render the Markdown index that links every batch and run of one week.
 
     Args:
-        week_dir: Text or path value identifying the week dir.
-        batches: Batches to process, in order.
+        week_dir: Week directory the links are relative to.
+        batches: Batch manifests, in batch order.
 
     Returns:
-        Text returned by ``render_weekly_report``.
+        The Markdown index text, ending with a newline.
     """
     batch_list = list(batches)
     lines = [
@@ -173,15 +173,15 @@ class WeeklyOrchestrator:
     _batches: list[dict[str, Any]] = field(default_factory=list, init=False)
 
     def run_week(self, week: int, batches: Iterable[BatchSpec], *, retries: int = 0) -> Path:
-        """Execute all batches and write weekly and batch manifests.
+        """Run every batch of one week in order, writing a batch manifest and report for each.
 
         Args:
-            week: Numeric value used for the week.
-            batches: Batches to process, in order.
-            retries: Numeric value used for the retries.
+            week: Week number recorded in every manifest.
+            batches: Batch specifications to run, in order.
+            retries: Extra attempts allowed for a run whose attempt failed.
 
         Returns:
-            Path returned by ``run_week``.
+            The week directory, which also receives the weekly index.
         """
         week_dir = self.output_root / f"week_{week}"
         (week_dir / "batches").mkdir(parents=True, exist_ok=True)
@@ -195,14 +195,20 @@ class WeeklyOrchestrator:
     def _run_batch(
         self, week: int, number: int, spec: BatchSpec, week_dir: Path, retries: int
     ) -> None:
-        """Run batch.
+        """Run every strategy, seed, and retry attempt of one batch and record the outcome of each run.
+
+        A failed run is recorded with its error and the matrix continues. A run is retried only when the previous attempt
+        failed; each retry records the previous run ID as its predecessor.
 
         Args:
-            week: Numeric value used for the week.
-            number: Numeric value used for the number.
-            spec: Spec used by the operation described above.
-            week_dir: Text or path value identifying the week dir.
-            retries: Numeric value used for the retries.
+            week: Week number.
+            number: Batch number within the week.
+            spec: Batch specification with strategies, seeds, steps, objective, and config.
+            week_dir: Week directory that receives the batch directory.
+            retries: Extra attempts allowed per strategy and seed.
+
+        Raises:
+            ValueError: When the batch names a strategy that is not registered.
         """
         if not set(spec.strategies).issubset(STRATEGIES):
             raise ValueError(f"unknown strategy: {sorted(set(spec.strategies) - set(STRATEGIES))}")
@@ -259,16 +265,16 @@ class WeeklyOrchestrator:
         self._batches.append(manifest)
 
     def _run_id(self, strategy: str, seed: int, attempt: int, batch_dir: Path) -> str:
-        """Run id.
+        """Return a run ID that is unused in the batch directory.
 
         Args:
-            strategy: Strategy used to select or evaluate trades.
-            seed: Random seed used to make sampling reproducible.
-            attempt: Numeric value used for the attempt.
-            batch_dir: Text or path value identifying the batch dir.
+            strategy: Strategy name embedded in the ID.
+            seed: Seed embedded in the ID.
+            attempt: Zero for the first attempt; higher values add an ``_r<attempt>`` suffix.
+            batch_dir: Batch directory whose existing run directories are avoided.
 
         Returns:
-            Text returned by ``_run_id``.
+            The run ID built from the clock timestamp, strategy, seed, and attempt, with a numeric suffix added when that name exists.
         """
         stamp = self.clock().strftime("%Y%m%dT%H%M%SZ")
         suffix = f"_r{attempt}" if attempt else ""
@@ -282,26 +288,26 @@ class WeeklyOrchestrator:
 
     @staticmethod
     def _incomparable_reasons(runs: list[dict[str, Any]]) -> list[str]:
-        """Process reasons.
+        """Report whether the non-failed runs of a batch disagree on their comparability key.
 
         Args:
-            runs: Items supplied for the runs, in input order.
+            runs: Run records of the batch.
 
         Returns:
-            Values returned by ``_incomparable_reasons``, in the declared order.
+            A one-item list when more than one comparability key is present among the non-failed runs; otherwise an empty list.
         """
         keys = {run.get("comparability_key") for run in runs if run.get("status") != "failed"}
         return ["comparability metadata differs"] if len(keys) > 1 else []
 
     @staticmethod
     def _default_runner(run: RunSpec) -> dict[str, Any]:
-        """Run the canonical training entrypoint in the isolated run directory.
+        """Run the training entry point for one run in a subprocess that writes into the run's directory.
 
         Args:
-            run: Run used by the operation described above.
+            run: Run specification; its command line, seed, steps, strategy, and optional config are used.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            ``{"status": "completed", "returncode": 0}`` on success, or ``{"status": "failed", "returncode": <code>}``.
         """
         command = [
             "python",

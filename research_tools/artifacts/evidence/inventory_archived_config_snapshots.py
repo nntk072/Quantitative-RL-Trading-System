@@ -151,7 +151,15 @@ def _record(path: Path, root: Path) -> dict[str, Any]:
 
 
 def build_inventory(root: Path) -> tuple[list[dict[str, Any]], int]:
-    """Return one row per unique config file and count redundant symlink aliases."""
+    """Return one row per unique config file and count redundant symlink aliases.
+
+    Args:
+        root: Archive root searched recursively for ``config.yaml`` files.
+
+    Returns:
+        Tuple of the row dicts, one per distinct config file, and the count of redundant symlink
+        aliases that were collapsed into those rows.
+    """
     paths = sorted(root.rglob("config.yaml"))
     by_target: dict[Path, Path] = {}
     aliases = 0
@@ -166,7 +174,13 @@ def build_inventory(root: Path) -> tuple[list[dict[str, Any]], int]:
 
 
 def write_inventory(root: Path, output_dir: Path) -> None:
-    """Write a categorized CSV and a scope summary for an archive root."""
+    """Write a categorized CSV and a scope summary for an archive root.
+
+    Args:
+        root: Archive root to inventory.
+        output_dir: Directory that receives ``config_snapshots.csv`` and ``README.md``. It is
+            created when missing.
+    """
     rows, aliases = build_inventory(root)
     output_dir.mkdir(parents=True, exist_ok=True)
     csv_path = output_dir / "config_snapshots.csv"
@@ -208,6 +222,14 @@ def write_inventory(root: Path, output_dir: Path) -> None:
 
 
 def main() -> None:
+    """Write an inventory of archived config snapshots under ``--campaign-root``.
+
+    Returns:
+        ``0`` after the inventory is written.
+
+    Raises:
+        SystemExit: If argument parsing fails, or if ``--campaign-root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)

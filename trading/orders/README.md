@@ -56,5 +56,5 @@ Add new candidate types with explicit timeframe, validity, and causal
 availability. Preserve the distinction between a candidate level, selected
 order geometry, accepted order, and actual fill. Tests under `tests/unit/trading/`
 cover selectors and sizing; environment tests cover the end-to-end decision.
-See the [trading](../../docs/modules/trading.md) and
+See the [trading](../../docs/reference/packages/trading.md) and
 [market-structure](../../docs/concepts/market_structure.md) guides.

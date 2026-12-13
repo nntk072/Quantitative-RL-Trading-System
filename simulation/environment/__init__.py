@@ -3,6 +3,7 @@
 from .env import TradingEnv
 from .trading_environment_factory import (
     build_eval_common,
+    configured_min_sl_points,
     cost_model,
     eval_guardrail_kwargs,
     fill_delay_ms,
@@ -23,6 +24,7 @@ from .trading_environment_factory import (
 __all__ = [
     "TradingEnv",
     "build_eval_common",
+    "configured_min_sl_points",
     "cost_model",
     "eval_guardrail_kwargs",
     "fill_delay_ms",

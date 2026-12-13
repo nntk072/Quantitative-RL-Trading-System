@@ -105,7 +105,20 @@ def validate_result_manifest(
     repo_root: Path = ROOT,
     verify_artifact_hashes: bool = True,
 ) -> list[str]:
-    """Return schema, cross-reference, and optional on-disk integrity errors."""
+    """Return schema, cross-reference, and optional on-disk integrity errors.
+
+    Args:
+        manifest: Parsed research result manifest to validate.
+        schema: JSON Schema (Draft 2020-12) that the manifest must satisfy.
+        repo_root: Repository root that artifact paths are resolved against when hashes are
+            verified.
+        verify_artifact_hashes: When True, recompute the on-disk artifact hashes and compare them
+            with the manifest.
+
+    Returns:
+        List of error strings, empty when the manifest passes the schema, the cross-reference checks
+        and, if enabled, the integrity checks. Schema errors stop the remaining checks.
+    """
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     schema_errors = sorted(
@@ -274,6 +287,17 @@ def validate_result_manifest(
 
 
 def main() -> int:
+    """Validate one result manifest against its schema and print the outcome as JSON.
+
+    Uses the v2 schema when the manifest declares ``qrl.research_result_manifest.v2`` and the
+    v1 schema otherwise, unless ``--schema`` is given.
+
+    Returns:
+        ``0`` when validation passes, ``1`` when it reports errors.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--schema", type=Path)

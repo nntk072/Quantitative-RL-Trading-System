@@ -1,4 +1,10 @@
-"""Categorical modes plus Gaussian continuous coordinates for PPO Box actions."""
+"""Hybrid PPO action heads and distributions for Box actions.
+
+Categorical coordinates (trade setup, entry execution, SL/TP mode, exit) are decoded from
+Box values by nearest encoded center. Continuous coordinates use a Gaussian. The module
+provides the flat hybrid policy and the trade-setup-conditioned variant, in which execution
+parameters depend on the sampled setup.
+"""
 
 from __future__ import annotations
 
@@ -16,16 +22,22 @@ from learning.rl.feature_graph import FeatureGraphCache, GraphedForwardCache
 from learning.rl.ppo import ClampedStdMultiInputPolicy, clip_policy_log_std
 
 _SETUP_COORDINATES = {"trade_setup"}
+#: Process-wide flag set by ``masks_prevalidated``. Not thread-safe.
 _PREVALIDATED_MASKS = {"active": False}
 
 
 @contextmanager
 def masks_prevalidated() -> Iterator[None]:
-    """Skip per-call eligibility checks while the whole rollout has been validated once.
+    """Skip per-call eligibility checks while a whole rollout is validated once.
+
+    The flag is process-wide and nests: the previous value is restored on exit.
+
+    Returns:
+        Context manager (``contextlib`` generator-based) that sets the process-wide pre-validated flag on entry and restores the previous value on exit.
 
     Yields:
-        Control returns to the caller with the checks skipped.
-        The value managed within the operation's context.
+        None. Inside the block, ``_eligibility_mask`` returns the boolean mask without
+        checking finiteness or the allowed-category count.
     """
     previous = _PREVALIDATED_MASKS["active"]
     _PREVALIDATED_MASKS["active"] = True
@@ -37,11 +49,15 @@ def masks_prevalidated() -> Iterator[None]:
 
 @contextmanager
 def distribution_validation_off() -> Iterator[None]:
-    """Turn off torch distribution argument checks, which force host syncs inside capture.
+    """Disable torch distribution argument validation, which forces host syncs during capture.
+
+    The global default is changed for the duration of the block and restored on exit.
+
+    Returns:
+        Context manager (``contextlib`` generator-based) that sets the torch default distribution argument validation to off on entry and restores the previous default on exit.
 
     Yields:
-        Control returns to the caller with distribution validation disabled.
-        The value managed within the operation's context.
+        None. Distributions built inside the block skip argument validation.
     """
     previous = torch.distributions.Distribution._validate_args
     torch.distributions.Distribution.set_default_validate_args(False)
@@ -57,12 +73,17 @@ def _eligibility_mask(
     """Return the boolean eligibility mask, failing closed on bad values.
 
     Args:
-        mask_values: Eligibility values aligned with the logits.
+        mask_values: Eligibility values aligned with the logits. A category is eligible when its
+            value is greater than 0.
         logits_shape: Shape the mask must match.
         name: Coordinate name used in error messages.
 
     Returns:
         Boolean mask of the eligible categories.
+
+    Raises:
+        ValueError: If checks are active and a value is non-finite, the shape differs from
+            ``logits_shape``, or a row has no eligible category.
     """
     mask = mask_values > 0.0
     if _PREVALIDATED_MASKS["active"]:
@@ -100,56 +121,66 @@ _CATEGORICAL_COORDINATES = {*_SETUP_COORDINATES, "entry_execution", "sl_mode", "
 
 
 def _normal_distribution(means: torch.Tensor, scales: torch.Tensor) -> Normal:
-    """Normalize version-dependent Torch stubs at the distribution boundary.
+    """Construct a ``Normal`` through an ``Any``-typed constructor.
+
+    The cast works around torch type stubs that differ between versions.
 
     Args:
-        means: Means used by the operation described above.
-        scales: Scales used by the operation described above.
+        means: Gaussian means, one per continuous coordinate.
+        scales: Standard deviations, broadcast to the same shape as ``means``.
 
     Returns:
-        Result of normalize version-dependent Torch stubs at the distribution boundary.
+        Normal distribution with the given means and scales.
     """
     constructor: Any = Normal
     return cast(Normal, constructor(means, scales))
 
 
 def _categorical_distribution(logits: torch.Tensor) -> Categorical:
-    """Normalize version-dependent Torch stubs at the distribution boundary.
+    """Construct a ``Categorical`` from logits through an ``Any``-typed constructor.
+
+    The cast works around torch type stubs that differ between versions.
 
     Args:
-        logits: Logits used by the operation described above.
+        logits: Unnormalized log-probabilities, with categories on the last dimension.
 
     Returns:
-        Result of normalize version-dependent Torch stubs at the distribution boundary.
+        Categorical distribution parameterized by ``logits``.
     """
     constructor: Any = Categorical
     return cast(Categorical, constructor(logits=logits))
 
 
 def _encoded_centers(name: str, threshold: float) -> tuple[float, ...]:
-    """Return normalized raw-Box values that the existing env decoder maps exactly.
+    """Return the Box-encoded center of each category of a categorical coordinate.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        threshold: Numeric value used for the threshold.
+        name: Categorical coordinate name: ``trade_setup``, ``entry_execution``, ``sl_mode``,
+            ``tp_mode``, or ``exit``.
+        threshold: Defer threshold for ``sl_mode`` and ``tp_mode``. Ignored for other coordinates.
 
     Returns:
-        Values returned by ``_encoded_centers``, in the declared order.
+        Encoded center per category, ordered by category id. Values are in the normalized
+        Box range that the environment decoder maps back to the same category.
+
+    Raises:
+        ValueError: If ``name`` is not a supported categorical coordinate, or if the defer
+            threshold for ``sl_mode`` or ``tp_mode`` is not in ``[0, 1/6 - 1e-3)``.
     """
     if name in _SETUP_COORDINATES:
         return tuple(
             trade_setup_center(candidate_id) for candidate_id in range(TRADE_SETUP_CATEGORY_COUNT)
         )
     if name == "exit":
-        return (-0.5, 0.5)  # structural, EMA-21
+        return (-0.5, 0.5)
     if name == "entry_execution":
-        return (-0.5, 0.5)  # market, resting limit
+        return (-0.5, 0.5)
     if name in {"sl_mode", "tp_mode"}:
         if not 0.0 <= threshold < (1.0 / 6.0 - 1e-3):
             raise ValueError(f"hybrid {name} requires a defer threshold below 1/6, got {threshold}")
-            # The center category means defer to the configured environment mode.
-            # The breakeven value sits just outside the defer band but still decodes
-            # to bucket one in the existing three-mode decoder.
+        # The center category means defer to the configured environment mode. The breakeven
+        # value sits just outside the defer band but still decodes to bucket one in the
+        # existing three-mode decoder.
         breakeven_u = 0.5 - threshold - 1e-3
         unit_values = (1.0 / 6.0, breakeven_u, 0.5, 5.0 / 6.0)
         return tuple(2.0 * value - 1.0 for value in unit_values)
@@ -162,12 +193,17 @@ class HybridActorHeads(nn.Module):
     def __init__(
         self, latent_dim: int, coordinates: Sequence[str], thresholds: dict[str, float]
     ) -> None:
-        """Initialize HybridActorHeads and its owned state.
+        """Build one Gaussian mean head and one categorical logit head per categorical coordinate.
 
         Args:
-            latent_dim: Number of dimensions in the learned latent representation.
-            coordinates: Items supplied for the coordinates, in input order.
-            thresholds: Key-value data used for the thresholds.
+            latent_dim: Width of the actor latent that feeds every head.
+            coordinates: Coordinate names in Box order. Names in the categorical set get logit
+                heads. The rest are continuous.
+            thresholds: Defer thresholds keyed by coordinate name. Only ``sl_mode`` and
+                ``tp_mode`` read them.
+
+        Raises:
+            ValueError: If there is no categorical coordinate, or no continuous coordinate.
         """
         super().__init__()
         self.coordinates = tuple(str(value) for value in coordinates)
@@ -197,7 +233,11 @@ class HybridActorHeads(nn.Module):
         self.reset_parameters()
 
     def reset_parameters(self) -> None:
-        """Initialize continuous means and categorical logits near neutral actions."""
+        """Initialize continuous means and categorical logits near neutral actions.
+
+        Raises:
+            TypeError: If a categorical head is not an ``nn.Linear``.
+        """
         nn.init.orthogonal_(self.continuous_mean.weight, gain=0.01)
         nn.init.zeros_(self.continuous_mean.bias)
         for layer in self.categorical_logits.values():
@@ -213,7 +253,8 @@ class HybridActorHeads(nn.Module):
             latent: Actor features with shape ``[batch, latent_dim]``.
 
         Returns:
-            Continuous-coordinate means and categorical logits keyed by coordinate.
+            Continuous-coordinate means with shape ``[batch, n_continuous]``, and categorical
+            logits keyed by coordinate name.
         """
         logits = {name: layer(latent) for name, layer in self.categorical_logits.items()}
         return self.continuous_mean(latent), logits
@@ -221,12 +262,16 @@ class HybridActorHeads(nn.Module):
     def center_tensor(self, name: str, like: torch.Tensor) -> torch.Tensor:
         """Return encoded categorical centers cached by device and dtype.
 
+        The cache is populated on first use and stored on this module. Later calls with the
+        same device and dtype return the cached tensor, so no host-to-device copy happens
+        inside a captured step.
+
         Args:
             name: Categorical action coordinate.
             like: Tensor whose device and dtype the centers must match.
 
         Returns:
-            Center values as a tensor.
+            Center values as a tensor, ordered by category id.
         """
         key = ("centers", name, like.device, like.dtype)
         cached = self._device_constants.get(key)
@@ -238,11 +283,13 @@ class HybridActorHeads(nn.Module):
     def continuous_index_tensor(self, like: torch.Tensor) -> torch.Tensor:
         """Return continuous action indices cached on the tensor's device.
 
+        The cache is populated on first use per device, the same as ``center_tensor``.
+
         Args:
             like: Tensor whose device the indices must use.
 
         Returns:
-            Long tensor of continuous action indices.
+            Long tensor of the continuous coordinate indices in Box order.
         """
         key = ("continuous", like.device)
         cached = self._device_constants.get(key)
@@ -256,11 +303,11 @@ class HybridBoxDistribution(SB3Distribution):
     """Factorized categorical/Gaussian distribution encoded in the env's Box schema."""
 
     def __init__(self, actor: HybridActorHeads, action_width: int):
-        """Initialize HybridBoxDistribution and its owned state.
+        """Store the actor heads and the Box width. The distribution is bound later.
 
         Args:
-            actor: Actor used by the operation described above.
-            action_width: Number specifying the action width for this operation.
+            actor: Heads that provide the category centers and coordinate indices.
+            action_width: Width of the encoded Box action.
         """
         super().__init__()  # type: ignore[no-untyped-call]
         self.actor = actor
@@ -270,14 +317,17 @@ class HybridBoxDistribution(SB3Distribution):
         self.categorical: dict[str, Categorical] = {}
 
     def proba_distribution_net(self, *args: Any, **kwargs: Any) -> nn.Module:
-        """Reject SB3's generic head factory because hybrid heads are prebuilt.
+        """Reject SB3's generic head factory, because hybrid heads are prebuilt.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Ignored positional arguments.
+            **kwargs: Ignored keyword arguments.
 
         Returns:
-            Result of reject SB3's generic head factory because hybrid heads are prebuilt.
+            Never returns; the call always raises.
+
+        Raises:
+            NotImplementedError: Always.
         """
         del args, kwargs
         raise NotImplementedError("hybrid heads are built by HybridActorHeads")
@@ -289,16 +339,24 @@ class HybridBoxDistribution(SB3Distribution):
         logits: dict[str, torch.Tensor],
         masks: dict[str, torch.Tensor] | None = None,
     ) -> HybridBoxDistribution:
-        """Bind Gaussian and categorical distributions for a policy batch.
+        """Bind the Gaussian and categorical distributions for a policy batch.
+
+        Side effects: replaces ``mean``, ``normal``, and ``categorical`` on this object. Masked
+        setup categories are set to the dtype minimum before the categorical is built, so they
+        get zero probability.
 
         Args:
-            means: Gaussian means for continuous action coordinates.
+            means: Gaussian means for continuous coordinates, ``[batch, n_continuous]``.
             log_std: Log standard deviations shared across the batch.
-            logits: Categorical logits keyed by semantic action coordinate.
-            masks: Optional eligible-category masks; setup logits require one.
+            logits: Categorical logits keyed by coordinate name.
+            masks: Eligibility masks keyed by coordinate name. Required for the trade-setup
+                coordinate.
 
         Returns:
-            This initialized distribution for chained sampling and evaluation.
+            This distribution, bound in place.
+
+        Raises:
+            ValueError: If the trade-setup mask is missing, or fails the eligibility checks.
         """
         self.mean = means
         self.normal = _normal_distribution(means, log_std.exp().expand_as(means))
@@ -316,14 +374,18 @@ class HybridBoxDistribution(SB3Distribution):
         return self
 
     def _pack(self, continuous: torch.Tensor, classes: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Process HybridBoxDistribution.
+        """Pack continuous values and category ids into one Box action per row.
 
         Args:
-            continuous: Continuous used by the operation described above.
-            classes: Key-value data used for the classes.
+            continuous: Continuous coordinate values, ``[batch, n_continuous]``.
+            classes: Category ids keyed by coordinate name, ``[batch]`` each.
 
         Returns:
-            Result of process HybridBoxDistribution.
+            Box actions with shape ``[batch, action_width]``. Each categorical slot holds the
+            encoded center of the chosen category.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.mean is None:
             raise RuntimeError("call proba_distribution before sampling actions")
@@ -336,10 +398,13 @@ class HybridBoxDistribution(SB3Distribution):
         return output
 
     def sample(self) -> torch.Tensor:
-        """Sample continuous and categorical components and pack Box coordinates.
+        """Draw reparameterized continuous values and categorical samples, packed as a Box action.
 
         Returns:
-            Result of sample continuous and categorical components and pack Box coordinates.
+            Box actions with shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.normal is None:
             raise RuntimeError("call proba_distribution before sampling actions")
@@ -354,7 +419,10 @@ class HybridBoxDistribution(SB3Distribution):
         """Pack Gaussian means and categorical argmax values as a Box action.
 
         Returns:
-            Result of pack Gaussian means and categorical argmax values as a Box action.
+            Box actions with shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.normal is None:
             raise RuntimeError("call proba_distribution before choosing actions")
@@ -365,21 +433,28 @@ class HybridBoxDistribution(SB3Distribution):
         """Choose the mode or draw a stochastic action from the bound distribution.
 
         Args:
-            deterministic: Whether to enable or require the deterministic.
+            deterministic: Use ``mode()`` when true. Otherwise use ``sample()``.
 
         Returns:
-            Result of choose the mode or draw a stochastic action from the bound distribution.
+            Box actions with shape ``[batch, action_width]``.
         """
         return self.mode() if deterministic else self.sample()
 
     def log_prob(self, actions: torch.Tensor) -> torch.Tensor:
         """Sum component log probabilities for actions in environment Box encoding.
 
+        The categorical classes are recovered from the encoded values by nearest center. When
+        a trade-setup head is present, rows whose setup is the no-trade id contribute zero
+        execution log probability.
+
         Args:
             actions: Batched encoded actions with shape ``[batch, action_width]``.
 
         Returns:
             One joint log probability per batch row.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.normal is None:
             raise RuntimeError("call proba_distribution before evaluating actions")
@@ -426,8 +501,14 @@ class HybridBoxDistribution(SB3Distribution):
     def entropy(self) -> torch.Tensor:
         """Sum Gaussian and categorical entropies for each batch row.
 
+        When a trade-setup head is present, the result is the setup entropy plus the
+        active-setup probability times the execution entropy.
+
         Returns:
-            Result of sum Gaussian and categorical entropies for each batch row.
+            Entropy per batch row, shape ``[batch]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.normal is None:
             raise RuntimeError("call proba_distribution before evaluating entropy")
@@ -456,7 +537,10 @@ class HybridBoxDistribution(SB3Distribution):
         """Return the masked categorical entropy for the setup coordinate.
 
         Returns:
-            Result of return the masked categorical entropy for the setup coordinate.
+            Entropy per batch row of the masked trade-setup distribution.
+
+        Raises:
+            RuntimeError: If no trade-setup categorical head is bound.
         """
         setup_name = next((name for name in _SETUP_COORDINATES if name in self.categorical), None)
         if setup_name is None:
@@ -484,7 +568,10 @@ class HybridBoxDistribution(SB3Distribution):
         """Return the masked primary setup probabilities for the current batch.
 
         Returns:
-            Probability tensor over eligible setup categories.
+            Probability tensor over eligible setup categories, ``[batch, n_setup_categories]``.
+
+        Raises:
+            RuntimeError: If no trade-setup categorical head is bound.
         """
         distribution = self.categorical.get("trade_setup")
         if distribution is None:
@@ -498,16 +585,18 @@ class HybridBoxDistribution(SB3Distribution):
         logits: dict[str, torch.Tensor],
         deterministic: bool = False,
     ) -> torch.Tensor:
-        """Initialize component distributions and choose an encoded action.
+        """Bind the parameters, then sample or take the mode.
+
+        Side effect: rebinds this object's distribution state through ``proba_distribution``.
 
         Args:
             means: Gaussian means for continuous coordinates.
             log_std: Log standard deviations shared across the batch.
-            logits: Categorical logits keyed by semantic action coordinate.
-            deterministic: Select modes instead of sampling when true.
+            logits: Categorical logits keyed by coordinate name.
+            deterministic: Take the mode when true. Otherwise sample.
 
         Returns:
-            Actions encoded in the environment's Box coordinate order.
+            Box actions with shape ``[batch, action_width]``.
         """
         self.proba_distribution(means, log_std, logits)
         return self.get_actions(deterministic)
@@ -520,13 +609,15 @@ class HybridBoxDistribution(SB3Distribution):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Return a sampled action and its joint log probability.
 
+        Side effect: rebinds this object's distribution state through ``actions_from_params``.
+
         Args:
-            means: Means used by the operation described above.
-            log_std: Log std used by the operation described above.
-            logits: Key-value data used for the logits.
+            means: Gaussian means for continuous coordinates.
+            log_std: Log standard deviations shared across the batch.
+            logits: Categorical logits keyed by coordinate name.
 
         Returns:
-            Values returned by ``log_prob_from_params``, in the declared order.
+            Tuple of the sampled Box actions and their joint log probabilities, ``[batch]``.
         """
         actions = self.actions_from_params(means, log_std, logits)
         return actions, self.log_prob(actions)
@@ -544,15 +635,19 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         trade_setup_mask_key: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """Initialize HybridClampedStdMultiInputPolicy and its owned state.
+        """Store the hybrid coordinate layout and thresholds, then build the SB3 policy.
+
+        The attributes are set before ``super().__init__`` because SB3 calls ``_build`` from
+        there, and ``_build`` reads them.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            hybrid_action_coordinates: Items supplied for the hybrid action coordinates, in input order.
-            sl_mode_defer_threshold: Numeric value used for the sl mode defer threshold.
-            tp_mode_defer_threshold: Numeric value used for the tp mode defer threshold.
-            trade_setup_mask_key: Trade setup mask key used by the operation described above.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to ``ClampedStdMultiInputPolicy``.
+            hybrid_action_coordinates: Coordinate names in Box order.
+            sl_mode_defer_threshold: Defer threshold for the ``sl_mode`` coordinate.
+            tp_mode_defer_threshold: Defer threshold for the ``tp_mode`` coordinate.
+            trade_setup_mask_key: Observation key of the trade-setup eligibility mask. Defaults
+                to ``trade_setup_mask``.
+            **kwargs: Keyword arguments forwarded to ``ClampedStdMultiInputPolicy``.
         """
         self.hybrid_action_coordinates = tuple(str(value) for value in hybrid_action_coordinates)
         self.setup_coordinate = next(
@@ -575,6 +670,9 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     def enable_feature_graph(self) -> None:
         """Replay the shared feature extractor from a CUDA graph in no-grad forward passes.
 
+        Side effect: sets ``_feature_graph``. ``extract_features`` uses it only when autograd
+        is off.
+
         Raises:
             ValueError: If the policy is not on CUDA or its features extractor is not shared.
         """
@@ -588,7 +686,7 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         """Run the features extractor eagerly on preprocessed observations.
 
         Args:
-            obs: Observation tensors for the policy.
+            obs: Preprocessed observation tensors.
             features_extractor: Feature extractor to apply.
 
         Returns:
@@ -602,11 +700,12 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         """Extract features, replaying a captured graph for no-grad rollout batches.
 
         Args:
-            obs: Observation tensors for the policy.
-            features_extractor: Feature extractor to apply; the shared one when omitted.
+            obs: Preprocessed observation tensors.
+            features_extractor: Feature extractor to apply. Defaults to the shared one.
 
         Returns:
-            Features from the eager path, or from the captured graph when enabled.
+            Features from the eager path, or from the captured graph when the graph is enabled
+            and autograd is off.
         """
         if self._feature_graph is None or torch.is_grad_enabled():
             return super().extract_features(obs, features_extractor)
@@ -614,10 +713,18 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         return self._feature_graph(obs, extractor)
 
     def _build(self, lr_schedule: Any) -> None:
-        """Build HybridClampedStdMultiInputPolicy.
+        """Replace the SB3 action head with ``HybridActorHeads`` and a per-coordinate ``log_std``.
+
+        Side effects: removes the old action-head and ``log_std`` parameters from the optimizer,
+        then adds a parameter group for the new ones with the learning rate from
+        ``lr_schedule(1)``.
 
         Args:
-            lr_schedule: Lr schedule used by the operation described above.
+            lr_schedule: Learning-rate schedule, called with ``1`` for the new parameter group.
+
+        Raises:
+            ValueError: If the action space is not one-dimensional, or its width differs from
+                the number of hybrid coordinates.
         """
         super()._build(lr_schedule)
         action_shape = getattr(self.action_space, "shape", None)
@@ -646,13 +753,17 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         self.hybrid_distribution = HybridBoxDistribution(actor_heads, int(action_shape[0]))
 
     def _get_action_dist_from_latent(self, latent_pi: torch.Tensor) -> SB3Distribution:
-        """Return action dist from latent.
+        """Bind the hybrid distribution to the actor latent and record setup diagnostics.
+
+        Side effects: clips ``log_std`` in place. Sets ``last_trade_setup_entropy`` and
+        ``last_trade_setup_probabilities`` to detached tensors, or to ``None`` when the policy
+        has no setup coordinate.
 
         Args:
-            latent_pi: Latent pi used by the operation described above.
+            latent_pi: Actor latent features.
 
         Returns:
-            Result of return action dist from latent.
+            The hybrid distribution, bound to this latent and the current setup mask.
         """
         clip_policy_log_std(self, self.log_std_min, self.log_std_max)
         means, logits = self.action_net(latent_pi)
@@ -672,10 +783,17 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         return distribution
 
     def _set_distribution_mask(self, obs: Any) -> None:
-        """Set distribution mask.
+        """Set the setup eligibility mask that the next distribution call will use.
+
+        Side effect: sets ``_distribution_masks``. It is ``None`` when the policy has no
+        setup coordinate.
 
         Args:
-            obs: Obs used by the operation described above.
+            obs: Observation batch. For a setup policy it must be a dict that contains
+                ``trade_setup_mask_key``.
+
+        Raises:
+            ValueError: If the policy has a setup coordinate and ``obs`` lacks the mask key.
         """
         if self.setup_coordinate is None:
             self._distribution_masks = None
@@ -686,10 +804,13 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
 
     @property
     def rollout_mask_width(self) -> int:
-        """Return the trade-setup category count used by this policy.
+        """Number of trade-setup categories emitted by the policy.
 
         Returns:
-            Number of trade-setup categories emitted by the policy.
+            The width of the trade-setup logits.
+
+        Raises:
+            ValueError: If the policy's setup coordinate is not ``trade_setup``.
         """
         if self.setup_coordinate != "trade_setup":
             raise ValueError("rollout host mask check requires a trade-setup policy")
@@ -698,11 +819,15 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     def validate_rollout_masks(self, observations: dict[str, torch.Tensor]) -> None:
         """Validate flattened rollout masks against the policy's setup logits.
 
+        Inside ``masks_prevalidated()``, the eligibility checks in ``_eligibility_mask`` are
+        skipped, so this call does nothing extra there.
+
         Args:
             observations: Flattened observations, one row per rollout transition.
 
         Raises:
-            ValueError: If the configured setup mask is missing or invalid.
+            ValueError: If the policy has no trade-setup coordinate, the configured mask key is
+                missing, or the mask fails the eligibility checks.
         """
         if self.setup_coordinate != "trade_setup" or self.trade_setup_mask_key not in observations:
             raise ValueError("rollout host mask check requires the configured trade-setup mask")
@@ -716,6 +841,9 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     def enable_rollout_policy_graph(self) -> None:
         """Replay the whole rollout forward from a CUDA graph while a rollout is collected.
 
+        Side effect: sets ``_rollout_graph``. ``forward`` uses it only while
+        ``_collecting_rollout`` is true and autograd is off.
+
         Raises:
             ValueError: If the policy is not on CUDA or its features extractor is not shared.
         """
@@ -727,11 +855,13 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
 
     @contextmanager
     def _capture_context(self) -> Iterator[None]:
-        """Context for capturing the rollout forward: no feature-cache nesting, no device checks.
+        """Disable the feature graph and device checks while the rollout forward is captured.
+
+        The feature graph is restored on exit, including after an exception.
 
         Yields:
-            Control returns to the caller while the forward is captured.
-            The value managed within the operation's context.
+            None. The forward runs with the feature graph off, distribution validation off, and
+            eligibility checks prevalidated.
         """
         saved_feature_graph = self._feature_graph
         self._feature_graph = None
@@ -748,7 +878,7 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
 
         Args:
             obs: Observation tensors for the policy.
-            deterministic: Whether to take deterministic actions.
+            deterministic: Take deterministic actions when true.
 
         Returns:
             Actions, values, and log probabilities.
@@ -760,12 +890,17 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Run the PPO policy, replaying the captured rollout forward while collecting.
 
+        The captured forward is used only when a rollout graph is enabled, ``_collecting_rollout``
+        is set, and autograd is off. Otherwise the call runs eagerly.
+
         Args:
-            obs: Obs used by the operation described above.
-            deterministic: Whether to enable or require the deterministic.
+            obs: Observation batch, including the setup mask when the policy has a setup
+                coordinate.
+            deterministic: Take deterministic actions when true.
 
         Returns:
-            Values returned by ``forward``, in the declared order.
+            Actions, values, and log probabilities, as ``ClampedStdMultiInputPolicy.forward``
+            returns them.
         """
         if (
             self._rollout_graph is not None
@@ -781,14 +916,18 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     def _forward_eager(
         self, obs: Any, deterministic: bool = False
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Run the PPO policy with the observation's setup eligibility mask, eagerly.
+        """Run the PPO policy eagerly with the observation's setup eligibility mask.
+
+        Side effect: clears ``_distribution_masks`` on exit, including after an exception.
 
         Args:
-            obs: Obs used by the operation described above.
-            deterministic: Whether to enable or require the deterministic.
+            obs: Observation batch, including the setup mask when the policy has a setup
+                coordinate.
+            deterministic: Take deterministic actions when true.
 
         Returns:
-            Values returned by ``forward``, in the declared order.
+            Actions, values, and log probabilities, as ``ClampedStdMultiInputPolicy.forward``
+            returns them.
         """
         self._set_distribution_mask(obs)
         try:
@@ -799,14 +938,16 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
     def evaluate_actions(
         self, obs: Any, actions: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
-        """Evaluate actions while applying and then clearing the setup mask.
+        """Evaluate actions with the observation's setup mask, then clear the mask.
 
         Args:
-            obs: Obs used by the operation described above.
-            actions: Actions to apply, in input order.
+            obs: Observation batch, including the setup mask when the policy has a setup
+                coordinate.
+            actions: Encoded Box actions, one row per observation.
 
         Returns:
-            Values returned by ``evaluate_actions``, in the declared order.
+            Values, log probabilities, and entropy, as SB3's ``evaluate_actions`` returns them.
+            Entropy may be ``None``.
         """
         self._set_distribution_mask(obs)
         try:
@@ -815,13 +956,14 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
             self._distribution_masks = None
 
     def get_distribution(self, obs: Any) -> SB3Distribution:
-        """Build the policy distribution with the observation's setup mask.
+        """Build the policy distribution for an observation, using its setup mask.
 
         Args:
-            obs: Obs used by the operation described above.
+            obs: Observation batch, including the setup mask when the policy has a setup
+                coordinate.
 
         Returns:
-            Result of build the policy distribution with the observation's setup mask.
+            The SB3 distribution bound to the observation's setup mask.
         """
         self._set_distribution_mask(obs)
         try:
@@ -830,10 +972,11 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
             self._distribution_masks = None
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
-        """Return constructor parameters.
+        """Return the constructor arguments needed to rebuild this policy, for SB3 save and load.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Mapping of constructor keyword names to values. ``trade_setup_mask_key`` is
+            included only when the policy has a trade-setup coordinate.
         """
         data = super()._get_constructor_parameters()
         data.update(
@@ -857,14 +1000,19 @@ class TradeSetupConditionedActorHeads(nn.Module):
         embedding_dim: int = 32,
         hidden_dim: int = 128,
     ) -> None:
-        """Initialize TradeSetupConditionedActorHeads and its owned state.
+        """Build the market-only setup head and the setup-conditioned execution actor.
 
         Args:
-            latent_dim: Number of dimensions in the learned latent representation.
-            coordinates: Items supplied for the coordinates, in input order.
-            thresholds: Key-value data used for the thresholds.
-            embedding_dim: Numeric value used for the embedding dim.
-            hidden_dim: Numeric value used for the hidden dim.
+            latent_dim: Width of the actor latent. The setup head reads it directly, and the
+                execution body reads it concatenated with the setup embedding.
+            coordinates: Coordinate names in Box order.
+            thresholds: Defer thresholds keyed by coordinate name. Only ``sl_mode`` and
+                ``tp_mode`` read them.
+            embedding_dim: Width of the learned setup embedding.
+            hidden_dim: Width of the two execution hidden layers.
+
+        Raises:
+            ValueError: If there is no trade_setup coordinate, or no continuous coordinate.
         """
         super().__init__()
         self.coordinates = tuple(str(value) for value in coordinates)
@@ -926,7 +1074,7 @@ class TradeSetupConditionedActorHeads(nn.Module):
             like: Tensor whose device and dtype the centers must match.
 
         Returns:
-            Center values as a tensor.
+            Center values as a tensor, ordered by category id.
         """
         key = ("centers", name, like.device, like.dtype)
         cached = self._device_constants.get(key)
@@ -942,7 +1090,7 @@ class TradeSetupConditionedActorHeads(nn.Module):
             like: Tensor whose device the indices must live on.
 
         Returns:
-            Long tensor of continuous action indices.
+            Long tensor of the continuous coordinate indices in Box order.
         """
         key = ("continuous", like.device)
         cached = self._device_constants.get(key)
@@ -952,7 +1100,14 @@ class TradeSetupConditionedActorHeads(nn.Module):
         return cached
 
     def reset_parameters(self) -> None:
-        """Initialize setup, embedding, and conditioned execution layers."""
+        """Initialize the setup, embedding, and conditioned execution layers.
+
+        Output layers get small orthogonal weights so the initial policy is near neutral. The
+        execution body uses unit-gain orthogonal weights.
+
+        Raises:
+            TypeError: If an execution categorical head is not an ``nn.Linear``.
+        """
         for output_layer in (self.trade_setup_logits, self.continuous_mean):
             nn.init.orthogonal_(output_layer.weight, gain=0.01)
             nn.init.zeros_(output_layer.bias)
@@ -968,27 +1123,28 @@ class TradeSetupConditionedActorHeads(nn.Module):
             nn.init.zeros_(module.bias)
 
     def trade_setup(self, market_latent: torch.Tensor) -> torch.Tensor:
-        """Compute primary setup logits from market state only.
+        """Compute primary setup logits from the market latent alone.
 
         Args:
-            market_latent: Market latent used by the operation described above.
+            market_latent: Market-only actor latent, ``[batch, latent_dim]``.
 
         Returns:
-            Result of compute primary setup logits from market state only.
+            Unmasked setup logits, ``[batch, TRADE_SETUP_CATEGORY_COUNT]``.
         """
         return cast(torch.Tensor, self.trade_setup_logits(market_latent))
 
     def execution(
         self, market_latent: torch.Tensor, trade_setup_ids: torch.Tensor
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-        """Compute execution parameters for the selected primary trade_setup.
+        """Compute execution parameters conditioned on the selected trade_setup.
 
         Args:
-            market_latent: Market latent used by the operation described above.
-            trade_setup_ids: Trade setup ids used by the operation described above.
+            market_latent: Market-only actor latent, ``[batch, latent_dim]``.
+            trade_setup_ids: Selected setup category id per row, ``[batch]``.
 
         Returns:
-            Mapping from ``str`` keys to ``torch.Tensor]`` values.
+            Continuous means, ``[batch, n_continuous]``, and execution categorical logits keyed
+            by coordinate name.
         """
         context = torch.cat(
             (market_latent, self.trade_setup_embedding(trade_setup_ids.long())), dim=-1
@@ -1002,11 +1158,11 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
     """Hierarchical Box distribution: select trade_setup, then condition execution on it."""
 
     def __init__(self, actor: TradeSetupConditionedActorHeads, action_width: int):
-        """Initialize TradeSetupConditionedHybridBoxDistribution and its owned state.
+        """Store the actor and the Box width. The distribution is bound later.
 
         Args:
-            actor: Actor used by the operation described above.
-            action_width: Number specifying the action width for this operation.
+            actor: Actor heads that provide the setup logits and conditioned execution heads.
+            action_width: Width of the encoded Box action.
         """
         super().__init__()  # type: ignore[no-untyped-call]
         self.actor = actor
@@ -1020,14 +1176,17 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         self.mask: torch.Tensor | None = None
 
     def proba_distribution_net(self, *args: Any, **kwargs: Any) -> nn.Module:
-        """Reject SB3's generic head factory because hierarchical heads are prebuilt.
+        """Reject SB3's generic head factory, because hierarchical heads are prebuilt.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Ignored positional arguments.
+            **kwargs: Ignored keyword arguments.
 
         Returns:
-            Result of reject SB3's generic head factory because hierarchical heads are prebuilt.
+            Never returns; the call always raises.
+
+        Raises:
+            NotImplementedError: Always.
         """
         del args, kwargs
         raise NotImplementedError("hierarchical heads are built by TradeSetupConditionedActorHeads")
@@ -1039,16 +1198,23 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         trade_setup_logits: torch.Tensor,
         masks: dict[str, torch.Tensor] | None = None,
     ) -> TradeSetupConditionedHybridBoxDistribution:
-        """Bind masked setup logits and retain market features for execution.
+        """Bind the masked setup logits and retain the market latent for execution.
+
+        Side effects: replaces ``market_latent``, ``log_std``, ``mask``, and ``trade_setup`` on
+        this object. Masked setup categories are set to the dtype minimum, so they get zero
+        probability.
 
         Args:
-            market_latent: Actor features used by setup and execution heads.
-            log_std: Log standard deviation for continuous execution coordinates.
+            market_latent: Market-only actor latent, used by the setup and execution heads.
+            log_std: Log standard deviation for the continuous execution coordinates.
             trade_setup_logits: Unmasked logits for the primary setup choice.
-            masks: Eligibility mask keyed by the setup coordinate.
+            masks: Eligibility masks keyed by the setup coordinate. Required.
 
         Returns:
-            This initialized hierarchical distribution.
+            This distribution, bound in place.
+
+        Raises:
+            ValueError: If the setup mask is missing, or fails the eligibility checks.
         """
         self.market_latent = market_latent
         self.log_std = log_std
@@ -1065,13 +1231,19 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
     def _selected_distributions(
         self, trade_setup_ids: torch.Tensor
     ) -> tuple[Normal, dict[str, Categorical]]:
-        """Process distributions.
+        """Build the execution Gaussian and categorical heads for the selected setups.
+
+        Side effect: stores the categorical distributions in ``self.categorical``.
 
         Args:
-            trade_setup_ids: Trade setup ids used by the operation described above.
+            trade_setup_ids: Selected setup category id per row, ``[batch]``.
 
         Returns:
-            Mapping from ``str`` keys to ``Categorical]`` values.
+            The execution Gaussian, and the execution categorical distributions keyed by
+            coordinate name.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.market_latent is None or self.log_std is None:
             raise RuntimeError("call proba_distribution before evaluating the policy")
@@ -1082,13 +1254,13 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         return normal, categorical
 
     def _class_ids(self, actions: torch.Tensor) -> dict[str, torch.Tensor]:
-        """Process ids.
+        """Map each categorical coordinate's encoded value to its nearest category id.
 
         Args:
-            actions: Actions to apply, in input order.
+            actions: Encoded Box actions, ``[batch, action_width]``.
 
         Returns:
-            Mapping from ``str`` keys to ``torch.Tensor`` values.
+            Category id per row, keyed by coordinate name, including the setup coordinate.
         """
         result: dict[str, torch.Tensor] = {}
         for name, index in self.actor.categorical_indices.items():
@@ -1097,14 +1269,17 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         return result
 
     def _pack(self, continuous: torch.Tensor, classes: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Process TradeSetupConditionedHybridBoxDistribution.
+        """Pack continuous values and category ids into one Box action per row.
 
         Args:
-            continuous: Continuous used by the operation described above.
-            classes: Key-value data used for the classes.
+            continuous: Continuous coordinate values, ``[batch, n_continuous]``.
+            classes: Category ids keyed by coordinate name, ``[batch]`` each.
 
         Returns:
-            Result of process TradeSetupConditionedHybridBoxDistribution.
+            Box actions with shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.market_latent is None:
             raise RuntimeError("call proba_distribution before packing actions")
@@ -1117,10 +1292,13 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         return output
 
     def sample(self) -> torch.Tensor:
-        """Sample a primary setup, then sample execution conditional on that setup.
+        """Draw a primary setup, then sample execution conditioned on that setup.
 
         Returns:
-            Result of sample a primary setup, then sample execution conditional on that setup.
+            Box actions with shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.trade_setup is None:
             raise RuntimeError("call proba_distribution before sampling actions")
@@ -1133,10 +1311,13 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         return self._pack(normal.rsample(), classes)
 
     def mode(self) -> torch.Tensor:
-        """Choose the most likely setup and conditional execution modes.
+        """Choose the most likely setup, then the most likely conditional execution modes.
 
         Returns:
-            Result of choose the most likely setup and conditional execution modes.
+            Box actions with shape ``[batch, action_width]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.trade_setup is None:
             raise RuntimeError("call proba_distribution before selecting an action")
@@ -1147,13 +1328,13 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         return self._pack(normal.mean, classes)
 
     def get_actions(self, deterministic: bool = False) -> torch.Tensor:
-        """Choose the hierarchical mode or draw a stochastic Box action.
+        """Choose the hierarchical mode, or draw a stochastic Box action.
 
         Args:
-            deterministic: Whether to enable or require the deterministic.
+            deterministic: Use ``mode()`` when true. Otherwise use ``sample()``.
 
         Returns:
-            Result of choose the hierarchical mode or draw a stochastic Box action.
+            Box actions with shape ``[batch, action_width]``.
         """
         return self.mode() if deterministic else self.sample()
 
@@ -1165,17 +1346,19 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         masks: dict[str, torch.Tensor] | None = None,
         deterministic: bool = False,
     ) -> torch.Tensor:
-        """Bind hierarchical parameters and sample or select an encoded action.
+        """Bind the hierarchical parameters, then sample or take the mode.
+
+        Side effect: rebinds this object's distribution state through ``proba_distribution``.
 
         Args:
-            market_latent: Market latent used by the operation described above.
-            log_std: Log std used by the operation described above.
-            trade_setup_logits: Trade setup logits used by the operation described above.
-            masks: Key-value data used for the masks.
-            deterministic: Whether to enable or require the deterministic.
+            market_latent: Market-only actor latent.
+            log_std: Log standard deviation for the continuous execution coordinates.
+            trade_setup_logits: Unmasked logits for the primary setup choice.
+            masks: Eligibility masks keyed by the setup coordinate.
+            deterministic: Take the mode when true. Otherwise sample.
 
         Returns:
-            Result of bind hierarchical parameters and sample or select an encoded action.
+            Box actions with shape ``[batch, action_width]``.
         """
         self.proba_distribution(market_latent, log_std, trade_setup_logits, masks=masks)
         return self.get_actions(deterministic)
@@ -1189,14 +1372,16 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Return a sampled hierarchical action and its joint log probability.
 
+        Side effect: rebinds this object's distribution state through ``actions_from_params``.
+
         Args:
-            market_latent: Market latent used by the operation described above.
-            log_std: Log std used by the operation described above.
-            trade_setup_logits: Trade setup logits used by the operation described above.
-            masks: Key-value data used for the masks.
+            market_latent: Market-only actor latent.
+            log_std: Log standard deviation for the continuous execution coordinates.
+            trade_setup_logits: Unmasked logits for the primary setup choice.
+            masks: Eligibility masks keyed by the setup coordinate.
 
         Returns:
-            Values returned by ``log_prob_from_params``, in the declared order.
+            Tuple of the sampled Box actions and their joint log probabilities, ``[batch]``.
         """
         actions = self.actions_from_params(market_latent, log_std, trade_setup_logits, masks=masks)
         return actions, self.log_prob(actions)
@@ -1204,11 +1389,17 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
     def log_prob(self, actions: torch.Tensor) -> torch.Tensor:
         """Evaluate setup and conditional execution log probabilities.
 
+        Side effect: rebinds ``self.categorical`` for the setup ids implied by ``actions``.
+        Rows whose setup is the no-trade id contribute only the setup log probability.
+
         Args:
             actions: Batched Box-encoded actions in configured coordinate order.
 
         Returns:
             One joint hierarchical log probability per batch row.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.trade_setup is None:
             raise RuntimeError("call proba_distribution before evaluating actions")
@@ -1233,10 +1424,13 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         return setup_log_prob + torch.where(active, execution_log_prob, 0.0)
 
     def trade_setup_entropy(self) -> torch.Tensor:
-        """Return entropy of the masked primary setup distribution.
+        """Return the entropy of the masked primary setup distribution.
 
         Returns:
-            Result of return entropy of the masked primary setup distribution.
+            Entropy per batch row.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.trade_setup is None:
             raise RuntimeError("call proba_distribution before evaluating entropy")
@@ -1249,14 +1443,20 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
         """Return the masked primary setup probabilities for the current batch.
 
         Returns:
-            Probability tensor over eligible setup categories.
+            Probability tensor over eligible setup categories, ``[batch, n_setup_categories]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if self.trade_setup is None:
             raise RuntimeError("call proba_distribution before reading setup probabilities")
         return self.trade_setup.probs
 
     def categorical_coordinate_entropy(self, name: str) -> torch.Tensor | None:
-        """Return entropy for a sampled setup's conditional categorical control.
+        """Return the entropy of one conditional categorical coordinate.
+
+        The entropy is taken over the categorical distribution bound by the most recent
+        ``sample``, ``mode``, or ``log_prob`` call, which selects the setup ids it conditions on.
 
         Args:
             name: Conditional categorical action-coordinate name.
@@ -1272,8 +1472,14 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
     def entropy(self) -> torch.Tensor:
         """Exact entropy of the hierarchical policy via the chain rule.
 
+        Computes setup entropy plus the setup-probability-weighted conditional entropy of the
+        active categories, summed over every setup category.
+
         Returns:
-            Result of exact entropy of the hierarchical policy via the chain rule.
+            Entropy per batch row, shape ``[batch]``.
+
+        Raises:
+            RuntimeError: If ``proba_distribution`` has not been called.
         """
         if (
             self.trade_setup is None
@@ -1317,13 +1523,13 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
         trade_setup_execution_hidden_dim: int = 128,
         **kwargs: Any,
     ) -> None:
-        """Initialize TradeSetupConditionedClampedStdMultiInputPolicy and its owned state.
+        """Store the conditioned-actor sizes, then build the parent policy.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            trade_setup_embedding_dim: Numeric value used for the trade setup embedding dim.
-            trade_setup_execution_hidden_dim: Numeric value used for the trade setup execution hidden dim.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to ``HybridClampedStdMultiInputPolicy``.
+            trade_setup_embedding_dim: Width of the learned setup embedding.
+            trade_setup_execution_hidden_dim: Width of the conditioned execution hidden layers.
+            **kwargs: Keyword arguments forwarded to ``HybridClampedStdMultiInputPolicy``.
         """
         self.trade_setup_embedding_dim = int(trade_setup_embedding_dim)
         self.trade_setup_execution_hidden_dim = int(trade_setup_execution_hidden_dim)
@@ -1334,11 +1540,16 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
     def validate_rollout_masks(self, observations: dict[str, torch.Tensor]) -> None:
         """Run the trade_setup eligibility checks once over a flattened rollout.
 
+        Unlike the parent method, this does not check the policy's setup coordinate. It reads
+        the mask key directly and checks it against the setup logits width.
+
         Args:
             observations: Flattened rollout observations, one row per transition.
 
         Raises:
-            ValueError: If any row of the trade_setup mask is non-finite or has no eligible category.
+            KeyError: If ``observations`` lacks the configured trade-setup mask key.
+            ValueError: If any row of the trade_setup mask is non-finite or has no eligible
+                category.
         """
         mask_values = observations[self.trade_setup_mask_key]
         logits_layer = cast(nn.Linear, self.action_net.trade_setup_logits)
@@ -1346,11 +1557,20 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
         _eligibility_mask(mask_values, (int(mask_values.shape[0]), width), "setup")
 
     def _build(self, lr_schedule: Any) -> None:
-        # Build the shared critic and extractor, then install the conditioned actor.
-        """Build TradeSetupConditionedClampedStdMultiInputPolicy.
+        """Replace the action head with the setup-conditioned actor, and build the rest as usual.
+
+        Calls the grandparent ``_build`` on purpose. That skips the parent's flat hybrid action
+        head, which would otherwise be built and then discarded.
+
+        Side effects: the same optimizer changes as ``HybridClampedStdMultiInputPolicy._build``.
+        Also sets ``conditioned_actor`` and ``conditioned_distribution``.
 
         Args:
-            lr_schedule: Lr schedule used by the operation described above.
+            lr_schedule: Learning-rate schedule, called with ``1`` for the new parameter group.
+
+        Raises:
+            ValueError: If the action space is not one-dimensional, or its width differs from
+                the number of hybrid coordinates.
         """
         super(HybridClampedStdMultiInputPolicy, self)._build(lr_schedule)
         action_shape = getattr(self.action_space, "shape", None)
@@ -1387,13 +1607,19 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
     def _get_action_dist_from_latent(
         self, latent_pi: torch.Tensor
     ) -> TradeSetupConditionedHybridBoxDistribution:
-        """Return action dist from latent.
+        """Bind the conditioned distribution to the actor latent and record setup diagnostics.
+
+        Side effects: clips ``log_std`` in place. Sets ``last_trade_setup_entropy`` and
+        ``last_trade_setup_probabilities`` to detached tensors.
 
         Args:
-            latent_pi: Latent pi used by the operation described above.
+            latent_pi: Market-only actor latent.
 
         Returns:
-            Result of return action dist from latent.
+            The conditioned distribution, bound to this latent and the current setup mask.
+
+        Raises:
+            RuntimeError: If the policy has not been built.
         """
         clip_policy_log_std(self, self.log_std_min, self.log_std_max)
         if self.conditioned_actor is None or self.conditioned_distribution is None:
@@ -1407,10 +1633,11 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
         return distribution
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
-        """Return constructor parameters.
+        """Return the constructor arguments needed to rebuild this policy, for SB3 save and load.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Mapping of constructor keyword names to values. Includes the trade-setup mask key
+            and the conditioned-actor sizes, in addition to the hybrid parameters.
         """
         data = super(HybridClampedStdMultiInputPolicy, self)._get_constructor_parameters()
         data.update(
@@ -1426,6 +1653,7 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
         return data
 
 
+# Checkpoint state dictionaries use the stable ``trade_setup_*`` parameter names.
 __all__ = [
     "HybridActorHeads",
     "HybridBoxDistribution",
@@ -1434,6 +1662,3 @@ __all__ = [
     "TradeSetupConditionedHybridBoxDistribution",
     "TradeSetupConditionedClampedStdMultiInputPolicy",
 ]
-
-
-# Checkpoint state dictionaries use the stable ``trade_setup_*`` parameter names.

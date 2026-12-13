@@ -85,21 +85,33 @@ def append_po3_state_features(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Append configured PO3/IFVG state and return its optional sweep audit.
 
+    Does nothing unless ``include_strategy_state`` is set. Higher-timeframe IFVG zones become
+    available only at their source bar's close time, using forward alignment and no backward fill.
+    Resampled primary bars are cached in ``primary_timeframes``, which is updated in place.
+
     Args:
-        primary: Tabular data used for the primary.
-        features: Feature values supplied to the operation.
-        feature_config: Feature config used by the operation described above.
-        cfg: Run configuration used by this operation.
-        primary_timeframes: Tabular data used for the primary timeframes.
-        scheduled_closes: Key-value data used for the scheduled closes.
-        session_start: Text or path value identifying the session start.
-        levels: Tabular data used for the levels.
-        structure: Tabular data used for the structure.
-        mtf_sweep_levels: Tabular data used for the mtf sweep levels.
-        align_blocks: Align blocks used by the operation described above.
+        primary: Primary-instrument M1 bars.
+        features: Feature matrix built so far; it is not modified.
+        feature_config: Feature configuration; ``include_strategy_state``, ``po3_reference_mode``,
+            ``po3_phase_mode`` and the MTF blocks are read. ``None`` skips the stage.
+        cfg: Run configuration for IFVG thresholds and ``strategy.ifvg.max_age_bars``, or ``None``.
+        primary_timeframes: Cache of primary bars by timeframe; filled in place on demand.
+        scheduled_closes: Mapping of local date to scheduled NY close time, used for bar close
+            times.
+        session_start: ``HH:MM`` session start used for bar close times.
+        levels: Session-level frame used for standard PO3 phase detection.
+        structure: M1 swing-level frame, or ``None`` to recompute it.
+        mtf_sweep_levels: Cached per-timeframe session levels; used only when the row count matches.
+        align_blocks: Aligns per-timeframe blocks onto the primary index.
 
     Returns:
-        DataFrame returned by ``append_po3_state_features``.
+        ``(features with the sweep, BOS, PO3 and IFVG columns appended, sweep audit frame)``. The
+        audit
+        frame is empty unless the reference mode is ``htf_confirmed``.
+
+    Raises:
+        ValueError: If ``features.po3_reference_mode`` is not ``m1_legacy`` or ``htf_confirmed``, or
+            ``features.po3_phase_mode`` is not ``legacy`` or ``reclaim_then_ifvg``.
     """
     sweep_audit = pd.DataFrame()
     if feature_config is None or not bool(getattr(feature_config, "include_strategy_state", False)):

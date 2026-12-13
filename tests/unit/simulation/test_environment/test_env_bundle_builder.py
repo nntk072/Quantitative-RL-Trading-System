@@ -55,7 +55,7 @@ def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: 
 
     bars = _make_deterministic_bars(n=64)
     features = _make_features(bars)
-    features["ema_21"] = np.linspace(19900.0, 20100.0, len(bars))
+    features["ema_21_dist"] = np.linspace(-0.01, 0.01, len(bars))
     features["M15_rsi"] = np.linspace(0.0, 100.0, len(bars))
     features["tick_spread_atr"] = 0.25
     config = OmegaConf.create(
@@ -63,7 +63,7 @@ def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: 
             "env": {
                 "strategy_actions": False,
                 "obs_window": 10,
-                "observation_feature_allowlist": ["ema_21"],
+                "observation_feature_allowlist": ["ema_21_dist"],
             },
             "data": {"raw_dir": str(tmp_path)},
         }
@@ -78,7 +78,7 @@ def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: 
         tickbook=None,
         pre_ny_by_date=None,
     )
-    config.env.observation_feature_allowlist = ["ema_21", "M15_rsi"]
+    config.env.observation_feature_allowlist = ["ema_21_dist", "M15_rsi"]
     second_path = build_env_bundle(
         tmp_path,
         bars,
@@ -93,10 +93,10 @@ def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: 
     first = load_bundle(first_path)
     second = load_bundle(second_path)
     assert first_path != second_path
-    assert first.manifest["config"]["env"]["observation_feature_allowlist"] == ["ema_21"]
-    assert first.manifest["column_names"]["obs_features"] == ["ema_21", "reachable_r"]
+    assert first.manifest["config"]["env"]["observation_feature_allowlist"] == ["ema_21_dist"]
+    assert first.manifest["column_names"]["obs_features"] == ["ema_21_dist", "reachable_r"]
     assert second.manifest["column_names"]["obs_features"] == [
-        "ema_21",
+        "ema_21_dist",
         "M15_rsi",
         "reachable_r",
     ]

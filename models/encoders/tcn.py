@@ -30,14 +30,14 @@ class _TemporalBlock(nn.Module):
         dilation: int,
         dropout: float,
     ) -> None:
-        """Initialize _TemporalBlock and its owned state.
+        """Build two weight-normalized causal convolutions and an optional 1x1 residual projection.
 
         Args:
-            n_in: Numeric value used for the n in.
-            n_out: Numeric value used for the n out.
-            kernel_size: Number specifying the kernel size for this operation.
-            dilation: Numeric value used for the dilation.
-            dropout: Numeric value used for the dropout.
+            n_in: Input channel count.
+            n_out: Output channel count of both convolutions and of the block.
+            kernel_size: Convolution kernel width.
+            dilation: Dilation of both convolutions; the causal padding is ``(kernel_size - 1) * dilation``.
+            dropout: Dropout probability applied after each ReLU.
         """
         super().__init__()
         padding = (kernel_size - 1) * dilation
@@ -65,7 +65,7 @@ class _TemporalBlock(nn.Module):
             x: Channel-first sequence tensor with shape ``[batch, channels, time]``.
 
         Returns:
-            Residual features with the block's output channel width.
+            Tensor ``[batch, n_out, time]`` after the residual addition and ReLU.
         """
         out = self.net(x)
         res = x if self.downsample is None else self.downsample(x)
@@ -91,16 +91,19 @@ class LegacyTCNEncoderV1(BaseFeaturesExtractor):
         kernel_size: int = 3,
         dropout: float = 0.1,
     ) -> None:
-        """Initialize LegacyTCNEncoderV1 and its owned state.
+        """Build the legacy TCN stack and the latent projection.
+
+        The account slice width comes from the ``account`` entry of ``observation_space``
+        when present, otherwise ``ACCOUNT_DIM``. The account vector is not embedded.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            seq_len: Number of consecutive bars in each input sequence.
-            n_features: Number of feature columns in each observation.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
+            observation_space: Observation space that supplies the account width.
+            seq_len: Bars per input window. Stored on the module; no layer is sized from it.
+            n_features: Feature count per bar, which is the input width of the first block.
+            latent_dim: Width of the projected latent taken from the last timestep.
+            channels: Output width of each temporal block. Block ``i`` uses dilation ``2**i``.
+            kernel_size: Convolution kernel width for every block.
+            dropout: Dropout probability inside each block.
         """
         account_space = getattr(observation_space, "spaces", {}).get("account")
         account_dim = int(account_space.shape[0]) if account_space is not None else ACCOUNT_DIM
@@ -123,13 +126,16 @@ class LegacyTCNEncoderV1(BaseFeaturesExtractor):
         self.proj = nn.Linear(channels[-1], latent_dim)
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Encode the legacy sequence and account observation layout.
+        """Encode the legacy sequence and account layout.
 
         Args:
-            observations: Mapping containing batched seq and account tensors.
+            observations: Mapping with ``seq`` ``[batch, time, features]`` and
+                ``account`` ``[batch, account_dim]``. ``seq_mask`` is not read, so
+                left padding is convolved over.
 
         Returns:
-            Policy feature tensor in the checkpoint-compatible layout.
+            Tensor ``[batch, latent_dim + account_dim]``: the projected last-step latent
+            followed by the raw account vector.
         """
         seq = observations["seq"]
         account = observations["account"]
@@ -141,8 +147,10 @@ class LegacyTCNEncoderV1(BaseFeaturesExtractor):
 class TCNEncoder(BaseFeaturesExtractor):
     """Dilated causal TCN that maps a sequence window to a latent vector.
 
-    Receptive field with ``L`` levels, kernel ``k``, grows as
-    ``2^0 + … + 2^{L-1}) * (k-1) + 1`` bars — easily covers T=60.
+    With ``L`` blocks and kernel width ``k``, the receptive field at the last step is
+    ``1 + 2 * (k - 1) * (2**L - 1)`` bars, because each block holds two kernel-sized
+    convolutions and block ``i`` dilates by ``2**i``. The default four-block stack
+    spans 61 bars.
 
     Args:
         seq_len: Observation window length in bars.
@@ -151,8 +159,8 @@ class TCNEncoder(BaseFeaturesExtractor):
         channels: Output width for each successive temporal convolution block.
         kernel_size: Width of each temporal convolution kernel.
         dropout: Dropout probability inside each temporal block.
-        account_dim: Optional width of account inputs; inferred from the observation
-            space when omitted.
+        account_dim: Expected account width, validated against the observation space.
+            ``None`` infers the width from the observation space.
     """
 
     def __init__(
@@ -166,17 +174,18 @@ class TCNEncoder(BaseFeaturesExtractor):
         dropout: float = 0.1,
         account_dim: int | None = None,
     ) -> None:
-        """Initialize TCNEncoder and its owned state.
+        """Build the TCN stack, the account embedding, and the latent projection.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            seq_len: Number of consecutive bars in each input sequence.
-            n_features: Number of feature columns in each observation.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
+            observation_space: Dict observation space with a 1-D ``account`` Box.
+            seq_len: Bars per input window. Stored on the module; no layer is sized from it.
+            n_features: Feature count per bar, which is the input width of the first block.
+            latent_dim: Width of the projected latent from the last valid timestep.
+            channels: Output width of each temporal block. Block ``i`` uses dilation ``2**i``.
+            kernel_size: Convolution kernel width for every block.
+            dropout: Dropout probability inside each block.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
         """
         super().__init__(observation_space, features_dim=latent_dim + ACCOUNT_EMB_DIM)
         self.seq_len = seq_len
@@ -199,34 +208,38 @@ class TCNEncoder(BaseFeaturesExtractor):
 
     @property
     def receptive_field(self) -> int:
-        """Bars visible at the last step. Two kernel-sized convs per dilation.
+        """Bars visible at the last timestep for the configured kernel and dilations.
 
         Returns:
-            Numeric result returned by ``receptive_field``.
+            Receptive field in bars: ``1 + 2 * (kernel_size - 1) * sum(dilations)``.
         """
         return int(1 + 2 * (self.kernel_size - 1) * sum(self.dilations))
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
         """Encode sequence and account observations with a temporal convolutional network.
 
+        Each row is convolved over its valid suffix only, so left padding never enters the
+        convolution. The latent is read at the last valid timestep.
+
         Args:
-            observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+            observations: Mapping with ``seq`` ``[batch, time, features]`` and
+                ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
 
         Returns:
-            Concatenated latent sequence representation and account embedding.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
         """
-        seq = observations["seq"]  # [B, T, F]
-        account = observations["account"]  # [B, A]
+        seq = observations["seq"]
+        account = observations["account"]
         lengths = _valid_lengths(seq, observations)
 
         def _encode(valid: torch.Tensor) -> torch.Tensor:
-            """Process TCNEncoder.
+            """Encode one group of valid suffixes into latent vectors.
 
             Args:
-                valid: Valid used by the operation described above.
+                valid: Valid suffixes ``[rows, length, features]``, all of one length.
 
             Returns:
-                Result of process TCNEncoder.
+                Latent vectors ``[rows, latent_dim]``.
             """
             hidden = self.tcn(valid.transpose(1, 2))
             return cast(torch.Tensor, self.proj(hidden[:, :, -1]))

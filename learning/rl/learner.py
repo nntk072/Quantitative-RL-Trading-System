@@ -12,11 +12,14 @@ from learning.rl.checkpoint_runtime import callbacks_with_restored_runtime
 
 
 def save_sb3_checkpoint(model: Any, path: str | Path) -> None:
-    """Save SB3 weights without serializing unpickleable ``train``/``learn``/``collect_rollouts`` hooks.
+    """Save an SB3 model, excluding its training hooks and callback runtime attributes.
+
+    The excluded names are bound training methods and callback state. SB3 writes a zip archive
+    and appends ``.zip`` when ``path`` has no ``.zip`` suffix.
 
     Args:
-        model: Model used for this operation.
-        path: Path to the input file or directory.
+        model: SB3 model to save.
+        path: Destination path for the checkpoint archive.
     """
     model.save(
         path,
@@ -42,14 +45,14 @@ class SB3Learner:
         log_interval: int,
         reset_num_timesteps: bool,
     ) -> None:
-        """Initialize SB3Learner and its owned state.
+        """Store the prepared model, its callbacks, the checkpoint path, and the logging options.
 
         Args:
-            model: Model used for this operation.
-            callbacks: Callbacks invoked at their registered events.
-            checkpoint_path: Path or filename identifying the checkpoint.
-            log_interval: Numeric value used for the log interval.
-            reset_num_timesteps: Whether to enable or require the reset num timesteps.
+            model: Prepared SB3 model bound to its environment.
+            callbacks: Callbacks passed to ``model.learn`` on each fit that trains.
+            checkpoint_path: Path where the checkpoint is saved. SB3 writes ``<path>.zip``.
+            log_interval: Passed to ``model.learn`` as ``log_interval``.
+            reset_num_timesteps: Passed to ``model.learn``. When true, the step counter restarts.
         """
         self.model = model
         self.callbacks = callbacks
@@ -58,13 +61,18 @@ class SB3Learner:
         self.reset_num_timesteps = reset_num_timesteps
 
     def fit(self, request: FitRequest) -> FitResult:
-        """Run the requested remaining steps and return a content-addressed checkpoint.
+        """Train for the requested steps, save the checkpoint, and return its SHA-256 identity.
+
+        A request with ``requested_steps`` of 0 skips training and only re-saves the model. The
+        checkpoint file is ``<checkpoint_path>.zip`` when that file exists, and ``checkpoint_path``
+        otherwise.
 
         Args:
-            request: Request used by the operation described above.
+            request: Fit request. Its ``requested_steps`` is the number of additional steps to train.
 
         Returns:
-            Result of run the requested remaining steps and return a content-addressed checkpoint.
+            FitResult whose artifact carries the checkpoint file name and SHA-256 digest. Its
+            ``training_steps`` is the model's ``num_timesteps`` after the fit.
         """
         if request.requested_steps:
             callbacks = callbacks_with_restored_runtime(self.callbacks, self.model)
@@ -105,17 +113,17 @@ def build_sb3_learner(
     log_interval: int,
     reset_num_timesteps: bool,
 ) -> Learner:
-    """Construct the current learner backend behind the stable training port.
+    """Return an ``SB3Learner`` for a prepared model, forwarding every argument unchanged.
 
     Args:
-        model: Model used for this operation.
-        callbacks: Callbacks invoked at their registered events.
-        checkpoint_path: Path or filename identifying the checkpoint.
-        log_interval: Numeric value used for the log interval.
-        reset_num_timesteps: Whether to enable or require the reset num timesteps.
+        model: Prepared SB3 model bound to its environment.
+        callbacks: Callbacks passed to ``model.learn`` on each fit that trains.
+        checkpoint_path: Path where the checkpoint is saved.
+        log_interval: Passed to ``model.learn`` as ``log_interval``.
+        reset_num_timesteps: Passed to ``model.learn``.
 
     Returns:
-        Result of construct the current learner backend behind the stable training port.
+        ``SB3Learner`` that implements the ``Learner`` protocol.
     """
     return SB3Learner(
         model,

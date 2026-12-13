@@ -1,3 +1,5 @@
+"""Sequence encoder architectures exported from ``models.encoders``."""
+
 from .gru import GRUEncoder
 from .lite_tcn import LiteTCNEncoder
 from .mtf import MTFEncoder

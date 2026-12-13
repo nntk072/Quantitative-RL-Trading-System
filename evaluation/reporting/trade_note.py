@@ -72,13 +72,13 @@ _ENTRY_SETUP_LABELS: dict[str, str] = {
 
 
 def _text(value: Any) -> str:
-    """Process the requested value.
+    """Return ``value`` as text, with ``None`` and NaN as an empty string.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Text returned by ``_text``.
+        String form of ``value``, with ``None`` and NaN mapped to an empty string.
     """
     if value is None:
         return ""
@@ -88,13 +88,13 @@ def _text(value: Any) -> str:
 
 
 def _number(value: Any) -> float | None:
-    """Process the requested value.
+    """Return ``value`` as a finite float, or ``None`` when it is missing or not numeric.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Result of process the requested value.
+        ``value`` as a finite float, or ``None`` when it is missing or not numeric.
     """
     if value is None or isinstance(value, bool):
         return None
@@ -112,10 +112,10 @@ def pretty_ref(name: Any) -> str:
     An empty or ``nan`` input returns ``""``.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
+        name: Structure reference name.
 
     Returns:
-        Text returned by ``pretty_ref``.
+        Readable form of a structure reference name.
     """
     text = _text(name)
     if not text or text.lower() == "nan":
@@ -175,10 +175,10 @@ def entry_reason(open_row: Any) -> str:
     the strategy offered, not a filter that blocked other trades.
 
     Args:
-        open_row: Open row used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
 
     Returns:
-        Text returned by ``entry_reason``.
+        Short text naming why the entry was taken.
     """
     parts: list[str] = []
     primary_idea = _text(open_row.get("primary_idea"))
@@ -289,13 +289,13 @@ def entry_reason(open_row: Any) -> str:
 
 
 def _sequence_value(raw: Any) -> list[Any]:
-    """Process value.
+    """Return ``raw`` as a list, parsing it from JSON text when needed.
 
     Args:
-        raw: Raw used by the operation described above.
+        raw: Raw value as read from a config or ledger, before normalisation.
 
     Returns:
-        Values returned by ``_sequence_value``, in the declared order.
+        List form of ``raw``, parsed from a serialised sequence when needed.
     """
     if isinstance(raw, str):
         try:
@@ -311,13 +311,13 @@ def _sequence_value(raw: Any) -> list[Any]:
 
 
 def _mapping_value(raw: Any) -> Mapping[str, Any]:
-    """Process value.
+    """Return ``raw`` as a mapping, parsing it from JSON text when needed.
 
     Args:
-        raw: Raw used by the operation described above.
+        raw: Raw value as read from a config or ledger, before normalisation.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping parsed from ``raw``.
     """
     if isinstance(raw, str):
         try:
@@ -328,13 +328,13 @@ def _mapping_value(raw: Any) -> Mapping[str, Any]:
 
 
 def _clock(value: Any) -> str:
-    """Process the requested value.
+    """Return the ``HH:MM:SS`` clock of a timestamp value.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Text returned by ``_clock``.
+        ``HH:MM:SS`` clock text of a timestamp value.
     """
     text = _text(value)
     if len(text) >= 23 and text[19] == ".":
@@ -363,8 +363,8 @@ def build_trade_note(
     """Caption lines shown under both subplots of one trade chart.
 
     Args:
-        open_row: Open row used by the operation described above.
-        close_row: Close row used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
+        close_row: Trade-close row from the trade ledger.
         entry_price: Price at which the position was opened.
         exit_price: Numeric value used for the exit price.
         direction: Signed trade direction: 1 for long and -1 for short.
@@ -373,14 +373,14 @@ def build_trade_note(
         duration_mins: Numeric value used for the duration mins.
         duration_secs: Numeric value used for the duration secs.
         lots: Numeric value used for the lots.
-        close_reason_detail: Text or path value identifying the close reason detail.
-        extra_notes: Items supplied for the extra notes, in input order.
-        position_events: Position events used by the operation described above.
-        signal_time: Signal time used by the operation described above.
-        entry_fill_time: Entry fill time used by the operation described above.
+        close_reason_detail: Close reason detail text.
+        extra_notes: Extra note lines appended to the trade note.
+        position_events: Position event table for the trade.
+        signal_time: Time the signal was emitted.
+        entry_fill_time: Time the entry was filled.
 
     Returns:
-        Values returned by ``build_trade_note``, in the declared order.
+        Multi-line note describing the trade's entry, exit, PnL and timing.
     """
     dir_label = "Long" if direction == 1 else "Short" if direction == -1 else "Flat"
     fill_source = _text(open_row.get("fill_quote_source"))
@@ -518,13 +518,13 @@ def build_trade_note(
 
 
 def _short_reference(value: Any) -> str:
-    """Process reference.
+    """Shorten a structure reference name for the trade note.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Text returned by ``_short_reference``.
+        Shortened form of the structure reference name.
     """
     text = pretty_ref(value)
     for long, short in (
@@ -544,10 +544,10 @@ def _plot_reason(open_row: Any) -> str:
     """Short, plot-only reason that keeps FVG and IFVG reactions distinct.
 
     Args:
-        open_row: Open row used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
 
     Returns:
-        Text returned by ``_plot_reason``.
+        Caption text giving the reason the trade was plotted.
     """
     primary_idea = _text(open_row.get("primary_idea"))
     if primary_idea:
@@ -620,14 +620,14 @@ def _plot_reason(open_row: Any) -> str:
 
 
 def _clip_plot_line(text: str, max_chars: int = 150) -> str:
-    """Process plot line.
+    """Clip a chart caption line to 150 characters.
 
     Args:
-        text: Text or path value identifying the text.
+        text: Text to format.
         max_chars: Numeric value used for the max chars.
 
     Returns:
-        Text returned by ``_clip_plot_line``.
+        ``text`` shortened to ``max_chars`` characters for a chart caption.
     """
     return text if len(text) <= max_chars else text[: max_chars - 1].rstrip() + "…"
 
@@ -649,20 +649,20 @@ def build_trade_plot_note(
     """Build five compact rows intended to live inside a trade chart.
 
     Args:
-        open_row: Open row used by the operation described above.
-        close_row: Close row used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
+        close_row: Trade-close row from the trade ledger.
         entry_price: Price at which the position was opened.
         exit_price: Numeric value used for the exit price.
         direction: Signed trade direction: 1 for long and -1 for short.
         pnl: Numeric value used for the pnl.
         lots: Numeric value used for the lots.
-        close_reason_detail: Text or path value identifying the close reason detail.
-        position_events: Position events used by the operation described above.
-        signal_time: Signal time used by the operation described above.
-        entry_fill_time: Entry fill time used by the operation described above.
+        close_reason_detail: Close reason detail text.
+        position_events: Position event table for the trade.
+        signal_time: Time the signal was emitted.
+        entry_fill_time: Time the entry was filled.
 
     Returns:
-        Values returned by ``build_trade_plot_note``, in the declared order.
+        Multi-line caption for the trade's chart.
     """
     side = "Long" if direction == 1 else "Short" if direction == -1 else "Flat"
     signal = _clock(signal_time) if _text(signal_time) else "?"

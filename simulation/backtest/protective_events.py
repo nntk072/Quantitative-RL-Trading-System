@@ -84,35 +84,46 @@ def process_protective_and_account_events(
     is_last_ny_bar: Callable[[pd.DataFrame, int, bool], bool],
     eod_guard_due: bool,
 ) -> bool:
-    """Apply protective exits, guardrail liquidation, and session-end close.
+    """Apply protective exits, guardrail liquidation and the session-end close for one bar.
+
+    Mutates ``state`` (position, account, trade log, breach records) and the broker account.
+    Protective stops and targets take precedence; an EMA-21 exit is evaluated from the
+    completed bar only while a position with that exit remains open. When overnight blocking
+    is set and this is the last NY bar, an open position is closed at the session end.
 
     Args:
-        state: State object read or updated by the operation.
-        settings: Settings used by the operation described above.
-        broker: Broker used by the operation described above.
-        guardrails: Guardrails used by the operation described above.
-        bars: Market bars to process.
-        row: Row index or record being processed.
+        state: Backtest state updated in place.
+        settings: Immutable backtest settings.
+        broker: Simulated broker used to close positions.
+        guardrails: Account guardrails checked after protective events.
+        bars: Market bars indexed by bar time.
+        row: Bar ``i`` OHLC row.
         feature_row: Causal feature values for the completed decision bar.
-        i: Numeric value used for the i.
-        bar_time: Bar time used by the operation described above.
-        bar_duration: Bar duration used by the operation described above.
-        session: Session identifier used by the operation.
-        is_ny: Whether to enable or require the is ny.
-        bar_quote: Items supplied for the bar quote, in input order.
-        entry_time: Entry time used by the operation described above.
-        position_active_in_bar: Whether to enable or require the position active in bar.
-        full_bar_available_after_entry: Whether to enable or require the full bar available after entry.
-        execution_rng: Execution rng used by the operation described above.
-        resolve_bar_execution: Resolve bar execution used by the operation described above.
-        fill_quote_event: Fill quote event used by the operation described above.
-        sl_tp_fill_quote: Items supplied for the sl tp fill quote, in input order.
-        bar_spread_price_units: Tabular data used for the bar spread price units.
-        is_last_ny_bar: Tabular data used for the is last ny bar.
+        i: Bar position being processed.
+        bar_time: Start time of bar ``i``.
+        bar_duration: Estimated bar length.
+        session: Session id of bar ``i``.
+        is_ny: Whether bar ``i`` is a NY-session bar.
+        bar_quote: Bar-derived ``(bid, ask)`` quote.
+        entry_time: Time the open position was entered, a lower bound for tick searches.
+        position_active_in_bar: Whether a position is active during this bar.
+        full_bar_available_after_entry: Whether the whole bar follows the entry time.
+        execution_rng: Generator used for randomized execution latency.
+        resolve_bar_execution: Callable returning the execution quote for the bar.
+        fill_quote_event: Callable resolving a delayed fill quote with timing metadata.
+        sl_tp_fill_quote: Builds the fill quote for an SL/TP hit from direction, price and cost model.
+        bar_spread_price_units: Converts a bar row's raw spread to price units.
+        is_last_ny_bar: Predicate for the last NY bar of a session.
         eod_guard_due: Whether this NY bar is followed by skipped bars before the next NY bar.
 
     Returns:
-        Whether process protective and account events meets the requested condition.
+        ``True`` when bar ``i`` is the last NY bar of its session, as given by ``is_last_ny_bar``.
+
+    Raises:
+        ValueError: If ``randomized_fill_latency_ms`` is outside ``[0, 30]`` or
+            ``max_tick_quote_wait_ms`` is not positive during the session-end close.
+        TickExecutionUnavailable: If a tick-only fill is required and no tick book or
+            executable tick is available.
     """
     tick_only_execution = (
         settings.tick_execution_required or settings.randomized_fill_latency_ms > 0

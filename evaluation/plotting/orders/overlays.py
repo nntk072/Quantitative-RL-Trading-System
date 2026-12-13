@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from evaluation.plotting.shared.figure_output import NOTE_SIZE, figure_style
 from features.technical.indicators import rsi as _rsi
 from features.technical.indicators import vwap_level
 
@@ -50,7 +51,7 @@ def compute_vwap_for_chart(bars: pd.DataFrame) -> pd.Series:
         bars: Market bars to process.
 
     Returns:
-        Result of session VWAP for charting; infers ``session_id`` / volume when missing.
+        Session VWAP for charting, with ``session_id`` and volume inferred when they are missing.
     """
     df = bars.copy()
     if "session_id" not in df.columns:
@@ -70,8 +71,8 @@ def draw_overlays_mpl(ax: Any, events: OverlayEvents) -> None:
     """Draw swing rays, sweep lines, and SMT segments on a matplotlib axis.
 
     Args:
-        ax: Ax used by the operation described above.
-        events: Events used by the operation described above.
+        ax: Matplotlib axes to draw on.
+        events: Overlay events for the chart.
     """
     _draw_swings_mpl(ax, events.swings)
     _draw_sweeps_mpl(ax, events.sweeps)
@@ -79,25 +80,25 @@ def draw_overlays_mpl(ax: Any, events: OverlayEvents) -> None:
 
 
 def _first_legend(ax: Any, label: str) -> bool:
-    """Process legend.
+    """Return whether ``label`` is shown for the first time, so the legend lists it once.
 
     Args:
-        ax: Ax used by the operation described above.
-        label: Text or path value identifying the label.
+        ax: Matplotlib axes to draw on.
+        label: Display label.
 
     Returns:
-        Whether first legend meets the requested condition.
+        Whether ``label`` is shown for the first time.
     """
     handles, labels = ax.get_legend_handles_labels()
     return label not in labels
 
 
 def _draw_swings_mpl(ax: Any, swings: list[SwingRay]) -> None:
-    """Process swings mpl.
+    """Draw each swing ray on ``ax``.
 
     Args:
-        ax: Ax used by the operation described above.
-        swings: Items supplied for the swings, in input order.
+        ax: Matplotlib axes to draw on.
+        swings: Swing rays to draw.
     """
     for ray in swings:
         color = SWING_HIGH_COLOR if ray.side == "high" else SWING_LOW_COLOR
@@ -125,11 +126,11 @@ def _draw_swings_mpl(ax: Any, swings: list[SwingRay]) -> None:
 
 
 def _draw_sweeps_mpl(ax: Any, sweeps: list[SweepLine]) -> None:
-    """Process sweeps mpl.
+    """Draw each liquidity-sweep line on ``ax``.
 
     Args:
-        ax: Ax used by the operation described above.
-        sweeps: Items supplied for the sweeps, in input order.
+        ax: Matplotlib axes to draw on.
+        sweeps: Sweep table of recorded liquidity sweeps.
     """
     for line in sweeps:
         ax.plot(
@@ -160,11 +161,11 @@ def _draw_sweeps_mpl(ax: Any, sweeps: list[SweepLine]) -> None:
 
 
 def _draw_smt_mpl(ax: Any, segments: list[SmtSegment]) -> None:
-    """Process smt mpl.
+    """Draw each SMT divergence segment on ``ax``.
 
     Args:
-        ax: Ax used by the operation described above.
-        segments: Items supplied for the segments, in input order.
+        ax: Matplotlib axes to draw on.
+        segments: Segments to draw.
     """
     for seg in segments:
         color = SMT_BEAR_COLOR if seg.side == "high" else SMT_BULL_COLOR
@@ -183,8 +184,8 @@ def draw_overlays_plotly(fig: Any, events: OverlayEvents, *, row: int = 1, col: 
     """Draw swing rays, sweep lines, and SMT segments on a Plotly figure.
 
     Args:
-        fig: Fig used by the operation described above.
-        events: Events used by the operation described above.
+        fig: Figure to draw on.
+        events: Overlay events for the chart.
         row: Row index or record being processed.
         col: Numeric value used for the col.
     """
@@ -193,13 +194,13 @@ def draw_overlays_plotly(fig: Any, events: OverlayEvents, *, row: int = 1, col: 
     seen: set[str] = set()
 
     def _legend(name: str) -> bool:
-        """Process the requested value.
+        """Return whether ``name`` is shown for the first time, so the legend lists it once.
 
         Args:
-            name: Name used to identify the requested file, artifact, or item.
+            name: Name of the legend entry or series.
 
         Returns:
-            Whether legend meets the requested condition.
+            Whether ``name`` is shown for the first time.
         """
         if name in seen:
             return False
@@ -282,16 +283,17 @@ def draw_overlays_plotly(fig: Any, events: OverlayEvents, *, row: int = 1, col: 
         )
 
 
+@figure_style
 def draw_macd_rsi_mpl(ax_macd: Any, window: pd.DataFrame, overlays: dict[str, pd.Series]) -> Any:
     """MACD on the left y-axis, RSI on the right y-axis of the same axes.
 
     Args:
-        ax_macd: Ax macd used by the operation described above.
-        window: Tabular data used for the window.
-        overlays: Tabular data used for the overlays.
+        ax_macd: Matplotlib axes for the MACD panel.
+        window: Bars in the plotted window.
+        overlays: Overlay series keyed by name.
 
     Returns:
-        Result of mACD on the left y-axis, RSI on the right y-axis of the same axes.
+        Axes with the MACD on the left y-axis and RSI on the right y-axis.
     """
     macd = overlays["macd"]
     signal = overlays["signal"]
@@ -317,7 +319,7 @@ def draw_macd_rsi_mpl(ax_macd: Any, window: pd.DataFrame, overlays: dict[str, pd
     ax_rsi.set_ylim(0, 100)
     h1, l1 = ax_macd.get_legend_handles_labels()
     h2, l2 = ax_rsi.get_legend_handles_labels()
-    ax_macd.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=8)
+    ax_macd.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=NOTE_SIZE)
     ax_macd.grid(True, alpha=0.3)
     return ax_rsi
 
@@ -328,9 +330,9 @@ def draw_macd_rsi_plotly(
     """MACD (left) and RSI (right) on a Plotly subplot with a secondary y-axis.
 
     Args:
-        fig: Fig used by the operation described above.
-        window: Tabular data used for the window.
-        overlays: Tabular data used for the overlays.
+        fig: Figure to draw on.
+        window: Bars in the plotted window.
+        overlays: Overlay series keyed by name.
         row: Row index or record being processed.
     """
     import plotly.graph_objects as go
@@ -429,6 +431,6 @@ def rsi_series(bars: pd.DataFrame, period: int = 14) -> pd.Series:
         period: Numeric value used for the period.
 
     Returns:
-        Result of rSI on close; used by chart overlay builders.
+        RSI of the close, used by the chart overlay builders.
     """
     return _rsi(bars["close"], period).rename("rsi")

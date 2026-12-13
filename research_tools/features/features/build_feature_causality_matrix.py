@@ -728,6 +728,26 @@ REVIEWED_FUNCTION_METADATA: dict[tuple[str, str], dict[str, str]] = {
     },
     (
         "features/context/entry_ideas.py",
+        "setup_zone_bounds",
+    ): {
+        "output_features": "(low, high) price range of live zones behind one setup, or None",
+        "source_timeframe": "decision-row feature values for the setup's own timeframe (M1 or prefixed higher-timeframe zone columns)",
+        "source_event_timestamp": "not retained; the output is a price range of zones active on the decision row",
+        "effective_availability_timestamp": "same decision row as the zone columns it reads",
+        "units": "price points",
+        "lookback_or_state_lifetime": "none; reads only the single row passed in",
+        "warmup_missingness": "inactive, non-finite, or inverted zone values are skipped; no zone gives None",
+        "fit_scope": "not fitted; deterministic row-wise projection",
+        "masked_cases": "non-trade ideas and non-matching directions return None",
+        "deterministic_fixture": "tests/unit/features/test_entry_ideas.py::test_setup_zone_bounds_reads_only_the_decision_row",
+        "prefix_invariance_test": "not run for this helper; row-local by source inspection of zone_contexts",
+        "test_path_candidates": "tests/unit/features/test_entry_ideas.py",
+        "evidence_artifact": "docs/research/feature_causality_and_availability.md",
+        "evidence_status": "source_and_fixture_reviewed; row_local_by_source; prefix_invariance_not_run",
+        "evidence_note": "Used by trading/orders/entries.py for stop and target zone bounds on the decision bar. Reads only the row passed in, so it adds no future information.",
+    },
+    (
+        "features/context/entry_ideas.py",
         "build_entry_idea_features",
     ): {
         "output_features": "108 directional/timeframe setup-entry flags plus idea-count and overlap summaries",
@@ -1334,6 +1354,26 @@ REVIEWED_FUNCTION_METADATA: dict[tuple[str, str], dict[str, str]] = {
         "evidence_artifact": "evidence/research/feature_causality/feature_causality_matrix.csv",
         "evidence_status": "source_and_adapter_fixtures_reviewed; schedule_authority_and_feed_clock_out_of_scope",
         "evidence_note": "Direct adapter fixtures verify index preservation, unchanged base-feature values, context append, and duplicate-column rejection. Timing, schedule authority, and quote availability inherit the builder's bounded constraints.",
+    },
+    (
+        "features/pipeline/feature_build_inputs.py",
+        "split_raw_price_levels",
+    ): {
+        "output_features": "normalized/model feature frame and separate copy of the raw EMA price levels",
+        "source_timeframe": "primary",
+        "source_event_timestamp": "none added; existing source columns are partitioned without recomputation",
+        "effective_availability_timestamp": "unchanged from the supplied feature frame",
+        "units": "price points for ema_9, ema_21, ema_50 and ema_200",
+        "lookback_or_state_lifetime": "none; column selection only",
+        "warmup_missingness": "missing values remain unchanged; if no columns match, returns the input frame and an empty aligned frame",
+        "fit_scope": "not fitted",
+        "masked_cases": "matches the four exact primary column names only",
+        "deterministic_fixture": "tests/unit/features/test_feature_build_inputs.py::test_split_raw_price_levels_keeps_ema_levels_out_of_zscore",
+        "prefix_invariance_test": "not applicable to column partitioning",
+        "test_path_candidates": "tests/unit/features/test_feature_build_inputs.py",
+        "evidence_artifact": "evidence/research/feature_causality/feature_causality_matrix.csv",
+        "evidence_status": "source_and_fixture_reviewed; upstream_feature_timing_inherited",
+        "evidence_note": "Keeps price levels in raw units for exit comparisons; does not validate the timing of the EMA columns.",
     },
     (
         "features/pipeline/feature_build_inputs.py",
@@ -2466,6 +2506,17 @@ def _function_row(record_type: str, source_path: str, function_name: str) -> dic
 def _candidate_rows(
     census_dir: Path,
 ) -> tuple[list[dict[str, Any]], str, str, dict[str, int | float]]:
+    """Read the candidate census and return its rows with the census identity and summary fields.
+
+    Returns:
+        The candidate rows, the census summary and identity values, and the summary counts.
+
+    Raises:
+        FileNotFoundError: If the candidate census or its identity census is missing.
+        ValueError: If the identity census lacks lifecycle fields, does not contain 108 unique
+            candidates, or its active,
+            identified, distinct, episode, change, or reuse counts are inconsistent.
+    """
     candidate_summary = census_dir / "candidate_summary.csv"
     candidate_identity_summary = census_dir / "candidate_event_identity_summary.csv"
     if not candidate_summary.is_file():
@@ -2790,7 +2841,20 @@ def _candidate_rows(
 def build_matrix(
     census_dir: Path = DEFAULT_CENSUS_DIR,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Build the function and setup-flag inventory with explicit open statuses."""
+    """Build the function and setup-flag inventory with explicit open statuses.
+
+    Args:
+        census_dir: Directory holding the candidate census artifacts, including
+            ``candidate_summary.csv`` and ``candidate_event_identity_summary.csv``.
+
+    Returns:
+        A tuple ``(rows, summary)``. ``rows`` has one row per public feature function
+        and upstream time or session transform, plus one row per setup-entry-idea
+        flag candidate, sorted by record type, source path, and feature or flag
+        name. ``summary`` is a dict of counts, the census artifact paths and SHA-256
+        hashes, and a fixed ``acceptance_status`` string that records the matrix as
+        incomplete.
+    """
     functions = _public_functions()
     rows = [_function_row(record_type, path, name) for record_type, path, name in functions]
     candidate_rows, candidate_sha256, identity_sha256, identity_totals = _candidate_rows(census_dir)
@@ -2866,6 +2930,18 @@ def build_matrix(
 
 
 def write_matrix(census_dir: Path = DEFAULT_CENSUS_DIR) -> dict[str, Any]:
+    """Write the feature causality matrix built from the candidate census directory.
+
+    Writes the matrix CSV to ``MATRIX_PATH`` and the summary JSON to ``SUMMARY_PATH``,
+    creating ``OUTPUT_DIR`` if needed and overwriting any existing files.
+
+    Args:
+        census_dir: Directory of candidate census artifacts passed to ``build_matrix``.
+
+    Returns:
+        The summary from ``build_matrix`` with ``matrix_sha256`` added, the SHA-256
+        of the written matrix CSV.
+    """
     rows, summary = build_matrix(census_dir)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     with MATRIX_PATH.open("w", newline="", encoding="utf-8") as stream:

@@ -113,7 +113,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `simulation.backtest.cross_validation.strategies.signal_following`
 
-**Purpose:** Update strategy state and log execution or rejection details for an order.
+**Purpose:** Log fills and clear the pending order when the broker reports a final status.
 
 **Exact API:** {py:obj}`simulation.backtest.cross_validation.strategies.signal_following.SignalFollowingStrategy.notify_order` · **Source:** [simulation/backtest/cross_validation/strategies/signal_following.py:42](../../../../simulation/backtest/cross_validation/strategies/signal_following.py#L42)
 
@@ -122,7 +122,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  order: Order used by the operation described above.
+  order: Backtrader order whose status changed; ``Submitted`` and ``Accepted`` are ignored.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

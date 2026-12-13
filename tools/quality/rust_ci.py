@@ -24,7 +24,15 @@ class RustContractError(RuntimeError):
 
 
 def git_paths(root: Path) -> list[str]:
-    """List tracked and non-ignored paths for Rust detection."""
+    """List tracked and non-ignored paths for Rust detection.
+
+    Args:
+        root: Git checkout to list.
+
+    Returns:
+        Repository-relative paths from ``git ls-files`` for tracked files and for
+        untracked files that are not ignored, in Git's order.
+    """
     result = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         cwd=root,
@@ -35,7 +43,27 @@ def git_paths(root: Path) -> list[str]:
 
 
 def inspect_workspace(root: Path = ROOT, paths: Sequence[str] | None = None) -> dict[str, object]:
-    """Return not-applicable for a Python-only checkout; enforce Rust prerequisites otherwise."""
+    """Return not-applicable for a Python-only checkout; enforce Rust prerequisites otherwise.
+
+    Args:
+        root: Checkout root where ``Cargo.toml``, ``Cargo.lock``, the toolchain
+            pin, and the ``deny.toml`` policy are read.
+        paths: Repository-relative paths to inspect. Defaults to ``git_paths(root)``.
+
+    Returns:
+        A dict. With no ``Cargo.toml`` and no ``.rs`` source, it has ``status``
+        ``"not_applicable"``, ``has_rust`` ``False``, and a ``reason``. Otherwise
+        it has ``status`` ``"applicable"``, ``has_rust`` ``True``, ``workspace``,
+        ``manifest_count``, ``source_count``, and ``toolchain`` (the pinned channel
+        string).
+
+    Raises:
+        RustContractError: If Rust sources exist without a ``Cargo.toml``, the root
+            ``Cargo.toml`` or a tracked ``Cargo.lock`` is missing, no root
+            ``rust-toolchain.toml`` or ``rust-toolchain`` exists, the toolchain pin
+            cannot be read, the pin is not an exact version or a dated nightly or
+            beta channel, or no ``deny.toml`` or ``.cargo/deny.toml`` exists.
+    """
     listed = list(paths if paths is not None else git_paths(root))
     rust_sources = sorted(path for path in listed if Path(path).suffix == ".rs")
     manifests = sorted(path for path in listed if Path(path).name == "Cargo.toml")
@@ -98,7 +126,13 @@ def inspect_workspace(root: Path = ROOT, paths: Sequence[str] | None = None) -> 
 
 
 def quality_commands() -> list[list[str]]:
-    """Commands required for every Rust workspace on push and pull request."""
+    """Commands required for every Rust workspace on push and pull request.
+
+    Returns:
+        The ordered argv lists for ``cargo fmt`` check, ``cargo clippy`` with
+        warnings denied, build, test, ``cargo doc``, ``cargo audit``, and
+        ``cargo deny check``. Clippy, build, test, and doc pass ``--locked``.
+    """
     return [
         ["cargo", "fmt", "--all", "--", "--check"],
         [
@@ -121,7 +155,18 @@ def quality_commands() -> list[list[str]]:
 
 
 def run_checks(root: Path = ROOT) -> list[dict[str, object]]:
-    """Run every check and preserve each result, even after another check fails."""
+    """Run every check and preserve each result, even after another check fails.
+
+    Args:
+        root: Rust workspace root that each command runs in.
+
+    Returns:
+        One dict per command from ``quality_commands()``, in order. Each dict has
+        ``command``, ``status`` (``"success"`` or ``"failed"``), ``returncode``
+        (``127`` when the executable cannot start), ``duration_seconds`` (rounded to
+        milliseconds), and ``error`` (the OS error text, or ``None``). The ``doc``
+        command runs with ``RUSTDOCFLAGS`` set to ``-D warnings``.
+    """
     checks: list[dict[str, object]] = []
     for command in quality_commands():
         env = os.environ.copy()
@@ -156,7 +201,16 @@ def run_checks(root: Path = ROOT) -> list[dict[str, object]]:
 
 
 def report_metadata(root: Path) -> dict[str, object]:
-    """Identify the checkout and lockfile represented by the receipt."""
+    """Identify the checkout and lockfile represented by the receipt.
+
+    Args:
+        root: Checkout whose ``HEAD`` and ``Cargo.lock`` are identified.
+
+    Returns:
+        A dict with ``source_commit``, the ``HEAD`` SHA, or ``None`` if
+        ``git rev-parse`` fails, and ``cargo_lock_sha256``, the SHA-256 hex digest of
+        ``Cargo.lock``, or ``None`` when that file is absent.
+    """
     source = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=False
     )
@@ -170,13 +224,30 @@ def report_metadata(root: Path) -> dict[str, object]:
 
 
 def write_report(path: Path, payload: dict[str, object]) -> None:
-    """Write the machine-readable Rust CI receipt to disk."""
+    """Write the machine-readable Rust CI receipt to disk.
+
+    Args:
+        path: JSON file to write. Missing parent directories are created and an
+            existing file is overwritten.
+        payload: Receipt mapping, serialized as indented JSON with sorted keys and
+            a trailing newline.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Inspect the Rust workspace or run its required CI checks."""
+    """Inspect the Rust workspace or run its required CI checks.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. The positional ``command`` is ``inspect`` or ``check``.
+
+    Returns:
+        ``0`` when the receipt status is ``"success"`` or ``"not_applicable"``.
+        ``1`` otherwise, including an ``inspect`` run on a checkout with Rust
+        sources (status ``"applicable"``), a failed check, or an invalid contract.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("inspect", "check"))
     parser.add_argument("--github-output", help="Append the has_rust output for GitHub Actions")

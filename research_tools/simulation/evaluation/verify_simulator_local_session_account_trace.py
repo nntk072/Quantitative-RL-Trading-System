@@ -26,6 +26,14 @@ PACKET_DIR = Path("evidence/research/simulator_execution_parity/local_session_ac
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes, read in 1 MiB chunks.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -51,10 +59,31 @@ def _source_code_path_for_hash(relative_path: str) -> Path:
 
 
 def close(left: float, right: float, *, atol: float = 1e-8) -> bool:
+    """Return whether two floats agree within an absolute tolerance.
+
+    Args:
+        left: First value, converted to float.
+        right: Second value, converted to float.
+        atol: Absolute tolerance. The relative tolerance is fixed at zero.
+
+    Returns:
+        True when ``abs(left - right)`` is at most ``atol``.
+    """
     return math.isclose(float(left), float(right), rel_tol=0.0, abs_tol=atol)
 
 
 def lifecycle(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the open and close events of an account trace.
+
+    Forced closes are reported as closes, with the original type kept in ``event_type``.
+
+    Args:
+        events: Account events, each a dict with a ``type`` key.
+
+    Returns:
+        New list of copied event dicts whose type is ``open``, ``close`` or ``forced_close``. A
+        ``forced_close`` copy has ``type`` set to ``close``. Other event types are dropped.
+    """
     records = []
     for event in events:
         if event.get("type") in {"open", "close", "forced_close"}:
@@ -67,6 +96,15 @@ def lifecycle(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def event_time(event: dict[str, Any]) -> str | None:
+    """Return the event time of one lifecycle event.
+
+    Args:
+        event: Lifecycle event dict.
+
+    Returns:
+        The first non-None value among ``fill_time``, ``close_time`` and ``time``, as stored, or
+        None when none is set.
+    """
     return next(
         (event[key] for key in ("fill_time", "close_time", "time") if event.get(key) is not None),
         None,
@@ -90,6 +128,19 @@ def _same_instant(left: str | None, right: str | None) -> bool:
 
 
 def event_datetime(event: dict[str, Any]) -> datetime:
+    """Return the event time of one lifecycle event as a timezone-aware datetime.
+
+    Args:
+        event: Lifecycle event dict with a timestamp under ``fill_time``, ``close_time`` or
+            ``time``.
+
+    Returns:
+        Event time parsed with ``datetime.fromisoformat``. It is timezone-aware when the stored
+        string carries a UTC offset.
+
+    Raises:
+        ValueError: If the lifecycle event has no timestamp.
+    """
     raw_time = event_time(event)
     if raw_time is None:
         raise ValueError("lifecycle event has no timestamp")
@@ -97,6 +148,21 @@ def event_datetime(event: dict[str, Any]) -> datetime:
 
 
 def session_for(event: dict[str, Any], report: dict[str, Any]) -> int:
+    """Return the local session ID for one event timestamp.
+
+    Args:
+        event: Lifecycle event dict with a timestamp.
+        report: Verification report dict supplying ``timezone_label`` and ``selected_sessions``,
+            each with ``session_id`` and ``date``.
+
+    Returns:
+        Session ID of the single selected session whose date matches the event timestamp's local
+        date in ``timezone_label``.
+
+    Raises:
+        ValueError: If the lifecycle event has no timestamp, or the timestamp does not map to one
+            one selected local session.
+    """
     raw_time = event_time(event)
     if raw_time is None:
         raise ValueError("lifecycle event has no timestamp")
@@ -117,6 +183,17 @@ def session_for(event: dict[str, Any], report: dict[str, Any]) -> int:
 
 
 def verify(report_path: Path, input_hashes: dict[str, str]) -> dict[str, Any]:
+    """Verify a local session account trace against its source evidence.
+
+    Args:
+        report_path: Path to a controlled account-trace report JSON file.
+        input_hashes: Mapping from ``input_bars_sha256`` or ``input_ticks_sha256`` to the digest
+            verified independently by the caller. Each input file is re-hashed and compared against
+            it.
+
+    Returns:
+        The verification report dict.
+    """
     report = json.loads(report_path.read_text(encoding="utf-8"))
     checks: dict[str, bool] = {}
     details: dict[str, Any] = {}
@@ -505,6 +582,11 @@ def verify(report_path: Path, input_hashes: dict[str, str]) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Verify a local session account trace from the command line.
+
+    Raises:
+        SystemExit: If verification does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", nargs="+", type=Path)
     args = parser.parse_args()

@@ -10,6 +10,8 @@ This page contains 12 public callable records owned by `decisioning.contracts`. 
 
 **Exact API:** {py:obj}`decisioning.contracts.ActionSchemaRef` · **Source:** [decisioning/contracts.py:15](../../../../decisioning/contracts.py#L15)
 
+**Inputs and outputs:**
+
 **Observed usage:**
 
 1. [test fixture: `test_versioned_provider_action_keeps_one_contract_through_env_and_backtest`](../../../../tests/integration/backtest/test_agent_selected_entry_execution.py#L209)
@@ -69,7 +71,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** A scalar continuous action in the provider's declared action schema.
 
-**Exact API:** {py:obj}`decisioning.contracts.ContinuousAction` · **Source:** [decisioning/contracts.py:41](../../../../decisioning/contracts.py#L41)
+**Exact API:** {py:obj}`decisioning.contracts.ContinuousAction` · **Source:** [decisioning/contracts.py:58](../../../../decisioning/contracts.py#L58)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -116,7 +120,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** A semantic action and the schema that defines its meaning.
 
-**Exact API:** {py:obj}`decisioning.contracts.Decision` · **Source:** [decisioning/contracts.py:58](../../../../decisioning/contracts.py#L58)
+**Exact API:** {py:obj}`decisioning.contracts.Decision` · **Source:** [decisioning/contracts.py:83](../../../../decisioning/contracts.py#L83)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -166,7 +172,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Stable identifier for a persisted provider or model bundle.
 
-**Exact API:** {py:obj}`decisioning.contracts.DecisionArtifactRef` · **Source:** [decisioning/contracts.py:77](../../../../decisioning/contracts.py#L77)
+**Exact API:** {py:obj}`decisioning.contracts.DecisionArtifactRef` · **Source:** [decisioning/contracts.py:115](../../../../decisioning/contracts.py#L115)
+
+**Inputs and outputs:**
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -193,7 +201,9 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** An observation plus its versioned semantic schema.
 
-**Exact API:** {py:obj}`decisioning.contracts.DecisionInput` · **Source:** [decisioning/contracts.py:25](../../../../decisioning/contracts.py#L25)
+**Exact API:** {py:obj}`decisioning.contracts.DecisionInput` · **Source:** [decisioning/contracts.py:32](../../../../decisioning/contracts.py#L32)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -239,7 +249,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Produces one schema-validated decision for each observation.
 
-**Exact API:** {py:obj}`decisioning.contracts.DecisionProvider` · **Source:** [decisioning/contracts.py:85](../../../../decisioning/contracts.py#L85)
+**Exact API:** {py:obj}`decisioning.contracts.DecisionProvider` · **Source:** [decisioning/contracts.py:129](../../../../decisioning/contracts.py#L129)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -266,7 +276,9 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** A categorical choice with its stable category name.
 
-**Exact API:** {py:obj}`decisioning.contracts.DiscreteAction` · **Source:** [decisioning/contracts.py:33](../../../../decisioning/contracts.py#L33)
+**Exact API:** {py:obj}`decisioning.contracts.DiscreteAction` · **Source:** [decisioning/contracts.py:45](../../../../decisioning/contracts.py#L45)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -312,7 +324,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Backend-neutral description of a provider's input and output.
 
-**Exact API:** {py:obj}`decisioning.contracts.PredictorMetadata` · **Source:** [decisioning/contracts.py:66](../../../../decisioning/contracts.py#L66)
+**Exact API:** {py:obj}`decisioning.contracts.PredictorMetadata` · **Source:** [decisioning/contracts.py:96](../../../../decisioning/contracts.py#L96)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -364,7 +378,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Named continuous coordinates from a versioned action schema.
 
-**Exact API:** {py:obj}`decisioning.contracts.StructuredAction` · **Source:** [decisioning/contracts.py:48](../../../../decisioning/contracts.py#L48)
+**Exact API:** {py:obj}`decisioning.contracts.StructuredAction` · **Source:** [decisioning/contracts.py:69](../../../../decisioning/contracts.py#L69)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -421,20 +437,30 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Convert a decision back to the action representation expected by Gym.
 
-**Exact API:** {py:obj}`decisioning.contracts.to_policy_action` · **Source:** [decisioning/contracts.py:110](../../../../decisioning/contracts.py#L110)
+**Exact API:** {py:obj}`decisioning.contracts.to_policy_action` · **Source:** [decisioning/contracts.py:154](../../../../decisioning/contracts.py#L154)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  decision: Decision used by the operation described above.
+  decision: Decision whose action must agree with its action schema.
   ```
 
 - **Returns:**
 
   ```text
-  Array returned by ``to_policy_action``.
+  The integer category index for a discrete decision, otherwise a float32
+  array ordered by the schema coordinates.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the schema lacks a version, key, or coordinates, has
+      duplicate coordinates, does not match the action type, or the
+      action has an out-of-range index, a mismatched name or coordinate
+      set, or non-finite values.
   ```
 
 **Observed usage:**
@@ -488,14 +514,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Describe the input and output contract implemented by this provider.
 
-**Exact API:** {py:obj}`decisioning.contracts.DecisionProvider.metadata` · **Source:** [decisioning/contracts.py:89](../../../../decisioning/contracts.py#L89)
+**Exact API:** {py:obj}`decisioning.contracts.DecisionProvider.metadata` · **Source:** [decisioning/contracts.py:133](../../../../decisioning/contracts.py#L133)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Result of describe the input and output contract implemented by this provider.
+  Provider id, input schema version, and action schema.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -524,7 +550,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Produce an action for one versioned decision input.
 
-**Exact API:** {py:obj}`decisioning.contracts.DecisionProvider.predict` · **Source:** [decisioning/contracts.py:97](../../../../decisioning/contracts.py#L97)
+**Exact API:** {py:obj}`decisioning.contracts.DecisionProvider.predict` · **Source:** [decisioning/contracts.py:141](../../../../decisioning/contracts.py#L141)
 
 **Inputs and outputs:**
 

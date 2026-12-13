@@ -12,11 +12,14 @@ def ensure_london_atr_distances(feat: pd.DataFrame, close: pd.Series) -> pd.Data
     ``price_to_london_low_atr = (close - london_low) / atr_5``
 
     Args:
-        feat: Tabular data used for the feat.
-        close: Tabular data used for the close.
+        feat: Feature matrix; it is not modified.
+        close: Close prices, aligned to ``feat`` by index.
 
     Returns:
-        DataFrame returned by ``ensure_london_atr_distances``.
+        ``feat`` unchanged when ``ctx_london_high_dist_atr`` and ``ctx_london_low_dist_atr`` already
+        exist or ``london_high``, ``london_low`` or ``atr_5`` is missing; otherwise a copy with the
+        two
+        distance columns added. Non-positive ``atr_5`` yields NaN.
     """
     if "ctx_london_high_dist_atr" in feat.columns and "ctx_london_low_dist_atr" in feat.columns:
         return feat

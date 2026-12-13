@@ -27,23 +27,23 @@ _DECISION_KEYS: tuple[str, ...] = (
 
 
 def _empty_decision() -> dict[str, float]:
-    """Process decision.
+    """Return a decision-diagnostics mapping with every key set to NaN.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Dict from each decision diagnostic key to ``float("nan")``.
     """
     return {key: float("nan") for key in _DECISION_KEYS}
 
 
 def _at(values: np.ndarray[Any, Any], index: int) -> float:
-    """Process the requested value.
+    """Return ``values[index]`` as a float, or NaN when the array is too short.
 
     Args:
-        values: Values to process, in input order.
-        index: Position or label identifying the requested item.
+        values: Action coordinate array.
+        index: Coordinate position.
 
     Returns:
-        Numeric result returned by ``_at``.
+        The coordinate as a float, or ``nan`` when ``index`` is out of range.
     """
     if values.size <= index:
         return float("nan")
@@ -55,15 +55,16 @@ def _decision_from_action(
     unit: np.ndarray[Any, Any],
     schema: ActionSchema | TradeSetupActionSchema,
 ) -> dict[str, float]:
-    """Record raw/unit action coordinates using the versioned layout.
+    """Record raw and unit-interval action coordinates under the schema's layout.
 
     Args:
-        raw: Raw used by the operation described above.
-        unit: Unit used by the operation described above.
-        schema: Schema used by the operation described above.
+        raw: Raw policy action coordinates.
+        unit: Coordinates after the affine map to the unit interval.
+        schema: Action schema whose ``indices`` name each coordinate.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Decision mapping with ``action_<name>`` (raw) and ``<name>_u`` (unit) entries for every
+        schema coordinate; other keys are NaN.
     """
     result = _empty_decision()
     for name, idx in schema.indices.items():

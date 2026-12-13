@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
 
 **Purpose:** Persist a complete train + test run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_artifact_writer.save_run` · **Source:** [evaluation/reporting/run_artifact_writer.py:851](../../../../evaluation/reporting/run_artifact_writer.py#L851)
+**Exact API:** {py:obj}`evaluation.reporting.run_artifact_writer.save_run` · **Source:** [evaluation/reporting/run_artifact_writer.py:850](../../../../evaluation/reporting/run_artifact_writer.py#L850)
 
 **Inputs and outputs:**
 
@@ -45,9 +45,17 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
   Path to the directory containing the saved run artifacts.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``cfg.evaluation.development_only`` is true while both ``test_result``
+      and ``test_metrics`` are given, or if ``report_profile`` is neither ``"full"`` nor
+      ``"experiment_run_fast"``.
+  ```
+
 **Observed usage:**
 
-1. [test fixture: `test_model_choice_probabilities_survive_rollout_and_artifact_export`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L266)
+1. [test fixture: `test_model_choice_probabilities_survive_rollout_and_artifact_export`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L268)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

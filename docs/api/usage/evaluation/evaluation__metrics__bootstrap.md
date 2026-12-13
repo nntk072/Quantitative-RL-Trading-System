@@ -30,7 +30,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `paired_metric_difference_ci`](../../../../evaluation/metrics/bootstrap.py#L167)
+2. [production caller: `paired_metric_difference_ci`](../../../../evaluation/metrics/bootstrap.py#L171)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -69,7 +69,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   values: Values to process, in input order.
-  stat_fn: Stat fn used by the operation described above.
+  stat_fn: Statistic computed on each bootstrap resample.
   n_boot: Numeric value used for the n boot.
   level: Numeric value used for the level.
   rng_seed: Numeric value used for the rng seed.
@@ -79,7 +79,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Returns:**
 
   ```text
-  Result of percentile bootstrap CI for ``stat_fn(values)``.
+  Percentile bootstrap confidence interval for ``stat_fn(values)``.
   ```
 
 **Observed usage:**
@@ -129,21 +129,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Sharpe of bar returns (annualisation matching evaluation/metrics).
 
-**Exact API:** {py:obj}`evaluation.metrics.bootstrap.sharpe_stat` · **Source:** [evaluation/metrics/bootstrap.py:188](../../../../evaluation/metrics/bootstrap.py#L188)
+**Exact API:** {py:obj}`evaluation.metrics.bootstrap.sharpe_stat` · **Source:** [evaluation/metrics/bootstrap.py:192](../../../../evaluation/metrics/bootstrap.py#L192)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  returns: Returns used by the operation described above.
+  returns: Per-bar simple returns.
   periods_per_year: Numeric value used for the periods per year.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``sharpe_stat``.
+  Annualised Sharpe ratio of ``returns``, or NaN when it is undefined.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``periods_per_year`` is not positive.
   ```
 
 **Observed usage:**
@@ -203,7 +209,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Values returned by ``as_tuple``, in the declared order.
+  ``(low, point, high)`` in that order.
   ```
 
 **Observed usage:**

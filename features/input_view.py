@@ -16,12 +16,15 @@ def input_view_from_frame(
     """Select declared columns from a tabular source without adding features.
 
     Args:
-        frame: Input data frame to process.
-        dataset_id: Text or path value identifying the dataset id.
-        schema: Schema used by the operation described above.
+        frame: Source rows; only the schema columns are read, in schema order.
+        dataset_id: Stable identity of the source dataset recorded on the view.
+        schema: Schema that names the columns to select.
 
     Returns:
-        Result of select declared columns from a tabular source without adding features.
+        View whose rows hold the selected values converted to ``float``, in the frame's row order.
+
+    Raises:
+        ValueError: If ``frame`` lacks any schema column.
     """
     missing = [column for column in schema.columns if column not in frame.columns]
     if missing:

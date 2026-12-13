@@ -15,14 +15,17 @@ This page contains 2 public callable records owned by `features.pipeline.session
 - **Args:**
 
   ```text
-  feat: Tabular data used for the feat.
-  close: Tabular data used for the close.
+  feat: Feature matrix; it is not modified.
+  close: Close prices, aligned to ``feat`` by index.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``ensure_london_atr_distances``.
+  ``feat`` unchanged when ``ctx_london_high_dist_atr`` and ``ctx_london_low_dist_atr`` already
+  exist or ``london_high``, ``london_low`` or ``atr_5`` is missing; otherwise a copy with the
+  two
+  distance columns added. Non-positive ``atr_5`` yields NaN.
   ```
 
 **Observed usage:**
@@ -41,7 +44,7 @@ def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> Non
     assert out is frame
 ```
 
-2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L836)
+2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L892)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -81,14 +84,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  feat: Tabular data used for the feat.
-  close: Tabular data used for the close.
+  feat: Feature matrix; it is not modified.
+  close: Close prices, aligned to ``feat`` by index.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``ensure_london_atr_distances``.
+  ``feat`` unchanged when ``ctx_london_high_dist_atr`` and ``ctx_london_low_dist_atr`` already
+  exist or ``london_high``, ``london_low`` or ``atr_5`` is missing; otherwise a copy with the
+  two
+  distance columns added. Non-positive ``atr_5`` yields NaN.
   ```
 
 **Observed usage:**
@@ -107,7 +113,7 @@ def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> Non
     assert out is frame
 ```
 
-2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L836)
+2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L892)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

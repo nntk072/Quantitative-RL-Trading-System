@@ -13,7 +13,11 @@ SCHEMA_VERSION = "paired_seed_count_plan.v1"
 
 
 def _beta_continued_fraction(a: float, b: float, x: float) -> float:
-    """Evaluate the continued fraction used by the regularized beta function."""
+    """Evaluate the continued fraction used by the regularized beta function.
+
+    Raises:
+        ArithmeticError: If the continued fraction does not converge.
+    """
     max_iterations = 300
     epsilon = 3e-14
     floor = 1e-300
@@ -53,7 +57,11 @@ def _beta_continued_fraction(a: float, b: float, x: float) -> float:
 
 
 def _regularized_beta(x: float, a: float, b: float) -> float:
-    """Evaluate the regularized incomplete beta function for positive shapes."""
+    """Evaluate the regularized incomplete beta function for positive shapes.
+
+    Raises:
+        ValueError: If ``x`` is outside ``[0, 1]`` or a shape parameter is not positive.
+    """
     if not 0.0 <= x <= 1.0 or a <= 0.0 or b <= 0.0:
         raise ValueError("regularized beta inputs are outside their domains")
     if x == 0.0:
@@ -69,7 +77,11 @@ def _regularized_beta(x: float, a: float, b: float) -> float:
 
 
 def _student_t_cdf(value: float, degrees_of_freedom: int) -> float:
-    """Evaluate the central Student-t CDF using the regularized beta function."""
+    """Evaluate the central Student-t CDF using the regularized beta function.
+
+    Raises:
+        ValueError: If ``degrees_of_freedom`` is less than 1.
+    """
     if degrees_of_freedom < 1:
         raise ValueError("degrees_of_freedom must be positive")
     if value == 0.0:
@@ -139,6 +151,31 @@ def plan_paired_seed_count(
     The calculation integrates the paired noncentral-t rejection probability
     with Simpson's rule. It plans a fixed count only; confirmatory inference
     remains the preregistered paired sign-flip test and paired-seed bootstrap.
+
+    Args:
+        minimum_effect: Smallest paired mean difference to detect. Must be positive.
+        paired_standard_deviation: Standard deviation of the paired differences. Must be
+            non-negative.
+        minimum_effect_source: Non-empty reference stating where ``minimum_effect`` came from.
+        paired_standard_deviation_source: Non-empty reference stating where the paired standard
+            deviation came from.
+        target_power: Required power. Must lie strictly between ``alpha`` and one.
+        alpha: One-sided type I error rate. Must lie strictly between 0 and 0.5.
+        minimum_pairs: Smallest pair count considered. An integer of at least six.
+        maximum_pairs: Largest pair count searched. An integer no smaller than ``minimum_pairs``.
+
+    Returns:
+        Plan dict with the schema version, ``status`` set to ``planned``, the method and assumption,
+        the normalized inputs, the input provenance, ``planned_pair_count``,
+        ``estimated_power_at_planned_count``, the confirmatory test and interval names,
+        ``campaign_authorized`` (always False), and the limitations.
+
+    Raises:
+        ValueError: If the power inputs are not finite, the minimum effect is not positive, the
+            provenance references are
+            empty, the standard deviation is negative, alpha or the target power is out of range,
+            the minimum or maximum
+            pair count is invalid, or the target power cannot be reached within the maximum.
     """
     values = {
         "minimum_effect": minimum_effect,
@@ -234,6 +271,14 @@ def plan_paired_seed_count(
 
 
 def main() -> int:
+    """Print the planned paired-seed count for the command-line inputs.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--minimum-effect", type=float, required=True)
     parser.add_argument("--paired-standard-deviation", type=float, required=True)

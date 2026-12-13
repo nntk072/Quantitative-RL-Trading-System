@@ -38,7 +38,22 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """List, validate, plan, or run focused registered study checks."""
+    """List, validate, plan, or run focused registered study checks.
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``.
+
+    Returns:
+        ``1`` when a check result is ``failed`` or ``blocked``, or when an audit result is not
+        ``completed``, has a failed diagnostic, or has a blocked diagnostic. ``2`` when a study
+        catalog, audit, inventory, or runner error is caught, printed as ``qrl-study: <message>``.
+        Otherwise ``0``.
+
+    Raises:
+        None escape this function. ``StudyCatalogError`` (an ambiguous or unknown inventory
+        selection) and ``StudyAuditError`` (an audit given ``--module``, no ``--study``, or
+        ``--dry-run``) are raised internally, caught, and reported by returning ``2``.
+    """
     args = _parser().parse_args(argv)
     root = args.root.resolve() if args.root else repository_root(__file__)
     try:

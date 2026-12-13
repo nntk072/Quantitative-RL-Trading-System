@@ -6,35 +6,41 @@ This page contains 2 public callable records owned by `training.artifacts.aggreg
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.aggregation`
 
-**Purpose:** Aggregate per-seed results into a multi-seed training_log.json.
+**Purpose:** Aggregate the per-seed results of a multi-seed run into one ``training_log.json`` mapping.
 
-**Exact API:** {py:obj}`training.artifacts.aggregation.aggregate_seed_results` · **Source:** [training/artifacts/aggregation.py:79](../../../../training/artifacts/aggregation.py#L79)
+**Exact API:** {py:obj}`training.artifacts.aggregation.aggregate_seed_results` · **Source:** [training/artifacts/aggregation.py:82](../../../../training/artifacts/aggregation.py#L82)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  seed_results: Items supplied for the seed results, in input order.
-  seed: Random seed used to make sampling reproducible.
-  mvp: Whether to enable or require the mvp.
-  algo: Text or path value identifying the algo.
-  arch: Text or path value identifying the arch.
-  reward: Text or path value identifying the reward.
-  timesteps: Numeric value used for the timesteps.
-  train_bars: Market bar or price data used for aggregate per-seed results into a multi-seed training_log.json.
-  test_bars: Market bar or price data used for aggregate per-seed results into a multi-seed training_log.json.
-  strategy: Strategy used to select or evaluate trades.
-  strategy_actions: Whether to enable or require the strategy actions.
-  cfg: Run configuration used by this operation.
-  args: Parsed command-line arguments for this operation.
-  run_dir: Text or path value identifying the run dir.
+  seed_results: Per-seed result records, one per seed.
+  seed: Seed label recorded for the aggregate.
+  mvp: Whether the run used the capped MVP configuration.
+  algo: Learning algorithm name.
+  arch: Encoder architecture name.
+  reward: Legacy CLI reward selector.
+  timesteps: Training timesteps per seed.
+  train_bars: Number of training bars.
+  test_bars: Number of test bars.
+  strategy: Strategy name used to select or evaluate trades.
+  strategy_actions: Whether the strategy supplies actions.
+  cfg: Resolved run configuration.
+  args: Parsed command-line arguments.
+  run_dir: Run directory for the aggregate.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  The aggregate training log mapping.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: When the seeds mix evaluated and unevaluated test splits, or their observation or action schemas differ.
   ```
 
 **Observed usage:**
@@ -82,7 +88,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.aggregation`
 
-**Purpose:** Write per-seed artifacts for multi-seed mode.
+**Purpose:** Write the per-seed artifacts of one seed in multi-seed mode.
 
 **Exact API:** {py:obj}`training.artifacts.aggregation.save_seed_artifacts` · **Source:** [training/artifacts/aggregation.py:30](../../../../training/artifacts/aggregation.py#L30)
 
@@ -91,13 +97,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  seed_dir: Text or path value identifying the seed dir.
-  seed: Random seed used to make sampling reproducible.
-  cfg: Run configuration used by this operation.
-  train_result: Key-value data used for the train result.
+  seed_dir: Directory that receives the seed's artifacts.
+  seed: Seed of the run.
+  cfg: Resolved run configuration.
+  train_result: Training-split result mapping.
   test_result: Report-only result, or ``None`` when not evaluated.
-  train_m: Train m used by the operation described above.
+  train_m: Training-split metrics.
   test_m: Test metrics, or ``None`` when not evaluated.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: When the test result and the test metrics are not both present or both absent.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

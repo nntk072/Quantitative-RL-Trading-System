@@ -12,6 +12,7 @@ from decisioning.contracts import DecisionProvider
 from evaluation.rollout.trained_policy_rollout import evaluate_model
 from simulation.environment import (
     build_eval_common,
+    configured_min_sl_points,
     cost_model,
     eval_guardrail_kwargs,
     fill_delay_ms,
@@ -32,6 +33,7 @@ __all__ = [
     "build_eval_common",
     "build_eval_provider",
     "build_sb3_provider",
+    "configured_min_sl_points",
     "cost_model",
     "eval_guardrail_kwargs",
     "_evaluate_final_split",
@@ -52,13 +54,20 @@ __all__ = [
 
 
 def _training_episodic(cfg: Any) -> bool:
-    """Resolve whether risk breaches terminate training episodes.
+    """Return whether training episodes end on a risk breach instead of running the full data split.
+
+    Survival reward and full-split episodes run the whole split; repeated-payout accounts and ``risk_terminated``
+    episodes end on a breach.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration with ``training.episode_mode``, ``env.reward_mode``, and episode-length settings.
 
     Returns:
-        Whether training episodic meets the requested condition.
+        ``True`` for risk-terminated training episodes, ``False`` for full-split episodes.
+
+    Raises:
+        ValueError: When the survival reward is combined with a repeated-payout account, a non-full-split mode, or a
+            step limit; when a full-split run sets a step limit or a random session start; or when the episode mode is unknown.
     """
     training = cfg.get("training", {}) if hasattr(cfg, "get") else getattr(cfg, "training", {})
     mode = str(training.get("episode_mode", "full_split")).strip().lower()
@@ -79,6 +88,11 @@ def _training_episodic(cfg: Any) -> bool:
             raise ValueError(
                 "training.episode_mode='full_split' requires env.max_episode_steps=null"
             )
+        if str(cfg.env.get("reset_start_mode", "first_bar")) == "random_session":
+            raise ValueError(
+                "env.reset_start_mode='random_session' requires "
+                "training.episode_mode='risk_terminated'"
+            )
         return False
     if mode == "risk_terminated":
         return True
@@ -88,27 +102,33 @@ def _training_episodic(cfg: Any) -> bool:
 
 
 def _evaluate_final_split(model: Any, **kwargs: Any) -> dict[str, Any]:
-    """Evaluate a final split using the experiment run's declared action mode.
+    """Evaluate a final split using the action mode declared by the experiment run.
 
     Args:
-        model: Model used for this operation.
-        **kwargs: Kwargs used by the operation described above.
+        model: Trained model to evaluate.
+        **kwargs: Forwarded to ``evaluate_model``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The mapping returned by ``evaluate_model``.
     """
     kwargs.setdefault("deterministic", False)
     return evaluate_model(model, **kwargs)
 
 
 def final_evaluation_deterministic(cfg: Any) -> bool:
-    """Resolve the final replay mode, with experiment run metadata overriding config defaults.
+    """Return whether the final replay is deterministic.
+
+    The ``QUANT_RL_EVALUATION_DETERMINISTIC`` environment variable overrides ``evaluation.deterministic``
+    when it is set.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration with ``evaluation.deterministic``.
 
     Returns:
-        Whether final evaluation deterministic meets the requested condition.
+        The resolved deterministic flag; ``False`` when neither source sets it.
+
+    Raises:
+        ValueError: When the environment variable is not ``true`` or ``false``, or the config value is not a boolean.
     """
     override = os.environ.get("QUANT_RL_EVALUATION_DETERMINISTIC")
     if override is not None:
@@ -126,14 +146,14 @@ def final_evaluation_deterministic(cfg: Any) -> bool:
 
 
 def build_sb3_provider(model: Any, input_schema_version: str) -> DecisionProvider:
-    """Wrap an SB3 model at a training/evaluation composition boundary.
+    """Wrap a Stable-Baselines3 model as a decision provider at the training and evaluation boundary.
 
     Args:
-        model: Model used for this operation.
-        input_schema_version: Text or path value identifying the input schema version.
+        model: Stable-Baselines3 model.
+        input_schema_version: Observation schema version the provider expects.
 
     Returns:
-        Result of wrap an SB3 model at a training/evaluation composition boundary.
+        The decision provider wrapping ``model``.
     """
     return SB3DecisionProvider(model, input_schema_version=input_schema_version)
 
@@ -147,18 +167,18 @@ def build_eval_provider(
     pre_ny_by_date: Any,
     arch: str | None,
 ) -> DecisionProvider:
-    """Build a provider using the same resolved observation schema as evaluation.
+    """Build a decision provider that uses the same resolved observation schema as evaluation.
 
     Args:
-        model: Model used for this operation.
-        cfg: Run configuration used by this operation.
-        args: Parsed command-line arguments for this operation.
-        env_vae: Env vae used by the operation described above.
-        pre_ny_by_date: Pre ny by date used by the operation described above.
-        arch: Arch used by the operation described above.
+        model: Stable-Baselines3 model.
+        cfg: Run configuration.
+        args: Parsed command-line arguments.
+        env_vae: VAE used by the environment, or ``None``.
+        pre_ny_by_date: Precomputed pre-New-York-session data by date.
+        arch: Architecture name, or ``None``.
 
     Returns:
-        Result of build a provider using the same resolved observation schema as evaluation.
+        The decision provider for evaluation.
     """
     eval_common, *_ = build_eval_common(cfg, args, env_vae, pre_ny_by_date, arch=arch)
     return build_sb3_provider(model, str(eval_common["observation_schema_version"]))

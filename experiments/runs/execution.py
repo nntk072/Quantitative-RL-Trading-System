@@ -188,13 +188,20 @@ ExperimentRunOverride = (
 
 
 def normalize_experiment_run_config_overrides(value: Any) -> dict[str, ExperimentRunOverride]:
-    """Validate scalar or flat primitive-list config overrides in a run spec.
+    """Validate and normalize the ``config_overrides`` mapping of an experiment run spec.
+
+    Keys are dotted identifiers. Values must be finite numbers, booleans, strings, or flat lists of those primitives,
+    except for the dedicated split, date, timestamp, and digest fields, which have their own format checks.
 
     Args:
-        value: Value to process.
+        value: Raw ``config_overrides`` mapping from the run spec, or ``None``.
 
     Returns:
-        Whether normalize experiment run config overrides meets the requested condition.
+        Mapping from override key to validated value, sorted by key; empty for ``None``.
+
+    Raises:
+        ValueError: When the mapping is not a mapping, a key is invalid, a value has an unsupported type, or a
+            dedicated field (dates, timestamps, digests, paths, rounding) fails its format check.
     """
     if value is None:
         return {}
@@ -299,6 +306,10 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             }
             or key == "env.vector_backend"
             and raw_value in {"subproc", "serial", "sharded_bundle"}
+            or key == "env.reset_start_mode"
+            and raw_value in {"first_bar", "random_session"}
+            or key == "training.episode_mode"
+            and raw_value in {"full_split", "risk_terminated"}
             or key == "evaluation.period_role"
             and raw_value in {"development_validation", "final_report_only"}
         ):
@@ -315,14 +326,20 @@ def resolve_run_n_envs(
     requested_n_envs: int | None,
     config_overrides: dict[str, ExperimentRunOverride],
 ) -> int:
-    """Resolve worker-capacity geometry from the registered effective config.
+    """Resolve the number of vectorized environments used for resource planning.
+
+    The registered ``env.n_envs`` override, when present, must agree with the command-line value.
 
     Args:
-        requested_n_envs: Optional CLI worker-environment count.
+        requested_n_envs: Environment count from the command line, or ``None``.
         config_overrides: Normalized overrides from the registered run spec.
 
     Returns:
-        Environment count used for resource planning.
+        The positive environment count.
+
+    Raises:
+        ValueError: When the registered count is not a positive integer, the command-line value conflicts with it,
+            or the resolved count is not positive.
     """
     registered_n_envs = config_overrides.get("env.n_envs")
     if registered_n_envs is not None:
@@ -343,13 +360,17 @@ def resolve_run_n_envs(
 
 
 def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOverride]:
-    """Load an explicit reusable data mode from ``config/data_modes``.
+    """Load a reusable data mode from ``config/data_modes`` and normalize its overrides.
 
     Args:
-        profile: Profile used by the operation described above.
+        profile: Repository-relative YAML path under ``config/data_modes``, or ``None`` for no profile.
 
     Returns:
-        Whether load experiment run data profile meets the requested condition.
+        Normalized overrides from the profile; empty when ``profile`` is ``None``.
+
+    Raises:
+        ValueError: When the path is not a YAML file under ``config/data_modes`` inside the repository, the file cannot
+            be loaded, it does not declare a matching ``data`` mapping, or it contains unsupported settings.
     """
     if profile is None:
         return {}
@@ -381,11 +402,13 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     flattened: dict[str, Any] = {}
 
     def visit(prefix: str, value: Any) -> None:
-        """Flatten one nested profile value into dotted-key overrides.
+        """Flatten a profile value into dotted-key override entries.
+
+        Mappings are recursed into; any other value is recorded under its dotted key.
 
         Args:
-            prefix: Text or path value identifying the prefix.
-            value: Value to process.
+            prefix: Dotted key path of ``value``.
+            value: Profile value to flatten.
         """
         if isinstance(value, dict):
             for key, child in value.items():
@@ -411,14 +434,18 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
 
 
 def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str]:
-    """Validate run-specific train/test dates against the base split schema.
+    """Validate the run-specific train and test dates against the base split schema.
 
     Args:
-        value: Split values registered by the experiment run specification.
-        base_split: Split keys declared by the canonical base configuration.
+        value: Split mapping registered by the experiment run specification.
+        base_split: Split mapping of the canonical base configuration; its keys define the allowed fields.
 
     Returns:
-        The validated, chronologically ordered date mapping.
+        The validated date mapping, ordered chronologically.
+
+    Raises:
+        ValueError: When either argument is not a mapping, the field set differs from the base split, a date is not an
+            ISO ``YYYY-MM-DD`` string, a window starts after it ends, or the train and test windows overlap.
     """
     if not isinstance(value, dict) or not isinstance(base_split, dict):
         raise ValueError("experiment run split and base split must be mappings")
@@ -456,13 +483,13 @@ def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str
 
 
 def experiment_run_config_override_lines(values: dict[str, ExperimentRunOverride]) -> str:
-    """Serialize validated overrides for the isolated trainer process.
+    """Serialize validated overrides as newline-separated lines for the isolated trainer process.
 
     Args:
-        values: Values to process, in input order.
+        values: Validated overrides from ``normalize_experiment_run_config_overrides``.
 
     Returns:
-        Text returned by ``experiment_run_config_override_lines``.
+        The newline-joined override lines.
     """
     lines = []
     for key, value in values.items():
@@ -477,25 +504,28 @@ def experiment_run_config_override_lines(values: dict[str, ExperimentRunOverride
 
 
 def signal_stop(_sig: int, _frame: object) -> None:
-    """Set the scheduler stop flag after receiving a termination signal.
+    """Record a termination signal so the scheduler stops admitting new attempts.
 
     Args:
-        _sig: Numeric value used for the sig.
-        _frame: Frame used by the operation described above.
+        _sig: Signal number received; not used.
+        _frame: Interrupted stack frame; not used.
     """
     global STOP
     STOP = True
 
 
 def distribute_worker_slots(total: int, capacities: dict[str, int]) -> dict[str, int]:
-    """Spread worker slots fairly without exceeding any node's resource limit.
+    """Spread worker slots across nodes without exceeding any node's resource-derived capacity.
 
     Args:
-        total: Numeric value used for the total.
-        capacities: Key-value data used for the capacities.
+        total: Number of worker slots to distribute.
+        capacities: Resource-derived worker capacity per node name.
 
     Returns:
-        Mapping from ``str`` keys to ``int`` values.
+        Slot count per node name, summing to ``total``.
+
+    Raises:
+        ValueError: When ``total`` exceeds the sum of the node capacities.
     """
     targets = {node: 0 for node in sorted(capacities)}
     for _ in range(total):
@@ -515,10 +545,19 @@ def distribute_worker_slots(total: int, capacities: dict[str, int]) -> dict[str,
 
 
 def main() -> int:
-    """Validate and execute one bounded experiment-run worker schedule.
+    """Parse the experiment-run command line, validate the schedule, and run its worker jobs.
+
+    With ``--dry-run``, the resolved plan is printed and the function returns before any worker starts.
 
     Returns:
-        Numeric result returned by ``main``.
+        ``1`` when the run was stopped or any job did not succeed; otherwise ``0``.
+
+    Raises:
+        ValueError: When command-line or spec values are invalid, including unknown variants, conflicting identity or
+            split overrides, unsafe run IDs, invalid worker or GPU counts, or a benchmark request outside its limits.
+        RuntimeError: When the run cannot be resumed or started safely, such as an existing run without ``--resume``,
+            a fingerprint or source-snapshot mismatch, completed artifacts that changed or are invalid, missing market-data
+            inputs, insufficient CPU, RAM, or GPU capacity, or a request outside an existing Slurm allocation.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-spec", type=pathlib.Path)
@@ -576,14 +615,16 @@ def main() -> int:
         except (TypeError, ValueError):
             raise ValueError("--workers must be a positive integer or 'auto'") from None
     else:
-        args.workers = 1  # replaced with a resource-derived count after input validation
+        # Placeholder; the resource-derived count replaces it after input validation.
+        args.workers = 1
     if not args.worker_cpus_auto:
         try:
             args.worker_cpus = int(args.worker_cpus)
         except (TypeError, ValueError):
             raise ValueError("--worker-cpus must be a positive integer or 'auto'") from None
     else:
-        args.worker_cpus = 1  # replaced with a per-node CPU share after capacity planning
+        # Placeholder; the per-node CPU share replaces it after capacity planning.
+        args.worker_cpus = 1
     import yaml
 
     evaluation: dict[str, Any] = {"locked_oos_role": "unspecified", "deterministic": False}
@@ -720,7 +761,6 @@ def main() -> int:
         initial_checkpoints = validate_initial_checkpoints(
             args.initial_checkpoints, jobs, args.timesteps
         )
-    # Source-of-truth variant lookup without changing training semantics.
     config = yaml.safe_load((ROOT / "config" / "experiments.yaml").read_text())
     known = {str(item["name"]) for item in config["variants"]}
     unknown = {str(j["variant"]) for j in jobs} - known
@@ -862,8 +902,7 @@ def main() -> int:
                 )
         args.worker_cpus = min(worker_cpus_by_node.values()) if worker_cpus_by_node else 1
     else:
-        # Local subprocess mode retains its explicit default; auto is available
-        # only when the allocation exposes per-node worker managers.
+        # Local subprocess mode keeps its explicit default; auto requires per-node worker managers in the allocation.
         if args.workers_auto:
             raise ValueError("--workers auto requires --worker-nodes inside a Slurm allocation")
         worker_cpus_by_node = {}
@@ -1248,10 +1287,13 @@ def main() -> int:
             resource_samplers.append((sampler_proc, sampler_log))
 
     def start(job: dict[str, Any]) -> None:
-        """Launch one attempt with validated resume and resource provenance.
+        """Launch one attempt for a job on the least-loaded eligible worker node, or as a local subprocess when no worker nodes are configured.
 
         Args:
-            job: Key-value data used for the job.
+            job: Job mapping to launch.
+
+        Raises:
+            RuntimeError: When worker nodes are configured but none has an available resource slot.
         """
         key = job["key"]
         job["attempts"] += 1

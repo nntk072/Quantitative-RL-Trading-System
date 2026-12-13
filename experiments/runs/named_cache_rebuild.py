@@ -81,14 +81,14 @@ STRATEGY_CONFIGS = {
 
 
 def _historical_named_cache_path(name: str, resolved: dict[str, Any]) -> str:
-    """Map a historical experiment variant to its named feature cache.
+    """Return the repository-relative prebuilt cache path a historical variant used.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        resolved: Key-value data used for the resolved.
+        name: Historical variant name; used for context only.
+        resolved: Resolved variant mapping with ``strategy`` and optional ``strategy_actions``.
 
     Returns:
-        Text returned by ``_historical_named_cache_path``.
+        ``data/prebuilt_feature_cache/`` joined with the filename for the variant's strategy and action mode.
     """
     strategy = str(resolved["strategy"])
     if strategy == "po3_ifvg":
@@ -103,13 +103,13 @@ def _historical_named_cache_path(name: str, resolved: dict[str, Any]) -> str:
 
 
 def sha256_file(path: Path) -> str:
-    """Return the SHA-256 digest of a file streamed in bounded chunks.
+    """Return the SHA-256 hex digest of a file, read in bounded chunks.
 
     Args:
-        path: Path to the input file or directory.
+        path: File to hash.
 
     Returns:
-        Text returned by ``sha256_file``.
+        The lowercase hexadecimal digest.
     """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -119,13 +119,13 @@ def sha256_file(path: Path) -> str:
 
 
 def _resolved_config_record(cfg: DictConfig) -> dict[str, Any]:
-    """Process config record.
+    """Return the resolved config mapping with the SHA-256 of its compact, key-sorted JSON encoding.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Composed configuration with interpolations resolved.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``sha256`` (the digest) and ``value`` (the resolved mapping).
     """
     resolved = OmegaConf.to_container(cfg, resolve=True)
     encoded = json.dumps(resolved, sort_keys=True, separators=(",", ":"), default=str)
@@ -159,10 +159,11 @@ def _loaded_project_source_hashes() -> dict[str, str]:
 
 
 def _dependency_versions() -> dict[str, str | None]:
-    """Process versions.
+    """Return the Python version and the installed versions of the packages that affect cache contents.
 
     Returns:
-        Mapping from ``str`` keys to ``str | None`` values.
+        Mapping with ``python`` and the versions of ``numpy``, ``pandas``, ``pyarrow``, and ``omegaconf``;
+        a package that is not installed maps to ``None``.
     """
     versions: dict[str, str | None] = {"python": platform.python_version()}
     for package in ("numpy", "pandas", "pyarrow", "omegaconf"):
@@ -176,13 +177,16 @@ def _dependency_versions() -> dict[str, str | None]:
 def _load_fresh_market(
     cfg: DictConfig,
 ) -> dict[str, dict[str, pd.DataFrame]]:
-    """Rebuild bars from raw inputs without reading or replacing shared caches.
+    """Rebuild the raw-bar market data in a temporary cache directory, leaving shared caches untouched.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration; its raw data directory is resolved against the repository root.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
+        The data-pipeline output built from the raw inputs with ``force=True``.
+
+    Raises:
+        TypeError: When the isolated configuration does not resolve to a mapping.
     """
     raw_dir = Path(str(cfg.data.raw_dir))
     if not raw_dir.is_absolute():
@@ -198,13 +202,16 @@ def _load_fresh_market(
 
 
 def load_variant(name: str) -> tuple[dict[str, Any], DictConfig]:
-    """Resolve a named variant with its historical cache path and merged config.
+    """Resolve a named variant and check that its feature cache is its historical prebuilt path.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
+        name: Variant name to resolve.
 
     Returns:
-        Mapping from ``str`` keys to ``Any], DictConfig`` values.
+        ``(resolved, cfg)``: the resolved variant mapping and its composed configuration.
+
+    Raises:
+        RuntimeError: When the variant has no explicit prebuilt cache path, or the path differs from the historical cache.
     """
     from training.configuration.cli import load_merged_config
 
@@ -243,13 +250,13 @@ def load_variant(name: str) -> tuple[dict[str, Any], DictConfig]:
 
 
 def _raw_input_paths(cfg: DictConfig) -> dict[str, Path]:
-    """Process input paths.
+    """Map each configured symbol to its raw M1 input file.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration with the raw data directory and per-symbol file names.
 
     Returns:
-        Mapping from ``str`` keys to ``Path`` values.
+        Mapping from symbol to the resolved raw file path.
     """
     raw_dir = Path(str(cfg.data.raw_dir))
     if not raw_dir.is_absolute():
@@ -260,13 +267,16 @@ def _raw_input_paths(cfg: DictConfig) -> dict[str, Path]:
 
 
 def _cache_config_signature(cfg: DictConfig) -> str:
-    """Process config signature.
+    """Return the canonical JSON signature of the data-pipeline configuration that a cache depends on.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration.
 
     Returns:
-        Text returned by ``_cache_config_signature``.
+        Compact, key-sorted JSON text of the resolved ``data`` and ``splits`` sections.
+
+    Raises:
+        TypeError: When the resolved data configuration is not a mapping.
     """
     payload = OmegaConf.to_container(cfg.data, resolve=True)
     if not isinstance(payload, dict):
@@ -276,13 +286,13 @@ def _cache_config_signature(cfg: DictConfig) -> str:
 
 
 def _requires_htf_sweep_audit(cfg: DictConfig) -> bool:
-    """Process htf sweep audit.
+    """Return whether the feature profile requires an HTF sweep-audit sidecar.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration.
 
     Returns:
-        Whether requires htf sweep audit meets the requested condition.
+        ``True`` when ``features.po3_reference_mode`` is ``htf_confirmed``.
     """
     return str(OmegaConf.select(cfg, "features.po3_reference_mode") or "m1_legacy") == (
         "htf_confirmed"
@@ -290,14 +300,17 @@ def _requires_htf_sweep_audit(cfg: DictConfig) -> bool:
 
 
 def _validate_staged_sweep_audit(cache_path: Path, cfg: DictConfig) -> Path | None:
-    """Validate staged sweep audit.
+    """Return the staged sweep-audit path when it exists, or ``None`` when the profile does not need one.
 
     Args:
-        cache_path: Path or filename identifying the cache.
-        cfg: Run configuration used by this operation.
+        cache_path: Staged feature cache path; the sidecar is expected beside it.
+        cfg: Run configuration that decides whether the audit is required.
 
     Returns:
-        Path returned by ``_validate_staged_sweep_audit``.
+        The sidecar path when it is a file, otherwise ``None``.
+
+    Raises:
+        RuntimeError: When the profile requires the audit and the sidecar is missing.
     """
     audit_path = Path(f"{cache_path}.htf_sweeps.parquet")
     if _requires_htf_sweep_audit(cfg) and not audit_path.is_file():
@@ -308,10 +321,15 @@ def _validate_staged_sweep_audit(cache_path: Path, cfg: DictConfig) -> Path | No
 
 
 def plan() -> list[dict[str, Any]]:
-    """Build the expected cache identity and source inventory for each variant.
+    """Build the expected cache identity and source inventory for each named variant.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One row per variant with its cache path, configuration signature, and source inventory.
+
+    Raises:
+        RuntimeError: When the historical variant list differs from the expected 18 unique names, a variant
+            maps outside the verified feature profiles, a profile resolves to a duplicate cache file, or a
+            verified profile is not referenced by any variant.
     """
     rows: list[dict[str, Any]] = []
     for name in VARIANTS:
@@ -382,14 +400,18 @@ def _publish_staged_files(
     report_path: Path,
     validate_published: Callable[[], None],
 ) -> None:
-    """Replace the staged artifacts and restore old targets on any failure.
+    """Replace the target artifacts with their staged copies, restoring the previous files if anything fails.
+
+    Targets are replaced in order, then the published state is verified, then the report is moved into place. On
+    any exception the already-replaced targets are restored from the backup directory, or removed when they did
+    not exist before, and the exception is re-raised.
 
     Args:
-        staged_by_target: Key-value data used for the staged by target.
-        backup_dir: Text or path value identifying the backup dir.
-        report_tmp: Text or path value identifying the report tmp.
-        report_path: Path or filename identifying the report.
-        validate_published: Validate published used by the operation described above.
+        staged_by_target: Mapping from each target path to its staged file.
+        backup_dir: Directory holding copies of the previous target files.
+        report_tmp: Staged report file.
+        report_path: Final report location.
+        validate_published: Callable that verifies the published artifacts and raises on mismatch.
     """
     published: list[Path] = []
     try:
@@ -409,14 +431,26 @@ def _publish_staged_files(
 
 
 def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
-    """Rebuild named-variant caches with backup, staged validation, and rollback.
+    """Rebuild the named-variant caches with backup, staged validation, and rollback.
+
+    Existing caches must be complete before the rebuild. Staged parquet files are checked against the expected
+    feature hashes and against the existing values before any target is replaced.
 
     Args:
-        backup_dir: Destination for the existing published cache files.
-        report_path: New repository-local report path for the completed rebuild.
+        backup_dir: Directory that receives copies of the existing published cache files; must not exist yet.
+        report_path: New repository-local report path for the completed rebuild; must not exist yet.
 
     Returns:
         Per-variant cache paths, content identities, and validation results.
+
+    Raises:
+        ValueError: When the report path or backup directory is outside the repository.
+        FileExistsError: When the report or backup directory already exists.
+        FileNotFoundError: When a raw M1 input or a required existing cache is missing.
+        RuntimeError: When the cache directory is not a real directory, the caches span several directories,
+            the variants disagree on raw-data or split configuration, a staged cache or hash is missing, a staged
+            hash or feature schema differs from the expected values, the raw inputs change during the rebuild, or
+            the report was not staged.
     """
     rows = plan()
     plan_by_variant = {str(row["variant"]): row for row in rows}
@@ -638,7 +672,11 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
             raise
 
         def validate_published() -> None:
-            """Verify published cache hashes and required sweep-audit sidecars."""
+            """Check the published cache hashes and the HTF sweep-audit sidecars against the rebuild records.
+
+            Raises:
+                RuntimeError: When a published cache hash differs, a required sweep-audit sidecar is missing, or its hash differs.
+            """
             for item in cache_results:
                 target = ROOT / item["target"]
                 actual = Path(f"{target}.hash").read_text(encoding="utf-8").strip()
@@ -669,10 +707,10 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Compatibility entry point forwarded to the stable experiments CLI.
+    """Run the named-cache rebuild CLI through the stable experiments entry point.
 
     Returns:
-        Numeric result returned by ``main``.
+        The exit code returned by ``run_named_cache_rebuild_cli``.
     """
     from experiments.cli import run_named_cache_rebuild_cli
 

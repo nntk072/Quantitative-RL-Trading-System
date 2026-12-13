@@ -24,7 +24,18 @@ def _sha256(path: Path) -> str:
 
 
 def monthly_tick_quote_rows(profile: dict[str, Any], profile_sha256: str) -> list[dict[str, Any]]:
-    """Summarize missing required quote sides per tick file and source-wall month."""
+    """Summarize missing required quote sides per tick file and source-wall month.
+
+    Args:
+        profile: Quality profile mapping. Its ``inputs`` list holds tick records with per-month quality counts under ``quality_counts_by_period``.
+        profile_sha256: SHA-256 hex digest of the profile file bytes, copied into every row.
+
+    Returns:
+        One row dict per tick file and source-wall month with the source role, instrument, month, tick row count, missing bid, ask, and both-side counts, rows with any missing required side, the fraction of tick rows with a missing required side, and ``profile_sha256``.
+
+    Raises:
+        ValueError: If a tick file's monthly quality counts are inconsistent.
+    """
     rows: list[dict[str, Any]] = []
     for record in profile.get("inputs", []):
         if record.get("kind") != "tick":
@@ -69,6 +80,11 @@ def monthly_tick_quote_rows(profile: dict[str, Any], profile_sha256: str) -> lis
 
 
 def _write_csv_exclusive(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Write ``rows`` as CSV to ``path`` without overwriting an existing file.
+
+    Raises:
+        FileExistsError: If ``path`` already exists.
+    """
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,6 +113,12 @@ def _plot_monthly_tick_completeness(
     profile_path: Path,
     profile_sha256: str,
 ) -> None:
+    """Plot monthly tick completeness to ``output``.
+
+    Raises:
+        ValueError: If the profile contains no monthly tick quality records.
+        FileExistsError: If ``output`` already exists.
+    """
     import matplotlib.pyplot as plt
 
     groups = sorted({(row["source_role"], row["instrument"]) for row in rows})
@@ -137,6 +159,20 @@ def _plot_monthly_tick_completeness(
 
 
 def build_quality_outputs(profile_path: Path, csv_path: Path, figure_path: Path) -> int:
+    """Build the CSV table and completeness figure from a market data quality profile.
+
+    Args:
+        profile_path: Market-data quality profile JSON with schema ``qrl.market_data_quality_profile.v2``.
+        csv_path: New monthly summary CSV destination. It must not already exist. Its provenance sidecar, ``csv_path`` with a ``.provenance.json`` suffix, is also checked for existence here and written by ``main``.
+        figure_path: New PNG destination for the monthly completeness figure. It must not already exist.
+
+    Returns:
+        Number of monthly records written to the CSV (``int``).
+
+    Raises:
+        ValueError: If the profile schema is unsupported or it contains no tick files with monthly quality counts.
+        FileExistsError: If an output file already exists.
+    """
     profile_bytes = profile_path.read_bytes()
     profile = json.loads(profile_bytes)
     if profile.get("schema") != "qrl.market_data_quality_profile.v2":
@@ -160,6 +196,11 @@ def build_quality_outputs(profile_path: Path, csv_path: Path, figure_path: Path)
 
 
 def main() -> int:
+    """Plot the market data quality profile from the command line.
+
+    Returns:
+        Process exit status (``int``). ``0`` after the CSV, figure, and provenance sidecar are written.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, type=Path, help="v2 market quality JSON")
     parser.add_argument("--csv-out", required=True, type=Path, help="new monthly summary CSV")

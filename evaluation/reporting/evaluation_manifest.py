@@ -19,11 +19,11 @@ def build_evaluation_manifest(
     """Describe an evaluation bundle and connect it to its source artifacts.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
         lineage: Key-value data used for the lineage.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Evaluation manifest describing the bundle and its source artifacts.
     """
     root = run_dir.resolve()
     parents: dict[str, dict[str, str] | str] = {}
@@ -80,11 +80,11 @@ def write_evaluation_manifest(
     """Atomically refresh the canonical evaluation provenance manifest.
 
     Args:
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
         lineage: Key-value data used for the lineage.
 
     Returns:
-        Path returned by ``write_evaluation_manifest``.
+        Path of the written evaluation manifest.
     """
     path = run_dir / "evaluation_manifest.json"
     write_json_atomic(path, build_evaluation_manifest(run_dir, lineage=lineage), default=None)

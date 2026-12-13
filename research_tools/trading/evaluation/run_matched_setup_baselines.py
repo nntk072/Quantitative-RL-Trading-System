@@ -104,7 +104,17 @@ def _load_registered_data_bundle_manifest(
     derived_raw_columns: Sequence[str] | None = None,
     repository: Path | None = None,
 ) -> tuple[Path | None, dict[str, Any] | None]:
-    """Verify a registered cache manifest before loading market data."""
+    """Verify a registered cache manifest before loading market data.
+
+    Raises:
+        ValueError: If the manifest path and expected hash are not given together, the expected hash
+            hash is not
+            lowercase hex, the manifest hash differs from the registration, the manifest is
+            unreadable, its cache
+            schema or feature-config hash is invalid, or its identity does not match the resolved
+            config.
+        FileNotFoundError: If the registered manifest file is missing.
+    """
     if manifest_path is None and expected_sha256 is None:
         return None, None
     if manifest_path is None or expected_sha256 is None:
@@ -157,7 +167,11 @@ def _load_registered_data_bundle_manifest(
 def _clip_frames_to_end(
     frames: Mapping[str, pd.DataFrame], *, end_date: str
 ) -> dict[str, pd.DataFrame]:
-    """Drop rows after an inclusive local-calendar date before feature construction."""
+    """Drop rows after an inclusive local-calendar date before feature construction.
+
+    Raises:
+        TypeError: If a timeframe's bars do not have a ``DatetimeIndex``.
+    """
     clipped: dict[str, pd.DataFrame] = {}
     for timeframe, bars in frames.items():
         if not isinstance(bars.index, pd.DatetimeIndex):
@@ -167,7 +181,14 @@ def _clip_frames_to_end(
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the immutable input and evaluation choices."""
+    """Parse the immutable input and evaluation choices.
+
+    Args:
+        argv: Argument list without the program name. ``None`` parses ``sys.argv[1:]``.
+
+    Returns:
+        Parsed ``argparse.Namespace``. ``--period-role`` is required and limited to ``development``, ``development_validation``, or ``exposed_report_only``; the remaining options carry their argparse defaults, such as 2000 bootstrap samples and bootstrap seed 42.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True, help="Resolved config or overlay")
     parser.add_argument(
@@ -241,7 +262,14 @@ def _additional_policies(
     baseline_names: Sequence[str] | None = None,
     bars: pd.DataFrame | None = None,
 ) -> dict[str, RuleSetupBaselineArm]:
-    """Build requested fixed rules against the configured action schema and bars."""
+    """Build requested fixed rules against the configured action schema and bars.
+
+    Raises:
+        ValueError: If the structure-priority baseline is requested without a trade-setup schema or
+            ``trade_setup_actions=true``, or the technical rule is requested without development
+            bars or the bars
+            are too short.
+    """
     requested = set(baseline_names or ())
     include_technical_rule = "technical_rule" in requested
     if not include_structure_priority and not include_technical_rule:
@@ -294,7 +322,23 @@ def select_period(
     cfg: Any,
     period_role: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Select the configured development, validation, or exposed report window."""
+    """Select the configured development, validation, or exposed report window.
+
+    Args:
+        bars: Bar frame with a ``DatetimeIndex``. Its rows are filtered to the selected window.
+        features: Feature frame with exactly the same rows and timestamps as ``bars``.
+        cfg: Loaded configuration. Supplies the train/test split boundaries and the evaluation period bounds and role.
+        period_role: ``"development"`` selects the training split. ``"development_validation"`` selects the configured evaluation bounds. ``"exposed_report_only"`` selects the 2026-01-01 through 2026-10-16 report interval, inclusive.
+
+    Returns:
+        Tuple ``(selected_bars, selected_features)``: the rows of ``bars`` and ``features`` inside the chosen window, in their original order and index.
+
+    Raises:
+        TypeError: If the bars do not have a ``DatetimeIndex``.
+        ValueError: If bars and features differ in row count or timestamps, the period role does not
+            match the configured role, development validation lacks configured bounds, or the
+            selected split is empty.
+    """
     if not isinstance(bars.index, pd.DatetimeIndex):
         raise TypeError("matched setup evaluation requires a DatetimeIndex")
     if len(bars) != len(features) or not bars.index.equals(features.index):
@@ -350,7 +394,12 @@ def _source_files(
     *,
     registered_data_bundle_manifest: Path | None = None,
 ) -> dict[str, Path]:
-    """Resolve and name local source inputs included in bundle provenance."""
+    """Resolve and name local source inputs included in bundle provenance.
+
+    Raises:
+        ValueError: If the configured dataset is missing.
+        FileNotFoundError: If local provenance inputs are missing.
+    """
     data_cfg = cfg.data
     datasets = data_cfg.get("datasets")
     if not isinstance(datasets, Mapping) or dataset_name not in datasets:
@@ -397,7 +446,15 @@ def _prepare_inputs(
     registered_data_bundle_manifest: Path | None = None,
     expected_feature_config_hash: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, Any, dict[str, Path]]:
-    """Run the configured local data/features path with train-only fitting."""
+    """Run the configured local data/features path with train-only fitting.
+
+    Raises:
+        ValueError: If the period role does not match the configuration, development validation
+            lacks an input end,
+            the dataset has no M1 bars for the primary symbol, the feature-config hash does not
+            match, or no
+            TickBook is available.
+    """
     repository = repository_root()
     train_end, _ = get_split_config(cfg)
     if period_role == "development_validation":
@@ -493,7 +550,18 @@ def _prepare_inputs(
 
 
 def main(argv: Sequence[str] | None = None) -> Path:
-    """Evaluate matched Tier 0 controls and persist their evidence bundle."""
+    """Evaluate matched Tier 0 controls and persist their evidence bundle.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` parses ``sys.argv[1:]``.
+
+    Returns:
+        Path of the written matched-setup baseline bundle.
+
+    Raises:
+        FileNotFoundError: If the selected config file is missing.
+        TypeError: If the resolved baseline config is not a mapping.
+    """
     args = parse_args(argv)
     repo = repository_root()
     os.chdir(repo)

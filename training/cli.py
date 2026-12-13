@@ -7,11 +7,14 @@ from collections.abc import Callable
 
 
 def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
-    """Process the requested value.
+    """Run a command entry point with ``sys.argv`` temporarily replaced by ``argv``.
 
     Args:
-        callable_main: Callable main used by the operation described above.
-        argv: Items supplied for the argv, in input order.
+        callable_main: Entry point to call without arguments; it reads ``sys.argv``.
+        argv: Arguments forwarded to the entry point, with the program name prepended.
+
+    Raises:
+        SystemExit: When the entry point returns a non-zero integer.
     """
     original = sys.argv
     try:

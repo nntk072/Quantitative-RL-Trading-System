@@ -10,28 +10,28 @@ import sys
 
 
 def _field(output: str, name: str) -> str | None:
-    """Process the requested value.
+    """Extract the value of one ``Name=value`` field from ``scontrol show node`` output.
 
     Args:
-        output: Output value produced by the preceding operation.
-        name: Name used to identify the requested file, artifact, or item.
+        output: Raw ``scontrol`` text.
+        name: Field name matched at a line start or after whitespace.
 
     Returns:
-        Result of process the requested value.
+        The whitespace-free value, or ``None`` if the field is absent.
     """
     match = re.search(rf"(?:^|\s){re.escape(name)}=([^\s]+)", output)
     return match.group(1) if match else None
 
 
 def _tres_value(tres: str, name: str) -> int:
-    """Process value.
+    """Read one integer entry from a comma-separated TRES string.
 
     Args:
-        tres: Text or path value identifying the tres.
-        name: Name used to identify the requested file, artifact, or item.
+        tres: TRES text such as ``cpu=48,gres/gpu:gh200=1``.
+        name: Entry key to look up.
 
     Returns:
-        Numeric result returned by ``_tres_value``.
+        The integer value, or 0 if the entry is absent.
     """
     match = re.search(rf"(?:^|,){re.escape(name)}=(\d+)(?:,|$)", tres)
     return int(match.group(1)) if match else 0
@@ -48,14 +48,15 @@ def node_has_capacity(
     """Return whether one Slurm node has the requested free resources.
 
     Args:
-        output: Output value produced by the preceding operation.
-        gpu_type: Text or path value identifying the gpu type.
-        gpus: Numeric value used for the gpus.
-        cpus: Numeric value used for the cpus.
-        memory_mb: Numeric value used for the memory mb.
+        output: ``scontrol show node`` text for one node.
+        gpu_type: GPU type name in the TRES key ``gres/gpu:<type>``.
+        gpus: Free GPUs of that type required.
+        cpus: Free CPUs required.
+        memory_mb: Free memory required, in megabytes; both unallocated and OS-free memory must cover it.
 
     Returns:
-        Whether node has capacity meets the requested condition.
+        ``True`` if the node is in a usable state and every free resource covers the request;
+        ``False`` for a missing, down, drained, or unparsable node.
     """
     state = _field(output, "State")
     if state is None:
@@ -97,14 +98,18 @@ def available_nodes(
     """List distinct nodes with the requested free resources; Slurm errors raise.
 
     Args:
-        partition: Text or path value identifying the partition.
-        gpu_type: Text or path value identifying the gpu type.
-        gpus_per_node: Numeric value used for the gpus per node.
-        cpus_per_node: Numeric value used for the cpus per node.
-        memory_mb: Numeric value used for the memory mb.
+        partition: Slurm partition to inspect.
+        gpu_type: GPU type name required on each node.
+        gpus_per_node: Free GPUs required per node.
+        cpus_per_node: Free CPUs required per node.
+        memory_mb: Free memory required per node, in megabytes.
 
     Returns:
-        Values returned by ``available_nodes``, in the declared order.
+        Node names, in ``sinfo`` order, that satisfy the request.
+
+    Raises:
+        subprocess.CalledProcessError: If ``sinfo`` or ``scontrol`` exits nonzero.
+        subprocess.TimeoutExpired: If either command runs longer than 15 seconds.
     """
     listed = subprocess.run(
         ["sinfo", "-N", "-h", "-p", partition, "-o", "%N"],
@@ -138,7 +143,7 @@ def main() -> int:
     """List allocated nodes that meet a requested Slurm resource profile.
 
     Returns:
-        Exit status indicating whether the capacity inspection succeeded.
+        0 when enough nodes are available, 1 when still waiting, 2 when the Slurm query fails.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--partition", required=True)

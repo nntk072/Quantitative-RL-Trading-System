@@ -9,3 +9,9 @@ Resolved configuration should make effective defaults and overrides explicit
 in the run artifacts. Keep variant identity and resource assumptions aligned
 with the experiment catalog. Focused checks are in `tests/unit/training/` and
 `tests/unit/configuration/`.
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `survival_gate.py` | Holds the survival evidence gate: qualification identity, per-seed evidence checks, and portfolio-gate validation share one definition of the qualified configuration and must fail closed together. |

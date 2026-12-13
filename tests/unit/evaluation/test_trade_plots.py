@@ -188,12 +188,12 @@ def test_empty_trade_diagnostic_plots_return_labeled_fallbacks(tmp_path) -> None
     rolling = plot_rolling_winrate(empty)
     tod = plot_tod_heatmap(empty)
 
-    assert mae.axes[0].get_title() == "MAE vs MFE"
+    assert mae.axes[0].get_title(loc="left") == "MAE vs MFE"
     assert "No MAE/MFE data" in [text.get_text() for text in mae.axes[0].texts]
     assert mae.axes[0].axison is False
-    assert rolling.axes[0].get_title() == "Rolling win rate"
+    assert rolling.axes[0].get_title(loc="left") == "Rolling win rate"
     assert "No closed trades" in [text.get_text() for text in rolling.axes[0].texts]
-    assert tod.axes[0].get_title() == "Time-of-day PnL"
+    assert tod.axes[0].get_title(loc="left") == "Time-of-day PnL"
     assert "No closed trades" in [text.get_text() for text in tod.axes[0].texts]
     assert (tmp_path / "empty-mae.png").is_file()
 

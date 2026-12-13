@@ -18,20 +18,19 @@ def _setup_rngs(seed: int) -> None:
     import random
 
     random.seed(seed)
-    # SB3 seeds its own generator but does *not* seed torch.manual_seed — the
-    # caller's responsibility. Network init/dropout draw from torch's global
-    # RNG, so without this line two --seed 42 runs are not reproducible.
+    # SB3 does not seed torch's global RNG, which network init and dropout draw from.
+    # Without this line, two runs with the same seed are not reproducible.
     torch.manual_seed(seed)
 
 
 def _direction_summary(trades: Any) -> dict[str, int]:
-    """Count open directions from an evaluate_model trade log.
+    """Count the long and short trades and the open events in an evaluate_model trade log.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade records from ``evaluate_model``.
 
     Returns:
-        Mapping from ``str`` keys to ``int`` values.
+        Counts of ``long``, ``short``, and ``opens``; all zero when the log has no records.
     """
     if trades is None or getattr(trades, "empty", True):
         return {"long": 0, "short": 0, "opens": 0}

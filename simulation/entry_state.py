@@ -14,13 +14,13 @@ from decisioning.observation_state import (
 def immutable_setup_levels(
     values: Mapping[str, float] | tuple[tuple[str, float], ...],
 ) -> tuple[tuple[str, float], ...]:
-    """Copy finite setup geometry into a stable, immutable tuple.
+    """Copy finite setup geometry into a sorted, immutable tuple of ``(name, value)`` pairs.
 
     Args:
-        values: Values to process, in input order.
+        values: Mapping of level name to price, or an iterable of ``(name, price)`` pairs.
 
     Returns:
-        Values returned by ``immutable_setup_levels``, in the declared order.
+        Pairs sorted by name and then value, with non-finite values dropped.
     """
     items = values.items() if isinstance(values, Mapping) else values
     copied = []
@@ -66,7 +66,11 @@ class EntryCandidate:
     setup_levels_snapshot: tuple[tuple[str, float], ...]
 
     def __post_init__(self) -> None:
-        """Validate and initialize EntryCandidate after construction."""
+        """Normalize fields to immutable types after construction.
+
+        Raises:
+            ValueError: If ``direction`` is not ``-1`` or ``1``.
+        """
         if int(self.direction) not in (-1, 1):
             raise ValueError("candidate direction must be -1 or 1")
         object.__setattr__(self, "direction", int(self.direction))
@@ -83,11 +87,16 @@ class EntryStateMachine:
     """Manage candidate, armed, and executed entry opportunity states."""
 
     def __init__(self, candidate_max_age_bars: int, arm_requires_retest: bool = False) -> None:
-        """Initialize EntryStateMachine and its owned state.
+        """Create a flat state machine with zeroed lifecycle counters.
 
         Args:
-            candidate_max_age_bars: Market bar or price data used for initialize EntryStateMachine and its owned state.
-            arm_requires_retest: Whether to enable or require the arm requires retest.
+            candidate_max_age_bars: Largest age, in bars from the candidate's origin bar, at which a
+                CANDIDATE or ARMED candidate is still kept; older candidates expire.
+            arm_requires_retest: Require a confirmed retest in the candidate's direction before
+                a CANDIDATE becomes ARMED.
+
+        Raises:
+            ValueError: If ``candidate_max_age_bars`` is negative.
         """
         if int(candidate_max_age_bars) < 0:
             raise ValueError("candidate_max_age_bars must be non-negative")
@@ -127,13 +136,22 @@ class EntryStateMachine:
         self.armed_bars = 0
 
     def observe(self, evidence: EntryEvidence) -> EntryState:
-        """Apply one bar of evidence without changing executed trade state.
+        """Advance the candidate lifecycle by one bar of evidence.
+
+        While FLAT, detected and non-invalidated evidence with a long or short direction creates
+        a CANDIDATE. A candidate expires when its age exceeds ``candidate_max_age_bars`` (strict
+        comparison), and is invalidated by invalidating evidence or by opposite-direction evidence
+        or retest. A CANDIDATE becomes ARMED when the arm condition holds (and a same-direction
+        retest is confirmed when ``arm_requires_retest``). IN_POSITION is not changed here.
 
         Args:
-            evidence: Evidence used by the operation described above.
+            evidence: Causal evidence for the current bar.
 
         Returns:
-            Result of apply one bar of evidence without changing executed trade state.
+            The state after processing the evidence.
+
+        Raises:
+            ValueError: If ``evidence.bar`` precedes the candidate's origin bar.
         """
         if self.state == "IN_POSITION":
             return self.state
@@ -160,10 +178,9 @@ class EntryStateMachine:
         if evidence.bar < candidate.origin_bar:
             raise ValueError("entry evidence bars must be monotonic")
 
-            # An armed trigger is still the same market opportunity. Do not let a
-            # policy keep an old setup alive indefinitely after it has left the
-            # candidate state; otherwise it can enter several bars after the
-            # named evidence disappeared.
+        # An ARMED candidate is still the same market opportunity, so it expires by the
+        # same age limit as a CANDIDATE; otherwise it could enter many bars after the
+        # evidence disappeared.
         age = evidence.bar - candidate.origin_bar
         if age > self.candidate_max_age_bars:
             self.candidate_expired += 1
@@ -190,10 +207,10 @@ class EntryStateMachine:
         return self.state
 
     def request_trigger(self) -> EntryCandidate | None:
-        """Return the armed candidate for an attempt without consuming it.
+        """Count a trigger request and return the armed candidate without consuming it.
 
         Returns:
-            Result of return the armed candidate for an attempt without consuming it.
+            The armed candidate, or ``None`` when the state is not ARMED (no request is counted).
         """
         if self.state != "ARMED":
             return None
@@ -201,14 +218,22 @@ class EntryStateMachine:
         return self.candidate
 
     def mark_entered(self) -> None:
-        """Record successful position creation for the armed candidate."""
+        """Record that the armed candidate became a position.
+
+        Raises:
+            RuntimeError: If the state is not ARMED or there is no candidate.
+        """
         if self.state != "ARMED" or self.candidate is None:
             raise RuntimeError("only an armed candidate can enter a position")
         self.entered += 1
         self._enter("IN_POSITION")
 
     def mark_external_entry(self) -> None:
-        """Track a position opened by an action contract that bypasses the FSM gate."""
+        """Record a position opened by an action contract that bypasses the FSM gate.
+
+        Raises:
+            RuntimeError: If the state is already IN_POSITION.
+        """
         if self.state == "IN_POSITION":
             raise RuntimeError("cannot record a second entry while already in position")
         self.entered += 1
@@ -222,7 +247,11 @@ class EntryStateMachine:
             self.mark_external_entry()
 
     def mark_closed(self) -> None:
-        """Clear lifecycle state after the environment closes the position."""
+        """Clear lifecycle state after the environment closes the position.
+
+        Raises:
+            RuntimeError: If the state is not IN_POSITION.
+        """
         if self.state != "IN_POSITION":
             raise RuntimeError("only an open position can be marked closed")
         self.closed += 1
@@ -235,18 +264,18 @@ class EntryStateMachine:
             self._clear()
 
     def is_armed(self) -> bool:
-        """Whether PPO may request an execution attempt.
+        """Return whether the machine is ARMED, so PPO may request an execution attempt.
 
         Returns:
-            Whether is armed meets the requested condition.
+            ``True`` in the ARMED state.
         """
         return self.state == "ARMED"
 
     def is_candidate(self) -> bool:
-        """Whether an unarmed candidate is waiting for confirmation.
+        """Return whether an unarmed candidate is waiting for confirmation.
 
         Returns:
-            Whether is candidate meets the requested condition.
+            ``True`` in the CANDIDATE state.
         """
         return self.state == "CANDIDATE"
 
@@ -256,10 +285,10 @@ class EntryStateMachine:
         self.candidate = None
 
     def _enter(self, state: EntryState) -> None:
-        """Record a state transition and count bars spent in ARMED.
+        """Switch to ``state``, counting the visit and one bar spent ARMED when leaving ARMED.
 
         Args:
-            state: State object read or updated by the operation.
+            state: Destination state.
         """
         if self.state == "ARMED":
             self.armed_bars += 1

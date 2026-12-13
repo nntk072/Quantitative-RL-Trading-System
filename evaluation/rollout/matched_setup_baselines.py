@@ -301,6 +301,12 @@ def evaluate_tier0_setup_baselines(
 
     Returns:
         Completed per-policy outputs, including equity, trade events, and provenance.
+
+    Raises:
+        ValueError: If the bootstrap, period-role, risk-budget, tick-fill, or baseline-name options
+            are invalid, the environment lacks the setup action schema, or the bars and features are
+            not aligned.
+        TypeError: If the bars do not have a DatetimeIndex.
     """
     if (
         isinstance(bootstrap_samples, bool)
@@ -446,7 +452,6 @@ def evaluate_tier0_setup_baselines(
         eval_common = dict(eval_common)
         eval_common["execution_seed"] = execution_seed
 
-        # build_eval_common serves both environment construction and rollout.
         # Route values by each API's declared signature at this seam.
         env_parameters = inspect.signature(TradingEnv).parameters
         env_kwargs = {key: value for key, value in eval_common.items() if key in env_parameters}

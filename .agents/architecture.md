@@ -1,10 +1,10 @@
 # Architecture Map — Quantitative-RL-Trading-System
 
-> Agent navigation map. The authoritative narrative is [docs/architecture.md](../docs/architecture.md).
+> Agent navigation map. The authoritative narrative is [docs/architecture/README.md](../docs/architecture/README.md).
 
 Package ownership is summarized below; task-specific context and ownership
 boundaries are maintained in [`.agents/domain_maps/`](domain_maps/) and the
-corresponding [architecture guide](../docs/architecture.md).
+corresponding [architecture guide](../docs/architecture/README.md).
 
 ## Dependency Graph
 
@@ -61,7 +61,7 @@ Use package APIs or these command surfaces. `scripts/` includes command entry po
 |---|---|---|
 | `BAR_CACHE_VERSION` | `market_data/loading/market_data_ingestion.py` | `v5-exchange-session-clock` |
 | `TICK_CACHE_VERSION` | `market_data/loading/ticks.py` | `v8-source-clock-quotes` |
-| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v50-smt-rsi-edge-semantics` |
+| `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | `v56-fvg-dist-raw` |
 
 Cache identity must remain causal and include fit scope/configuration inputs that affect generated content.
 

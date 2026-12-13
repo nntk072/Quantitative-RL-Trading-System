@@ -38,7 +38,7 @@ Keep node-family details and scheduler command syntax inside this adapter.
 Test parsing and request shaping against explicit inventory fixtures; inspect
 live scheduler state only through the operator workflow. Relevant coverage is
 under `tests/unit/compute/` and `tests/architecture/`. See the
-[compute module guide](../../docs/modules/compute.md).
+[compute module guide](../../docs/reference/packages/compute.md).
 
 ## UML module view
 

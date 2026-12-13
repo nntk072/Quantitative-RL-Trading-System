@@ -35,6 +35,12 @@ def _load_arm(
     seed: int,
     interval: tuple[str, str],
 ) -> dict[str, Any]:
+    """Load one representation arm from its persisted run directory.
+
+    Raises:
+        ValueError: If the arm does not identify a run directory, supplies derived evidence, or
+            names an invalid partition.
+    """
     if not isinstance(value, dict):
         raise ValueError(f"pair arm {arm_name} must identify its persisted run directory")
     unknown = set(value).difference({"run_dir", "partition"})
@@ -56,6 +62,13 @@ def _load_arm(
 
 
 def _pair(pair: Any, *, seed: int, interval: tuple[str, str]) -> dict[str, Any]:
+    """Validate one seed's B and C arms and return the pair record.
+
+    Raises:
+        ValueError: If the pair is malformed, the B and C arms do not match except where they should
+            should differ, B or C does not
+            use its required history, or they share a run directory.
+    """
     if not isinstance(pair, dict):
         raise ValueError("pair must be an object")
     if set(pair) != {"seed", "B", "C"}:
@@ -105,7 +118,18 @@ def _pair(pair: Any, *, seed: int, interval: tuple[str, str]) -> dict[str, Any]:
 
 
 def build_payload(spec: dict[str, Any], *, study_path: Path | None = None) -> dict[str, Any]:
-    """Build a payload from checksummed persisted run artifacts, not supplied metrics."""
+    """Build a payload from checksummed persisted run artifacts, not supplied metrics.
+
+    Args:
+        spec: Source specification mapping. Only ``schema_version``, ``comparison_id``, ``evaluation_exposure`` (``development`` or ``exposed_report_only``), ``purpose`` (``selection`` or ``report_only``), ``declared_interval``, ``expected_seeds``, and ``pairs`` are accepted, so metric values cannot be supplied directly. Each pair references persisted run directories.
+        study_path: Representation study YAML. ``None`` uses ``config/research/representation_study.yaml`` under the repository root.
+
+    Returns:
+        Payload dict with ``schema``, ``comparison_id``, ``contrast`` (``"C_minus_B"``), ``intervention_field``, ``purpose``, ``evaluation_exposure``, ``declared_interval``, ``expected_seeds``, the valid economic outcome and scientific invalid reason vocabularies, ``pairs`` built from the run artifacts, and ``protocol_schema_version``.
+
+    Raises:
+        ValueError: If the source schema, exposure, purpose, period, seed set, pair fields, or run directories are invalid.
+    """
     if spec.get("schema_version") != SOURCE_SCHEMA:
         raise ValueError("unsupported representation pair source schema")
     allowed_fields = {
@@ -185,6 +209,16 @@ def build_payload(spec: dict[str, Any], *, study_path: Path | None = None) -> di
 
 
 def main() -> int:
+    """Build the representation paired-seed payload from a source spec and write it.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileExistsError: If the output already exists.
+        ValueError: If the source spec is not a JSON object (or the payload is invalid).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-spec", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

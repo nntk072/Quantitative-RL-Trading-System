@@ -21,14 +21,13 @@ from models.architecture_ids import ENCODER_ARCHITECTURE_IDS
 from training.configuration.variant_risk_policy import variant_ftmo_overrides
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-# Retained for the standalone tick-coverage audit only; training uses YAML values.
+# Retained for the standalone tick-coverage audit; training reads these values from YAML.
 RANDOMIZED_FILL_LATENCY_MS = 30.0
 EXPERIMENTS_PATH = PROJECT_ROOT / "config" / "experiments.yaml"
 DEFAULT_BASE = "config/base/default.yaml"
 FULL_PO3_BASE = "config/features/full_po3_mtf.yaml"
 
-# The replacement-data experiment run builds content-hashed features in its fresh
-# split cache tree. Historical named caches are not assigned to new runs.
+# Empty: new runs build content-hashed caches; historical named caches are not assigned.
 PREBUILT_FEATURE_CACHES: dict[str, str] = {}
 
 STRATEGIES = ("baseline", "po3_ifvg", "distribution")
@@ -70,9 +69,7 @@ LADDER_FLAGS: tuple[str, ...] = (
     "equity_log_growth_breach_penalty",
 )
 
-# Feature regime applied to every variant that uses strategy actions or a
-# strategy (the full PO3 feature stack). Peak-drawdown behavior is a per-variant
-# setting so matched research arms can share it without changing unrelated runs.
+# Full PO3 feature stack for variants using strategy actions or a strategy; peak drawdown is per-variant.
 FULL_PO3_OVERRIDES: tuple[str, ...] = (
     "features.include_session_ohlc=true",
     "features.liquidity.enabled=true",
@@ -112,13 +109,13 @@ def load_experiments(path: Path | str | None = None) -> dict[str, Any]:
 
 
 def _fmt(value: Any) -> str:
-    """Process the requested value.
+    """Format a config value as a command-line literal.
 
     Args:
-        value: Value to process.
+        value: Value to format.
 
     Returns:
-        Text returned by ``_fmt``.
+        ``"true"`` or ``"false"`` for booleans, otherwise ``str(value)``.
     """
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -126,13 +123,16 @@ def _fmt(value: Any) -> str:
 
 
 def _data_price_grid_overrides(variant: dict[str, Any]) -> list[str]:
-    """Emit data-only overrides for a discretized market-data experiment.
+    """Return the data-only overrides that enable price discretization for a price-grid variant.
 
     Args:
-        variant: Key-value data used for the variant.
+        variant: Declared variant mapping, read for its price-grid settings.
 
     Returns:
-        Values returned by ``_data_price_grid_overrides``, in the declared order.
+        ``key=value`` override strings, or an empty list when the variant does not use a price grid.
+
+    Raises:
+        VariantError: When the price-grid increment is not finite and positive, or the cache directory is not isolated.
     """
     if "price_grid_increment" not in variant:
         return []
@@ -159,18 +159,24 @@ def resolve_variant(
     vae_path: str | None = None,
     config_overrides: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Resolve one variant into a fully explicit, validated configuration.
+    """Resolve one experiment variant into a fully explicit, validated configuration.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        experiments_path: Path or filename identifying the experiments.
-        steps: Number of environment or optimization steps to run.
-        seeds: Items supplied for the seeds, in input order.
-        vae_path: Path or filename identifying the vae.
-        config_overrides: Items supplied for the config overrides, in input order.
+        name: Name of the variant in the experiments file.
+        experiments_path: Experiments YAML path; defaults to ``config/experiments.yaml``.
+        steps: Training steps overriding the variant's default; must be positive when given.
+        seeds: Seeds overriding the variant's default; at least one is required.
+        vae_path: VAE checkpoint path, required when the variant uses a VAE.
+        config_overrides: Run-scoped ``key=value`` overrides, applied after the variant's declared overrides.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with the variant name, algorithm, architecture, VAE settings, steps, seeds, strategy, feature profile,
+        reward mode, and the ordered ``overrides`` list.
+
+    Raises:
+        VariantError: When the variant is not defined exactly once, its base config or settings are invalid or
+            unsupported, an override is malformed, or its action settings are inconsistent (for example trade-setup
+            actions without a masked setup distribution, or candidate geometry without agent entry execution).
     """
     exp = load_experiments(experiments_path)
     defaults = dict(exp.get("defaults") or {})
@@ -228,14 +234,17 @@ def resolve_variant(
     agent_entry_execution = bool(declared.get("agent_entry_execution", False))
 
     def configured_flag(key: str, fallback: bool) -> bool:
-        """Resolve a boolean config flag after declared variant overrides.
+        """Return a boolean config flag after applying any declared variant override for ``key``.
 
         Args:
             key: Fully qualified configuration key.
-            fallback: Resolved base value used when no override is present.
+            fallback: Base value used when no override is declared.
 
         Returns:
-            The final boolean value after validated override application.
+            The override value, or ``fallback`` when none is declared.
+
+        Raises:
+            VariantError: When the override value is not ``true``, ``false``, ``1``, or ``0``.
         """
         value = fallback
         for item in [*declared_overrides, *run_overrides]:
@@ -299,10 +308,7 @@ def resolve_variant(
         overrides.append(f"data.prebuilt_feature_cache={prebuilt_cache}")
     overrides.extend(run_overrides)
 
-    # Trade-setup actions require the categorical setup distribution. A plain
-    # diagonal Gaussian silently models categorical coordinates as continuous,
-    # so fail during profile resolution instead of at policy construction (or,
-    # worse, training with the wrong action contract).
+    # Fail here: a diagonal Gaussian would treat categorical setup coordinates as continuous.
     distribution_values = [
         item.partition("=")[2]
         for item in overrides
@@ -367,17 +373,17 @@ def resolve_variant(
 
 
 def train_args(resolved: dict[str, Any], seed: int) -> list[str]:
-    """Arguments for ``python -m training.runner.training`` for one seed.
+    """Return the ``training.runner.training`` argument list for one seed.
 
-    ``--out`` is added by the launcher. Overrides come last because train_rl
-    applies positional ``key=value`` overrides after every config merge.
+    The launcher adds ``--out``. Overrides come last because ``train_rl`` applies positional ``key=value``
+    overrides after every config merge.
 
     Args:
-        resolved: Key-value data used for the resolved.
-        seed: Random seed used to make sampling reproducible.
+        resolved: Resolved variant mapping from ``resolve_variant``.
+        seed: Seed passed as ``--seed``.
 
     Returns:
-        Values returned by ``train_args``, in the declared order.
+        The argument list, ending with the variant's overrides.
     """
     args = [
         "--config",
@@ -393,26 +399,26 @@ def train_args(resolved: dict[str, Any], seed: int) -> list[str]:
     ]
     if resolved["use_vae"]:
         args += ["--use-vae", "--vae-path", str(resolved["vae_path"])]
-    # Execution policy comes from the selected YAML configuration. In
-    # particular, do not silently replace its configured default with latency.
+    # Keep the execution policy from the selected YAML; do not replace its default with latency.
     return args + list(resolved["overrides"])
 
 
 def consistency_table(names: list[str], **kwargs: Any) -> list[dict[str, Any]]:
-    """Per-variant summary of the settings that drive cross-variant comparisons.
+    """Summarize the settings that drive cross-variant comparisons, one row per variant.
 
     Args:
-        names: Items supplied for the names, in input order.
-        **kwargs: Kwargs used by the operation described above.
+        names: Variant names to summarize.
+        **kwargs: Forwarded to ``resolve_variant`` for every variant.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One mapping per variant with its resolved comparison settings.
     """
     rows = []
     for name in names:
         kw = dict(kwargs)
         if kw.get("vae_path") is None:
-            kw["vae_path"] = "UNSET"  # table is a dry view; VAE presence is not checked here
+            # Dry-run table: the VAE path is a placeholder and is not checked.
+            kw["vae_path"] = "UNSET"
         r = resolve_variant(name, **kw)
         rows.append(
             {
@@ -439,13 +445,16 @@ def consistency_table(names: list[str], **kwargs: Any) -> list[dict[str, Any]]:
 
 
 def _main(argv: list[str] | None = None) -> int:
-    """Process the requested value.
+    """Run the variant command-line interface: print metadata, train arguments, a manifest, or the consistency table.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
 
     Returns:
-        Numeric result returned by ``_main``.
+        ``0`` on success, or ``1`` when no command branch handles the request.
+
+    Raises:
+        SystemExit: When ``args`` lacks ``--seed``, or ``manifest`` lacks ``--seed`` or ``--out``.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)

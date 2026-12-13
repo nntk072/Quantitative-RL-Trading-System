@@ -48,6 +48,6 @@ a version and content hash over relevant config, timestamps, bar columns,
 secondary instrument inputs, masks, and timeframe bars. A hand-edited version
 string without matching data identity is not a reproducibility argument.
 
-See [feature causality](causality.md),
+See [feature causality](../subjects/data-and-features/feature-causality-and-normalization.md),
 [cache how-to](../how-to/build_feature_cache.md), and
 [cache/schema reference](../reference/cache_and_schema_versions.md).

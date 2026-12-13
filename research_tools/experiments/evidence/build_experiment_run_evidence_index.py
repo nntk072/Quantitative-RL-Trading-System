@@ -186,6 +186,17 @@ def _classify(job: dict[str, Any], attempts: list[dict[str, Any]], budget: int) 
 
 
 def build_experiment_run_evidence_index(experiment_run_dir: Path) -> dict[str, Any]:
+    """Build the evidence index for one experiment run from its manifest and job records.
+
+    Args:
+        experiment_run_dir: Experiment run directory that holds ``experiment_run.json``.
+
+    Returns:
+        The evidence index as a dict.
+
+    Raises:
+        ValueError: If the run manifest is missing or invalid, or its ``jobs`` entry is not a list.
+    """
     experiment_run_dir = experiment_run_dir.resolve()
     root = experiment_run_dir.parent.parent.parent
     manifest_path = experiment_run_dir / "experiment_run.json"
@@ -292,6 +303,13 @@ def build_experiment_run_evidence_index(experiment_run_dir: Path) -> dict[str, A
 
 
 def write_index(index: dict[str, Any], output_path: Path) -> None:
+    """Write an evidence index as JSON with sorted keys, creating parent directories as needed.
+
+    Args:
+        index: JSON-serializable evidence index. NaN and infinite values are rejected.
+        output_path: Destination JSON file. It is replaced atomically through a
+            temporary file in the same directory, which is fsynced before the replace.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=output_path.parent, delete=False
@@ -305,6 +323,16 @@ def write_index(index: dict[str, Any], output_path: Path) -> None:
 
 
 def main() -> int:
+    """Build the evidence index for a run, write it to ``--output``, and print its path.
+
+    Returns:
+        ``0`` after the index is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the experiment run manifest is invalid (from
+            ``build_experiment_run_evidence_index``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=None)

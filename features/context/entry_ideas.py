@@ -39,32 +39,32 @@ class _FeatureRowLike(Protocol):
         ...
 
     def __getitem__(self, key: str) -> Any:
-        """Process _FeatureRowLike.
+        """Return the value stored under ``key``.
 
         Args:
-            key: Text or path value identifying the key.
+            key: Feature name to look up.
 
         Returns:
-            Result of process _FeatureRowLike.
+            The feature value.
         """
         ...
 
     def __iter__(self) -> Iterator[str]:
-        """Iterate over _FeatureRowLike.
+        """Iterate over the feature names in the row.
 
         Returns:
-            Each iter value, yielded in processing order.
+            Iterator over the feature names.
         """
         ...
 
     def __contains__(self, key: object) -> bool:
-        """Process _FeatureRowLike.
+        """Return whether ``key`` is a feature name in the row.
 
         Args:
-            key: Key used by the operation described above.
+            key: Feature name to test.
 
         Returns:
-            Whether contains meets the requested condition.
+            ``True`` when the row has the feature.
         """
         ...
 
@@ -73,14 +73,14 @@ _EntryIdeaRow = Mapping[str, Any] | pd.Series | _FeatureRowLike
 
 
 def _matching_positions(columns: Any, suffix: str) -> list[int]:
-    """Process positions.
+    """Return the positions of columns equal to ``suffix`` or ending in ``_<suffix>``.
 
     Args:
-        columns: Columns used by the operation described above.
-        suffix: Text or path value identifying the suffix.
+        columns: Column labels, in frame order.
+        suffix: Column stem to match, with or without a timeframe prefix.
 
     Returns:
-        Values returned by ``_matching_positions``, in the declared order.
+        Matching column positions, in column order.
     """
     return [
         position
@@ -90,14 +90,16 @@ def _matching_positions(columns: Any, suffix: str) -> list[int]:
 
 
 def _positive_any_positions(frame: pd.DataFrame, positions: list[int]) -> pd.Series:
-    """Process any positions.
+    """Return a mask that is true where any selected column is positive.
+
+    Non-numeric and missing values count as zero.
 
     Args:
-        frame: Input data frame to process.
-        positions: Items supplied for the positions, in input order.
+        frame: Feature frame.
+        positions: Column positions to combine.
 
     Returns:
-        Result of process any positions.
+        Boolean series indexed like ``frame``; all ``False`` when ``positions`` is empty.
     """
     if not positions:
         return pd.Series(False, index=frame.index)
@@ -111,14 +113,14 @@ def _positive_any_positions(frame: pd.DataFrame, positions: list[int]) -> pd.Ser
 
 
 def _positive_any(frame: pd.DataFrame, suffix: str) -> pd.Series:
-    """Process any.
+    """Return a mask that is true where any column matching ``suffix`` is positive.
 
     Args:
-        frame: Input data frame to process.
-        suffix: Text or path value identifying the suffix.
+        frame: Feature frame.
+        suffix: Column stem, matched with or without a timeframe prefix.
 
     Returns:
-        Result of process any.
+        Boolean series indexed like ``frame``.
     """
     return _positive_any_positions(frame, _matching_positions(frame.columns, suffix))
 
@@ -127,12 +129,14 @@ def _timeframe_signal(frame: pd.DataFrame, suffix: str, timeframe: str) -> pd.Se
     """Read one timeframe's event without pooling it with the other windows.
 
     Args:
-        frame: Input data frame to process.
-        suffix: Text or path value identifying the suffix.
-        timeframe: Text or path value identifying the timeframe.
+        frame: Feature frame.
+        suffix: Column stem of the event, without timeframe prefix.
+        timeframe: Timeframe label; ``"M1"`` reads the unprefixed column.
 
     Returns:
-        Result of read one timeframe's event without pooling it with the other windows.
+        Boolean series indexed like ``frame``. For IFVG confirmations, an unprefixed column is
+        attributed to the timeframe named by its confirmation timeframe code when that column
+        exists.
     """
     prefix = "" if timeframe == "M1" else f"{timeframe}_"
     positions = [
@@ -180,12 +184,12 @@ def _po3_direction(frame: pd.DataFrame, side: str, timeframe: str | None = None)
     sweep, and the gap must still be active on the entry bar.
 
     Args:
-        frame: Input data frame to process.
-        side: Text or path value identifying the side.
-        timeframe: Timeframe used by the operation described above.
+        frame: Feature frame.
+        side: ``"long"`` or ``"short"``.
+        timeframe: Timeframe to read; ``None`` pools every timeframe's PO3 columns.
 
     Returns:
-        Result of require a distribution armed by an IFVG from the active PO3 leg.
+        Boolean series indexed like ``frame``.
     """
     distribution_sign = 1.0 if side == "long" else -1.0
     active_distribution = _positive_any(frame, "po3_distribution_after_ifvg")
@@ -239,12 +243,16 @@ def build_entry_idea_features(
 ) -> pd.DataFrame:
     """Add overlapping multi-hot idea flags used as context and setup eligibility.
 
+    Several ideas can be active on one row. Flags are emitted per idea and side, per timeframe, and
+    as counts and overlap indicators.
+
     Args:
-        features: Feature values supplied to the operation.
+        features: Feature frame with the source event columns.
         timeframes: Timeframes whose per-timeframe idea flags are emitted.
 
     Returns:
-        DataFrame returned by ``build_entry_idea_features``.
+        Float frame indexed like ``features`` with the ``entry_idea_*`` columns. It does not include
+        the input columns.
 
     Raises:
         ValueError: If a requested timeframe is not a supported entry-idea timeframe.
@@ -334,14 +342,15 @@ def _expand_row_value(value: Any) -> tuple[Any, ...]:
 
 
 def _row_values(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, column: str) -> Sequence[Any]:
-    """Process values.
+    """Return the values stored under ``column`` in an entry-idea row.
 
     Args:
-        row: Row index or record being processed.
-        column: Text or path value identifying the column.
+        row: Row snapshot, pandas Series, or mapping-like feature row.
+        column: Exact column name.
 
     Returns:
-        Values returned by ``_row_values``, in the declared order.
+        Every value stored under that name; several when a Series has duplicate labels. Empty when
+        the column is absent.
     """
     if isinstance(row, _EntryIdeaRowSnapshot):
         return row.values_by_name.get(column, ())
@@ -355,13 +364,13 @@ def _row_values(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, column: str) -> Sequ
 def _row_items(
     row: _EntryIdeaRow | _EntryIdeaRowSnapshot,
 ) -> Sequence[tuple[str, Any]]:
-    """Process items.
+    """Return ``(name, value)`` pairs for every entry in an entry-idea row.
 
     Args:
-        row: Row index or record being processed.
+        row: Row snapshot, pandas Series, or mapping-like feature row.
 
     Returns:
-        Values returned by ``_row_items``, in the declared order.
+        Pairs with names converted to strings, in row order.
     """
     if isinstance(row, _EntryIdeaRowSnapshot):
         return row.items
@@ -393,14 +402,14 @@ class _EntryIdeaRowSnapshot:
 
 
 def _row_first_value(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, column: str) -> Any:
-    """Process first value.
+    """Return the first non-missing value stored under ``column``.
 
     Args:
-        row: Row index or record being processed.
-        column: Text or path value identifying the column.
+        row: Row snapshot, pandas Series, or mapping-like feature row.
+        column: Exact column name.
 
     Returns:
-        Result of process first value.
+        The first non-missing value, or ``None`` when there is none.
     """
     for value in _row_values(row, column):
         try:
@@ -413,14 +422,14 @@ def _row_first_value(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, column: str) ->
 
 
 def _row_positive(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, column: str) -> bool:
-    """Process positive.
+    """Return whether any value stored under ``column`` is a finite positive number.
 
     Args:
-        row: Row index or record being processed.
-        column: Text or path value identifying the column.
+        row: Row snapshot, pandas Series, or mapping-like feature row.
+        column: Exact column name.
 
     Returns:
-        Whether row positive meets the requested condition.
+        ``True`` when at least one value converts to a finite float above zero.
     """
     for value in _row_values(row, column):
         try:
@@ -433,13 +442,13 @@ def _row_positive(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, column: str) -> bo
 
 
 def _timeframe_for_column(column: str) -> str:
-    """Process for column.
+    """Return the timeframe encoded in a column name prefix.
 
     Args:
-        column: Text or path value identifying the column.
+        column: Column name, such as ``"H1_ifvg_bull_active"``.
 
     Returns:
-        Text returned by ``_timeframe_for_column``.
+        The leading timeframe label, or ``"M1"`` when the name has no timeframe prefix.
     """
     for timeframe in _TIMEFRAMES:
         if column.startswith(f"{timeframe}_"):
@@ -447,22 +456,25 @@ def _timeframe_for_column(column: str) -> str:
     return "M1"
 
 
-def _zone_contexts(
+def zone_contexts(
     row: _EntryIdeaRow | _EntryIdeaRowSnapshot,
     ideas: list[str],
     timeframes: Mapping[str, list[str]],
     side: str,
 ) -> list[dict[str, Any]]:
-    """Save only live, direction-matched zones linked to the active idea.
+    """Return the live zones on the trade side that belong to each active idea.
+
+    A zone is kept when its family's active flag is set on the row and its bounds are finite
+    with low not above high. A po3 idea reports its FVG and IFVG from the confirmation timeframe.
 
     Args:
-        row: Row index or record being processed.
-        ideas: Items supplied for the ideas, in input order.
-        timeframes: Items supplied for the timeframes, in input order.
-        side: Text or path value identifying the side.
+        row: Feature row holding the zone columns.
+        ideas: Setup ids to check, in input order.
+        timeframes: Timeframes to check for each setup id; M1 when a setup has none.
+        side: ``"long"`` or ``"short"``, which picks the bull or bear zones.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One dict per live zone, with idea, family, timeframe, side, low and high.
     """
     zone_families = {
         "po3": ("fvg", "ifvg"),
@@ -560,15 +572,41 @@ def _zone_contexts(
     return contexts
 
 
-def _po3_timeframes(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, side: str) -> set[str]:
-    """Process timeframes.
+def setup_zone_bounds(
+    row: Any, idea: str, timeframe: str, direction: int
+) -> tuple[float, float] | None:
+    """Return the price range of the zone behind a setup.
 
     Args:
-        row: Row index or record being processed.
-        side: Text or path value identifying the side.
+        row: Feature row at the decision bar.
+        idea: Entry idea of the setup.
+        timeframe: Timeframe of the setup.
+        direction: 1 for long and -1 for short.
 
     Returns:
-        Result of process timeframes.
+        ``(low, high)`` of the live zones linked to the setup, or None.
+    """
+    if idea not in TRADE_SETUP_IDEAS:
+        return None
+    side = "long" if direction == 1 else "short"
+    zones = zone_contexts(row, [idea], {idea: [timeframe]}, side)
+    if not zones:
+        return None
+    return min(z["low"] for z in zones), max(z["high"] for z in zones)
+
+
+def _po3_timeframes(row: _EntryIdeaRow | _EntryIdeaRowSnapshot, side: str) -> set[str]:
+    """Return the timeframes whose PO3 distribution is armed on the chosen side.
+
+    A timeframe qualifies through a distribution direction that matches ``side`` or through an
+    active IFVG on that side, and only when a ``po3_distribution_after_ifvg`` flag is positive.
+
+    Args:
+        row: Row snapshot, pandas Series, or mapping-like feature row.
+        side: ``"long"`` or ``"short"``.
+
+    Returns:
+        Timeframe labels; empty when no armed distribution exists.
     """
     if not any(
         (name == "po3_distribution_after_ifvg" or name.endswith("_po3_distribution_after_ifvg"))
@@ -808,7 +846,7 @@ def _entry_idea_context_fast(
         "stop_timeframe_floor": stop_timeframe_floor,
         "standard_deviation_timeframes": standard_deviation_timeframes,
         "gap_reactions": gap_reactions,
-        "zones": _zone_contexts(row, ideas, timeframes, side) if include_zones else [],
+        "zones": zone_contexts(row, ideas, timeframes, side) if include_zones else [],
     }
 
 
@@ -821,12 +859,15 @@ def entry_idea_context(
     """Return idea names and source timeframes present for the chosen side.
 
     Args:
-        row: Row index or record being processed.
+        row: Feature row for one decision bar.
         direction: Signed trade direction: 1 for long and -1 for short.
-        include_zones: Whether to enable or require the include zones.
+        include_zones: Whether to also return the zone geometry behind each idea.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``ideas``, ``timeframes`` (idea to timeframe labels), ``stop_timeframe_floor``
+        (the highest active timeframe, ``"M1"`` when none), ``standard_deviation_timeframes``,
+        ``gap_reactions`` and ``zones``. All are empty or ``"M1"`` when ``direction`` is neither 1
+        nor -1.
     """
     side = "long" if int(direction) == 1 else "short" if int(direction) == -1 else ""
     if not side:
@@ -923,7 +964,7 @@ def entry_idea_context(
         "stop_timeframe_floor": stop_timeframe_floor,
         "standard_deviation_timeframes": standard_deviation_timeframes,
         "gap_reactions": gap_reactions,
-        "zones": _zone_contexts(row_lookup, ideas, timeframes, side) if include_zones else [],
+        "zones": zone_contexts(row_lookup, ideas, timeframes, side) if include_zones else [],
     }
 
 

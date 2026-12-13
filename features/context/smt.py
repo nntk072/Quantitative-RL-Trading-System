@@ -50,15 +50,19 @@ def smt_divergence(
     ) -> NDArray[np.float64]:
         """Compare consecutive confirmed, time-matched swings without lookahead.
 
+        Secondary events are projected to the first primary row at or after their confirmation time,
+        then
+        matched to primary events within ``max(1, swing_period)`` rows.
+
         Args:
-            primary_event: Tabular data used for the primary event.
-            secondary_event: Tabular data used for the secondary event.
-            primary_price: Tabular data used for the primary price.
-            secondary_price: Tabular data used for the secondary price.
-            high: Whether to enable or require the high.
+            primary_event: Boolean series marking confirmed primary swing events.
+            secondary_event: Boolean series marking confirmed secondary swing events.
+            primary_price: Primary swing prices.
+            secondary_price: Secondary swing prices.
+            high: ``True`` to compare swing highs, ``False`` for swing lows.
 
         Returns:
-            Array returned by ``_paired_divergences``.
+            Divergence flag per primary row.
         """
         p_events = np.flatnonzero(primary_event.to_numpy(dtype=bool))
         source_s_events = np.flatnonzero(secondary_event.to_numpy(dtype=bool))

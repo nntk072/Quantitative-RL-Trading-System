@@ -1,6 +1,5 @@
 # Live and paper trading contract
 
-**Status:** draft
 **Source of truth:** `live/runtime/contracts.py`; `live/runtime/strategy.py`; `live_trading_rl.py`; `integrations/mt5/risk_configuration.py`; `integrations/mt5/`
 
 ## CLI and host
@@ -43,6 +42,18 @@ may be absent or null and still compare equal as `None`.
 when the first value is absent or null. It returns `None` for that cap
 when both values are absent or null.
 
-See the [deployment runbook](../../operations/DEPLOYMENT.md) for operational
+See the [deployment runbook](../../deployment/paper-to-live.md) for operational
 procedures and the [observation reference](../observation_schemas.md) for
 model input semantics.
+
+## Contract details
+
+| Item | Contract | Source |
+|---|---|---|
+| Broker-neutral signal | `(symbol, LiveSignal)`, with buy, sell, hold, and none values | `live/runtime/contracts.py::LiveStrategy` |
+| Saved config default | `model_path.resolve().parent.parent / "config.yaml"` | `live_trading_rl.py::resolve_run_config` |
+| Normalization | Required files, schema and filename checks, config and state file hashes, and cache-hash equality | `live_trading_rl.py::resolve_feature_normalization_state` |
+| Provider metadata | Input schema version matches the built live observation schema | `live/runtime/strategy.py::RLStrategyAdapter` |
+| Exposure control | Live sizing settings and training per-trade cap validated together | `integrations/mt5/risk_configuration.py::load_live_risk_configuration` |
+| RL real-order guard | Explicit capability check at robot construction | `integrations/mt5/robot/rl_robot.py::RLRobot` |
+| Supplied risk manager | Training-equivalent account-loss guardrail capability is false | `integrations/mt5/domain/risk_manager.py::RiskManager` |

@@ -48,5 +48,5 @@ environment counters from learner optimization statistics.
 Add a diagnostic when it answers a concrete failure or behavior question;
 prefer a tested summary over storing unbounded per-step objects. Tests live in
 `tests/unit/training/` and `tests/unit/learning/`. See the
-[training guide](../../docs/modules/training.md) and
+[training guide](../../docs/reference/packages/training.md) and
 [run tutorial](../../docs/how-to/run_training.md).

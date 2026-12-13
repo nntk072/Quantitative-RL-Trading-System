@@ -38,17 +38,20 @@ class EnvSpec:
         """Copy resolved config primitives into a compact immutable worker spec.
 
         Args:
-            cfg: Run configuration used by this operation.
-            algo: Text or path value identifying the algo.
-            reward: Text or path value identifying the reward.
-            arch: Text or path value identifying the arch.
-            bundle_dir: Text or path value identifying the bundle dir.
-            episodic: Whether to enable or require the episodic.
-            use_vae: Whether to enable or require the use vae.
-            evaluation: Whether to enable or require the evaluation.
+            cfg: Run configuration; OmegaConf values are resolved first.
+            algo: Algorithm name.
+            reward: Reward mode name.
+            arch: Model architecture name.
+            bundle_dir: Directory of the shared market bundle.
+            episodic: Whether episodes end on risk events.
+            use_vae: Whether the VAE observation branch is used.
+            evaluation: Whether the environment runs in evaluation mode.
 
         Returns:
-            Result of copy resolved config primitives into a compact immutable worker spec.
+            The spec.
+
+        Raises:
+            TypeError: If the config does not resolve to a mapping.
         """
         raw = OmegaConf.to_container(cfg, resolve=True) if isinstance(cfg, DictConfig) else cfg
         if not isinstance(raw, Mapping):

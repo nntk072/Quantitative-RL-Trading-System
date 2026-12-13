@@ -21,6 +21,6 @@ print(cfg.training.mode)
 
 ## Entry points
 
-The loader and schema are the supported entry path. Generated API documents signatures and validation helpers; the [configuration guide](../../modules/configuration) explains project conventions and the [configuration reference](../../reference/configuration) lists the tree. For complete run provenance, see [training and experiments](../../framework/training_and_experiments).
+The loader and schema are the supported entry path. Generated API documents signatures and validation helpers; the [configuration guide](../../reference/packages/configuration) explains project conventions and the [configuration reference](../../reference/configuration) lists the tree. For complete run provenance, see [training and experiments](../../architecture/runtime/training).
 
 {doc}`Generated configuration API <../generated/configuration/index>`

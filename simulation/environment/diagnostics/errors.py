@@ -24,12 +24,12 @@ class DebugStepError(Exception):
         snapshot: Mapping[str, Any],
         original: BaseException | None = None,
     ) -> None:
-        """Initialize DebugStepError and its owned state.
+        """Store the failure reason, a copy of the snapshot, and the original exception.
 
         Args:
-            reason: Text or path value identifying the reason.
-            snapshot: Key-value data used for the snapshot.
-            original: Original used by the operation described above.
+            reason: Short failure description, also the exception message.
+            snapshot: Step context captured at failure time; copied to a plain dict.
+            original: Exception that caused the failure, if any.
         """
         super().__init__(reason)
         self.reason = reason
@@ -41,7 +41,7 @@ def new_debug_window() -> dict[str, Any]:
     """Empty per-env counters for one rollout.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Fresh counter window with all counts at zero.
     """
     return {
         "n": 0,
@@ -78,19 +78,25 @@ def note_debug_step(
     position: bool,
     position_direction: int,
 ) -> None:
-    """Update counters. A non-finite reward raises :class:`DebugStepError`.
+    """Accumulate one step's counters into ``window`` in place.
+
+    Tracks reward parts, opens, entries and risk, shaping on open versus hold, breach and soft
+    guardrail events (including consecutive repeats), and structure-based close reasons.
 
     Args:
-        window: Key-value data used for the window.
-        reward: Numeric value used for the reward.
-        reward_parts: Key-value data used for the reward parts.
-        opened: Whether to enable or require the opened.
-        entered: Whether to enable or require the entered.
-        risk_frac: Numeric value used for the risk frac.
-        close_reason: Text or path value identifying the close reason.
-        action: Action to apply to the current state.
-        position: Whether to enable or require the position.
-        position_direction: Numeric value used for the position direction.
+        window: Rollout window created by ``new_debug_window``; mutated in place.
+        reward: Step reward.
+        reward_parts: Reward components by name.
+        opened: Whether a position opened on this step.
+        entered: Whether an entry was accepted on this step.
+        risk_frac: Risk fraction of the entry, summed when ``entered``.
+        close_reason: Close reason recorded on this step, empty if none.
+        action: Policy action, included in the error snapshot.
+        position: Whether a position is open.
+        position_direction: Direction of the open position.
+
+    Raises:
+        DebugStepError: If ``reward`` is not finite.
     """
     if not math.isfinite(float(reward)):
         raise DebugStepError(
@@ -140,13 +146,14 @@ def note_debug_step(
 
 
 def summarize_window(window: Mapping[str, Any]) -> dict[str, Any]:
-    """Turn one env window into a JSON-ready summary.
+    """Turn one rollout window into a JSON-ready summary.
 
     Args:
-        window: Key-value data used for the window.
+        window: Counters accumulated by :func:`note_debug_step`.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Dict of counts and sums, ``nonzero`` (share of rewards with magnitude above 1e-8) and
+        ``spike_share``.
     """
     n = int(window["n"])
     rewards = [float(value) for value in window["rewards"]]
@@ -176,10 +183,10 @@ def wiring_from_env(env: Any) -> dict[str, Any]:
     """Reward and risk settings the train env was built with.
 
     Args:
-        env: Environment whose state is read or updated.
+        env: Environment whose reward function and risk settings are read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping of reward and risk setting names to values.
     """
     reward = getattr(env, "reward_fn", None)
     base = getattr(reward, "_dsr_fn", None)
@@ -201,13 +208,16 @@ def wiring_from_env(env: Any) -> dict[str, Any]:
 
 
 def _spike_share(rewards: Sequence[float]) -> float:
-    """Process share.
+    """Return the share of reward variance carried by the largest-magnitude rewards.
+
+    Uses the top ``max(1, 1%)`` rewards by absolute value and divides their centered squared
+    sum by the total centered squared sum.
 
     Args:
-        rewards: Items supplied for the rewards, in input order.
+        rewards: Step rewards of the window.
 
     Returns:
-        Numeric result returned by ``_spike_share``.
+        Share in ``[0, 1]``; ``0.0`` for no rewards or zero variance.
     """
     if not rewards:
         return 0.0
@@ -225,10 +235,10 @@ def jsonable(value: Any) -> Any:
     """Convert nested NumPy values into finite JSON-compatible values.
 
     Args:
-        value: Value to process.
+        value: Value to convert; dicts, lists, tuples and arrays are converted recursively.
 
     Returns:
-        Result of convert nested NumPy values into finite JSON-compatible values.
+        Converted value; non-finite floats become ``None`` and NumPy scalars become Python numbers.
     """
     if isinstance(value, dict):
         return {str(key): jsonable(item) for key, item in value.items()}

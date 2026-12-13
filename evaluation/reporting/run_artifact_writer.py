@@ -157,7 +157,7 @@ def _extract_trade_chart_config(cfg: Any) -> dict[str, Any]:
     config: dict[str, Any] = {
         "max_loss_per_trade_usd": None,
         "take_profit_per_trade_usd": None,
-        "lots": 1.0,  # fallback only (per-trade lots are in trade log)
+        "lots": 1.0,
         "contract_size": 1.0,
         "show_mae_mfe": True,
         "show_sl_tp": True,
@@ -168,8 +168,7 @@ def _extract_trade_chart_config(cfg: Any) -> dict[str, Any]:
         try:
             config["max_loss_per_trade_usd"] = cfg.backtest.validation.max_loss_per_trade_usd
             config["take_profit_per_trade_usd"] = cfg.backtest.validation.take_profit_per_trade_usd
-            # Note: when structure SL/TP is used, per-trade lots are in trade log
-            # This fallback is only used for legacy fixed-USD-TP mode
+            # Structure SL/TP runs record per-trade lots in the trade log; this value is the fixed-USD-TP fallback.
             if hasattr(cfg.account, "lots"):
                 config["lots"] = cfg.account.lots
             config["contract_size"] = (
@@ -898,6 +897,11 @@ def save_run(
 
     Returns:
         Path to the directory containing the saved run artifacts.
+
+    Raises:
+        ValueError: If ``cfg.evaluation.development_only`` is true while both ``test_result``
+            and ``test_metrics`` are given, or if ``report_profile`` is neither ``"full"`` nor
+            ``"experiment_run_fast"``.
     """
     if run_dir is None:
         run_dir = ArtifactLayout(Path(out_dir)).timestamped_run(name)

@@ -15,7 +15,23 @@ def compare_quality_traces(
     tolerances: dict[str, dict[str, float]],
     path: str = "$",
 ) -> list[dict[str, Any]]:
-    """Compare nested values without treating booleans as numeric or NaN as equality."""
+    """Compare nested values without treating booleans as numeric or NaN as equality.
+
+    Args:
+        reference: Reference JSON-like value.
+        candidate: Candidate value compared against ``reference``.
+        tolerances: Rules keyed by trace path, each ``{'atol': ..., 'rtol': ...}``. A path without
+            its own rule uses the ``'$'`` rule, and a missing rule means exact comparison.
+        path: Path of the current value within the trace, starting at ``$``. It selects tolerance
+            rules and labels mismatches.
+
+    Returns:
+        List of mismatch dicts, each with the ``path`` and a ``reason``. The list is empty when the
+        values agree.
+
+    Raises:
+        ValueError: If a tolerance is invalid.
+    """
     if isinstance(reference, bool) or isinstance(candidate, bool):
         equal = type(reference) is type(candidate) and reference == candidate
     elif isinstance(reference, (float, int)) and isinstance(candidate, (float, int)):
@@ -54,7 +70,17 @@ def compare_quality_traces(
 
 
 def compare_trace_files(left: Path, right: Path, tolerance_file: Path | None) -> dict[str, Any]:
-    """Compare saved trace evidence; do not call a match scientific validation by itself."""
+    """Compare saved trace evidence; do not call a match scientific validation by itself.
+
+    Args:
+        left: Saved trace JSON file for the reference side.
+        right: Saved trace JSON file for the candidate side.
+        tolerance_file: Optional JSON file of tolerance rules. ``None`` compares with no rules.
+
+    Returns:
+        Dict with ``status`` (``ok`` or ``findings``), the ``mismatches`` list and a
+        ``qualification`` note.
+    """
     rules = read_quality_json(tolerance_file) if tolerance_file else {}
     mismatches = compare_quality_traces(read_quality_json(left), read_quality_json(right), rules)
     return {

@@ -60,6 +60,14 @@ DEFAULT_CUTOFFS = (
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash; read in 8 MiB chunks so memory stays bounded.
+
+    Returns:
+        Lowercase SHA-256 hex digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -71,7 +79,23 @@ AUDIT_SCRIPT_SHA256 = sha256_file(Path(__file__).resolve())
 
 
 def resolve_inclusive_max_timestamp(value: str, index: pd.Index, timezone: str) -> pd.Timestamp:
-    """Validate and resolve an inclusive max timestamp in the source timezone."""
+    """Validate and resolve an inclusive max timestamp in the source timezone.
+
+    Args:
+        value: Timezone-aware timestamp text for the inclusive upper bound.
+        index: Ordered source timestamps. Naive indexes are localized to ``timezone``; aware indexes
+            are converted to it.
+        timezone: IANA timezone name of the source clock used to interpret the bound.
+
+    Returns:
+        The cutoff converted to ``timezone``. It lies in the half-open source range from the first
+        to the last source timestamp.
+
+    Raises:
+        ValueError: If the cutoff is not timezone-aware or cannot be parsed, the source index is
+            empty or not ordered, or the cutoff
+            falls outside the source index.
+    """
     cutoff = pd.Timestamp(value)
     if cutoff.tzinfo is None or cutoff.utcoffset() is None:
         raise ValueError("inclusive maximum timestamp must be timezone-aware")
@@ -102,7 +126,18 @@ def resolve_inclusive_max_timestamp(value: str, index: pd.Index, timezone: str) 
 
 
 def load_m1_source_index(path: Path) -> pd.DatetimeIndex:
-    """Read only raw DATE/TIME fields for validating a source cutoff."""
+    """Read only raw DATE/TIME fields for validating a source cutoff.
+
+    Args:
+        path: Tab-separated M1 export. Only its ``DATE`` and optional ``TIME`` columns are read.
+
+    Returns:
+        Naive ``DatetimeIndex`` of the raw source timestamps in file order. A missing ``TIME``
+        column is read as midnight.
+
+    Raises:
+        ValueError: If the M1 source has no ``DATE`` column.
+    """
     columns = pd.read_csv(path, sep="\t", nrows=0).columns
     normalized = {str(column).strip().strip("<>").upper(): column for column in columns}
     date_column = normalized.get("DATE")
@@ -131,6 +166,26 @@ def load_market_bars(
     cache_metrics: dict[str, float | int] | None = None,
     inclusive_max_timestamp: str | None = None,
 ) -> tuple[pd.DataFrame, Path]:
+    """Load one symbol's M1 bars, optionally limited to an inclusive maximum timestamp.
+
+    Args:
+        cfg: Resolved configuration providing data paths, timezone, session settings, and dataset
+            windows.
+        symbol: Symbol whose M1 export is loaded.
+        dataset_name: Dataset split to read, such as ``training`` or ``testing``.
+        raw_cache: Optional cache of raw loads keyed by source path; filled on a miss.
+        preprocessed_cache: Optional cache keyed by source, timezones, session settings, price grid
+            and window. A hit returns a deep copy.
+        cache_metrics: Optional counters updated in place with raw loads, cache hits and timing.
+        inclusive_max_timestamp: Optional timezone-aware inclusive upper bound. Rows after it are
+            excluded.
+
+    Returns:
+        The bars and the path they were read from.
+
+    Raises:
+        ValueError: If the configured source window is reversed.
+    """
     source = configured_m1_path(cfg, symbol, dataset_name)
     tz = str(cfg.data.tz)
     session_tz = str(OmegaConf.select(cfg, "session.tz", default=tz))
@@ -265,7 +320,30 @@ def load_all_market_bars(
     inclusive_max_timestamp: str | None = None,
     source_index_cache: dict[Path, pd.DatetimeIndex] | None = None,
 ) -> tuple[pd.DataFrame, list[Path], list[dict[str, Any]]]:
-    """Load and join the configured training and testing M1 exports."""
+    """Load and join the configured training and testing M1 exports.
+
+    Args:
+        cfg: Resolved configuration providing data paths, timezone and dataset windows.
+        symbol: Symbol whose training and testing M1 exports are joined.
+        raw_cache: Optional cache of raw loads keyed by source path, passed to each split load.
+        preprocessed_cache: Optional cache of preprocessed split bars, passed to each split load.
+        cache_metrics: Optional counters updated in place with raw loads, cache hits and timing.
+        inclusive_max_timestamp: Optional timezone-aware inclusive cutoff. It is resolved against
+            the joined source index and must fall before the configured training end.
+        source_index_cache: Optional cache of raw source timestamp indexes per path, used to resolve
+            the cutoff without reloading bars.
+
+    Returns:
+        Tuple of ``(combined, paths, split_metadata)``. ``combined`` is the training and testing
+        bars concatenated in time order, ``paths`` lists the source files read, and
+        ``split_metadata`` holds one dict per split with its dataset name, path, row count, and
+        first and last timestamps.
+
+    Raises:
+        ValueError: If the cutoff is not timezone-aware or is not before the training end, the
+            export is empty, the training and
+            testing indexes overlap or are unordered, or the cutoff is not enforced.
+    """
     if inclusive_max_timestamp is not None:
         source_paths = [
             configured_m1_path(cfg, symbol, dataset_name)
@@ -354,6 +432,20 @@ def configured_m1_path(cfg: Any, symbol: str, dataset_name: str = "training") ->
 
     Keeping the logical path preserves repository-relative provenance when a
     clean worktree exposes immutable scratch data through symlinks.
+
+    Args:
+        cfg: Resolved configuration with the ``data`` dataset or M1 file mapping.
+        symbol: Symbol whose M1 file name is looked up.
+        dataset_name: Split name, ``training`` by default. Other splits need a configured dataset.
+
+    Returns:
+        Logical path ``ROOT / raw_dir / filename`` of the symbol's M1 export. The path is not
+        symlink-resolved.
+
+    Raises:
+        ValueError: If the configuration has no dataset for the requested split, or the legacy
+            single-dataset layout is used for a split other than ``training``.
+        KeyError: If no M1 file is configured for ``symbol`` in the selected split.
     """
     datasets = cfg.data.get("datasets")
     if datasets:
@@ -374,7 +466,15 @@ def configured_m1_path(cfg: Any, symbol: str, dataset_name: str = "training") ->
 
 
 def configured_market_input_paths(cfg: Any) -> set[Path]:
-    """Return every configured M1 and native-timeframe source used by a profile."""
+    """Return every configured M1 and native-timeframe source used by a profile.
+
+    Args:
+        cfg: Resolved configuration whose ``data.datasets`` entries list M1 and timeframe files.
+
+    Returns:
+        Set of existing file paths under each dataset's ``raw_dir`` for the M1 and native-timeframe
+        inputs. Missing files are omitted.
+    """
     paths: set[Path] = set()
     datasets = cfg.data.get("datasets")
     if not datasets:
@@ -390,7 +490,15 @@ def configured_market_input_paths(cfg: Any) -> set[Path]:
 
 
 def configured_native_input_paths(cfg: Any) -> set[Path]:
-    """Return configured native timeframe inputs, excluding M1 sources."""
+    """Return configured native timeframe inputs, excluding M1 sources.
+
+    Args:
+        cfg: Resolved configuration with primary and secondary data symbols.
+
+    Returns:
+        Set of existing native-timeframe input paths, excluding the primary and secondary M1 export
+        paths.
+    """
     symbols = {
         str(value)
         for value in (
@@ -408,7 +516,21 @@ def configured_native_input_paths(cfg: Any) -> set[Path]:
 
 
 def configured_dataset_windows(cfg: Any, bars: pd.DataFrame) -> list[dict[str, Any]]:
-    """Record actual rows retained from each configured source interval."""
+    """Record actual rows retained from each configured source interval.
+
+    Args:
+        cfg: Resolved configuration whose ``data.datasets`` entries define the configured start and
+            end dates.
+        bars: Bars with a ``DatetimeIndex`` whose retained rows are counted.
+
+    Returns:
+        One record per configured dataset with its name, configured start and end, retained row
+        count, and first and last retained timestamps as ISO strings or None when no row is
+        retained.
+
+    Raises:
+        TypeError: If the bars do not have a ``DatetimeIndex``.
+    """
     if not isinstance(bars.index, pd.DatetimeIndex):
         raise TypeError("configured data-window audit requires a DatetimeIndex")
     index = bars.index
@@ -452,6 +574,16 @@ def compare_prefix(
     candidate: pd.DataFrame,
     cutoff: pd.Timestamp,
 ) -> dict[str, Any]:
+    """Compare the reference and candidate frames on the rows at or before ``cutoff``.
+
+    Args:
+        reference: Full-run feature frame indexed by timestamp.
+        candidate: Prefix-run feature frame compared with the reference rows.
+        cutoff: Timestamp; reference rows at or before it are compared.
+
+    Returns:
+        The comparison summary, including the number of compared rows and any mismatched columns.
+    """
     expected = reference.loc[:cutoff]
     if not expected.index.equals(candidate.index):
         return {
@@ -517,7 +649,19 @@ def compare_prefix(
 
 
 def resolve_cutoffs(cutoff_texts: list[str], index: pd.DatetimeIndex) -> list[pd.Timestamp]:
-    """Resolve cutoffs to the source timezone and require later rows to compare."""
+    """Resolve cutoffs to the source timezone and require later rows to compare.
+
+    Args:
+        cutoff_texts: Cutoff strings parsed by ``pandas.Timestamp``. Naive values are localized to
+            the index timezone.
+        index: Ordered source timestamps of the loaded data.
+
+    Returns:
+        Cutoffs converted to the index timezone, in input order.
+
+    Raises:
+        ValueError: If the source index is empty, or a cutoff falls outside it.
+    """
     if index.empty:
         raise ValueError("feature-prefix audit source index is empty")
     cutoffs: list[pd.Timestamp] = []
@@ -538,6 +682,15 @@ def resolve_cutoffs(cutoff_texts: list[str], index: pd.DatetimeIndex) -> list[pd
 
 
 def config_for_variant(name: str) -> tuple[Any, dict[str, Any]]:
+    """Load the configuration for one named variant and return it with its resolved overrides.
+
+    Args:
+        name: Name of a registered feature-prefix variant.
+
+    Returns:
+        Tuple of the loaded configuration, with the variant's strategy and overrides applied, and
+        the resolved variant record.
+    """
     resolved = resolve_variant(name)
     cfg: DictConfig = load_config(config_path=ROOT / str(resolved["base_config"]))
     cfg = merge_strategy_config(cfg, str(resolved["strategy"]))
@@ -551,7 +704,17 @@ def load_native_timeframes(
     *,
     max_timestamp: str | None,
 ) -> dict[str, dict[str, pd.DataFrame]]:
-    """Load training-native bars through the content-identified cache path."""
+    """Load training-native bars through the content-identified cache path.
+
+    Args:
+        cfg: Resolved configuration for the training pipeline.
+        load_end: Inclusive end timestamp text, used only when ``max_timestamp`` is set.
+        max_timestamp: Upper-bound marker. When not None the pipeline is run with
+            ``end_inclusive=load_end``; when None no end bound is applied.
+
+    Returns:
+        Pipeline output keyed by symbol and then timeframe name, each value a ``DataFrame`` of bars.
+    """
     return run_pipeline(
         cfg,
         end_inclusive=load_end if max_timestamp is not None else None,
@@ -565,7 +728,15 @@ def _cached_input_sha256(path: str, _size: int, _mtime_ns: int) -> str:
 
 
 def configured_m1_input_hashes(cfg: Any) -> dict[str, str]:
-    """Return content identities for the M1 inputs used by full/prefix builds."""
+    """Return content identities for the M1 inputs used by full/prefix builds.
+
+    Args:
+        cfg: Resolved configuration with primary and secondary data symbols.
+
+    Returns:
+        Mapping from ``'<dataset>/<symbol>'`` to the SHA-256 of each configured primary and
+        secondary M1 file for the training and testing splits.
+    """
     symbols = [
         str(value)
         for value in (
@@ -586,13 +757,43 @@ def configured_m1_input_hashes(cfg: Any) -> dict[str, str]:
 
 
 def configured_training_mask(index: pd.DatetimeIndex, cfg: Any) -> pd.Series:
-    """Build the same configured fit interval used by the training pipeline."""
+    """Build the same configured fit interval used by the training pipeline.
+
+    Args:
+        index: Timestamps of the bars to mask.
+        cfg: Resolved configuration providing the training split start and end.
+
+    Returns:
+        Boolean ``pd.Series`` aligned to ``index``, True for rows inside the configured fit
+        interval.
+    """
     train_end, _ = get_split_config(cfg)
     return make_train_mask(index, train_end, get_train_start_config(cfg))
 
 
 def feature_config_key(cfg: Any, *, include_native_timeframes: bool = False) -> str:
+    """Return the feature-settings key of a configuration, optionally with native timeframes.
+
+    Args:
+        cfg: Resolved configuration whose feature settings and inputs form the key.
+        include_native_timeframes: When True, add SHA-256 identities of the native-timeframe input
+            files.
+
+    Returns:
+        SHA-256 hex digest of the canonical JSON payload covering the feature tree, fit interval, M1
+        input hashes, optional native input hashes, data, cost and session settings.
+    """
+
     def selected_value(path: str) -> Any:
+        """Return the configured value at a dotted ``path``.
+
+        Args:
+            path: Dotted OmegaConf path such as ``data.price_discretization``.
+
+        Returns:
+            The configured value at ``path``, converted to a plain container when it is a config
+            node.
+        """
         value = OmegaConf.select(cfg, path)
         return OmegaConf.to_container(value, resolve=True) if OmegaConf.is_config(value) else value
 
@@ -632,7 +833,22 @@ def feature_config_key(cfg: Any, *, include_native_timeframes: bool = False) -> 
 
 
 def load_inventory_profiles(path: Path) -> tuple[list[tuple[str, Any, dict[str, Any]]], str]:
-    """Resolve every inventoried feature profile and verify its tree identity."""
+    """Resolve every inventoried feature profile and verify its tree identity.
+
+    Args:
+        path: Feature configuration inventory JSON file with version
+            ``feature-configuration-inventory-v1``.
+
+    Returns:
+        Tuple of ``(profiles, inventory_sha256)``. Each profile is ``(profile_id, cfg, source)``,
+        where ``source`` records the profile kind, feature hash, source hash and source paths.
+        ``inventory_sha256`` hashes the raw inventory bytes.
+
+    Raises:
+        ValueError: If the inventory version is unsupported.
+        ValueError: If a profile's resolved feature-tree hash differs from its recorded hash.
+        ValueError: If the inventory has no profiles.
+    """
     payload = path.read_bytes()
     inventory = json.loads(payload)
     if inventory.get("inventory_version") != "feature-configuration-inventory-v1":
@@ -669,13 +885,36 @@ def load_inventory_profiles(path: Path) -> tuple[list[tuple[str, Any, dict[str, 
 def apply_profile_config_overrides(
     profiles: list[tuple[str, Any, dict[str, Any]]], overrides: list[str]
 ) -> list[tuple[str, Any, dict[str, Any]]]:
-    """Apply the same validated overrides to each selected audit profile."""
+    """Apply the same validated overrides to each selected audit profile.
+
+    Args:
+        profiles: Profile tuples as returned by ``load_inventory_profiles``.
+        overrides: OmegaConf dotlist override strings applied to every profile. An empty list
+            returns ``profiles`` unchanged.
+
+    Returns:
+        New list of profile tuples with the overridden configurations. Each profile's source record
+        is carried over unchanged.
+    """
     if not overrides:
         return profiles
     return [(name, apply_overrides(cfg, overrides), source) for name, cfg, source in profiles]
 
 
 def main() -> int:
+    """Run the real-market feature prefix-invariance audit from the command line.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        ValueError: If the variant list is empty, the profile-group shard is malformed, no profile
+            profile is selected, or a profile uses
+            different configured symbols.
+        RuntimeError: If the full feature reference is misaligned, or no feature configuration group
+            group is evaluated.
+        ValueError: If a cutoff precedes the source data.
+    """
     run_started_at = datetime.now(UTC)
     run_started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)

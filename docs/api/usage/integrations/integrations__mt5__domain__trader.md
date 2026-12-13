@@ -120,24 +120,33 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.trader`
 
-**Purpose:** Calculate lots for a stop distance and risk fraction.
+**Purpose:** Size a position so that the stop distance risks a fraction of the account balance.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.calculate_position_size` · **Source:** [integrations/mt5/domain/trader.py:291](../../../../integrations/mt5/domain/trader.py#L291)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.calculate_position_size` · **Source:** [integrations/mt5/domain/trader.py:346](../../../../integrations/mt5/domain/trader.py#L346)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Broker symbol whose contract and tick values determine sizing.
-  stop_loss: Stop-loss distance in price units.
-  per_to_risk: Fraction of account equity to risk.
+  symbol: Broker symbol whose tick size and tick value determine sizing.
+  stop_loss: Stop-loss price level, not a distance.
+  per_to_risk: Fraction of the account balance to risk, such as ``0.01``.
   ```
 
 - **Returns:**
 
   ```text
-  Position size in broker lots.
+  Position size in lots, rounded to two decimals.
+  ```
+
+- **Raises:**
+
+  ```text
+  ZeroDivisionError: If the stop is at the mid price, or the tick size
+      or tick value is zero.
+  AttributeError: If the terminal returns ``None`` for the tick, symbol
+      info, or account info, because those values are read without checks.
   ```
 
 **Observed usage:**
@@ -173,19 +182,26 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.trader`
 
-**Purpose:** Close open positions owned by the named robot's magic number.
+**Purpose:** Send a market close for each open position that matches the filters.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.close_positions` · **Source:** [integrations/mt5/domain/trader.py:84](../../../../integrations/mt5/domain/trader.py#L84)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.close_positions` · **Source:** [integrations/mt5/domain/trader.py:90](../../../../integrations/mt5/domain/trader.py#L90)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  robot_name: Strategy identifier used to filter positions.
+  robot_name: Strategy name that is placed in each close comment.
   symbol: Optional broker symbol filter.
   position_type: Optional MetaTrader position type filter.
-  magic_number: Broker-stored identifier assigned to this strategy.
+  magic_number: Only positions with this magic number are closed.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If open positions are returned without a ``magic`` column,
+      so ownership cannot be verified.
   ```
 
 **Observed usage:**
@@ -233,16 +249,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.trader`
 
-**Purpose:** Fetch all currently open positions as a data frame.
+**Purpose:** Return every open position as a frame, or an empty frame when none can be read.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.get_all_positions` · **Source:** [integrations/mt5/domain/trader.py:210](../../../../integrations/mt5/domain/trader.py#L210)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.get_all_positions` · **Source:** [integrations/mt5/domain/trader.py:237](../../../../integrations/mt5/domain/trader.py#L237)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``get_all_positions``.
+  DataFrame with one row per open position and one column per position
+  field, or an empty DataFrame.
   ```
 
 **Observed usage:**
@@ -293,9 +310,9 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.trader`
 
-**Purpose:** Return matching open positions and their total volume.
+**Purpose:** Return the number of open positions that match the filters, with their rows.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.get_opened_positions` · **Source:** [integrations/mt5/domain/trader.py:172](../../../../integrations/mt5/domain/trader.py#L172)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.get_opened_positions` · **Source:** [integrations/mt5/domain/trader.py:190](../../../../integrations/mt5/domain/trader.py#L190)
 
 **Inputs and outputs:**
 
@@ -304,13 +321,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ```text
   symbol: Optional broker symbol filter.
   position_type: Optional MetaTrader position type filter.
-  magic_number: Optional strategy ownership filter.
+  magic_number: Optional strategy ownership filter. When given, the
+      positions must carry a ``magic`` column.
   ```
 
 - **Returns:**
 
   ```text
-  Pair containing total volume and the filtered position frame.
+  Pair of the count of matching positions and the filtered position frame.
+  The count is ``0`` when the terminal reports no positions.
+  ```
+
+- **Raises:**
+
+  ```text
+  RuntimeError: If ``positions_get`` raises or returns ``None``.
+  ValueError: If ``magic_number`` is given and the positions have no ``magic`` column.
   ```
 
 **Observed usage:**
@@ -361,7 +387,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.trader`
 
-**Purpose:** Submit a market order and optionally attach stop and target prices.
+**Purpose:** Send a market order, attaching the stop and target when given.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.open_position` · **Source:** [integrations/mt5/domain/trader.py:16](../../../../integrations/mt5/domain/trader.py#L16)
 
@@ -372,7 +398,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ```text
   symbol: Broker symbol to trade.
   volume: Requested position size in lots.
-  position_type: MetaTrader buy or sell order code.
+  position_type: MetaTrader ``ORDER_TYPE_BUY`` or ``ORDER_TYPE_SELL`` code.
   comment: Broker-visible order comment.
   magic_number: Strategy identifier stored with the order.
   sl: Optional stop-loss price.
@@ -382,7 +408,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Result of submit a market order and optionally attach stop and target prices.
+  The ``order_send`` result, which may carry a non-success retcode, or
+  ``None`` when the order was refused or AutoTrading is disabled.
   ```
 
 **Observed usage:**
@@ -434,17 +461,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.trader`
 
-**Purpose:** Move eligible positions' stop losses to their break-even price.
+**Purpose:** Move a position's stop-loss to its open price when its trigger condition holds.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.send_to_break_even` · **Source:** [integrations/mt5/domain/trader.py:225](../../../../integrations/mt5/domain/trader.py#L225)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.send_to_break_even` · **Source:** [integrations/mt5/domain/trader.py:258](../../../../integrations/mt5/domain/trader.py#L258)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Positions selected for adjustment.
-  percentage: Profit threshold used to trigger the adjustment.
+  df: Open-position rows with ``symbol``, ``ticket``, ``price_open``,
+      ``tp``, ``type``, and ``price_current`` columns.
+  percentage: Fraction of the reference distance that must be covered
+      before the stop moves.
   ```
 
 **Observed usage:**

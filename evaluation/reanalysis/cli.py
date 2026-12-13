@@ -9,7 +9,7 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
     """Build the checkpoint-reanalysis CLI with an explicit action mode.
 
     Returns:
-        Result of build the checkpoint-reanalysis CLI with an explicit action mode.
+        Argument parser for the checkpoint-reanalysis CLI, with the action mode given explicitly.
     """
     parser = argparse.ArgumentParser(
         description="Reanalyse an SB3 PPO/SAC checkpoint into a separate, new output directory."

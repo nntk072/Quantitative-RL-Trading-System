@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `market_data.transforms.al
 
 **Purpose:** Merge higher-TF DataFrames into the M1 spine causally.
 
-**Exact API:** {py:obj}`market_data.transforms.align.align_timeframes` · **Source:** [market_data/transforms/align.py:83](../../../../market_data/transforms/align.py#L83)
+**Exact API:** {py:obj}`market_data.transforms.align.align_timeframes` · **Source:** [market_data/transforms/align.py:88](../../../../market_data/transforms/align.py#L88)
 
 **Inputs and outputs:**
 
@@ -17,19 +17,23 @@ This page contains 2 public callable records owned by `market_data.transforms.al
   ```text
   m1: M1 DataFrame (reference spine); must have a tz-aware DatetimeIndex.
   higher: Dict mapping timeframe label (e.g. ``"M5"``) to the corresponding
-      bar DataFrame.
+      bar DataFrame. ``None`` or empty frames are skipped.
   prefix: Optional column prefix (e.g. symbol name).
-  completed_bars: If True (default), ``shift(1)`` before ffill.
+  completed_bars: If True (default), ``shift(1)`` before ffill. Ignored for a timeframe
+      that has ``availability_times``.
   availability_times: Optional per-timeframe close timestamps indexed like ``higher[tf]``.
       A feature becomes visible on the M1 spine at its close timestamp. This
       handles gaps and shortened final bars without using the next observed
-      HTF row as a proxy for the close.
+      HTF row as a proxy for the close. Rows with missing close times are dropped.
+      When two rows share a close time, the last one is kept.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``align_timeframes``.
+  Copy of ``m1`` with each higher-TF column added as ``<tf>_<column>``, or
+  ``<prefix>_<tf>_<column>`` when ``prefix`` is set. Higher-TF rows that precede an M1 row
+  supply its value; M1 rows before the first available value are missing.
   ```
 
 **Observed usage:**
@@ -93,16 +97,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  timeframe: Text or path value identifying the timeframe.
-  scheduled_closes: Key-value data used for the scheduled closes.
-  session_start: Text or path value identifying the session start.
+  bars: Open-stamped bars; the index holds each bar's open time.
+  timeframe: Timeframe label such as ``M5``; matched case-insensitively.
+  scheduled_closes: Optional mapping of local ``YYYY-MM-DD`` date to the scheduled NY close
+      ``HH:MM`` time. When empty or ``None``, no bar is clipped.
+  session_start: ``HH:MM`` time; bars opening before it on a date are never clipped.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return bar close timestamps from open-stamped bars and the session calendar.
+  Series named ``availability_time`` indexed like ``bars``: the time each bar becomes
+  complete and therefore usable.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``timeframe`` is not one of the supported labels.
   ```
 
 **Observed usage:**

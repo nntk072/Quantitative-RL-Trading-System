@@ -29,7 +29,11 @@ class ArtifactManifest:
     provenance: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        """Validate and initialize ArtifactManifest after construction."""
+        """Reject empty or mistyped manifest fields.
+
+        Raises:
+            ValueError: If any field is empty, of the wrong type, or ``schema_version`` is below 1.
+        """
         if not isinstance(self.kind, str) or not self.kind.strip():
             raise ValueError("artifact manifest kind must be non-empty")
         if not isinstance(self.artifact_id, str) or not self.artifact_id.strip():
@@ -51,7 +55,7 @@ class ArtifactManifest:
         """Return the manifest as a JSON-compatible mapping.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Field mapping with ``retention`` rendered as its string value.
         """
         result = asdict(self)
         result["retention"] = str(self.retention)
@@ -68,7 +72,8 @@ class ArtifactManifest:
             Parsed artifact manifest.
 
         Raises:
-            ValueError: The file does not contain a valid manifest mapping.
+            ValueError: If the file is not a manifest mapping or has invalid retention,
+                parents, or fields.
         """
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         if not isinstance(data, Mapping):

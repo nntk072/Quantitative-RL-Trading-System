@@ -118,7 +118,18 @@ def _slug(value: str) -> str:
 
 
 def group_profiles(profiles: list[tuple[str, Any]]) -> list[dict[str, Any]]:
-    """Group profile IDs that share all model-facing audit controls."""
+    """Group profile IDs that share all model-facing audit controls.
+
+    Args:
+        profiles: Sequence of ``(profile_id, cfg)`` pairs. ``cfg`` is the feature configuration
+            whose model-facing audit controls are compared by ``_observation_group_key``.
+
+    Returns:
+        List of group dictionaries sorted by ``group_key``. Each holds ``group_key``,
+        ``representative_profile`` (the first profile ID seen for that key), ``profile_ids``
+        (sorted), and ``directory`` (a slug of the representative profile plus the first 12
+        characters of the key).
+    """
     groups: dict[str, dict[str, Any]] = {}
     for profile_id, cfg in profiles:
         key = _observation_group_key(cfg)
@@ -139,7 +150,15 @@ def group_profiles(profiles: list[tuple[str, Any]]) -> list[dict[str, Any]]:
 
 
 def resolve_groups(inventory_path: Path) -> tuple[list[dict[str, Any]], str]:
-    """Resolve the inventory and group identical model-facing audit inputs."""
+    """Resolve the inventory and group identical model-facing audit inputs.
+
+    Args:
+        inventory_path: Feature inventory file read by ``load_inventory_profiles``.
+
+    Returns:
+        Tuple of the group list from ``group_profiles`` and the inventory hash string returned by
+        ``load_inventory_profiles``.
+    """
     profiles, inventory_hash = load_inventory_profiles(inventory_path)
     audit_profiles = [(profile_id, feature_cfg) for profile_id, feature_cfg, _meta in profiles]
     return group_profiles(audit_profiles), inventory_hash
@@ -154,6 +173,15 @@ def _build_regeneration_command(
     """Build a shell-safe command for regenerating this exact packet."""
 
     def display_path(path: Path) -> str:
+        """Return ``path`` relative to the repository root when possible, otherwise as given.
+
+        Args:
+            path: Path to display.
+
+        Returns:
+            POSIX string of ``path`` relative to ``ROOT`` when it lies under the repository root;
+            otherwise ``str(path)``.
+        """
         try:
             return path.relative_to(ROOT).as_posix()
         except ValueError:
@@ -176,7 +204,19 @@ def _build_regeneration_command(
 
 
 def prime_tick_caches(groups: list[dict[str, Any]], cache_root: Path) -> list[str]:
-    """Build each distinct TickBook cache once before parallel profile workers."""
+    """Build each distinct TickBook cache once before parallel profile workers.
+
+    Args:
+        groups: Profile groups from ``group_profiles``. The ``representative_profile`` of each group
+            is loaded and used to build its tick books.
+        cache_root: Directory that receives one subdirectory per distinct tick-cache key. It is
+            created if missing.
+
+    Returns:
+        List of the representative profile IDs (as strings) for which a tick cache was built, in
+        build order. Groups are skipped when tick execution is disabled in their configuration or
+        when their cache key was already built.
+    """
     from market_data.loading.tick_book_pipeline import build_tick_books
 
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -276,7 +316,26 @@ def run_inventory(
     cache_root: Path,
     workers: int,
 ) -> dict[str, Any]:
-    """Run each distinct observation contract once and write aggregate evidence."""
+    """Run each distinct observation contract once and write aggregate evidence.
+
+    Args:
+        inventory_path: Feature inventory file. It is resolved into profile groups by
+            ``resolve_groups``.
+        output_dir: Packet directory to create. It must not exist or must be empty.
+        cache_root: Root directory for the tick caches built by ``prime_tick_caches``.
+        workers: Number of worker processes in the process pool. Must be at least 1.
+
+    Returns:
+        Summary dictionary, also written to ``observation_warmup_validity_all_profiles.json``.
+        ``status`` is ``"complete"`` only when no group failed, every group finished, and the source
+        hashes did not change during the run; otherwise it is ``"incomplete"``. The dictionary also
+        reports ``profile_count``, ``profile_group_count``, ``completed_group_count``,
+        ``failed_groups``, ``row_count``, and the per-group results.
+
+    Raises:
+        ValueError: If ``workers`` is less than 1.
+        FileExistsError: If ``output_dir`` exists and is not empty.
+    """
     if workers < 1:
         raise ValueError("workers must be at least 1")
     if output_dir.exists() and any(output_dir.iterdir()):
@@ -435,6 +494,16 @@ def run_inventory(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the warm-up validity profile inventory and return its exit status.
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``. Requires
+            ``--inventory``, ``--output-dir``, and ``--cache-dir``; ``--workers`` defaults to 4.
+            Relative paths are resolved against the repository root.
+
+    Returns:
+        ``0`` when the run status is ``"complete"``, otherwise ``1``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)

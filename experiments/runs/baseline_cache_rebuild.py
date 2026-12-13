@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Back up and rebuild the named baseline cache for the resolved A0 config."""
+"""Back up and rebuild the named baseline cache for the resolved legacy config."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ LEGACY_BASELINE_CACHE = Path("data/prebuilt_feature_cache/baseline.parquet")
 
 
 def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
-    """Rebuild baseline experiment caches and record a recoverable report.
+    """Rebuild the baseline experiment cache and write a recoverable report.
 
     Args:
         backup_dir: Destination for byte-preserving copies of existing caches.
@@ -36,6 +36,11 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
 
     Returns:
         Summary of cache paths, hashes, and validation outcomes.
+
+    Raises:
+        FileNotFoundError: When a required source cache file is missing.
+        FileExistsError: When the backup directory exists but is incomplete.
+        RuntimeError: When the rebuilt cache hash differs from the expected hash.
     """
     resolved = resolve_variant("ladder_a0_flat", steps=100_000, seeds=[42])
     cfg = load_merged_config(
@@ -46,9 +51,8 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
             variant=None,
         )
     )
-    # New variant resolution intentionally does not assign historical named
-    # caches. This repair command exists only for the frozen pure-legacy A0
-    # experiment run, whose cache artifact has a fixed repository-relative identity.
+    # New variant resolution intentionally does not assign historical named caches. This repair command exists
+    # only for the frozen pure-legacy experiment run, whose cache artifact has a fixed repository-relative identity.
     cache_path = (ROOT / LEGACY_BASELINE_CACHE).resolve()
     sidecar = Path(f"{cache_path}.hash")
     for source in (cache_path, sidecar):
@@ -149,7 +153,7 @@ def main() -> int:
     """Run the guarded baseline cache-rebuild command.
 
     Returns:
-        Numeric result returned by ``main``.
+        Process exit code; ``0`` on success.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backup-dir", type=Path, required=True)

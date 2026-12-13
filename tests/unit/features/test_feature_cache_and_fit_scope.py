@@ -864,3 +864,37 @@ def test_walkforward_fold_preserves_timeframe_session_vwap_schema(tmp_path: Path
 
     assert "M3_vwap_dist" in expected.columns
     assert list(fold_train.columns) == list(expected.columns)
+
+
+def test_higher_timeframe_blocks_are_normalized_on_their_own_bars(tmp_path: Path) -> None:
+    """A forward-filled H1 value must not be z-scored against a window of its own copies."""
+    primary = _bars(600)
+    primary.index = pd.date_range("2025-01-06 10:00", periods=600, freq="1min", tz="Etc/GMT-3")
+    cfg = _cfg(htf_timeframes=["H1"], zscore_window=3, normalize_htf_on_source=True)
+    train_mask = pd.Series(True, index=primary.index)
+    state_path = tmp_path / "feature_normalization_state.json"
+    cache_path = tmp_path / "features.parquet"
+
+    features = build_features(
+        primary,
+        cfg=cfg,
+        train_mask=train_mask,
+        cache_path=cache_path,
+        fit_state_path=state_path,
+        force=True,
+    )
+
+    stages = json.loads(state_path.read_text(encoding="utf-8"))["stages"]
+    assert "source:H1" in stages
+    assert not any(str(column).startswith("H1_") for column in stages["matrix"]["columns"])
+    one_hour = features.loc["2025-01-06 17:05":"2025-01-06 17:55", "H1_ret_1"]
+    assert one_hour.nunique() == 1
+    assert one_hour.iloc[0] != 0.0
+    cached = build_features(
+        primary,
+        cfg=cfg,
+        train_mask=train_mask,
+        cache_path=cache_path,
+        fit_state_path=state_path,
+    )
+    pd.testing.assert_frame_equal(features, cached, check_freq=False)

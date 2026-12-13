@@ -34,6 +34,12 @@ class TechnicalRuleSetupPolicy:
             signals: Causal direction signals aligned to the evaluation bars.
             first_bar_index: Index of the first observation available to the policy.
             normalized_risk: Risk coordinate in the inclusive range from zero to one.
+
+        Raises:
+            TypeError: If ``first_bar_index`` is not an integer.
+            ValueError: If the action schema lacks the trade-setup or risk coordinates, the signals
+                are empty, non-finite, or not -1, 0, or 1, ``first_bar_index`` does not point to a
+                signal, or normalized risk is outside [0, 1].
         """
         if "trade_setup" not in action_schema.names or "risk" not in action_schema.names:
             raise ValueError("action schema must contain trade_setup and risk coordinates")
@@ -75,6 +81,11 @@ class TechnicalRuleSetupPolicy:
 
         Returns:
             The result required by the caller.
+
+        Raises:
+            IndexError: If the technical-rule signal sequence is exhausted.
+            ValueError: If the observation lacks a finite ``trade_setup_mask`` of the expected
+                shape, or NO_TRADE is not eligible.
         """
         if self._bar_index >= len(self._signals):
             raise IndexError("technical-rule signal sequence is exhausted")

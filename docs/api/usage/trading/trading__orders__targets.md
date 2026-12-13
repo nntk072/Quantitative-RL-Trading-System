@@ -6,7 +6,7 @@ This page contains 3 public callable records owned by `trading.orders.targets`. 
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.orders.targets`
 
-**Purpose:** Merge prices within ``1e-4`` and join their names with ``|``.
+**Purpose:** Merge equal levels and join their names with ``|``.
 
 **Exact API:** {py:obj}`trading.orders.targets.collapse_levels` · **Source:** [trading/orders/targets.py:21](../../../../trading/orders/targets.py#L21)
 
@@ -15,14 +15,21 @@ This page contains 3 public callable records owned by `trading.orders.targets`. 
 - **Args:**
 
   ```text
-  items: Items supplied for the items, in input order.
-  price_increment: Price increment used by the operation described above.
+  items: ``(name, price)`` pairs in input order.
+  price_increment: Tick size used to compare prices, or ``None`` for the
+      absolute ``1e-4`` tolerance.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``collapse_levels``, in the declared order.
+  ``(joined_names, price)`` pairs in first-seen order.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``price_increment`` is given and is not finite and positive.
   ```
 
 **Observed usage:**
@@ -72,21 +79,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Use extensions of already-created swing legs as TP levels.
 
-**Exact API:** {py:obj}`trading.orders.targets.deviation_candidates` · **Source:** [trading/orders/targets.py:211](../../../../trading/orders/targets.py#L211)
+**Exact API:** {py:obj}`trading.orders.targets.deviation_candidates` · **Source:** [trading/orders/targets.py:241](../../../../trading/orders/targets.py#L241)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  row: Row index or record being processed.
-  allow_extreme_extension: Whether to enable or require the allow extreme extension.
+  row: Feature row whose ``index`` names the precomputed level columns.
+  allow_extreme_extension: If true, include levels down to -8.0; otherwise
+      only levels at or above -4.0.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``deviation_candidates``, in the declared order.
+  ``(column_name, price)`` pairs for finite levels, in column order.
   ```
 
 **Observed usage:**
@@ -105,7 +113,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert deviation_candidates(row) == [("standard_deviation_level_neg_4_price", 106.0)]
 ```
 
-2. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L254)
+2. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L285)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -136,7 +144,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Build eligible take-profit prices from reward-risk and market-structure levels.
 
-**Exact API:** {py:obj}`trading.orders.targets.target_menu` · **Source:** [trading/orders/targets.py:59](../../../../trading/orders/targets.py#L59)
+**Exact API:** {py:obj}`trading.orders.targets.target_menu` · **Source:** [trading/orders/targets.py:67](../../../../trading/orders/targets.py#L67)
 
 **Inputs and outputs:**
 
@@ -153,13 +161,22 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   front_run_pts: Offset used to avoid placing targets directly on levels.
   price_increment: Optional instrument tick size.
   source_prices: Optional explicit source-level prices.
+  include_projections: Whether standard-deviation extensions count as levels.
   min_timeframe: Optional minimum timeframe accepted for a target.
   ```
 
 - **Returns:**
 
   ```text
-  Ordered target candidates that pass direction and distance checks.
+  ``(names, price, distance_from_entry)`` triples sorted nearest first.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``1``, ``front_run_pts``
+      is negative or non-finite, ``price_increment`` is not finite and
+      positive, or an ``htf`` or ``min_timeframe`` label is unknown.
   ```
 
 **Observed usage:**

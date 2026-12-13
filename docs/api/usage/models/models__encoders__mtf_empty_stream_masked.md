@@ -33,7 +33,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.mtf_empty_stream_masked`
 
-**Purpose:** Encode timeframe streams, excluding any stream with no valid rows.
+**Purpose:** Encode timeframe streams, zeroing any stream with no valid timestep.
 
 **Exact API:** {py:obj}`models.encoders.mtf_empty_stream_masked.MTFEmptyStreamMaskedV1Encoder.forward` · **Source:** [models/encoders/mtf_empty_stream_masked.py:27](../../../../models/encoders/mtf_empty_stream_masked.py#L27)
 
@@ -42,13 +42,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  observations: Sequence, validity-mask, and account tensors keyed by stream.
+  observations: Per-stream sequence and mask tensors keyed by the ``(seq, mask)``
+      pairs of ``MTFEncoder``, plus ``account``.
   ```
 
 - **Returns:**
 
   ```text
-  Fused market latent concatenated with the encoded account state.
+  Tensor whose last dimension is the fused market latent width plus ``ACCOUNT_EMB_DIM``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

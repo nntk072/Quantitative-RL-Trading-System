@@ -157,6 +157,11 @@ def _valid_scheduled_fill(event: dict[str, Any], latency_limit_ms: float) -> boo
 
 
 def build_report() -> dict[str, Any]:
+    """Compare the scheduled session close against the simulator's close and return the report.
+
+    Returns:
+        The comparison report dict.
+    """
     bars, features, tickbook, fixture = _fixture()
     fixture_bytes = json.dumps(fixture, sort_keys=True, separators=(",", ":")).encode()
     scenarios = []
@@ -287,6 +292,14 @@ def build_report() -> dict[str, Any]:
 
 
 def main() -> None:
+    """Compare the scheduled session close from the command line.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If the comparison does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / DEFAULT_OUTPUT)
     args = parser.parse_args()

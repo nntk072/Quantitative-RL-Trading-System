@@ -23,6 +23,11 @@ EXPECTED_SEEDS = [42, 43, 44, 45, 46, 47]
 
 
 def _finite(value: Any, label: str) -> float:
+    """Return ``value`` as a finite float.
+
+    Raises:
+        ValueError: If ``value`` is not numeric or not finite.
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{label} must be numeric")
     result = float(value)
@@ -32,6 +37,15 @@ def _finite(value: Any, label: str) -> float:
 
 
 def _verify_sources(rows: Any, label: str) -> list[dict[str, str]]:
+    """Check each source artifact row against the bytes on disk.
+
+    Returns:
+        The resolved path and observed hash of every source.
+
+    Raises:
+        ValueError: If the rows are missing or malformed, or a recorded hash differs from the file.
+        FileNotFoundError: If a source path is not a file.
+    """
     if not isinstance(rows, list) or not rows:
         raise ValueError(f"{label} requires source_artifacts")
     verified: list[dict[str, str]] = []
@@ -55,6 +69,15 @@ def _arm(
     seed: int,
     control: bool,
 ) -> dict[str, Any]:
+    """Validate one primary-pair arm and return its normalized record.
+
+    Raises:
+        ValueError: If the arm is not an object, lacks or mismatches its provenance, lacks a policy
+            policy hash, has an invalid trade
+            count or account values, is not hard-risk safe, is not the always-no-trade control, does
+            not retain capital, or
+            its declared return does not reconcile.
+    """
     if not isinstance(value, dict):
         raise ValueError("pair arm must be an object")
     provenance = value.get("provenance")
@@ -112,7 +135,24 @@ def _arm(
 
 
 def build_payload(spec: dict[str, Any]) -> dict[str, Any]:
-    """Build an analyzer-ready aalto.paired_seed_metrics.v2 payload."""
+    """Build an analyzer-ready aalto.paired_seed_metrics.v2 payload.
+
+    Args:
+        spec: Primary pair source specification with schema ``qrl.primary_pair_sources.v1``.
+            It must use development evaluation exposure, list exactly the expected seeds
+            ``42`` through ``47``, and give one control and one treatment arm per seed.
+
+    Returns:
+        Paired-seed payload dictionary. Its ``pairs`` entries hold, for each seed, the built
+        control and treatment arms. The payload fixes the primary contrast as treatment
+        against the always-no-trade control, measured by ``net_return_initial_equity_pct``
+        with a ``greater`` alternative.
+
+    Raises:
+        ValueError: If the source schema, evaluation exposure, seed set, pair count, pair
+            seeds, or arm provenance is invalid. Provenance is invalid when a matched field
+            differs between control and treatment or when the two policy hashes are equal.
+    """
     if spec.get("schema_version") != "qrl.primary_pair_sources.v1":
         raise ValueError("unsupported primary pair source schema")
     if spec.get("evaluation_exposure") != "development":
@@ -171,6 +211,16 @@ def build_payload(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Build the primary paired-seed payload from a source spec and write it.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileExistsError: If the output already exists.
+        ValueError: If the source spec is not a JSON object (or the payload is invalid).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-spec", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

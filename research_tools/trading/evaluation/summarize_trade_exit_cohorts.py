@@ -45,6 +45,12 @@ def _sha256(path: Path) -> str:
 
 
 def _parse_named_path(value: str) -> tuple[str, Path]:
+    """Parse a ``NAME=CSV`` option into its name and path.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not of the form ``NAME=CSV`` with both parts
+            non-empty.
+    """
     name, separator, path_value = value.partition("=")
     if not separator or not name.strip() or not path_value.strip():
         raise argparse.ArgumentTypeError("expected NAME=CSV")
@@ -52,7 +58,24 @@ def _parse_named_path(value: str) -> tuple[str, Path]:
 
 
 def summarize_arm(name: str, path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Return source identity and exit-reason cohorts for one position ledger."""
+    """Return source identity and exit-reason cohorts for one position ledger.
+
+    Args:
+        name: Arm label recorded on each cohort row.
+        path: Position ledger CSV. It must contain the required columns, one row per non-null
+            ``position_id``, and an ``exit_reason`` for every row.
+
+    Returns:
+        Tuple ``(identity, rows)``. ``identity`` holds ``source_path``, ``source_sha256``,
+        ``position_count``, and the sorted ``exit_reasons``. ``rows`` has one dictionary per exit
+        reason, with the arm, position count, summed net PnL in USD, the share of positions whose
+        lower-R excursion reaches one R, tie counts, and finite-value counts, means, and medians for
+        each metric column. ``holding_hours_p90`` is included when holding time is present.
+
+    Raises:
+        ValueError: If the ledger lacks required columns, has a null or duplicate ``position_id``,
+            or has a position without an ``exit_reason``.
+    """
     frame = pd.read_csv(path, low_memory=False)
     missing = sorted(set(REQUIRED_COLUMNS) - set(frame.columns))
     if missing:
@@ -105,7 +128,21 @@ def summarize_arm(name: str, path: Path) -> tuple[dict[str, Any], list[dict[str,
 
 
 def build_report(inputs: list[tuple[str, Path]]) -> tuple[dict[str, Any], pd.DataFrame]:
-    """Build a multi-arm report without treating separate cohorts as paired."""
+    """Build a multi-arm report without treating separate cohorts as paired.
+
+    Args:
+        inputs: Pairs of ``(arm name, position ledger path)``. Arm names must be unique.
+
+    Returns:
+        Tuple ``(report, table)``. ``report`` is the descriptive JSON-ready dictionary, with
+        ``schema_version``, the evidence class, the basis definitions, the statement that the
+        cohorts are not paired and not causal, and ``arms`` (the source identity of each arm).
+        ``table`` is a DataFrame with one row per arm and exit reason.
+
+    Raises:
+        FileNotFoundError: If any position ledger is missing.
+        ValueError: If no ledger is given or arm names repeat.
+    """
     if not inputs:
         raise ValueError("at least one named position ledger is required")
     names = [name for name, _ in inputs]
@@ -141,6 +178,15 @@ def build_report(inputs: list[tuple[str, Path]]) -> tuple[dict[str, Any], pd.Dat
 
 
 def main() -> int:
+    """Summarize trade exit cohorts for the given position ledgers and write the report.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the ledgers are invalid (from ``build_report``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--arm", action="append", type=_parse_named_path, default=[], metavar="NAME=CSV"

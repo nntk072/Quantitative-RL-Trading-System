@@ -44,7 +44,7 @@ with training rows fixed while evaluation inputs change. Focused tests are
 under `tests/unit/features/`; cross-domain behavior is covered in integration
 tests.
 
-See the [feature guide](../docs/modules/features.md),
+See the [feature guide](../docs/reference/packages/features.md),
 [data flow](../docs/architecture/data_flow.md), and
 [market-structure concept](../docs/concepts/market_structure.md).
 

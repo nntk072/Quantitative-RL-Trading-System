@@ -22,13 +22,21 @@ class MarketSourceInitializationMixin(RuntimeMixinBase):
         bundle_data: Any | None,
         strict_research_eligibility: bool,
     ) -> None:
-        """Initialize market source.
+        """Select the frame- or bundle-backed market input and resolve the NY-session bar indices.
+
+        With a bundle, arrays are read from its memory maps and NY bars come from the stored session
+        labels; otherwise from the bars frame. When no NY bars exist the full bar range is used,
+        unless ``strict_research_eligibility`` is set.
 
         Args:
-            bars: Market bars to process.
-            features: Feature values supplied to the operation.
-            bundle_data: Bundle data used by the operation described above.
-            strict_research_eligibility: Whether to enable or require the strict research eligibility.
+            bars: Market bars; may be ``None`` with a bundle.
+            features: Feature frame; may be ``None`` with a bundle.
+            bundle_data: Read-only bundle supplying arrays and labels.
+            strict_research_eligibility: Refuse a bundle with no eligible NY bars instead of falling
+                back to all bars.
+
+        Raises:
+            ValueError: If strict eligibility is set and the bundle has no NY session bars.
         """
         self.bars: pd.DataFrame = cast(pd.DataFrame, bars)
         self.features: pd.DataFrame = cast(pd.DataFrame, features)

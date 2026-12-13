@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:191](../../../../features/pipeline/feature_matrix_builder.py#L191)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:214](../../../../features/pipeline/feature_matrix_builder.py#L214)
 
 **Inputs and outputs:**
 
@@ -32,12 +32,27 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 - **Returns:**
 
   ```text
-  DataFrame returned by ``build_features``.
+  Feature matrix (``pd.DataFrame``) indexed by the primary bars that remain after dropping all-NaN rows, with string column names. A valid cache hit returns the cached matrix without rebuilding it.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If both ``fit_state_path`` and ``fitted_normalization_state`` are given.
+  ValueError: If ``cache_required`` is set and ``force`` is set or ``cache_path`` is ``None``.
+  FileNotFoundError: If ``cache_required`` is set and ``cache_path`` does not exist.
+  ValueError: If ``fit_state_path`` is given without ``train_mask``.
+  ValueError: If the supplied normalization state has an unsupported schema, a configuration hash that differs from the effective configuration, a mode or window that differs from the request, non-mapping stage fits, a stage with a mode or window that differs from the run contract, or no fit for a required stage or the matrix.
+  ValueError: If ``cache_required`` is set and the cache, its identity hash, or its fit state does not validate.
+  ValueError: If the entry-idea retracement bounds do not satisfy ``0 <= low < high <= 1``.
+  ValueError: If an entry-idea timeframe is not in ``TIMEFRAME_CONFIG``.
+  ValueError: If the built matrix has duplicate column names.
+  RuntimeError: If fit state is being persisted but the builder did not capture the matrix normalization fit.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L78)
+1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L80)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -65,7 +80,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L133)
+2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -102,7 +117,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:191](../../../../features/pipeline/feature_matrix_builder.py#L191)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:214](../../../../features/pipeline/feature_matrix_builder.py#L214)
 
 **Inputs and outputs:**
 
@@ -126,12 +141,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``build_features``.
+  Feature matrix (``pd.DataFrame``) indexed by the primary bars that remain after dropping all-NaN rows, with string column names. A valid cache hit returns the cached matrix without rebuilding it.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If both ``fit_state_path`` and ``fitted_normalization_state`` are given.
+  ValueError: If ``cache_required`` is set and ``force`` is set or ``cache_path`` is ``None``.
+  FileNotFoundError: If ``cache_required`` is set and ``cache_path`` does not exist.
+  ValueError: If ``fit_state_path`` is given without ``train_mask``.
+  ValueError: If the supplied normalization state has an unsupported schema, a configuration hash that differs from the effective configuration, a mode or window that differs from the request, non-mapping stage fits, a stage with a mode or window that differs from the run contract, or no fit for a required stage or the matrix.
+  ValueError: If ``cache_required`` is set and the cache, its identity hash, or its fit state does not validate.
+  ValueError: If the entry-idea retracement bounds do not satisfy ``0 <= low < high <= 1``.
+  ValueError: If an entry-idea timeframe is not in ``TIMEFRAME_CONFIG``.
+  ValueError: If the built matrix has duplicate column names.
+  RuntimeError: If fit state is being persisted but the builder did not capture the matrix normalization fit.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L78)
+1. [test fixture: `test_missing_cached_d1_fit_rebuilds_source_normalization_state`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L80)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -159,7 +189,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L133)
+2. [test fixture: `test_empty_secondary_timeframe_keeps_m1_smt_and_skips_only_that_htf_block`](../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

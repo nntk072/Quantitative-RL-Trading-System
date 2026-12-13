@@ -436,7 +436,8 @@ def test_randomized_tick_fills_are_seeded_and_record_order_and_fill_times() -> N
     assert fills["actual_tick_time"].equals(fills["fill_time"])
 
 
-@pytest.mark.parametrize("tick_slippage", [0.0, 0.1])
+# The cap must cover the entry spread (0.3 to 0.5 here), or the entry is refused.
+@pytest.mark.parametrize("tick_slippage", [0.0, 1.0])
 def test_zero_latency_required_tick_fills_use_observed_ask_and_bid(
     tick_slippage: float,
 ) -> None:
@@ -467,13 +468,16 @@ def test_zero_latency_required_tick_fills_use_observed_ask_and_bid(
     opened = trades.loc[trades["type"] == "open"].iloc[0]
     closed = trades.loc[trades["type"] == "eod_close"].iloc[-1]
     assert opened["fill_quote_source"] == "tick"
-    assert opened["price"] == pytest.approx(100.2 + tick_slippage)  # Long buys at ask.
+    # Tick-based: the entry bid (99.9) is below the bar open, and the closing bid is above the
+    # last bar close (98.0), so neither fill has an adverse move and neither pays slippage.
+    assert opened["price"] == pytest.approx(100.2)  # Long buys at ask.
     assert closed["fill_quote_source"] == "tick"
-    assert closed["price"] == pytest.approx(99.9 - tick_slippage)  # Long sells at bid.
+    assert closed["price"] == pytest.approx(99.9)  # Long sells at bid.
     assert trades.loc[trades["type"] != "order_submit", "actual_tick_time"].notna().all()
 
 
-@pytest.mark.parametrize("tick_slippage", [0.0, 0.1])
+# The cap must cover the entry spread (0.3 to 0.5 here), or the entry is refused.
+@pytest.mark.parametrize("tick_slippage", [0.0, 1.0])
 def test_zero_latency_required_protective_exit_uses_crossing_tick_bid(
     tick_slippage: float,
 ) -> None:
@@ -510,8 +514,13 @@ def test_zero_latency_required_protective_exit_uses_crossing_tick_bid(
     trades = cast(pd.DataFrame, result["trades"])
     opened = trades.loc[trades["type"] == "open"].iloc[0]
     stopped = trades.loc[trades["type"] == "stop_close"].iloc[0]
-    assert opened["price"] == pytest.approx(100.5 + tick_slippage)  # Long buys at ask.
-    assert stopped["price"] == pytest.approx(98.8 - tick_slippage)  # Long stop sells at bid.
+    assert opened["price"] == pytest.approx(
+        100.5
+    )  # Long buys at ask; bid 100.0 is not below the open.
+    # Stop 99.0, first crossing bid 98.8: the 0.2-point move past the level, capped.
+    assert stopped["price"] == pytest.approx(
+        98.8 - min(tick_slippage, 0.2)
+    )  # Long stop sells at bid.
     assert stopped["fill_time"] == tick_times[1]
     assert stopped["fill_quote_source"] == "tick"
     assert stopped["actual_tick_time"] == tick_times[1]

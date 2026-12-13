@@ -17,6 +17,6 @@ other modes reject incompatible sweep/structure terms. The environment records
 reward parts for diagnosis. Do not double-charge spread or slippage that has
 already been included in account equity.
 
-Use the [reward concept](../concepts/rewards.md) for interpretation and inspect
+Use the [reward concept](../subjects/trading-risk-and-execution/reward-and-attribution.md) for interpretation and inspect
 the resolved configuration and run manifest for exact scales, constraints,
 and component weights.

@@ -20,12 +20,12 @@ def _table(
     """Align a column table: first column left, the rest right.
 
     Args:
-        header: Items supplied for the header, in input order.
-        rows: Items supplied for the rows, in input order.
-        left_cols: Items supplied for the left cols, in input order.
+        header: Column titles.
+        rows: Row dictionaries to tabulate.
+        left_cols: Indices of the columns to left-align.
 
     Returns:
-        Values returned by ``_table``, in the declared order.
+        Formatted table lines with the header and the left-aligned columns.
     """
     if not rows:
         return []
@@ -39,10 +39,10 @@ def _table(
         """Align one row's cells to the report's computed column widths.
 
         Args:
-            cells: Items supplied for the cells, in input order.
+            cells: Cell texts for one row.
 
         Returns:
-            Text returned by ``fmt``.
+            Formatted row text for ``cells``.
         """
         parts = []
         for i, cell in enumerate(cells):
@@ -67,11 +67,11 @@ def format_diversity_table(
     conditioner, and warnings.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        thresholds: Thresholds used by the operation described above.
+        trades: Trade table, one row per trade.
+        thresholds: Diversity thresholds. ``None`` uses the defaults.
 
     Returns:
-        Text returned by ``format_diversity_table``.
+        Formatted diversity table text for ``trades``.
     """
     from evaluation.reporting.box_table import render_box_table
 
@@ -79,7 +79,6 @@ def format_diversity_table(
     opens = report.opens
     boxes: list[tuple[str, list[str]]] = []
 
-    # --- SL / TP summary + family shares ---
     summary_rows: list[list[str]] = []
     for side, shares in (("SL", report.sl_shares), ("TP", report.tp_shares)):
         if shares.empty:
@@ -122,8 +121,7 @@ def format_diversity_table(
             block += _table(["family", "SL", "TP"], family_rows)
         boxes.append(("diversity: sl/tp", block))
 
-        # --- exit modes + planned RR percentiles ---
-    block_list: list[str] = []  # renamed to avoid conflict with 'block' parameter
+    block_list: list[str] = []
     if not report.exit_shares.empty:
         exit_rows = [
             [str(mode), f"{100.0 * float(share):.0f}%"]
@@ -140,7 +138,6 @@ def format_diversity_table(
     if block_list:
         boxes.append(("diversity: exit/rr", block_list))
 
-        # --- rank + extra stats ---
     block = []
     rank_rows: list[list[str]] = []
     if not opens.empty:
@@ -184,7 +181,6 @@ def format_diversity_table(
     if block:
         boxes.append(("diversity: rank/stats", block))
 
-        # --- per-conditioner tables: levels as rows, families as columns ---
     for name, table in report.by_conditioner.items():
         if table.empty:
             continue
@@ -206,7 +202,6 @@ def format_diversity_table(
             body.append(cells)
         boxes.append((f"diversity: by {name}", _table(header, body)))
 
-        # --- warnings ---
     if report.warnings:
         boxes.append(
             (

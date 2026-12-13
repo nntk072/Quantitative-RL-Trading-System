@@ -5,10 +5,18 @@ from loguru import logger
 
 
 def configure_logging(log_path: str = "logs/mt5.log") -> None:
-    """Configure console and rotating-file logging for the MT5 integration.
+    """Replace all loguru sinks with INFO-level stdout output and a rotating file sink.
+
+    The file sink rotates at 10 MB, keeps 14 days, and compresses rotated files.
+    Existing sinks are removed first. If the file sink cannot be opened with
+    ``PermissionError``, logging continues on stdout and a warning is emitted.
 
     Args:
-        log_path: Destination path for the rotating application log.
+        log_path: Destination path for the rotating application log. Its parent
+            directory is created if missing.
+
+    Raises:
+        OSError: If the parent directory of ``log_path`` cannot be created.
     """
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     logger.remove()

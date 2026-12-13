@@ -158,7 +158,18 @@ def _summarize_stream(
 
 
 def build_audit(config_path: Path, output_dir: Path, cache_dir: Path) -> dict[str, Any]:
-    """Build the configured training-only feature matrix and audit its model inputs."""
+    """Build the configured training-only feature matrix and audit its model inputs.
+
+    Args:
+        config_path: Research config YAML. It must lie inside the repository root.
+        output_dir: Directory for the warm-up CSV, summary JSON, resolved config, and README. It is
+            created when missing.
+        cache_dir: Data cache directory used by the feature pipeline.
+
+    Returns:
+        Summary dict written to ``warmup_validity_summary.json``, as returned by
+        ``build_audit_from_config``.
+    """
     cfg = load_config(config_path=str(config_path))
     regeneration_script = (
         ROOT / "scripts/research/analysis/features/audit_observation_warmup_validity.py"
@@ -194,7 +205,25 @@ def build_audit_from_config(
     cache_dir: Path,
     regeneration_command: str,
 ) -> dict[str, Any]:
-    """Audit a resolved runtime config without serializing it through YAML."""
+    """Audit a resolved runtime config without serializing it through YAML.
+
+    Args:
+        cfg: Resolved runtime configuration. Its ``data.cache_dir`` is overwritten in place with
+            ``cache_dir``.
+        config_label: Config path recorded in the summary.
+        config_sha256: SHA-256 digest of the config file, recorded in the summary.
+        output_dir: Directory for the warm-up CSV, summary JSON, resolved config, and README. It is
+            created when missing.
+        cache_dir: Data cache directory written into ``cfg.data.cache_dir``.
+        regeneration_command: Shell command recorded in the README for regenerating the packet.
+
+    Returns:
+        Summary dict with the input identities, per-stream warm-up summaries, and the semantics and
+        limitations statements, also written to ``warmup_validity_summary.json``.
+
+    Raises:
+        ValueError: If the configured training interval contains no M1 rows.
+    """
     cfg.data.cache_dir = str(cache_dir)
     datasets, ticks = _load_training_inputs(cfg)
     primary_symbol = str(cfg.data.primary)
@@ -350,6 +379,14 @@ def build_audit_from_config(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the observation warm-up validity audit and return its exit status.
+
+    Args:
+        argv: Command-line arguments without the program name. None reads ``sys.argv``.
+
+    Returns:
+        Process exit status. Always ``0`` on success; failures propagate as exceptions.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

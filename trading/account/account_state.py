@@ -26,25 +26,58 @@ if TYPE_CHECKING:
 
 @dataclass
 class AccountState:
-    """Mutable account state for the backtester / environment."""
+    """Mutable account state for the backtester / environment.
+
+    Monetary fields are account-currency dollars. ``update_equity`` and
+    ``close_trade`` validate inputs before mutating, so a rejected amount
+    leaves the state unchanged.
+
+    Attributes:
+        initial_balance: Starting balance; must be finite and positive.
+        policy_mode: ``"legacy"`` or ``"repeated_payout"``; any other value
+            makes ``daily_pnl_basis`` raise ``ValueError`` unless an override
+            is set.
+        daily_pnl_basis_override: Explicit daily-PnL basis, or ``None`` for the
+            session-equity default.
+        balance: Realised balance (closed trades only).
+        equity: Balance plus unrealised open P&L.
+        peak_equity: Informational high-water mark of equity; not a loss limit.
+        peak_eod_equity: High-water mark of equity at completed NY sessions.
+        payout_drawdown_floor: Equity floor locked after a payout under a
+            dynamic drawdown mode, else ``None``.
+        max_peak_eod_drawdown_usd: Largest recorded drawdown from the
+            end-of-session peak.
+        session_start_balance: Balance at the start of the current loss session.
+        session_start_equity: Equity at the start of the current loss session.
+        daily_loss: Gross closed-trade losses this session; positive means loss.
+        max_drawdown: Peak loss from the initial balance in dollars (positive),
+            not a trailing drawdown.
+        open_pnl: Unrealised P&L of open positions.
+    """
 
     initial_balance: float = 100_000.0
     policy_mode: str = "legacy"
     daily_pnl_basis_override: RiskDailyPnlBasis | None = None
     balance: float = field(init=False)
     equity: float = field(init=False)
-    peak_equity: float = field(init=False)  # informational HWM only
-    peak_eod_equity: float = field(init=False)  # high-water mark at completed NY sessions
+    peak_equity: float = field(init=False)
+    peak_eod_equity: float = field(init=False)
     payout_drawdown_floor: float | None = field(init=False)
     max_peak_eod_drawdown_usd: float = field(init=False)
     session_start_balance: float = field(init=False)
     session_start_equity: float = field(init=False)
-    daily_loss: float = field(init=False)  # positive = loss so far today
-    max_drawdown: float = field(init=False)  # peak loss from initial (positive $)
+    daily_loss: float = field(init=False)
+    max_drawdown: float = field(init=False)
     open_pnl: float = field(init=False)
 
     def __post_init__(self) -> None:
-        """Validate and initialize AccountState after construction."""
+        """Validate inputs and set every derived field to the initial balance.
+
+        Raises:
+            ValueError: If ``initial_balance`` is non-finite, boolean, or not
+                positive, or ``daily_pnl_basis_override`` is not one of the
+                supported bases.
+        """
         initial_balance = self._validated_amount(self.initial_balance, "initial_balance")
         if initial_balance <= 0.0:
             raise ValueError("initial_balance must be finite and positive")
@@ -79,10 +112,13 @@ class AccountState:
             self.max_drawdown = loss
 
     def update_equity(self, open_pnl: float) -> None:
-        """Recompute equity from balance + unrealised P&L.
+        """Recompute equity from balance + unrealised P&L and update loss tracking.
 
         Args:
-            open_pnl: Numeric value used for the open pnl.
+            open_pnl: Unrealised P&L in account currency; stored as ``open_pnl``.
+
+        Raises:
+            ValueError: If ``open_pnl`` or the resulting equity is not finite.
         """
         pnl = self._validated_amount(open_pnl, "open_pnl")
         equity = self.balance + pnl
@@ -93,10 +129,17 @@ class AccountState:
         self._update_loss_from_initial()
 
     def close_trade(self, pnl: float) -> None:
-        """Realise P&L from a closed trade.
+        """Realise P&L from a closed trade and clear open P&L.
+
+        Only losses add to ``daily_loss`` (by their absolute value); profits
+        raise ``balance`` but never reduce ``daily_loss``.
 
         Args:
-            pnl: Numeric value used for the pnl.
+            pnl: Realised P&L in account currency (negative for a loss).
+
+        Raises:
+            ValueError: If ``pnl``, the new balance, or the new ``daily_loss``
+                is not finite. State is unchanged in that case.
         """
         realized_pnl = self._validated_amount(pnl, "pnl")
         balance = self.balance + realized_pnl
@@ -111,7 +154,6 @@ class AccountState:
         self.open_pnl = 0.0
         self.equity = self.balance
         self._update_loss_from_initial()
-        # Daily loss: only accumulates when it is a loss
         self.daily_loss = daily_loss
 
     def reset_daily(self) -> None:
@@ -121,10 +163,11 @@ class AccountState:
         self.daily_loss = 0.0
 
     def canonical_daily_loss(self) -> float:
-        """Daily loss used by the selected policy.
+        """Return the session loss under the selected daily-PnL basis.
 
         Returns:
-            Numeric result returned by ``canonical_daily_loss``.
+            ``max(0, -daily_pnl)`` from ``to_risk_state``; zero while the
+            session is flat or in profit.
         """
         state = self.to_risk_state(daily_loss_limit=0.0)
         return max(0.0, -state.daily_pnl)
@@ -135,6 +178,10 @@ class AccountState:
 
         Returns:
             The explicitly selected basis, or session equity by default.
+
+        Raises:
+            ValueError: If no override is set and ``policy_mode`` is neither
+                ``"legacy"`` nor ``"repeated_payout"``.
         """
         from trading.risk.contracts import (
             RISK_DAILY_PNL_BASIS_SESSION_EQUITY,
@@ -159,6 +206,10 @@ class AccountState:
 
         Returns:
             A validated ``risk-state-v1`` account snapshot.
+
+        Raises:
+            ValueError: If the daily-PnL basis is invalid or ``RiskState``
+                rejects its inputs.
         """
         from trading.risk.contracts import (
             RISK_DAILY_PNL_BASIS_SESSION_EQUITY,
@@ -184,11 +235,14 @@ class AccountState:
     def daily_floor(self, daily_loss_limit: float) -> float:
         """Return the session equity anchor minus its fixed loss allowance.
 
+        The anchor is the session-start balance under the
+        ``ftmo_midnight_balance`` basis and the session-start equity otherwise.
+
         Args:
-            daily_loss_limit: Numeric value used for the daily loss limit.
+            daily_loss_limit: Maximum permitted daily loss in account currency.
 
         Returns:
-            Numeric result returned by ``daily_floor``.
+            Anchor minus ``daily_loss_limit``.
         """
         anchor = (
             self.session_start_balance
@@ -198,7 +252,10 @@ class AccountState:
         return compute_daily_floor(anchor, daily_loss_limit)
 
     def remaining_daily_capacity(self, daily_loss_limit: float) -> float:
-        """Return the remaining capacity to the strict-below session floor.
+        """Return equity above the daily floor, clamped at zero.
+
+        Uses the same anchor as ``daily_floor``. A zero result means equity is
+        at or below the floor; this method does not itself decide a breach.
 
         Args:
             daily_loss_limit: Maximum daily loss in account currency.
@@ -235,6 +292,12 @@ class AccountState:
         Args:
             post_payout_balance: Account balance remaining after withdrawal.
             max_drawdown_mode: Maximum-loss mode controlling the payout floor.
+                ``"static"`` sets no floor; ``"eod"`` and ``"intraday_trailing"``
+                lock the floor at ``initial_balance``.
+
+        Raises:
+            ValueError: If ``post_payout_balance`` is non-finite or negative, or
+                ``max_drawdown_mode`` is not one of the three supported modes.
         """
         balance = self._validated_amount(post_payout_balance, "post_payout_balance")
         if balance < 0.0:
@@ -262,6 +325,10 @@ class AccountState:
 
         Returns:
             Finite monetary amount as a float.
+
+        Raises:
+            ValueError: If ``value`` is a bool, is not convertible to float, or
+                is NaN or infinite.
         """
         if isinstance(value, bool):
             raise ValueError(f"{name} must be finite")
@@ -274,18 +341,18 @@ class AccountState:
         return amount
 
     def loss_from_initial(self) -> float:
-        """Current absolute loss vs initial balance (0 if equity ≥ initial).
+        """Return the current loss versus the initial balance, floored at zero.
 
         Returns:
-            Numeric result returned by ``loss_from_initial``.
+            ``max(0, initial_balance - equity)`` in account currency.
         """
         return max(0.0, self.initial_balance - self.equity)
 
     def drawdown_pct(self) -> float:
-        """Peak loss from initial as a fraction of initial balance.
+        """Return the peak loss from the initial balance as a fraction of it.
 
         Returns:
-            Numeric result returned by ``drawdown_pct``.
+            ``max_drawdown / initial_balance``, or 0.0 if the initial balance is zero.
         """
         return self.max_drawdown / self.initial_balance if self.initial_balance else 0.0
 
@@ -293,7 +360,8 @@ class AccountState:
         """Current drawdown from peak equity (HWM) as a fraction of peak.
 
         Returns:
-            Numeric result returned by ``trailing_drawdown_pct``.
+            ``(peak_equity - equity) / peak_equity`` floored at zero, or 0.0
+            when ``peak_equity`` is not positive.
         """
         if self.peak_equity <= 0:
             return 0.0
@@ -302,8 +370,11 @@ class AccountState:
     def record_eod_equity(self) -> float:
         """Record end-of-session equity and return drawdown from the prior EOD peak.
 
+        Updates ``max_peak_eod_drawdown_usd`` and then ``peak_eod_equity`` in
+        place; the returned drawdown is measured before the peak is raised.
+
         Returns:
-            Numeric result returned by ``record_eod_equity``.
+            Dollar drawdown from the previous end-of-session equity peak.
         """
         drawdown_usd = self.peak_eod_drawdown_usd
         self.max_peak_eod_drawdown_usd = max(self.max_peak_eod_drawdown_usd, drawdown_usd)
@@ -315,15 +386,17 @@ class AccountState:
         """Current dollar drawdown from the last completed-session equity peak.
 
         Returns:
-            Numeric result returned by ``peak_eod_drawdown_usd``.
+            ``max(0, peak_eod_equity - equity)`` in account currency.
         """
         return max(0.0, self.peak_eod_equity - self.equity)
 
     def to_array(self) -> list[float]:
-        """Return a fixed-length array for the env observation.
+        """Return the account block of the environment observation.
 
         Returns:
-            Values returned by ``to_array``, in the declared order.
+            Five values, each divided by ``initial_balance``: balance minus
+            one, equity minus one, open P&L, daily loss, and peak loss from
+            the initial balance, in that order.
         """
         return [
             self.balance / self.initial_balance - 1.0,

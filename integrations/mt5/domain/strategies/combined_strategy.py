@@ -8,12 +8,10 @@ from integrations.mt5.domain.strategies.trend_breakout_strategy import TrendBrea
 
 
 class CombinedStrategy(TradingStrategy):
-    """Combined Strategy that uses multiple strategies and requires consensus.
+    """Vote over several MetaTrader strategies and emit a single consensus signal.
 
-    Can combine:
-    - Crossover Strategy
-    - SMC (Smart Money Concepts) Strategy
-    - Trend Breakout Strategy
+    Combines the crossover, SMC (Smart Money Concepts), and trend-breakout
+    strategies. The vote rules are described on ``signal``.
     """
 
     def __init__(
@@ -22,18 +20,21 @@ class CombinedStrategy(TradingStrategy):
         strategies: list[str] | None = None,
         require_all: bool = False,
     ) -> None:
-        """Initialize Combined Strategy.
+        """Build the member strategies that share one data source.
+
+        Unknown names in ``strategies`` are ignored without a warning. If no
+        known name remains, the instance has no members and ``signal`` returns NONE.
 
         Args:
-            trading_data: Data source for trading
-            strategies: List of strategy names to use ['crossover', 'smc', 'trend_breakout']
-                       If None, uses all strategies
-            require_all: If True, all strategies must agree. If False, majority wins.
+            trading_data: Data source shared by every member strategy.
+            strategies: Member names chosen from ``"crossover"``, ``"smc"``, and
+                ``"trend_breakout"``. ``None`` selects all three.
+            require_all: When True, a BUY or SELL needs every responding member to agree.
+                When False, the majority rule in ``signal`` applies.
         """
         self.data = trading_data
         self.require_all = require_all
 
-        # Initialize strategies
         self.strategies: dict[str, TradingStrategy] = {}
 
         if strategies is None:
@@ -49,16 +50,28 @@ class CombinedStrategy(TradingStrategy):
             self.strategies["trend_breakout"] = TrendBreakoutStrategy(trading_data)
 
     def signal(self) -> tuple[str, Signal]:
-        """Generate trading signal based on combined strategies.
+        """Combine the member signals into one consensus signal.
+
+        Every member is evaluated. A member that raises is dropped from the vote
+        and is neither counted as NONE nor logged. The vote is then taken over
+        the members that responded, so ``require_all`` can produce BUY or SELL
+        from fewer than all members. A NONE or HOLD response still counts toward
+        ``n`` but adds no BUY or SELL vote.
+
+        With ``require_all``, BUY requires every responding member to return BUY,
+        and SELL requires every responding member to return SELL. Otherwise, BUY
+        needs at least ``ceil(n / 2)`` BUY votes, and SELL needs the same count
+        of SELL votes, where ``n`` is the number of responding members. BUY is
+        checked first, so a tie returns BUY. With two responding members, one
+        BUY vote is enough.
 
         Returns:
-            Tuple of (symbol, signal)
+            Tuple of (symbol, signal). NONE when there are no members or no member responds.
         """
         if len(self.strategies) == 0:
             symbol = self.data.get_symbol()
             return symbol, Signal.NONE
 
-            # Get signals from all strategies
         signals = []
         symbol = self.data.get_symbol()
 
@@ -67,19 +80,17 @@ class CombinedStrategy(TradingStrategy):
                 _, signal = strategy.signal()
                 signals.append(signal)
             except Exception:
-                # If strategy fails, skip it
+                # Warning: a raising member leaves the vote instead of counting as NONE, so
+                # the remaining members decide alone and one failure can flip the outcome.
                 continue
 
         if len(signals) == 0:
             return symbol, Signal.NONE
 
-            # Count signals
         buy_count = sum(1 for s in signals if s == Signal.BUY)
         sell_count = sum(1 for s in signals if s == Signal.SELL)
 
-        # Determine final signal
         if self.require_all:
-            # All strategies must agree
             if buy_count == len(signals):
                 return symbol, Signal.BUY
             elif sell_count == len(signals):
@@ -87,7 +98,6 @@ class CombinedStrategy(TradingStrategy):
             else:
                 return symbol, Signal.NONE
         else:
-            # Majority wins (or at least 2 out of 3)
             total_strategies = len(signals)
             majority_threshold = (total_strategies + 1) // 2
 

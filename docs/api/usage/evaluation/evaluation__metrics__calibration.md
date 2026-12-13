@@ -12,7 +12,7 @@ This page contains 4 public callable records owned by `evaluation.metrics.calibr
 
 **Observed usage:**
 
-1. [production caller: `calibration_report`](../../../../evaluation/metrics/calibration.py#L63)
+1. [production caller: `calibration_report`](../../../../evaluation/metrics/calibration.py#L71)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -48,7 +48,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Bin predictions into ``n_bins`` equal-width bins over [0, 1].
 
-**Exact API:** {py:obj}`evaluation.metrics.calibration.calibration_report` · **Source:** [evaluation/metrics/calibration.py:43](../../../../evaluation/metrics/calibration.py#L43)
+**Exact API:** {py:obj}`evaluation.metrics.calibration.calibration_report` · **Source:** [evaluation/metrics/calibration.py:48](../../../../evaluation/metrics/calibration.py#L48)
 
 **Inputs and outputs:**
 
@@ -63,7 +63,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Returns:**
 
   ```text
-  Result of bin predictions into ``n_bins`` equal-width bins over [0, 1].
+  Calibration report with the per-bin means, win rates and counts, ECE and Brier score.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``predicted_probs`` and ``outcomes`` differ in length.
   ```
 
 **Observed usage:**
@@ -112,21 +118,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Draw the reliability diagram; returns the matplotlib Axes.
 
-**Exact API:** {py:obj}`evaluation.metrics.calibration.plot_reliability_diagram` · **Source:** [evaluation/metrics/calibration.py:97](../../../../evaluation/metrics/calibration.py#L97)
+**Exact API:** {py:obj}`evaluation.metrics.calibration.plot_reliability_diagram` · **Source:** [evaluation/metrics/calibration.py:105](../../../../evaluation/metrics/calibration.py#L105)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  report: Report used by the operation described above.
-  ax: Ax used by the operation described above.
+  report: Report object to render.
+  ax: Matplotlib axes to draw on.
   ```
 
 - **Returns:**
 
   ```text
-  Result of draw the reliability diagram; returns the matplotlib Axes.
+  Matplotlib axes with the reliability curve and the diagonal reference.
   ```
 
 **Observed usage:**
@@ -181,14 +187,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a compact, human-readable calibration summary.
 
-**Exact API:** {py:obj}`evaluation.metrics.calibration.CalibrationReport.summary` · **Source:** [evaluation/metrics/calibration.py:31](../../../../evaluation/metrics/calibration.py#L31)
+**Exact API:** {py:obj}`evaluation.metrics.calibration.CalibrationReport.summary` · **Source:** [evaluation/metrics/calibration.py:36](../../../../evaluation/metrics/calibration.py#L36)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Text returned by ``summary``.
+  One-line summary of the ECE and Brier score.
   ```
 
 **Observed usage:**
@@ -209,7 +215,7 @@ def test_calibration_report_clips_probabilities_and_omits_empty_bins() -> None:
     assert "bins=2  n=2" in report.summary()
 ```
 
-2. [production caller: `plot_reliability_diagram`](../../../../evaluation/metrics/calibration.py#L127)
+2. [production caller: `plot_reliability_diagram`](../../../../evaluation/metrics/calibration.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

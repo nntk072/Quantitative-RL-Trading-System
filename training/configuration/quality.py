@@ -19,14 +19,17 @@ _MISSING = object()
 
 
 def _override_type_matches(expected: object, value: object) -> bool:
-    """Process type matches.
+    """Return whether an override value has a type compatible with the default it replaces.
+
+    ``None`` on either side always matches. ``bool`` and ``int`` must match exactly, ``float`` accepts ``int`` or
+    ``float``, and other types use ``isinstance``.
 
     Args:
-        expected: Expected used by the operation described above.
-        value: Value to process.
+        expected: Default value from the base configuration.
+        value: Override value from the registry.
 
     Returns:
-        Whether override type matches meets the requested condition.
+        ``True`` when the override type is compatible with the default.
     """
     if expected is None or value is None:
         return True
@@ -40,10 +43,14 @@ def _override_type_matches(expected: object, value: object) -> bool:
 
 
 def _validate_override_schema(registry: DictConfig) -> None:
-    """Reject registry typos and type drift against the canonical default config.
+    """Reject registry typos and type drift by checking variant overrides and resource contracts against the default config.
 
     Args:
-        registry: Registry used by the operation described above.
+        registry: Quality registry mapping whose variants are checked.
+
+    Raises:
+        ValueError: When an override path does not exist in ``config/base/default.yaml``, its type differs from the default,
+            or a resource contract is not a map, has unknown keys, or has an invalid field type or value.
     """
     from configuration import load_config
 
@@ -105,13 +112,18 @@ def _validate_override_schema(registry: DictConfig) -> None:
 
 
 def load_quality_registry(path: str | Path = DEFAULT_QUALITY_REGISTRY) -> DictConfig:
-    """Load and validate learning-quality comparison families.
+    """Load and validate the learning-quality comparison registry.
 
     Args:
-        path: Path to the input file or directory.
+        path: Registry YAML path.
 
     Returns:
-        Validated quality comparison registry.
+        The validated registry mapping.
+
+    Raises:
+        TypeError: When the registry root is not a mapping.
+        ValueError: When it has no families, a family lacks an ID, domain, or variants, a variant ID is missing or
+            duplicated, a parent is unknown or declared later, or the development control is missing or unknown.
     """
     loaded = OmegaConf.load(Path(path))
     if not isinstance(loaded, DictConfig):
@@ -155,14 +167,18 @@ def get_quality_variant(
     variant_id: str,
     path: str | Path = DEFAULT_QUALITY_REGISTRY,
 ) -> tuple[str, DictConfig]:
-    """Return the owning comparison family and dot-key overrides for one registered variant.
+    """Return the owning comparison family and the dotted-key overrides of one registered variant.
 
     Args:
-        variant_id: Text or path value identifying the variant id.
-        path: Path to the input file or directory.
+        variant_id: Registered variant ID.
+        path: Registry YAML path.
 
     Returns:
-        Values returned by ``get_quality_variant``, in the declared order.
+        ``(family_id, overrides)``.
+
+    Raises:
+        KeyError: When the variant ID is not registered.
+        ValueError: When the variant's overrides are not a map.
     """
     registry = load_quality_registry(path)
     for family in registry.families:
@@ -176,13 +192,16 @@ def get_quality_variant(
 
 
 def quality_variant_metadata(variant_id: str) -> dict[str, str | None]:
-    """Return comparison family, direct parent, and status for provenance records.
+    """Return the provenance fields of one registered variant.
 
     Args:
-        variant_id: Text or path value identifying the variant id.
+        variant_id: Registered variant ID.
 
     Returns:
-        Mapping from ``str`` keys to ``str | None`` values.
+        Mapping with the variant ``id``, its ``family`` and ``domain``, its direct ``parent`` (``None`` for roots), and its status.
+
+    Raises:
+        KeyError: When the variant ID is not registered.
     """
     registry = load_quality_registry()
     for family in registry.families:
@@ -200,13 +219,16 @@ def quality_variant_metadata(variant_id: str) -> dict[str, str | None]:
 
 
 def quality_variant_resource_contract(variant_id: str) -> dict[str, bool | int]:
-    """Return validated runtime resource constraints for a quality variant.
+    """Return the validated runtime resource constraints of one registered variant.
 
     Args:
-        variant_id: Text or path value identifying the variant id.
+        variant_id: Registered variant ID.
 
     Returns:
-        Whether quality variant resource contract meets the requested condition.
+        The contract mapping, with integer fields kept as ``int`` and other values as ``bool``.
+
+    Raises:
+        KeyError: When the variant ID is not registered.
     """
     registry = load_quality_registry()
     for family in registry.families:
@@ -227,13 +249,17 @@ def validate_quality_resource_shape(
     effective_n_envs: int,
     aggregate_rollout_steps: int,
 ) -> None:
-    """Fail closed when resource scaling or CLI overrides change a rollout arm.
+    """Stop a quality rollout arm whose resource scaling or CLI overrides would change its rollout shape.
 
     Args:
-        variant_id: Text or path value identifying the variant id.
-        requested_n_envs: Numeric value used for the requested n envs.
-        effective_n_envs: Numeric value used for the effective n envs.
-        aggregate_rollout_steps: Number specifying the aggregate rollout steps for this operation.
+        variant_id: Registered variant ID whose contract is checked.
+        requested_n_envs: Environment count requested on the command line or in the config.
+        effective_n_envs: Environment count after resource scaling.
+        aggregate_rollout_steps: Aggregate rollout length of the run.
+
+    Raises:
+        ValueError: When the requested or effective environment count, or the aggregate rollout length, differs from the
+            variant's contract.
     """
     contract = quality_variant_resource_contract(variant_id)
     expected_n_envs = contract.get("expected_n_envs")
@@ -258,14 +284,23 @@ def validate_quality_resource_shape(
 
 
 def apply_quality_variant(cfg: DictConfig, variant_id: str) -> DictConfig:
-    """Apply a complete resolved parent lineage, refusing an unselected winner.
+    """Apply the complete resolved parent lineage of a selectable quality variant to a configuration.
+
+    Overrides are applied from the root ancestor down to the variant. The result records the variant ID in
+    ``quality_variant_id``. A parent named ``*_winner`` must be resolved by an earlier comparison, so it is refused.
 
     Args:
-        cfg: Run configuration used by this operation.
-        variant_id: Text or path value identifying the variant id.
+        cfg: Base run configuration; it is copied, not modified.
+        variant_id: Registered variant ID to apply.
 
     Returns:
-        Result of apply a complete resolved parent lineage, refusing an unselected winner.
+        A copy of ``cfg`` with the lineage overrides applied.
+
+    Raises:
+        KeyError: When the variant ID is not registered.
+        ValueError: When a parent is unresolved, the variant status is not selectable, an override path is missing from the
+            base config, or an override type differs from the base value.
+        TypeError: When the copied base configuration is not a mapping.
     """
     registry = load_quality_registry()
     variants = {

@@ -71,7 +71,7 @@ class CI:
         """Return the lower and upper confidence limits as a pair.
 
         Returns:
-            Values returned by ``as_tuple``, in the declared order.
+            ``(low, point, high)`` in that order.
         """
         return (self.lower, self.estimate, self.upper)
 
@@ -92,14 +92,14 @@ def bootstrap_ci(
 
     Args:
         values: Values to process, in input order.
-        stat_fn: Stat fn used by the operation described above.
+        stat_fn: Statistic computed on each bootstrap resample.
         n_boot: Numeric value used for the n boot.
         level: Numeric value used for the level.
         rng_seed: Numeric value used for the rng seed.
         block_len: Numeric value used for the block len.
 
     Returns:
-        Result of percentile bootstrap CI for ``stat_fn(values)``.
+        Percentile bootstrap confidence interval for ``stat_fn(values)``.
     """
     _validate_bootstrap_parameters(n_boot, level, block_len)
     arr = _finite_vector(values, "values")
@@ -146,16 +146,20 @@ def paired_metric_difference_ci(
     this is within-path uncertainty, separate from paired-seed uncertainty.
 
     Args:
-        treatment_returns: Treatment returns used by the operation described above.
-        control_returns: Control returns used by the operation described above.
-        stat_fn: Stat fn used by the operation described above.
+        treatment_returns: Treatment-arm per-bar returns.
+        control_returns: Control-arm per-bar returns.
+        stat_fn: Statistic applied to both arms; the CI is for the difference.
         n_boot: Numeric value used for the n boot.
         level: Numeric value used for the level.
         rng_seed: Numeric value used for the rng seed.
         block_len: Numeric value used for the block len.
 
     Returns:
-        Result of moving-block CI for treatment minus control on aligned returns.
+        Moving-block CI for ``stat_fn(treatment)`` minus ``stat_fn(control)`` on aligned returns.
+
+    Raises:
+        ValueError: If the treatment and control return series are not one-dimensional or differ in
+            length.
     """
     _validate_bootstrap_parameters(n_boot, level, block_len)
     treatment = _finite_vector(treatment_returns, "treatment_returns")
@@ -191,11 +195,14 @@ def sharpe_stat(
     """Sharpe of bar returns (annualisation matching evaluation/metrics).
 
     Args:
-        returns: Returns used by the operation described above.
+        returns: Per-bar simple returns.
         periods_per_year: Numeric value used for the periods per year.
 
     Returns:
-        Numeric result returned by ``sharpe_stat``.
+        Annualised Sharpe ratio of ``returns``, or NaN when it is undefined.
+
+    Raises:
+        ValueError: If ``periods_per_year`` is not positive.
     """
     r = _finite_vector(returns, "returns")
     if periods_per_year <= 0:
@@ -209,11 +216,14 @@ def sortino_stat(
     """Sortino of bar returns (downside deviation vs. zero).
 
     Args:
-        returns: Returns used by the operation described above.
+        returns: Per-bar simple returns.
         periods_per_year: Numeric value used for the periods per year.
 
     Returns:
-        Numeric result returned by ``sortino_stat``.
+        Annualised Sortino ratio of ``returns``, or NaN when it is undefined.
+
+    Raises:
+        ValueError: If ``periods_per_year`` is not positive.
     """
     r = _finite_vector(returns, "returns")
     if periods_per_year <= 0:
@@ -228,7 +238,7 @@ def max_drawdown_stat(equity: NDArray[np.float64]) -> float:
         equity: Current account equity in account currency.
 
     Returns:
-        Numeric result returned by ``max_drawdown_stat``.
+        Maximum peak-to-trough drawdown of ``equity``, as a fraction.
     """
     eq = np.asarray(equity, dtype=np.float64)
     if eq.size == 0:
@@ -240,10 +250,10 @@ def win_rate_stat(trade_pnls: NDArray[np.float64]) -> float:
     """Fraction of winning trades.
 
     Args:
-        trade_pnls: Trade pnls used by the operation described above.
+        trade_pnls: Net PnL per completed trade.
 
     Returns:
-        Numeric result returned by ``win_rate_stat``.
+        Share of ``trade_pnls`` that are strictly positive.
     """
     pnls = np.asarray(trade_pnls, dtype=np.float64)
     if pnls.size == 0:
@@ -268,16 +278,20 @@ def metrics_with_ci(
     *levels* would create impossible crashes in monotonic runs.
 
     Args:
-        equity_curve: Equity curve used by the operation described above.
-        trade_pnls: Trade pnls used by the operation described above.
+        equity_curve: Equity curve, one value per bar.
+        trade_pnls: Net PnL per completed trade.
         periods_per_year: Numeric value used for the periods per year.
         n_boot: Numeric value used for the n boot.
         level: Numeric value used for the level.
         rng_seed: Numeric value used for the rng seed.
-        initial_balance: Initial balance used by the operation described above.
+        initial_balance: Starting account balance in USD.
 
     Returns:
-        Mapping from ``str`` keys to ``CI`` values.
+        Bootstrap confidence intervals keyed by metric name: Sharpe, Sortino, max drawdown and win rate.
+
+    Raises:
+        ValueError: If ``periods_per_year`` is not positive, an equity value is not positive, or
+            ``initial_balance`` is not finite and positive.
     """
     if periods_per_year <= 0:
         raise ValueError("periods_per_year must be positive")
@@ -297,10 +311,10 @@ def metrics_with_ci(
         """Rebuild an equity path from sampled returns and measure drawdown.
 
         Args:
-            sample: Sample used by the operation described above.
+            sample: Sample of observations to resample.
 
         Returns:
-            Numeric result returned by ``reconstructed_drawdown``.
+            Maximum drawdown of the reconstructed equity path.
         """
         if eq.size == 0:
             return float("nan")

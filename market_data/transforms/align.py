@@ -35,13 +35,18 @@ def timeframe_close_times(
     known close. Daily bars keep their broker-midnight boundary.
 
     Args:
-        bars: Market bars to process.
-        timeframe: Text or path value identifying the timeframe.
-        scheduled_closes: Key-value data used for the scheduled closes.
-        session_start: Text or path value identifying the session start.
+        bars: Open-stamped bars; the index holds each bar's open time.
+        timeframe: Timeframe label such as ``M5``; matched case-insensitively.
+        scheduled_closes: Optional mapping of local ``YYYY-MM-DD`` date to the scheduled NY close
+            ``HH:MM`` time. When empty or ``None``, no bar is clipped.
+        session_start: ``HH:MM`` time; bars opening before it on a date are never clipped.
 
     Returns:
-        Result of return bar close timestamps from open-stamped bars and the session calendar.
+        Series named ``availability_time`` indexed like ``bars``: the time each bar becomes
+        complete and therefore usable.
+
+    Raises:
+        ValueError: If ``timeframe`` is not one of the supported labels.
     """
     tf = str(timeframe).upper()
     if tf not in _TIMEFRAME_DURATION:
@@ -66,14 +71,14 @@ def timeframe_close_times(
 
 
 def _prefix_cols(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
-    """Process cols.
+    """Return a copy of ``df`` with every column renamed to ``<prefix>_<column>``.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        prefix: Text or path value identifying the prefix.
+        df: Frame to rename. It is not modified.
+        prefix: Prefix prepended to each column name.
 
     Returns:
-        DataFrame returned by ``_prefix_cols``.
+        The renamed copy.
     """
     df = df.copy()
     df.columns = [f"{prefix}_{c}" for c in df.columns]
@@ -89,24 +94,29 @@ def align_timeframes(
 ) -> pd.DataFrame:
     """Merge higher-TF DataFrames into the M1 spine causally.
 
-    By default each higher-TF series is shifted one bar so M1 at time t sees
-    the last fully closed HTF candle, never the still-forming one. Callers
-    that already shift (Chain F FVG/IFVG) must pass ``completed_bars=False``
-    or align without this helper.
+    A higher-timeframe value becomes available only after its bar closes, and is carried onto
+    M1 rows by forward fill; nothing is backward filled. With ``completed_bars=True`` and no
+    ``availability_times``, each higher-TF frame is shifted one row so M1 at time t sees the
+    last fully closed HTF candle, never the still-forming one. Callers whose inputs already carry
+    the shift must pass ``completed_bars=False`` or align without this helper.
 
     Args:
         m1: M1 DataFrame (reference spine); must have a tz-aware DatetimeIndex.
         higher: Dict mapping timeframe label (e.g. ``"M5"``) to the corresponding
-            bar DataFrame.
+            bar DataFrame. ``None`` or empty frames are skipped.
         prefix: Optional column prefix (e.g. symbol name).
-        completed_bars: If True (default), ``shift(1)`` before ffill.
+        completed_bars: If True (default), ``shift(1)`` before ffill. Ignored for a timeframe
+            that has ``availability_times``.
         availability_times: Optional per-timeframe close timestamps indexed like ``higher[tf]``.
             A feature becomes visible on the M1 spine at its close timestamp. This
             handles gaps and shortened final bars without using the next observed
-            HTF row as a proxy for the close.
+            HTF row as a proxy for the close. Rows with missing close times are dropped.
+            When two rows share a close time, the last one is kept.
 
     Returns:
-        DataFrame returned by ``align_timeframes``.
+        Copy of ``m1`` with each higher-TF column added as ``<tf>_<column>``, or
+        ``<prefix>_<tf>_<column>`` when ``prefix`` is set. Higher-TF rows that precede an M1 row
+        supply its value; M1 rows before the first available value are missing.
     """
     result = m1.copy()
     if prefix:
@@ -139,15 +149,18 @@ def join_symbols(
 ) -> pd.DataFrame:
     """Join secondary (e.g. US500) columns onto the primary (US100) spine.
 
-    Uses ``merge_asof`` (causal: secondary bar must be ≤ primary bar time).
+    Uses ``merge_asof`` with ``direction="backward"``: each primary row takes the latest secondary
+    row stamped at or before it. That matches on timestamps only; this function does not delay
+    secondary values until the secondary bar closes, so callers align bar timeframes beforehand.
+    Both frames are expected to have a ``datetime`` index.
 
     Args:
-        primary: Tabular data used for the primary.
-        secondary: Tabular data used for the secondary.
-        secondary_prefix: Text or path value identifying the secondary prefix.
+        primary: Primary-symbol bars; the returned rows follow its sorted index.
+        secondary: Secondary-symbol bars. It is not modified.
+        secondary_prefix: Prefix added to secondary columns; also the suffix for names that collide.
 
     Returns:
-        DataFrame returned by ``join_symbols``.
+        Primary rows with prefixed secondary columns, indexed by ``datetime``.
     """
     sec = secondary.copy()
     sec = _prefix_cols(sec, secondary_prefix)

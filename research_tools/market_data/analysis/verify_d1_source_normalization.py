@@ -42,6 +42,15 @@ def _sha256(path: Path) -> str:
 def _load_timeframes(
     cache_root: Path, symbol: str, timeframes: list[str]
 ) -> dict[str, pd.DataFrame]:
+    """Load and concatenate the cached timeframe files for one symbol.
+
+    Returns:
+        The bars for each requested timeframe, indexed by timestamp.
+
+    Raises:
+        FileNotFoundError: If a timeframe has no cache files.
+        ValueError: If a timeframe cache has duplicate timestamps.
+    """
     frames: dict[str, pd.DataFrame] = {}
     for timeframe in timeframes:
         parts = []
@@ -83,6 +92,19 @@ def _availability(
 
 
 def verify(run_dir: Path, output_path: Path) -> dict[str, Any]:
+    """Verify the D1 source normalization for a run and write the verification report.
+
+    Args:
+        run_dir: Training run directory that contains ``config.yaml``, ``run_manifest.json``, and ``training/trades.csv``.
+        output_path: JSON report destination. Parent directories are created and an existing file is overwritten.
+
+    Returns:
+        The verification report dict.
+
+    Raises:
+        TypeError: If the run config is not a mapping.
+        ValueError: If the open events contain missing decision timestamps.
+    """
     config_path = run_dir / "config.yaml"
     manifest_path = run_dir / "run_manifest.json"
     trades_path = run_dir / "training" / "trades.csv"
@@ -155,6 +177,11 @@ def verify(run_dir: Path, output_path: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Run the D1 source normalization verification and return its exit status.
+
+    Returns:
+        Process exit status (``int``). ``0`` after the verification report has been written and printed to stdout.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

@@ -78,6 +78,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
       - entry_trigger_type: Type of trigger ('retest', 'ltf_fvg', 'close_through')
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``bars`` and ``ifvg_df`` do not have identical indexes.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_entry_trigger_returns_expected_columns`](../../../../tests/unit/features/test_po3_config.py#L202)
@@ -119,7 +125,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Detect FVG on higher timeframe and map back to M1 bars.
 
-**Exact API:** {py:obj}`features.po3.trigger_rules.detect_htf_fvg` · **Source:** [features/po3/trigger_rules.py:210](../../../../features/po3/trigger_rules.py#L210)
+**Exact API:** {py:obj}`features.po3.trigger_rules.detect_htf_fvg` · **Source:** [features/po3/trigger_rules.py:211](../../../../features/po3/trigger_rules.py#L211)
 
 **Inputs and outputs:**
 
@@ -186,7 +192,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Detect IFVG on lower timeframe and map back to primary timeframe bars.
 
-**Exact API:** {py:obj}`features.po3.trigger_rules.detect_ltf_ifvg` · **Source:** [features/po3/trigger_rules.py:289](../../../../features/po3/trigger_rules.py#L289)
+**Exact API:** {py:obj}`features.po3.trigger_rules.detect_ltf_ifvg` · **Source:** [features/po3/trigger_rules.py:288](../../../../features/po3/trigger_rules.py#L288)
 
 **Inputs and outputs:**
 
@@ -255,7 +261,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Unified PO3 entry detection combining HTF FVG, LTF IFVG, and entry triggers.
 
-**Exact API:** {py:obj}`features.po3.trigger_rules.detect_po3_entries` · **Source:** [features/po3/trigger_rules.py:372](../../../../features/po3/trigger_rules.py#L372)
+**Exact API:** {py:obj}`features.po3.trigger_rules.detect_po3_entries` · **Source:** [features/po3/trigger_rules.py:368](../../../../features/po3/trigger_rules.py#L368)
 
 **Inputs and outputs:**
 

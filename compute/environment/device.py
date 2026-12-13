@@ -10,11 +10,10 @@ import torch
 
 _GiB = 1024**3
 # SubprocVecEnv workers import torch and copy the full feature/environment
-# state. Steady-state 32-worker RSS was ~2.4 GiB/worker, but forkserver pickle
-# spawn peaks higher: 64 workers @ 256G Slurm OOM'd mid-unpickle on the PO3
-# full feature matrix. Plan at 4 GiB/worker so 256G caps at 32 and 512G fits 64.
-# Keep the frames-path allowance conservative. The bundle path measured about
-# 90 MiB/worker on the full train split; 128 MiB retains headroom.
+# state. Steady-state RSS was ~2.4 GiB/worker, but forkserver pickle spawn peaks
+# higher: 64 workers @ 256G Slurm OOM'd mid-unpickle. Plan at 4 GiB/worker so
+# 256G caps at 32 and 512G fits 64. The bundle path measured ~90 MiB/worker; 128 MiB
+# retains headroom.
 _WORKER_RAM_BYTES = 4 * _GiB
 _BUNDLE_WORKER_RAM_BYTES = 128 * 1024**2
 _RAM_HEADROOM_BYTES = int(1.5 * _GiB)
@@ -39,7 +38,10 @@ def get_device(config_device: str | None = None) -> torch.device:
             * Any other string raises ``ValueError``.
 
     Returns:
-        torch.device:
+        The resolved torch device.
+
+    Raises:
+        ValueError: If ``config_device`` is not a valid torch device string.
     """
     if not config_device or config_device.lower() == "auto":
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -77,7 +79,7 @@ def suggest_n_envs(
         worker_ram_bytes: Optional measured memory estimate for each environment worker.
 
     Returns:
-        int:
+        Power-of-two environment count, at least 1; 1 when ``requested`` is 1 or less.
     """
     if requested <= 1:
         return 1
@@ -101,11 +103,12 @@ def suggest_n_steps(*, current: int, vram_bytes: int | None) -> int:
     """Grow the PPO rollout so A100-class cards get larger update buffers.
 
     Args:
-        current: Numeric value used for the current.
-        vram_bytes: Vram bytes used by the operation described above.
+        current: Configured PPO ``n_steps``.
+        vram_bytes: GPU VRAM in bytes, or ``None`` on CPU.
 
     Returns:
-        Numeric result returned by ``suggest_n_steps``.
+        ``current`` raised to 4096 for 16 GiB or more of VRAM and 8192 for 35 GiB or more;
+        unchanged on CPU or smaller GPUs.
     """
     if vram_bytes is None:
         return current
@@ -134,7 +137,7 @@ def suggest_batch_size(
         arch: Encoder name; ``transformer`` is treated as the heavy model.
 
     Returns:
-        int:
+        Minibatch size that evenly divides the effective rollout (a power-of-two divisor).
     """
     rollout = n_steps if n_envs <= 1 else max(1, n_steps // n_envs) * n_envs
     if vram_bytes is None or rollout <= 0:
@@ -150,7 +153,7 @@ def suggest_batch_size(
     elif vram_bytes >= 8 * _GiB:
         want = 1024 if heavy else 512
     else:
-        # 6 GB laptop: 12-layer transformer + Adam barely fits.
+        # The heavy transformer plus Adam state barely fits on small GPUs, so it gets the smaller batch.
         want = 512 if heavy else 1024
     want = min(max(current, want), rollout)
     return _largest_divisor_pow2(rollout, want)
@@ -160,11 +163,11 @@ def suggest_n_epochs(*, current: int, has_cuda: bool) -> int:
     """More PPO epochs per rollout keeps the GPU busy while envs catch up.
 
     Args:
-        current: Numeric value used for the current.
-        has_cuda: Whether to enable or require the has cuda.
+        current: Configured PPO ``n_epochs``.
+        has_cuda: Whether training runs on a CUDA device.
 
     Returns:
-        Numeric result returned by ``suggest_n_epochs``.
+        ``max(current, 15)`` on CUDA, otherwise ``current``.
     """
     if not has_cuda:
         return current
@@ -180,15 +183,23 @@ def scale_training_cfg(
 ) -> None:
     """Mutate ``cfg`` in place with RAM/VRAM-aware PPO/SAC throughput settings.
 
+    Reads host, cgroup, and Slurm memory and CPU limits and, on CUDA, VRAM, then
+    sets ``cfg.env.n_envs``, ``cfg.ppo.n_steps``, ``cfg.ppo.n_epochs``, and
+    ``cfg.ppo.batch_size``. ``QUANT_RL_MAX_N_ENVS`` caps the environment count.
     Research comparisons can preserve their declared PPO geometry. In that
-    mode, reject an environment count that exceeds the estimated host-memory
-    capacity rather than silently changing the comparison arm.
+    mode, ``cfg`` is left unchanged and an environment count that exceeds the
+    estimated host-memory capacity is rejected rather than silently changing
+    the comparison arm.
 
     Args:
-        cfg: Run configuration used by this operation.
-        device: Compute device on which to perform the operation.
-        arch: Text or path value identifying the arch.
-        preserve_ppo_geometry: Whether to enable or require the preserve ppo geometry.
+        cfg: Run configuration with ``env`` and ``ppo`` sections; modified in place.
+        device: Training device; its VRAM drives the CUDA scaling.
+        arch: Encoder name; ``transformer`` is treated as the heavy model.
+        preserve_ppo_geometry: Reject instead of scale when the requested ``n_envs`` does not fit.
+
+    Raises:
+        ValueError: If ``preserve_ppo_geometry`` is set and the requested ``n_envs``
+            exceeds the estimated or ``QUANT_RL_MAX_N_ENVS`` capacity.
     """
     total_ram, avail_ram = _read_meminfo()
     cgroup_memory = _read_cgroup_memory_limit()
@@ -250,22 +261,20 @@ def scale_training_cfg(
         vram_bytes=vram,
         arch=arch,
     )
-    # SAC updates from a replay buffer; its minibatch is independent of PPO's
-    # rollout geometry. Keep the explicit SAC setting instead of inflating it
-    # to fill VRAM based on PPO's (n_steps * n_envs) batch. Large automatic
-    # SAC batches can multiply update cost and make fixed-step experiment runs
-    # impractical without improving the environment-step budget.
+    # SAC settings are deliberately not scaled: its minibatch comes from a replay
+    # buffer, independent of PPO's rollout geometry.
 
 
 def _gpu_n_envs_target(vram_bytes: int, available_ram_bytes: int) -> int:
     """VRAM class ceiling, with host-RAM tiers on datacenter GPUs.
 
     Args:
-        vram_bytes: Numeric value used for the vram bytes.
-        available_ram_bytes: Numeric value used for the available ram bytes.
+        vram_bytes: GPU VRAM in bytes.
+        available_ram_bytes: Effective available host RAM in bytes, used for 70 GiB or larger GPUs.
 
     Returns:
-        Numeric result returned by ``_gpu_n_envs_target``.
+        Target environment count: 32, 64, or 128 by RAM tier for 70 GiB or larger GPUs;
+        16 for 35 GiB or more; otherwise 8.
     """
     if vram_bytes >= 70 * _GiB:
         for min_ram, target in _N_ENVS_RAM_TIERS:
@@ -280,13 +289,13 @@ def _gpu_n_envs_target(vram_bytes: int, available_ram_bytes: int) -> int:
 
 
 def _floor_power_of_two(n: int) -> int:
-    """Process power of two.
+    """Round ``n`` down to a power of two.
 
     Args:
-        n: Numeric value used for the n.
+        n: Positive integer.
 
     Returns:
-        Numeric result returned by ``_floor_power_of_two``.
+        Largest power of two not above ``n``; 1 when ``n`` is below 2.
     """
     p = 1
     while p * 2 <= n:
@@ -295,14 +304,14 @@ def _floor_power_of_two(n: int) -> int:
 
 
 def _largest_divisor_pow2(rollout: int, cap: int) -> int:
-    """Process divisor pow2.
+    """Find the largest power of two that divides ``rollout`` and is at most ``cap``.
 
     Args:
-        rollout: Numeric value used for the rollout.
-        cap: Numeric value used for the cap.
+        rollout: Rollout size to divide.
+        cap: Upper bound on the divisor.
 
     Returns:
-        Numeric result returned by ``_largest_divisor_pow2``.
+        The divisor, or 1 if none larger exists.
     """
     best = 1
     cand = 1
@@ -314,10 +323,10 @@ def _largest_divisor_pow2(rollout: int, cap: int) -> int:
 
 
 def _read_meminfo() -> tuple[int, int]:
-    """Read meminfo.
+    """Read host memory from ``/proc/meminfo``.
 
     Returns:
-        Values returned by ``_read_meminfo``, in the declared order.
+        ``MemTotal`` and ``MemAvailable`` in bytes; 0 for a value that cannot be read.
     """
     total = 0
     available = 0
@@ -341,7 +350,8 @@ def _read_cgroup_memory_limit() -> tuple[int, int] | None:
     cannot exceed the job allocation.
 
     Returns:
-        Values returned by ``_read_cgroup_memory_limit``, in the declared order.
+        Memory limit and current usage in bytes from the first finite, positive
+        limit found, or ``None`` when no cgroup limit applies.
     """
     candidates = [
         (Path("/sys/fs/cgroup/memory.max"), Path("/sys/fs/cgroup/memory.current")),
@@ -381,7 +391,7 @@ def _read_cgroup_cpu_count() -> int | None:
     """Return the CPU quota as a worker cap, when a quota is configured.
 
     Returns:
-        Result of return the CPU quota as a worker cap, when a quota is configured.
+        The quota divided by the period, at least 1, or ``None`` when no finite quota is configured.
     """
     paths = [Path("/sys/fs/cgroup/cpu.max")]
     cgroup_dir = _current_cgroup_dir()
@@ -405,7 +415,7 @@ def _current_cgroup_dir() -> Path | None:
     """Resolve this process's cgroup v2 directory, if available.
 
     Returns:
-        Path returned by ``_current_cgroup_dir``.
+        Directory under ``/sys/fs/cgroup`` for the unified (v2) hierarchy, or ``None`` if unavailable.
     """
     try:
         for line in Path("/proc/self/cgroup").read_text(encoding="utf-8").splitlines():
@@ -421,7 +431,7 @@ def _read_slurm_memory_limit() -> int | None:
     """Return a Slurm memory allocation in bytes, when exported by Slurm.
 
     Returns:
-        Result of return a Slurm memory allocation in bytes, when exported by Slurm.
+        Bytes parsed from ``SLURM_MEM_PER_NODE`` or ``SLURM_MEM_PER_CPU``, or ``None`` if unset or invalid.
     """
     value = os.environ.get("SLURM_MEM_PER_NODE") or os.environ.get("SLURM_MEM_PER_CPU")
     if not value:
@@ -444,7 +454,7 @@ def _read_slurm_cpu_limit() -> int | None:
     """Return Slurm's allocated CPU count, when exported by Slurm.
 
     Returns:
-        Result of return Slurm's allocated CPU count, when exported by Slurm.
+        ``SLURM_CPUS_PER_TASK`` as an integer of at least 1, or ``None`` if unset or invalid.
     """
     value = os.environ.get("SLURM_CPUS_PER_TASK")
     try:

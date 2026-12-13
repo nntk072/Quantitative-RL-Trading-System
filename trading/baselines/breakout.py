@@ -38,7 +38,13 @@ class MultiLevelBreakoutStrategy(BaseStrategy):
             volume_spike_threshold: Minimum spike ratio for entries.
             atr_period: Lookback for the trailing stop distance.
             atr_stop_mult: Stop distance in ATR multiples.
-            size: Fraction of capital allocated per entry.
+            size: Fraction of capital allocated per entry, in ``[0, 1]``.
+
+        Raises:
+            ValueError: If ``atr_period`` is not a positive integer, a numeric
+                parameter is non-finite or boolean, ``volume_spike_threshold``
+                is negative, ``atr_stop_mult`` is not positive, or ``size`` is
+                outside ``[0, 1]``.
         """
         if isinstance(atr_period, bool) or not isinstance(atr_period, int) or atr_period < 1:
             raise ValueError("atr_period must be a positive integer")
@@ -96,20 +102,27 @@ class MultiLevelBreakoutStrategy(BaseStrategy):
         stop_mult: float,
         size: float,
     ) -> NDArray[np.floating[Any]]:
-        """Walk forward once emitting per-bar actions.
+        """Walk forward once, holding a position until its ATR stop is hit.
+
+        A long enters when ``close > asian_high`` and the volume spike ratio is
+        at least ``spike_thr``; a short enters on ``close < asian_low`` with the
+        same spike condition. An open position emits ``direction * size`` each
+        bar until the close crosses ``stop_mult * ATR`` against the entry price
+        (inclusive). Bars with a non-finite Asian level cannot open a trade.
 
         Args:
-            closes: Closes used by the operation described above.
-            asian_high: Asian high used by the operation described above.
-            asian_low: Asian low used by the operation described above.
-            spike: Spike used by the operation described above.
-            atr_vals: Atr vals used by the operation described above.
-            spike_thr: Numeric value used for the spike thr.
-            stop_mult: Numeric value used for the stop mult.
-            size: Numeric value used for the size.
+            closes: Close price per bar.
+            asian_high: Asian-session high available at each bar (NaN if unknown).
+            asian_low: Asian-session low available at each bar (NaN if unknown).
+            spike: Volume divided by its 20-bar mean per bar (``inf`` when
+                volume is unavailable).
+            atr_vals: ATR per bar used for the stop distance.
+            spike_thr: Minimum spike ratio for an entry.
+            stop_mult: Stop distance in ATR multiples.
+            size: Action magnitude while in a position.
 
         Returns:
-            Array returned by ``_simulate``.
+            Per-bar actions: ``+size`` long, ``-size`` short, ``0.0`` flat.
         """
         actions = np.zeros(len(closes), dtype=float)
         pos_dir = 0.0
@@ -137,12 +150,12 @@ class MultiLevelBreakoutStrategy(BaseStrategy):
         return actions
 
     def _signal(self, idx: int) -> float:
-        """Process MultiLevelBreakoutStrategy.
+        """Return the precomputed breakout action for bar ``idx``.
 
         Args:
-            idx: Numeric value used for the idx.
+            idx: Absolute bar index.
 
         Returns:
-            Numeric result returned by ``_signal``.
+            Action in ``[-size, size]`` from the walk-forward simulation.
         """
         return float(self._signals[idx])

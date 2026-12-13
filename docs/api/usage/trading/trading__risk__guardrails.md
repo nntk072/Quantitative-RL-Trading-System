@@ -8,7 +8,7 @@ This page contains 18 public callable records owned by `trading.risk.guardrails`
 
 **Purpose:** Training-compatible account guardrails for daily and total loss limits.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails` · **Source:** [trading/risk/guardrails.py:83](../../../../trading/risk/guardrails.py#L83)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails` · **Source:** [trading/risk/guardrails.py:87](../../../../trading/risk/guardrails.py#L87)
 
 **Inputs and outputs:**
 
@@ -203,7 +203,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether any configured account guardrail is breached.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.any_breach` · **Source:** [trading/risk/guardrails.py:316](../../../../trading/risk/guardrails.py#L316)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.any_breach` · **Source:** [trading/risk/guardrails.py:378](../../../../trading/risk/guardrails.py#L378)
 
 **Inputs and outputs:**
 
@@ -216,7 +216,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  True when a daily, total-loss, or trade-risk limit is exceeded.
+  True when the trailing-drawdown, daily-loss, or maximum-loss hard
+  check fires. Trade risk and the soft bricks are not included.
   ```
 
 **Observed usage:**
@@ -263,7 +264,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the first breached guardrail name, or None when all pass.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.breach_reason` · **Source:** [trading/risk/guardrails.py:327](../../../../trading/risk/guardrails.py#L327)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.breach_reason` · **Source:** [trading/risk/guardrails.py:390](../../../../trading/risk/guardrails.py#L390)
 
 **Inputs and outputs:**
 
@@ -276,7 +277,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Stable reason code for the first breach, otherwise None.
+  ``"trailing_dd"``, ``"max_drawdown"`` or ``"daily_loss"``, checked
+  in that order, otherwise None.
   ```
 
 **Observed usage:**
@@ -323,20 +325,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True (breached) if daily loss exceeds the hard limit.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_daily` · **Source:** [trading/risk/guardrails.py:229](../../../../trading/risk/guardrails.py#L229)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_daily` · **Source:** [trading/risk/guardrails.py:272](../../../../trading/risk/guardrails.py#L272)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state to test.
   ```
 
 - **Returns:**
 
   ```text
-  Whether check daily meets the requested condition.
+  True when ``daily_pnl < -limit``.
   ```
 
 **Observed usage:**
@@ -391,20 +393,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True when equity breaches the configured maximum-loss floor.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_max_drawdown` · **Source:** [trading/risk/guardrails.py:256](../../../../trading/risk/guardrails.py#L256)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_max_drawdown` · **Source:** [trading/risk/guardrails.py:307](../../../../trading/risk/guardrails.py#L307)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state to test.
   ```
 
 - **Returns:**
 
   ```text
-  Whether check max drawdown meets the requested condition.
+  True when ``equity < floor`` (strict), using ``max_loss_floor_for``.
   ```
 
 **Observed usage:**
@@ -457,20 +459,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True when the soft brick is active (no new entries).
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_daily` · **Source:** [trading/risk/guardrails.py:241](../../../../trading/risk/guardrails.py#L241)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_daily` · **Source:** [trading/risk/guardrails.py:289](../../../../trading/risk/guardrails.py#L289)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state to test.
   ```
 
 - **Returns:**
 
   ```text
-  Whether check soft daily meets the requested condition.
+  True when ``daily_pnl <= -soft_limit``; False when the soft limit is not positive.
   ```
 
 **Observed usage:**
@@ -506,20 +508,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True when the trailing-DD soft brick is active.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_trailing_dd` · **Source:** [trading/risk/guardrails.py:286](../../../../trading/risk/guardrails.py#L286)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_soft_trailing_dd` · **Source:** [trading/risk/guardrails.py:341](../../../../trading/risk/guardrails.py#L341)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state to test.
   ```
 
 - **Returns:**
 
   ```text
-  Whether check soft trailing dd meets the requested condition.
+  True when ``peak_equity - equity >= soft_trailing_dd_limit * initial_balance``;
+  always False when the soft limit is not positive.
   ```
 
 **Observed usage:**
@@ -553,21 +556,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True (breached) if *risk* $ per trade exceeds the limit.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trade_risk` · **Source:** [trading/risk/guardrails.py:301](../../../../trading/risk/guardrails.py#L301)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trade_risk` · **Source:** [trading/risk/guardrails.py:359](../../../../trading/risk/guardrails.py#L359)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  risk: Numeric value used for the risk.
-  acc: Acc used by the operation described above.
+  risk: Planned loss of the trade in account currency.
+  acc: Account state for the equity-based limit; ``None`` uses the
+      fixed ``risk_per_trade_limit``.
   ```
 
 - **Returns:**
 
   ```text
-  Whether check trade risk meets the requested condition.
+  True when ``risk > limit + 1e-9``.
   ```
 
 **Observed usage:**
@@ -617,20 +621,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return True if enabled peak-to-trough DD reaches its initial-balance cap.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trailing_dd` · **Source:** [trading/risk/guardrails.py:271](../../../../trading/risk/guardrails.py#L271)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.check_trailing_dd` · **Source:** [trading/risk/guardrails.py:322](../../../../trading/risk/guardrails.py#L322)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state to test.
   ```
 
 - **Returns:**
 
   ```text
-  Whether check trailing dd meets the requested condition.
+  True when ``peak_equity - equity >= trailing_dd_limit * initial_balance``;
+  always False when ``trailing_dd_limit`` is not positive.
   ```
 
 **Observed usage:**
@@ -685,20 +690,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the hard daily-loss threshold from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.daily_limit_for` · **Source:** [trading/risk/guardrails.py:130](../../../../trading/risk/guardrails.py#L130)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.daily_limit_for` · **Source:** [trading/risk/guardrails.py:159](../../../../trading/risk/guardrails.py#L159)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state; only ``initial_balance`` is read.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``daily_limit_for``.
+  ``initial_balance * daily_loss_limit_pct`` in account currency.
   ```
 
 **Observed usage:**
@@ -752,7 +757,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return current loss from the reference equity for the selected mode.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_drawdown_from_reference` · **Source:** [trading/risk/guardrails.py:188](../../../../trading/risk/guardrails.py#L188)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_drawdown_from_reference` · **Source:** [trading/risk/guardrails.py:217](../../../../trading/risk/guardrails.py#L217)
 
 **Inputs and outputs:**
 
@@ -794,7 +799,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the active maximum-loss floor, capped at initial equity.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_floor_for` · **Source:** [trading/risk/guardrails.py:163](../../../../trading/risk/guardrails.py#L163)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_floor_for` · **Source:** [trading/risk/guardrails.py:192](../../../../trading/risk/guardrails.py#L192)
 
 **Inputs and outputs:**
 
@@ -858,20 +863,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the maximum-loss allowance from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:152](../../../../trading/risk/guardrails.py#L152)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:181](../../../../trading/risk/guardrails.py#L181)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state; only ``initial_balance`` is read.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``max_loss_limit_for``.
+  ``initial_balance * max_loss_limit_initial_pct`` in account currency.
   ```
 
 **Observed usage:**
@@ -896,7 +901,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `max_loss_floor_for`](../../../../trading/risk/guardrails.py#L178)
+2. [production caller: `max_loss_floor_for`](../../../../trading/risk/guardrails.py#L207)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -925,22 +930,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `trading.risk.guardrails`
 
-**Purpose:** Resolve the hard per-trade threshold from current equity if selected.
+**Purpose:** Resolve the hard per-trade risk limit in account currency.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.risk_per_trade_limit_for` · **Source:** [trading/risk/guardrails.py:216](../../../../trading/risk/guardrails.py#L216)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.risk_per_trade_limit_for` · **Source:** [trading/risk/guardrails.py:245](../../../../trading/risk/guardrails.py#L245)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state supplying equity and remaining capacity.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``risk_per_trade_limit_for``.
+  The per-trade risk limit in account currency.
   ```
 
 **Observed usage:**
@@ -965,15 +970,16 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `check_trade_risk`](../../../../trading/risk/guardrails.py#L311)
+2. [production caller: `check_trade_risk`](../../../../trading/risk/guardrails.py#L372)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 def check_trade_risk(self, risk: float, acc: AccountState | None = None) -> bool:
     limit = self.risk_per_trade_limit if acc is None else self.risk_per_trade_limit_for(acc)
-    # Allow equality, including the final floating-point ulp introduced by
-    # converting an affordable stepped lot count back into dollar risk.
+    # Risk equal to the limit is allowed. The 1e-9 tolerance absorbs the final
+    # floating-point ulp from converting an affordable stepped lot count back
+    # into dollar risk.
     return float(risk) > float(limit) + 1e-9
 ```
 
@@ -990,20 +996,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the soft daily threshold from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_daily_limit_for` · **Source:** [trading/risk/guardrails.py:141](../../../../trading/risk/guardrails.py#L141)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_daily_limit_for` · **Source:** [trading/risk/guardrails.py:170](../../../../trading/risk/guardrails.py#L170)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state; only ``initial_balance`` is read.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``soft_daily_limit_for``.
+  ``initial_balance * soft_daily_loss_limit_pct`` in account currency.
   ```
 
 **Observed usage:**
@@ -1056,20 +1062,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Derive the soft maximum-loss threshold from initial equity only.
 
-**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:205](../../../../trading/risk/guardrails.py#L205)
+**Exact API:** {py:obj}`trading.risk.guardrails.FTMOGuardrails.soft_max_loss_limit_for` · **Source:** [trading/risk/guardrails.py:234](../../../../trading/risk/guardrails.py#L234)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
+  acc: Account state; only ``initial_balance`` is read.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``soft_max_loss_limit_for``.
+  ``initial_balance * soft_max_loss_limit_initial_pct`` in account currency.
   ```
 
 **Observed usage:**

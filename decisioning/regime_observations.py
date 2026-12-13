@@ -25,8 +25,14 @@ REGIME_NORMALIZATION_SEMANTICS = (
 def regime_observation_schema() -> dict[str, Any]:
     """Return stable names and semantics for the compact D1 context vector.
 
+    The features are the last completed D1 values aligned to the M1 decision
+    row, so no value is used before its day closes. Normalization statistics
+    are fit on training rows only.
+
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Schema mapping with the version, feature and mask coordinate names,
+        mask and normalization semantics, availability rule, and a SHA-256
+        ``feature_hash`` of the canonical JSON of those fields.
     """
     payload = {
         "version": "slow-regime-observation-v1",

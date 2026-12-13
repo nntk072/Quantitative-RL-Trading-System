@@ -11,7 +11,19 @@ from tools.quality.local_checks.run_evidence import read_quality_json
 
 
 def read_collected_inventory(files: list[Path]) -> list[dict[str, Any]]:
-    """Reject missing, empty, duplicated or inconsistent worker inventories."""
+    """Reject missing, empty, duplicated or inconsistent worker inventories.
+
+    Args:
+        files: Inventory JSON files written by the workers. Each holds a list of rows with a
+            ``nodeid`` key.
+
+    Returns:
+        Inventory rows sorted by ``nodeid``, shared by every file that was read.
+
+    Raises:
+        ValueError: If there are no inventory files, the inventory is empty or duplicated, or
+            workers collected different tests.
+    """
     if not files:
         raise ValueError("No inventory files")
     result: list[dict[str, Any]] | None = None
@@ -28,7 +40,21 @@ def read_collected_inventory(files: list[Path]) -> list[dict[str, Any]]:
 
 
 def validate_test_receipts(path: Path, expected: set[str]) -> dict[str, dict[str, Any]]:
-    """Require every collected test to have a unique and valid execution receipt."""
+    """Require every collected test to have a unique and valid execution receipt.
+
+    Args:
+        path: JSON Lines receipt file with one row per test phase. Rows carry ``nodeid``, ``phase``,
+            ``outcome``, ``seconds``, and optionally ``subtest_index`` and ``xfail``.
+        expected: Node IDs collected for the run. Each one must have a complete set of receipts.
+
+    Returns:
+        Dict mapping each node ID to its ``status`` (``passed``, ``failed``, ``skipped``, or
+        ``incomplete``) and ``seconds``, the summed setup, call, and teardown durations.
+
+    Raises:
+        ValueError: If a test or phase is unexpected, a receipt is duplicated or invalid, a duration
+            duration is invalid, or a collected test lacks execution evidence.
+    """
     phases: dict[str, dict[str, dict[str, Any]]] = {}
     subtests: dict[str, list[dict[str, Any]]] = {}
     for line in path.read_text().splitlines():

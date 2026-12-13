@@ -30,7 +30,15 @@ DEFAULT_PAGE = Path(__file__).resolve().parents[2] / "docs/architecture/dependen
 
 
 def package_imports(root: Path) -> dict[str, tuple[str, ...]]:
-    """Collect direct production-package imports with the architecture test's AST rule."""
+    """Collect direct production-package imports with the architecture test's AST rule.
+
+    Args:
+        root: Repository root that contains the package directories listed in ``PACKAGES``.
+
+    Returns:
+        Dictionary mapping each package in ``PACKAGES`` to a sorted tuple of the other production
+        packages it imports. Import names are matched on their top-level segment.
+    """
     package_set = set(PACKAGES)
     graph: dict[str, set[str]] = {package: set() for package in PACKAGES}
     for package in PACKAGES:
@@ -53,7 +61,15 @@ def package_imports(root: Path) -> dict[str, tuple[str, ...]]:
 
 
 def render_graph(root: Path) -> str:
-    """Return a deterministic Mermaid graph and relationship table."""
+    """Return a deterministic Mermaid graph and relationship table.
+
+    Args:
+        root: Repository root passed to ``package_imports``.
+
+    Returns:
+        Markdown text with a fenced Mermaid flowchart holding one ``imports`` edge per package
+        dependency, followed by a table that lists each package and the packages it imports.
+    """
     graph = package_imports(root)
     lines = ["```mermaid", "flowchart LR"]
     for package in PACKAGES:
@@ -69,7 +85,21 @@ def render_graph(root: Path) -> str:
 
 
 def replace_generated_block(document: str, rendered: str) -> str:
-    """Replace exactly one marked generated block, preserving human commentary."""
+    """Replace exactly one marked generated block, preserving human commentary.
+
+    Args:
+        document: Full text of the dependency model page. It must contain exactly one start marker
+            and one end marker, in that order.
+        rendered: Generated Markdown to place between the markers.
+
+    Returns:
+        The page text with everything between the markers replaced by ``rendered``, surrounded by
+        blank lines. Text outside the markers is unchanged.
+
+    Raises:
+        ValueError: If the page does not contain exactly one pair of generation markers, or the
+            markers are out of order.
+    """
     if document.count(START) != 1 or document.count(END) != 1:
         raise ValueError("dependency model page must contain exactly one pair of markers")
     start = document.index(START) + len(START)
@@ -80,7 +110,17 @@ def replace_generated_block(document: str, rendered: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write the generated dependency map or check its freshness."""
+    """Write the generated dependency map or check its freshness.
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``. Exactly one of
+            ``--write`` (update the generated block) or ``--check`` (report staleness) is required.
+            ``--page`` selects the page to update and defaults to ``DEFAULT_PAGE``.
+
+    Returns:
+        ``0`` after ``--write``, or when ``--check`` finds the generated graph current. ``1`` when
+        ``--check`` finds it stale; the page path is printed.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="update the generated graph")

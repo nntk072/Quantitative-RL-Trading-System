@@ -55,6 +55,14 @@ STRATEGIES = {
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes, 64 characters long.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -63,7 +71,20 @@ def sha256_file(path: Path) -> str:
 
 
 def resolve_report_path(report_path: Path, root: Path = ROOT) -> tuple[Path, Path]:
-    """Resolve a report path and require it to stay inside the repository."""
+    """Resolve a report path and require it to stay inside the repository.
+
+    Args:
+        report_path: Absolute path, or a path relative to ``root``.
+        root: Repository root the resolved report must be under. Defaults to the module
+            ``ROOT``.
+
+    Returns:
+        Tuple of ``(resolved, relative)``: the fully resolved absolute path, and that path
+        expressed relative to the resolved ``root``.
+
+    Raises:
+        ValueError: If the resolved path is not under the resolved repository root.
+    """
     root = root.resolve()
     resolved = (report_path if report_path.is_absolute() else root / report_path).resolve()
     try:
@@ -74,6 +95,16 @@ def resolve_report_path(report_path: Path, root: Path = ROOT) -> tuple[Path, Pat
 
 
 def config_for_variant(name: str) -> tuple[DictConfig, dict[str, Any]]:
+    """Load the configuration for one named variant and return it with its resolved overrides.
+
+    Args:
+        name: Variant name understood by ``resolve_variant``.
+
+    Returns:
+        Tuple of ``(cfg, resolved)``: the base configuration from ``base_config`` with the
+        variant's strategy merged and its overrides applied, and the resolved variant
+        mapping that supplies those values.
+    """
     resolved = resolve_variant(name)
     cfg: DictConfig = load_config(config_path=ROOT / str(resolved["base_config"]))
     cfg = merge_strategy_config(cfg, str(resolved["strategy"]))
@@ -81,6 +112,18 @@ def config_for_variant(name: str) -> tuple[DictConfig, dict[str, Any]]:
 
 
 def profile_key(cfg: DictConfig) -> str:
+    """Return the profile key that identifies the configuration's feature-relevant settings.
+
+    Args:
+        cfg: Loaded configuration. Its ``features`` section and the timezone keys
+            ``data.tz``, ``data.timestamp_clock``, ``session.tz``, and
+            ``strategy.session.timezone`` are read. A missing timezone key is recorded as
+            the string ``"None"``.
+
+    Returns:
+        Hexadecimal SHA-256 digest of the sorted JSON encoding of those settings. Two
+        configurations with the same digest have the same feature-relevant settings.
+    """
     value = {
         "features": OmegaConf.to_container(cfg.features, resolve=True),
         "timezones": {
@@ -97,6 +140,16 @@ def profile_key(cfg: DictConfig) -> str:
 
 
 def digest_frame(frame: pd.DataFrame) -> str:
+    """Return a SHA-256 digest of a DataFrame's index and values.
+
+    Args:
+        frame: DataFrame to digest. Its column names, in order, and each row's
+            pandas hash, with the index included, are combined. Row order and column
+            order both change the digest.
+
+    Returns:
+        Hexadecimal SHA-256 digest of the column names and the row hashes.
+    """
     digest = hashlib.sha256()
     digest.update(json.dumps(list(frame.columns), separators=(",", ":")).encode())
     digest.update(pd.util.hash_pandas_object(frame, index=True).to_numpy().tobytes())
@@ -104,6 +157,17 @@ def digest_frame(frame: pd.DataFrame) -> str:
 
 
 def main(report_path: Path = OUT) -> None:
+    """Run the replacement fold-fit audit and write its report.
+
+    Args:
+        report_path: Report file to create; it must not already exist.
+
+    Raises:
+        FileExistsError: If ``report_path`` already exists.
+        RuntimeError: If the purged walk-forward does not produce five folds, a fold's train and
+            validation bars overlap, or
+            a fold has no validation bars for a symbol.
+    """
     report_path, report_relative_path = resolve_report_path(report_path)
     if report_path.exists():
         raise FileExistsError(f"refusing to overwrite {report_path}")
@@ -123,6 +187,15 @@ def main(report_path: Path = OUT) -> None:
     secondary_path = raw_dir / str(base.data.m1_files[secondary_symbol])
 
     def load_symbol(path: Path) -> pd.DataFrame:
+        """Load one symbol's M1 bar file into a DataFrame.
+
+        Args:
+            path: M1 bar file for one symbol, read by ``load_bars``.
+
+        Returns:
+            Cleaned bars in the base data timezone, with session labels and session IDs added
+            from the base session settings.
+        """
         bars = clean(load_bars(path), tz=str(base.data.tz))
         bars = add_session_labels(
             bars,

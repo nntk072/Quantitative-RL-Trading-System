@@ -17,7 +17,7 @@ checkpoint, and evaluation identity. A manifest establishes provenance; it
 does not establish scientific validity. Keep run-specific evidence separate
 from generated caches and transient logs.
 
-See the [artifact guide](../docs/modules/artifacts.md) and
+See the [artifact guide](../docs/reference/packages/artifacts.md) and
 [artifact reference](../docs/reference/README.md).
 
 ## Lifecycle and ownership

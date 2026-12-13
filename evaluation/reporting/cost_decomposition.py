@@ -169,6 +169,9 @@ def decompose_fill_costs(
 
     Returns:
         Cost totals and reconciliation residual, or an unavailable report.
+
+    Raises:
+        ValueError: If ``tolerance`` is not finite and positive.
     """
     if not math.isfinite(tolerance) or tolerance <= 0.0:
         raise ValueError("tolerance must be finite and positive")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from typing import Any
 
 TRADE_CASHFLOW_SCHEMA_VERSION = "trade_fill_cashflow.v2"
 FILL_COST_PROVENANCE_SCHEMA_VERSION = "fill_cost_provenance.v1"
@@ -11,16 +12,31 @@ FILL_COST_PROVENANCE_SCHEMA_VERSION = "fill_cost_provenance.v1"
 
 @dataclass(frozen=True)
 class CostModel:
-    """Holds cost parameters and computes fill costs."""
+    """Holds cost parameters and computes fill costs.
 
-    spread_points: float = 0.6  # US100 default
+    Attributes:
+        spread_points: Default bid/ask spread in price units (0.6 is the US100 default).
+        slippage_points: Adverse slippage per fill in price units.
+        commission_per_lot: Explicit commission per lot per side.
+        point_value: Account currency per price unit per contract-size unit.
+        point_size: Minimum price increment (0.01 for US100).
+    """
+
+    spread_points: float = 0.6
     slippage_points: float = 0.0
-    commission_per_lot: float = 0.0  # 0 as per spec
-    point_value: float = 1.0  # account currency per price unit per contract-size unit
-    point_size: float = 0.01  # minimum price increment (e.g., 0.01 for US100)
+    commission_per_lot: float = 0.0
+    point_value: float = 1.0
+    point_size: float = 0.01
 
     def __post_init__(self) -> None:
-        """Reject cost parameters that cannot describe valid quotes and fees."""
+        """Reject cost parameters that cannot describe valid quotes and fees.
+
+        Raises:
+            ValueError: If ``spread_points``, ``slippage_points`` or
+                ``commission_per_lot`` is a bool, non-numeric, non-finite, or
+                negative, or ``point_value`` or ``point_size`` is not finite
+                and strictly positive.
+        """
         for name in ("spread_points", "slippage_points", "commission_per_lot"):
             value = getattr(self, name)
             if (
@@ -52,7 +68,7 @@ class CostModel:
             direction: +1 = long, -1 = short (unused here but provided for extensibility).
 
         Returns:
-            Numeric result returned by ``total_cost``.
+            ``commission_per_lot * lots`` in account currency.
         """
         return self.commission_per_lot * lots
 
@@ -73,6 +89,9 @@ class CostModel:
 
         Returns:
             Price from the selected quote side.
+
+        Raises:
+            ValueError: If ``direction`` is not ``-1`` or ``+1``.
         """
         if direction not in (-1, 1):
             raise ValueError("direction must be -1 or +1")
@@ -91,12 +110,38 @@ class CostModel:
             bar_spread (float | None): Spread in points from data, or use default
 
         Returns:
-            tuple[float, float]: (bid, ask) prices
+            tuple[float, float]: ``(bid, ask)`` prices; the spread is added to
+            the close and no slippage is applied here.
         """
         sp = bar_spread if bar_spread is not None else self.spread_points
         bid = close
         ask = close + sp
         return bid, ask
+
+
+def min_sl_points_floor(risk: Any, cost: CostModel) -> float:
+    """Return the absolute minimum structural stop distance in price points.
+
+    The floor is the larger of ``risk.min_sl_points`` and
+    ``risk.min_sl_cost_mult`` round-trip costs, where a round-trip cost is
+    ``spread_points + 2 * slippage_points``. A structural stop closer than the
+    floor is filtered, so a farther stop is used or no trade is taken.
+
+    Args:
+        risk: Mapping-like ``risk`` config block.
+        cost: Cost model of the run that will build the trade.
+
+    Returns:
+        Floor in price points; ``0.0`` when both keys are off.
+
+    Raises:
+        ValueError: If ``min_sl_cost_mult`` is negative or non-finite.
+    """
+    multiplier = float(risk.get("min_sl_cost_mult", 0.0))
+    if not isfinite(multiplier) or multiplier < 0.0:
+        raise ValueError("risk.min_sl_cost_mult must be finite and non-negative")
+    round_trip_cost = cost.spread_points + 2.0 * cost.slippage_points
+    return float(max(float(risk.get("min_sl_points", 0.0)), multiplier * round_trip_cost))
 
 
 COST_US100 = CostModel(spread_points=0.6)
@@ -112,7 +157,7 @@ class TradingCostModel:
     """
 
     def __init__(self, spread: float = 1.5, slippage_frac: float = 0.1):
-        """Initialize trading cost model.
+        """Store the spread and the slippage fraction.
 
         Args:
             spread (float): Base spread in price units (default: 1.5)
@@ -129,12 +174,12 @@ class TradingCostModel:
             price (float): Current price
 
         Returns:
-            float: Total trading cost
+            float: ``abs(position_size) * spread * (1 + slippage_frac)``, or 0.0
+            for a zero position. ``price`` does not enter the result.
         """
         if position_size == 0:
             return 0.0
 
-            # Spread cost + slippage
         cost = self.spread + (self.spread * self.slippage_frac)
         return cost * abs(position_size)
 
@@ -142,6 +187,6 @@ class TradingCostModel:
         """Return the total effective spread including slippage.
 
         Returns:
-            Numeric result returned by ``compute_spread``.
+            ``spread * (1 + slippage_frac)`` in price units.
         """
         return self.spread * (1 + self.slippage_frac)

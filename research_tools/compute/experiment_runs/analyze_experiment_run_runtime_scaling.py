@@ -12,6 +12,14 @@ from typing import Any
 
 
 def file_sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -20,6 +28,11 @@ def file_sha256(path: Path) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -27,7 +40,25 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def load_worker_timings(experiment_run_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Load PPO and final-evaluation timings for every experiment run worker."""
+    """Load PPO and final-evaluation timings for every experiment run worker.
+
+    Args:
+        experiment_run_dir: Experiment run directory containing ``experiment_run.json`` and
+            the per-attempt ``runs/attempts/<key>/attempt<N>`` trees.
+
+    Returns:
+        Tuple of ``(experiment_run, results)``: the parsed ``experiment_run.json`` mapping,
+        and one result dict per job, sorted by job key. Each result holds ``run_key``,
+        integer ``seed``, ``attempt``, ``status``, ``completed_steps``,
+        ``ppo_learn_seconds``, ``effective_steps_per_second`` (completed steps divided by
+        PPO seconds), the test and train evaluation seconds, ``final_evaluation_seconds``
+        (their sum), the training-log path relative to the run directory, and its SHA-256.
+
+    Raises:
+        ValueError: If the manifest has no jobs or an invalid job record, a job lacks exactly one
+            ``training_log.json``, its completed step count is not positive, a seed lacks phase
+            timings, or its PPO, training, or test timings are missing or not positive.
+    """
     experiment_run_path = experiment_run_dir / "experiment_run.json"
     experiment_run = _read_json(experiment_run_path)
     jobs = experiment_run.get("jobs")
@@ -91,7 +122,35 @@ def build_runtime_screen(
     target_n_envs: int = 4,
     target_worker_cpus: int = 3,
 ) -> dict[str, Any]:
-    """Build a linear runtime screen while retaining the sample/target mismatch."""
+    """Build a linear runtime screen while retaining the sample/target mismatch.
+
+    Args:
+        experiment_run_dir: Experiment run directory read by ``load_worker_timings``.
+        target_steps: Training steps per worker for the target run. Default ``20_000_000``.
+            Must be positive.
+        deadline_hours: Wall-clock budget in hours. Default ``5.75``. Must be positive.
+        target_data_source: Data source label recorded in the target section. Default
+            ``"frames"``. It is compared with the source run's data source to set
+            ``data_source_differs``; it does not change the projections.
+        target_n_envs: Environment count recorded in the target section. Default ``4``.
+            It must be positive and is compared with the source run's ``n_envs``; it does
+            not change the projections.
+        target_worker_cpus: CPU count per worker recorded in the target section. Default
+            ``3``. It must be positive and is compared with the source run's
+            ``worker_cpus``; it does not change the projections.
+
+    Returns:
+        Screen record dict. It holds the source run metadata with each worker's results,
+        the target settings, the required training steps per second per worker
+        (``target_steps / (deadline_hours * 3600)``), and a ``derived_screen`` section with
+        the worker count and the min, median, and max of effective steps per second and of
+        the projected training and total hours. Each worker's projection scales its
+        PPO seconds by ``target_steps`` divided by its completed steps.
+
+    Raises:
+        ValueError: If the target steps, deadline, environment count, or worker CPU count is not
+            positive, or the timing inputs are invalid (from ``load_worker_timings``).
+    """
     if target_steps <= 0 or deadline_hours <= 0 or target_n_envs <= 0 or target_worker_cpus <= 0:
         raise ValueError("target steps, deadline, env count, and worker CPUs must be positive")
     experiment_run, workers = load_worker_timings(experiment_run_dir)
@@ -177,6 +236,14 @@ def build_runtime_screen(
 
 
 def render_markdown(screen: dict[str, Any]) -> str:
+    """Render a runtime screen as a Markdown summary.
+
+    Args:
+        screen: Output of ``build_runtime_screen``.
+
+    Returns:
+        The Markdown document as one string.
+    """
     sample = screen["source_experiment_run"]
     target = screen["target_experiment_run"]
     derived = screen["derived_screen"]
@@ -209,6 +276,15 @@ def render_markdown(screen: dict[str, Any]) -> str:
 
 
 def main() -> int:
+    """Build the runtime-scaling screen for an experiment run and write JSON and Markdown outputs.
+
+    Returns:
+        ``0`` after both outputs are written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the screen inputs are invalid (from ``build_runtime_screen``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", type=Path, required=True)
     parser.add_argument("--target-steps", type=int, default=20_000_000)

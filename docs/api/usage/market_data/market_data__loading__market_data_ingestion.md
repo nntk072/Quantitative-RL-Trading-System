@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `market_data.loading.marke
 
 **Purpose:** Load, resample, clean, label and cache all symbols / timeframes.
 
-**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:141](../../../../market_data/loading/market_data_ingestion.py#L141)
+**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:156](../../../../market_data/loading/market_data_ingestion.py#L156)
 
 **Inputs and outputs:**
 
@@ -24,22 +24,51 @@ This page contains 2 public callable records owned by `market_data.loading.marke
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
+  Mapping of symbol to timeframe to bars, with each timeframe's dataset partitions
+  concatenated in time order. ``source_diagnostics`` counts are summed in ``frame.attrs``.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+- **Raises:**
 
-**Invocation shape (placeholders):**
+  ```text
+  ValueError: If the bar timestamp convention is not ``open``, a requested dataset is not
+      configured, a dataset's ``start_date`` is after its ``end_date``, or the dataset
+      partitions overlap.
+  FileNotFoundError: If a configured native timeframe source is missing, or a native source
+      is required for a timeframe that is not declared as intentionally M1-derived.
+  RuntimeError: If a source file changes during parsing or does not match its cache identity.
+  ```
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+**Observed usage:**
+
+1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L286)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = run_pipeline(cfg=..., force=..., datasets=..., end_inclusive=...)
+        if tf not in gap_cache:
+            if not tf_bars:
+                tf_bars.update(run_pipeline(cfg)[str(cfg.data.primary)])
+            b = tf_bars[tf].sort_index()
+            b = b[~b.index.duplicated(keep="last")]
+            h, low = b.high.to_numpy(float), b.low.to_numpy(float)
+            minutes = {"M": 1, "H": 60, "D": 1440}[tf[0]] * int(tf[1:])
+            close = (
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L193)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:
+    bars = run_pipeline(cfg)[str(cfg.data.primary)]["M1"].sort_index()
+    bars = bars[~bars.index.duplicated(keep="last")]
+    return bars[
+        wall_clock(pd.DatetimeIndex(bars.index), settings.wall_clock_tz) < settings.bars_end
+    ]
+```
 
 **Workflow context:**
 
@@ -52,7 +81,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Load, resample, clean, label and cache all symbols / timeframes.
 
-**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:141](../../../../market_data/loading/market_data_ingestion.py#L141)
+**Exact API:** {py:obj}`market_data.loading.market_data_ingestion.run_pipeline` · **Source:** [market_data/loading/market_data_ingestion.py:156](../../../../market_data/loading/market_data_ingestion.py#L156)
 
 **Inputs and outputs:**
 
@@ -68,22 +97,51 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``dict[str, pd.DataFrame]`` values.
+  Mapping of symbol to timeframe to bars, with each timeframe's dataset partitions
+  concatenated in time order. ``source_diagnostics`` counts are summed in ``frame.attrs``.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+- **Raises:**
 
-**Invocation shape (placeholders):**
+  ```text
+  ValueError: If the bar timestamp convention is not ``open``, a requested dataset is not
+      configured, a dataset's ``start_date`` is after its ``end_date``, or the dataset
+      partitions overlap.
+  FileNotFoundError: If a configured native timeframe source is missing, or a native source
+      is required for a timeframe that is not declared as intentionally M1-derived.
+  RuntimeError: If a source file changes during parsing or does not match its cache identity.
+  ```
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+**Observed usage:**
+
+1. [production caller: `gap_table`](../../../../evaluation/trade_ideas/outcomes.py#L286)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = run_pipeline(cfg=..., force=..., datasets=..., end_inclusive=...)
+        if tf not in gap_cache:
+            if not tf_bars:
+                tf_bars.update(run_pipeline(cfg)[str(cfg.data.primary)])
+            b = tf_bars[tf].sort_index()
+            b = b[~b.index.duplicated(keep="last")]
+            h, low = b.high.to_numpy(float), b.low.to_numpy(float)
+            minutes = {"M": 1, "H": 60, "D": 1440}[tf[0]] * int(tf[1:])
+            close = (
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L193)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:
+    bars = run_pipeline(cfg)[str(cfg.data.primary)]["M1"].sort_index()
+    bars = bars[~bars.index.duplicated(keep="last")]
+    return bars[
+        wall_clock(pd.DatetimeIndex(bars.index), settings.wall_clock_tz) < settings.bars_end
+    ]
+```
 
 **Workflow context:**
 

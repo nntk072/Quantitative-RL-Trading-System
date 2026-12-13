@@ -45,30 +45,34 @@ class TradeEntryRecordRuntimeMixin(RuntimeMixinBase):
         sweep_delay: float,
         order_id: str | None = None,
     ) -> None:
-        """Process open trade.
+        """Append the ``open`` event for the position that was just filled to the trade log.
+
+        The event carries the decision and order identity, requested and approved risk, planned
+        stop and target levels, execution metadata, entry setup identity and supporting candidates.
+        Requires an open position.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
-            risk_frac: Numeric value used for the risk frac.
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_time: Fill time used by the operation described above.
-            sl_price: Sl price used by the operation described above.
-            tp_price: Tp price used by the operation described above.
-            placed: Placed used by the operation described above.
+            discrete_action: Decoded direction.
+            risk_frac: Risk fraction used for sizing.
+            bar: Decision bar.
+            feat_row: Feature row of the decision bar.
+            bar_time: Start time of the decision bar.
+            session_id: Session id of the decision bar.
+            fill_time: Time of the entry fill.
+            sl_price: Stop price, or ``None``.
+            tp_price: Primary target price, or ``None``.
+            placed: Placed structural exits, or ``None``.
             entry_price: Price at which the position was opened.
-            entry_equity: Numeric value used for the entry equity.
-            execution_meta: Key-value data used for the execution meta.
-            entry_candidate: Entry candidate used by the operation described above.
-            fill_bar_idx: Fill bar idx used by the operation described above.
-            order_submission_time: Order submission time used by the operation described above.
-            decision_bar_idx: Decision bar idx used by the operation described above.
-            signal_bar: Numeric value used for the signal bar.
-            signal_time: Signal time used by the operation described above.
-            entry_level: Entry level used by the operation described above.
-            sweep_delay: Numeric value used for the sweep delay.
+            entry_equity: Account equity at entry.
+            execution_meta: Tick execution fields recorded on the event.
+            entry_candidate: Entry candidate that triggered the entry, if any.
+            fill_bar_idx: Bar index of the fill.
+            order_submission_time: Time the order was submitted.
+            decision_bar_idx: Bar index of the decision.
+            signal_bar: Bar index of the signal.
+            signal_time: Time of the signal.
+            entry_level: Matched liquidity level name, or ``None``.
+            sweep_delay: Seconds since that level was crossed; NaN when unmatched.
             order_id: Pending order identity, when the entry came from a resting order.
         """
         assert self.position is not None
@@ -198,10 +202,8 @@ class TradeEntryRecordRuntimeMixin(RuntimeMixinBase):
                     if entry_candidate is not None
                     else {}
                 ),
-                # Always recorded, on the strategy path and the baseline
-                # path alike, so the logged risk can never disagree with
-                # the filled lots. Baseline rows used to omit these,
-                # leaving no record of what a trade actually risked.
+                # Recorded on the strategy and baseline paths alike, so the logged
+                # risk cannot disagree with the filled lots.
                 "stop_distance": (
                     abs(float(self.position.entry_price) - float(sl_price))
                     if sl_price is not None

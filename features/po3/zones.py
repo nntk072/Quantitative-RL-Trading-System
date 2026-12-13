@@ -9,7 +9,6 @@ from .fvg_detection import FVGConfig, detect_fvg
 from .ifvg_detection import IFVGConfig, detect_ifvg_confirmation
 
 _ZONE_SPECS: list[tuple[str, str, str, str, str]] = [
-    # (kind, side, signal_col, zone_low_col, zone_high_col)
     ("htf_fvg", "bullish", "htf_fvg_bullish", "htf_fvg_bullish_low", "htf_fvg_bullish_high"),
     ("htf_fvg", "bearish", "htf_fvg_bearish", "htf_fvg_bearish_low", "htf_fvg_bearish_high"),
     (
@@ -68,6 +67,9 @@ def build_fvg_zones(
     produces exactly one :class:`FVGZone`.  A zone ends when price trades back
     through the gap (``invalidated=True``) or after ``max_zone_bars`` bars.
 
+    The zone kinds are read from ``_ZONE_SPECS``, whose entries are
+    ``(kind, side, signal_col, zone_low_col, zone_high_col)``.
+
     Args:
         bars (pd.DataFrame): M1 OHLC bars (DatetimeIndex, 'high'/'low' columns) that produced the signals.
         signals (pd.DataFrame): Output of a PO3 FVG/IFVG detector. Must share
@@ -80,6 +82,11 @@ def build_fvg_zones(
 
     Returns:
         list[FVGZone]: One zone per formation event, ordered by start timestamp.
+
+    Raises:
+        ValueError: If ``max_zone_bars`` is negative, or ``bars`` and ``signals`` do not have
+            identical
+            indexes.
     """
     if max_zone_bars < 0:
         raise ValueError("max_zone_bars must be nonnegative")
@@ -150,15 +157,19 @@ def _invalidate_zone_on_tf(
 ) -> tuple[pd.Timestamp, bool]:
     """Scan ``bars`` after ``start_i`` for gap fill; return (end_ts, invalidated).
 
+    A bullish zone is filled by a close below ``zone_low``; a bearish zone by a close above
+    ``zone_high``.
+
     Args:
-        bars: Market bars to process.
-        side: Text or path value identifying the side.
-        start_i: Numeric value used for the start i.
-        zone_low: Numeric value used for the zone low.
-        zone_high: Numeric value used for the zone high.
+        bars: Bars of the timeframe the zone belongs to.
+        side: ``"bullish"`` or ``"bearish"``.
+        start_i: Bar index of the zone start; the scan begins at the next bar.
+        zone_low: Lower price bound of the zone.
+        zone_high: Upper price bound of the zone.
 
     Returns:
-        Whether invalidate zone on tf meets the requested condition.
+        ``(timestamp of the filling bar, True)``, or ``(last bar timestamp, False)`` when the zone
+        is never filled.
     """
     n = len(bars)
     end_ts = bars.index[n - 1]
@@ -184,17 +195,18 @@ def build_fvg_zones_for_plot(
     Unlike :func:`build_fvg_zones`, which starts boxes at the causally delayed
     M1 0→1 edge (next HTF open), this places the left edge on the imbalance
     candle between bar1 and bar3 (bar2 open) and ends at true gap fill with
-    no M1 ``max_zone_bars`` cap. Agent feature causality is unchanged.
+    no M1 ``max_zone_bars`` cap. The left edge precedes the bar that completes the
+    gap, so these zones are for charts only and must not feed agent features.
 
     Args:
         m1_bars: One-minute OHLCV bars used to build the sequences.
-        htf: Text or path value identifying the htf.
-        ltf: Text or path value identifying the ltf.
-        fvg_config: Fvg config used by the operation described above.
-        ifvg_config: Ifvg config used by the operation described above.
+        htf: Higher timeframe label for the FVG zones.
+        ltf: Lower timeframe label for the IFVG zones.
+        fvg_config: Gap detection settings; defaults apply when ``None``.
+        ifvg_config: IFVG confirmation settings; defaults apply when ``None``.
 
     Returns:
-        Values returned by ``build_fvg_zones_for_plot``, in the declared order.
+        Zones sorted by start timestamp; empty when ``m1_bars`` is empty.
     """
     from market_data.transforms.resample import resample
 
@@ -207,7 +219,6 @@ def build_fvg_zones_for_plot(
     if ifvg_config is None:
         ifvg_config = IFVGConfig()
 
-        # --- HTF FVG: start at bar2 open (gap between bar1 and bar3) ---
     htf_bars = resample(m1_bars, htf)  # type: ignore[arg-type]
     if len(htf_bars) >= 3:
         htf_fvg = detect_fvg(htf_bars, config=fvg_config)
@@ -245,7 +256,6 @@ def build_fvg_zones_for_plot(
                     )
                 )
 
-                # --- LTF IFVG: start at confirmation candle on LTF ---
     ltf_bars = resample(m1_bars, ltf)  # type: ignore[arg-type]
     if len(ltf_bars) >= 3:
         ltf_fvg = detect_fvg(ltf_bars, config=fvg_config)

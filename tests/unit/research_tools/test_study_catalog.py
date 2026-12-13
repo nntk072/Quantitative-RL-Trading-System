@@ -88,7 +88,7 @@ def test_repository_study_catalog_covers_owned_modules_and_configures_only_regis
         for study in module["studies"]
     )
     migrations = plan["script_migrations"]
-    assert migrations["count"] == 166
+    assert migrations["count"] == 169
     assert migrations["completed_count"] == migrations["count"]
     assert all(
         len(digest) == 64
@@ -125,7 +125,7 @@ def test_repository_inventory_lists_source_symbols_config_keys_tests_and_evidenc
     assert all("value" not in key for key in runtime_settings["keys"])
     assert "docs/research/validation_protocol.md" in evidence_paths
     assert "evidence/research/data_identity/raw_data_manifest.json" in evidence_paths
-    assert inventory["evidence"]["file_count"] == 30
+    assert inventory["evidence"]["file_count"] == 25
     assert inventory["tests"]["file_count"] > 0
 
 
@@ -191,7 +191,7 @@ def test_script_migration_manifest_covers_every_research_module_and_script() -> 
     registered = [row["path"] for row in rows]
 
     assert manifest["schema_version"] == 1
-    assert len(rows) == 166
+    assert len(rows) == 169
     assert len(registered) == len(set(registered))
     assert set(registered) == expected
     assert all(row["owner_module"] and row["target"] and row["tests"] for row in rows)

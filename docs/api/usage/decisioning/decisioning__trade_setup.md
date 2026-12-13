@@ -8,7 +8,9 @@ This page contains 23 public callable records owned by `decisioning.trade_setup`
 
 **Purpose:** Versioned Box action layout whose first coordinate selects a setup.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema` · **Source:** [decisioning/trade_setup.py:202](../../../../decisioning/trade_setup.py#L202)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema` · **Source:** [decisioning/trade_setup.py:242](../../../../decisioning/trade_setup.py#L242)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -74,11 +76,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** One stable policy choice: idea, setup timeframe, direction, or no-trade.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupCandidate` · **Source:** [decisioning/trade_setup.py:157](../../../../decisioning/trade_setup.py#L157)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupCandidate` · **Source:** [decisioning/trade_setup.py:170](../../../../decisioning/trade_setup.py#L170)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `_catalog`](../../../../decisioning/trade_setup.py#L486)
+1. [production caller: `_catalog`](../../../../decisioning/trade_setup.py#L557)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -103,11 +107,13 @@ def _catalog() -> tuple[TradeSetupCandidate, ...]:
 
 **Purpose:** Decoded market/limit choice and its conditional limit controls.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupExecutionChoice` · **Source:** [decisioning/trade_setup.py:176](../../../../decisioning/trade_setup.py#L176)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupExecutionChoice` · **Source:** [decisioning/trade_setup.py:196](../../../../decisioning/trade_setup.py#L196)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `decode_trade_setup_execution_choice`](../../../../decisioning/trade_setup.py#L380)
+1. [production caller: `decode_trade_setup_execution_choice`](../../../../decisioning/trade_setup.py#L444)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -136,7 +142,9 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Decoded stop/target geometry and position-management coordinates.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupGeometryChoice` · **Source:** [decisioning/trade_setup.py:185](../../../../decisioning/trade_setup.py#L185)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupGeometryChoice` · **Source:** [decisioning/trade_setup.py:211](../../../../decisioning/trade_setup.py#L211)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
@@ -169,7 +177,7 @@ def test_geometry_event_record_preserves_explicit_modes_and_coordinates() -> Non
 # … caller assertions omitted …
 ```
 
-2. [production caller: `decode_trade_setup_geometry_choice`](../../../../decisioning/trade_setup.py#L465)
+2. [production caller: `decode_trade_setup_geometry_choice`](../../../../decisioning/trade_setup.py#L536)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -206,24 +214,31 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Create the versioned action layout for primary trade-setup selection.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.build_trade_setup_action_schema` · **Source:** [decisioning/trade_setup.py:290](../../../../decisioning/trade_setup.py#L290)
+**Exact API:** {py:obj}`decisioning.trade_setup.build_trade_setup_action_schema` · **Source:** [decisioning/trade_setup.py:343](../../../../decisioning/trade_setup.py#L343)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  has_sl_mode: Whether to enable or require the has sl mode.
-  has_tp_mode: Whether to enable or require the has tp mode.
-  has_multi_tp: Whether to enable or require the has multi tp.
-  has_simplex: Whether to enable or require the has simplex.
+  has_sl_mode: Include a stop-mode coordinate.
+  has_tp_mode: Include a target-mode coordinate.
+  has_multi_tp: Include three target-selection coordinates.
+  has_simplex: Include simplex coordinates ``z1`` and ``z2``.
   has_entry_execution: Whether the policy chooses market or limit entry.
   ```
 
 - **Returns:**
 
   ```text
-  Result of create the versioned action layout for primary trade-setup selection.
+  Schema whose first coordinate is ``trade_setup`` and last is ``exit``;
+  the entry-execution layout uses its own version.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``has_simplex`` is set without ``has_multi_tp``.
   ```
 
 **Observed usage:**
@@ -281,7 +296,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Describe the versioned fixed-width candidate geometry observations.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_observation_schema` · **Source:** [decisioning/trade_setup.py:103](../../../../decisioning/trade_setup.py#L103)
+**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_observation_schema` · **Source:** [decisioning/trade_setup.py:115](../../../../decisioning/trade_setup.py#L115)
 
 **Inputs and outputs:**
 
@@ -295,7 +310,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Schema fields for candidate IDs, features, eligibility mask, and entry types.
+  Schema fields for candidate IDs, features, eligibility mask, and entry
+  types. Only candidates whose setup timeframe is listed are eligible.
   ```
 
 **Observed usage:**
@@ -345,7 +361,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the stable candidate slot for a setup and entry type.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_slot` · **Source:** [decisioning/trade_setup.py:48](../../../../decisioning/trade_setup.py#L48)
+**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_slot` · **Source:** [decisioning/trade_setup.py:53](../../../../decisioning/trade_setup.py#L53)
 
 **Inputs and outputs:**
 
@@ -360,6 +376,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Stable action slot for the setup and entry-type pair.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``candidate_id`` is not an integer in the executable
+      range ``[1, TRADE_SETUP_CATEGORY_COUNT)`` or ``entry_type`` is unsupported.
   ```
 
 **Observed usage:**
@@ -403,7 +426,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the fixed slot count including no-trade and entry hypotheses.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_slot_count` · **Source:** [decisioning/trade_setup.py:75](../../../../decisioning/trade_setup.py#L75)
+**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_slot_count` · **Source:** [decisioning/trade_setup.py:84](../../../../decisioning/trade_setup.py#L84)
 
 **Inputs and outputs:**
 
@@ -462,7 +485,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Decode a nonzero candidate slot to its setup ID and entry type.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_slot_semantics` · **Source:** [decisioning/trade_setup.py:85](../../../../decisioning/trade_setup.py#L85)
+**Exact API:** {py:obj}`decisioning.trade_setup.candidate_geometry_slot_semantics` · **Source:** [decisioning/trade_setup.py:94](../../../../decisioning/trade_setup.py#L94)
 
 **Inputs and outputs:**
 
@@ -475,7 +498,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Setup identifier and entry type; slot zero maps to no-trade.
+  Setup identifier and entry type; slot zero maps to ``(NO_TRADE_ID, "market")``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``slot`` is not an integer within the slot count.
   ```
 
 **Observed usage:**
@@ -517,7 +546,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Decode policy coordinates into an order type, ATR offset, and TTL.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.decode_trade_setup_execution_choice` · **Source:** [decisioning/trade_setup.py:338](../../../../decisioning/trade_setup.py#L338)
+**Exact API:** {py:obj}`decisioning.trade_setup.decode_trade_setup_execution_choice` · **Source:** [decisioning/trade_setup.py:395](../../../../decisioning/trade_setup.py#L395)
 
 **Inputs and outputs:**
 
@@ -533,7 +562,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Chosen order type, ATR offset, and integer TTL.
+  Chosen order type, ATR offset, and integer TTL. A raw
+  ``entry_execution`` value below zero selects market; zero or above
+  selects limit.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the schema has no entry-execution coordinates, either
+      maximum is invalid, the action width differs from the schema, or an
+      action value is non-finite or outside ``[-1, 1]``.
   ```
 
 **Observed usage:**
@@ -592,7 +631,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Decode the setup action's stop, target, and exit coordinates.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.decode_trade_setup_geometry_choice` · **Source:** [decisioning/trade_setup.py:387](../../../../decisioning/trade_setup.py#L387)
+**Exact API:** {py:obj}`decisioning.trade_setup.decode_trade_setup_geometry_choice` · **Source:** [decisioning/trade_setup.py:451](../../../../decisioning/trade_setup.py#L451)
 
 **Inputs and outputs:**
 
@@ -611,7 +650,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Decoded stop, target, exit, and management-mode settings.
+  Decoded stop, target, exit, and management-mode settings. A mode is
+  explicit only when its coordinate lies at least the defer threshold
+  from the center; the exit coordinate selects ``ema_21`` at or above
+  the midpoint when EMA exits are allowed.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the action width differs from the schema, or a value is
+      non-finite or outside ``[-1, 1]``.
   ```
 
 **Observed usage:**
@@ -668,20 +717,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a setup entry by ID, rejecting unknown IDs.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_candidate` · **Source:** [decisioning/trade_setup.py:501](../../../../decisioning/trade_setup.py#L501)
+**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_candidate` · **Source:** [decisioning/trade_setup.py:572](../../../../decisioning/trade_setup.py#L572)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  candidate_id: Numeric value used for the candidate id.
+  candidate_id: Catalog ID; must be a non-bool integer.
   ```
 
 - **Returns:**
 
   ```text
-  Result of return a setup entry by ID, rejecting unknown IDs.
+  The catalog entry for ``candidate_id``.
+  ```
+
+- **Raises:**
+
+  ```text
+  TypeError: If ``candidate_id`` is not an integer.
+  ValueError: If it is outside the catalog.
   ```
 
 **Observed usage:**
@@ -739,22 +795,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve an exact idea/timeframe/direction tuple to its stable ID.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_candidate_id` · **Source:** [decisioning/trade_setup.py:517](../../../../decisioning/trade_setup.py#L517)
+**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_candidate_id` · **Source:** [decisioning/trade_setup.py:592](../../../../decisioning/trade_setup.py#L592)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  idea: Text or path value identifying the idea.
-  setup_timeframe: Text or path value identifying the setup timeframe.
+  idea: Entry idea name from ``TRADE_SETUP_IDEAS``.
+  setup_timeframe: Setup timeframe; case-insensitive.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``trade_setup_candidate_id``.
+  The stable catalog ID.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the combination is not in the catalog.
   ```
 
 **Observed usage:**
@@ -812,20 +874,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode an ID at the center of its equal-width Box interval.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_center` · **Source:** [decisioning/trade_setup.py:536](../../../../decisioning/trade_setup.py#L536)
+**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_center` · **Source:** [decisioning/trade_setup.py:614](../../../../decisioning/trade_setup.py#L614)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  candidate_id: Numeric value used for the candidate id.
+  candidate_id: Catalog ID.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``trade_setup_center``.
+  ``2 * (id + 0.5) / count - 1``, the interval center in ``[-1, 1]``.
+  ```
+
+- **Raises:**
+
+  ```text
+  TypeError: If ``candidate_id`` is not an integer.
+  ValueError: If it is outside the catalog.
   ```
 
 **Observed usage:**
@@ -884,25 +953,32 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Decode a finite normalized Box value to its stable category.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_id_from_box` · **Source:** [decisioning/trade_setup.py:549](../../../../decisioning/trade_setup.py#L549)
+**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_id_from_box` · **Source:** [decisioning/trade_setup.py:631](../../../../decisioning/trade_setup.py#L631)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  value: Value to process.
+  value: Box coordinate in ``[-1, 1]``.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``trade_setup_id_from_box``.
+  Category ID from splitting ``[-1, 1]`` into equal-width intervals; the
+  upper edge maps to the last category.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``value`` is non-finite or outside ``[-1, 1]``.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L127)
+1. [test fixture: `test_random_setup_baseline_uses_shared_rollout_decision_trace`](../../../../tests/integration/evaluation/test_random_eligible_setup_rollout.py#L128)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -956,7 +1032,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Describe the canonical eligibility mask recorded by new checkpoints.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_observation_schema` · **Source:** [decisioning/trade_setup.py:567](../../../../decisioning/trade_setup.py#L567)
+**Exact API:** {py:obj}`decisioning.trade_setup.trade_setup_observation_schema` · **Source:** [decisioning/trade_setup.py:653](../../../../decisioning/trade_setup.py#L653)
 
 **Inputs and outputs:**
 
@@ -970,7 +1046,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``object`` values.
+  Schema fields for the eligible candidate IDs and the mask semantics;
+  no-trade is always eligible.
   ```
 
 **Observed usage:**
@@ -1017,7 +1094,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reject checkpoints whose price-aware candidate tensor semantics differ.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.validate_candidate_geometry_observation_schema` · **Source:** [decisioning/trade_setup.py:613](../../../../decisioning/trade_setup.py#L613)
+**Exact API:** {py:obj}`decisioning.trade_setup.validate_candidate_geometry_observation_schema` · **Source:** [decisioning/trade_setup.py:703](../../../../decisioning/trade_setup.py#L703)
 
 **Inputs and outputs:**
 
@@ -1026,6 +1103,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ```text
   actual_schema: Candidate-geometry schema recorded on the checkpoint.
   expected_schema: Candidate-geometry schema required by the configured environment.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the two schemas are not equal.
   ```
 
 **Observed usage:**
@@ -1073,15 +1156,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reject checkpoints whose setup eligibility semantics differ from config.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.validate_trade_setup_observation_schema` · **Source:** [decisioning/trade_setup.py:598](../../../../decisioning/trade_setup.py#L598)
+**Exact API:** {py:obj}`decisioning.trade_setup.validate_trade_setup_observation_schema` · **Source:** [decisioning/trade_setup.py:685](../../../../decisioning/trade_setup.py#L685)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  actual_schema: Actual schema used by the operation described above.
-  expected_schema: Key-value data used for the expected schema.
+  actual_schema: Schema recorded on the checkpoint.
+  expected_schema: Schema required by the configured environment.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the two schemas are not equal.
   ```
 
 **Observed usage:**
@@ -1103,7 +1192,7 @@ def test_trade_setup_observation_schema_is_checkpoint_checked() -> None:
         validate_trade_setup_observation_schema(model._trade_setup_observation_schema, None)
 ```
 
-2. [test fixture: `test_candidate_masks_are_history_independent_and_timeframe_scoped`](../../../../tests/unit/simulation/test_environment/test_trade_setup_observation.py#L177)
+2. [test fixture: `test_candidate_masks_are_history_independent_and_timeframe_scoped`](../../../../tests/unit/simulation/test_environment/test_trade_setup_observation.py#L179)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1138,14 +1227,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Map each action-coordinate name to its ordered index.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.indices` · **Source:** [decisioning/trade_setup.py:223](../../../../decisioning/trade_setup.py#L223)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.indices` · **Source:** [decisioning/trade_setup.py:273](../../../../decisioning/trade_setup.py#L273)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``int`` values.
+  Coordinate name mapped to its index. With multi-TP, ``target`` is
+  an alias for ``tp1_sel``.
   ```
 
 **Observed usage:**
@@ -1204,14 +1294,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the canonical key for the configured coordinate flags.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.key` · **Source:** [decisioning/trade_setup.py:235](../../../../decisioning/trade_setup.py#L235)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.key` · **Source:** [decisioning/trade_setup.py:286](../../../../decisioning/trade_setup.py#L286)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Text returned by ``key``.
+  ``"trade_setup:"`` followed by the coordinate names joined with ``_``.
   ```
 
 **Observed usage:**
@@ -1269,14 +1359,16 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the versioned action contract as JSON-compatible data.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.to_dict` · **Source:** [decisioning/trade_setup.py:243](../../../../decisioning/trade_setup.py#L243)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.to_dict` · **Source:** [decisioning/trade_setup.py:294](../../../../decisioning/trade_setup.py#L294)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``object`` values.
+  JSON-safe mapping with kind, version, key, width, coordinate
+  names, categorical and conditional coordinates, feature flags, and
+  the entry-execution semantics (``None`` when not enabled).
   ```
 
 **Observed usage:**
@@ -1301,7 +1393,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L326)
+2. [test fixture: `test_matched_runner_accepts_deterministic_structure_rule_without_checkpoint`](../../../../tests/integration/evaluation/test_matched_setup_baselines.py#L327)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1334,14 +1426,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the number of action coordinates.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.width` · **Source:** [decisioning/trade_setup.py:214](../../../../decisioning/trade_setup.py#L214)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupActionSchema.width` · **Source:** [decisioning/trade_setup.py:264](../../../../decisioning/trade_setup.py#L264)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``width``.
+  ``len(names)``.
   ```
 
 **Observed usage:**
@@ -1400,14 +1492,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether this candidate represents the no-trade choice.
 
-**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupCandidate.is_no_trade` · **Source:** [decisioning/trade_setup.py:166](../../../../decisioning/trade_setup.py#L166)
+**Exact API:** {py:obj}`decisioning.trade_setup.TradeSetupCandidate.is_no_trade` · **Source:** [decisioning/trade_setup.py:186](../../../../decisioning/trade_setup.py#L186)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Whether is no trade meets the requested condition.
+  True when ``candidate_id`` equals ``NO_TRADE_ID``.
   ```
 
 **Observed usage:**
@@ -1428,7 +1520,7 @@ def test_candidate_ids_and_semantics_round_trip_for_the_full_catalog() -> None:
 # … caller assertions omitted …
 ```
 
-2. [tutorial example: `trade_setup_policy · code cell 2`](../../../../docs/learn/tutorials/advanced/trade_setup_policy.ipynb)
+2. [tutorial example: `trade_setup_policy · code cell 2`](../../../../docs/tutorials/notebooks/advanced/trade_setup_policy.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

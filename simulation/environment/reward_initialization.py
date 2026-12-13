@@ -38,28 +38,40 @@ class RewardInitializationMixin(RuntimeMixinBase):
         equity_log_growth_daily_dd_weight: float,
         equity_log_growth_breach_penalty: float,
     ) -> bool:
-        # Resolve trader/strategy action flag early (needed for reward + spaces).
-        """Initialize reward runtime.
+        """Select and build the reward function for the configured ``reward_mode``.
+
+        ``survival`` uses the survival reward and ignores portfolio and strategy shaping. The
+        equity reward modes (``equity_delta_r``, ``equity_log_growth``,
+        ``equity_log_growth_drawdown``) cannot be combined with sweep or strategy shaping.
+        Sweep or strategy shaping builds a composite reward (with zero DSR and sweep weights in
+        ``pnl`` mode); ``rr`` uses a plain R-multiple reward, ``pnl`` a PnL reward, and anything
+        else DSR. All modes use a ``-10.0`` breach penalty except the drawdown reward, which takes
+        ``equity_log_growth_breach_penalty``.
 
         Args:
-            trader_actions: Trader actions used by the operation described above.
-            strategy_actions: Whether to enable or require the strategy actions.
-            use_sweep_reward: Whether to enable or require the use sweep reward.
-            strategy_reward: Strategy reward used by the operation described above.
-            dsr_eta: Numeric value used for the dsr eta.
-            sweep_alpha: Numeric value used for the sweep alpha.
-            sweep_beta: Numeric value used for the sweep beta.
-            sweep_hold_bars: Market bar or price data used for initialize reward runtime.
-            dsr_weight: Numeric value used for the dsr weight.
-            sweep_weight: Numeric value used for the sweep weight.
-            strategy_weight: Numeric value used for the strategy weight.
-            equity_log_growth_scale: Numeric value used for the equity log growth scale.
-            equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
-            equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
-            equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
+            trader_actions: Overrides ``strategy_actions`` when not ``None``.
+            strategy_actions: Whether the strategy action schema is active.
+            use_sweep_reward: Add the sweep-confirmation reward.
+            strategy_reward: Optional per-strategy alignment reward; ``None`` disables it.
+            dsr_eta: Adaptation rate of the differential Sharpe estimates.
+            sweep_alpha: Weight of the sweep confirmation score.
+            sweep_beta: Weight of the sweep time-decay penalty.
+            sweep_hold_bars: Bars a swept level must hold to count as confirmed.
+            dsr_weight: Weight of the DSR term in the composite reward.
+            sweep_weight: Weight of the sweep term in the composite reward.
+            strategy_weight: Weight of the strategy alignment term.
+            equity_log_growth_scale: Scale of the equity log-growth reward.
+            equity_log_growth_peak_dd_weight: Penalty per peak drawdown percentage point.
+            equity_log_growth_daily_dd_weight: Penalty per daily drawdown percentage point.
+            equity_log_growth_breach_penalty: Negative penalty for a new hard risk event.
 
         Returns:
-            Whether initialize reward runtime meets the requested condition.
+            The effective strategy-actions flag: ``trader_actions`` when given, else ``strategy_actions``.
+
+        Raises:
+            ValueError: If ``reward_mode='pnl'`` is combined with ``use_sweep_reward``, an equity
+                reward mode is combined with sweep or strategy shaping, or ``equity_delta_r`` is used
+                without fixed risk sizing and a positive ``fixed_risk_usd``.
         """
         _strategy_actions = (
             bool(trader_actions) if trader_actions is not None else bool(strategy_actions)
@@ -67,7 +79,7 @@ class RewardInitializationMixin(RuntimeMixinBase):
 
         # CompositeReward zeroes both dsr and sweep weights in pnl mode, so sweep
         # inputs would drop the realized-PnL term entirely. Refuse the combination
-        # instead of training on a signal that is only strategy shaping (plan E5).
+        # instead of training on a signal that is only strategy shaping.
         if self.reward_mode == "pnl" and use_sweep_reward:
             raise ValueError(
                 "reward_mode='pnl' is incompatible with use_sweep_reward=True: the "

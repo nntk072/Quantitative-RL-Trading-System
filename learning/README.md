@@ -17,7 +17,7 @@ factory, not by name similarity. PPO is on-policy; SAC uses replay. Their
 training diagnostics should be interpreted alongside realized account
 outcomes and risk costs.
 
-See the [learning guide](../docs/modules/learning.md),
+See the [learning guide](../docs/reference/packages/learning.md),
 [model architecture](../docs/architecture/model_and_policy_architecture.md),
 and [action schemas](../docs/reference/action_schemas.md).
 

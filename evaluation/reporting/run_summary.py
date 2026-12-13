@@ -30,7 +30,6 @@ _TRADE_METRICS_REQUIRING_COMPLETED_POSITIONS = {
     "avg_trade",
 }
 
-# Metric rows shown in the summary / comparison tables, in display order.
 _TABLE_ROWS: tuple[tuple[str, str], ...] = (
     ("Sharpe", "sharpe"),
     ("Sortino", "sortino"),
@@ -125,14 +124,14 @@ def print_report(df: pd.DataFrame) -> None:
 
 
 def _format_value(label: str, value: float) -> str:
-    """Format value.
+    """Return ``value`` formatted for the metric ``label``.
 
     Args:
-        label: Text or path value identifying the label.
-        value: Value to process.
+        label: Display label.
+        value: Metric value to format.
 
     Returns:
-        Text returned by ``_format_value``.
+        Formatted text for the metric ``value``.
     """
     if label in (
         "Completed Positions",
@@ -166,10 +165,10 @@ def activity_status(metrics: PerformanceMetrics) -> str:
     """Zero completed trades means the run was inactive, not profitable.
 
     Args:
-        metrics: Metrics used by the operation described above.
+        metrics: Performance metrics for one split.
 
     Returns:
-        Text returned by ``activity_status``.
+        Status label for whether the run traded.
     """
     return "INACTIVE" if metrics.n_trades == 0 else "ACTIVE"
 
@@ -184,6 +183,9 @@ def ratio_metric_display(metrics: PerformanceMetrics, name: str, *, precision: i
 
     Returns:
         A finite formatted value or an explicit N/A string with evidence.
+
+    Raises:
+        ValueError: If ``name`` is not a supported ratio metric.
     """
     if name not in {"sharpe", "sortino", "calmar", "profit_factor"}:
         raise ValueError(f"unsupported ratio metric: {name}")
@@ -373,10 +375,10 @@ def build_summary_table(m: PerformanceMetrics) -> str:
     """Return a human-readable text table of a single PerformanceMetrics.
 
     Args:
-        m: M used by the operation described above.
+        m: Performance metrics for one split.
 
     Returns:
-        Text returned by ``build_summary_table``.
+        Summary table text for the metrics.
     """
     lines = [
         "=" * 42,
@@ -396,11 +398,11 @@ def build_comparison_table(
     """Return a two-column Train vs Test comparison table.
 
     Args:
-        train_m: Train m used by the operation described above.
-        test_m: Test m used by the operation described above.
+        train_m: Performance metrics for the training split.
+        test_m: Performance metrics for the test split, or ``None`` when there is none.
 
     Returns:
-        Text returned by ``build_comparison_table``.
+        Comparison table text for the train metrics and, when given, the test metrics.
     """
     has_test = test_m is not None
     width = 62 if has_test else 42
@@ -411,12 +413,12 @@ def build_comparison_table(
         """Format one metric row for the train/test comparison table.
 
         Args:
-            label: Text or path value identifying the label.
-            train_val: Text or path value identifying the train val.
-            test_val: Text or path value identifying the test val.
+            label: Display label.
+            train_val: Train-split value, as text.
+            test_val: Test-split value, as text.
 
         Returns:
-            Text returned by ``row``.
+            Formatted table row with the label and the train and test values.
         """
         base = f"  {label:<22} {train_val:>14}"
         return base + (f"  {test_val:>14}" if has_test else "")
@@ -442,10 +444,10 @@ def save_metrics_json(
     """Persist metrics plus account endpoints when supplied by the evaluator.
 
     Args:
-        m: M used by the operation described above.
-        path: Path to the input file or directory.
-        initial_balance: Initial balance used by the operation described above.
-        final_equity: Final equity used by the operation described above.
+        m: Performance metrics for one split.
+        path: Destination file path.
+        initial_balance: Starting account balance in USD.
+        final_equity: Final account equity in USD, or ``None``.
     """
     payload = performance_metrics_payload(m)
     if initial_balance is not None:

@@ -46,6 +46,14 @@ INPUTS = [
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 1 MiB chunks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file contents.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -54,11 +62,32 @@ def sha256(path: Path) -> str:
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
+    """Read a UTF-8 CSV file into a list of row dicts keyed by its header.
+
+    Args:
+        path: UTF-8 CSV file with a header row. It is opened with ``newline=""`` so quoted fields
+            keep embedded line breaks.
+
+    Returns:
+        One dictionary per data row, keyed by the header names. Values are strings with no type
+        conversion. A short row maps its missing trailing fields to ``None``.
+    """
     with path.open("r", encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
 def read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object with string keys.
+
+    Args:
+        path: UTF-8 JSON file whose top-level value must be an object.
+
+    Returns:
+        The decoded object as ``dict[str, Any]``.
+
+    Raises:
+        ValueError: If the value is not a JSON object, or has non-string keys.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -68,7 +97,26 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 def build_identity_contract(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Materialize the production source-time key contract for all categories."""
+    """Materialize the production source-time key contract for all categories.
+
+    Args:
+        rows: Census rows, one per candidate category, read in order. Each row must provide
+            ``candidate_id``, ``idea``, ``timeframe``, ``direction``, ``support_status``, and the
+            census count fields copied into the contract (``active_m1_rows``,
+            ``distinct_source_event_ids``, ``identified_identity_episode_starts``,
+            ``adjacent_active_identity_changes``, ``missing_source_event_time_rows``, and
+            ``identity_coverage_fraction``).
+
+    Returns:
+        One dictionary per input row, in input order, with string values. Each dictionary holds the
+        candidate identity, the required source-time fields with their nanosecond scale factors,
+        ``identity_version``, and the serialized key semantics.
+
+    Raises:
+        ValueError: If a row's ``idea``, ``timeframe``, or ``direction`` disagrees with the
+            canonical candidate catalog, or if the ``candidate_id`` values are not exactly 1 through
+            108 in order.
+    """
     result: list[dict[str, str]] = []
     for row in rows:
         candidate_id = int(row["candidate_id"])
@@ -118,6 +166,20 @@ def build_identity_contract(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 
 
 def verify_packet_checksums(relative_csv: str) -> list[str]:
+    """Verify a packet's checksum file against the files it lists and return the verified paths.
+
+    Args:
+        relative_csv: Packet CSV path relative to the repository root. Its parent directory must
+            contain an ``OUTPUT_SHA256SUMS`` file.
+
+    Returns:
+        Repository-relative POSIX path strings for every file listed in the checksum file, in file
+        order. Each listed hash matched its recorded value.
+
+    Raises:
+        FileNotFoundError: If the packet checksum file is missing.
+        ValueError: If a listed file's hash differs from its recorded checksum.
+    """
     packet = (ROOT / relative_csv).parent
     checksum_path = packet / "OUTPUT_SHA256SUMS"
     if not checksum_path.exists():
@@ -144,6 +206,23 @@ def register_row(
     interpretation: str,
     source: str,
 ) -> dict[str, str]:
+    """Return one cardinality register row with its layer, measure, count, and provenance.
+
+    Args:
+        layer: Evidence layer label, stored as ``evidence_layer``.
+        family: Candidate family label, stored as ``family``.
+        timeframe: Timeframe scope of the count, stored as ``timeframe_scope``.
+        measure: Name of the counted quantity, stored as ``measure``.
+        count: Count value, converted with ``str`` for the row.
+        unit: Unit of the count, stored as ``unit``.
+        deduplication: How duplicates or overlaps are handled, stored as
+            ``deduplication_or_overlap``.
+        interpretation: Plain-language reading of the count.
+        source: Path of the artifact the count was read from, stored as ``source_path``.
+
+    Returns:
+        Dictionary of the nine register columns, all with string values.
+    """
     return {
         "evidence_layer": layer,
         "family": family,
@@ -158,7 +237,19 @@ def register_row(
 
 
 def trace_paths_by_scope(trace: dict[str, Any], field: str) -> tuple[list[str], list[str]]:
-    """Separate generated matched-baseline traces from other scanned traces."""
+    """Separate generated matched-baseline traces from other scanned traces.
+
+    Args:
+        trace: Trace mapping whose ``field`` entry holds a list of path strings. Entries may carry a
+            ``::`` suffix, which is ignored when matching the scope root.
+        field: Key of the list to read from ``trace``. Missing keys yield no entries; non-string
+            entries are skipped.
+
+    Returns:
+        Tuple ``(baseline_paths, other_paths)``, each sorted. ``baseline_paths`` holds entries whose
+        path starts with ``CURRENT_MATCHED_BASELINE_TRACE_ROOT``; ``other_paths`` holds the rest.
+        Entries keep their original text, including any ``::`` suffix.
+    """
     baseline_paths: list[str] = []
     other_paths: list[str] = []
     for value in trace.get(field, []):
@@ -173,6 +264,13 @@ def trace_paths_by_scope(trace: dict[str, Any], field: str) -> tuple[list[str], 
 
 
 def main() -> None:
+    """Build the candidate event cardinality register and write it to its output paths.
+
+    Raises:
+        FileNotFoundError: If a required input file is missing.
+        ValueError: If the candidate identity census totals or the IFVG per-zone ledger counts do
+            do not match their documented scope.
+    """
     verified_packet_files: set[str] = set()
     for relative in INPUTS:
         if not (ROOT / relative).is_file():

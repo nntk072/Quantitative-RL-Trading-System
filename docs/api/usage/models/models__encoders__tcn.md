@@ -35,7 +35,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Dilated causal TCN that maps a sequence window to a latent vector.
 
-**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder` · **Source:** [models/encoders/tcn.py:141](../../../../models/encoders/tcn.py#L141)
+**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder` · **Source:** [models/encoders/tcn.py:147](../../../../models/encoders/tcn.py#L147)
 
 **Inputs and outputs:**
 
@@ -48,8 +48,8 @@ The input, output, and error contract above is the safe boundary for a caller. F
   channels: Output width for each successive temporal convolution block.
   kernel_size: Width of each temporal convolution kernel.
   dropout: Dropout probability inside each temporal block.
-  account_dim: Optional width of account inputs; inferred from the observation
-      space when omitted.
+  account_dim: Expected account width, validated against the observation space.
+      ``None`` infers the width from the observation space.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -102,22 +102,25 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** compatibility-only · **Owner:** `models.encoders.tcn`
 
-**Purpose:** Encode the legacy sequence and account observation layout.
+**Purpose:** Encode the legacy sequence and account layout.
 
-**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1.forward` · **Source:** [models/encoders/tcn.py:125](../../../../models/encoders/tcn.py#L125)
+**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1.forward` · **Source:** [models/encoders/tcn.py:128](../../../../models/encoders/tcn.py#L128)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping containing batched seq and account tensors.
+  observations: Mapping with ``seq`` ``[batch, time, features]`` and
+      ``account`` ``[batch, account_dim]``. ``seq_mask`` is not read, so
+      left padding is convolved over.
   ```
 
 - **Returns:**
 
   ```text
-  Policy feature tensor in the checkpoint-compatible layout.
+  Tensor ``[batch, latent_dim + account_dim]``: the projected last-step latent
+  followed by the raw account vector.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -146,20 +149,21 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Encode sequence and account observations with a temporal convolutional network.
 
-**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.forward` · **Source:** [models/encoders/tcn.py:209](../../../../models/encoders/tcn.py#L209)
+**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.forward` · **Source:** [models/encoders/tcn.py:218](../../../../models/encoders/tcn.py#L218)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+  observations: Mapping with ``seq`` ``[batch, time, features]`` and
+      ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
   ```
 
 - **Returns:**
 
   ```text
-  Concatenated latent sequence representation and account embedding.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -186,16 +190,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.tcn`
 
-**Purpose:** Bars visible at the last step. Two kernel-sized convs per dilation.
+**Purpose:** Bars visible at the last timestep for the configured kernel and dilations.
 
-**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.receptive_field` · **Source:** [models/encoders/tcn.py:201](../../../../models/encoders/tcn.py#L201)
+**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.receptive_field` · **Source:** [models/encoders/tcn.py:210](../../../../models/encoders/tcn.py#L210)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``receptive_field``.
+  Receptive field in bars: ``1 + 2 * (kernel_size - 1) * sum(dilations)``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

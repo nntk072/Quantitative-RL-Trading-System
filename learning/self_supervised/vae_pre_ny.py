@@ -19,13 +19,15 @@ _PRE_NY_END = time(16, 29)
 
 
 def _ohlcv_frame(m1_bars: pd.DataFrame) -> pd.DataFrame:
-    """Return an OHLCV frame suitable for M5 resampling.
+    """Return the OHLCV columns of a one-minute frame, with ``volume`` filled in when missing.
+
+    ``volume`` is copied from ``tickvol`` (a tick count) when present, and otherwise set to ``0.0``.
 
     Args:
         m1_bars: One-minute OHLCV bars used to build the sequences.
 
     Returns:
-        DataFrame returned by ``_ohlcv_frame``.
+        Copy holding the present columns among ``open``, ``high``, ``low``, ``close``, and ``volume``.
     """
     out = m1_bars.copy()
     if "volume" not in out.columns:
@@ -43,18 +45,24 @@ def build_pre_ny_by_date(
     seq_len: int = 186,
     n_features: int = 5,
 ) -> dict[date, np.ndarray[Any, Any]]:
-    """Build one padded/truncated M5 OHLCV sequence per calendar day.
+    """Build one padded or truncated M5 OHLCV sequence per calendar day.
 
-    Window is broker-local 01:05–16:29 (inclusive end via last M5 bar ≤ 16:29).
-    Days with no bars in the window are omitted.
+    Bars are resampled to M5. For each day, a bar is kept when its start time is between 01:05
+    and 16:29 inclusive, in broker-local time. Days with no bars in the window are omitted.
+
+    Each sequence is scaled as follows. The first four columns become ``x / first_close - 1``,
+    where ``first_close`` is the window's first close, and the scaling is skipped when that close
+    is not positive. Volume becomes a z-score of ``log1p(volume)``, or zeros when its spread is
+    negligible. The last ``seq_len`` bars are kept. A shorter window is left-padded with zeros.
 
     Args:
         m1_bars: One-minute OHLCV bars used to build the sequences.
-        seq_len: Number of consecutive bars in each input sequence.
-        n_features: Number of feature columns in each observation.
+        seq_len: Bars per sequence. Longer windows keep their last ``seq_len`` bars.
+        n_features: Feature columns per bar. Extra columns are dropped and missing ones are zero-filled.
 
     Returns:
-        Mapping from ``date`` keys to ``np.ndarray[Any, Any]`` values.
+        Mapping from calendar date to a ``float32`` array of shape ``(seq_len, n_features)``.
+        Empty input returns an empty mapping.
     """
     if m1_bars.empty:
         return {}
@@ -84,8 +92,6 @@ def build_pre_ny_by_date(
         elif arr_any.shape[1] < n_features:
             pad_f = np.zeros((arr_any.shape[0], n_features - arr_any.shape[1]), dtype=np.float64)
             arr_any = np.concatenate([arr_any, pad_f], axis=1)
-            # Scale for VAE stability: OHLC as fraction of first close; volume as log1p.
-            # Keeps train_vae and TradingEnv pre_ny_seq on the same footing.
         first_close = float(arr_any[0, 3]) if arr_any.shape[1] >= 4 else 0.0
         if first_close > 0.0:
             arr_any[:, : min(4, arr_any.shape[1])] = (
@@ -113,14 +119,18 @@ def load_vae_from_checkpoint(
     *,
     config_path: str | Path | None = None,
 ) -> VAE:
-    """Construct a VAE and load ``state_dict`` from ``path``.
+    """Construct a VAE from an optional YAML config and load its weights from ``path``.
+
+    Config keys (``seq_len``, ``n_features``, ``latent_dim``, ``encoder_channels``,
+    ``decoder_channels``, ``kernel_size``, ``stride``) override the ``VAE`` defaults. A missing
+    config file, or one that does not parse to a mapping, leaves every default in place.
 
     Args:
-        path: Path to the input file or directory.
-        config_path: Path to the configuration file.
+        path: Checkpoint file holding a VAE ``state_dict``. It is loaded with ``weights_only=True``.
+        config_path: Optional YAML file with VAE construction keys.
 
     Returns:
-        Result of construct a VAE and load ``state_dict`` from ``path``.
+        VAE in eval mode with the stored weights loaded.
     """
     cfg: dict[str, Any] = {}
     if config_path is not None and Path(config_path).is_file():

@@ -17,7 +17,12 @@ from typing import Any
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments."""
+    """Parse CLI arguments.
+
+    Returns:
+        Parsed namespace with ``ablations_dir``, the directory of per-variant JSON reports, and
+        ``out``, the optional JSON output path or None.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--ablations-dir",
@@ -33,7 +38,17 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_ablation_reports(ablations_dir: Path) -> list[dict[str, Any]]:
-    """Load every ``*.json`` ablation report under *ablations_dir*."""
+    """Load every ``*.json`` ablation report under *ablations_dir*.
+
+    Args:
+        ablations_dir: Directory searched, non-recursively, for ``*.json`` ablation reports.
+
+    Returns:
+        One row dict per JSON object report, sorted by file name. Each row holds the ablation name,
+        status, seed and step counts, headline metrics, the source ``path``, and any numeric
+        ``pnl_dist_*`` values. Non-object JSON is skipped, and a missing directory yields an empty
+        list.
+    """
     if not ablations_dir.is_dir():
         return []
     rows: list[dict[str, Any]] = []
@@ -69,7 +84,15 @@ def load_ablation_reports(ablations_dir: Path) -> list[dict[str, Any]]:
 
 
 def format_table(rows: list[dict[str, Any]]) -> str:
-    """Render a simple fixed-width comparison table."""
+    """Render a simple fixed-width comparison table.
+
+    Args:
+        rows: Rows as returned by ``load_ablation_reports``.
+
+    Returns:
+        Fixed-width text table with a header, a separator line and one line per row. Missing values
+        render as ``-``. Returns ``(no ablation reports found)`` when ``rows`` is empty.
+    """
     if not rows:
         return "(no ablation reports found)"
     headers = [
@@ -81,11 +104,20 @@ def format_table(rows: list[dict[str, Any]]) -> str:
         "win_rate",
         "n_ok",
     ]
-    # Include any pnl_dist_* keys present.
     dist_keys = sorted({k for r in rows for k in r if str(k).startswith("pnl_dist_")})
     headers.extend(dist_keys)
 
     def cell(row: dict[str, Any], key: str) -> str:
+        """Format one table cell from a row. Missing values render as ``-``.
+
+        Args:
+            row: Row dict to read from.
+            key: Column name to format.
+
+        Returns:
+            ``'-'`` when the value is None or the key is missing, ``f'{value:.4f}'`` for floats, and
+            ``str(value)`` otherwise.
+        """
         val = row.get(key)
         if val is None:
             return "-"

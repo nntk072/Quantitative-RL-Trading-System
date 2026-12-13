@@ -12,9 +12,12 @@ class TradingStrategy(ABC):
 
     @abstractmethod
     def signal(self) -> tuple[str, Signal]:
-        """Return the current signal for the strategy's configured market.
+        """Return the signal for the strategy's configured market at the current evaluation.
 
         Returns:
-            Values returned by ``signal``, in the declared order.
+            Pair of broker symbol and the ``Signal`` to act on.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; strategies must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body

@@ -46,24 +46,59 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
         limit_order_require_trade_through: bool,
         direction_only_actions: bool,
     ) -> None:
-        # Action space: strategy actions, continuous, or discrete
-        """Initialize action and episode contracts.
+        """Build the action schema and space and validate episode-level contracts.
+
+        Selection order: direction-only actions, trade-setup actions, strategy actions, a
+        single continuous coordinate in ``[-1, 1]`` (``-1`` max short, ``+1`` max long, ``0`` hold),
+        then the 20-way discrete space (``0`` hold, ``1``-``9`` enter long, ``10``-``18`` enter short,
+        ``19`` exit).
+
+        Strategy actions are a Box in ``[-1, 1]`` with no free long/short dimension. PPO's
+        unsquashed Gaussian mean sits near 0, and a ``[0, 1]`` box would clip the deterministic
+        mean to 0 (always hold), so raw actions are mapped to the unit interval at decode as
+        ``u = 0.5 * (clip(a, -1, 1) + 1)``. The default 5-D layout, where the strategy owns the
+        side and exit mode is always the last dimension, is:
+
+        - ``[0]`` entry intensity: hold only if the threshold is above 0 and ``u[0]`` is below it;
+          with the default 0 threshold ``context_direction`` decides enter versus hold.
+        - ``[1]`` stop distance ratio: 1.0 is at ``sl_reference``, below 1 tighter, above 1 wider
+          (raw ``[-1, 1]`` mapped to ``[0, 2]``).
+        - ``[2]`` ``risk_frac`` mapped into ``risk_frac_range``.
+        - ``[3]`` target fraction among structural prices at least 1R away.
+        - ``[4]`` exit mode: ``u >= 0.5`` is ``ema_21``, ``u < 0.5`` is structural.
+
+        ``agent_direction_control=True`` prepends a signed direction conviction (``+1`` long to
+        ``-1`` short; conviction within ``direction_override_threshold`` of neutral defers to
+        ``strategy.context_direction``), giving 6-D. ``allow_agent_sl_mode=True`` inserts a stop-mode dimension before exit, giving
+        ``[intensity, stop, risk, target, sl_mode, exit]`` (6-D) or
+        ``[direction, intensity, stop, risk, target, sl_mode, exit]`` (7-D), so exit mode remains
+        last.
 
         Args:
-            continuous_actions: Whether to enable or require the continuous actions.
-            max_risk_frac: Numeric value used for the max risk frac.
-            use_vae: Whether to enable or require the use vae.
-            vae: Vae used by the operation described above.
-            pre_ny_by_date: Key-value data used for the pre ny by date.
-            pre_ny_data: Tabular data used for the pre ny data.
-            fill_latency_bars: Whole-M1-bar delay for entry orders after the initial next-bar fill.
-            max_episode_steps: Number specifying the max episode steps for this operation.
-            normalize_account: Whether to enable or require the normalize account.
-            direction_only_actions: Whether to use the flat/long/short action contract.
+            continuous_actions: Use a single continuous coordinate when no other action mode applies.
+            max_risk_frac: Maximum risk fraction; replaced by the policy's agent limit in
+                repeated-payout mode.
+            use_vae: Whether a VAE latent is appended to the observation.
+            vae: Encoder whose parameters are frozen (``requires_grad`` disabled) when ``use_vae``.
+            pre_ny_by_date: Per-date pre-NY input sequences for the VAE.
+            pre_ny_data: Legacy row-aligned VAE inputs.
+            fill_latency_bars: Whole-M1-bar delay for entry orders after the initial next-bar fill;
+                ``0`` keeps the next-bar fill.
+            max_episode_steps: Cap on episode length (truncation); ``None`` runs to data end.
+            normalize_account: Rescale the account vector to be comparable with z-scored sequence features.
             agent_entry_execution: Whether the action schema includes market-versus-limit entry.
             limit_order_max_offset_atr: Maximum policy-selected limit distance in ATR units.
             limit_order_max_ttl_bars: Maximum lifetime of a policy-selected limit order in bars.
             limit_order_require_trade_through: Require quotes to trade through the limit to fill.
+            direction_only_actions: Use the flat/long/short action contract.
+
+        Raises:
+            ValueError: If repeated-payout mode lacks a continuous risk coordinate, direction-only
+                actions are combined with other modes, ``fill_latency_bars`` is not a non-negative
+                integer, the observation schema requires ``normalize_account`` but it is false,
+                ``use_vae`` lacks a VAE or pre-NY inputs, a limit-order setting is not finite
+                positive (offset) or a positive integer (TTL), or ``agent_entry_execution`` is set
+                without trade-setup actions.
         """
         self.continuous_actions = continuous_actions
         self.direction_only_actions = bool(direction_only_actions)
@@ -84,7 +119,6 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
         ):
             raise ValueError("direction_only_actions cannot be combined with other action modes")
 
-        # VAE for narrative embedding
         self.use_vae = use_vae
         self.vae = vae
         self.pre_ny_by_date: dict[Any, np.ndarray[Any, Any]] = (
@@ -124,7 +158,6 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
                 raise ValueError(
                     "pre_ny_by_date (or legacy pre_ny_data) must be provided when use_vae=True"
                 )
-                # Freeze VAE encoder
             for param in vae.parameters():
                 param.requires_grad = False
 
@@ -167,37 +200,9 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
                 dtype=np.float32,
             )
         elif self.strategy_actions:
-            # Trader-like Box (no free long/short dim).
-            # PPO's unsquashed Gaussian mean sits near 0; a [0,1] box clipped
-            # deterministic mean to 0 (always hold). Affine-map to unit interval
-            # at decode: u = 0.5 * (clip(a, -1, 1) + 1).
-            #
-            # Default 5-D layout (strategy owns the side). Exit mode is the
-            # last dimension:
-            #   [0] entry intensity (hold only if threshold > 0 and u[0] < it;
-            #       default 0 → context_direction decides enter vs hold)
-            #   [1] stop distance ratio: 1.0 = at sl_reference, <1 tighter,
-            #       >1 wider (mapped from raw[-1,1] to [0,2])
-            #   [2] risk_frac -> risk_frac_range
-            #   [3] target fraction among structural prices at least 1R away
-            #   [4] exit mode: u >= 0.5 is ema_21, u < 0.5 is structural
-            #
-            # Opt-in 6-D layout (``agent_direction_control=True``) — dim 0 is
-            # signed, so the agent can confirm, veto, or invert the heuristic
-            # side when the pattern is failing. Exit mode stays last:
-            #   [0] direction conviction +1 long .. -1 short (sign is the side;
-            #       |u| < context_direction_threshold defers to the strategy)
-            #   [1] entry intensity
-            #   [2] stop distance ratio
-            #   [3] risk_frac -> risk_frac_range
-            #   [4] target fraction among structural prices at least 1R away
-            #   [5] exit mode: u >= 0.5 is ema_21, u < 0.5 is structural
-            #
-            # Opt-in SL-mode dim (``allow_agent_sl_mode=True``) inserts one
-            # dimension before exit so the invariant "exit mode is the last
-            # dimension" survives:
-            #   5-D -> 6-D: [intensity, stop, risk, target, sl_mode, exit]
-            #   6-D -> 7-D: [direction, intensity, stop, risk, target, sl_mode, exit]
+            # PPO's unsquashed Gaussian mean sits near 0; a [0,1] box clipped the
+            # deterministic mean to 0 (always hold). Raw actions in [-1, 1] are affine-mapped
+            # to the unit interval at decode: u = 0.5 * (clip(a, -1, 1) + 1).
             self.action_schema = build_action_schema(
                 has_direction=self.agent_direction_control,
                 has_sl_mode=self.allow_agent_sl_mode,
@@ -212,11 +217,8 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
                 dtype=np.float32,
             )
         elif continuous_actions:
-            # Continuous action space: Box(-1, 1) for position sizing
-            # -1.0 = max short, +1.0 = max long, 0 = hold
             self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(1,), dtype=np.float32)
         else:
-            # Discrete action space: 0=hold, 1-9=enter_long, 10-18=enter_short, 19=exit
             self.action_space = spaces.Discrete(20)
             self.action_schema = build_discrete_trading_action_schema(20)
 

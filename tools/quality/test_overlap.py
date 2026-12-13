@@ -24,7 +24,17 @@ def _test_module(context: str) -> str | None:
 
 
 def coverage_by_test(data: CoverageData) -> dict[str, set[tuple[str, int]]]:
-    """Collect production file/line pairs exercised by each test module."""
+    """Collect production file/line pairs exercised by each test module.
+
+    Args:
+        data: Loaded coverage data that carries per-line test contexts.
+
+    Returns:
+        A dict from each test module path under ``tests/`` to the set of
+        ``(repository-relative production .py path, line number)`` pairs that the
+        module executed. Files outside the repository and files under ``tests/`` are
+        excluded.
+    """
     result: dict[str, set[tuple[str, int]]] = defaultdict(set)
     for source in data.measured_files():
         normalized = Path(source).resolve()
@@ -45,7 +55,21 @@ def coverage_by_test(data: CoverageData) -> dict[str, set[tuple[str, int]]]:
 def rank_overlaps(
     coverage: dict[str, set[tuple[str, int]]], minimum_shared_lines: int = 12
 ) -> list[dict[str, Any]]:
-    """Return module pairs with enough shared production coverage to review."""
+    """Return module pairs with enough shared production coverage to review.
+
+    Args:
+        coverage: Mapping from test module to its covered ``(path, line)`` pairs, as
+            returned by ``coverage_by_test``.
+        minimum_shared_lines: Fewest shared ``(path, line)`` pairs a pair needs to be
+            reported. Pairs below this count are dropped.
+
+    Returns:
+        One dict per reported pair, sorted by Jaccard similarity and then by shared
+        line count, both descending. Each dict holds ``left`` and ``right`` (the test
+        module names), ``left_lines`` and ``right_lines``, ``shared_lines``,
+        ``jaccard`` (shared over union, ``0.0`` for an empty union), and
+        ``shared_files``.
+    """
     rows: list[dict[str, Any]] = []
     for left_name, right_name in itertools.combinations(sorted(coverage), 2):
         left = coverage[left_name]
@@ -79,7 +103,17 @@ def _source_identity() -> tuple[str, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Report test pairs that execute overlapping source lines."""
+    """Report test pairs that execute overlapping source lines.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. Options select the coverage data file, the minimum shared
+            line count, and how many rows to print.
+
+    Returns:
+        ``0`` after printing the ranked report. The report is advisory, so the
+        function does not return a failure status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-file", type=Path, default=ROOT / ".coverage")
     parser.add_argument("--minimum-shared-lines", type=int, default=12)

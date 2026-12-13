@@ -22,4 +22,4 @@ Live execution is an optional integration, not a direct continuation of a
 historical replay. Broker risk controls, feed health, action-schema parity, and
 paper-trial behavior need independent operational validation. Follow
 [Triton operations](../operations/triton.md) and the
-[deployment protocol](../operations/DEPLOYMENT.md).
+[paper-to-live gates](../deployment/paper-to-live.md).

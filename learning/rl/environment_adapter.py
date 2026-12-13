@@ -33,12 +33,20 @@ def _shard_worker(
     parent_remote: Any,
     env_fns_wrapper: CloudpickleWrapper,
 ) -> None:
-    """Run a contiguous shard of environments behind one pipe.
+    """Serve VecEnv commands for one shard of environments until the pipe closes or ``close`` arrives.
+
+    Supported commands are ``get_spaces``, ``step``, ``reset``, ``render``, ``get_attr``,
+    ``has_attr``, ``set_attr``, ``env_method``, ``is_wrapped``, and ``close``. On ``step``, an
+    environment that finishes is reset in the worker. Its terminal observation goes into the info
+    dict under ``terminal_observation``, and the new observation is returned. ``TimeLimit.truncated``
+    is set when the episode was truncated and not terminated. Exceptions are sent back as
+    ``{"worker_error": <traceback>}`` and do not stop the loop.
 
     Args:
-        remote: Remote used by the operation described above.
-        parent_remote: Parent remote used by the operation described above.
-        env_fns_wrapper: Env fns wrapper used by the operation described above.
+        remote: Worker end of the pipe. Commands are read from it and results are written back.
+        parent_remote: Parent end of the pipe. Closed here, so EOF reaches the worker.
+        env_fns_wrapper: Cloudpickled list of zero-argument factories, one per environment in this
+            shard.
     """
     from stable_baselines3.common.env_util import is_wrapped
 
@@ -124,14 +132,18 @@ def _shard_worker(
 def _stack_observations(
     observations: Sequence[VecEnvObs], observation_space: spaces.Space[Any]
 ) -> VecEnvObs:
-    """Process observations.
+    """Stack per-environment observations into the batched form the observation space implies.
 
     Args:
-        observations: Observations to evaluate, in input order.
-        observation_space: Observation space used by the operation described above.
+        observations: One observation per logical environment, in index order.
+        observation_space: Space that determines the batched structure: a dict, a tuple, or a Box.
 
     Returns:
-        Result of process observations.
+        Dict of stacked arrays for a ``Dict`` space, a tuple of stacked arrays for a ``Tuple``
+        space, or one stacked array otherwise. The batch axis is first.
+
+    Raises:
+        TypeError: If the space is ``Dict`` or ``Tuple`` and ``observations`` is empty.
     """
     if isinstance(observation_space, spaces.Dict):
         dict_observations = [
@@ -157,7 +169,12 @@ def _stack_observations(
 
 
 class ShardedBundleVecEnv(VecEnv):
-    """Subprocess VecEnv with multiple bundle environments per worker process."""
+    """Subprocess VecEnv that serves several logical environments from each worker process.
+
+    Logical environments are split into contiguous shards, one worker process per shard. Shard
+    widths differ by at most one, and the earlier shards take the extra environments. Results
+    come back in logical index order.
+    """
 
     def __init__(
         self,
@@ -166,12 +183,17 @@ class ShardedBundleVecEnv(VecEnv):
         n_shards: int,
         start_method: str | None = None,
     ) -> None:
-        """Initialize ShardedBundleVecEnv and its owned state.
+        """Start one daemon worker process per shard and read the spaces from the first shard.
 
         Args:
-            env_fns: Items supplied for the env fns, in input order.
-            n_shards: Numeric value used for the n shards.
-            start_method: Start method used by the operation described above.
+            env_fns: Zero-argument factories, one per logical environment. Must not be empty.
+            n_shards: Number of worker processes, from 1 to ``len(env_fns)``.
+            start_method: Multiprocessing start method. None uses ``forkserver`` when available,
+                otherwise ``spawn``.
+
+        Raises:
+            ValueError: If ``env_fns`` is empty, ``n_shards`` is outside ``[1, len(env_fns)]``, or
+                ``start_method`` is not supported on this platform.
         """
         if not env_fns:
             raise ValueError("ShardedBundleVecEnv requires at least one environment")
@@ -215,13 +237,16 @@ class ShardedBundleVecEnv(VecEnv):
 
     @staticmethod
     def _receive(remote: Any) -> Any:
-        """Process ShardedBundleVecEnv.
+        """Read one message from a worker, raising if the worker reported an error.
 
         Args:
-            remote: Remote used by the operation described above.
+            remote: Parent end of one worker pipe.
 
         Returns:
-            Result of process ShardedBundleVecEnv.
+            The message the worker sent.
+
+        Raises:
+            RuntimeError: If the message is a worker error, with the worker's traceback attached.
         """
         result = remote.recv()
         if isinstance(result, dict) and "worker_error" in result:
@@ -230,13 +255,16 @@ class ShardedBundleVecEnv(VecEnv):
 
     @staticmethod
     def _receive_all(remotes: Sequence[Any]) -> list[Any]:
-        """Process all.
+        """Read one message from each worker, in order, raising on the first worker error.
 
         Args:
-            remotes: Items supplied for the remotes, in input order.
+            remotes: Parent ends of the worker pipes, in shard order.
 
         Returns:
-            Values returned by ``_receive_all``, in the declared order.
+            One message per worker, in the order of ``remotes``.
+
+        Raises:
+            RuntimeError: If any message is a worker error, with the worker's traceback attached.
         """
         results = [remote.recv() for remote in remotes]
         for result in results:
@@ -246,30 +274,33 @@ class ShardedBundleVecEnv(VecEnv):
 
     @property
     def num_shards(self) -> int:
-        """Return the number of worker processes backing this VecEnv.
+        """Number of worker processes behind this VecEnv.
 
         Returns:
-            Numeric result returned by ``num_shards``.
+            Number of shards, equal to the number of worker pipes.
         """
         return len(self.remotes)
 
     @property
     def logical_envs_per_shard(self) -> list[int]:
-        """Return the logical environment count assigned to each worker.
+        """Logical environment count assigned to each worker.
 
         Returns:
-            Values returned by ``logical_envs_per_shard``, in the declared order.
+            One count per shard, in shard order.
         """
         return [end - start for start, end in self._shard_ranges]
 
     def _group_indices(self, indices: VecEnvIndices) -> list[list[tuple[int, int]]]:
-        """Group indices.
+        """Group the requested logical indices by the shard that owns them.
 
         Args:
-            indices: Indices used by the operation described above.
+            indices: Logical indices to group. None means every environment.
 
         Returns:
-            Values returned by ``_group_indices``, in the declared order.
+            One list per shard. Each entry is ``(logical_index, shard_local_index)``.
+
+        Raises:
+            IndexError: If a requested index is outside ``[0, num_envs)``.
         """
         groups: list[list[tuple[int, int]]] = [[] for _ in self.remotes]
         for env_idx in self._get_indices(indices):
@@ -282,13 +313,16 @@ class ShardedBundleVecEnv(VecEnv):
         return groups
 
     def _requested_indices(self, indices: VecEnvIndices) -> list[int]:
-        """Process indices.
+        """Normalize the requested indices to a list and validate their range.
 
         Args:
-            indices: Indices used by the operation described above.
+            indices: Logical indices. None means every environment.
 
         Returns:
-            Values returned by ``_requested_indices``, in the declared order.
+            The requested logical indices, in the order requested.
+
+        Raises:
+            IndexError: If an index is outside ``[0, num_envs)``.
         """
         result = list(self._get_indices(indices))
         for env_idx in result:
@@ -297,10 +331,13 @@ class ShardedBundleVecEnv(VecEnv):
         return result
 
     def reset(self) -> VecEnvObs:
-        """Reset all logical environments and stack their observations.
+        """Reset every logical environment with its pending seed and options.
+
+        Side effects: sets ``self.reset_infos`` and clears the pending seeds and options, as the
+        base class does.
 
         Returns:
-            Result of reset all logical environments and stack their observations.
+            Stacked observations for all logical environments, in index order.
         """
         for remote, (start, end) in zip(self.remotes, self._shard_ranges, strict=True):
             remote.send(
@@ -319,10 +356,14 @@ class ShardedBundleVecEnv(VecEnv):
         return _stack_observations(observations, self.observation_space)
 
     def step_async(self, actions: np.ndarray[Any, Any]) -> None:
-        """Dispatch one action per logical environment without waiting for results.
+        """Send each shard its slice of the actions without waiting for results.
 
         Args:
-            actions: Actions to apply, in input order.
+            actions: One action per logical environment, in index order.
+
+        Raises:
+            RuntimeError: If a previous step has not been collected with ``step_wait``.
+            ValueError: If ``len(actions)`` differs from ``num_envs``.
         """
         if self.waiting:
             raise RuntimeError("step_async called while a previous step is pending")
@@ -333,10 +374,17 @@ class ShardedBundleVecEnv(VecEnv):
         self.waiting = True
 
     def step_wait(self) -> VecEnvStepReturn:
-        """Collect dispatched transitions and stack observations, rewards, and infos.
+        """Collect the pending step from every shard and stack the results.
+
+        Sets ``self.reset_infos`` to the reset info of each environment, which is non-empty only
+        for environments that finished this step.
 
         Returns:
-            Result of collect dispatched transitions and stack observations, rewards, and infos.
+            ``(observations, rewards, dones, infos)`` for all logical environments, in index order.
+            Each info dict may hold ``terminal_observation`` and ``TimeLimit.truncated``.
+
+        Raises:
+            RuntimeError: If no step is pending, or a worker reports an error.
         """
         if not self.waiting:
             raise RuntimeError("step_wait called without a pending step")
@@ -365,7 +413,11 @@ class ShardedBundleVecEnv(VecEnv):
         )
 
     def close(self) -> None:
-        """Ask every worker to close its environments and join the processes."""
+        """Close every worker's environments and join the worker processes.
+
+        A pending step is drained first. Each process is given 5 seconds to exit, and any still
+        alive after that are terminated. The method is idempotent.
+        """
         if self.closed:
             return
         if self.waiting:
@@ -390,10 +442,11 @@ class ShardedBundleVecEnv(VecEnv):
         self.closed = True
 
     def get_images(self) -> Sequence[np.ndarray[Any, Any] | None]:
-        """Render each logical environment when ``rgb_array`` mode is enabled.
+        """Render every logical environment when the render mode is ``rgb_array``.
 
         Returns:
-            Array returned by ``get_images``.
+            One frame per logical environment, in index order. When the render mode is not
+            ``rgb_array``, a ``UserWarning`` is issued and a list of None values is returned.
         """
         if self.render_mode != "rgb_array":
             warnings.warn(
@@ -406,13 +459,13 @@ class ShardedBundleVecEnv(VecEnv):
         return [image for remote in self.remotes for image in self._receive(remote)]
 
     def has_attr(self, attr_name: str) -> bool:
-        """Return whether the attribute exists in every selected environment.
+        """Check whether every logical environment has the attribute.
 
         Args:
-            attr_name: Text or path value identifying the attr name.
+            attr_name: Name of the attribute to look up, including wrapper attributes.
 
         Returns:
-            Whether has attr meets the requested condition.
+            True only when every environment has the attribute.
         """
         groups = self._group_indices(None)
         for remote, group in zip(self.remotes, groups, strict=True):
@@ -421,14 +474,18 @@ class ShardedBundleVecEnv(VecEnv):
         return all(results)
 
     def get_attr(self, attr_name: str, indices: VecEnvIndices = None) -> list[Any]:
-        """Read an attribute from the selected logical environments in index order.
+        """Read an attribute from the requested logical environments.
 
         Args:
-            attr_name: Text or path value identifying the attr name.
-            indices: Indices used by the operation described above.
+            attr_name: Name of the attribute to read, including wrapper attributes.
+            indices: Logical indices to read. None means every environment.
 
         Returns:
-            Values returned by ``get_attr``, in the declared order.
+            One value per requested environment, in the order requested.
+
+        Raises:
+            IndexError: If a requested index is outside ``[0, num_envs)``.
+            RuntimeError: If a worker reports an error.
         """
         groups = self._group_indices(indices)
         for remote, group in zip(self.remotes, groups, strict=True):
@@ -442,12 +499,16 @@ class ShardedBundleVecEnv(VecEnv):
         return [values[env_idx] for env_idx in self._requested_indices(indices)]
 
     def set_attr(self, attr_name: str, value: Any, indices: VecEnvIndices = None) -> None:
-        """Assign an attribute on the selected logical environments.
+        """Assign an attribute on the requested logical environments.
 
         Args:
-            attr_name: Text or path value identifying the attr name.
-            value: Value to process.
-            indices: Indices used by the operation described above.
+            attr_name: Name of the attribute to set.
+            value: Value to assign to each selected environment.
+            indices: Logical indices to update. None means every environment.
+
+        Raises:
+            IndexError: If a requested index is outside ``[0, num_envs)``.
+            RuntimeError: If a worker reports an error.
         """
         groups = self._group_indices(indices)
         for remote, group in zip(self.remotes, groups, strict=True):
@@ -462,16 +523,20 @@ class ShardedBundleVecEnv(VecEnv):
         indices: VecEnvIndices = None,
         **method_kwargs: Any,
     ) -> list[Any]:
-        """Call a method on selected environments and return results in index order.
+        """Call a method on the requested logical environments.
 
         Args:
-            method_name: Text or path value identifying the method name.
-            *method_args: Method args used by the operation described above.
-            indices: Indices used by the operation described above.
-            **method_kwargs: Method kwargs used by the operation described above.
+            method_name: Name of the method to call, including wrapper methods.
+            *method_args: Positional arguments passed to each call.
+            indices: Logical indices to call. None means every environment.
+            **method_kwargs: Keyword arguments passed to each call.
 
         Returns:
-            Values returned by ``env_method``, in the declared order.
+            One return value per requested environment, in the order requested.
+
+        Raises:
+            IndexError: If a requested index is outside ``[0, num_envs)``.
+            RuntimeError: If a worker reports an error, for example when the method raises.
         """
         groups = self._group_indices(indices)
         for remote, group in zip(self.remotes, groups, strict=True):
@@ -499,14 +564,18 @@ class ShardedBundleVecEnv(VecEnv):
         wrapper_class: type[gym.Wrapper[Any, Any, Any, Any]],
         indices: VecEnvIndices = None,
     ) -> list[bool]:
-        """Check the requested wrapper class on each selected environment.
+        """Check whether each requested logical environment is wrapped by ``wrapper_class``.
 
         Args:
-            wrapper_class: Wrapper class used by the operation described above.
-            indices: Indices used by the operation described above.
+            wrapper_class: Wrapper class to look for in each environment's wrapper chain.
+            indices: Logical indices to check. None means every environment.
 
         Returns:
-            Whether env is wrapped meets the requested condition.
+            One flag per requested environment, in the order requested.
+
+        Raises:
+            IndexError: If a requested index is outside ``[0, num_envs)``.
+            RuntimeError: If a worker reports an error.
         """
         groups = self._group_indices(indices)
         for remote, group in zip(self.remotes, groups, strict=True):

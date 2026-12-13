@@ -104,5 +104,5 @@ fill price. The learned policy cannot override hard account floors.
 Keep new risk rules behind explicit contracts, state their units and equity
 base, and preserve the same semantics in simulation, backtest, and broker
 adapters. Tests belong under `tests/unit/trading/` and the environment tests
-under `tests/unit/simulation/`. See [risk and account limits](../../docs/concepts/risk_and_account_limits.md)
-and the [trading module guide](../../docs/modules/trading.md).
+under `tests/unit/simulation/`. See [risk and account limits](../../docs/subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md)
+and the [trading module guide](../../docs/reference/packages/trading.md).

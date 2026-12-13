@@ -76,6 +76,9 @@ def _event_time_fields(candidate: TradeSetupCandidate) -> tuple[tuple[str, int],
 
     Returns:
         Column suffix and conversion-to-nanoseconds pairs in identity order.
+
+    Raises:
+        ValueError: If the candidate's setup idea is not supported.
     """
     assert candidate.idea is not None
     assert candidate.setup_timeframe is not None
@@ -202,6 +205,9 @@ def trade_setup_candidate_event_identities(
 
     Returns:
         One identity record for each active catalog category, in catalog order.
+
+    Raises:
+        ValueError: If a candidate ID is out of range.
     """
     if candidate_ids is None:
         candidates = active_trade_setup_candidates(row)
@@ -425,10 +431,10 @@ def _value_is_active(value: Any) -> bool:
     """Treat any finite positive feature value as an active binary context.
 
     Args:
-        value: Value to process.
+        value: Scalar, sequence or series; a container is active if any item is.
 
     Returns:
-        Whether value is active meets the requested condition.
+        ``True`` when a finite value above zero is present.
     """
     if isinstance(value, pd.Series):
         return any(_value_is_active(item) for item in value.tolist())
@@ -442,14 +448,14 @@ def _value_is_active(value: Any) -> bool:
 
 
 def _signal_value(row: Mapping[str, Any] | pd.Series | _FeatureRowLike, name: str) -> Any:
-    """Process value.
+    """Read a named signal from a row, treating a missing name as 0.0.
 
     Args:
-        row: Row index or record being processed.
-        name: Name used to identify the requested file, artifact, or item.
+        row: Mapping, pandas row or row-like view.
+        name: Feature name to read.
 
     Returns:
-        Result of process value.
+        The stored value, or 0.0 when the name is absent.
     """
     if name not in row:
         return 0.0
@@ -459,6 +465,8 @@ def _signal_value(row: Mapping[str, Any] | pd.Series | _FeatureRowLike, name: st
 
 
 class _FeatureRowLike(Protocol):
+    """Minimal row interface shared by pandas rows and the env's numpy view."""
+
     def get(self, key: str, default: Any = ...) -> Any:
         """Read a feature value with a fallback for missing columns.
 
@@ -472,32 +480,32 @@ class _FeatureRowLike(Protocol):
         ...
 
     def __getitem__(self, key: str) -> Any:
-        """Process _FeatureRowLike.
+        """Return the value stored under ``key``.
 
         Args:
-            key: Text or path value identifying the key.
+            key: Feature name to look up.
 
         Returns:
-            Result of process _FeatureRowLike.
+            The feature value.
         """
         ...
 
     def __iter__(self) -> Any:
-        """Iterate over _FeatureRowLike.
+        """Iterate over the feature names in the row.
 
         Returns:
-            Result of iterate over _FeatureRowLike.
+            Iterator over the feature names.
         """
         ...
 
     def __contains__(self, key: object) -> bool:
-        """Process _FeatureRowLike.
+        """Return whether a feature name is present.
 
         Args:
-            key: Key used by the operation described above.
+            key: Feature name to look up.
 
         Returns:
-            Whether contains meets the requested condition.
+            ``True`` when the name is present.
         """
         ...
 
@@ -508,10 +516,10 @@ def active_trade_setup_candidates(
     """Return active candidates from their exact per-timeframe feature columns.
 
     Args:
-        row: Row index or record being processed.
+        row: Mapping, pandas row or row-like view holding the ``entry_idea_*`` columns.
 
     Returns:
-        Values returned by ``active_trade_setup_candidates``, in the declared order.
+        Active candidates in catalog order, excluding NO_TRADE.
     """
     active: list[TradeSetupCandidate] = []
     for candidate in TRADE_SETUP_CANDIDATES[1:]:
@@ -528,7 +536,7 @@ def trade_setup_candidate_feature_columns() -> tuple[tuple[int, str], ...]:
     """Map each candidate ID to the exact per-timeframe eligibility feature.
 
     Returns:
-        Values returned by ``trade_setup_candidate_feature_columns``, in the declared order.
+        ``(candidate ID, feature column name)`` pairs for every candidate except NO_TRADE.
     """
     columns: list[tuple[int, str]] = []
     for candidate in TRADE_SETUP_CANDIDATES[1:]:
@@ -546,10 +554,10 @@ def trade_setup_candidate_mask(
     """Build the stable eligibility mask, with NO_TRADE always available.
 
     Args:
-        row: Row index or record being processed.
+        row: Mapping, pandas row or row-like view holding the ``entry_idea_*`` columns.
 
     Returns:
-        Array returned by ``trade_setup_candidate_mask``.
+        Float32 mask over all categories; 1.0 marks an eligible category.
     """
     mask = np.zeros(TRADE_SETUP_CATEGORY_COUNT, dtype=np.float32)
     mask[NO_TRADE_ID] = 1.0

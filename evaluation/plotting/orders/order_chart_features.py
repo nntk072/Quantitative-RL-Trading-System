@@ -25,27 +25,27 @@ def _feature_zones(
     """Plot only the live, side-matched zones linked to this trade's ideas.
 
     Args:
-        features: Feature values supplied to the operation.
-        window: Tabular data used for the window.
-        open_row: Tabular data used for the open row.
-        order_block_timeframes: Items supplied for the order block timeframes, in input order.
-        fvg_timeframes: Items supplied for the fvg timeframes, in input order.
-        ifvg_timeframes: Items supplied for the ifvg timeframes, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        window: Bars in the plotted window.
+        open_row: Trade-open row from the trade ledger.
+        order_block_timeframes: Timeframe labels for order-block zones, for example ``'M5'``.
+        fvg_timeframes: Timeframe labels for FVG zones, for example ``'M5'``.
+        ifvg_timeframes: Timeframe labels for IFVG zones, for example ``'M5'``.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
 
     Returns:
-        Values returned by ``_feature_zones``, in the declared order.
+        Zone overlays for the trade, from the configured order-block, FVG, IFVG and swing timeframes.
     """
 
     def parse(raw: Any, default: Any) -> Any:
         """Parse a serialized feature value, falling back on malformed input.
 
         Args:
-            raw: Raw used by the operation described above.
-            default: Default used by the operation described above.
+            raw: Raw value as read from a config or ledger, before normalisation.
+            default: Value returned when the raw input is malformed.
 
         Returns:
-            Result of parse a serialized feature value, falling back on malformed input.
+            Parsed feature value, or ``default`` when ``raw`` is malformed.
         """
         if isinstance(raw, str):
             try:
@@ -58,10 +58,10 @@ def _feature_zones(
         """Normalize a stored timeframe setting into an ordered tuple.
 
         Args:
-            raw: Raw used by the operation described above.
+            raw: Raw value as read from a config or ledger, before normalisation.
 
         Returns:
-            Values returned by ``tf_values``, in the declared order.
+            Timeframe labels parsed from ``raw``.
         """
         value = raw
         if isinstance(raw, str):

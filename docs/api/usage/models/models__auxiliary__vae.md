@@ -6,22 +6,22 @@ This page contains 5 public callable records owned by `models.auxiliary.vae`. St
 
 **Kind:** class · **Status:** stable · **Owner:** `models.auxiliary.vae`
 
-**Purpose:** Variational Autoencoder for full-day narrative embedding.
+**Purpose:** Variational autoencoder pairing ``VAEEncoder`` with ``VAEDecoder`` for a daily context embedding.
 
-**Exact API:** {py:obj}`models.auxiliary.vae.VAE` · **Source:** [models/auxiliary/vae.py:250](../../../../models/auxiliary/vae.py#L250)
+**Exact API:** {py:obj}`models.auxiliary.vae.VAE` · **Source:** [models/auxiliary/vae.py:236](../../../../models/auxiliary/vae.py#L236)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  seq_len (int): Length of the sequence (number of 5-minute bars)
-  n_features (int): Number of features per bar (OHLCV = 5)
-  latent_dim (int): Dimension of the latent space (default: 16)
-  encoder_channels (tuple[int, ...]): Channels for encoder CNN layers
-  decoder_channels (tuple[int, ...]): Channels for decoder CNN layers
-  kernel_size (int): Kernel size for CNN layers
-  stride (int): Stride for CNN layers
+  seq_len (int): Number of bars in each sequence.
+  n_features (int): Number of features per bar (5 for OHLC plus tick-count volume).
+  latent_dim (int): Dimension of the latent space (default: 16).
+  encoder_channels (tuple[int, ...]): Output channels of each encoder Conv1d layer.
+  decoder_channels (tuple[int, ...]): Channels of the decoder stack.
+  kernel_size (int): Kernel width of each convolution layer.
+  stride (int): Stride of each convolution layer.
   ```
 
 **Observed usage:**
@@ -79,22 +79,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `models.auxiliary.vae`
 
-**Purpose:** Decode latent vector to reconstructed sequence.
+**Purpose:** Decode latent vectors into reconstructed sequences.
 
-**Exact API:** {py:obj}`models.auxiliary.vae.VAE.decode` · **Source:** [models/auxiliary/vae.py:327](../../../../models/auxiliary/vae.py#L327)
+**Exact API:** {py:obj}`models.auxiliary.vae.VAE.decode` · **Source:** [models/auxiliary/vae.py:307](../../../../models/auxiliary/vae.py#L307)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  z (torch.Tensor): Latent vector of shape (batch_size, latent_dim)
+  z (torch.Tensor): Latent vectors of shape (batch_size, latent_dim).
   ```
 
 - **Returns:**
 
   ```text
-  torch.Tensor: Reconstructed sequence of shape (batch_size, seq_len, n_features)
+  torch.Tensor: Reconstructed sequences of shape (batch_size, seq_len, n_features).
   ```
 
 **Observed usage:**
@@ -114,7 +114,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         assert x_recon.shape == (4, seq_len, n_features)
 ```
 
-2. [production caller: `forward`](../../../../models/auxiliary/vae.py#L368)
+2. [production caller: `forward`](../../../../models/auxiliary/vae.py#L350)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -137,23 +137,22 @@ def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Te
 
 **Kind:** method · **Status:** stable · **Owner:** `models.auxiliary.vae`
 
-**Purpose:** Encode input sequence to latent distribution parameters.
+**Purpose:** Encode input sequences to the latent Gaussian's parameters.
 
-**Exact API:** {py:obj}`models.auxiliary.vae.VAE.encode` · **Source:** [models/auxiliary/vae.py:312](../../../../models/auxiliary/vae.py#L312)
+**Exact API:** {py:obj}`models.auxiliary.vae.VAE.encode` · **Source:** [models/auxiliary/vae.py:293](../../../../models/auxiliary/vae.py#L293)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  x (torch.Tensor): Input sequence of shape (batch_size, seq_len, n_features)
+  x (torch.Tensor): Input sequences of shape (batch_size, seq_len, n_features).
   ```
 
 - **Returns:**
 
   ```text
-  torch.Tensor: Mean of latent distribution, shape (batch_size, latent_dim)
-  torch.Tensor: Log-variance of latent distribution, shape (batch_size, latent_dim)
+  tuple[torch.Tensor, torch.Tensor]: ``mu`` and ``log_var``, each of shape (batch_size, latent_dim).
   ```
 
 **Observed usage:**
@@ -206,24 +205,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `models.auxiliary.vae`
 
-**Purpose:** Forward pass through VAE.
+**Purpose:** Encode, sample ``z`` with reparameterization, and decode.
 
-**Exact API:** {py:obj}`models.auxiliary.vae.VAE.forward` · **Source:** [models/auxiliary/vae.py:353](../../../../models/auxiliary/vae.py#L353)
+**Exact API:** {py:obj}`models.auxiliary.vae.VAE.forward` · **Source:** [models/auxiliary/vae.py:336](../../../../models/auxiliary/vae.py#L336)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  x (torch.Tensor): Input sequence of shape (batch_size, seq_len, n_features)
+  x (torch.Tensor): Input sequences of shape (batch_size, seq_len, n_features).
   ```
 
 - **Returns:**
 
   ```text
-  torch.Tensor: Reconstructed sequence, shape (batch_size, seq_len, n_features)
-  torch.Tensor: Mean of latent distribution, shape (batch_size, latent_dim)
-  torch.Tensor: Log-variance of latent distribution, shape (batch_size, latent_dim)
+  tuple[torch.Tensor, torch.Tensor, torch.Tensor]: Reconstructed sequences of shape
+  (batch_size, seq_len, n_features), then ``mu`` and ``log_var`` of shape (batch_size, latent_dim).
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -237,7 +235,7 @@ instance = VAE(...)
 result = instance.forward(x=...)
 ```
 
-**Lifecycle context:** This callable participates in `VAE`: Variational Autoencoder for full-day narrative embedding. Related public lifecycle methods: {py:obj}`models.auxiliary.vae.VAE.encode`, {py:obj}`models.auxiliary.vae.VAE.decode`, {py:obj}`models.auxiliary.vae.VAE.reparameterize`, {py:obj}`models.auxiliary.vae.VAE.forward`
+**Lifecycle context:** This callable participates in `VAE`: Variational autoencoder pairing ``VAEEncoder`` with ``VAEDecoder`` for a daily context embedding. Related public lifecycle methods: {py:obj}`models.auxiliary.vae.VAE.encode`, {py:obj}`models.auxiliary.vae.VAE.decode`, {py:obj}`models.auxiliary.vae.VAE.reparameterize`, {py:obj}`models.auxiliary.vae.VAE.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -250,23 +248,23 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `models.auxiliary.vae`
 
-**Purpose:** Reparameterization trick for sampling from latent distribution.
+**Purpose:** Sample ``z = mu + eps * exp(0.5 * log_var)`` with ``eps`` drawn from a standard normal.
 
-**Exact API:** {py:obj}`models.auxiliary.vae.VAE.reparameterize` · **Source:** [models/auxiliary/vae.py:339](../../../../models/auxiliary/vae.py#L339)
+**Exact API:** {py:obj}`models.auxiliary.vae.VAE.reparameterize` · **Source:** [models/auxiliary/vae.py:319](../../../../models/auxiliary/vae.py#L319)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  mu (torch.Tensor): Mean of latent distribution, shape (batch_size, latent_dim)
-  log_var (torch.Tensor): Log-variance of latent distribution, shape (batch_size, latent_dim)
+  mu (torch.Tensor): Mean of the latent Gaussian, shape (batch_size, latent_dim).
+  log_var (torch.Tensor): Log-variance of the latent Gaussian, shape (batch_size, latent_dim).
   ```
 
 - **Returns:**
 
   ```text
-  torch.Tensor: Sampled latent vector, shape (batch_size, latent_dim)
+  torch.Tensor: Sampled latent vectors of shape (batch_size, latent_dim).
   ```
 
 **Observed usage:**

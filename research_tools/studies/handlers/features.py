@@ -127,7 +127,21 @@ def _candidate_geometry(root: Path, output_dir: Path) -> dict[str, Any]:
 
 
 def run_feature_audit(root: Path, study: Mapping[str, Any], output_dir: Path) -> dict[str, Any]:
-    """Dispatch only feature audit IDs declared in the Python registry."""
+    """Dispatch only feature audit IDs declared in the Python registry.
+
+    Args:
+        root: Repository root passed to the selected audit handler.
+        study: Registered study mapping. Its ``audit_tool`` key selects the audit.
+        output_dir: Directory the selected audit writes its outputs into.
+
+    Returns:
+        Dictionary returned by the selected handler: ``_causal_availability`` for
+        ``features.causal_availability``, ``_prefix_causality`` for ``features.prefix_causality``,
+        or ``_candidate_geometry`` for ``features.candidate_geometry_support``.
+
+    Raises:
+        ValueError: If the registered tool ID is not a known feature audit tool.
+    """
     tool_id = study["audit_tool"]
     if tool_id == "features.causal_availability":
         return _causal_availability(root, output_dir)

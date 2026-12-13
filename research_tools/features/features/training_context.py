@@ -18,7 +18,19 @@ TIMEFRAMES = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
 def training_slice(
     frames: dict[str, pd.DataFrame], start: str, end: str
 ) -> dict[str, pd.DataFrame]:
-    """Restrict each source stream to the declared inclusive date interval."""
+    """Restrict each source stream to the declared inclusive date interval.
+
+    Args:
+        frames: Mapping from timeframe label to a DataFrame indexed by bar timestamp.
+        start: First date of the training window, inclusive. Naive dates are
+            localized to the index timezone.
+        end: Last date of the training window. The whole local calendar day is
+            included.
+
+    Returns:
+        A dict with the same keys as ``frames``. Each value keeps only the rows whose
+        timestamps fall inside the window. Rows are not reindexed or filled.
+    """
     result: dict[str, pd.DataFrame] = {}
     for timeframe, frame in frames.items():
         index = pd.DatetimeIndex(frame.index)
@@ -32,7 +44,21 @@ def _configured_timeframes(block: Any, default: tuple[str, ...]) -> set[str]:
 
 
 def candidate_supported(cfg: DictConfig, idea: str, timeframe: str) -> bool:
-    """Return whether the resolved config enables this candidate source."""
+    """Return whether the resolved config enables this candidate source.
+
+    Args:
+        cfg: Resolved research configuration. Only its ``features`` section is read.
+        idea: Candidate family, one of ``standard_deviation``, ``order_block``,
+            ``fvg_retest``, ``po3``, ``ifvg_retest``, or ``ifvg_unretested``. Any other
+            value is unsupported.
+        timeframe: Timeframe label such as ``"M5"``. Matching is case-insensitive.
+
+    Returns:
+        ``True`` when the config enables the candidate family for that timeframe.
+        The ``po3`` and ``ifvg`` families need strategy state to be included, and
+        they are always enabled on M1 once it is. Higher timeframes also need their
+        multi-timeframe block enabled and the timeframe listed.
+    """
     features = cfg.features
     timeframe = timeframe.upper()
     strategy_state = bool(features.get("include_strategy_state", False))

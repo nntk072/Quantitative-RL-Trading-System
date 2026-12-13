@@ -21,24 +21,27 @@ CACHE_FAILURE_SIGNATURE = "FileExistsError: [Errno 17] File exists: 'cache'"
 
 
 def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    """Process json.
+    """Write a JSON object to the path through the atomic writer.
 
     Args:
-        path: Path to the input file or directory.
-        value: Value to process.
+        path: Destination file.
+        value: JSON object to write.
     """
     write_json_atomic(path, value, default=None, new_file_mode=0o644)
 
 
 def _checkpoint_attempt(checkpoint: Path, experiment_run_dir: Path) -> int:
-    """Process attempt.
+    """Return the attempt number that a checkpoint belongs to.
 
     Args:
-        checkpoint: Text or path value identifying the checkpoint.
-        experiment_run_dir: Text or path value identifying the experiment run dir.
+        checkpoint: Checkpoint file under the run's attempt tree.
+        experiment_run_dir: Experiment run directory.
 
     Returns:
-        Numeric result returned by ``_checkpoint_attempt``.
+        The attempt number recorded in the checkpoint's lineage.
+
+    Raises:
+        ValueError: When the checkpoint's lineage does not identify exactly one attempt.
     """
     relative = checkpoint.resolve().relative_to(experiment_run_dir.resolve())
     attempts = [
@@ -52,11 +55,14 @@ def _checkpoint_attempt(checkpoint: Path, experiment_run_dir: Path) -> int:
 
 
 def _write_immutable_backup(path: Path, contents: bytes) -> None:
-    """Write immutable backup.
+    """Write backup contents once; an existing backup must hold identical bytes.
 
     Args:
-        path: Path to the input file or directory.
-        contents: Contents used by the operation described above.
+        path: Backup file to create.
+        contents: Bytes to write.
+
+    Raises:
+        FileExistsError: When a backup already exists at ``path`` with different contents.
     """
     if path.exists():
         if path.read_bytes() != contents:
@@ -70,13 +76,18 @@ def _write_immutable_backup(path: Path, contents: bytes) -> None:
 
 
 def prepare_experiment_run_resume(experiment_run_dir: Path) -> dict[str, Any]:
-    """Prepare a failed run for resume while preserving its original manifest.
+    """Prepare a failed experiment run for resume while preserving its original manifest.
 
     Args:
         experiment_run_dir: Run directory containing the manifest and artifacts.
 
     Returns:
-        Recovery actions and the validated fingerprint for the resume attempt.
+        Recovery summary with the validated fingerprint, the number of requeued runs, and whether the run was already resumable.
+
+    Raises:
+        ValueError: When the manifest, job keys, failed-attempt evidence, checkpoint lineage, or recovery report do not match
+            the known cache infrastructure failure signature or the recorded attempt provenance.
+        RuntimeError: When the recovery would change the experiment run identity.
     """
     artifacts = ExperimentRunArtifactLayout(experiment_run_dir)
     manifest_path = artifacts.manifest

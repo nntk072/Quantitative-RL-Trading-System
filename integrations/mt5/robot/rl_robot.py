@@ -12,8 +12,8 @@ optional ``RiskManager``, and exposes a single ``trade()`` method that:
    order when ``paper_trading=True`` (dry run, the default).
 
 Signal semantics match ``RLStrategyAdapter.as_strategy``: ``BUY`` closes any
-open shorts and opens one long, ``SELL`` closes any open longs and opens one
-short, ``HOLD``/``NONE`` leaves current exposure alone.
+open shorts and opens a long if none is open, ``SELL`` closes any open longs
+and opens a short if none is open, ``HOLD``/``NONE`` leaves current exposure alone.
 """
 
 from __future__ import annotations
@@ -35,8 +35,10 @@ class RLRobot:
         data_source: Primary-symbol M1 data source.
         trader: ``Trader`` implementation used to place/close orders.
         risk_manager: Optional ``RiskManager`` for position sizing and limits.
-            Defaults to a fresh ``RiskManager()`` (see ``live_risk_overrides``
-            in ``config/base/default.yaml`` for the recommended values).
+            When omitted, a ``RiskManager()`` with its module defaults is created
+            (1% per symbol, 2% total, no USD cap, zero modeled costs). Those defaults
+            do not read ``live_risk_overrides`` from ``config/base/default.yaml``.
+            Pass a manager built from that configuration to keep live limits aligned.
         secondary_data_source: Optional secondary-symbol data source for SMT
             features — required when the deployed model was trained with
             SMT enabled so the configured feature builder receives that
@@ -60,17 +62,22 @@ class RLRobot:
         magic_number: int = 20240102,
         paper_trading: bool = True,
     ) -> None:
-        """Initialize RLRobot and its owned state.
+        """Build the strategy from the adapter and validate the trading mode.
 
         Args:
-            adapter: Adapter used by the operation described above.
-            data_source: Data source used by the operation described above.
-            trader: Trader used by the operation described above.
-            risk_manager: Risk manager used by the operation described above.
-            secondary_data_source: Secondary data source used by the operation described above.
-            stop_loss_pips: Numeric value used for the stop loss pips.
-            magic_number: Numeric value used for the magic number.
-            paper_trading: Whether to enable or require the paper trading.
+            adapter: Adapter that wraps the trained policy and produces the strategy.
+            data_source: Primary-symbol data source.
+            trader: Trader used to read and change positions.
+            risk_manager: Risk manager for sizing and limits. ``None`` creates a default one.
+            secondary_data_source: Optional secondary-symbol data source for SMT features.
+            stop_loss_pips: Stop-loss distance in pips for sizing and stop prices.
+            magic_number: Magic number that tags and filters this robot's orders.
+            paper_trading: When True, orders are only logged. When False, the risk
+                manager must report training-equivalent account-loss guardrails.
+
+        Raises:
+            ValueError: If ``paper_trading`` is False and the risk manager does not
+                report training-equivalent account-loss guardrails.
         """
         self.adapter = adapter
         self.data_source = data_source
@@ -98,13 +105,14 @@ class RLRobot:
         )
 
     def calculate_position_size(self, symbol: str) -> float:
-        """Return risk-sized volume, or zero when sizing cannot be validated.
+        """Return the risk-sized volume, or zero when sizing cannot be validated.
 
         Args:
-            symbol: Text or path value identifying the symbol.
+            symbol: Broker symbol to size.
 
         Returns:
-            Numeric result returned by ``calculate_position_size``.
+            Volume in lots, or ``0.0`` when the risk manager fails or returns a
+            non-positive size. Exceptions are logged, not raised.
         """
         try:
             size = self.risk_manager.calculate_position_size(symbol, self.stop_loss_pips)
@@ -114,23 +122,27 @@ class RLRobot:
             return 0.0
 
     def check_risk_before_trade(self, symbol: str, position_size: float) -> tuple[bool, str]:
-        """Check whether *position_size* is within live risk limits.
+        """Check whether ``position_size`` is within the risk manager's limits.
 
         Args:
-            symbol: Text or path value identifying the symbol.
-            position_size: Number specifying the position size for this operation.
+            symbol: Broker symbol being checked.
+            position_size: Proposed volume in lots.
 
         Returns:
-            Whether check risk before trade meets the requested condition.
+            Tuple of (is_allowed, reason_message) from ``RiskManager.check_risk_limits``.
         """
         return self.risk_manager.check_risk_limits(symbol, position_size, self.stop_loss_pips)
 
     def _open(self, symbol: str, position_type: int) -> None:
-        """Open a BUY/SELL position, or log it in paper mode.
+        """Open a BUY or SELL position after sizing, stop, and risk checks, or log it in paper mode.
+
+        Each refusal returns without an order and is logged: live entry without
+        guardrails, non-positive sizing, stop-price failure, and a failed risk
+        check. The stop-price failure fails closed.
 
         Args:
-            symbol: Text or path value identifying the symbol.
-            position_type: Numeric value used for the position type.
+            symbol: Broker symbol to trade.
+            position_type: ``mt5.ORDER_TYPE_BUY`` or ``mt5.ORDER_TYPE_SELL``.
         """
         if not self.paper_trading and not bool(
             getattr(self.risk_manager, "supports_training_account_loss_guardrails", False)
@@ -193,11 +205,12 @@ class RLRobot:
             logger.error(f"Failed to open {direction} position for {symbol}: {result.retcode}")
 
     def _close(self, symbol: str, position_type: int) -> None:
-        """Close all positions of *position_type* for *symbol* (or log them).
+        """Close this robot's positions of one direction for one symbol, or log them in paper mode.
 
         Args:
-            symbol: Text or path value identifying the symbol.
-            position_type: Numeric value used for the position type.
+            symbol: Broker symbol whose positions are closed.
+            position_type: ``mt5.ORDER_TYPE_BUY`` closes longs, and
+                ``mt5.ORDER_TYPE_SELL`` closes shorts.
         """
         if self.paper_trading:
             logger.info(
@@ -211,7 +224,12 @@ class RLRobot:
         )
 
     def trade(self) -> None:
-        """Run one trading cycle: read the signal and act on it."""
+        """Run one trading cycle: read the signal and close or open positions to match it.
+
+        A failure to obtain the signal is logged and ends the cycle without
+        trading. In live mode, a BUY or SELL refuses the new entry when the
+        opposite side is still open after the close request.
+        """
         logger.info("Searching for trading signal")
         try:
             symbol, signal = self.strategy.signal()

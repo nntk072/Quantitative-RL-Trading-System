@@ -26,12 +26,14 @@ def cache_metadata_path(entry: str | Path) -> Path:
 def mark_cache_complete(entry: str | Path, metadata: dict[str, object]) -> Path:
     """Write completion metadata after all cache files are ready.
 
+    Creates the entry directory when it does not exist.
+
     Args:
-        entry: Cache directory or identity path.
+        entry: Cache directory.
         metadata: JSON-compatible provenance and completeness fields.
 
     Returns:
-        Path returned by ``mark_cache_complete``.
+        The cache directory.
     """
     root = Path(entry)
     root.mkdir(parents=True, exist_ok=True)
@@ -43,10 +45,10 @@ def cache_is_complete(entry: str | Path) -> bool:
     """Return whether a cache entry has a valid completion marker.
 
     Args:
-        entry: Entry used by the operation described above.
+        entry: Cache directory to check.
 
     Returns:
-        Whether cache is complete meets the requested condition.
+        ``True`` when the completion metadata file exists; its content is not validated.
     """
     return cache_metadata_path(entry).is_file()
 
@@ -55,22 +57,23 @@ def parquet_cache_manifest_path(cache_path: str | Path) -> Path:
     """Return the completion manifest path for a parquet cache file.
 
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the parquet cache file.
 
     Returns:
-        Path returned by ``parquet_cache_manifest_path``.
+        The manifest path, ``<cache_path>.manifest.json``.
     """
     return Path(f"{cache_path}.manifest.json")
 
 
 def _read_parquet_cache_manifest(cache_path: Path) -> dict[str, Any] | None:
-    """Read parquet cache manifest.
+    """Read and structurally validate a parquet cache manifest.
 
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the parquet cache file.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The manifest mapping, or ``None`` when the file is missing, unreadable, not a JSON object,
+        or lacks a valid identity, row count, parquet size, mtime, inode, or first and last values.
     """
     manifest_path = parquet_cache_manifest_path(cache_path)
     if not manifest_path.is_file():
@@ -109,11 +112,15 @@ def _read_parquet_cache_manifest(cache_path: Path) -> dict[str, Any] | None:
 def parquet_cache_is_complete(cache_path: str | Path) -> bool:
     """Check for a non-empty parquet plus a structurally valid completion manifest.
 
+    The recorded size, mtime, and inode must still match the file on disk, so any rewrite after
+    the manifest was published invalidates the cache.
+
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the parquet cache file.
 
     Returns:
-        Whether parquet cache is complete meets the requested condition.
+        ``True`` when the parquet exists, is non-empty, and matches its manifest; ``False``
+        otherwise.
     """
     path = Path(cache_path)
     manifest = _read_parquet_cache_manifest(path)
@@ -138,13 +145,15 @@ def load_parquet_cache(
     """Load a parquet cache only when identity and recorded ordering still match.
 
     Args:
-        cache_path: Path or filename identifying the cache.
-        expected_identity: Key-value data used for the expected identity.
-        ordered_column: Ordered column used by the operation described above.
-        unique_order: Whether to enable or require the unique order.
+        cache_path: Path of the parquet cache file.
+        expected_identity: Identity mapping the stored manifest must equal exactly.
+        ordered_column: Column whose values must be non-decreasing and match the recorded first
+            and last values. ``None`` checks the index instead.
+        unique_order: When true, the ordered values must also be unique.
 
     Returns:
-        DataFrame returned by ``load_parquet_cache``.
+        The cached frame, or ``None`` when the file is missing, unreadable, incomplete, has a
+        different identity or row count, or fails the ordering checks.
     """
     path = Path(cache_path)
     if not path.is_file():
@@ -191,15 +200,22 @@ def write_parquet_cache(
 ) -> Path:
     """Atomically publish a parquet file and its semantic completion manifest.
 
+    The parquet is written to a temporary sibling and replaced into ``cache_path`` before the
+    manifest is written; the temporary file is removed on exit.
+
     Args:
-        cache_path: Path or filename identifying the cache.
-        frame: Input data frame to process.
-        identity: Key-value data used for the identity.
-        index: Position or label identifying the requested item.
-        ordered_column: Ordered column used by the operation described above.
+        cache_path: Destination parquet path. Parent directories are created.
+        frame: Frame to write.
+        identity: Identity mapping recorded in the manifest.
+        index: Whether to store the frame index in the parquet.
+        ordered_column: Column whose first and last values the manifest records. ``None`` records
+            the index values.
 
     Returns:
-        Path returned by ``write_parquet_cache``.
+        The parquet path that was written.
+
+    Raises:
+        ValueError: If ``ordered_column`` is given and is not a column of ``frame``.
     """
     path = Path(cache_path)
     if ordered_column is not None and ordered_column not in frame.columns:

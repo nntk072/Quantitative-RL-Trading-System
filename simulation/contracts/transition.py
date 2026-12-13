@@ -25,7 +25,7 @@ class SimulationTransition(Generic[ObservationT]):
         """Adapt this transition to Gymnasium's five-value step protocol.
 
         Returns:
-            Whether as gymnasium meets the requested condition.
+            ``(observation, reward, terminated, truncated, info)`` with ``info`` copied to a plain dict.
         """
         return (
             self.observation,

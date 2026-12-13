@@ -28,18 +28,28 @@ def build_walkforward_fold_features(
     folds and the locked evaluation period cannot influence this fitted state.
 
     Args:
-        primary: Tabular data used for the primary.
-        secondary: Tabular data used for the secondary.
-        cfg: Run configuration used by this operation.
-        fold_train_bars: Market bar or price data used for refit normalization on one fold with causal warm-up bars.
-        fold_validation_bars: Market bar or price data used for refit normalization on one fold with causal warm-up bars.
-        cache_dir: Directory used to store or read cached data.
-        symbol: Text or path value identifying the symbol.
+        primary: Primary-instrument M1 bars, unique and ascending.
+        secondary: Secondary-instrument M1 bars, or ``None``.
+        cfg: Run configuration passed to the feature build.
+        fold_train_bars: Bars whose index selects the training rows; the normalization fit uses only
+            these.
+        fold_validation_bars: Bars whose index selects the validation rows; all must come after the
+            training rows.
+        cache_dir: Directory for the fold's feature cache.
+        symbol: Instrument symbol used in the cache path.
         timeframe_bars: Cached primary timeframe bars used to preserve source fields.
         secondary_timeframe_bars: Cached secondary timeframe bars used for aligned features.
 
     Returns:
-        DataFrame returned by ``build_walkforward_fold_features``.
+        ``(train features, validation features, cache path)``. The cache path is keyed by the
+        content
+        hash of the fold's bars and training mask.
+
+    Raises:
+        ValueError: If any of the bar frames is empty, ``primary`` is not unique and ascending, the
+            fold
+            indices are not contained in ``primary``, or the training rows do not strictly precede
+            and stay disjoint from the validation rows.
     """
     if (
         primary.empty

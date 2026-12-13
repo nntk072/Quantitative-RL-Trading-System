@@ -8,7 +8,7 @@ This page contains 32 public callable records owned by `artifacts.layout`. Statu
 
 **Purpose:** Resolve canonical paths for run, evaluation, research, and report artifacts.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout` · **Source:** [artifacts/layout.py:27](../../../../artifacts/layout.py#L27)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout` · **Source:** [artifacts/layout.py:30](../../../../artifacts/layout.py#L30)
 
 **Observed usage:**
 
@@ -56,7 +56,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Named artifact paths for an experiment run, preserving its established on-disk layout.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout` · **Source:** [artifacts/layout.py:129](../../../../artifacts/layout.py#L129)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout` · **Source:** [artifacts/layout.py:147](../../../../artifacts/layout.py#L147)
 
 **Observed usage:**
 
@@ -80,7 +80,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `gpu_experiment_run`](../../../../artifacts/layout.py#L98)
+2. [production caller: `gpu_experiment_run`](../../../../artifacts/layout.py#L113)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -102,7 +102,7 @@ def gpu_experiment_run(self, experiment_run_id: str) -> ExperimentRunArtifactLay
 
 **Purpose:** Resolve the directory for one evaluation result.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.evaluation` · **Source:** [artifacts/layout.py:100](../../../../artifacts/layout.py#L100)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.evaluation` · **Source:** [artifacts/layout.py:115](../../../../artifacts/layout.py#L115)
 
 **Inputs and outputs:**
 
@@ -116,6 +116,12 @@ def gpu_experiment_run(self, experiment_run_id: str) -> ExperimentRunArtifactLay
 
   ```text
   The evaluation artifact directory.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``evaluation_id`` is not a safe path component.
   ```
 
 **Observed usage:**
@@ -152,7 +158,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve one named experiment-run directory.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.experiment_run` · **Source:** [artifacts/layout.py:74](../../../../artifacts/layout.py#L74)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.experiment_run` · **Source:** [artifacts/layout.py:83](../../../../artifacts/layout.py#L83)
 
 **Inputs and outputs:**
 
@@ -166,6 +172,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   The directory holding that experiment run.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``experiment_run_id`` is not a safe path component.
   ```
 
 **Observed usage:**
@@ -202,19 +214,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the root directory for experiment-run artifacts.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.experiment_runs` · **Source:** [artifacts/layout.py:66](../../../../artifacts/layout.py#L66)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.experiment_runs` · **Source:** [artifacts/layout.py:75](../../../../artifacts/layout.py#L75)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``experiment_runs``.
+  ``<root>/experiment_runs``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `experiment_run`](../../../../artifacts/layout.py#L83)
+1. [production caller: `experiment_run`](../../../../artifacts/layout.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -234,22 +246,28 @@ def experiment_run(self, experiment_run_id: str) -> Path:
 
 **Kind:** method · **Status:** stable · **Owner:** `artifacts.layout`
 
-**Purpose:** Resolve the established GPU experiment run path through the artifact layout.
+**Purpose:** Resolve the layout of one GPU experiment run below ``gpu_experiment_runs``.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.gpu_experiment_run` · **Source:** [artifacts/layout.py:87](../../../../artifacts/layout.py#L87)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.gpu_experiment_run` · **Source:** [artifacts/layout.py:99](../../../../artifacts/layout.py#L99)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  experiment_run_id: Text or path value identifying the experiment run id.
+  experiment_run_id: Run identifier: 1-101 characters of ``[A-Za-z0-9_-]``, starting alphanumeric.
   ```
 
 - **Returns:**
 
   ```text
-  Result of resolve the established GPU experiment run path through the artifact layout.
+  Named-path layout rooted at that run's directory.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``experiment_run_id`` does not match the allowed pattern.
   ```
 
 **Observed usage:**
@@ -296,14 +314,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the directory reserved for generated reports.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.reports` · **Source:** [artifacts/layout.py:119](../../../../artifacts/layout.py#L119)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.reports` · **Source:** [artifacts/layout.py:137](../../../../artifacts/layout.py#L137)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``reports``.
+  ``<root>/reports``.
   ```
 
 **Observed usage:**
@@ -340,14 +358,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the directory reserved for research artifacts.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.research` · **Source:** [artifacts/layout.py:111](../../../../artifacts/layout.py#L111)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.research` · **Source:** [artifacts/layout.py:129](../../../../artifacts/layout.py#L129)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``research``.
+  ``<root>/research``.
   ```
 
 **Observed usage:**
@@ -384,7 +402,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve the directory for one run without creating it.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.run` · **Source:** [artifacts/layout.py:40](../../../../artifacts/layout.py#L40)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.run` · **Source:** [artifacts/layout.py:43](../../../../artifacts/layout.py#L43)
 
 **Inputs and outputs:**
 
@@ -398,6 +416,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   The run artifact directory.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``run_id`` is not a safe path component.
   ```
 
 **Observed usage:**
@@ -434,19 +458,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the directory containing ordinary run artifacts.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.runs` · **Source:** [artifacts/layout.py:32](../../../../artifacts/layout.py#L32)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.runs` · **Source:** [artifacts/layout.py:35](../../../../artifacts/layout.py#L35)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``runs``.
+  ``<root>/runs``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `run`](../../../../artifacts/layout.py#L49)
+1. [production caller: `run`](../../../../artifacts/layout.py#L55)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -466,21 +490,27 @@ def run(self, run_id: str) -> Path:
 
 **Purpose:** Build the established timestamped run path without creating it.
 
-**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.timestamped_run` · **Source:** [artifacts/layout.py:51](../../../../artifacts/layout.py#L51)
+**Exact API:** {py:obj}`artifacts.layout.ArtifactLayout.timestamped_run` · **Source:** [artifacts/layout.py:57](../../../../artifacts/layout.py#L57)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  name: Name used to identify the requested file, artifact, or item.
-  timestamp: Timestamp used by the operation described above.
+  name: Safe path component appended after the timestamp.
+  timestamp: Local time to embed; defaults to the current local time.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``timestamped_run``.
+  ``<root>/<YYYYmmdd_HHMMSS_microseconds>_<name>``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``name`` is not a safe path component.
   ```
 
 **Observed usage:**
@@ -502,7 +532,7 @@ def test_timestamped_run_path_keeps_existing_layout_without_creating_directory(
     assert not run_path.exists()
 ```
 
-2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L903)
+2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L907)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -528,7 +558,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve the artifact directory for one run attempt.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.attempt` · **Source:** [artifacts/layout.py:271](../../../../artifacts/layout.py#L271)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.attempt` · **Source:** [artifacts/layout.py:301](../../../../artifacts/layout.py#L301)
 
 **Inputs and outputs:**
 
@@ -545,9 +575,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   The attempt directory.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``run_key`` is unsafe or ``attempt`` is not a positive ``int``.
+  ```
+
 **Observed usage:**
 
-1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L110)
+1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L121)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -592,7 +628,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve the bootstrap checkpoint path for one work item.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.bootstrap_checkpoint` · **Source:** [artifacts/layout.py:309](../../../../artifacts/layout.py#L309)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.bootstrap_checkpoint` · **Source:** [artifacts/layout.py:348](../../../../artifacts/layout.py#L348)
 
 **Inputs and outputs:**
 
@@ -608,9 +644,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   The checkpoint archive path.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``run_key`` is unsafe.
+  ```
+
 **Observed usage:**
 
-1. [production caller: `archive_initial_checkpoints`](../../../../experiments/runs/checkpoint_lineage.py#L330)
+1. [production caller: `archive_initial_checkpoints`](../../../../experiments/runs/checkpoint_lineage.py#L344)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -637,7 +679,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve the completion marker for one work item.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.completion_marker` · **Source:** [artifacts/layout.py:297](../../../../artifacts/layout.py#L297)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.completion_marker` · **Source:** [artifacts/layout.py:333](../../../../artifacts/layout.py#L333)
 
 **Inputs and outputs:**
 
@@ -651,6 +693,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   The completion marker path.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``run_key`` is unsafe.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -679,14 +727,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the controller lock-file path.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.controller_lock` · **Source:** [artifacts/layout.py:144](../../../../artifacts/layout.py#L144)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.controller_lock` · **Source:** [artifacts/layout.py:162](../../../../artifacts/layout.py#L162)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``controller_lock``.
+  ``<root>/controller.lock``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -715,7 +763,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Create the directories required by the experiment-run controller.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.ensure_controller_directories` · **Source:** [artifacts/layout.py:355](../../../../artifacts/layout.py#L355)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.ensure_controller_directories` · **Source:** [artifacts/layout.py:404](../../../../artifacts/layout.py#L404)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -743,19 +791,19 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the directory containing failed-attempt logs.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.failure_logs` · **Source:** [artifacts/layout.py:171](../../../../artifacts/layout.py#L171)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.failure_logs` · **Source:** [artifacts/layout.py:189](../../../../artifacts/layout.py#L189)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``failure_logs``.
+  ``<root>/logs/failures``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L359)
+1. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L408)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -782,7 +830,7 @@ def ensure_controller_directories(self) -> None:
 
 **Purpose:** Resolve a named controller log below the logs directory.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.log` · **Source:** [artifacts/layout.py:246](../../../../artifacts/layout.py#L246)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.log` · **Source:** [artifacts/layout.py:270](../../../../artifacts/layout.py#L270)
 
 **Inputs and outputs:**
 
@@ -798,9 +846,15 @@ def ensure_controller_directories(self) -> None:
   The log path.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``name`` is not a bare file name.
+  ```
+
 **Observed usage:**
 
-1. [production caller: `render`](../../../../experiments/runs/status.py#L574)
+1. [production caller: `render`](../../../../experiments/runs/status.py#L597)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -831,19 +885,19 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the directory containing controller and worker logs.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.logs` · **Source:** [artifacts/layout.py:153](../../../../artifacts/layout.py#L153)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.logs` · **Source:** [artifacts/layout.py:171](../../../../artifacts/layout.py#L171)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``logs``.
+  ``<root>/logs``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `worker_logs`](../../../../artifacts/layout.py#L168)
+1. [production caller: `worker_logs`](../../../../artifacts/layout.py#L186)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -852,7 +906,7 @@ def worker_logs(self) -> Path:
     return self.logs / "workers"
 ```
 
-2. [production caller: `failure_logs`](../../../../artifacts/layout.py#L177)
+2. [production caller: `failure_logs`](../../../../artifacts/layout.py#L195)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -872,14 +926,14 @@ def failure_logs(self) -> Path:
 
 **Purpose:** Return the path to the experiment-run manifest.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.manifest` · **Source:** [artifacts/layout.py:135](../../../../artifacts/layout.py#L135)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.manifest` · **Source:** [artifacts/layout.py:153](../../../../artifacts/layout.py#L153)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``manifest``.
+  ``<root>/experiment_run.json``.
   ```
 
 **Observed usage:**
@@ -904,7 +958,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L82)
+2. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L93)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -930,19 +984,19 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the directory containing completion markers.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.markers` · **Source:** [artifacts/layout.py:189](../../../../artifacts/layout.py#L189)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.markers` · **Source:** [artifacts/layout.py:207](../../../../artifacts/layout.py#L207)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``markers``.
+  ``<root>/markers``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `completion_marker`](../../../../artifacts/layout.py#L307)
+1. [production caller: `completion_marker`](../../../../artifacts/layout.py#L346)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -952,7 +1006,7 @@ def completion_marker(self, run_key: str) -> Path:
     return self.markers / f"{run_key}.done"
 ```
 
-2. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L361)
+2. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L410)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -979,14 +1033,14 @@ def ensure_controller_directories(self) -> None:
 
 **Purpose:** Return the path to the append-only work queue.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.queue` · **Source:** [artifacts/layout.py:216](../../../../artifacts/layout.py#L216)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.queue` · **Source:** [artifacts/layout.py:234](../../../../artifacts/layout.py#L234)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``queue``.
+  ``<root>/queue.jsonl``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -1015,25 +1069,31 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Resolve a recorded checkpoint only when it remains inside this experiment run.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.recovery_checkpoint` · **Source:** [artifacts/layout.py:339](../../../../artifacts/layout.py#L339)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.recovery_checkpoint` · **Source:** [artifacts/layout.py:385](../../../../artifacts/layout.py#L385)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  value: Value to process.
+  value: Recorded checkpoint path, absolute or relative to the run root.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``recovery_checkpoint``.
+  The resolved checkpoint path.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the path escapes the experiment run directory.
   ```
 
 **Observed usage:**
 
-1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L140)
+1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L151)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1053,7 +1113,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_initial_checkpoint_map`](../../../../experiments/runs/checkpoint_lineage.py#L244)
+2. [production caller: `build_initial_checkpoint_map`](../../../../experiments/runs/checkpoint_lineage.py#L255)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1084,7 +1144,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve a named report file below the reports directory.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.report` · **Source:** [artifacts/layout.py:224](../../../../artifacts/layout.py#L224)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.report` · **Source:** [artifacts/layout.py:242](../../../../artifacts/layout.py#L242)
 
 **Inputs and outputs:**
 
@@ -1100,9 +1160,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   The report path.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``name`` is not a bare file name.
+  ```
+
 **Observed usage:**
 
-1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L165)
+1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L176)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1122,7 +1188,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L417)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L434)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1149,19 +1215,19 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the directory containing experiment reports.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.reports` · **Source:** [artifacts/layout.py:198](../../../../artifacts/layout.py#L198)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.reports` · **Source:** [artifacts/layout.py:216](../../../../artifacts/layout.py#L216)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``reports``.
+  ``<root>/reports``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `report`](../../../../artifacts/layout.py#L233)
+1. [production caller: `report`](../../../../artifacts/layout.py#L254)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1170,7 +1236,7 @@ def report(self, name: str) -> Path:
     return self._named_file(self.reports, name, "report")
 ```
 
-2. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L362)
+2. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L411)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1197,25 +1263,31 @@ def ensure_controller_directories(self) -> None:
 
 **Purpose:** Resolve a manifest path without allowing it to escape the experiment run root.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.resolve_recorded_path` · **Source:** [artifacts/layout.py:321](../../../../artifacts/layout.py#L321)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.resolve_recorded_path` · **Source:** [artifacts/layout.py:363](../../../../artifacts/layout.py#L363)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  value: Value to process.
+  value: Absolute path, or a path relative to the experiment run root.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``resolve_recorded_path``.
+  The fully resolved (symlinks followed) absolute path.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the resolved path is outside the experiment run root.
   ```
 
 **Observed usage:**
 
-1. [production caller: `recovery_checkpoint`](../../../../artifacts/layout.py#L349)
+1. [production caller: `recovery_checkpoint`](../../../../artifacts/layout.py#L398)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1229,7 +1301,7 @@ def recovery_checkpoint(self, value: str | Path) -> Path:
         ) from None
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L510)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L527)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1260,7 +1332,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve a named artifact file directly below the run root.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.root_file` · **Source:** [artifacts/layout.py:235](../../../../artifacts/layout.py#L235)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.root_file` · **Source:** [artifacts/layout.py:256](../../../../artifacts/layout.py#L256)
 
 **Inputs and outputs:**
 
@@ -1274,6 +1346,12 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   The artifact path.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``name`` is not a bare file name.
   ```
 
 **Observed usage:**
@@ -1298,7 +1376,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_manager`](../../../../compute/slurm/worker_dispatch.py#L387)
+2. [production caller: `_manager`](../../../../compute/slurm/worker_dispatch.py#L427)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1331,7 +1409,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the directory containing attempts for one work item.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.run_attempts` · **Source:** [artifacts/layout.py:285](../../../../artifacts/layout.py#L285)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.run_attempts` · **Source:** [artifacts/layout.py:318](../../../../artifacts/layout.py#L318)
 
 **Inputs and outputs:**
 
@@ -1347,9 +1425,15 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   The work item's attempt directory.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``run_key`` is unsafe.
+  ```
+
 **Observed usage:**
 
-1. [production caller: `latest_checkpoint`](../../../../experiments/runs/status.py#L340)
+1. [production caller: `latest_checkpoint`](../../../../experiments/runs/status.py#L357)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1380,19 +1464,19 @@ def latest_checkpoint(experiment_run_dir: pathlib.Path, key: str, now: dt.dateti
 
 **Purpose:** Return the directory containing run-level outputs.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.runs` · **Source:** [artifacts/layout.py:180](../../../../artifacts/layout.py#L180)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.runs` · **Source:** [artifacts/layout.py:198](../../../../artifacts/layout.py#L198)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``runs``.
+  ``<root>/runs``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `attempt`](../../../../artifacts/layout.py#L283)
+1. [production caller: `attempt`](../../../../artifacts/layout.py#L316)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1403,7 +1487,7 @@ def attempt(self, run_key: str, attempt: int) -> Path:
     return self.runs / "attempts" / run_key / f"attempt{attempt}"
 ```
 
-2. [production caller: `run_attempts`](../../../../artifacts/layout.py#L295)
+2. [production caller: `run_attempts`](../../../../artifacts/layout.py#L331)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1424,14 +1508,14 @@ def run_attempts(self, run_key: str) -> Path:
 
 **Purpose:** Return the path to the archived source snapshot.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.source_snapshot` · **Source:** [artifacts/layout.py:207](../../../../artifacts/layout.py#L207)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.source_snapshot` · **Source:** [artifacts/layout.py:225](../../../../artifacts/layout.py#L225)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``source_snapshot``.
+  ``<root>/source_snapshot.zip``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -1460,7 +1544,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Resolve the log for one worker attempt.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.worker_log` · **Source:** [artifacts/layout.py:257](../../../../artifacts/layout.py#L257)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.worker_log` · **Source:** [artifacts/layout.py:284](../../../../artifacts/layout.py#L284)
 
 **Inputs and outputs:**
 
@@ -1477,9 +1561,15 @@ The input, output, and error contract above is the safe boundary for a caller. F
   The worker log path.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``run_key`` is unsafe or ``attempt`` is not a positive ``int``.
+  ```
+
 **Observed usage:**
 
-1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L111)
+1. [production caller: `prepare_experiment_run_resume`](../../../../experiments/runs/cache_failure_recovery.py#L122)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1499,7 +1589,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L512)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L529)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1530,19 +1620,19 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the directory containing per-worker logs.
 
-**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.worker_logs` · **Source:** [artifacts/layout.py:162](../../../../artifacts/layout.py#L162)
+**Exact API:** {py:obj}`artifacts.layout.ExperimentRunArtifactLayout.worker_logs` · **Source:** [artifacts/layout.py:180](../../../../artifacts/layout.py#L180)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Path returned by ``worker_logs``.
+  ``<root>/logs/workers``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `worker_log`](../../../../artifacts/layout.py#L269)
+1. [production caller: `worker_log`](../../../../artifacts/layout.py#L299)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1553,7 +1643,7 @@ def worker_log(self, run_key: str, attempt: int) -> Path:
     return self.worker_logs / f"{run_key}__attempt{attempt}.log"
 ```
 
-2. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L358)
+2. [production caller: `ensure_controller_directories`](../../../../artifacts/layout.py#L407)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -37,10 +37,10 @@ def _parse_hhmm(value: str) -> dt.time:
     """Parse an ``HH:MM`` string into a ``datetime.time``.
 
     Args:
-        value: Value to process.
+        value: Clock time such as ``"08:30"``.
 
     Returns:
-        Result of parse an ``HH:MM`` string into a ``datetime.time``.
+        The parsed time of day.
     """
     return pd.Timestamp(f"2000-01-01 {value}").time()
 
@@ -60,11 +60,15 @@ def _session_reference_index(
     retained for explicit compatibility with earlier runs.
 
     Args:
-        index: Position or label identifying the requested item.
-        source_clock_model: Text or path value identifying the source clock model.
+        index: Timezone-aware bar index.
+        source_clock_model: ``native``, ``europe_helsinki`` or ``ftmo_mt5_us_dst``.
 
     Returns:
-        Result of return an index with the instants implied by its source clock model.
+        Index of the instants implied by the source clock model.
+
+    Raises:
+        ValueError: If the index is timezone-naive, the model is unsupported, or a wall time is
+            ambiguous or nonexistent after localization.
     """
     if index.tz is None:
         raise ValueError("index must be timezone-aware (data tz), got naive index")
@@ -95,14 +99,17 @@ def session_mask(
     labels are interpreted before that timezone conversion.
 
     Args:
-        idx: Idx used by the operation described above.
-        start_ct: Text or path value identifying the start ct.
-        end_ct: Text or path value identifying the end ct.
-        session_tz: Text or path value identifying the session tz.
-        source_clock_model: Text or path value identifying the source clock model.
+        idx: Timezone-aware bar index.
+        start_ct: Window start as ``HH:MM`` in ``session_tz``.
+        end_ct: Window end as ``HH:MM`` in ``session_tz`` (exclusive).
+        session_tz: IANA timezone the window is defined in.
+        source_clock_model: Interpretation of the source index wall labels.
 
     Returns:
-        Result of boolean mask of bars whose local wall-clock time falls in ``[start, end)``.
+        Boolean series indexed like ``idx``.
+
+    Raises:
+        ValueError: If ``idx`` is timezone-naive or the source clock model is unsupported.
     """
     if idx.tz is None:
         raise ValueError("index must be timezone-aware (data tz), got naive index")
@@ -116,18 +123,18 @@ def session_mask(
 
 
 def _session_dates(idx_ct: pd.DatetimeIndex, start_t: dt.time, end_t: dt.time) -> pd.Series:
-    """Calendar date in session_tz each bar's session window belongs to.
+    """Return the calendar date in ``session_tz`` that each bar's session window belongs to.
 
     For windows crossing midnight (not the case for Asian/London/NY as
     configured), bars before ``end_t`` belong to the previous calendar date.
 
     Args:
-        idx_ct: Idx ct used by the operation described above.
-        start_t: Start t used by the operation described above.
-        end_t: End t used by the operation described above.
+        idx_ct: Bar index already converted to the session timezone.
+        start_t: Window start time.
+        end_t: Window end time.
 
     Returns:
-        Result of calendar date in session_tz each bar's session window belongs to.
+        Series of session dates indexed like ``idx_ct``.
     """
     dates = pd.Series(idx_ct.date, index=idx_ct)
     if start_t > end_t:
@@ -162,7 +169,7 @@ def session_ohlc(
         source_clock_model: Timestamp interpretation used before converting to ``session_tz``.
 
     Returns:
-        DataFrame returned by ``session_ohlc``.
+        Frame indexed like ``df`` with the four ``{prefix}_*`` columns.
     """
     idx = pd.DatetimeIndex(df.index)
     reference_index = _session_reference_index(idx, source_clock_model)
@@ -206,14 +213,18 @@ def prior_period_high_low(
     ``freq="W"`` returns ``lastweek_high``/``lastweek_low``.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        freq: Text or path value identifying the freq.
-        tz: Text or path value identifying the tz.
-        prefix: Prefix used by the operation described above.
-        source_clock_model: Text or path value identifying the source clock model.
+        df: Bars with ``high`` and ``low`` columns and a timezone-aware index.
+        freq: ``"D"`` for days or ``"W"`` for ISO weeks; the first letter is matched,
+            case-insensitive.
+        tz: IANA timezone in which periods are defined.
+        prefix: Column prefix; defaults to ``yesterday`` or ``lastweek``.
+        source_clock_model: Interpretation of the source index wall labels.
 
     Returns:
-        DataFrame returned by ``prior_period_high_low``.
+        Frame indexed like ``df`` with ``{prefix}_high`` and ``{prefix}_low``.
+
+    Raises:
+        ValueError: If the index is timezone-naive or ``freq`` is not ``"D"`` or ``"W"``.
     """
     idx = pd.DatetimeIndex(df.index)
     if idx.tz is None:
@@ -256,12 +267,12 @@ def range_quadrants(high: pd.Series, low: pd.Series, prefix: str) -> pd.DataFram
     - ``{prefix}_q_lower_outer``: ``low + 0.25 * span`` (discount extreme band)
 
     Args:
-        high: Tabular data used for the high.
-        low: Tabular data used for the low.
-        prefix: Text or path value identifying the prefix.
+        high: Range high per bar.
+        low: Range low per bar.
+        prefix: Column prefix for the four outputs.
 
     Returns:
-        DataFrame returned by ``range_quadrants``.
+        Frame indexed like ``high`` with the four ``{prefix}_q_*`` columns.
     """
     span = high - low
     eq = low + 0.5 * span
@@ -292,14 +303,14 @@ def prev_ny_high_low(
     before the first session close are NaN.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        start_ct: Text or path value identifying the start ct.
-        end_ct: Text or path value identifying the end ct.
-        session_tz: Text or path value identifying the session tz.
-        source_clock_model: Text or path value identifying the source clock model.
+        df: Bars with ``high`` and ``low`` columns and a timezone-aware index.
+        start_ct: Session start as ``HH:MM`` in ``session_tz``.
+        end_ct: Session end as ``HH:MM`` in ``session_tz``.
+        session_tz: IANA timezone the window is defined in.
+        source_clock_model: Interpretation of the source index wall labels.
 
     Returns:
-        DataFrame returned by ``prev_ny_high_low``.
+        Frame indexed like ``df`` with ``prev_ny_high`` and ``prev_ny_low``.
     """
     idx = pd.DatetimeIndex(df.index)
     reference_index = _session_reference_index(idx, source_clock_model)
@@ -356,14 +367,19 @@ def previous_labeled_session_ohlc(
     starting at 1; zero means no completed session is available.
 
     Args:
-        df: Input DataFrame supplying the rows used by this calculation.
-        sessions: Key-value data used for the sessions.
-        session_tz: Text or path value identifying the session tz.
-        bar_minutes: Numeric value used for the bar minutes.
-        source_clock_model: Text or path value identifying the source clock model.
+        df: Bars with ``high`` and ``low`` columns and a timezone-aware index.
+        sessions: Mapping of session label to its ``start`` and ``end`` ``HH:MM`` window.
+        session_tz: IANA timezone the windows are defined in.
+        bar_minutes: Bar length in minutes; at least 1.
+        source_clock_model: Interpretation of the source index wall labels.
 
     Returns:
-        DataFrame returned by ``previous_labeled_session_ohlc``.
+        Frame indexed like ``df`` with ``previous_session_high``, ``_low``, ``_midpoint``, ``_code``
+        and
+        ``_completed_at_ns``.
+
+    Raises:
+        ValueError: If the index is timezone-naive or ``bar_minutes`` is below 1.
     """
     idx = pd.DatetimeIndex(df.index)
     if idx.tz is None:

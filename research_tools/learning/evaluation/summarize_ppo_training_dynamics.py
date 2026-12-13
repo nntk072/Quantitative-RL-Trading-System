@@ -48,7 +48,22 @@ def _step_value(value: Any) -> int | float | None:
 
 
 def summarize_metric(values: pd.Series, steps: pd.Series | None = None) -> dict[str, Any]:
-    """Summarize a numeric metric and distinguish absent, invalid, and infinite rows."""
+    """Summarize a numeric metric and distinguish absent, invalid, and infinite rows.
+
+    Args:
+        values: Metric series. Values are coerced to numbers, so non-numeric entries become NaN.
+        steps: Optional step series aligned with ``values``. It is used only for the first and last
+            finite step fields. ``None`` omits those fields.
+
+    Returns:
+        Dictionary of row counts: ``row_count``, ``finite_count``, ``missing_count`` (absent values
+        in the input), ``nonnumeric_count`` (present values that do not parse as numbers),
+        ``positive_infinity_count``, and ``negative_infinity_count``. ``status`` is
+        ``"no_finite_values"`` when no finite value exists and no statistics are added. Otherwise
+        ``status`` is ``"summarized"`` and the dictionary also reports ``first_finite``,
+        ``last_finite``, ``minimum``, ``maximum``, ``mean``, ``p05``, ``median``, and ``p95``. When
+        ``steps`` is given, it also reports ``first_finite_step`` and ``last_finite_step``.
+    """
     numeric = pd.to_numeric(values, errors="coerce").to_numpy(dtype=np.float64)
     finite = np.isfinite(numeric)
     valid = numeric[finite]
@@ -90,7 +105,19 @@ def summarize_metric(values: pd.Series, steps: pd.Series | None = None) -> dict[
 
 
 def summarize_training_log(path: Path) -> dict[str, Any]:
-    """Read one PPO training log and summarize known optimizer metrics."""
+    """Read one PPO training log and summarize known optimizer metrics.
+
+    Args:
+        path: CSV training log. It is read with pandas.
+
+    Returns:
+        Dictionary with ``source_path`` (resolved path string), ``source_sha256``, ``row_count``,
+        ``step_column`` (the first known step column present, or ``None``), ``step_min`` and
+        ``step_max`` (over parsed step values, or ``None``), ``available_columns`` (known PPO metric
+        columns present in the log), and ``metrics`` (one entry per known PPO metric column: a
+        ``summarize_metric`` result, or ``{"status": "missing_column", "row_count": ...}`` when the
+        column is absent).
+    """
     frame = pd.read_csv(path, low_memory=False)
     step_column = next((column for column in STEP_COLUMNS if column in frame.columns), None)
     steps = None if step_column is None else frame[step_column]
@@ -120,7 +147,12 @@ def summarize_training_log(path: Path) -> dict[str, Any]:
 
 
 def _parse_named_path(value: str) -> tuple[str, Path]:
-    """Parse ``NAME=PATH`` while preserving equals signs inside the path."""
+    """Parse ``NAME=PATH`` while preserving equals signs inside the path.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not of the form ``NAME=PATH`` with both parts
+            parts non-empty.
+    """
     name, separator, path_value = value.partition("=")
     if not separator or not name.strip() or not path_value.strip():
         raise argparse.ArgumentTypeError("expected NAME=PATH")
@@ -128,7 +160,21 @@ def _parse_named_path(value: str) -> tuple[str, Path]:
 
 
 def build_report(inputs: list[tuple[str, Path]]) -> dict[str, Any]:
-    """Build the descriptive multi-arm summary and validate each source."""
+    """Build the descriptive multi-arm summary and validate each source.
+
+    Args:
+        inputs: Pairs of ``(arm name, training log path)``. Arm names must be unique.
+
+    Returns:
+        Descriptive summary dictionary with ``schema_version`` (1), ``evidence_class``
+        (``"descriptive_training_telemetry"``), ``thresholds_applied`` (``False``),
+        ``quantile_method``, ``analysis_tool_path``, ``analysis_tool_sha256``, and ``arms``, which
+        maps each arm name to its ``summarize_training_log`` result.
+
+    Raises:
+        FileNotFoundError: If any training log input is missing.
+        ValueError: If no inputs are given or the arm names are not unique.
+    """
     if not inputs:
         raise ValueError("at least one named training log is required")
     names = [name for name, _ in inputs]
@@ -149,6 +195,16 @@ def build_report(inputs: list[tuple[str, Path]]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Summarize named PPO training logs into a JSON report.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails, or if a log cannot be read or summarized (reported
+            (reported through
+            the parser).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--arm",

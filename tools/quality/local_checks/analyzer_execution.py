@@ -51,7 +51,17 @@ ANALYZERS = (
 
 
 def publish_analyzer_findings(out: Path, tool: str, rows: list[dict[str, Any]]) -> None:
-    """Save normalized records and a SARIF view with explicit unknown severity."""
+    """Save normalized records and a SARIF view with explicit unknown severity.
+
+    Args:
+        out: Directory that receives ``{tool}-findings.json`` and ``{tool}.sarif``.
+        tool: Analyzer name, used in the output file names and as the SARIF driver name.
+        rows: Normalized finding records. Each needs ``checker``, ``message``, and ``fingerprint``,
+            and may carry ``severity``, ``file``, and ``line``. Severities ``critical``, ``high``,
+            and ``error`` map to SARIF level ``error``; ``medium`` and ``warning`` map to
+            ``warning``; ``low``, ``info``, and ``note`` map to ``note``. Other values leave the
+            level unset.
+    """
     write_quality_json(out / f"{tool}-findings.json", rows)
     results = []
     for row in rows:
@@ -84,7 +94,19 @@ def publish_analyzer_findings(out: Path, tool: str, rows: list[dict[str, Any]]) 
 
 
 def quality_tool_doctor(out: Path, timeout: int, probe: bool) -> dict[str, Any]:
-    """Report availability and optional version probes, never install tools."""
+    """Report availability and optional version probes, never install tools.
+
+    Args:
+        out: Directory that receives one ``{name}-version.log`` per probed tool.
+        timeout: Time limit in seconds for version probes. Each probe is capped at 15 seconds.
+        probe: When ``True``, run ``--version`` for each available tool. When ``False``, only check
+            availability.
+
+    Returns:
+        Dictionary with ``status`` (``"ok"``), ``tools`` (per tool: ``path``, ``status`` of
+        ``"available"`` or ``"missing_tool"``, and ``version_probe`` when probed), and a
+        ``qualification`` note stating that availability is not license or hardware verification.
+    """
     names = sorted(
         set(ANALYZERS)
         | {
@@ -248,7 +270,11 @@ def _static_commands(out: Path) -> dict[str, tuple[list[str], tuple[int, ...], P
 
 
 def _read_static_findings(tool: str, report: Path, stderr: Path) -> list[dict[str, Any]]:
-    """Normalize tool-specific structured results, including advisory complexity diagnostics."""
+    """Normalize tool-specific structured results, including advisory complexity diagnostics.
+
+    Raises:
+        ValueError: If Radon reports an error for a path.
+    """
     if tool == "radon":
         raw = read_quality_json(report)
         result = []
@@ -372,7 +398,24 @@ def _scanner_version(tool: str, out: Path, timeout: int) -> str | None:
 
 
 def run_static_analyzers(out: Path, timeout: int, selected: list[str]) -> dict[str, Any]:
-    """Run selected analyzers; malformed reports and incomplete scans fail closed."""
+    """Run selected analyzers; malformed reports and incomplete scans fail closed.
+
+    Args:
+        out: Directory that receives each analyzer's log and normalized findings.
+        timeout: Per-analyzer wall-clock limit in seconds, passed to ``run_quality_process``.
+        selected: Analyzer names to run. Duplicates are ignored. Every name must be a known
+            analyzer. An analyzer whose command list is empty is recorded as ``not_applicable``.
+
+    Returns:
+        Dictionary with ``status`` and ``tools``. ``status`` is ``"incomplete"`` when any tool ended
+        with a status other than ``ok``, ``findings``, ``not_applicable``, or ``scope_limited``;
+        otherwise it is ``"scope_limited"``, ``"findings"``, or ``"ok"``, in that order of
+        precedence. ``tools`` maps each selected analyzer to its result record.
+
+    Raises:
+        ValueError: If ``selected`` is empty or names an unknown analyzer. A findings exit code with
+            no normalized findings is not raised; that tool's record is set to status ``"error"``.
+    """
     commands = _static_commands(out)
     if not selected or not set(selected).issubset(commands):
         raise ValueError("Unknown or empty static analyzer selection")
@@ -465,7 +508,24 @@ def _run_analyzer_stages(
 def run_local_coverity(
     out: Path, timeout: int, config: Path | None, build: list[str]
 ) -> dict[str, Any]:
-    """Use local capture and analysis only; never submit a captured build or report."""
+    """Use local capture and analysis only; never submit a captured build or report.
+
+    Args:
+        out: Directory for the capture directory, logs, the capture scope record, and normalized
+            findings.
+        timeout: Per-stage wall-clock limit in seconds.
+        config: Coverity configuration file. When ``None``, an empty ``{}`` YAML file is written to
+            ``out / "coverity-local.yaml"``.
+        build: Build command as an argument list. When empty, capture runs in Python mode for the
+            product packages with build-command inference disabled.
+
+    Returns:
+        Stage result dictionary from ``_run_analyzer_stages``. When the capture stages do not finish
+        with status ``"ok"``, that result is returned unchanged. Otherwise ``status`` is
+        ``"incomplete"`` when, without a build command, not every expected Python file appears in
+        the capture listing; ``"findings"`` when any finding was reported; or ``"ok"``.
+        ``findings_count`` and a ``qualification`` note are added.
+    """
     idir = out / "coverity-idir"
     report = out / "coverity-native.json"
     if config is None:
@@ -523,7 +583,24 @@ def run_local_coverity(
 def run_local_codeql(
     out: Path, timeout: int, language: str, query: str, build: str | None, threads: int
 ) -> dict[str, Any]:
-    """Create a local database and run a locally available query suite without uploading."""
+    """Create a local database and run a locally available query suite without uploading.
+
+    Args:
+        out: Directory for the CodeQL database, the native SARIF report, and normalized findings.
+        timeout: Per-stage wall-clock limit in seconds.
+        language: CodeQL language name passed to ``database create``.
+        query: Query suite or pack passed to ``database analyze``.
+        build: Build command for ``database create``. When ``None``, the build mode is ``none``.
+        threads: Worker thread count for database creation and analysis. Must be positive.
+
+    Returns:
+        Stage result dictionary from ``_run_analyzer_stages``. When both stages finish with status
+        ``"ok"``, ``status`` is ``"findings"`` if any finding was reported, otherwise ``"ok"``, and
+        ``findings_count`` is added.
+
+    Raises:
+        ValueError: If the CodeQL thread count is not positive.
+    """
     if threads < 1:
         raise ValueError("CodeQL threads must be positive")
     db = out / "codeql-db"

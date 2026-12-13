@@ -18,6 +18,7 @@ api_paths:
 - learning/rl/learner.py
 - learning/rl/ppo.py
 - learning/rl/overlap_collect.py
+- learning/rl/update_guards.py
 - learning/rl/rollout_buffer.py
 - learning/rl/rollout_geometry.py
 - learning/rl/semantic.py
@@ -28,6 +29,7 @@ api_paths:
 - learning/supervised/reference.py
 - learning/rl/checkpoint_runtime.py
 caller_paths:
+- tests/unit/learning/test_update_guards.py
 - tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_vector_environment_factory_contracts.py
 - tests/unit/learning/test_action_schema_validation_contracts.py

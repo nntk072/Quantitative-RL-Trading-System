@@ -79,7 +79,7 @@ def test_data_family_activity_chart_uses_grouped_tick_volume(tmp_path) -> None:
     axis = figure.axes[0]
     bar_index = pd.DatetimeIndex(bars.index)
     expected_activity = bars["tickvol"].groupby(bar_index.hour * 60 + bar_index.minute).mean()
-    assert axis.get_title() == "24h activity (tickvol; CFD vol ignored)"
+    assert axis.get_title(loc="left") == "24h activity (tickvol; CFD vol ignored)"
     assert len(axis.lines) == 1
     np.testing.assert_array_equal(axis.lines[0].get_xdata(), expected_activity.index)
     np.testing.assert_allclose(axis.lines[0].get_ydata(), expected_activity.to_numpy())

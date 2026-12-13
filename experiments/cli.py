@@ -14,21 +14,24 @@ if TYPE_CHECKING:
 
 
 def _cli_program() -> str:
-    """Return the actual installed entrypoint name, defaulting to the canonical name.
+    """Return the name of the running program for help and error text.
 
     Returns:
-        Text returned by ``_cli_program``.
+        ``sys.argv[0]`` basename, or ``qrl-experiment`` when running under pytest or ``-c``.
     """
     program = Path(sys.argv[0]).name
     return program if program not in {"pytest", "-c"} else "qrl-experiment"
 
 
 def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
-    """Process the requested value.
+    """Run a command entry point with ``sys.argv`` temporarily replaced by ``argv``.
 
     Args:
-        callable_main: Callable main used by the operation described above.
-        argv: Items supplied for the argv, in input order.
+        callable_main: Entry point to call without arguments; it reads ``sys.argv``.
+        argv: Arguments forwarded to the entry point, with the program name prepended.
+
+    Raises:
+        SystemExit: When the entry point returns a non-zero integer.
     """
     original = sys.argv
     try:
@@ -43,13 +46,13 @@ def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
 def parse_variant_ablation_args(
     argv: Sequence[str] | None = None,
 ) -> VariantAblationRequest:
-    """Parse the legacy ablation command at the stable CLI boundary.
+    """Parse the variant-ablation command line into a request.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
 
     Returns:
-        Result of parse the legacy ablation command at the stable CLI boundary.
+        The parsed ablation request.
     """
     from experiments.variants.variant_ablation_runner import VariantAblationRequest
 
@@ -102,10 +105,10 @@ def parse_variant_ablation_args(
 
 
 def run_variant_ablation_cli(argv: Sequence[str] | None = None) -> None:
-    """Run the variant ablation through its stable package API.
+    """Run the variant ablation from the command line through its package API.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
     """
     from experiments.variants.variant_ablation_runner import run_variant_ablation
 
@@ -113,13 +116,16 @@ def run_variant_ablation_cli(argv: Sequence[str] | None = None) -> None:
 
 
 def run_named_cache_rebuild_cli(argv: Sequence[str] | None = None) -> int:
-    """Parse and dispatch the named-cache transaction command.
+    """Plan or transactionally rebuild the named feature caches from the command line.
+
+    With ``--plan-only`` the planned caches are printed and nothing is written. Otherwise ``--backup-dir`` and
+    ``--report`` are required; relative paths resolve against the repository root.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
 
     Returns:
-        Numeric result returned by ``run_named_cache_rebuild_cli``.
+        ``0`` after the plan is printed or the rebuild completes.
     """
     parser = argparse.ArgumentParser(
         prog=f"{_cli_program()} rebuild-named-cache",
@@ -147,13 +153,14 @@ def run_named_cache_rebuild_cli(argv: Sequence[str] | None = None) -> int:
 
 
 def run_variant_catalog_cli(argv: Sequence[str] | None = None) -> int:
-    """Generate or validate the model and experiment variant catalog.
+    """Generate or check the model and experiment variant catalog from the command line.
 
     Args:
-        argv: Items supplied for the argv, in input order.
+        argv: Command-line arguments; ``None`` reads ``sys.argv``.
 
     Returns:
-        Numeric result returned by ``run_variant_catalog_cli``.
+        The catalog command's exit status: ``0`` on success, ``1`` when the committed page is stale, ``2`` when the
+        catalog cannot be built.
     """
     from experiments.variants.catalog import main as catalog_main
 
@@ -161,7 +168,11 @@ def run_variant_catalog_cli(argv: Sequence[str] | None = None) -> int:
 
 
 def main() -> None:
-    """Parse experiment-run commands and delegate to the selected workflow."""
+    """Parse the experiment command and delegate to the selected workflow.
+
+    Raises:
+        SystemExit: When the catalog command returns a non-zero status, or a delegated command exits with an error.
+    """
     parser = argparse.ArgumentParser(prog=_cli_program())
     parser.add_argument(
         "command",

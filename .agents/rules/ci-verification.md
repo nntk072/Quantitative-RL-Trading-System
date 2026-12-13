@@ -128,6 +128,33 @@ the CI Operation Engineer handoff.
 The full-tree format/lint/type gates and relevant scoped pytest remain required
 regardless of this change-impact preflight.
 
+### Predictable-failure checklist before push
+
+Before pushing, run each item whose trigger matches the final diff, on the exact
+commit being pushed:
+
+- **Config change (`config/**`):** regenerate the configuration reference with
+  `python -m tools.documentation.configuration_reference --write`, then run
+  `--check` and `./tools/check docs`. The docs and build jobs both fail on a stale
+  reference.
+- **Version constant change (for example `FEATURE_CACHE_VERSION`):** search the
+  old value across `docs/`, `.agents/`, and `tests/`, and update every match in
+  the same commit. Then run `tests/architecture`.
+- **Golden-trace or digest change:** do not re-pin silently. State the semantic
+  change in the commit message, rerun the golden test, and only then re-pin.
+- **Shared config or docs naming:** use neutral project names; study names stay
+  in registered study artifacts. Run `tests/architecture/test_project_identity.py`.
+- **Dependency, lock, or pin change:** run `./tools/check deps` and
+  `./tools/check security-deps` with the uv version pinned in
+  `.github/actions/qrl-environment/action.yml` (0.12.17). A different uv writes
+  different environment markers and can fail `deps` locally.
+- **Every push:** run the local mirror of the hosted gates,
+  `./tools/check ci-local`, on the exact commit. It is available once the local
+  CI runner change is committed. Hosted CI runs only on the head of a push, so an
+  earlier commit in the same push gets no hosted check.
+- **Large change:** split commits by area so each commit passes its own gates
+  before the next one is written.
+
 ### Choosing relevant tests
 
 - Prefer tests that cover the modules you touched (same package / mirror path under

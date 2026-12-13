@@ -10,7 +10,7 @@ settings source. Resolved settings belong in configuration and frozen run
 records. A listed variant is selectable only when it exists in the configured
 matrix and its required configuration validates.
 
-The generated [model and experiment catalog](../../docs/model_variants.md)
+The generated [model and experiment catalog](../../docs/reference/model_variants.md)
 must be checked after resolver or catalog metadata changes. See
 [`experiments/README.md`](../README.md).
 

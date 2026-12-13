@@ -24,14 +24,19 @@ log = logging.getLogger("learning.rl.callbacks")
 if _SB3_AVAILABLE:
 
     class LearningDiagnosticsCallback(_Base):
-        """Write per-PPO-rollout action, advantage, reward, and funnel diagnostics."""
+        """Record per-rollout action, advantage, reward, and entry-funnel diagnostics.
+
+        Step infos are summed over each rollout window. At rollout end one row of statistics is built,
+        the selected entries are also logged to the SB3 logger, and the row is kept. All rows are
+        written to ``log_path`` as CSV at training end.
+        """
 
         def __init__(self, log_path: str | Path, verbose: int = 0) -> None:
-            """Initialize LearningDiagnosticsCallback and its owned state.
+            """Create the output directory and empty the per-rollout accumulators.
 
             Args:
-                log_path: Path or filename identifying the log.
-                verbose: Numeric value used for the verbose.
+                log_path: CSV file written at training end. Parent directories are created now.
+                verbose: SB3 verbosity level.
             """
             super().__init__(verbose=verbose)
             self._log_path = Path(log_path)
@@ -47,10 +52,13 @@ if _SB3_AVAILABLE:
             self._entry_execution_entropy_count: Any = 0
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Accumulate funnel, reward-part, constraint, and entropy statistics from this step.
+
+            Numeric constraint values are summed. Entropy is summed over finite values only. Entropy
+            tensors are reduced on the policy device, so no CPU copy happens on each step.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
             """
             infos = self.locals.get("infos") or []
             for info in infos:
@@ -81,9 +89,7 @@ if _SB3_AVAILABLE:
             if policy_entropy is not None:
                 detach = getattr(policy_entropy, "detach", None)
                 if callable(detach):
-                    # Keep this reduction on the policy device. Copying entropy
-                    # to CPU on every vector step synchronizes CUDA and can
-                    # dominate short-rollout training throughput.
+                    # Reduce on the policy device: a CPU copy on every vector step forces a CUDA sync.
                     entropy_values = detach().reshape(-1)
                     import torch
 
@@ -134,7 +140,18 @@ if _SB3_AVAILABLE:
             return True
 
         def _on_rollout_end(self) -> None:
-            """Process rollout end."""
+            """Build one statistics row for the rollout, log the selected entries, and reset state.
+
+            Action statistics use the buffer's actions. Setup statistics are computed only when the
+            action schema includes ``trade_setup`` and the buffer has a ``trade_setup_mask``. The
+            entry-execution entropy comes from the first of ``hybrid_distribution``,
+            ``conditioned_distribution``, or ``candidate_distribution`` that the policy exposes.
+            When the coordinate-name count differs from the action width, names become
+            ``coordinate_<index>``.
+
+            Raises:
+                ValueError: If the rollout's setup mask and setup action counts differ.
+            """
             model: Any = self.model
             buffer = model.rollout_buffer
             entropy_sum = self._trade_setup_entropy_sum
@@ -326,20 +343,23 @@ if _SB3_AVAILABLE:
             self._trade_setup_entropy_count = 0
 
         def _on_training_end(self) -> None:
-            """Process training end."""
+            """Write all accumulated rollout rows to ``log_path`` as CSV, when there are any."""
             if self._rows:
                 pd.DataFrame(self._rows).to_csv(self._log_path, index=False)
 else:
 
     class LearningDiagnosticsCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Reject construction when stable-baselines3 is unavailable.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
                 *args: Positional callback configuration, ignored by this stub.
                 **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             del args, kwargs
             raise ImportError("stable-baselines3 is required for LearningDiagnosticsCallback")

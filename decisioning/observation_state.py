@@ -14,10 +14,13 @@ def entry_state_one_hot(state: str) -> tuple[float, float, float, float]:
     """Encode the entry lifecycle state using the stable observation order.
 
     Args:
-        state: State object read or updated by the operation.
+        state: One of ``ENTRY_STATES``.
 
     Returns:
-        Values returned by ``entry_state_one_hot``, in the declared order.
+        Four floats in ``ENTRY_STATES`` order with a single 1.0 at the state's position.
+
+    Raises:
+        ValueError: If ``state`` is not in ``ENTRY_STATES``.
     """
     try:
         index = ENTRY_STATES.index(state)

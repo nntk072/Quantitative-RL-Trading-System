@@ -66,6 +66,12 @@ def _resolved_stage(name: str, seed: int) -> Any:
 
 
 def _scripted_action(env: Any) -> np.ndarray[Any, Any]:
+    """Return the scripted action vector for the environment's action space.
+
+    Raises:
+        ValueError: If the resolved action schema and the environment action space disagree in
+            shape.
+    """
     schema = env.action_schema
     coordinates = list(schema.to_dict()["coordinates"])
     width = int(schema.width)
@@ -92,6 +98,11 @@ def _run_variant(
     seed: int,
     progress_every: int,
 ) -> dict[str, Any]:
+    """Run one scripted-reachability variant for ``seed`` and return its summary.
+
+    Raises:
+        ValueError: If the environment action schema has no coordinate list.
+    """
     args = stage.args
     cfg = stage.cfg
     _setup_rngs(seed)
@@ -166,6 +177,18 @@ def _run_variant(
 
 
 def main() -> int:
+    """Run the scripted-training reachability audit for the selected variants and write its report.
+
+    Returns:
+        ``0`` when the report status is PASS. Otherwise the report is rewritten with status
+        ``NO_GO`` and ``1`` is returned.
+
+    Raises:
+        SystemExit: If argument parsing fails, or the seed or progress interval is negative.
+        RuntimeError: If the first pair of variants differs in anything other than
+            ``env.entry_state_observation``, or the configured training interval is not the
+            registered one.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variant", action="append", dest="variants")
     parser.add_argument("--seed", type=int, default=50)

@@ -9,10 +9,10 @@ def normalize_timeframe(timeframe: str) -> str:
     """Return the canonical uppercase timeframe label.
 
     Args:
-        timeframe: Text or path value identifying the timeframe.
+        timeframe: Timeframe label in any case, such as ``"h1"``.
 
     Returns:
-        Text returned by ``normalize_timeframe``.
+        ``str(timeframe).upper()``; membership in ``TIMEFRAME_ORDER`` is not checked.
     """
     return str(timeframe).upper()
 
@@ -21,10 +21,13 @@ def timeframe_index(timeframe: str) -> int:
     """Return the configured chronology rank for a timeframe label.
 
     Args:
-        timeframe: Text or path value identifying the timeframe.
+        timeframe: Timeframe label in any case.
 
     Returns:
-        Numeric result returned by ``timeframe_index``.
+        Position of the normalized label in ``TIMEFRAME_ORDER`` (``M1`` is 0).
+
+    Raises:
+        ValueError: If the label is not in ``TIMEFRAME_ORDER``.
     """
     return TIMEFRAME_ORDER.index(normalize_timeframe(timeframe))
 
@@ -32,11 +35,15 @@ def timeframe_index(timeframe: str) -> int:
 def reference_timeframe(reference_name: str) -> str:
     """Infer a reference's timeframe from its canonical source name.
 
+    Only the part before the first ``|`` is read. A leading ``<TF>_`` selects
+    that timeframe; previous-day names map to ``D1``, previous-week names to
+    ``W1``, and Asian/London session levels to ``D1`` so they can be ordered.
+
     Args:
-        reference_name: Text or path value identifying the reference name.
+        reference_name: Canonical reference name, optionally with a ``|`` suffix.
 
     Returns:
-        Text returned by ``reference_timeframe``.
+        A label from ``TIMEFRAME_ORDER``; ``"M1"`` when no prefix matches.
     """
     head = str(reference_name).split("|", 1)[0]
     for timeframe in TIMEFRAME_ORDER:
@@ -59,10 +66,11 @@ def source_timeframe(reference_name: str) -> str:
     which assigns those references to their calendar timeframe for ordering.
 
     Args:
-        reference_name: Text or path value identifying the reference name.
+        reference_name: Canonical reference name, optionally with a ``|`` suffix.
 
     Returns:
-        Text returned by ``source_timeframe``.
+        ``""`` for an empty name and for Asian, London, ``prev_day_``, and
+        ``ctx_prev_week_`` references; otherwise ``reference_timeframe(reference_name)``.
     """
     head = str(reference_name).split("|", 1)[0]
     if not head:
@@ -76,9 +84,9 @@ def reference_timeframe_index(reference_name: str) -> int:
     """Return the chronology rank for a named market reference.
 
     Args:
-        reference_name: Text or path value identifying the reference name.
+        reference_name: Canonical reference name, optionally with a ``|`` suffix.
 
     Returns:
-        Numeric result returned by ``reference_timeframe_index``.
+        Position in ``TIMEFRAME_ORDER`` of ``reference_timeframe(reference_name)``.
     """
     return timeframe_index(reference_timeframe(reference_name))

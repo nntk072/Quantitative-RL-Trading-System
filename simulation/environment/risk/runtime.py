@@ -39,31 +39,29 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         fill_time: Any | None = None,
         bar: Any | None = None,
     ) -> tuple[str | None, bool, bool, bool]:
-        """Check guardrail breaches and apply forced closes.
+        """Check account guardrail breaches and apply forced closes.
 
-        Returns ``(reason, session_blocked, done, truncated)`` where:
-
-        - ``reason`` is the breach reason string or ``None`` if no breach.
-        - ``session_blocked`` is ``True`` after a prior session or rollout
-          failure blocks new entries.
-        - ``done`` / ``truncated`` follow the episode mode: an episodic breach
-          ends the episode; non-episodic evaluation can continue with a failed
-          account blocked. Survival training also terminates at first breach so
-          its path reward is a terminal infeasibility outcome.
-
-        When a breach occurs, any open position is force-closed and the
-        breach is recorded in ``breach_log`` / ``breach_events``.
+        When a position that was open for the whole bar is held, the account is valued at both the
+        favorable and adverse extremes of the bar (a favorable wick can raise trailing equity before
+        the adverse wick breaches a hard floor). A breach force-closes any open position, records it
+        in ``breach_log`` and ``breach_events`` and, for repeated payouts, logs a cycle failure.
+        Rollout-scoped breaches latch ``_year_failed``; session-scoped breaches block the session.
+        Mutates the position, account, trade log and breach state.
 
         Args:
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            fill_time: Fill time used by the operation described above.
+            bar_time: Start time of the bar.
+            session_id: Session id of the bar.
+            fill_bid: Bid used for the forced close.
+            fill_ask: Ask used for the forced close.
+            fill_time: Time of the fill quote; defaults to ``bar_time``.
             bar: Completed candle used to evaluate intrabar hard-risk breaches.
 
         Returns:
-            Whether check guardrails meets the requested condition.
+            ``(reason, session_blocked, done, truncated)``. ``reason`` is the breach reason or
+            ``None``. ``session_blocked`` is ``True`` once a prior session or rollout failure blocks
+            new entries. ``done`` is ``True`` on a breach for episodic, repeated-payout and survival
+            runs; non-episodic evaluation continues with the failed account blocked. ``truncated``
+            is always ``False``.
         """
         risk_account = self.account
         position_entry = (
@@ -186,10 +184,10 @@ class RiskRuntimeMixin(RuntimeMixinBase):
                         ),
                     }
                 )
-                # Repeated-payout breaches fail the sustainability path during
-                # chronological evaluation. Non-episodic evaluation also latches
-                # the account failure across later sessions while allowing the
-                # split rollout to finish its configured horizon.
+            # Repeated-payout breaches fail the sustainability path during
+            # chronological evaluation. Non-episodic evaluation also latches
+            # the account failure across later sessions while allowing the
+            # split rollout to finish its configured horizon.
             # Survival qualification treats the first hard breach as a terminal
             # infeasible path, even though ordinary full-split evaluation keeps
             # walking the calendar to report post-breach behavior.
@@ -209,19 +207,20 @@ class RiskRuntimeMixin(RuntimeMixinBase):
     ) -> bool:
         """Keep peak trailing drawdown inside the training ceiling.
 
-        This is strategy behavior, not an FTMO kill and not a breakeven stop.
-        At the ceiling, the open position is closed at the current quote.
-        Its stop and target prices are left unchanged. New entries are refused
-        while drawdown from the peak is still at the ceiling.
+        This is strategy behavior, not an FTMO kill and not a breakeven stop. At or beyond the
+        ceiling (inclusive) the open position is closed at the current quote, or at the first
+        executable tick under tick execution. Its stop and target prices are left unchanged. New
+        entries are refused while drawdown from the peak is still at the ceiling. Disabled when the
+        limit is not positive. Mutates the position and trade log.
 
         Args:
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            bar_time: Bar time used by the operation described above.
-            fill_time: Fill time used by the operation described above.
+            fill_bid: Bid used for the close.
+            fill_ask: Ask used for the close.
+            bar_time: Start time of the bar.
+            fill_time: Time of the fill quote.
 
         Returns:
-            Whether apply peak trailing dd meets the requested condition.
+            ``True`` while the drawdown is at or beyond the ceiling.
         """
         limit = self.peak_trailing_dd_limit
         if limit <= 0.0:
@@ -280,19 +279,21 @@ class RiskRuntimeMixin(RuntimeMixinBase):
     ) -> bool:
         """Apply a fixed-dollar trailing rule using completed NY-session equity.
 
-        The watermark and diagnostic are updated at every session end. When
-        enabled, a configured dollar drawdown closes an open position at that
-        session's quote and blocks entries until a later EOD high is made.
+        The watermark and diagnostic are updated at every session end. When enabled, a configured
+        dollar drawdown (inclusive) closes an open position at that session's quote and blocks entries
+        until a later end-of-day equity high is made. Away from a session end the current lock is
+        returned unchanged.
 
         Args:
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            bar_time: Bar time used by the operation described above.
-            is_eod: Whether to enable or require the is eod.
-            fill_time: Fill time used by the operation described above.
+            fill_bid: Bid used for the close.
+            fill_ask: Ask used for the close.
+            bar_time: Start time of the bar.
+            is_eod: Whether this bar ends the session.
+            fill_time: Time of the fill quote.
 
         Returns:
-            Whether apply peak eod trailing dd meets the requested condition.
+            Whether entries are blocked by the end-of-day drawdown lock; always ``False`` when the
+            rule is disabled.
         """
         limit = self._peak_eod_trailing_dd_limit_usd
         if not is_eod:
@@ -350,32 +351,33 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         return self._peak_eod_dd_locked if limit > 0.0 else False
 
     def _sizing_equity(self) -> float:
-        """Equity basis for lot sizing (dynamic risk mode only).
+        """Return the equity basis for lot sizing (dynamic risk mode only).
 
-        In ``risk_mode="dynamic"`` the agent's ``risk_frac`` acts on live account
-        equity, so risk per trade drifts with the balance. In ``risk_mode="fixed"``
-        sizing never touches this value: the dollar budget comes from
-        ``fixed_risk_usd`` via :meth:`_risk_budget_usd` and is passed to
-        ``compute_lots`` as an explicit amount, which is what makes 1R exactly
-        ``fixed_risk_usd`` at every stop width.
+        In ``risk_mode="dynamic"`` the agent's ``risk_frac`` acts on live account equity, so risk
+        per trade drifts with the balance. In ``risk_mode="fixed"`` sizing never touches this value:
+        the dollar budget comes from ``fixed_risk_usd`` via :meth:`_risk_budget_usd` and is passed to
+        ``compute_lots`` as an explicit amount, which is what makes 1R exactly ``fixed_risk_usd`` at
+        every stop width.
 
         Returns:
-            Numeric result returned by ``_sizing_equity``.
+            Current account equity.
         """
         return float(self.account.equity)
 
     def _risk_budget_usd(self, risk_frac: float) -> float:
-        """Dollar risk actually requested for the next trade, by sizing mode.
+        """Return the dollar risk requested for the next trade, by sizing mode.
 
-        ``fixed``  -> ``fixed_risk_usd``, independent of equity and risk_frac.
-        ``dynamic`` -> live equity times the agent's chosen fraction.
-        ``dollar_band`` -> normalized action coordinate times its dollar ceiling.
+        ``fixed`` (and repeated-payout fixed sizing) gives ``fixed_risk_usd``, independent of equity
+        and ``risk_frac``. ``dollar_band`` gives the normalized action coordinate times its dollar
+        ceiling. Repeated-payout dynamic sizing is approved against the remaining daily and account
+        capacity. Otherwise the budget is live equity times ``risk_frac``. Records the requested,
+        approved and reserve amounts on the environment.
 
         Args:
-            risk_frac: Numeric value used for the risk frac.
+            risk_frac: Agent-selected risk fraction or band coordinate.
 
         Returns:
-            Numeric result returned by ``_risk_budget_usd``.
+            Dollar risk budget.
         """
         if uses_fixed_risk_budget(
             self.risk_mode, bool(getattr(self, "repeated_payout_policy", False))
@@ -412,13 +414,16 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         return requested
 
     def _risk_band_action_unit(self, risk_frac: float) -> float:
-        """Normalize the configured risk-action range to the dollar band [0, 1].
+        """Normalize the configured risk-action range to the dollar band ``[0, 1]``.
 
         Args:
-            risk_frac: Numeric value used for the risk frac.
+            risk_frac: Decoded risk action value inside ``risk_frac_range``.
 
         Returns:
-            Numeric result returned by ``_risk_band_action_unit``.
+            Position in the range, clipped to ``[0, 1]``.
+
+        Raises:
+            ValueError: If ``risk_frac_range`` is empty.
         """
         low, high = self.risk_frac_range
         if high <= low:
@@ -426,17 +431,17 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         return float(np.clip((float(risk_frac) - low) / (high - low), 0.0, 1.0))
 
     def _modeled_execution_reserve_usd(self, lots: float) -> float:
-        """Variable execution loss allowance implied by the active cost model.
+        """Return the variable execution loss allowance implied by the active cost model.
 
-        Entry spread is already embedded in the actual bid/ask ``entry_price``
-        used by stop-risk sizing. This reserve therefore covers adverse stop
-        slippage plus explicit commission on both entry and exit.
+        Entry spread is already embedded in the actual bid/ask ``entry_price`` used by stop-risk
+        sizing. This reserve therefore covers adverse stop slippage plus explicit commission on
+        both entry and exit.
 
         Args:
-            lots: Numeric value used for the lots.
+            lots: Position size in lots.
 
         Returns:
-            Numeric result returned by ``_modeled_execution_reserve_usd``.
+            Reserve in account currency.
         """
         return modeled_execution_reserve_usd(
             lots=lots,
@@ -447,22 +452,28 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         )
 
     def _compute_lots_for(self, risk_frac: float, entry_price: float, sl_price: float) -> float:
-        """Lot size for one trade under the active sizing mode.
+        """Return the lot size for one trade under the active sizing mode.
 
-        Every sizing mode honors the resolved per-trade policy and configured
-        ceiling. Dynamic risk scales with equity; dollar-band risk is independent
-        of equity and includes the modeled reserve within its dollar budget.
+        Every sizing mode honors the resolved per-trade policy and configured ceiling. Dynamic risk
+        scales with equity; dollar-band risk is independent of equity and includes the modeled
+        reserve within its dollar budget. Records the approved risk and execution reserve on the
+        environment.
 
         Args:
-            risk_frac: Numeric value used for the risk frac.
-            entry_price: Price at which the position was opened.
-            sl_price: Numeric value used for the sl price.
+            risk_frac: Agent-selected risk fraction or band coordinate.
+            entry_price: Expected entry price.
+            sl_price: Stop price.
 
         Returns:
-            Numeric result returned by ``_compute_lots_for``.
+            Lots after the risk budget, lot bounds and lot step are applied.
         """
         if bool(getattr(self, "repeated_payout_policy", False)):
             approved_total_risk = self._risk_budget_usd(risk_frac)
+            if self.guardrails.max_room_risk_frac > 0.0:
+                approved_total_risk = min(
+                    approved_total_risk, self.guardrails.risk_per_trade_limit_for(self.account)
+                )
+                self._last_approved_risk_usd = approved_total_risk
             lots = self._lots_with_execution_reserve(
                 approved_total_risk,
                 risk_frac,
@@ -500,13 +511,13 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         """Size stop exposure so stop loss plus modeled costs fit the budget.
 
         Args:
-            total_risk_budget_usd: Numeric value used for the total risk budget usd.
-            risk_frac: Numeric value used for the risk frac.
-            entry_price: Price at which the position was opened.
-            sl_price: Numeric value used for the sl price.
+            total_risk_budget_usd: Total dollar budget covering stop loss and modeled costs.
+            risk_frac: Agent-selected risk fraction.
+            entry_price: Expected entry price.
+            sl_price: Stop price.
 
         Returns:
-            Numeric result returned by ``_lots_with_execution_reserve``.
+            Lots within the configured lot bounds and step.
         """
         return compute_lots_with_execution_reserve(
             total_risk_budget_usd=total_risk_budget_usd,
@@ -523,17 +534,17 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         )
 
     def _actual_risk_usd(self, stop_distance: float) -> float:
-        """Dollar risk the filled position really carries, in account currency.
+        """Return the dollar risk the filled position really carries, in account currency.
 
-        Uses the broker's accepted size rather than the requested budget, so the
-        logged number is what a stop would cost. Returns NaN when there is no
-        open position or the stop distance is unusable.
+        Uses the broker's accepted size rather than the requested budget, so the logged number is
+        what a stop would cost.
 
         Args:
             stop_distance: Entry-to-stop distance in price units.
 
         Returns:
-            Numeric result returned by ``_actual_risk_usd``.
+            Risk in account currency; NaN when there is no open position or the stop distance is
+            not finite and positive.
         """
         pos = self.position
         if pos is None or not np.isfinite(stop_distance) or stop_distance <= 0.0:
@@ -543,20 +554,18 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         )
 
     def _eod_adverse_cut_usd(self, pos: Position) -> float:
-        """Dollar adverse excursion that fires the intraday max-loss guard.
+        """Return the dollar adverse excursion that fires the intraday max-loss guard.
 
-        The guard must never sit *inside* the trade's own structural stop, or
-        a position sized to risk ``ftmo.risk_per_trade_limit`` gets flattened
-        at half that risk and never reaches its target. When
-        ``respect_planned_risk`` is on, the cutoff is the larger of the
-        configured cap and ``planned_risk_mult`` times the loss the position
-        would take at its structural stop.
+        The guard must never sit inside the trade's own structural stop, or a position sized to
+        risk ``ftmo.risk_per_trade_limit`` gets flattened at half that risk and never reaches its
+        target. When ``respect_planned_risk`` is on, the cutoff is the larger of the configured cap
+        and ``planned_risk_mult`` times the loss the position would take at its structural stop.
 
         Args:
-            pos: Pos used by the operation described above.
+            pos: Open position.
 
         Returns:
-            Numeric result returned by ``_eod_adverse_cut_usd``.
+            Cutoff in account currency.
         """
         return adverse_position_loss_limit_usd(
             self._eod_max_loss_usd,
@@ -572,16 +581,21 @@ class RiskRuntimeMixin(RuntimeMixinBase):
         lots: float,
         has_levels: bool,
     ) -> bool:
-        """Process risk capacity allows.
+        """Return whether a sized entry fits the approved risk under repeated-payout rules.
+
+        Outside repeated-payout mode, or without stop and target levels, the entry is always allowed.
+        Otherwise the entry is rejected as ``risk_capacity`` when lots or approved risk are not
+        positive, and as ``risk_rounding_cap`` when stop risk plus the modeled execution reserve
+        exceeds the approved risk by more than 1e-9. Updates the recorded execution reserve.
 
         Args:
-            entry_price: Price at which the position was opened.
-            sl_price: Sl price used by the operation described above.
-            lots: Numeric value used for the lots.
-            has_levels: Whether to enable or require the has levels.
+            entry_price: Expected entry price.
+            sl_price: Stop price; required when ``has_levels`` is true.
+            lots: Sized position in lots.
+            has_levels: Whether the entry has a stop and target.
 
         Returns:
-            Whether entry risk capacity allows meets the requested condition.
+            ``True`` if the entry may proceed.
         """
         if has_levels and self.repeated_payout_policy:
             assert sl_price is not None

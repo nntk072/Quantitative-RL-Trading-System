@@ -31,7 +31,7 @@ def load_config(
     overrides: list[str] | None = None,
     config_path: str | Path | None = None,
 ) -> DictConfig:
-    """Load config from ``config_path`` (the root config/base/default.yaml when None), then apply overrides.
+    """Load the default config, merge an optional YAML overlay, then apply overrides.
 
     Args:
         overrides (list[str], optional): ``key=value`` string overrides applied on top of the loaded YAML.
@@ -44,9 +44,6 @@ def load_config(
     cfg_path = Path(config_path) if config_path else None
     base = _load_default_config()
     extra = load_config_overlay(cfg_path) if cfg_path is not None else OmegaConf.create()
-    # Merge over default.yaml: works both for Chain B/F variant *fragments*
-    # (config/features_*_mtf.yaml only override the features.* keys they set,
-    # everything else comes from defaults) and for full standalone configs.
     cfg = merge_config_overlay(base, extra)
     return apply_overrides(cfg, overrides)
 
@@ -55,10 +52,13 @@ def load_config_overlay(path: str | Path) -> DictConfig:
     """Load one YAML mapping and reject list/scalar roots before merging.
 
     Args:
-        path: Path to the input file or directory.
+        path: YAML file to read.
 
     Returns:
-        Result of load one YAML mapping and reject list/scalar roots before merging.
+        Parsed YAML mapping.
+
+    Raises:
+        ValueError: If the YAML root is not a mapping.
     """
     overlay = OmegaConf.load(Path(path))
     if not isinstance(overlay, DictConfig):
@@ -73,11 +73,15 @@ def merge_config_overlay(base: DictConfig, overlay: Mapping[str, Any] | DictConf
     mismatches are rejected consistently in training and live configuration.
 
     Args:
-        base: Base used by the operation described above.
-        overlay: Key-value data used for the overlay.
+        base: Complete configuration that defines the allowed keys and value types.
+        overlay: Partial configuration whose values replace those in ``base``.
 
     Returns:
-        Result of validate a partial config against ``base`` and merge it once.
+        New merged configuration with optimizer values validated.
+
+    Raises:
+        ValueError: If either root is not a mapping or an optimizer value is invalid.
+        ConfigSchemaError: If ``overlay`` has unknown keys or mismatched value types.
     """
     overlay_cfg = overlay if isinstance(overlay, DictConfig) else OmegaConf.create(dict(overlay))
     base_container = OmegaConf.to_container(base, resolve=False)
@@ -95,26 +99,31 @@ def merge_config_overlay(base: DictConfig, overlay: Mapping[str, Any] | DictConf
 def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
     """Apply ``key=value`` string overrides on top of an already-merged ``cfg``.
 
-    Split out of :func:`load_config` so callers that merge an extra layer can
-    apply CLI overrides *last*. ``train_rl.load_merged_config`` used to call
-    ``load_config(overrides)`` and then merge the strategy variant YAML on top,
-    which silently reverted every CLI override — that is why
-    ``--overrides env.reward_mode=rr`` stopped taking effect with strategy overlays.
+    Separate from :func:`load_config` so callers that merge another layer can
+    apply CLI overrides last; merging an overlay afterwards would revert them.
+    Values are coerced to int, float, or bool when possible; ``[...]`` and
+    ``{...}`` values are parsed as flat scalar lists or existing mappings.
+    The result is re-validated against the default config schema.
 
     Args:
         cfg (DictConfig): Config to mutate in place; returned for convenience.
         overrides (list[str], optional): ``key=value`` strings applied after the merge.
 
     Returns:
-        Result of apply ``key=value`` string overrides on top of an already-merged ``cfg``.
+        The same ``cfg`` object after the overrides are applied.
+
+    Raises:
+        ValueError: If ``cfg`` is not a mapping, an override key is not in the
+            defaults, a list or mapping override is malformed, or an optimizer
+            value is invalid.
+        ConfigSchemaError: If an override value has a type that differs from the default.
     """
     if not isinstance(cfg, DictConfig):
         raise ValueError("configuration roots must be mappings")
     if not overrides:
         _validate_optimizer_values(cfg)
         return cfg
-        # Snapshot the *pre-override* config so keys introduced by a variant merge
-        # that already happened are not flagged as typos.
+    # Paths are taken before overrides so keys from earlier overlay merges are not flagged as typos.
     known_paths = _config_paths(cfg)
     mapping_paths = _mapping_paths(cfg)
     for ov in overrides:
@@ -124,7 +133,6 @@ def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
                 f"override key {key!r} does not exist in default.yaml — check for a typo"
             )
         _, _, val = ov.partition("=")
-        # Try to coerce to int/float/bool before storing
         coerced: object = val
         if val.lstrip().startswith(("[", "{")):
             try:
@@ -177,10 +185,14 @@ def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
 
 
 def _validate_optimizer_values(cfg: DictConfig) -> None:
-    """Reject invalid scalar values passed to the active PPO and SAC optimizers.
+    """Check learning rate and discount-style coefficients of the ``ppo`` and ``sac`` sections.
 
     Args:
         cfg: Effective config after defaults, overlays, and caller overrides.
+
+    Raises:
+        ValueError: If ``learning_rate`` is not a finite number above zero, or
+            ``gamma`` and ``gae_lambda`` (PPO) or ``tau`` (SAC) are not finite within [0, 1].
     """
     for section in ("ppo", "sac"):
         optimizer = cfg.get(section)

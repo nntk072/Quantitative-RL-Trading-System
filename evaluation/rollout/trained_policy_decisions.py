@@ -282,7 +282,7 @@ def make_action_fn(
         decision_callback: Optional receiver for each typed provider result.
 
     Returns:
-        Result of return an observation → action callable with explicit action typing.
+        Observation-to-action callable with the action type set explicitly.
     """
     if hasattr(model, "metadata") and hasattr(model, "predict"):
         from evaluation.rollout.provider import make_provider_action_fn
@@ -303,7 +303,7 @@ def make_action_fn(
             obs: Key-value data used for the obs.
 
         Returns:
-            Result of predict one rollout action and adapt it to the configured action shape.
+            Action for one rollout observation, adapted to the configured action shape.
         """
         action = model.predict(obs, deterministic=deterministic)[0]
         arr = np.asarray(action, dtype=np.float32).reshape(-1)

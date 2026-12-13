@@ -57,6 +57,25 @@ def audit(
     end_date: date,
     repo_root: Path,
 ) -> dict[str, Any]:
+    """Audit the VAE pre-NY sequence validity over a date range and return the audit report.
+
+    Args:
+        input_path: Local M1 bar CSV. It is loaded with ``load_bars``, normalized, and resampled to
+            M5 for the completeness checks.
+        config_path: YAML config. It must provide ``seq_len``, ``n_features``, and ``data_path``
+            (the training dataset ``.npy`` file; a relative path is resolved against ``repo_root``).
+        start_date: First calendar date of the audit, inclusive, applied to the bar timestamps.
+        end_date: Last calendar date of the audit, inclusive.
+        repo_root: Repository root. It resolves a relative ``data_path`` and locates the source
+            files whose hashes are recorded.
+
+    Returns:
+        Report dictionary with ``schema`` (``"vae-pre-ny-sequence-validity-v1"``), ``scope``,
+        ``input``, ``config``, ``training_dataset`` (shape, dtype, finiteness and zero-row counts of
+        the dataset, or ``exists: False`` when the file is absent), ``training_contract``,
+        ``source_hashes``, ``summary`` counts, per-day rows in ``days``, and ``disposition``. The
+        disposition records that the audit does not authorize policy use.
+    """
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     seq_len = int(config["seq_len"])
     n_features = int(config["n_features"])
@@ -285,6 +304,12 @@ def audit(
 
 
 def main() -> int:
+    """Run the VAE pre-NY sequence validity audit and return its exit status.
+
+    Returns:
+        ``0`` after the JSON report is written to ``--output``. Argument errors exit through
+        ``argparse``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Current local M1 bar CSV")
     parser.add_argument("--config", type=Path, default=Path("config/vae.yaml"))

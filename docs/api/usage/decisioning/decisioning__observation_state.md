@@ -15,18 +15,24 @@ This page contains 1 public callable records owned by `decisioning.observation_s
 - **Args:**
 
   ```text
-  state: State object read or updated by the operation.
+  state: One of ``ENTRY_STATES``.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``entry_state_one_hot``, in the declared order.
+  Four floats in ``ENTRY_STATES`` order with a single 1.0 at the state's position.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``state`` is not in ``ENTRY_STATES``.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_scalar_backtest_entry_state_tracks_causal_candidate_and_arming`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L927)
+1. [test fixture: `test_scalar_backtest_entry_state_tracks_causal_candidate_and_arming`](../../../../tests/integration/backtest/test_setup_mask_backtest_boundary.py#L939)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

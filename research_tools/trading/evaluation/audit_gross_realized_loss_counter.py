@@ -173,6 +173,25 @@ def audit_gross_realized_loss_counter(run_dir: Path) -> dict[str, Any]:
     Close rows omit numeric session IDs. The audit recovers those IDs from the
     run's configured local M1 split only when row counts, unique timestamps, and
     source bounds match the reanalysis manifest.
+
+    Args:
+        run_dir: Training or testing split directory holding ``trades.csv`` and
+            ``breach_events.csv``. Its parent must hold ``reanalysis_manifest.json``.
+
+    Returns:
+        Audit record with schema ``qrl.legacy_daily_loss_trade_event_audit.v1``, a status, the
+        claim scope and limitations, the session-ID mapping report, the source configuration
+        values used (including the daily loss limit in USD), the input file hashes, the close
+        event count, the invalid close row numbers, the recorded daily-loss event count, the
+        per-event reconciliations, the calendar dates whose gross realized loss reached the
+        limit, and the crossings with no recorded event.
+
+    Raises:
+        FileNotFoundError: If the trades, breaches, or reanalysis manifest file is missing.
+        ValueError: If the reanalysis manifest lacks its source run or config hash, the source
+            config is missing or its hash differs, the config is not a mapping or lacks a
+            positive daily loss limit, the policy is not legacy, or the run directory is not a
+            training or testing split.
     """
     root = run_dir.expanduser().resolve(strict=True)
     trades_path = root / "trades.csv"
@@ -396,6 +415,15 @@ def audit_gross_realized_loss_counter(run_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Run the gross realized loss audit for a run directory and print the result.
+
+    Returns:
+        ``0`` after the audit is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the run cannot be audited (from ``audit_gross_realized_loss_counter``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

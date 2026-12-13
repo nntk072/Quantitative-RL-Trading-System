@@ -12,13 +12,21 @@ from learning.rl.ppo import ClampedStdMultiInputPolicy
 
 
 def semantic_action_groups(coordinates: Sequence[str]) -> dict[str, tuple[int, ...]]:
-    """Map the stable action coordinate names into four decision families.
+    """Map the action coordinate names into the four decision families.
+
+    The families are ``entry`` (direction, intensity), ``risk_sl`` (stop, risk, sl_mode),
+    ``targets`` (target, the tp and z selectors, tp_mode), and ``management`` (exit). Families
+    with no coordinate are omitted.
 
     Args:
-        coordinates: Items supplied for the coordinates, in input order.
+        coordinates: Action coordinate names in Box order.
 
     Returns:
-        Mapping from ``str`` keys to ``tuple[int, ...]`` values.
+        Mapping from family name to the tuple of Box indices of its coordinates.
+
+    Raises:
+        ValueError: If a coordinate name is not assigned to a family, or the families do not
+            cover every coordinate exactly once.
     """
     groups: dict[str, list[int]] = {
         "entry": [],
@@ -60,12 +68,15 @@ class SemanticActorHeads(nn.Module):
         coordinates: Sequence[str],
         hidden_dim: int = 64,
     ) -> None:
-        """Initialize SemanticActorHeads and its owned state.
+        """Build one two-layer MLP per decision family and initialize them.
 
         Args:
-            latent_dim: Number of dimensions in the learned latent representation.
-            coordinates: Items supplied for the coordinates, in input order.
-            hidden_dim: Numeric value used for the hidden dim.
+            latent_dim: Width of the actor latent that every head reads.
+            coordinates: Action coordinate names in Box order.
+            hidden_dim: Width of each head's hidden layer.
+
+        Raises:
+            ValueError: If the coordinates cannot be grouped by ``semantic_action_groups``.
         """
         super().__init__()
         self.coordinates = tuple(str(value) for value in coordinates)
@@ -83,7 +94,13 @@ class SemanticActorHeads(nn.Module):
         self.reset_parameters()
 
     def reset_parameters(self) -> None:
-        """Initialize each semantic head and its low-gain action output layer."""
+        """Initialize each head: orthogonal hidden weights with gain sqrt(2) and an orthogonal output with gain 0.01.
+
+        All biases are zero.
+
+        Raises:
+            TypeError: If a head is not a Sequential of Linear, Tanh, Linear layers.
+        """
         for module in self.heads.values():
             if not isinstance(module, nn.Sequential):
                 raise TypeError("semantic actor head must be a sequential network")
@@ -98,7 +115,7 @@ class SemanticActorHeads(nn.Module):
             nn.init.zeros_(final.bias)
 
     def forward(self, latent: torch.Tensor) -> torch.Tensor:
-        """Write decision-family head outputs into configured Box coordinates.
+        """Scatter each family's head outputs into their Box coordinate positions.
 
         Args:
             latent: Actor features with shape ``[batch, latent_dim]``.
@@ -115,7 +132,7 @@ class SemanticActorHeads(nn.Module):
 
 
 class SemanticClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
-    """Current Gaussian PPO policy with independent semantic output heads."""
+    """``ClampedStdMultiInputPolicy`` whose action mean comes from ``SemanticActorHeads``."""
 
     def __init__(
         self,
@@ -124,13 +141,16 @@ class SemanticClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         semantic_head_width: int = 64,
         **kwargs: Any,
     ) -> None:
-        """Initialize SemanticClampedStdMultiInputPolicy and its owned state.
+        """Store the semantic coordinate names and head width, then build the parent policy.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            semantic_action_coordinates: Items supplied for the semantic action coordinates, in input order.
-            semantic_head_width: Number specifying the semantic head width for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Positional arguments forwarded to ``ClampedStdMultiInputPolicy``.
+            semantic_action_coordinates: Action coordinate names in Box order.
+            semantic_head_width: Hidden width of each decision-family head. Must be positive.
+            **kwargs: Keyword arguments forwarded to ``ClampedStdMultiInputPolicy``.
+
+        Raises:
+            ValueError: If ``semantic_head_width`` is not positive.
         """
         self.semantic_action_coordinates = tuple(
             str(value) for value in semantic_action_coordinates
@@ -141,10 +161,18 @@ class SemanticClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         super().__init__(*args, **kwargs)
 
     def _build(self, lr_schedule: Any) -> None:
-        """Build SemanticClampedStdMultiInputPolicy.
+        """Replace the parent's action layer with ``SemanticActorHeads`` and register its parameters.
+
+        The old action layer's parameters are removed from the optimizer, and the new heads are
+        added as a parameter group at the learning rate ``lr_schedule(1)``.
 
         Args:
-            lr_schedule: Lr schedule used by the operation described above.
+            lr_schedule: Learning-rate schedule. Its value at progress 1 is the new heads' learning rate.
+
+        Raises:
+            TypeError: If the parent's action layer is not a ``Linear`` (a diagonal Gaussian policy).
+            ValueError: If the action space is not one-dimensional, or its width differs from the
+                number of semantic coordinates.
         """
         super()._build(lr_schedule)
         if not isinstance(self.action_net, nn.Linear):
@@ -169,10 +197,10 @@ class SemanticClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         )
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
-        """Return constructor parameters.
+        """Return the parent's constructor parameters plus the semantic coordinates and head width.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Mapping of constructor keyword arguments, sufficient to rebuild this policy.
         """
         data = super()._get_constructor_parameters()
         data.update(
