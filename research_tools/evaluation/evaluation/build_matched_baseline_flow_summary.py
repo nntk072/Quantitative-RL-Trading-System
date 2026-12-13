@@ -38,6 +38,11 @@ def _sha256(path: Path) -> str:
 
 
 def _read_object(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -56,6 +61,14 @@ def _manifest_artifacts(manifest: dict[str, Any]) -> dict[str, str]:
 
 
 def _verify_artifact(path: Path, relative: str, artifacts: dict[str, str]) -> str:
+    """Check that a manifest declares an artifact and that its file matches the declared hash.
+
+    Returns:
+        The observed SHA-256 hex digest.
+
+    Raises:
+        ValueError: If the manifest does not declare the artifact, or the hash differs.
+    """
     expected = artifacts.get(relative)
     if expected is None:
         raise ValueError(f"manifest does not declare artifact: {relative}")
@@ -66,6 +79,11 @@ def _verify_artifact(path: Path, relative: str, artifacts: dict[str, str]) -> st
 
 
 def _summarize_decisions(path: Path) -> dict[str, Any]:
+    """Summarize a decision trace and return the set of decision IDs.
+
+    Raises:
+        ValueError: If the trace lacks required columns, or a decision ID is missing or repeated.
+    """
     required = {
         "decision_id",
         "eligible_trade_setup_count",
@@ -115,6 +133,13 @@ def _summarize_decisions(path: Path) -> dict[str, Any]:
 
 
 def _summarize_fill_ledger(path: Path, decision_ids: set[str] | None = None) -> dict[str, Any]:
+    """Summarize a fill ledger and check its open events against the decision IDs.
+
+    Raises:
+        ValueError: If the ledger header is blank, lacks required columns, or an open event lacks
+            lacks its decision or position
+            identity.
+    """
     required = {"type", "decision_id", "position_id", "position_complete"}
     event_types: Counter[str] = Counter()
     decision_ids_with_open: set[str] = set()
@@ -172,6 +197,17 @@ def _summarize_fill_ledger(path: Path, decision_ids: set[str] | None = None) -> 
 
 
 def build_summary(root: Path, bundle: Path) -> dict[str, Any]:
+    """Build the matched-baseline flow summary from a draft result manifest and its arm bundles.
+
+    Returns:
+        The summary dict.
+
+    Raises:
+        ValueError: If the manifest schema or status is unsupported, the declared arms differ from
+            from the expected arms, an
+            arm's open fills do not match its unique opened positions, or open fills do not link to
+            a decision row.
+    """
     manifest_path = bundle / "result_manifest.json"
     manifest = _read_object(manifest_path)
     if manifest.get("schema") != "qrl.research_result_manifest.v2":
@@ -250,6 +286,11 @@ def build_summary(root: Path, bundle: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Build the matched-baseline flow summary and print the result.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-dir", type=Path, default=DEFAULT_BUNDLE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)

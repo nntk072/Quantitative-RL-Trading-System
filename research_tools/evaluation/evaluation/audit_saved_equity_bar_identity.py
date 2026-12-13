@@ -272,6 +272,11 @@ def audit_saved_equity_bar_identity(
 
 
 def main() -> int:
+    """Audit that the saved equity series match their bar identities and print the result.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--packet-root",

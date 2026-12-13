@@ -38,7 +38,11 @@ def _valid_scenario_selector(selector: str) -> bool:
 
 
 def scenario_selectors(domain: str | None, platform: str) -> list[str]:
-    """Return reviewed selectors for the requested domain and execution platform."""
+    """Return reviewed selectors for the requested domain and execution platform.
+
+    Raises:
+        ValueError: If the scenario registry has stale test mappings.
+    """
     registry = read_quality_json(HERE / "scenarios.json")
     selectors = {
         s
@@ -85,7 +89,12 @@ def reconcile_semantic_scenarios(
     source_selectors: set[str],
     platform_exclusions: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Require unfiltered collection and complete passing receipts for a passed scenario."""
+    """Require unfiltered collection and complete passing receipts for a passed scenario.
+
+    Raises:
+        ValueError: If a semantic scenario is duplicated, a test receipt is unexpected, an executed
+            executed test is marked as a platform exclusion, or an outcome is invalid.
+    """
     if len({row["id"] for row in registry}) != len(registry):
         raise ValueError("Duplicate semantic scenario")
     excluded = platform_exclusions or set()
@@ -161,7 +170,11 @@ def reconcile_semantic_scenarios(
 
 
 def semantic_run_outcomes(directory: Path, artifacts: list[str]) -> dict[str, Any]:
-    """Read distinct shard outcomes from explicitly enumerated evidence files."""
+    """Read distinct shard outcomes from explicitly enumerated evidence files.
+
+    Raises:
+        ValueError: If a scenario test receipt is duplicated.
+    """
     outcomes: dict[str, Any] = {}
     for artifact in artifacts:
         if artifact.endswith("-outcomes.json") or artifact.endswith("/outcomes.json"):
@@ -175,7 +188,12 @@ def semantic_run_outcomes(directory: Path, artifacts: list[str]) -> dict[str, An
 def report_semantic_scenarios(
     manifest_path: Path | None, domain: str | None, platform: str
 ) -> dict[str, Any]:
-    """Reconcile verified imported receipts; legacy evidence cannot prove full scenarios."""
+    """Reconcile verified imported receipts; legacy evidence cannot prove full scenarios.
+
+    Raises:
+        ValueError: If the evidence belongs to a different source tree or platform, lacks execution
+            execution evidence, or does not verify the requested hardware platform.
+    """
     registry = read_quality_json(HERE / "scenarios.json")
     outcomes: dict[str, Any] = {}
     expected: set[str] | None = None

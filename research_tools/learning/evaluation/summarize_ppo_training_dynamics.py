@@ -120,7 +120,12 @@ def summarize_training_log(path: Path) -> dict[str, Any]:
 
 
 def _parse_named_path(value: str) -> tuple[str, Path]:
-    """Parse ``NAME=PATH`` while preserving equals signs inside the path."""
+    """Parse ``NAME=PATH`` while preserving equals signs inside the path.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not of the form ``NAME=PATH`` with both parts
+            parts non-empty.
+    """
     name, separator, path_value = value.partition("=")
     if not separator or not name.strip() or not path_value.strip():
         raise argparse.ArgumentTypeError("expected NAME=PATH")
@@ -128,7 +133,12 @@ def _parse_named_path(value: str) -> tuple[str, Path]:
 
 
 def build_report(inputs: list[tuple[str, Path]]) -> dict[str, Any]:
-    """Build the descriptive multi-arm summary and validate each source."""
+    """Build the descriptive multi-arm summary and validate each source.
+
+    Raises:
+        FileNotFoundError: If any training log input is missing.
+        ValueError: If no inputs are given or the arm names are not unique.
+    """
     if not inputs:
         raise ValueError("at least one named training log is required")
     names = [name for name, _ in inputs]
@@ -149,6 +159,16 @@ def build_report(inputs: list[tuple[str, Path]]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Summarize named PPO training logs into a JSON report.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails, or if a log cannot be read or summarized (reported
+            (reported through
+            the parser).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--arm",

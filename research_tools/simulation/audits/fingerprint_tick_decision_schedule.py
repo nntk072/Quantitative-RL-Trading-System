@@ -38,6 +38,7 @@ from training.setup.tick_execution_preflight import tick_execution_split_schedul
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -46,7 +47,7 @@ def sha256_file(path: Path) -> str:
 
 
 def timestamp_fingerprint(values: pd.DatetimeIndex) -> dict[str, Any]:
-    # Normalize timezone-aware bars to UTC nanoseconds before hashing.
+    """Return a SHA-256 fingerprint of a timestamp sequence."""
     canonical = np.asarray(values, dtype="datetime64[ns]").view("<i8")
     return {
         "count": len(values),
@@ -57,11 +58,20 @@ def timestamp_fingerprint(values: pd.DatetimeIndex) -> dict[str, Any]:
 
 
 def position_fingerprint(values: np.ndarray[Any, Any]) -> str:
+    """Return a SHA-256 fingerprint of a position sequence."""
     canonical = np.asarray(values, dtype="<i8")
     return hashlib.sha256(canonical.tobytes()).hexdigest()
 
 
 def main() -> int:
+    """Write the tick decision schedule fingerprint from the command line.
+
+    Raises:
+        FileExistsError: If the output already exists.
+        ValueError: If a source or cache hash changed after the coverage audit, the config hash
+            differs from the current config, or
+            the report does not establish M1 source/cache parity.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument(
@@ -85,6 +95,11 @@ def main() -> int:
         raise FileExistsError(f"refusing to overwrite schedule fingerprint: {output}")
 
     def repo_path(path: Path) -> Path:
+        """Resolve ``path`` against the repository root.
+
+        Raises:
+            FileNotFoundError: If the resolved path does not exist.
+        """
         resolved = path if path.is_absolute() else ROOT / path
         resolved = resolved.resolve()
         resolved.relative_to(ROOT)

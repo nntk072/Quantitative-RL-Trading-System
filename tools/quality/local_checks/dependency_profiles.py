@@ -67,7 +67,14 @@ def configure_dependency_profile(
     action: str,
     allow_drift: bool,
 ) -> dict[str, Any]:
-    """Resolve or synchronize an isolated environment only on explicit request."""
+    """Resolve or synchronize an isolated environment only on explicit request.
+
+    Raises:
+        ValueError: If the dependency profile or operation is unknown, the environment location is
+            is unsafe, the CPU torch source or resolution is stale or modified, or the CPU profile
+            requires accelerators.
+        RuntimeError: If the primary project dependency configuration changes unexpectedly.
+    """
     if profile not in {"analyzers", "cpu", "gpu"} or action not in {"plan", "resolve", "sync"}:
         raise ValueError("Unknown dependency profile or operation")
     base = OUTPUT / "envs" / profile

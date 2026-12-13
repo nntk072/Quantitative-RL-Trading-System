@@ -22,7 +22,12 @@ from tools.quality.local_checks.run_evidence import (
 
 
 def verified_baseline_candidate(manifest_path: Path, ref: str) -> dict[str, Any]:
-    """Validate a clean, complete, commit-bound local measurement without promoting it."""
+    """Validate a clean, complete, commit-bound local measurement without promoting it.
+
+    Raises:
+        ValueError: If the trusted ref is invalid, the baseline lacks a successful clean full run,
+            run, an evidence hash differs, or the baseline lock does not match its Git commit.
+    """
     if ref.startswith("-"):
         raise ValueError("Invalid trusted ref")
     verify_quality_manifest(manifest_path)
@@ -128,7 +133,11 @@ def _coverage_pragmas(text: str) -> list[dict[str, Any]]:
 
 
 def audit_quality_exclusions(base: str) -> dict[str, Any]:
-    """Compare current coverage pragmas and config with a trusted local Git ref."""
+    """Compare current coverage pragmas and config with a trusted local Git ref.
+
+    Raises:
+        ValueError: If the base ref is invalid.
+    """
     if base.startswith("-"):
         raise ValueError("Invalid base")
     merged = quality_git("merge-base", base, "HEAD").decode().strip()

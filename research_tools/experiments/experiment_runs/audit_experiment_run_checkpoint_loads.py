@@ -25,6 +25,11 @@ from experiments.runs.state_store import atomic_json, utc
 
 
 def _read_variants(path: pathlib.Path) -> list[str]:
+    """Read the variant names from a file, one per line.
+
+    Raises:
+        ValueError: If the file has no variant names or repeats a name.
+    """
     variants = [
         line.strip()
         for line in path.read_text(encoding="utf-8").splitlines()
@@ -47,7 +52,14 @@ def _load_explicit_checkpoint_map(
     jobs: list[dict[str, Any]],
     target_steps: int,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
-    """Validate a frozen checkpoint map without selecting a newer experiment run attempt."""
+    """Validate a frozen checkpoint map without selecting a newer experiment run attempt.
+
+    Raises:
+        ValueError: If the checkpoint map is outside this repository, does not contain a
+            ``checkpoints`` list,
+            or declares an unsupported schema version.
+        FileNotFoundError: If the checkpoint map file does not exist.
+    """
     source_path = map_path.resolve()
     try:
         source_path.relative_to(ROOT.resolve())
@@ -89,6 +101,19 @@ def _load_explicit_checkpoint_map(
 
 
 def main() -> int:
+    """Audit that each experiment run checkpoint loads and matches its recorded lineage.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the timestep count is not positive, the seed list is empty or repeated, the
+            the report path
+            is outside this repository, or a checkpoint changes while it is being validated or
+            loaded.
+        FileExistsError: If the report already exists. Reports are never replaced.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     source_group = parser.add_mutually_exclusive_group(required=True)
     source_group.add_argument(

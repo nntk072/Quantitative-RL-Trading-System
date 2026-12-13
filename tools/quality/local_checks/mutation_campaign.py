@@ -58,7 +58,12 @@ MUTATION_SCOPES = {
 def _mutation_configured_project(
     source: str, scope: str, tests: list[str], include_uncovered: bool
 ) -> str:
-    """Replace only the mutmut table in the disposable checkout."""
+    """Replace only the mutmut table in the disposable checkout.
+
+    Raises:
+        ValueError: If an expanded mutation scope lacks explicit relevant tests, or the mutmut
+            configuration cannot be isolated.
+    """
     import json
     import re
 
@@ -105,7 +110,11 @@ def run_python_mutation(
     include_uncovered: bool,
     patterns: list[str],
 ) -> dict[str, Any]:
-    """Run mutmut on a clean detached worktree and import results even after timeout."""
+    """Run mutmut on a clean detached worktree and import results even after timeout.
+
+    Raises:
+        ValueError: If the mutation scope or selector is invalid.
+    """
     if scope not in {"configured", "full", *MUTATION_SCOPES} or any(
         p.startswith("-") for p in tests + patterns
     ):

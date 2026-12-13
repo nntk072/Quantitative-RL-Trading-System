@@ -65,6 +65,9 @@ def _mapping(value: Any, label: str) -> Mapping[str, Any]:
 
     Returns:
         Mapping view of ``value``.
+
+    Raises:
+        ValueError: If ``value`` is not a mapping.
     """
     if not isinstance(value, Mapping):
         raise ValueError(f"{label} must be a mapping")
@@ -80,6 +83,9 @@ def _sequence(value: Any, label: str) -> list[Any]:
 
     Returns:
         List view of ``value``.
+
+    Raises:
+        ValueError: If ``value`` is not a list.
     """
     if not isinstance(value, list):
         raise ValueError(f"{label} must be a list")
@@ -91,6 +97,11 @@ def _validate_command(command: tuple[str, ...]) -> None:
 
     Args:
         command: Direct-process argv tokens.
+
+    Raises:
+        ValueError: If the command has an empty token, names a forbidden executable (directly,
+            inside
+            a token, or in a script it runs), or is a shell task that does not name a script file.
     """
     if not command or any(not token.strip() for token in command):
         raise ValueError("task command must contain non-empty argv tokens")
@@ -121,6 +132,12 @@ def _validate_dag(tasks: tuple[TaskSpec, ...]) -> None:
 
     Args:
         tasks: Parsed task definitions.
+
+    Raises:
+        ValueError: If the plan has no tasks, has duplicate or invalid task IDs, lanes,
+            dependencies,
+            or resource locks, references unknown dependencies, depends on itself, or contains a
+            cycle.
     """
     ids = [task.task_id for task in tasks]
     if not tasks:
@@ -150,6 +167,11 @@ def _validate_dag(tasks: tuple[TaskSpec, ...]) -> None:
     visited: set[str] = set()
 
     def visit(task_id: str) -> None:
+        """Visit one task and its dependencies depth-first, rejecting cycles.
+
+        Raises:
+            ValueError: If the traversal reaches a task that is already on the current path.
+        """
         if task_id in visited:
             return
         if task_id in visiting:
@@ -172,6 +194,9 @@ def _parse_tasks(root: Mapping[str, Any]) -> tuple[TaskSpec, ...]:
 
     Returns:
         Immutable validated task specifications.
+
+    Raises:
+        ValueError: If a task record lacks a non-empty ID, lane, or description.
     """
     tasks: list[TaskSpec] = []
     for index, value in enumerate(_sequence(root.get("tasks"), "tasks")):
@@ -211,6 +236,10 @@ def _parse_barriers(
 
     Returns:
         Immutable barrier specifications.
+
+    Raises:
+        ValueError: If a barrier ID or description is invalid, a barrier requires no task or an
+            unknown task, or barrier IDs repeat.
     """
     known = {task.task_id for task in tasks}
     barriers: list[BarrierSpec] = []
@@ -245,6 +274,11 @@ def _parse_external_gates(
 
     Returns:
         Unique common gates and PRICE-only gates.
+
+    Raises:
+        ValueError: If a gate list is empty or contains a blank or duplicate entry, or the common
+            common and
+            PRICE-only gate sets overlap.
     """
     value = root.get("external_scientific_gates")
     if isinstance(value, Mapping):
@@ -255,8 +289,7 @@ def _parse_external_gates(
             str(item) for item in _sequence(value.get("price", []), "PRICE scientific gates")
         )
     else:
-        # Schema v1 stored all external gates in one list. Treat those as common
-        # prerequisites; new plans must classify PRICE-only gates explicitly.
+        # A single gate list has no PRICE split, so every gate is a common prerequisite.
         common = tuple(str(item) for item in _sequence(value, "external_scientific_gates"))
         price = ()
     if not common or any(not item for item in common + price):
@@ -276,6 +309,12 @@ def load_plan(path: Path) -> ReadinessPlan:
 
     Returns:
         Validated readiness plan.
+
+    Raises:
+        ValueError: If the schema version is unsupported, the plan claims to authorize scientific
+            training, the authorization barriers are empty, duplicated, unknown, or overlapping, or
+            any
+            field fails its validator.
     """
     raw = OmegaConf.to_container(OmegaConf.load(path), resolve=True)
     root = _mapping(raw, "pretraining readiness plan")
@@ -320,6 +359,9 @@ def expand_token(token: str, *, python: str, run_root: Path, source_sha: str) ->
 
     Returns:
         Expanded token.
+
+    Raises:
+        ValueError: If a placeholder remains unresolved after expansion.
     """
     replacements = {
         "{python}": python,
@@ -352,6 +394,9 @@ def resolve_task(
 
     Returns:
         Fully expanded task.
+
+    Raises:
+        ValueError: If a declared artifact root resolves outside the run root.
     """
     command = tuple(
         expand_token(token, python=python, run_root=run_root, source_sha=source_sha)
@@ -394,6 +439,7 @@ def plan_summary(plan: ReadinessPlan) -> dict[str, Any]:
     by_task = {task.task_id: task for task in plan.tasks}
 
     def closure(barrier_ids: tuple[str, ...]) -> list[str]:
+        """Return task IDs reachable from the named barriers' required tasks via dependencies."""
         pending = [task for barrier_id in barrier_ids for task in by_barrier[barrier_id].requires]
         selected: set[str] = set()
         while pending:

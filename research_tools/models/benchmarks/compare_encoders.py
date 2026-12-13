@@ -57,7 +57,12 @@ def evaluate_split(
 
 
 def main() -> None:
-    """Reject direct architecture training outside the survival-gated workflow."""
+    """Reject direct architecture training outside the survival-gated workflow.
+
+    Raises:
+        SystemExit: Always, unless ``-h`` or ``--help`` is the only argument, which prints the help
+            help text.
+    """
     if sys.argv[1:] in (["-h"], ["--help"]):
         parse_args()
     raise SystemExit(

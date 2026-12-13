@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Audit the provisional RQ1 gate pair through the production config merger.
+"""Audit the provisional gate pair through the production config merger.
 
-This is a configuration preflight only. It does not freeze an RQ1 pair, train a
+This is a configuration preflight only. It does not freeze a gate pair, train a
 policy, or evaluate a checkpoint.
 """
 
@@ -26,6 +26,11 @@ GATE_PATH = "strategy.entry.enforce_gate"
 
 
 def _config_for_gate(gate_enabled: bool) -> dict[str, Any]:
+    """Resolve the candidate variant with the gate enabled or disabled.
+
+    Raises:
+        TypeError: If the resolved configuration is not a mapping.
+    """
     resolved = resolve_variant(VARIANT)
     overrides = [
         item for item in resolved["overrides"] if not item.startswith("ppo.total_timesteps=")
@@ -78,6 +83,20 @@ def _sha256(value: Any) -> str:
 
 
 def main() -> int:
+    """Write the candidate configuration audit to ``--out``.
+
+    Confirms that the control and treatment configurations differ only at the gate path, and that
+    the
+    preflight requirements hold.
+
+    Returns:
+        ``0`` after the audit is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        RuntimeError: If the control and treatment configurations differ at unexpected paths, or a
+            preflight requirement fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

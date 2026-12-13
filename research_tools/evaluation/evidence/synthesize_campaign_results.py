@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Synthesize E08 RQ1 common-replay selection, RQ2/RQ3 paired inference, and completion inventory.
+"""Synthesize common-replay candidate selection, paired inference, and completion inventory.
 
-Reads canonical E00-E06/E08 campaign CSV/JSON files, joins common-replay candidate
-selections for A/B/C/baselines (keeping P explicitly non-applicable for RQ1),
-computes two-sided exact sign-flip tests and 10,000-draw seed-42 paired bootstrap
-intervals across all designated seeds (preserving breached paths), and emits E08
-synthesis artifacts.
+Reads the canonical campaign CSV/JSON files, joins common-replay candidate selections for
+A/B/C/baselines (keeping P explicitly non-applicable to candidate selection), computes
+two-sided exact sign-flip tests and 10,000-draw seed-42 paired bootstrap intervals across all
+designated seeds (preserving breached paths), and emits the synthesis artifacts.
 """
 
 from __future__ import annotations
@@ -105,14 +104,13 @@ def _records_from_trades_csv(
     symbol: str,
     outcome_lookup: dict[tuple[str, int, str, str], tuple[str, float | None, str | None]],
 ) -> list[CandidateEpisodeSelectionRecord]:
-    """Build RQ1 selection records from an account-path trades CSV + outcome lookup."""
+    """Build candidate selection records from an account-path trades CSV and an outcome lookup."""
     if not trades_path.is_file():
         return []
     df = pd.read_csv(trades_path)
     if df.empty:
         return []
     records: list[CandidateEpisodeSelectionRecord] = []
-    # Map opened/rejected/skipped decision rows where setup metadata exists
     for idx, row in df.iterrows():
         ev_type = str(row.get("type", ""))
         if ev_type not in {"open", "reject", "decision", "skip"}:
@@ -204,7 +202,7 @@ def _breach_inventory(stage_dir: Path) -> pd.DataFrame:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Assemble E08 RQ1/RQ2/RQ3 synthesis and completion inventory."""
+    """Assemble the candidate selection, paired inference, and completion inventory synthesis."""
     parser = argparse.ArgumentParser(description="Synthesize E08 campaign results.")
     parser.add_argument("--campaign-dir", type=Path, required=True)
     parser.add_argument("--symbol", default="US100.cash")
@@ -215,13 +213,11 @@ def main(argv: list[str] | None = None) -> int:
     s5_dir = root / "stage5_synthesis"
     s5_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Load primary seed outcomes
     seed_csv = s3_dir / "primary_seed_outcomes.csv"
     seed_df = pd.read_csv(seed_csv) if seed_csv.is_file() else pd.DataFrame()
     if (s3_dir / "primary_metrics.csv").is_file():
         _breach_inventory(s3_dir).to_csv(s5_dir / "breach_inventory.csv", index=False)
 
-    # 2. RQ1 common-replay selection (from stage3 account_paths trades & stage1 baselines)
     rq1_rows: list[dict[str, Any]] = []
     stratum_rows: list[dict[str, Any]] = []
 
@@ -297,7 +293,6 @@ def main(argv: list[str] | None = None) -> int:
                 }
             )
 
-    # Include supervised meta-labeling selection summaries from E04 if available
     meta_csv = root / "stage1_baselines" / "meta_labeling_results.csv"
     if meta_csv.is_file():
         meta_df = pd.read_csv(meta_csv)
@@ -342,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
         ]
     ).to_csv(s5_dir / "rq1_setup_family_breakdown.csv", index=False)
 
-    # 3. RQ2 & RQ3 paired inference across designated seeds 42..47 (preserving breached paths)
+    # Paired inference keeps breached paths rather than dropping them.
     contrasts: list[dict[str, Any]] = []
     if not seed_df.empty:
         expected_seeds = [42, 43, 44, 45, 46, 47]
@@ -403,7 +398,6 @@ def main(argv: list[str] | None = None) -> int:
                             role=role,
                         )
                     )
-        # Q0: each arm vs flat zero-return benchmark
         for var, label in (
             ("price_only_m1", "P_minus_flat"),
             ("setup_m1", "A_minus_flat"),
@@ -443,7 +437,6 @@ def main(argv: list[str] | None = None) -> int:
     }
     write_json_atomic(s5_dir / "paired_inference_summary.json", paired_summary)
 
-    # 4. Result completion inventory TSV
     inventory_rows = [
         ("E00", "manifest/run.json", (root / "manifest/run.json").is_file()),
         ("E00", "manifest/input_identity.json", (root / "manifest/input_identity.json").is_file()),

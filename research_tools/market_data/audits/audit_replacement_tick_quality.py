@@ -38,6 +38,7 @@ DEFAULT_REPORT = (
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -46,6 +47,20 @@ def sha256(path: Path) -> str:
 
 
 def build_report() -> dict[str, Any]:
+    """Build the replacement tick quality report from configured sources and coverage.
+
+    Returns:
+        The tick quality report dict.
+
+    Raises:
+        TypeError: If the default configuration is not a mapping.
+        RuntimeError: If the schedule coverage split differs from the current configuration, a
+            source hash changed since the
+            coverage audit, or a recorded path differs from the configured source.
+        ValueError: If the coverage report lacks a symbol, its raw-source hashes, or has malformed
+            malformed hashes.
+        FileNotFoundError: If a configured source file is missing.
+    """
     started = time.perf_counter()
     cfg = OmegaConf.load(CONFIG_PATH)
     if not isinstance(cfg, DictConfig):
@@ -195,6 +210,14 @@ def build_report() -> dict[str, Any]:
 
 
 def main() -> int:
+    """Write the replacement tick quality evidence from the command line.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args()

@@ -63,6 +63,11 @@ def _sha256(path: Path) -> str:
 
 
 def _verify_packet(packet: Path) -> None:
+    """Verify each file in an input packet against its checksum manifest.
+
+    Raises:
+        ValueError: If a file's checksum does not match its manifest entry.
+    """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         if _sha256(packet / name.strip()) != expected:
@@ -122,6 +127,17 @@ def build_outcome_ledger(
     max_proposals: int | None = None,
     batch_proposals: int = 128,
 ) -> dict[str, Any]:
+    """Replay the candidate proposals and build the outcome ledger.
+
+    Returns:
+        The outcome ledger and its summary.
+
+    Raises:
+        ValueError: If the batch or proposal limit is not positive, the training TickBook is missing
+            missing or does not match the proposal packet,
+            a proposal lacks replay timestamps, no proposal was replayed, or the proposal table is
+            otherwise invalid.
+    """
     if batch_proposals <= 0:
         raise ValueError("batch_proposals must be positive")
     _verify_packet(proposal_dir)
@@ -247,7 +263,11 @@ def build_outcome_ledger(
         timezone = str(cfg.data.tz)
 
         def inclusive_local_day_bounds(start: str, end: str) -> tuple[str, str]:
-            """Expand inclusive local calendar dates to precise timezone bounds."""
+            """Expand inclusive local calendar dates to precise timezone bounds.
+
+            Raises:
+                ValueError: If a split date is not a local calendar date in ``YYYY-MM-DD`` format.
+            """
             parsed_start = pd.Timestamp(start)
             parsed_end = pd.Timestamp(end)
             if parsed_start.tzinfo is not None or parsed_end.tzinfo is not None:
@@ -369,6 +389,7 @@ def build_outcome_ledger(
 
 
 def main() -> None:
+    """Replay candidate proposal outcomes from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--proposal-dir", type=Path, default=DEFAULT_PROPOSALS)

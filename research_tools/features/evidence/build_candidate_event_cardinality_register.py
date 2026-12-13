@@ -46,6 +46,7 @@ INPUTS = [
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -54,11 +55,17 @@ def sha256(path: Path) -> str:
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
+    """Read a UTF-8 CSV file into a list of row dicts keyed by its header."""
     with path.open("r", encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
 def read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object with string keys.
+
+    Raises:
+        ValueError: If the value is not a JSON object, or has non-string keys.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -68,7 +75,13 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 def build_identity_contract(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Materialize the production source-time key contract for all categories."""
+    """Materialize the production source-time key contract for all categories.
+
+    Raises:
+        ValueError: If a row's idea, timeframe, or direction disagrees with its candidate contract,
+            contract, or the non-NO_TRADE
+            categories do not each have exactly one source-time contract.
+    """
     result: list[dict[str, str]] = []
     for row in rows:
         candidate_id = int(row["candidate_id"])
@@ -118,6 +131,12 @@ def build_identity_contract(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 
 
 def verify_packet_checksums(relative_csv: str) -> list[str]:
+    """Verify a packet's checksum file against the files it lists and return the verified paths.
+
+    Raises:
+        FileNotFoundError: If the packet checksum file is missing.
+        ValueError: If a listed file's hash differs from its recorded checksum.
+    """
     packet = (ROOT / relative_csv).parent
     checksum_path = packet / "OUTPUT_SHA256SUMS"
     if not checksum_path.exists():
@@ -144,6 +163,7 @@ def register_row(
     interpretation: str,
     source: str,
 ) -> dict[str, str]:
+    """Return one cardinality register row with its layer, measure, count, and provenance."""
     return {
         "evidence_layer": layer,
         "family": family,
@@ -173,6 +193,13 @@ def trace_paths_by_scope(trace: dict[str, Any], field: str) -> tuple[list[str], 
 
 
 def main() -> None:
+    """Build the candidate event cardinality register and write it to its output paths.
+
+    Raises:
+        FileNotFoundError: If a required input file is missing.
+        ValueError: If the candidate identity census totals or the IFVG per-zone ledger counts do
+            do not match their documented scope.
+    """
     verified_packet_files: set[str] = set()
     for relative in INPUTS:
         if not (ROOT / relative).is_file():

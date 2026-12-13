@@ -83,6 +83,12 @@ def _sha256_file(path: Path) -> str:
 
 
 def _training_input_hashes(cfg: DictConfig) -> dict[str, str]:
+    """Verify each training input against the local data manifest and return its SHA-256 hashes.
+
+    Raises:
+        ValueError: If an input is absent from the manifest, or its size or SHA-256 differs from the
+            the manifest.
+    """
     manifest = json.loads(DATA_MANIFEST.read_text(encoding="utf-8"))
     by_path = {str(item["path"]): item for item in manifest["files"]}
     spec = cfg.data.datasets.training
@@ -185,6 +191,11 @@ def _production_menus(
     entry_price: float,
     reachable_distance: float,
 ) -> CandidateProposalGeometry | None:
+    """Return the production geometry menu for a candidate, or ``None`` when it has none.
+
+    Raises:
+        ValueError: If ``risk.rr_range`` does not contain exactly two values.
+    """
     atr_value = pd.to_numeric(pd.Series([row.get("atr_5", np.nan)]), errors="coerce").iloc[0]
     atr = float(atr_value) if np.isfinite(atr_value) and atr_value > 0.0 else 0.0
     min_distance = max(
@@ -243,7 +254,11 @@ def build_ledger(
     config_path: Path,
     ttl_minutes: int = PROPOSAL_TTL_MINUTES,
 ) -> dict[str, Any]:
-    """Generate training-only candidate proposals and a coverage/refusal census."""
+    """Generate training-only candidate proposals and a coverage/refusal census.
+
+    Raises:
+        AssertionError: If a candidate with catalog members lacks its semantic metadata.
+    """
     if output_dir.exists():
         raise FileExistsError(f"refusing to overwrite existing proposal packet: {output_dir}")
     if ttl_minutes <= 0:
@@ -388,6 +403,7 @@ def build_ledger(
                 _row: pd.Series = row,
                 _position: int = int(position),
             ) -> CandidateProposalGeometry | None:
+                """Return the production geometry for one entry price."""
                 geometry = _production_menus(
                     cfg=cfg,
                     strategy=strategy,
@@ -594,6 +610,11 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the candidate proposal ledger from the command-line config and output directory.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

@@ -93,7 +93,11 @@ def _ifvg_config(cfg: DictConfig) -> IFVGConfig:
 
 
 def _configured_timeframes(cfg: DictConfig) -> list[Timeframe]:
-    """Return M1 followed by enabled IFVG MTF sources in production order."""
+    """Return M1 followed by enabled IFVG MTF sources in production order.
+
+    Raises:
+        ValueError: If a configured IFVG timeframe is not supported.
+    """
     block = OmegaConf.select(cfg, "features.ifvg_mtf")
     if not block or not bool(block.get("enabled", False)):
         return ["M1"]
@@ -115,7 +119,13 @@ def _source_events(
     scheduled_closes: dict[str, str],
     session_start: str,
 ) -> pd.DataFrame:
-    """Return source-gap events with source-scalar and M1 availability identity."""
+    """Return source-gap events with source-scalar and M1 availability identity.
+
+    Raises:
+        ValueError: If the IFVG event ledger's columns are not unique.
+        AssertionError: If per-zone events disagree with the scalar pulses, or a selected origin
+            differs from the scalar output.
+    """
     fvg = detect_fvg(bars, FVGConfig())
     scalar = detect_ifvg_confirmation(bars, fvg, ifvg_config)
     ledger = detect_ifvg_confirmation_events(bars, fvg, ifvg_config)
@@ -190,7 +200,11 @@ def _mark_merged_scalar_selection(events: pd.DataFrame, precedence: Sequence[str
 
 
 def _collision_table(events: pd.DataFrame) -> pd.DataFrame:
-    """Summarize coincident source-zone events at the merged M1 boundary."""
+    """Summarize coincident source-zone events at the merged M1 boundary.
+
+    Raises:
+        AssertionError: If a merged IFVG collision does not select exactly one source event.
+    """
     rows: list[dict[str, Any]] = []
     visible = events.loc[events["effective_availability_m1_bar"].ge(0)]
     for (bar, side), group in visible.groupby(["effective_availability_m1_bar", "side"], sort=True):
@@ -231,7 +245,12 @@ def _source_hashes() -> dict[str, str]:
 
 
 def _input_identity(cfg: DictConfig, symbol: str, timeframes: Sequence[str]) -> dict[str, str]:
-    """Validate every configured native source input against the pinned manifest."""
+    """Validate every configured native source input against the pinned manifest.
+
+    Raises:
+        ValueError: If a training input is absent from the pinned manifest, or its size or mtime
+            differs from it.
+    """
     manifest = json.loads(RAW_MANIFEST.read_text(encoding="utf-8"))
     spec = cfg.data.datasets.training
     manifest_by_path = {item["path"]: item for item in manifest["files"]}
@@ -262,7 +281,11 @@ def _input_identity(cfg: DictConfig, symbol: str, timeframes: Sequence[str]) -> 
 
 
 def _schedule_identity(cfg: DictConfig) -> dict[str, str] | None:
-    """Hash the configured session schedule used for MTF availability."""
+    """Hash the configured session schedule used for MTF availability.
+
+    Raises:
+        FileNotFoundError: If the configured session schedule does not exist.
+    """
     value = OmegaConf.select(cfg, "data.session_schedule_file")
     if value is None:
         return None
@@ -293,7 +316,11 @@ def build_ledger(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build a training-only per-zone and cross-timeframe IFVG packet."""
+    """Build a training-only per-zone and cross-timeframe IFVG packet.
+
+    Raises:
+        ValueError: If the configured training-only M1 input is empty.
+    """
     # Reuse the existing prepared bar cache; the audit owns its output packet,
     # but does not need another copy of the raw-to-parquet cache.
     cfg.data.cache_dir = str(ROOT / "cache/trade_setup_opportunity_census")
@@ -443,6 +470,7 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the IFVG timeframe collision ledger into its output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

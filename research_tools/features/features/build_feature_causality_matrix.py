@@ -2506,6 +2506,17 @@ def _function_row(record_type: str, source_path: str, function_name: str) -> dic
 def _candidate_rows(
     census_dir: Path,
 ) -> tuple[list[dict[str, Any]], str, str, dict[str, int | float]]:
+    """Read the candidate census and return its rows with the census identity and summary fields.
+
+    Returns:
+        The candidate rows, the census summary and identity values, and the summary counts.
+
+    Raises:
+        FileNotFoundError: If the candidate census or its identity census is missing.
+        ValueError: If the identity census lacks lifecycle fields, does not contain 108 unique
+            candidates, or its active,
+            identified, distinct, episode, change, or reuse counts are inconsistent.
+    """
     candidate_summary = census_dir / "candidate_summary.csv"
     candidate_identity_summary = census_dir / "candidate_event_identity_summary.csv"
     if not candidate_summary.is_file():
@@ -2906,6 +2917,11 @@ def build_matrix(
 
 
 def write_matrix(census_dir: Path = DEFAULT_CENSUS_DIR) -> dict[str, Any]:
+    """Write the feature causality matrix built from the candidate census directory.
+
+    Returns:
+        The matrix summary dict.
+    """
     rows, summary = build_matrix(census_dir)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     with MATRIX_PATH.open("w", newline="", encoding="utf-8") as stream:

@@ -143,6 +143,7 @@ def _resolved_seed_evidence(config_path: Path | None, log_path: Path) -> dict[st
             config = value
 
     def seed_int(value: Any) -> int | None:
+        """Return ``value`` as an integer seed, or ``None`` when it is not integer-valued."""
         return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     train_args = config.get("train_args")
@@ -265,6 +266,19 @@ def _reconciled_run_status(
 def build_trial_ledger(
     experiment_run_dirs: list[Path], scheduler_states: dict[int, str] | None = None
 ) -> dict[str, Any]:
+    """Build the trial ledger of every job across the given experiment runs.
+
+    Args:
+        experiment_run_dirs: Experiment run directories to include, read in name order.
+        scheduler_states: Optional mapping from scheduler job ID to its observed state.
+
+    Returns:
+        The ledger as a dict, including the records and the limitations found while building it.
+
+    Raises:
+        FileNotFoundError: If an experiment run has no ``experiment_run.json``.
+        ValueError: If an experiment run has no ``jobs`` list.
+    """
     records: list[dict[str, Any]] = []
     limitations: list[str] = []
     observed_experiment_runs: list[str] = []
@@ -287,6 +301,7 @@ def build_trial_ledger(
             observed_job_ids: Any = observed_job_ids,
             scheduler_cache: Any = scheduler_cache,
         ) -> str | None:
+            """Return the scheduler state of a job ID, or ``None`` when it is unknown."""
             if job_id is None:
                 return None
             observed_job_ids.add(job_id)
@@ -590,6 +605,15 @@ def build_trial_ledger(
 
 
 def main() -> int:
+    """Build the trial ledger and write it to ``--output``.
+
+    Returns:
+        ``0`` after the ledger is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileExistsError: If ``--output`` exists and ``--force`` is not given.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-root", action="append", type=Path, required=True)
     parser.add_argument("--output", required=True, type=Path)

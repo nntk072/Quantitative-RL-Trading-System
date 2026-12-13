@@ -60,6 +60,7 @@ DEFAULT_CUTOFFS = (
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -71,7 +72,13 @@ AUDIT_SCRIPT_SHA256 = sha256_file(Path(__file__).resolve())
 
 
 def resolve_inclusive_max_timestamp(value: str, index: pd.Index, timezone: str) -> pd.Timestamp:
-    """Validate and resolve an inclusive max timestamp in the source timezone."""
+    """Validate and resolve an inclusive max timestamp in the source timezone.
+
+    Raises:
+        ValueError: If the cutoff is not timezone-aware or cannot be parsed, the source index is
+            empty or not ordered, or the cutoff
+            falls outside the source index.
+    """
     cutoff = pd.Timestamp(value)
     if cutoff.tzinfo is None or cutoff.utcoffset() is None:
         raise ValueError("inclusive maximum timestamp must be timezone-aware")
@@ -102,7 +109,11 @@ def resolve_inclusive_max_timestamp(value: str, index: pd.Index, timezone: str) 
 
 
 def load_m1_source_index(path: Path) -> pd.DatetimeIndex:
-    """Read only raw DATE/TIME fields for validating a source cutoff."""
+    """Read only raw DATE/TIME fields for validating a source cutoff.
+
+    Raises:
+        ValueError: If the M1 source has no ``DATE`` column.
+    """
     columns = pd.read_csv(path, sep="\t", nrows=0).columns
     normalized = {str(column).strip().strip("<>").upper(): column for column in columns}
     date_column = normalized.get("DATE")
@@ -131,6 +142,14 @@ def load_market_bars(
     cache_metrics: dict[str, float | int] | None = None,
     inclusive_max_timestamp: str | None = None,
 ) -> tuple[pd.DataFrame, Path]:
+    """Load one symbol's M1 bars, optionally limited to an inclusive maximum timestamp.
+
+    Returns:
+        The bars and the path they were read from.
+
+    Raises:
+        ValueError: If the configured source window is reversed.
+    """
     source = configured_m1_path(cfg, symbol, dataset_name)
     tz = str(cfg.data.tz)
     session_tz = str(OmegaConf.select(cfg, "session.tz", default=tz))
@@ -265,7 +284,13 @@ def load_all_market_bars(
     inclusive_max_timestamp: str | None = None,
     source_index_cache: dict[Path, pd.DatetimeIndex] | None = None,
 ) -> tuple[pd.DataFrame, list[Path], list[dict[str, Any]]]:
-    """Load and join the configured training and testing M1 exports."""
+    """Load and join the configured training and testing M1 exports.
+
+    Raises:
+        ValueError: If the cutoff is not timezone-aware or is not before the training end, the
+            export is empty, the training and
+            testing indexes overlap or are unordered, or the cutoff is not enforced.
+    """
     if inclusive_max_timestamp is not None:
         source_paths = [
             configured_m1_path(cfg, symbol, dataset_name)
@@ -354,6 +379,11 @@ def configured_m1_path(cfg: Any, symbol: str, dataset_name: str = "training") ->
 
     Keeping the logical path preserves repository-relative provenance when a
     clean worktree exposes immutable scratch data through symlinks.
+
+    Raises:
+        ValueError: If the configuration has no dataset for the requested split, or the split is not
+            not ``training``.
+        KeyError: If no training M1 file is configured for the symbol.
     """
     datasets = cfg.data.get("datasets")
     if datasets:
@@ -408,7 +438,11 @@ def configured_native_input_paths(cfg: Any) -> set[Path]:
 
 
 def configured_dataset_windows(cfg: Any, bars: pd.DataFrame) -> list[dict[str, Any]]:
-    """Record actual rows retained from each configured source interval."""
+    """Record actual rows retained from each configured source interval.
+
+    Raises:
+        TypeError: If the bars do not have a ``DatetimeIndex``.
+    """
     if not isinstance(bars.index, pd.DatetimeIndex):
         raise TypeError("configured data-window audit requires a DatetimeIndex")
     index = bars.index
@@ -452,6 +486,11 @@ def compare_prefix(
     candidate: pd.DataFrame,
     cutoff: pd.Timestamp,
 ) -> dict[str, Any]:
+    """Compare the reference and candidate frames on the rows at or before ``cutoff``.
+
+    Returns:
+        The comparison summary, including the number of compared rows and any mismatched columns.
+    """
     expected = reference.loc[:cutoff]
     if not expected.index.equals(candidate.index):
         return {
@@ -517,7 +556,11 @@ def compare_prefix(
 
 
 def resolve_cutoffs(cutoff_texts: list[str], index: pd.DatetimeIndex) -> list[pd.Timestamp]:
-    """Resolve cutoffs to the source timezone and require later rows to compare."""
+    """Resolve cutoffs to the source timezone and require later rows to compare.
+
+    Raises:
+        ValueError: If the source index is empty, or a cutoff falls outside it.
+    """
     if index.empty:
         raise ValueError("feature-prefix audit source index is empty")
     cutoffs: list[pd.Timestamp] = []
@@ -538,6 +581,7 @@ def resolve_cutoffs(cutoff_texts: list[str], index: pd.DatetimeIndex) -> list[pd
 
 
 def config_for_variant(name: str) -> tuple[Any, dict[str, Any]]:
+    """Load the configuration for one named variant and return it with its resolved overrides."""
     resolved = resolve_variant(name)
     cfg: DictConfig = load_config(config_path=ROOT / str(resolved["base_config"]))
     cfg = merge_strategy_config(cfg, str(resolved["strategy"]))
@@ -592,7 +636,10 @@ def configured_training_mask(index: pd.DatetimeIndex, cfg: Any) -> pd.Series:
 
 
 def feature_config_key(cfg: Any, *, include_native_timeframes: bool = False) -> str:
+    """Return the feature-settings key of a configuration, optionally with native timeframes."""
+
     def selected_value(path: str) -> Any:
+        """Return the configured value at a dotted ``path``."""
         value = OmegaConf.select(cfg, path)
         return OmegaConf.to_container(value, resolve=True) if OmegaConf.is_config(value) else value
 
@@ -632,7 +679,13 @@ def feature_config_key(cfg: Any, *, include_native_timeframes: bool = False) -> 
 
 
 def load_inventory_profiles(path: Path) -> tuple[list[tuple[str, Any, dict[str, Any]]], str]:
-    """Resolve every inventoried feature profile and verify its tree identity."""
+    """Resolve every inventoried feature profile and verify its tree identity.
+
+    Raises:
+        ValueError: If the inventory version is unsupported, a profile's feature hash differs from
+            from its record, or the inventory has
+            no profiles.
+    """
     payload = path.read_bytes()
     inventory = json.loads(payload)
     if inventory.get("inventory_version") != "feature-configuration-inventory-v1":
@@ -676,6 +729,19 @@ def apply_profile_config_overrides(
 
 
 def main() -> int:
+    """Run the real-market feature prefix-invariance audit from the command line.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        ValueError: If the variant list is empty, the profile-group shard is malformed, no profile
+            profile is selected, or a profile uses
+            different configured symbols.
+        RuntimeError: If the full feature reference is misaligned, or no feature configuration group
+            group is evaluated.
+        ValueError: If a cutoff precedes the source data.
+    """
     run_started_at = datetime.now(UTC)
     run_started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)

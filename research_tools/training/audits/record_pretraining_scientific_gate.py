@@ -50,7 +50,16 @@ def build_gate_record(
     preregistered_thresholds_changed_post_hoc: bool,
     note: str,
 ) -> dict[str, Any]:
-    """Build a fail-closed scientific gate review record."""
+    """Build a fail-closed scientific gate review record.
+
+    Raises:
+        ValueError: If the gate ID is empty, the status is not pass, fail, or blocked, the source
+            source commit is not a full
+            40-character SHA, the reviewer or note is empty, the review timestamp is not
+            offset-aware UTC, a passing
+            review has no evidence, or a passing review declares a prohibited scientific state.
+        FileNotFoundError: If an evidence file is missing.
+    """
     if not gate_id.strip():
         raise ValueError("gate_id must not be empty")
     if status not in {"pass", "fail", "blocked"}:
@@ -94,6 +103,15 @@ def build_gate_record(
 
 
 def main() -> int:
+    """Write a pretraining scientific gate record from the command line.
+
+    Returns:
+        ``0`` after the record is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the gate inputs are invalid (from ``build_gate_record``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gate-id", required=True)
     parser.add_argument("--status", choices=("pass", "fail", "blocked"), required=True)

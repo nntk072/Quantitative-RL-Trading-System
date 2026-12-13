@@ -28,6 +28,7 @@ ROOT = repository_root(__file__)
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -36,6 +37,7 @@ def sha256_file(path: Path) -> str:
 
 
 def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
+    """Return the SHA-256 hex digest of an array's dtype, shape, and bytes."""
     digest = hashlib.sha256()
     for array in arrays:
         contiguous = np.ascontiguousarray(array)
@@ -50,6 +52,16 @@ def audit_symbol(
     symbol: str,
     coverage: dict[str, Any],
 ) -> dict[str, Any]:
+    """Audit the tick tie policy for one symbol.
+
+    Returns:
+        The per-symbol tie-policy record.
+
+    Raises:
+        ValueError: If the tick cache hash or row count differs from the raw/cache audit, its
+            timestamps are not nondecreasing, or the
+            left-sided lookup does not select the first tie row.
+    """
     cache_info = coverage["symbols"][symbol]["tick_cache"]
     cache_path = Path(str(cache_info["path"])).resolve()
     cache_path.relative_to(root)
@@ -108,6 +120,14 @@ def audit_symbol(
 
 
 def main() -> int:
+    """Write the tick tie policy audit from the command line.
+
+    Raises:
+        FileNotFoundError: If the coverage or tie report is missing.
+        FileExistsError: If the output already exists.
+        ValueError: If the tick coverage report does not establish complete primary input or tick
+            tick source/cache parity.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coverage-report", type=Path, required=True)
     parser.add_argument("--prior-tie-report", type=Path, required=True)

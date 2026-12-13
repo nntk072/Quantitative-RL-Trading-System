@@ -29,6 +29,11 @@ EXECUTION_PLAN = ROOT / "config/research/pretraining_parallel_readiness.yaml"
 
 
 def _load_object(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain a mapping with string keys.
+
+    Raises:
+        ValueError: If the value is not a JSON object with string keys.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
         raise ValueError(f"expected JSON object: {path}")
@@ -36,6 +41,16 @@ def _load_object(path: Path) -> dict[str, Any]:
 
 
 def load_plan(path: Path) -> dict[str, Any]:
+    """Load and validate the scientific-readiness plan.
+
+    Returns:
+        The plan mapping.
+
+    Raises:
+        ValueError: If the plan is not a mapping or has an unsupported schema version, a gate or
+            barrier list is empty
+            or repeats, or the common and PRICE gate or barrier sets overlap.
+    """
     value = OmegaConf.to_container(OmegaConf.load(path), resolve=True)
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
         raise ValueError("scientific-readiness plan must be a mapping")
@@ -70,6 +85,7 @@ def load_plan(path: Path) -> dict[str, Any]:
 
 
 def git_state() -> tuple[str, bool]:
+    """Return the current commit and whether the working tree is clean."""
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
     return sha, not dirty
@@ -94,6 +110,7 @@ def execution_errors(
     expected_barriers: Mapping[str, tuple[str, ...]] | None = None,
     expected_task_ids: set[str] | None = None,
 ) -> list[str]:
+    """Return the problems in a parallel-readiness execution manifest, empty when valid."""
     errors: list[str] = []
     if manifest.get("schema_version") != "pretraining-parallel-readiness-run-v1":
         errors.append("execution manifest schema mismatch")
@@ -198,6 +215,13 @@ def execution_errors(
 def gate_errors(
     record: Mapping[str, Any], *, expected_gate_id: str, source_commit: str
 ) -> list[str]:
+    """Return the problems found in a gate record, empty when it is valid.
+
+    Raises:
+        ValueError: If the reviewed-at timestamp is not an offset-aware UTC time (raised and
+            reported by the
+            validator).
+    """
     errors: list[str] = []
     if record.get("schema_version") != GATE_SCHEMA:
         errors.append("gate review schema mismatch")
@@ -258,6 +282,14 @@ def build_readiness(
     expected_barriers: Mapping[str, tuple[str, ...]] | None = None,
     expected_task_ids: set[str] | None = None,
 ) -> dict[str, Any]:
+    """Build the scientific-readiness record from the plan, execution manifest, and gate records.
+
+    Returns:
+        The readiness record.
+
+    Raises:
+        ValueError: If a gate record is duplicated.
+    """
     common = [str(x) for x in plan["common_gates"]]
     price = [str(x) for x in plan["price_gates"]]
     common_barriers = [str(x) for x in plan["common_execution_barriers"]]
@@ -335,6 +367,15 @@ def build_readiness(
 
 
 def main() -> int:
+    """Build the scientific-readiness record and write it to the output path.
+
+    Returns:
+        ``0`` when the record is ready, otherwise ``1``.
+
+    Raises:
+        SystemExit: If argument parsing fails, or the source tree is not clean.
+        ValueError: If a gate record is duplicated or a file is invalid (from ``build_readiness``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, default=DEFAULT_PLAN)
     parser.add_argument("--execution-manifest", type=Path, required=True)

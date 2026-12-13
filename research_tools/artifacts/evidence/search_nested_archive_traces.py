@@ -28,7 +28,11 @@ _ZIP_MAGIC = b"PK\x03\x04"
 
 
 def search_nested_archives(root: Path, *, max_nested_bytes: int) -> dict[str, Any]:
-    """Inspect trace-like text headers in bounded nested ZIP members."""
+    """Inspect trace-like text headers in bounded nested ZIP members.
+
+    Raises:
+        NotADirectoryError: If ``root`` is not a directory.
+    """
     resolved_root = root.expanduser().resolve(strict=True)
     if not resolved_root.is_dir():
         raise NotADirectoryError(resolved_root)
@@ -152,6 +156,15 @@ def search_nested_archives(root: Path, *, max_nested_bytes: int) -> dict[str, An
 
 
 def main() -> int:
+    """Search nested ZIP containers under ``--root`` for trace leads and write the report JSON.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails, or if ``--max-nested-bytes`` is not positive.
+        NotADirectoryError: If ``--root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)

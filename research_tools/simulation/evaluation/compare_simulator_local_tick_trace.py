@@ -96,7 +96,12 @@ def _select_event_pair(
     timezone: str,
     max_hold_minutes: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Select an entry/exit quote pair that the current TickBook resolves exactly."""
+    """Select an entry/exit quote pair that the current TickBook resolves exactly.
+
+    Raises:
+        ValueError: If the alignment report has no valid configured price-grid increment, or the
+            selected pair is inconsistent.
+    """
     grid_info = alignment.get("price_grid_application") or {}
     increment = float(grid_info.get("increment", 0.0))
     if increment <= 0.0:
@@ -196,6 +201,11 @@ def _select_event_pairs(
     Pair selection uses timestamp-group quality and TickBook resolution only;
     it does not rank or filter pairs by reported PnL. A bounded number of pairs
     per month/direction stratum is selected, and no source event is reused.
+
+    Raises:
+        ValueError: If ``max_pairs`` or ``max_pairs_per_stratum`` is not positive, a month is not in
+            not in ``YYYY-MM`` format, or
+            ``start_month`` is later than ``end_month``.
     """
     if max_pairs < 1 or max_pairs_per_stratum < 1:
         raise ValueError("max_pairs and max_pairs_per_stratum must be positive")
@@ -318,7 +328,13 @@ def replay_local_tick_trace(
     direction: int,
     initial_balance: float = 50_000.0,
 ) -> dict[str, Any]:
-    """Run a single controlled order pair in both simulator implementations."""
+    """Run a single controlled order pair in both simulator implementations.
+
+    Raises:
+        ValueError: If the direction is not -1 or 1, the exit order does not follow the entry, the
+            the order times are off the M1 index,
+            the M1 trace is too short, or a decision bar is outside the NY session.
+    """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
     if not entry_order_time < exit_order_time:
@@ -394,6 +410,7 @@ def replay_local_tick_trace(
     policy_index = 0
 
     def policy(_observation: np.ndarray[Any, Any]) -> int:
+        """Return the execution policy used to replay one local tick trace."""
         nonlocal policy_index
         decision_time = policy_times[policy_index]
         policy_index += 1
@@ -538,7 +555,13 @@ def build_report(
     start_month: str | None = None,
     end_month: str | None = None,
 ) -> dict[str, Any]:
-    """Build source-verified quote pairs and replay each through both engines."""
+    """Build source-verified quote pairs and replay each through both engines.
+
+    Raises:
+        ValueError: If the quote-alignment evidence does not support the source clock, the tick
+            source hash differs, the evidence lacks a
+            valid price grid, or no monthly direction stratum matches unique full source quotes.
+    """
     cfg = load_config()
     source_timezone = timezone or str(cfg.data.tz)
     source_clock_model = str(cfg.data.get("timestamp_clock", "native"))
@@ -609,6 +632,7 @@ def build_report(
         raise ValueError("no monthly direction strata matched unique full source quotes")
 
     def evidence_event(event: Mapping[str, Any]) -> dict[str, Any]:
+        """Return the evidence record for one selected event pair."""
         group = event["timestamp_group"]
         return {
             "event_ledger_source": event.get("event_ledger_source"),
@@ -703,7 +727,11 @@ def build_report(
 
 
 def main() -> None:
-    """Parse command-line arguments and write the trace report."""
+    """Parse command-line arguments and write the trace report.
+
+    Raises:
+        SystemExit: If the comparison does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ticks-csv", type=Path, default=ROOT / DEFAULT_TICKS)
     parser.add_argument("--bars-csv", type=Path, default=ROOT / DEFAULT_BARS)

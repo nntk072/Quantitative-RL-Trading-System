@@ -21,6 +21,25 @@ REQUIRED_OUTPUTS = {
 
 
 def verify_manifest(path: Path, *, expected_source_commit: str) -> dict[str, Any]:
+    """Verify a final research output manifest against the files it names.
+
+    Checks the schema version, the source commit, the required output and table entries, the
+    hash of every listed output file, and the limitations registry. Problems are collected in
+    the report rather than raised, except for structural errors that stop the check early.
+
+    Args:
+        path: Manifest JSON file. Output paths in it must sit beside this file.
+        expected_source_commit: Commit the manifest must record as its ``source_commit``.
+
+    Returns:
+        A dict with ``schema_version``, ``status`` (``"pass"`` when no failures were recorded,
+        otherwise ``"fail"``), ``manifest``, ``manifest_sha256``, and ``failures``.
+
+    Raises:
+        ValueError: If the manifest schema version is unsupported, or the manifest has no
+            ``outputs`` mapping.
+        FileNotFoundError: If ``path`` does not exist.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if (
         not isinstance(value, dict)
@@ -107,6 +126,14 @@ def _verify_source_artifacts(rows: Any, label: str, failures: list[str]) -> None
 
 
 def main() -> int:
+    """Verify the manifest, write the verification report, and return its exit status.
+
+    Returns:
+        ``0`` when the verification status is ``"pass"``, otherwise ``1``.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)

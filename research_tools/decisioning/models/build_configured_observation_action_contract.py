@@ -51,7 +51,11 @@ def _through_train_end(frame: pd.DataFrame, train_end: str) -> pd.DataFrame:
 
 
 def _source_files(cfg: Any, root: Path) -> list[dict[str, str]]:
-    """Hash configured local training inputs and the session schedule."""
+    """Hash configured local training inputs and the session schedule.
+
+    Raises:
+        FileNotFoundError: If a configured local input file is missing.
+    """
     spec = cfg.data.datasets.training
     raw_dir = Path(str(spec.raw_dir))
     if not raw_dir.is_absolute():
@@ -109,7 +113,16 @@ def _implementation_sources(root: Path) -> list[dict[str, str]]:
 
 
 def build_report(config_path: Path, output_path: Path, cache_root: Path) -> dict[str, Any]:
-    """Resolve and instantiate the configured environment without evaluation."""
+    """Resolve and instantiate the configured environment without evaluation.
+
+    Raises:
+        FileNotFoundError: If the resolved config is missing.
+        ValueError: If the training window has no primary M1 rows, the training tick book is
+            unavailable,
+            the training bars and features are empty or misaligned, or the training period has no
+            primary
+            tick data.
+    """
     root = repository_root(__file__)
     resolved_config = config_path if config_path.is_absolute() else root / config_path
     if not resolved_config.is_file():

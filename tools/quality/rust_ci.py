@@ -35,7 +35,13 @@ def git_paths(root: Path) -> list[str]:
 
 
 def inspect_workspace(root: Path = ROOT, paths: Sequence[str] | None = None) -> dict[str, object]:
-    """Return not-applicable for a Python-only checkout; enforce Rust prerequisites otherwise."""
+    """Return not-applicable for a Python-only checkout; enforce Rust prerequisites otherwise.
+
+    Raises:
+        RustContractError: If the Rust workspace contract is violated: Rust sources without a
+            Cargo.toml workspace manifest, a missing root workspace manifest or tracked Cargo.lock,
+            or an unreadable toolchain pin.
+    """
     listed = list(paths if paths is not None else git_paths(root))
     rust_sources = sorted(path for path in listed if Path(path).suffix == ".rs")
     manifests = sorted(path for path in listed if Path(path).name == "Cargo.toml")

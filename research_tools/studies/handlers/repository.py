@@ -14,7 +14,11 @@ import yaml
 def audit_script_migrations(
     root: Path, study: Mapping[str, Any], output_dir: Path
 ) -> dict[str, Any]:
-    """Check manifest targets, wrappers, and owner counts without writing sources."""
+    """Check manifest targets, wrappers, and owner counts without writing sources.
+
+    Raises:
+        ValueError: If the migration manifest does not provide a ``scripts`` list.
+    """
     del study, output_dir
     manifest_path = root / "config/studies/script_migrations.yaml"
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))

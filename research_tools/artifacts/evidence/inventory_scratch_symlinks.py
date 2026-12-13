@@ -16,7 +16,23 @@ from research_tools.artifacts.evidence.search_archive_trace_contents import (
 
 
 def inventory_symlinks(root: Path, focus_names: set[str]) -> dict[str, Any]:
-    """Record symlink targets and summarize roots outside focused workspaces."""
+    """Record symlink targets under ``root`` and summarize links outside the focused workspaces.
+
+    Symlinks are classified by their first path component under ``root``. Links whose top-level
+    name is in ``focus_names`` are recorded in detail; all others are only counted per top-level
+    name. The walk does not follow directory symlinks.
+
+    Args:
+        root: Directory to scan. It is resolved before the walk.
+        focus_names: Top-level names to record in detail.
+
+    Returns:
+        A report dict with the detailed records and the per-name counts of other links.
+
+    Raises:
+        FileNotFoundError: If ``root`` does not exist (resolved with ``strict=True``).
+        NotADirectoryError: If ``root`` exists but is not a directory.
+    """
     resolved_root = root.expanduser().resolve(strict=True)
     if not resolved_root.is_dir():
         raise NotADirectoryError(resolved_root)
@@ -24,6 +40,7 @@ def inventory_symlinks(root: Path, focus_names: set[str]) -> dict[str, Any]:
     other_root_counts: Counter[str] = Counter()
 
     def add_record(path: Path, is_directory_entry: bool) -> None:
+        """Record one symlink, detailed if its top-level name is focused, otherwise counted."""
         raw_target = os.readlink(path)
         resolved_target = (path.parent / raw_target).resolve(strict=False)
         try:
@@ -83,6 +100,15 @@ def inventory_symlinks(root: Path, focus_names: set[str]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Write the symlink inventory for ``--root`` as JSON and print a one-line summary.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        NotADirectoryError: If ``--root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)

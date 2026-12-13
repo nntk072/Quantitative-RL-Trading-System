@@ -208,6 +208,14 @@ def write_inventory(root: Path, output_dir: Path) -> None:
 
 
 def main() -> None:
+    """Write an inventory of archived config snapshots under ``--campaign-root``.
+
+    Returns:
+        ``0`` after the inventory is written.
+
+    Raises:
+        SystemExit: If argument parsing fails, or if ``--campaign-root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)

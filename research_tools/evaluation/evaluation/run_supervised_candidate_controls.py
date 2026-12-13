@@ -409,7 +409,12 @@ def _build_candidate_samples(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run B/C-matched supervised meta-labeling controls and export E04 artifacts."""
+    """Run B/C-matched supervised meta-labeling controls and export their artifacts.
+
+    Raises:
+        FileNotFoundError: If the feature file is missing.
+        RuntimeError: If the TickBook for the primary symbol is unavailable.
+    """
     parser = argparse.ArgumentParser(description="Run E04 supervised candidate controls.")
     parser.add_argument("--config", type=Path, required=True, help="Base config YAML")
     parser.add_argument("--variant", default="setup_mtf_completed_history", help="C variant name")

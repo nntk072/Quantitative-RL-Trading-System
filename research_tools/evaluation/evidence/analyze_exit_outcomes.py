@@ -37,6 +37,11 @@ def _sha256(path: Path) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     with path.open(encoding="utf-8") as stream:
         value = json.load(stream)
     if not isinstance(value, dict):
@@ -75,6 +80,14 @@ def _experiment_run_label(run_dir: Path, experiment_run_root: Path) -> str:
 
 
 def _discover_runs(experiment_run_root: Path, split: str) -> list[dict[str, Any]]:
+    """Find the completed runs under an experiment run root that have positions for ``split``.
+
+    Returns:
+        One record per run, sorted by manifest path.
+
+    Raises:
+        FileNotFoundError: If no run with the split's positions is found.
+    """
     attempts_root = experiment_run_root / "runs" / "attempts"
     search_root = attempts_root if attempts_root.is_dir() else experiment_run_root
     discovered: list[dict[str, Any]] = []
@@ -552,6 +565,17 @@ def render_report(
     split: str,
     near_be_r: float,
 ) -> str:
+    """Render the exit-outcome analysis of the discovered runs as Markdown.
+
+    Args:
+        experiment_run_root: Experiment run root the runs were discovered under.
+        runs: Run records from ``_discover_runs``.
+        split: Split whose exit outcomes are analyzed.
+        near_be_r: Threshold, in R units, below which an exit counts as near break-even.
+
+    Returns:
+        The Markdown report as one string.
+    """
     analyzer_path = Path(__file__).resolve()
     command = f"python3 {analyzer_path} --experiment-run-root {experiment_run_root} --split {split} --near-be-r-threshold {near_be_r}"
     lines = [
@@ -596,6 +620,17 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Write the exit-outcome analysis for an experiment run.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileNotFoundError: If the experiment run root does not exist, or no run with the split's
+            positions is found.
+        ValueError: If the near-break-even threshold is negative.
+    """
     args = _build_parser().parse_args(argv)
     experiment_run_root = args.experiment_run_root.expanduser().resolve()
     if not experiment_run_root.is_dir():

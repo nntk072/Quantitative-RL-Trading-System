@@ -19,7 +19,11 @@ def _impact_git(root: Path, *args: str) -> str:
 
 
 def changed_paths(root: Path, base: str) -> tuple[str, list[str]]:
-    """Include committed, staged, unstaged and untracked paths; keep rename endpoints."""
+    """Include committed, staged, unstaged and untracked paths; keep rename endpoints.
+
+    Raises:
+        ValueError: If the base ref is invalid.
+    """
     if base.startswith("-"):
         raise ValueError("Invalid base ref")
     merge_base = _impact_git(root, "merge-base", base, "HEAD").strip()
@@ -40,7 +44,11 @@ def _module_prefixes(module: str) -> set[str]:
 
 
 def _source_import_names(path: str, tree: ast.AST) -> set[str]:
-    """Extract explicit absolute and relative imports."""
+    """Extract explicit absolute and relative imports.
+
+    Raises:
+        ValueError: If a relative import is invalid.
+    """
     names: set[str] = set()
     package = (
         _python_module_name(path)
@@ -105,7 +113,12 @@ def transitive_import_dependants(graph: dict[str, set[str]], changed: set[str]) 
 
 
 def coverage_contexts(root: Path, data_path: Path) -> dict[str, set[str]]:
-    """Map covered source files to pytest module paths, retaining fixture contexts."""
+    """Map covered source files to pytest module paths, retaining fixture contexts.
+
+    Raises:
+        ValueError: If coverage data is missing, contains paths outside the checkout, or records no
+            no pytest coverage contexts.
+    """
     if not data_path.is_file():
         raise ValueError("Coverage data does not exist")
     data = CoverageData(basename=str(data_path))
@@ -132,7 +145,11 @@ def select_impacted_tests(
     tests: set[str],
     contexts: dict[str, set[str]],
 ) -> dict[str, Any]:
-    """Select tests conservatively; unknown changes explicitly require full validation."""
+    """Select tests conservatively; unknown changes explicitly require full validation.
+
+    Raises:
+        ValueError: If the test inventory is empty.
+    """
     reasons: list[str] = []
     if not tests:
         raise ValueError("Empty test inventory")
@@ -174,7 +191,11 @@ def plan_impacted_tests(
     data_path: Path,
     receipt: Path,
 ) -> dict[str, Any]:
-    """Use only coverage evidence bound to the exact merge base and inventory digest."""
+    """Use only coverage evidence bound to the exact merge base and inventory digest.
+
+    Raises:
+        ValueError: If the collected test inventory is invalid.
+    """
     merge_base, changed = changed_paths(root, base)
     paths = set(filter(None, _impact_git(root, "ls-files", "-z").split("\0"))) | set(changed)
     sources = {

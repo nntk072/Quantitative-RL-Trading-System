@@ -19,7 +19,11 @@ NATIVE_PROFILES = {
 
 
 def _native_target_path(target: str) -> Path:
-    """Resolve a repository-local existing target without permitting option injection."""
+    """Resolve a repository-local existing target without permitting option injection.
+
+    Raises:
+        ValueError: If the target is invalid or not an existing repository-local path.
+    """
     if target.startswith("-"):
         raise ValueError("Invalid target")
     path = (ROOT / target).resolve()
@@ -43,7 +47,13 @@ def discover_native_components() -> dict[str, list[str]]:
 def run_native_profile(
     out: Path, timeout: int, profile: str, check: str, target: str | None, arguments: list[str]
 ) -> dict[str, Any]:
-    """Execute only an applicable, explicitly selected native check with bounded time."""
+    """Execute only an applicable, explicitly selected native check with bounded time.
+
+    Raises:
+        ValueError: If the native check is unknown, or a required input (Cargo.toml, package.json, a
+            package.json, a fuzz target, budget, compilation database, instrumented build, profdata,
+            executable, or migration test) is missing.
+    """
     if profile not in NATIVE_PROFILES or check not in NATIVE_PROFILES[profile]:
         raise ValueError("Unknown native check")
     components = discover_native_components()[profile]

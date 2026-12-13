@@ -358,7 +358,15 @@ def build_report(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build a training-only source-zone availability packet."""
+    """Build a training-only source-zone availability packet.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already contains files.
+        ValueError: If a training input is missing from the data manifest, its size, mtime, or
+            SHA-256 differs from the manifest,
+            the training-only input is empty, feature rows do not align to the M1 bars, or the
+            feature columns are not unique.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     if any(output_dir.iterdir()):
         raise FileExistsError(f"refusing to overwrite existing evidence packet: {output_dir}")
@@ -528,6 +536,7 @@ def build_report(
 
 
 def main() -> None:
+    """Build the candidate geometry support report into its output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

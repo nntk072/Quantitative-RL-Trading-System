@@ -26,6 +26,11 @@ _BLOCK_SIZE = 8 * 1024 * 1024
 
 
 def _parse_date(line: bytes, path: Path) -> str:
+    """Return the date of the first CSV field of a raw export line.
+
+    Raises:
+        ValueError: If the field cannot be parsed as an MT5 date.
+    """
     try:
         raw = line.decode("utf-8").split("\t", maxsplit=1)[0]
         parsed = datetime.strptime(raw, "%Y.%m.%d").date()
@@ -35,6 +40,11 @@ def _parse_date(line: bytes, path: Path) -> str:
 
 
 def _scan(path: Path, *, combined: Any | None = None) -> dict[str, Any]:
+    """Scan one raw export and return its header, row count, and first and last row records.
+
+    Raises:
+        ValueError: If the export is empty or has no data rows.
+    """
     digest = hashlib.sha256()
     row_count = 0
     first_row: bytes | None = None
@@ -77,7 +87,16 @@ def _scan(path: Path, *, combined: Any | None = None) -> dict[str, Any]:
 
 
 def audit_partition(source: Path, training: Path, testing: Path) -> dict[str, Any]:
-    """Require source bytes to equal train bytes followed by test rows and header."""
+    """Require source bytes to equal train bytes followed by test rows and header.
+
+    Raises:
+        FileNotFoundError: If the source or a partition file is missing.
+        ValueError: If the partition headers or row counts do not match the source, the training
+            partition does not begin on
+            2024-12-30 or crosses 2025-12-31, the testing partition is empty, starts before
+            2026-01-01, or extends beyond
+            2026-10-16, or the ordered partition bytes do not reconstruct the source.
+    """
     if not source.is_file() or not training.is_file() or not testing.is_file():
         raise FileNotFoundError(f"missing source or partition for {source.name}")
 
@@ -149,6 +168,15 @@ def audit_partition(source: Path, training: Path, testing: Path) -> dict[str, An
 
 
 def build_report() -> dict[str, Any]:
+    """Build the replacement partition integrity report for every symbol's export.
+
+    Returns:
+        The partition integrity report dict.
+
+    Raises:
+        FileNotFoundError: If no replacement export exists for a symbol, or a source is missing.
+        ValueError: If existing exports contain duplicates.
+    """
     source_root = ROOT / "data"
     records: dict[str, Any] = {}
     for symbol in SYMBOLS:
@@ -220,6 +248,11 @@ def build_report() -> dict[str, Any]:
 
 
 def main() -> None:
+    """Write the replacement partition integrity evidence from the command line.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args()

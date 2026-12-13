@@ -36,14 +36,18 @@ class Gate:
     target: str
     args: tuple[str, ...] = ()
     env: tuple[tuple[str, str], ...] = ()
-    # Gates that must finish before this one starts (names not selected are ignored).
+    #: Gate names that must finish, pass or fail, before this gate starts.
+    #: Unselected names are ignored.
     after: tuple[str, ...] = ()
-    # Run alone: nothing else starts while it runs. For gates that write shared build trees.
+    #: Runs alone, so nothing else starts while it runs.
+    #: Used for gates that write shared build trees.
     exclusive: bool = False
 
 
 @dataclass(frozen=True)
 class GateResult:
+    """Outcome of one gate subprocess: its exit status, wall-clock seconds, and log file."""
+
     gate: Gate
     returncode: int
     seconds: float
@@ -121,7 +125,17 @@ REQUIRED_GATES: tuple[Gate, ...] = (
 
 
 def gate_by_name(name: str) -> Gate:
-    """Return the required gate with this name, or raise KeyError listing the known names."""
+    """Return the required gate with this name.
+
+    Args:
+        name: Gate name as printed by ``--list``.
+
+    Returns:
+        The matching entry of ``REQUIRED_GATES``.
+
+    Raises:
+        KeyError: If no required gate has this name. The message lists the known names.
+    """
     for gate in REQUIRED_GATES:
         if gate.name == name:
             return gate
@@ -130,7 +144,18 @@ def gate_by_name(name: str) -> Gate:
 
 
 def pinned_uv_version(action: Path = CI_ACTION) -> str:
-    """Return the uv version that CI installs through ``astral-sh/setup-uv``."""
+    """Return the uv version that CI installs through ``astral-sh/setup-uv``.
+
+    Args:
+        action: Composite action file whose ``astral-sh/setup-uv`` step pins ``version``.
+
+    Returns:
+        The quoted ``version`` value of that step.
+
+    Raises:
+        OSError: If ``action`` cannot be read.
+        RuntimeError: If no ``astral-sh/setup-uv`` step with a quoted version is found.
+    """
     text = action.read_text(encoding="utf-8")
     match = re.search(r'astral-sh/setup-uv@v\d+.*?version:\s*"([^"]+)"', text, re.DOTALL)
     if match is None:
@@ -155,6 +180,18 @@ def resolve_uv(pinned: str, explicit: str | None) -> str:
 
     Hosted CI runs uv 0.12.17. A newer local uv writes environment markers differently, so
     ``deps-check`` fails here while passing in CI.
+
+    Args:
+        pinned: uv version that CI installs, as returned by ``pinned_uv_version``.
+        explicit: Path from ``QRL_UV``, or ``None``/empty to search the default locations.
+
+    Returns:
+        The ``explicit`` path when it reports ``pinned``, otherwise ``"uv"`` or the
+        fallback install path when either reports ``pinned``.
+
+    Raises:
+        RuntimeError: If ``explicit`` reports a different version, or if no candidate
+            reports ``pinned``.
     """
     if explicit:
         found = uv_version(explicit)
@@ -199,6 +236,23 @@ def run_gates(
     A gate starts once every gate named in its ``after`` tuple has finished, pass or fail.
     An ``exclusive`` gate starts only when nothing else is running, and nothing starts while
     it runs. With ``jobs=1`` the gates run one at a time in the order given.
+
+    Args:
+        gates: Gates to run. Results are returned in this order.
+        root: Repository root; each gate runs ``root / "tools" / "check"`` from here.
+        log_dir: Directory for per-gate logs, created if missing. Each gate writes
+            ``<name with ':' replaced by '-'>.log`` into it.
+        environ: Base environment for the subprocesses. ``None`` copies ``os.environ``.
+            ``QRL_PYTHON`` and ``QRL_CHECK_NO_SYNC`` are set here only when absent.
+        jobs: Maximum number of gates running at once.
+
+    Returns:
+        One ``GateResult`` per input gate, in input order.
+
+    Raises:
+        ValueError: If ``jobs`` is less than 1.
+        RuntimeError: If no gate is running and the remaining gates cannot start, for
+            example because an ``after`` dependency is never satisfied.
     """
     if jobs < 1:
         raise ValueError("jobs must be at least 1")
@@ -246,15 +300,30 @@ def format_summary(results: Sequence[GateResult]) -> str:
 
 
 def _clear_stale_coverage(root: Path) -> None:
-    """Delete coverage parts left by an earlier run so the report combines only fresh data."""
-    # Gates write .coverage.* parts; coverage-report combines every part it finds.
+    """Delete coverage parts left by an earlier run so the report combines only fresh data.
+
+    Gates write ``.coverage.*`` parts, and ``coverage-report`` combines every part it finds,
+    so a stale part from an earlier run would otherwise be merged into the report.
+    """
     for stale in [root / ".coverage", *root.glob(".coverage.*")]:
         if stale.is_file():
             stale.unlink()
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Entry point: list gates, or run all gates (or the --only subset) and return 0 only if all pass."""
+    """Entry point: list gates, or run the selected gates and return 0 only if all pass.
+
+    Args:
+        argv: Argument list without the program name, or ``None`` to read ``sys.argv``.
+
+    Returns:
+        ``0`` after ``--list`` or when every selected gate passes; ``1`` when any gate
+        fails; ``2`` for an unknown ``--only`` name or when uv cannot be resolved.
+        A summary is written to ``summary.txt`` in the log directory.
+
+    Raises:
+        SystemExit: If argument parsing fails, including ``--jobs`` below 1.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--list", action="store_true", help="print gate names and exit")
     parser.add_argument(

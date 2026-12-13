@@ -55,6 +55,7 @@ STRATEGIES = {
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -63,7 +64,11 @@ def sha256_file(path: Path) -> str:
 
 
 def resolve_report_path(report_path: Path, root: Path = ROOT) -> tuple[Path, Path]:
-    """Resolve a report path and require it to stay inside the repository."""
+    """Resolve a report path and require it to stay inside the repository.
+
+    Raises:
+        ValueError: If the report path resolves outside the repository root.
+    """
     root = root.resolve()
     resolved = (report_path if report_path.is_absolute() else root / report_path).resolve()
     try:
@@ -74,6 +79,7 @@ def resolve_report_path(report_path: Path, root: Path = ROOT) -> tuple[Path, Pat
 
 
 def config_for_variant(name: str) -> tuple[DictConfig, dict[str, Any]]:
+    """Load the configuration for one named variant and return it with its resolved overrides."""
     resolved = resolve_variant(name)
     cfg: DictConfig = load_config(config_path=ROOT / str(resolved["base_config"]))
     cfg = merge_strategy_config(cfg, str(resolved["strategy"]))
@@ -81,6 +87,7 @@ def config_for_variant(name: str) -> tuple[DictConfig, dict[str, Any]]:
 
 
 def profile_key(cfg: DictConfig) -> str:
+    """Return the profile key that identifies the configuration's feature-relevant settings."""
     value = {
         "features": OmegaConf.to_container(cfg.features, resolve=True),
         "timezones": {
@@ -97,6 +104,7 @@ def profile_key(cfg: DictConfig) -> str:
 
 
 def digest_frame(frame: pd.DataFrame) -> str:
+    """Return a SHA-256 digest of a DataFrame's index and values."""
     digest = hashlib.sha256()
     digest.update(json.dumps(list(frame.columns), separators=(",", ":")).encode())
     digest.update(pd.util.hash_pandas_object(frame, index=True).to_numpy().tobytes())
@@ -104,6 +112,17 @@ def digest_frame(frame: pd.DataFrame) -> str:
 
 
 def main(report_path: Path = OUT) -> None:
+    """Run the replacement fold-fit audit and write its report.
+
+    Args:
+        report_path: Report file to create; it must not already exist.
+
+    Raises:
+        FileExistsError: If ``report_path`` already exists.
+        RuntimeError: If the purged walk-forward does not produce five folds, a fold's train and
+            validation bars overlap, or
+            a fold has no validation bars for a symbol.
+    """
     report_path, report_relative_path = resolve_report_path(report_path)
     if report_path.exists():
         raise FileExistsError(f"refusing to overwrite {report_path}")
@@ -123,6 +142,7 @@ def main(report_path: Path = OUT) -> None:
     secondary_path = raw_dir / str(base.data.m1_files[secondary_symbol])
 
     def load_symbol(path: Path) -> pd.DataFrame:
+        """Load one symbol's M1 bar file into a DataFrame."""
         bars = clean(load_bars(path), tz=str(base.data.tz))
         bars = add_session_labels(
             bars,

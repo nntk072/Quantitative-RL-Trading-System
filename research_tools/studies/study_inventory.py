@@ -44,6 +44,18 @@ class UniqueKeyLoader(yaml.SafeLoader):  # type: ignore[misc]  # PyYAML does not
     """Safe YAML loader that rejects duplicate keys instead of overwriting them."""
 
     def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        """Build a mapping from a YAML node, rejecting duplicate or unhashable keys.
+
+        Args:
+            node: Mapping node to construct.
+            deep: Whether nested objects are constructed completely before being returned.
+
+        Returns:
+            The constructed mapping.
+
+        Raises:
+            yaml.constructor.ConstructorError: If a key is unhashable or repeats an earlier key.
+        """
         self.flatten_mapping(node)
         mapping: dict[Any, Any] = {}
         for key_node, value_node in node.value:
@@ -92,6 +104,7 @@ def _symbols(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
 
     def visit(body: list[ast.stmt], prefix: str = "") -> None:
+        """Append a row per class and function in ``body``, recursing with a dotted prefix."""
         for node in body:
             if not isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
@@ -193,6 +206,11 @@ def _flatten_keys(value: Any, prefix: str = "") -> list[dict[str, str]]:
 
 
 def _config_keys(path: Path) -> list[dict[str, str]]:
+    """Return one row per configuration key of a YAML, JSON, TOML, INI, or ``.env.example`` file.
+
+    Raises:
+        StudyInventoryError: If the file cannot be read or parsed in its format.
+    """
     try:
         suffix = path.suffix.lower()
         if suffix in {".yaml", ".yml"}:
@@ -229,6 +247,7 @@ def _config_inventory(
     }
 
     def add_owner(path: str, module_id: str, study_id: str | None = None) -> None:
+        """Record that a config path is owned by a module and, optionally, a study."""
         row = owners_by_path.setdefault(path, {"modules": set(), "studies": set()})
         row["modules"].add(module_id)
         if study_id:

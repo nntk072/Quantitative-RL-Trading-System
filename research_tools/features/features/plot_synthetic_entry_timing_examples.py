@@ -25,6 +25,7 @@ def _svg(body: str, title: str) -> str:
 
 
 def render_fixture_a(data: dict[str, object]) -> str:
+    """Return the SVG for the first synthetic entry-timing fixture."""
     fixture = data["fixture_a_confirmed_long"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -34,6 +35,7 @@ def render_fixture_a(data: dict[str, object]) -> str:
     pmin, pmax = 90.0, 155.0
 
     def y(price: float) -> float:
+        """Map a price to its SVG y coordinate."""
         return high_y + (pmax - price) / (pmax - pmin) * (low_y - high_y)
 
     marks: list[str] = []
@@ -73,6 +75,7 @@ def render_fixture_a(data: dict[str, object]) -> str:
 
 
 def render_incorrect_same_bar_entry(data: dict[str, object]) -> str:
+    """Return the SVG for the same-bar entry case that the timing rules reject."""
     fixture = data["fixture_a_confirmed_long"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -97,6 +100,7 @@ def render_incorrect_same_bar_entry(data: dict[str, object]) -> str:
 
 
 def render_fixture_b(data: dict[str, object]) -> str:
+    """Return the SVG for the second synthetic entry-timing fixture."""
     fixture = data["fixture_b_idea2_gate"]
     assert isinstance(fixture, dict)
     session = fixture["previous_completed_session"]
@@ -107,6 +111,7 @@ def render_fixture_b(data: dict[str, object]) -> str:
     y_top, y_bottom = 120, 420
 
     def y(price: float) -> float:
+        """Map a price to its SVG y coordinate."""
         return y_bottom - (price - lo) / (hi - lo) * (y_bottom - y_top)
 
     body = [
@@ -125,6 +130,7 @@ def render_fixture_b(data: dict[str, object]) -> str:
 
 
 def render_retest(data: dict[str, object]) -> str:
+    """Return the SVG for the retest entry-timing fixture."""
     fixture = data["fixture_a_confirmed_long"]
     assert isinstance(fixture, dict)
     retest = fixture["optional_retest_example"]
@@ -143,6 +149,7 @@ def render_retest(data: dict[str, object]) -> str:
 
 
 def render_swing_confirmation(data: dict[str, object]) -> str:
+    """Return the SVG for the swing-confirmation entry-timing fixture."""
     fixture = data["swing_confirmation"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -178,6 +185,7 @@ def render_swing_confirmation(data: dict[str, object]) -> str:
 
 
 def render_order_block_retest(data: dict[str, object]) -> str:
+    """Return the SVG for the order-block retest entry-timing fixture."""
     fixture = data["order_block_retest"]
     assert isinstance(fixture, dict)
     bars = fixture["bars"]
@@ -210,6 +218,7 @@ def render_order_block_retest(data: dict[str, object]) -> str:
 
 
 def render_smt_missing_secondary_bar(data: dict[str, object]) -> str:
+    """Return the SVG for the SMT fixture with a missing secondary bar."""
     fixture = data["smt_missing_secondary_bar"]
     assert isinstance(fixture, dict)
     body = [
@@ -231,6 +240,7 @@ def render_smt_missing_secondary_bar(data: dict[str, object]) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    """Write every synthetic entry-timing example figure to the output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)

@@ -127,7 +127,11 @@ def _candidate_geometry(root: Path, output_dir: Path) -> dict[str, Any]:
 
 
 def run_feature_audit(root: Path, study: Mapping[str, Any], output_dir: Path) -> dict[str, Any]:
-    """Dispatch only feature audit IDs declared in the Python registry."""
+    """Dispatch only feature audit IDs declared in the Python registry.
+
+    Raises:
+        ValueError: If the registered tool ID is not a known feature audit tool.
+    """
     tool_id = study["audit_tool"]
     if tool_id == "features.causal_availability":
         return _causal_availability(root, output_dir)

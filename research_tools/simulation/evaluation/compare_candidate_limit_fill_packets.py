@@ -31,7 +31,13 @@ def compare_limit_fill_frames(
     exact: pd.DataFrame,
     strict: pd.DataFrame,
 ) -> dict[str, Any]:
-    """Compare rows already restricted to paired limit-entry outcomes."""
+    """Compare rows already restricted to paired limit-entry outcomes.
+
+    Raises:
+        ValueError: If an outcome frame lacks columns, has missing or duplicate identities, the two
+            two frames' identities differ, or the
+            paired outcomes refer to different proposals.
+    """
     required = {"proposal_id", "outcome_id", "status", "net_r"}
     for label, frame in (("exact-touch", exact), ("trade-through", strict)):
         missing = sorted(required - set(frame.columns))
@@ -91,6 +97,16 @@ def compare_limit_fill_frames(
 
 
 def _packet_rows(packet: Path, proposals: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Read and validate the outcome rows of one limit-fill packet.
+
+    Returns:
+        The outcome rows of the packet.
+
+    Raises:
+        ValueError: If the packet is incomplete, fails its checksum or manifest hash, declares an
+            an unsupported limit fill assumption,
+            or contains unknown proposal identities.
+    """
     manifest_path = packet / "outcome_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("status") != "training_conditional_outcomes_with_coverage_dispositions":
@@ -118,7 +134,13 @@ def _packet_rows(packet: Path, proposals: pd.DataFrame) -> tuple[pd.DataFrame, d
 
 
 def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> dict[str, Any]:
-    """Validate packet pairing and compare all limit-entry outcome rows."""
+    """Validate packet pairing and compare all limit-entry outcome rows.
+
+    Raises:
+        ValueError: If the packets reference a different manifest or parquet, lack the expected
+            exact-touch or trade-through fill
+            assumption, differ outside the fill rule, or use different execution parameters.
+    """
     exact_manifest = json.loads((exact_dir / "outcome_manifest.json").read_text(encoding="utf-8"))
     strict_manifest = json.loads((strict_dir / "outcome_manifest.json").read_text(encoding="utf-8"))
     proposal_manifest_path = proposal_dir / "proposal_ledger_manifest.json"
@@ -178,6 +200,7 @@ def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> di
 
 
 def main() -> int:
+    """Compare two candidate limit-fill packets from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--exact-dir", type=Path, default=ROOT / "evidence/research/candidate_outcomes"

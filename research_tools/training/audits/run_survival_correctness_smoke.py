@@ -120,6 +120,11 @@ def _build_environment(bars: pd.DataFrame, features: pd.DataFrame, cfg: Any) -> 
 
 
 def _assert_finite_observation(observation: dict[str, np.ndarray[Any, Any]]) -> None:
+    """Raise if any array in the observation contains a nonfinite value.
+
+    Raises:
+        RuntimeError: If an observation value is nonfinite.
+    """
     for key, value in observation.items():
         if not np.isfinite(np.asarray(value, dtype=np.float64)).all():
             raise RuntimeError(f"smoke observation contains nonfinite values in {key}")
@@ -147,7 +152,14 @@ def _checkpoint_actions_match(before: Any, after: Any) -> bool:
 
 
 def _continue_loaded_checkpoint(model: Any, *, requested_steps: int) -> dict[str, Any]:
-    """Continue PPO from its saved timestep and require finite update output."""
+    """Continue PPO from its saved timestep and require finite update output.
+
+    Raises:
+        ValueError: If the requested continuation budget is not positive.
+        RuntimeError: If the continuation does not advance the timestep count by the requested
+            amount, omits the PPO
+            policy loss, or produces a nonfinite policy loss.
+    """
     if requested_steps <= 0:
         raise ValueError("checkpoint continuation budget must be positive")
     steps_before = int(model.num_timesteps)
@@ -193,7 +205,11 @@ def _synthetic_data_manifest_sha256(bars: pd.DataFrame, features: pd.DataFrame) 
 
 
 def _source_commit(*, require_clean: bool) -> str:
-    """Read the source identity and optionally require its frozen clean checkout."""
+    """Read the source identity and optionally require its frozen clean checkout.
+
+    Raises:
+        RuntimeError: If a clean source tree is required and the working tree is dirty.
+    """
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if require_clean:
         dirty = subprocess.check_output(
@@ -207,7 +223,13 @@ def _source_commit(*, require_clean: bool) -> str:
 
 
 def _validate_replay_action_mask(replay: dict[str, Any]) -> int:
-    """Require every replay choice to be eligible under its observed mask."""
+    """Require every replay choice to be eligible under its observed mask.
+
+    Raises:
+        RuntimeError: If the evaluator returns no trade-setup decisions, omits mask-validation
+            fields, selects an
+            ineligible setup or a masked NO_TRADE, or omits one or more decisions.
+    """
     decisions = replay.get("trade_setup_decisions")
     if not isinstance(decisions, pd.DataFrame) or decisions.empty:
         raise RuntimeError("evaluator did not return trade-setup mask decisions")
@@ -230,6 +252,14 @@ def _validate_replay_action_mask(replay: dict[str, Any]) -> int:
 
 
 def _terminal_reward_check(bars: pd.DataFrame, features: pd.DataFrame, cfg: Any) -> float:
+    """Check the terminal survival reward on a breach-free synthetic split and return it.
+
+    Raises:
+        RuntimeError: If the synthetic observation is outside the observation space, the reward is
+            is nonfinite, the
+            episode does not terminate at the end of the split, or the terminal survival reward is
+            not emitted.
+    """
     env = _build_environment(bars, features, cfg)
     observation, _ = env.reset(seed=42)
     if not env.observation_space.contains(observation):
@@ -254,7 +284,20 @@ def _terminal_reward_check(bars: pd.DataFrame, features: pd.DataFrame, cfg: Any)
 
 
 def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False) -> dict[str, Any]:
-    """Run bounded policy learning, checkpoint reload, and evaluator replay."""
+    """Run bounded policy learning, checkpoint reload, and evaluator replay.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already exists.
+        RuntimeError: If CUDA is required but unavailable, the observation or trade-setup schema is
+            is wrong, the initial fit
+            or the reloaded checkpoint does not match the expected steps or actions, the policy
+            gradient is nonfinite,
+            or the evaluator returns empty or nonfinite equity or does not complete the synthetic
+            split.
+        ValueError: If the config is not a survival-objective config or does not use the
+            account-state-v2 observation
+            contract.
+    """
     if output_dir.exists():
         raise FileExistsError(f"smoke output directory must be fresh: {output_dir}")
     if require_cuda and not torch.cuda.is_available():
@@ -438,6 +481,15 @@ def _sha256(path: Path) -> str:
 
 
 def main() -> int:
+    """Run the survival correctness smoke test with the parsed options.
+
+    Returns:
+        ``0`` after the smoke run passes.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        RuntimeError: If the smoke run fails (from ``run_smoke``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, required=True)

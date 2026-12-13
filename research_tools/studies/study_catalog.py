@@ -29,6 +29,12 @@ class StudyCatalogError(ValueError):
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
+    """Load a YAML file whose root must be a mapping.
+
+    Raises:
+        StudyCatalogError: If the file cannot be read or parsed as YAML, or its root is not a
+            mapping.
+    """
     try:
         value = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
@@ -43,6 +49,15 @@ def _validate_evidence_index(
     index_path: str,
     study_ids: set[str],
 ) -> dict[str, Any]:
+    """Check the evidence index against the study IDs and the files on disk.
+
+    Raises:
+        StudyCatalogError: If the index schema version is not 1, roots are not existing repository
+            directories, items or entries are malformed, an entry references a missing file, lies
+            outside
+            the roots, is duplicated, or the indexed set does not match the files found under the
+            roots.
+    """
     index = _read_yaml(_repo_path(root, index_path, "evidence_index"))
     if index.get("schema_version") != 1:
         raise StudyCatalogError("evidence index schema_version must be 1")
@@ -96,6 +111,11 @@ def _validate_evidence_index(
 
 
 def _repo_path(root: Path, value: str, owner: str) -> Path:
+    """Resolve a repository-relative path, rejecting any path that escapes the repository.
+
+    Raises:
+        StudyCatalogError: If ``value`` resolves outside the repository.
+    """
     path = (root / value).resolve()
     try:
         path.relative_to(root.resolve())
@@ -105,6 +125,11 @@ def _repo_path(root: Path, value: str, owner: str) -> Path:
 
 
 def _profile_root(root: Path, master_file: Path, profile_dir: str) -> Path:
+    """Return the study profile directory, which must be inside the repository.
+
+    Raises:
+        StudyCatalogError: If the profile directory resolves outside the repository.
+    """
     candidate = master_file.parent / profile_dir
     try:
         relative = candidate.relative_to(root)
@@ -114,6 +139,11 @@ def _profile_root(root: Path, master_file: Path, profile_dir: str) -> Path:
 
 
 def _acceptance_rules(master: Mapping[str, Any]) -> dict[str, str]:
+    """Return the default acceptance text for code checks and audits.
+
+    Raises:
+        StudyCatalogError: If ``study_defaults`` does not map ``code_check`` and ``audit`` to text.
+    """
     rules = master.get("study_defaults", _DEFAULT_ACCEPTANCE)
     if not isinstance(rules, dict) or any(
         key not in _STUDY_TYPES - {"empirical"} or not isinstance(value, str) or not value.strip()
@@ -124,6 +154,11 @@ def _acceptance_rules(master: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _path_list(root: Path, profile: Mapping[str, Any], key: str, module_id: str) -> list[str]:
+    """Return a module's repository-relative path list after checking that each path exists.
+
+    Raises:
+        StudyCatalogError: If the value is not a list of strings, or a listed path does not exist.
+    """
     values = profile.get(key, [])
     if not isinstance(values, list) or any(not isinstance(item, str) for item in values):
         raise StudyCatalogError(f"{module_id}.{key} must be a list of repository paths")
@@ -135,6 +170,11 @@ def _path_list(root: Path, profile: Mapping[str, Any], key: str, module_id: str)
 
 
 def _config_glob_paths(root: Path, profile: Mapping[str, Any], module_id: str) -> list[str]:
+    """Expand a module's config glob patterns to the matching repository files.
+
+    Raises:
+        StudyCatalogError: If the patterns are not a list of strings, or a pattern matches no file.
+    """
     patterns = profile.get("config_globs", [])
     if not isinstance(patterns, list) or any(not isinstance(item, str) for item in patterns):
         raise StudyCatalogError(f"{module_id}.config_globs must be a list of repository patterns")
@@ -151,6 +191,13 @@ def _config_glob_paths(root: Path, profile: Mapping[str, Any], module_id: str) -
 
 
 def _study_config_paths(root: Path, study: Mapping[str, Any], study_id: str) -> list[str]:
+    """Collect one study's config files from its explicit paths and glob patterns.
+
+    Raises:
+        StudyCatalogError: If the path or pattern lists are malformed, a listed config file is
+            missing,
+            or a pattern matches no file.
+    """
     paths = study.get("config_paths", [])
     patterns = study.get("config_globs", [])
     if not isinstance(paths, list) or any(not isinstance(item, str) for item in paths):
@@ -189,6 +236,17 @@ def _source_coverage(
     module_id: str,
     study_ids: set[str],
 ) -> dict[str, Any]:
+    """Map each Python source file under a module's source roots to exactly one owning study scope.
+
+    Returns:
+        The covered source paths for the module.
+
+    Raises:
+        StudyCatalogError: If the source scopes are malformed or empty, a scope path is missing, the
+            source roots contain no Python files, a scope lacks an owning study, or any source file
+            is left
+            uncovered.
+    """
     scopes = profile.get("source_scopes")
     source_roots = profile.get("source_roots", [])
     if not isinstance(scopes, list) or not scopes:
@@ -309,6 +367,12 @@ def _parse_module_import_inventories(
     caller_paths: dict[str, set[str]] = {module_id: set() for module_id in packages}
 
     def imported_file(module: str) -> Path | None:
+        """Return the repository file of an imported module, or ``None`` if there is none.
+
+        Raises:
+            StudyCatalogError: If the resolved file lies outside the repository (from
+                ``_repo_path``).
+        """
         path = root.joinpath(*module.split("."))
         for candidate in (path / "__init__.py", path.with_suffix(".py")):
             if candidate.is_file():
@@ -365,7 +429,17 @@ def _validate_script_migrations(
     manifest_path: str,
     module_ids: set[str],
 ) -> dict[str, Any]:
-    """Validate the research script ownership ledger against the live tree."""
+    """Validate the research script ownership ledger against the live tree.
+
+    Raises:
+        StudyCatalogError: If the migration manifest is missing or malformed; a script path is
+            outside
+            ``scripts/research``, is duplicated, or is not a file; an owner, entrypoint, target,
+            state, or test
+            reference is invalid; a completed migration target is missing; a compatibility wrapper
+            is not
+            thin; or the registered targets do not match the present targets.
+    """
     manifest_file = _repo_path(root, manifest_path, "script_migrations")
     if not manifest_file.is_file():
         raise StudyCatalogError(f"script migration manifest does not exist: {manifest_path}")
@@ -487,6 +561,17 @@ def validate_study_catalog(
 
     Returns:
         Registered study IDs in module order.
+
+    Raises:
+        StudyCatalogError: If any part of the catalog is invalid. This covers the master file and
+            and its
+            runtime, script-migration, and evidence-index references; the workflow sections; each
+            module
+            profile's directory, source roots, configs, and API and caller inventories; each study's
+            type,
+            acceptance rule, question, prerequisites, outputs, source paths, checks, and arms;
+            source and
+            config coverage; and prerequisite cycles.
     """
     repo = Path(root).resolve() if root is not None else repository_root(__file__)
     master_file = (
@@ -737,6 +822,11 @@ def validate_study_catalog(
     visited: set[str] = set()
 
     def visit(study_id: str) -> None:
+        """Visit one study and its prerequisites depth-first, rejecting cycles.
+
+        Raises:
+            StudyCatalogError: If the traversal reaches a study already on the current path.
+        """
         if study_id in visiting:
             raise StudyCatalogError(f"study prerequisite cycle includes {study_id}")
         if study_id in visited:

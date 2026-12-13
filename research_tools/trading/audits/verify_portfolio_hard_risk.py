@@ -14,6 +14,11 @@ from artifacts.atomic import write_json_atomic
 
 
 def _object(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected JSON object: {path}")
@@ -21,7 +26,12 @@ def _object(path: Path) -> dict[str, Any]:
 
 
 def verify_run(run_dir: Path) -> dict[str, Any]:
-    """Verify one portfolio run's persisted hard-risk evidence."""
+    """Verify one portfolio run's persisted hard-risk evidence.
+
+    Raises:
+        FileNotFoundError: If the run's summary or training equity file is missing.
+        ValueError: If the summary has no ``train_equity_gate`` mapping.
+    """
     summary_path = run_dir / "evaluations/summary.json"
     train_path = run_dir / "evaluations/train_in_sample.json"
     if not summary_path.is_file() or not train_path.is_file():
@@ -60,7 +70,11 @@ def verify_run(run_dir: Path) -> dict[str, Any]:
 
 
 def verify_runs(run_dirs: list[Path]) -> dict[str, Any]:
-    """Verify all configured portfolio seeds; one failure makes the candidate ineligible."""
+    """Verify all configured portfolio seeds; one failure makes the candidate ineligible.
+
+    Raises:
+        ValueError: If no run directory is given, a run's seed is not an integer, or seeds repeat.
+    """
     if not run_dirs:
         raise ValueError("at least one portfolio run directory is required")
     rows = [verify_run(path.expanduser().resolve()) for path in run_dirs]
@@ -80,6 +94,14 @@ def verify_runs(run_dirs: list[Path]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Verify the portfolio hard-risk gate for each run, write the payload, and print it.
+
+    Returns:
+        ``0`` when the payload status is ``"pass"``, otherwise ``1``.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, action="append", required=True)
     parser.add_argument("--output", type=Path, required=True)

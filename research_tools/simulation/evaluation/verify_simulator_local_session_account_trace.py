@@ -26,6 +26,7 @@ PACKET_DIR = Path("evidence/research/simulator_execution_parity/local_session_ac
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -51,10 +52,12 @@ def _source_code_path_for_hash(relative_path: str) -> Path:
 
 
 def close(left: float, right: float, *, atol: float = 1e-8) -> bool:
+    """Return the close record of a session."""
     return math.isclose(float(left), float(right), rel_tol=0.0, abs_tol=atol)
 
 
 def lifecycle(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the lifecycle record of one account event."""
     records = []
     for event in events:
         if event.get("type") in {"open", "close", "forced_close"}:
@@ -67,6 +70,7 @@ def lifecycle(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def event_time(event: dict[str, Any]) -> str | None:
+    """Return the event time of one lifecycle event."""
     return next(
         (event[key] for key in ("fill_time", "close_time", "time") if event.get(key) is not None),
         None,
@@ -90,6 +94,11 @@ def _same_instant(left: str | None, right: str | None) -> bool:
 
 
 def event_datetime(event: dict[str, Any]) -> datetime:
+    """Return the event time of one lifecycle event as a timezone-aware datetime.
+
+    Raises:
+        ValueError: If the lifecycle event has no timestamp.
+    """
     raw_time = event_time(event)
     if raw_time is None:
         raise ValueError("lifecycle event has no timestamp")
@@ -97,6 +106,12 @@ def event_datetime(event: dict[str, Any]) -> datetime:
 
 
 def session_for(event: dict[str, Any], report: dict[str, Any]) -> int:
+    """Return the local session ID for one event timestamp.
+
+    Raises:
+        ValueError: If the lifecycle event has no timestamp, or the timestamp does not map to one
+            one selected local session.
+    """
     raw_time = event_time(event)
     if raw_time is None:
         raise ValueError("lifecycle event has no timestamp")
@@ -117,6 +132,11 @@ def session_for(event: dict[str, Any], report: dict[str, Any]) -> int:
 
 
 def verify(report_path: Path, input_hashes: dict[str, str]) -> dict[str, Any]:
+    """Verify a local session account trace against its source evidence.
+
+    Returns:
+        The verification report dict.
+    """
     report = json.loads(report_path.read_text(encoding="utf-8"))
     checks: dict[str, bool] = {}
     details: dict[str, Any] = {}
@@ -505,6 +525,11 @@ def verify(report_path: Path, input_hashes: dict[str, str]) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Verify a local session account trace from the command line.
+
+    Raises:
+        SystemExit: If verification does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", nargs="+", type=Path)
     args = parser.parse_args()

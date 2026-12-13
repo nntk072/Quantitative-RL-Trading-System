@@ -5,10 +5,10 @@ Stages (run in this order; each writes the file the next one reads):
   outcomes  replay orders + features + resolved config -> outcome table (one row per signal)
   costs     outcome table + tick quotes                -> tick-cost table (net R from the quotes)
   report    outcome table + tick-cost table + features -> statistics CSV and PDF
-  gate      tick-cost tables of one year -> cell table and expectancy gate verdict (plan G0)
+  gate      tick-cost tables of one year -> cell table and expectancy gate verdict
 
 Every setting comes from ``evaluation.trade_idea_report`` in the resolved config, merged over
-``config/base/default.yaml`` so the new keys apply to older resolved snapshots. The defaults are the v103 study's.
+``config/base/default.yaml`` so the new keys apply to older resolved snapshots.
 
 usage:
   run_trade_idea_report.py outcomes --resolved-configs <json> [--variant <name>] --orders <orders.parquet> --features <features.parquet> --out <rule.parquet>
@@ -43,7 +43,23 @@ BASE_CONFIG = REPO_ROOT / "config" / "base" / "default.yaml"
 
 
 def load_config(resolved: Path, variant: str | None) -> DictConfig:
-    """The variant's resolved config, merged over the base config so keys added since the snapshot apply."""
+    """Return one variant's resolved config merged over the base config.
+
+    Keys added to the base config after the snapshot was written are therefore
+    present in the result. A ``None`` variant selects the only variant in the file.
+
+    Args:
+        resolved: Path to a resolved-variants JSON file with a ``variants`` mapping
+            of variant name to ``{"cfg": ...}``.
+        variant: Variant name to load, or ``None`` when the file holds exactly one.
+
+    Returns:
+        The merged configuration as a ``DictConfig``.
+
+    Raises:
+        SystemExit: If ``variant`` is ``None`` and the file holds zero or several variants.
+        TypeError: If the selected variant's merged configuration is not a mapping.
+    """
     data = json.loads(resolved.read_text())
     variants = data["variants"]
     if variant is None:
@@ -153,6 +169,23 @@ def _report(args: argparse.Namespace) -> int:
 
 
 def _gate(args: argparse.Namespace) -> int:
+    """Run the cell expectancy gate over tick-cost tables and write the cell table CSV.
+
+    Each ``--tick-costs`` item is ``RULE=PATH``; later items with the same rule
+    name overwrite earlier ones.
+
+    Args:
+        args: Parsed ``gate`` arguments with ``resolved_configs``, ``variant``,
+            ``tick_costs``, ``year``, and ``out``.
+
+    Returns:
+        Process exit status ``0``.
+
+    Raises:
+        SystemExit: If an ``--tick-costs`` item is not of the form ``RULE=PATH``
+            with both parts non-empty.
+        SystemExit: If the variant selection in ``load_config`` is ambiguous.
+    """
     cfg = load_config(args.resolved_configs, args.variant)
     gate_cfg = cfg.evaluation.trade_idea_report.gate
     tables: dict[str, pd.DataFrame] = {}
@@ -179,12 +212,22 @@ def _gate(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser with one subcommand per report stage.
+
+    Every subcommand takes ``--resolved-configs`` and an optional ``--variant``;
+    the module docstring is the parser description.
+
+    Returns:
+        The configured ``ArgumentParser``. Each subcommand stores its handler in
+        the ``run`` default.
+    """
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="stage", required=True)
 
     def common(p: argparse.ArgumentParser) -> None:
+        """Add the arguments shared by every stage to subparser ``p``."""
         p.add_argument(
             "--resolved-configs",
             type=Path,
@@ -241,6 +284,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse the command line, run the selected stage, and return its exit status.
+
+    Args:
+        argv: Argument list without the program name, or ``None`` to read ``sys.argv``.
+
+    Returns:
+        The selected stage's return value, currently always ``0``.
+
+    Raises:
+        SystemExit: If argument parsing fails, or a stage raises ``SystemExit``
+            (for example an ambiguous ``--variant``).
+    """
     args = build_parser().parse_args(argv)
     return int(args.run(args))
 

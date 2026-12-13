@@ -264,7 +264,11 @@ def source_row_coverage_summary(
 
 
 def configured_path(root: Path, raw_dir: str, filename: str) -> Path:
-    """Resolve one configured relative market-input path."""
+    """Resolve one configured relative market-input path.
+
+    Raises:
+        FileNotFoundError: If the configured timeframe file does not exist.
+    """
     path = (root / raw_dir / filename).resolve()
     path.relative_to(root.resolve())
     if not path.is_file():
@@ -387,7 +391,12 @@ def build_report(
     *,
     config_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Load configured local splits and compare all supplied timeframes."""
+    """Load configured local splits and compare all supplied timeframes.
+
+    Raises:
+        ValueError: If the configuration has no ``data.datasets`` or the configured dataset split is
+            split is missing.
+    """
     selected_config = config_path or root / "config/base/default.yaml"
     if not selected_config.is_absolute():
         selected_config = root / selected_config

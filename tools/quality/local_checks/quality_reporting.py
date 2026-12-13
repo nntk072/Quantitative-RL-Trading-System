@@ -302,7 +302,12 @@ PERFORMANCE_METRIC_REGISTRY: dict[str, dict[str, str]] = {
 
 
 def _extract_metric_samples(raw: Any, key: str) -> tuple[list[float], str | None]:
-    """Validate scalar or repeated positive finite measurements and optional unit."""
+    """Validate scalar or repeated positive finite measurements and optional unit.
+
+    Raises:
+        ValueError: If performance samples are empty, or a comparable metric is invalid or
+            nonfinite.
+    """
     import math
 
     unit: str | None = None
@@ -326,7 +331,12 @@ def _extract_metric_samples(raw: Any, key: str) -> tuple[list[float], str | None
 def compare_performance_evidence(
     before: Path, after: Path, metrics: dict[str, str], maximum_regression: float
 ) -> dict[str, Any]:
-    """Compare explicitly named comparable benchmark metrics without launching benchmarks."""
+    """Compare explicitly named comparable benchmark metrics without launching benchmarks.
+
+    Raises:
+        ValueError: If the performance policy is invalid, benchmark configuration, workload,
+            hardware, or a field differs, or a metric is invalid or has mismatched units.
+    """
     import statistics
 
     if not 0 <= maximum_regression < 1 or not metrics:

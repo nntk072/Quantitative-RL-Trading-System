@@ -59,7 +59,11 @@ def _metric_payloads(value: Any) -> list[dict[str, Any]]:
 
 
 def verify_file(path: Path) -> dict[str, Any]:
-    """Verify every metric payload embedded in one JSON artifact."""
+    """Verify every metric payload embedded in one JSON artifact.
+
+    Raises:
+        ValueError: If the file contains no metric-definition payload.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     payloads = _metric_payloads(value)
     if not payloads:
@@ -134,7 +138,11 @@ def verify_file(path: Path) -> dict[str, Any]:
 
 
 def verify_files(paths: list[Path]) -> dict[str, Any]:
-    """Verify all final metric artifacts."""
+    """Verify all final metric artifacts.
+
+    Raises:
+        ValueError: If no metric artifact is given.
+    """
     if not paths:
         raise ValueError("at least one metric artifact is required")
     rows = [verify_file(path.expanduser().resolve()) for path in paths]
@@ -147,6 +155,11 @@ def verify_files(paths: list[Path]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Verify the metric-definition contract for each artifact given on the command line.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evaluation-json", type=Path, action="append", required=True)
     parser.add_argument("--output", type=Path, required=True)

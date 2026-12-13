@@ -173,6 +173,14 @@ def audit_gross_realized_loss_counter(run_dir: Path) -> dict[str, Any]:
     Close rows omit numeric session IDs. The audit recovers those IDs from the
     run's configured local M1 split only when row counts, unique timestamps, and
     source bounds match the reanalysis manifest.
+
+    Raises:
+        FileNotFoundError: If the trades, breaches, or reanalysis manifest file is missing.
+        ValueError: If the reanalysis manifest lacks its source run or config hash, the source
+            config is missing or
+            its hash differs, the config is not a mapping or lacks a positive daily loss limit, the
+            policy is not
+            legacy, or the run directory is not a training or testing split.
     """
     root = run_dir.expanduser().resolve(strict=True)
     trades_path = root / "trades.csv"
@@ -396,6 +404,15 @@ def audit_gross_realized_loss_counter(run_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Run the gross realized loss audit for a run directory and print the result.
+
+    Returns:
+        ``0`` after the audit is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the run cannot be audited (from ``audit_gross_realized_loss_counter``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

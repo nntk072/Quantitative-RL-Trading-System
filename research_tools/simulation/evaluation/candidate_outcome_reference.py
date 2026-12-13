@@ -48,6 +48,11 @@ def _level_reached(price: float, level: float, *, upward: bool) -> bool:
 
 
 def _timestamp(value: Any, name: str) -> pd.Timestamp:
+    """Return ``value`` as a timezone-aware timestamp.
+
+    Raises:
+        ValueError: If ``value`` lacks a timezone.
+    """
     result = pd.Timestamp(value)
     if result.tz is None:
         raise ValueError(f"{name} must be timezone-aware")
@@ -173,6 +178,14 @@ def independently_replay_outcomes(
     randomized latency). A nonzero latency setting is rejected rather than
     approximated because its per-event random-key contract must be independently
     added and validated first.
+
+    Raises:
+        ValueError: If the replay inputs are invalid: zero randomized latency is required, the quote
+            quote wait, slippage, commission, or
+            contract size is out of range, TickBook arrays are inconsistent or unordered, proposal
+            or outcome keys repeat, an entry type
+            is unsupported, a selected stop or target lies outside its menu, or an outcome key is
+            missing.
     """
     if randomized_fill_latency_ms != 0.0:
         raise ValueError("independent reference replay requires zero randomized latency")

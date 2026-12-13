@@ -81,7 +81,12 @@ def _volatility_regime(bars: pd.DataFrame) -> tuple[pd.Series, dict[str, float]]
 def _candidate_identity_frame(
     features: pd.DataFrame, candidate_id: int, active: pd.Series
 ) -> pd.DataFrame:
-    """Vectorize source-time identity resolution for one candidate over a feature matrix."""
+    """Vectorize source-time identity resolution for one candidate over a feature matrix.
+
+    Raises:
+        ValueError: If the features have duplicate columns, or the active mask does not share the
+            the feature index.
+    """
     if not features.columns.is_unique:
         raise ValueError("candidate identity census requires unique feature columns")
     if not active.index.equals(features.index):
@@ -129,6 +134,10 @@ def _cross_timeframe_alignment_metrics(
 
     Exact tuple alignment is an observable timestamp relationship only. It
     does not establish that the candidates refer to one logical market event.
+
+    Raises:
+        ValueError: If the candidate streams do not share a row index, or their source-time tuple
+            tuple shapes do not match.
     """
     indexes = (left_identity.index, left_active.index, right_identity.index, right_active.index)
     if any(not indexes[0].equals(index) for index in indexes[1:]):
@@ -169,6 +178,11 @@ def _source_time_tuple_clusters(
     This reports a conservative identity relation: candidates share a cluster
     only when their ordered, normalized source-time values are exactly equal.
     It does not infer that different tuples represent different economic events.
+
+    Raises:
+        ValueError: If a candidate's identity and active mask do not share an index, the streams do
+            do not share an index, a
+            candidate has no source-time tuple columns, or tuple widths differ across candidates.
     """
     clusters: dict[tuple[str, int, tuple[int, ...]], dict[str, Any]] = {}
     tuple_widths: dict[tuple[str, int], int] = {}
@@ -272,6 +286,9 @@ def _identity_lifecycle_metrics(identity_frame: pd.DataFrame, active: pd.Series)
     Counts are observed identity episodes, adjacent identity changes, and IDs
     reused across disconnected active-mask episodes. They do not assert that a
     source-time tuple equals one logically distinct market event.
+
+    Raises:
+        ValueError: If the active mask does not share the identity frame's index.
     """
     if not active.index.equals(identity_frame.index):
         raise ValueError("candidate active mask must share the identity frame index")
@@ -325,7 +342,13 @@ def _validate_fvg_scalar_projection(
     events: pd.DataFrame,
     scalar: pd.DataFrame,
 ) -> None:
-    """Require one selected per-zone source for each scalar retest pulse."""
+    """Require one selected per-zone source for each scalar retest pulse.
+
+    Raises:
+        AssertionError: If the FVG event ledger columns differ from the schema, per-zone events
+            disagree with the scalar retest
+            rows, a zone is confirmed more than once on one row and side, or the origins disagree.
+    """
     if not events.empty and tuple(events.columns) != FVG_EVENT_COLUMNS:
         raise AssertionError("FVG event ledger columns differ from the declared schema")
     for side, flag, origin in (
@@ -354,7 +377,11 @@ def _fvg_collision_tables(
     bars: pd.DataFrame,
     volatility_regime: pd.Series,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Summarize overlapping FVG confirmations by source row, month, and regime."""
+    """Summarize overlapping FVG confirmations by source row, month, and regime.
+
+    Raises:
+        AssertionError: If a same-row FVG collision does not select exactly one zone.
+    """
     collision_columns = (
         "confirmation_bar",
         "confirmation_time_ns",
@@ -467,7 +494,14 @@ def build_census(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build and persist the training-only candidate census."""
+    """Build and persist the training-only candidate census.
+
+    Raises:
+        ValueError: If the training-only input is empty, or a manifest entry is missing, or its size
+            size or mtime differs from the manifest.
+        AssertionError: If the training slice includes rows after ``train_end``, or the candidate
+            candidate summary does not contain 108 candidates.
+    """
     cfg.data.cache_dir = str(ROOT / "cache/trade_setup_opportunity_census")
     dataset = run_pipeline(cfg, datasets=["training"])
     primary_symbol = str(cfg.data.primary)
@@ -891,6 +925,7 @@ def build_census(
 
 
 def main() -> None:
+    """Build the entry-idea opportunity census into its output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

@@ -10,7 +10,11 @@ from tools.quality.local_checks.run_evidence import read_quality_json, verify_qu
 
 
 def _finding_index(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Reject legacy identities and ambiguous duplicate findings for exact comparisons."""
+    """Reject legacy identities and ambiguous duplicate findings for exact comparisons.
+
+    Raises:
+        ValueError: If a finding identity is legacy or ambiguous.
+    """
     indexed: dict[str, dict[str, Any]] = {}
     for row in rows:
         fingerprint = row["fingerprint"]
@@ -57,7 +61,12 @@ def comparable_scan(before: dict[str, Any], after: dict[str, Any]) -> bool:
 
 
 def compare_finding_manifests(before: Path, after: Path) -> dict[str, Any]:
-    """Validate source-identified scan artifacts and compare only comparable tools."""
+    """Validate source-identified scan artifacts and compare only comparable tools.
+
+    Raises:
+        ValueError: If the manifests are not source-identified static analysis manifests, the
+            analyzer identifier is invalid, or the normalized findings artifact is missing.
+    """
     for path in (before, after):
         verify_quality_manifest(path)
     old, new = read_quality_json(before), read_quality_json(after)

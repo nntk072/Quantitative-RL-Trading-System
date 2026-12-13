@@ -43,6 +43,7 @@ DECISION_COLUMNS = (
 
 
 def _sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -51,6 +52,11 @@ def _sha256(path: Path) -> str:
 
 
 def _verify_candidate_packet() -> None:
+    """Verify every file listed in the candidate proposal packet's checksum file.
+
+    Raises:
+        ValueError: If any listed file's SHA-256 differs from its recorded hash.
+    """
     for line in (PROPOSALS / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         if _sha256(PROPOSALS / name.strip()) != expected:
@@ -64,6 +70,27 @@ def _truthy(value: object) -> bool:
 
 
 def build_action_linkage(output_dir: Path) -> dict[str, Any]:
+    """Link each candidate proposal to its decision-trace identity and write the linkage packet.
+
+    The packet is a summary JSON, a README, and an ``OUTPUT_SHA256SUMS`` file in ``output_dir``. The
+    candidate packet is verified first, and the proposal table must be statically eligible with
+    unique
+    proposal IDs.
+
+    Args:
+        output_dir: Directory that receives the packet files.
+
+    Returns:
+        The summary dict that was written to the packet manifest.
+
+    Raises:
+        ValueError: If the candidate packet checksums do not match, the proposals are not all
+            statically eligible, proposal IDs are missing or repeated, one candidate event key maps
+            to
+            conflicting catalog identities or proposal windows, a decision-trace checksum differs,
+            or a
+            linked decision identity disagrees with the proposal catalog.
+    """
     _verify_candidate_packet()
     result_manifest_path = BASELINE / "result_manifest.json"
     result_manifest = json.loads(result_manifest_path.read_text(encoding="utf-8"))
@@ -303,6 +330,12 @@ def build_action_linkage(output_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Build the action-linkage packet under the output directory and print its summary JSON.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the linkage inputs are invalid (from ``build_action_linkage``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()

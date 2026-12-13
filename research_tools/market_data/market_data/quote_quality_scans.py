@@ -11,6 +11,7 @@ import pandas as pd
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -19,6 +20,7 @@ def sha256_file(path: Path) -> str:
 
 
 def scan_tick_file(path: Path, expected_sha256: str) -> dict[str, Any]:
+    """Scan one tick file and return its monthly quote quality counts."""
     columns = ["<DATE>", "<TIME>", "<BID>", "<ASK>"]
     rows = invalid_time = nonfinite = nonpositive = crossed = locked = 0
     order_breaks = duplicate_rows = 0

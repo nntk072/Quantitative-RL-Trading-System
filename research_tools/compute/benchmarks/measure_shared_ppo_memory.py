@@ -69,6 +69,21 @@ def _prepare_bundle() -> tuple[Any, EnvSpec, Path]:
 def _train_probe(
     n_envs: int, rollout_steps: int, iterations: int, device: str, output: Path
 ) -> dict[str, Any]:
+    """Run a short shared-bundle PPO training probe and write its report to ``output``.
+
+    Args:
+        n_envs: Number of environments; the PPO rollout length is ``n_envs * rollout_steps``.
+        rollout_steps: Rollout steps per environment.
+        iterations: Number of training iterations to run.
+        device: Torch device string; ``"cuda"`` requires CUDA to be available.
+        output: JSON file that receives the report.
+
+    Returns:
+        The memory and timing report that was written to ``output``.
+
+    Raises:
+        RuntimeError: If ``device`` is ``"cuda"`` and CUDA is not available.
+    """
     import torch
 
     if device == "cuda" and not torch.cuda.is_available():
@@ -136,6 +151,11 @@ def _train_probe(
 
 
 def main() -> None:
+    """Run the shared PPO memory probe with the parsed command-line settings.
+
+    Raises:
+        SystemExit: If the environment count, rollout steps, or iterations are not positive.
+    """
     args = _parse_args()
     if args.n_envs < 1 or args.rollout_steps_per_env < 1 or args.iterations < 1:
         raise SystemExit("environment count, rollout steps, and iterations must be positive")

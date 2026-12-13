@@ -81,11 +81,11 @@ def format_table(rows: list[dict[str, Any]]) -> str:
         "win_rate",
         "n_ok",
     ]
-    # Include any pnl_dist_* keys present.
     dist_keys = sorted({k for r in rows for k in r if str(k).startswith("pnl_dist_")})
     headers.extend(dist_keys)
 
     def cell(row: dict[str, Any], key: str) -> str:
+        """Format one table cell from a row, or return an empty string when the key is missing."""
         val = row.get(key)
         if val is None:
             return "-"

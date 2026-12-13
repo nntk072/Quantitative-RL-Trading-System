@@ -39,6 +39,9 @@ def inventory_archive_containers(
 
     The scan reads archive central directories only. It neither extracts nor
     hashes members and makes no claim about archives outside ``root``.
+
+    Raises:
+        NotADirectoryError: If ``root`` is not a directory.
     """
     root = root.resolve()
     if not root.is_dir():
@@ -93,6 +96,15 @@ def inventory_archive_containers(
 
 
 def main() -> int:
+    """Inventory archive containers under ``--root`` and write the report JSON.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        NotADirectoryError: If ``--root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)

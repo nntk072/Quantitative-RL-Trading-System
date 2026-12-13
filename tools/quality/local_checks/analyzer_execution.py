@@ -248,7 +248,11 @@ def _static_commands(out: Path) -> dict[str, tuple[list[str], tuple[int, ...], P
 
 
 def _read_static_findings(tool: str, report: Path, stderr: Path) -> list[dict[str, Any]]:
-    """Normalize tool-specific structured results, including advisory complexity diagnostics."""
+    """Normalize tool-specific structured results, including advisory complexity diagnostics.
+
+    Raises:
+        ValueError: If Radon reports an error for a path.
+    """
     if tool == "radon":
         raw = read_quality_json(report)
         result = []
@@ -372,7 +376,12 @@ def _scanner_version(tool: str, out: Path, timeout: int) -> str | None:
 
 
 def run_static_analyzers(out: Path, timeout: int, selected: list[str]) -> dict[str, Any]:
-    """Run selected analyzers; malformed reports and incomplete scans fail closed."""
+    """Run selected analyzers; malformed reports and incomplete scans fail closed.
+
+    Raises:
+        ValueError: If the static analyzer selection is unknown or empty, or a nonzero findings exit
+            exit has no normalized findings.
+    """
     commands = _static_commands(out)
     if not selected or not set(selected).issubset(commands):
         raise ValueError("Unknown or empty static analyzer selection")
@@ -523,7 +532,11 @@ def run_local_coverity(
 def run_local_codeql(
     out: Path, timeout: int, language: str, query: str, build: str | None, threads: int
 ) -> dict[str, Any]:
-    """Create a local database and run a locally available query suite without uploading."""
+    """Create a local database and run a locally available query suite without uploading.
+
+    Raises:
+        ValueError: If the CodeQL thread count is not positive.
+    """
     if threads < 1:
         raise ValueError("CodeQL threads must be positive")
     db = out / "codeql-db"

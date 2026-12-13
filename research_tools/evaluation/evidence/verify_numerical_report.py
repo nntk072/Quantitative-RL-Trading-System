@@ -90,6 +90,11 @@ def _sha256(path: Path) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -1265,6 +1270,7 @@ def _backend_parity_audit_errors(
             errors.append(f"cannot read source run manifest {source_manifest_path}: {exc}")
 
     def dataset_hashes_match(left: Any, right: Any) -> bool:
+        """Return whether two dataset hash records agree on every recorded hash."""
         return (
             isinstance(left, dict)
             and isinstance(right, dict)
@@ -1453,7 +1459,11 @@ def _backend_parity_audit_errors(
 def verify_report_directory(
     run_dir: Path, *, backend_parity_reports: list[Path] | None = None
 ) -> dict[str, Any]:
-    """Validate provenance gates and numerical artifacts for both evaluation splits."""
+    """Validate provenance gates and numerical artifacts for both evaluation splits.
+
+    Raises:
+        TypeError: If the resolved config is not an object.
+    """
     errors: list[str] = []
     manifest_path = run_dir / "reanalysis_manifest.json"
     timing_path = run_dir / "report_export_timing.json"
@@ -1638,6 +1648,14 @@ def verify_report_directory(
 
 
 def main() -> int:
+    """Verify a numerical report directory and print the result.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=Path, help="Historical checkpoint reanalysis directory")
     parser.add_argument(

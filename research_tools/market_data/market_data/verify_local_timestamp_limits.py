@@ -20,7 +20,11 @@ SESSION_LEVELS = ROOT / "features/context/session_levels.py"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    """Read a JSON object and reject non-object roots."""
+    """Read a JSON object and reject non-object roots.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected JSON object: {path}")
@@ -37,7 +41,14 @@ def _sha256(path: Path) -> str:
 
 
 def verify() -> dict[str, Any]:
-    """Cross-check packet counts and source identities against canonical reports."""
+    """Cross-check packet counts and source identities against canonical reports.
+
+    Raises:
+        ValueError: If the packet schema is unexpected, a source identity or hash differs, the tick
+            tick inputs are not the four current
+            hash-verified inputs, a packet count or carry-forward value differs, or a configured
+            behavior marker is missing.
+    """
     packet = _read_json(PACKET)
     profile = _read_json(PROFILE)
     carry = _read_json(CARRY)
@@ -126,6 +137,7 @@ def verify() -> dict[str, Any]:
 
 
 def main() -> int:
+    """Verify the local timestamp limits packet from the command line and return its exit status."""
     print(json.dumps(verify(), indent=2, sort_keys=True))
     return 0
 

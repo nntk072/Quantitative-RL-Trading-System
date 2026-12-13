@@ -17,12 +17,24 @@ from artifacts.atomic import write_json_atomic
 
 
 def _round_up(value: int, boundary: int) -> int:
+    """Round ``value`` up to the next multiple of ``boundary``.
+
+    Raises:
+        ValueError: If ``value`` or ``boundary`` is not positive.
+    """
     if value <= 0 or boundary <= 0:
         raise ValueError("rollout rounding values must be positive")
     return int(math.ceil(value / boundary) * boundary)
 
 
 def _fps_map(values: list[str]) -> dict[int, float]:
+    """Parse repeated ``N_ENVS=FPS`` options into a mapping from environment count to FPS.
+
+    Raises:
+        ValueError: If an entry has no ``=``, its environment count is repeated or not positive, or
+            or its
+            FPS is not a finite positive number.
+    """
     result: dict[int, float] = {}
     for raw in values:
         left, sep, right = raw.partition("=")
@@ -50,7 +62,13 @@ def build_compute_contract(
     wf_split_count: int,
     allocation_hours: float,
 ) -> dict[str, Any]:
-    """Build one prospective semantic compute contract."""
+    """Build one prospective semantic compute contract.
+
+    Raises:
+        ValueError: If a scalar input is not a positive integer or float, the WF decision counts do
+            do not
+            match ``wf_split_count``, or any WF decision count is not positive.
+    """
     for name, value in (
         ("decisions_per_full_path", decisions_per_full_path),
         ("rollout_steps_per_env", rollout_steps_per_env),
@@ -154,6 +172,17 @@ def build_compute_contract(
 
 
 def main() -> int:
+    """Build the training compute contract from the command line and write it as JSON.
+
+    Returns:
+        ``0`` after the contract is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If an ``--fps`` entry is malformed (from ``_fps_map``) or the contract inputs
+            inputs are
+            invalid.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decisions-per-full-path", type=int, required=True)
     parser.add_argument("--wf-decisions-per-full-path", type=int, nargs="+", required=True)

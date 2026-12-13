@@ -421,6 +421,7 @@ def _session_equity_risk_screen(
     previous_equity = values[0]
 
     def finish_session() -> None:
+        """Close the session being screened and record its equity risk."""
         rows.append(
             {
                 "session_id": current_session,
@@ -616,7 +617,14 @@ def _observed_session_equity_risk_screen(
 
 
 def audit_recorded_equity_series(run_dir: Path) -> dict[str, Any]:
-    """Check chronology and recompute endpoint return and maximum drawdown."""
+    """Check chronology and recompute endpoint return and maximum drawdown.
+
+    Raises:
+        FileNotFoundError: If ``equity.csv`` or ``metrics.json`` is missing under the run directory.
+        ValueError: If the equity CSV has no ``equity`` column or timestamp index, or contains no
+            no finite timestamped
+            observations.
+    """
     root = run_dir.expanduser().resolve(strict=True)
     equity_path = root / "equity.csv"
     metrics_path = root / "metrics.json"
@@ -676,6 +684,7 @@ def audit_recorded_equity_series(run_dir: Path) -> dict[str, Any]:
     checks: dict[str, dict[str, Any]] = {}
 
     def compare(name: str, actual: float | None, expected: float | None) -> None:
+        """Record a mismatch when ``actual`` and ``expected`` differ beyond the audit tolerance."""
         difference = actual - expected if actual is not None and expected is not None else None
         matched = difference is not None and math.isclose(
             difference, 0.0, rel_tol=1e-10, abs_tol=1e-7
@@ -768,6 +777,11 @@ def audit_recorded_equity_series(run_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Audit the recorded equity series of each run given and print the result.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

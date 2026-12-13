@@ -222,6 +222,7 @@ def _split_block(result: dict, metrics, closes: list[dict]) -> dict:
 
 
 def rescore_one(name: str, source: Path, out_root: Path) -> dict:
+    """Rescore one SL fill run and return its summary record."""
     cfg = OmegaConf.load(source / "config.yaml")
     ckpt = source / "model" / "ppo_final.zip"
     log.info("Loading %s from %s", name, ckpt)
@@ -321,6 +322,11 @@ def rescore_one(name: str, source: Path, out_root: Path) -> dict:
 
 
 def main() -> None:
+    """Rescore the SL fill for the requested run from the command line.
+
+    Raises:
+        SystemExit: If the requested run name is unknown.
+    """
     only = sys.argv[1] if len(sys.argv) > 1 else None
     out_root = ROOT / "outputs" / "rescore_sl_fill"
     out_root.mkdir(parents=True, exist_ok=True)

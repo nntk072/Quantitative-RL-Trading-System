@@ -57,6 +57,11 @@ def audit(
     end_date: date,
     repo_root: Path,
 ) -> dict[str, Any]:
+    """Audit the VAE pre-NY sequence validity over a date range and return the audit report.
+
+    Raises:
+        ValueError: If the audit inputs are invalid.
+    """
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     seq_len = int(config["seq_len"])
     n_features = int(config["n_features"])
@@ -285,6 +290,7 @@ def audit(
 
 
 def main() -> int:
+    """Run the VAE pre-NY sequence validity audit and return its exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Current local M1 bar CSV")
     parser.add_argument("--config", type=Path, default=Path("config/vae.yaml"))

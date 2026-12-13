@@ -49,6 +49,11 @@ def _sha256(path: Path) -> str:
 
 
 def _verify_packet(packet: Path) -> None:
+    """Verify each file in an outcome packet against its checksum manifest.
+
+    Raises:
+        ValueError: If a file's checksum does not match its manifest entry.
+    """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         if _sha256(packet / name.strip()) != expected:
@@ -74,6 +79,18 @@ def audit_sample(
     outcome_dir: Path,
     per_stratum: int = 1,
 ) -> dict[str, Any]:
+    """Audit a stratified sample of candidate outcomes by independently replaying it.
+
+    Returns:
+        The sample audit record.
+
+    Raises:
+        ValueError: If ``per_stratum`` is not positive, the packet is not a complete training
+            replay, or references a different
+            proposal manifest, its parquet or source does not match its manifest, the sample has
+            unknown proposal IDs, the TickBook
+            differs, a proposal lacks replay timestamps, or any sampled field fails to reproduce.
+    """
     if per_stratum <= 0:
         raise ValueError("per_stratum must be positive")
     _verify_packet(proposal_dir)
@@ -210,6 +227,7 @@ def audit_sample(
 
 
 def main() -> None:
+    """Audit a candidate outcome replay sample from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--proposal-dir", type=Path, default=DEFAULT_PROPOSALS)

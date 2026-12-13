@@ -20,6 +20,7 @@ LOW_EPISODE_SUPPORT_CUTOFF = 10
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -28,12 +29,18 @@ def sha256(path: Path) -> str:
 
 
 def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    """Read a CSV file and return its header and its rows as dicts."""
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         return list(reader.fieldnames or []), list(reader)
 
 
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Write ``rows`` to ``path`` as a CSV table.
+
+    Raises:
+        ValueError: If ``rows`` is empty.
+    """
     if not rows:
         raise ValueError(f"refusing to write empty review table: {path}")
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -43,6 +50,7 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 
 
 def support_state(row: dict[str, str]) -> str:
+    """Return the support state of one candidate summary row."""
     if row["support_status"] != "supported":
         return "unsupported_by_config"
     episodes = int(row["episode_starts"])
@@ -52,6 +60,12 @@ def support_state(row: dict[str, str]) -> str:
 
 
 def export(root: Path, packet: Path) -> None:
+    """Export the candidate coverage review tables from the packet's source CSVs.
+
+    Raises:
+        ValueError: If the summary, monthly, or horizon tables do not have the expected 108, 5616,
+            5616, and 648 rows.
+    """
     source_summary = packet / "candidate_summary.csv"
     source_month = packet / "candidate_month_regime.csv"
     source_horizon = packet / "candidate_horizon_coverage.csv"
@@ -168,6 +182,7 @@ def export(root: Path, packet: Path) -> None:
 
 
 def main() -> None:
+    """Export the candidate coverage review tables from the default packet."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--packet", type=Path, default=PACKET)

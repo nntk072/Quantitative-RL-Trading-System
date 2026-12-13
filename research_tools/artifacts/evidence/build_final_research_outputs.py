@@ -24,6 +24,20 @@ DEFAULT_CONTRACT = ROOT / "config/research/research_output_contract.yaml"
 
 
 def _verify_sources(rows: Any, label: str) -> list[dict[str, str]]:
+    """Check each source artifact row against the bytes on disk.
+
+    Args:
+        rows: Source artifact records, each with ``path`` and ``sha256``.
+        label: Name used in error messages.
+
+    Returns:
+        The resolved path and observed hash of every source, in input order.
+
+    Raises:
+        ValueError: If ``rows`` is empty or not a list, a row is not an object, or a recorded
+            hash differs from the file's hash.
+        FileNotFoundError: If a source path is not a file.
+    """
     if not isinstance(rows, list) or not rows:
         raise ValueError(f"{label} requires at least one source artifact")
     verified = []
@@ -48,6 +62,24 @@ def _table(
     required_columns: list[str],
     optional: bool,
 ) -> dict[str, Any] | None:
+    """Normalize one table spec to the frozen column set and verify its sources.
+
+    Args:
+        spec: Table record with ``columns``, ``rows``, and ``source_artifacts``, or ``None``.
+        table_id: Table identifier used in error messages.
+        required_columns: Exact column list the frozen contract requires.
+        optional: When true, a ``None`` spec returns ``None`` instead of failing.
+
+    Returns:
+        ``None`` for an absent optional table, otherwise a dict with ``columns``, ``rows``
+        (in the frozen column order), and ``source_artifacts``.
+
+    Raises:
+        ValueError: If a required table is missing, its columns differ from the contract, it has
+            no rows, or a row does not match the columns.
+        FileNotFoundError: If a source artifact is missing (from ``_verify_sources``).
+        ValueError: If a source hash differs (from ``_verify_sources``).
+    """
     if spec is None and optional:
         return None
     if not isinstance(spec, dict):
@@ -93,7 +125,15 @@ def build_outputs(
     *,
     output_dir: Path,
 ) -> dict[str, Any]:
-    """Validate measured inputs and write final tables, narrative, limitations, and index."""
+    """Validate measured inputs and write final tables, narrative, limitations, and index.
+
+    Raises:
+        ValueError: If the input schema, source commit (not 40 characters), readiness verdict,
+            narrative sections, table contract, limitations, or figure registry is invalid, or a
+            required limitation is missing.
+        FileNotFoundError: If a figure source file does not exist.
+        FileExistsError: If ``output_dir`` already exists. Outputs are never overwritten.
+    """
     if spec.get("schema_version") != "qrl.final_research_input.v1":
         raise ValueError("unsupported final research input schema")
     source_commit = spec.get("source_commit")
@@ -294,6 +334,16 @@ def build_outputs(
 
 
 def main() -> int:
+    """Build the final research outputs from a JSON input and print the output manifest summary.
+
+    Returns:
+        ``0`` after the outputs are written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the input is not a JSON object or the output contract has an unsupported
+            schema version.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--contract", type=Path, default=DEFAULT_CONTRACT)

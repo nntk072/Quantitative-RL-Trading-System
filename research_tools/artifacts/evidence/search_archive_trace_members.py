@@ -33,7 +33,12 @@ _TRACE_MEMBER_PATTERNS = (
 
 
 def scan_archive_roots(roots: list[Path]) -> dict[str, Any]:
-    """Inventory matching ZIP member names under explicit filesystem roots."""
+    """Inventory matching ZIP member names under explicit filesystem roots.
+
+    Raises:
+        ValueError: If no search root is given.
+        NotADirectoryError: If any search root is not a directory.
+    """
     resolved_roots = sorted({root.expanduser().resolve(strict=True) for root in roots})
     if not resolved_roots:
         raise ValueError("at least one search root is required")

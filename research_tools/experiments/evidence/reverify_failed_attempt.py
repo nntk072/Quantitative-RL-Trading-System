@@ -19,6 +19,20 @@ from experiments.runs.attempt_reverification import reverify_attempt, write_reve
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Re-verify one attempt, write its reverification record, and report admission.
+
+    Prints the record path, then ``admitted=<bool> reason=<reason or ->``.
+    Errors raised by ``reverify_attempt`` and ``write_reverification`` propagate unchanged.
+
+    Args:
+        argv: Argument list without the program name, or ``None`` to read ``sys.argv``.
+
+    Returns:
+        ``0`` when the attempt is admitted, ``1`` when it is not.
+
+    Raises:
+        SystemExit: If argument parsing fails, including a missing required option.
+    """
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

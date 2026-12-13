@@ -79,7 +79,12 @@ def changed_coverage_metrics(
 
 
 def validate_coverage_report(report: dict[str, Any], full: bool) -> None:
-    """Validate statement and arc partitions; full reports must inventory every package."""
+    """Validate statement and arc partitions; full reports must inventory every package.
+
+    Raises:
+        ValueError: If coverage partitions overlap, counts do not reconcile, or product package or
+            or branch coverage is incomplete.
+    """
     packages = set()
     for name, row in report["files"].items():
         packages.add(name.split("/")[0])
@@ -119,7 +124,11 @@ def _local_coverage_config(out: Path) -> Path:
 def _run_coverage_shard(
     out: Path, name: str, args: list[str], config: Path, timeout: int, workers: int
 ) -> dict[str, Any]:
-    """Execute an isolated shard with coverage and exact collection receipts."""
+    """Execute an isolated shard with coverage and exact collection receipts.
+
+    Raises:
+        ValueError: If execution receipts are invalid or coverage data is missing.
+    """
     raw = out / "raw"
     raw.mkdir(exist_ok=True)
     env = {
@@ -158,7 +167,12 @@ def _run_coverage_shard(
 def collect_local_coverage(
     out: Path, selection: list[str], full: bool, timeout: int, workers: int
 ) -> dict[str, Any]:
-    """Collect selected tests or the explicit full unit/integration coverage profile."""
+    """Collect selected tests or the explicit full unit/integration coverage profile.
+
+    Raises:
+        ValueError: If both ``--full`` and explicit test paths are given, or the unit and
+            integration inventories overlap.
+    """
     if full == bool(selection) or workers < 1 or any(p.startswith("-") for p in selection):
         raise ValueError("Specify either --full or explicit test paths")
     policy = read_quality_json(HERE / "policy.json")
@@ -211,7 +225,12 @@ def collect_local_coverage(
 def _validate_product_file_inventory(
     report: dict[str, Any], config: Path, data: Path | None = None, *, root: Path = ROOT
 ) -> None:
-    """Require executable product modules to agree with coverage.py source analysis."""
+    """Require executable product modules to agree with coverage.py source analysis.
+
+    Raises:
+        ValueError: If a product symlink is unexpected, an executable source is missing, or a source
+            source statement count mismatches.
+    """
     from coverage import Coverage
 
     cov = Coverage(config_file=str(config), data_file=str(data) if data else None)
@@ -231,7 +250,11 @@ def _validate_product_file_inventory(
 
 
 def hosted_coverage_identity(report: Path) -> dict[str, Any]:
-    """Bind the required coverage artifact to its exact GitHub run and checked-out tree."""
+    """Bind the required coverage artifact to its exact GitHub run and checked-out tree.
+
+    Raises:
+        ValueError: If coverage provenance lacks a matching clean GitHub checkout.
+    """
     commit = quality_git("rev-parse", "HEAD").decode().strip()
     if (
         os.environ.get("GITHUB_ACTIONS") != "true"
@@ -255,7 +278,11 @@ def hosted_coverage_identity(report: Path) -> dict[str, Any]:
 
 
 def validate_hosted_coverage_identity(actual: dict[str, Any], expected: dict[str, Any]) -> None:
-    """Validate matching run, source, lock and report identity; permit same-run retries."""
+    """Validate matching run, source, lock and report identity; permit same-run retries.
+
+    Raises:
+        ValueError: If the coverage artifact provenance does not match.
+    """
     keys = (
         "schema_version",
         "repository",
@@ -283,7 +310,12 @@ def verify_hosted_coverage(report: Path, provenance: Path) -> dict[str, Any]:
 def analyze_local_coverage(
     report: Path, base: str, full: bool, baseline_manifest: Path | None = None
 ) -> dict[str, Any]:
-    """Compare against a target Git ref without modifying the established baseline."""
+    """Compare against a target Git ref without modifying the established baseline.
+
+    Raises:
+        ValueError: If the base ref is invalid, the committed main baseline is expected but absent,
+            absent, or a selected report is compared with a full baseline.
+    """
     if base.startswith("-"):
         raise ValueError("Invalid base")
     raw = read_quality_json(report)

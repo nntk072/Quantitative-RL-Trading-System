@@ -119,7 +119,11 @@ def run_quality_process(
     env: dict[str, str] | None = None,
     findings_codes: tuple[int, ...] = (),
 ) -> dict[str, Any]:
-    """Run a bounded command without a shell and retain separate stdout and stderr."""
+    """Run a bounded command without a shell and retain separate stdout and stderr.
+
+    Raises:
+        ValueError: If the execution budget or command is invalid.
+    """
     if timeout <= 0 or not command:
         raise ValueError("Invalid execution budget or command")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -201,7 +205,12 @@ def publish_quality_manifest(
 
 
 def verify_quality_manifest(manifest_path: Path) -> dict[str, Any]:
-    """Verify every referenced artifact; this establishes integrity, not authenticity."""
+    """Verify every referenced artifact; this establishes integrity, not authenticity.
+
+    Raises:
+        ValueError: If the run manifest or artifact inventory is invalid, artifact files are missing
+            missing or unexpected, or an artifact fails its integrity check.
+    """
     value = read_quality_json(manifest_path)
     root = manifest_path.parent.resolve()
     if value.get("schema_version") != 1 or value.get("source_unchanged") is not True:

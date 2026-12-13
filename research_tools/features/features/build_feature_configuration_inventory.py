@@ -58,6 +58,11 @@ def _relative(path: Path) -> str:
 
 
 def _feature_tree(cfg: DictConfig) -> dict[str, Any]:
+    """Return the resolved feature configuration as a plain mapping.
+
+    Raises:
+        TypeError: If the resolved features configuration is not a mapping.
+    """
     result = OmegaConf.to_container(cfg.features, resolve=True)
     if not isinstance(result, dict):
         raise TypeError("resolved features config must be a mapping")
@@ -113,6 +118,15 @@ def _record(
 
 
 def _profile_sources() -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """Collect the feature and research profile sources and their declared configuration keys.
+
+    Returns:
+        The profile records and the source records.
+
+    Raises:
+        ValueError: If a profile, experiment run spec, or run override is not a mapping, or a data
+            data mode defines features.
+    """
     profiles: list[dict[str, Any]] = []
     excluded: list[dict[str, str]] = []
 
@@ -437,6 +451,7 @@ def write_inventory(output_dir: Path, inventory: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    """Build the feature configuration inventory and write it to its output paths."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()

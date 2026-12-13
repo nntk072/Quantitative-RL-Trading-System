@@ -12,6 +12,7 @@ from typing import Any
 
 
 def file_sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -20,6 +21,11 @@ def file_sha256(path: Path) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -27,7 +33,13 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def load_worker_timings(experiment_run_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Load PPO and final-evaluation timings for every experiment run worker."""
+    """Load PPO and final-evaluation timings for every experiment run worker.
+
+    Raises:
+        ValueError: If the manifest has no jobs or an invalid job record, a job lacks exactly one
+            ``training_log.json``, its completed step count is not positive, a seed lacks phase
+            timings, or its PPO, training, or test timings are missing or not positive.
+    """
     experiment_run_path = experiment_run_dir / "experiment_run.json"
     experiment_run = _read_json(experiment_run_path)
     jobs = experiment_run.get("jobs")
@@ -91,7 +103,12 @@ def build_runtime_screen(
     target_n_envs: int = 4,
     target_worker_cpus: int = 3,
 ) -> dict[str, Any]:
-    """Build a linear runtime screen while retaining the sample/target mismatch."""
+    """Build a linear runtime screen while retaining the sample/target mismatch.
+
+    Raises:
+        ValueError: If the target steps, deadline, environment count, or worker CPU count is not
+            positive, or the timing inputs are invalid (from ``load_worker_timings``).
+    """
     if target_steps <= 0 or deadline_hours <= 0 or target_n_envs <= 0 or target_worker_cpus <= 0:
         raise ValueError("target steps, deadline, env count, and worker CPUs must be positive")
     experiment_run, workers = load_worker_timings(experiment_run_dir)
@@ -177,6 +194,14 @@ def build_runtime_screen(
 
 
 def render_markdown(screen: dict[str, Any]) -> str:
+    """Render a runtime screen as a Markdown summary.
+
+    Args:
+        screen: Output of ``build_runtime_screen``.
+
+    Returns:
+        The Markdown document as one string.
+    """
     sample = screen["source_experiment_run"]
     target = screen["target_experiment_run"]
     derived = screen["derived_screen"]
@@ -209,6 +234,15 @@ def render_markdown(screen: dict[str, Any]) -> str:
 
 
 def main() -> int:
+    """Build the runtime-scaling screen for an experiment run and write JSON and Markdown outputs.
+
+    Returns:
+        ``0`` after both outputs are written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the screen inputs are invalid (from ``build_runtime_screen``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", type=Path, required=True)
     parser.add_argument("--target-steps", type=int, default=20_000_000)

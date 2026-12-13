@@ -1,3 +1,5 @@
+"""Audit reconstructed missing M1 minutes against the tick data that produced them."""
+
 from __future__ import annotations
 
 import json
@@ -14,6 +16,7 @@ TZ = "Etc/GMT-3"
 
 
 def tick_window(path: Path, start: pd.Timestamp) -> pd.DataFrame:
+    """Return the tick rows in a window that starts at ``start``."""
     start_ns = int(start.tz_convert("UTC").value)
     end_ns = start_ns + 60_000_000_000
     return cast(
@@ -27,6 +30,7 @@ def tick_window(path: Path, start: pd.Timestamp) -> pd.DataFrame:
 
 
 def tick_context(path: Path, start: pd.Timestamp) -> pd.DataFrame:
+    """Return the tick rows around ``start`` used as context for a reconstructed minute."""
     start_ns = int(start.tz_convert("UTC").value) - 120_000_000_000
     end_ns = int(start.tz_convert("UTC").value) + 180_000_000_000
     return cast(
@@ -40,6 +44,7 @@ def tick_context(path: Path, start: pd.Timestamp) -> pd.DataFrame:
 
 
 def main() -> None:
+    """Audit the missing-M1 tick reconstruction and write its evidence from the command line."""
     result: dict[str, object] = {}
     for symbol in ("US100.cash", "US500.cash"):
         bars_path = CACHE / f"{symbol}_M1_v2-full-day.parquet"

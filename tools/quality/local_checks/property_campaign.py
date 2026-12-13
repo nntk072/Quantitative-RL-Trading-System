@@ -110,7 +110,12 @@ def run_product_properties(target: str, profile: str, seed_value: int, corpus: P
 
 
 def run_product_fuzzer(target: str, seconds: int, corpus: Path, seed_value: int) -> None:
-    """Instrument selected product imports and run libFuzzer with a bounded budget."""
+    """Instrument selected product imports and run libFuzzer with a bounded budget.
+
+    Raises:
+        ValueError: If the fuzz budget is not positive.
+        RuntimeError: If the Atheris harness executes zero inputs.
+    """
     if seconds < 1:
         raise ValueError("Fuzz budget must be positive")
     atheris = importlib.import_module("atheris")

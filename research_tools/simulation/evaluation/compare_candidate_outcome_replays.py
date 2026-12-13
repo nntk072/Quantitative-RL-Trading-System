@@ -39,6 +39,10 @@ def compare_parquet_values(
     This establishes exact replay reproducibility only when the replay was
     produced by the same implementation. It does not independently verify the
     execution algorithm.
+
+    Raises:
+        ValueError: If ``batch_size`` is not positive.
+        FileNotFoundError: If either Parquet file is missing.
     """
     if batch_size <= 0:
         raise ValueError("batch_size must be positive")
@@ -112,6 +116,7 @@ def compare_parquet_values(
 
 
 def main() -> int:
+    """Compare two candidate outcome replay Parquet files from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE)
     parser.add_argument("--replay", type=Path, required=True)

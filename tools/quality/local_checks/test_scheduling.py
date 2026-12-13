@@ -20,7 +20,11 @@ PLUGIN = "tools.quality.local_checks.pytest_receipts"
 def collect_test_inventory(
     out: Path, timeout: int, paths: list[str], marker: str, env: dict[str, str] | None = None
 ) -> dict[str, Any]:
-    """Collect exact node IDs with the project-owned pytest marker rules."""
+    """Collect exact node IDs with the project-owned pytest marker rules.
+
+    Raises:
+        ValueError: If explicit test paths are not given.
+    """
     if not paths or any(p.startswith("-") for p in paths):
         raise ValueError("Expected explicit test paths")
     target = out / "test-inventory.json"
@@ -48,7 +52,11 @@ def collect_test_inventory(
 
 
 def read_test_duration_history(receipts: list[Path]) -> dict[str, float]:
-    """Compute median total per-test durations across distinct supplied executions."""
+    """Compute median total per-test durations across distinct supplied executions.
+
+    Raises:
+        ValueError: If a test duration is invalid.
+    """
     history: dict[str, list[float]] = {}
     for path in receipts:
         durations: dict[str, float] = {}
@@ -70,7 +78,12 @@ def read_test_duration_history(receipts: list[Path]) -> dict[str, float]:
 def balance_test_shards(
     rows: list[dict[str, Any]], durations: dict[str, float], count: int, affinity: bool
 ) -> list[dict[str, Any]]:
-    """Use longest-first balancing; keep file-level fixtures together on request."""
+    """Use longest-first balancing; keep file-level fixtures together on request.
+
+    Raises:
+        ValueError: If the inventory or shard count is invalid, historical durations are invalid, or
+            invalid, or the shard inventory does not match.
+    """
     nodes = [row["nodeid"] for row in rows]
     if not nodes or len(nodes) != len(set(nodes)) or count < 1:
         raise ValueError("Invalid inventory or shard count")
@@ -105,7 +118,11 @@ def _execute_test_shard(
     marker: str,
     env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Execute one selected shard using a selection file, then reconcile all receipts."""
+    """Execute one selected shard using a selection file, then reconcile all receipts.
+
+    Raises:
+        ValueError: If the shard did not collect its assigned test inventory.
+    """
     directory = out / f"shard-{index}"
     directory.mkdir()
     selection = directory / "selected-nodes.json"

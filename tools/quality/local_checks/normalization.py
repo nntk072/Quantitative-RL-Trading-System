@@ -12,7 +12,11 @@ from xml.etree import ElementTree
 
 
 def _require_report_list(value: Any, label: str) -> list[Any]:
-    """Validate a structured list rather than silently discarding malformed data."""
+    """Validate a structured list rather than silently discarding malformed data.
+
+    Raises:
+        ValueError: If the value is not a list.
+    """
     if not isinstance(value, list):
         raise ValueError(f"Expected list: {label}")
     return value
@@ -100,7 +104,11 @@ def make_quality_finding(
 
 
 def _normalize_sarif(raw: dict[str, Any], tool: str, root: Path) -> list[dict[str, Any]]:
-    """Parse standard SARIF and reject reported execution failure."""
+    """Parse standard SARIF and reject reported execution failure.
+
+    Raises:
+        ValueError: If the SARIF document is unsupported or reports failed analysis.
+    """
     runs = _require_report_list(raw["runs"], "SARIF runs")
     if not runs or raw.get("version") != "2.1.0":
         raise ValueError("Unsupported SARIF document")
@@ -132,6 +140,9 @@ def partition_partial_report(
 
     The strict normalizers still reject partial input. Callers must mark the
     resulting scan incomplete whenever this partition contains skipped entries.
+
+    Raises:
+        ValueError: If the partial report format is unsupported.
     """
     result = dict(raw)
     skipped: list[dict[str, Any]] = []
@@ -191,7 +202,11 @@ def classify_pypi_scope(
 
 
 def _source_findings(tool: str, raw: Any, root: Path) -> list[dict[str, Any]]:
-    """Normalize supported source diagnostic schemas."""
+    """Normalize supported source diagnostic schemas.
+
+    Raises:
+        ValueError: If the tool reports analysis errors.
+    """
     result = []
     if tool in {"semgrep", "bandit"}:
         if raw.get("errors"):
@@ -254,7 +269,11 @@ def _source_findings(tool: str, raw: Any, root: Path) -> list[dict[str, Any]]:
 def _normalize_dependency_findings(
     tool: str, raw: dict[str, Any], root: Path
 ) -> list[dict[str, Any]]:
-    """Normalize package vulnerability reports."""
+    """Normalize package vulnerability reports.
+
+    Raises:
+        ValueError: If pip-audit skipped a dependency, or the dependency tool is unsupported.
+    """
     result = []
     if tool == "pip-audit":
         for dep in _require_report_list(raw["dependencies"], "dependencies"):
@@ -311,7 +330,11 @@ def _normalize_dependency_findings(
 
 
 def _normalize_trivy_findings(raw: dict[str, Any], root: Path) -> list[dict[str, Any]]:
-    """Normalize vulnerability, configuration, secret and license findings."""
+    """Normalize vulnerability, configuration, secret and license findings.
+
+    Raises:
+        ValueError: If Trivy reports no result inventory.
+    """
     result = []
     if "Results" not in raw or raw.get("Results") is None:
         raise ValueError("Trivy did not report a result inventory")
@@ -368,7 +391,12 @@ def _normalize_trivy_findings(raw: dict[str, Any], root: Path) -> list[dict[str,
 
 
 def _normalize_other_findings(tool: str, raw: Any, root: Path) -> list[dict[str, Any]]:
-    """Normalize other explicitly supported analyzer formats."""
+    """Normalize other explicitly supported analyzer formats.
+
+    Raises:
+        ValueError: If Coverity or Checkov reports an error, or no structured normalizer exists for
+            for the tool.
+    """
     result = []
     if tool == "coverity":
         if raw.get("error"):
@@ -435,7 +463,12 @@ def normalize_analyzer_findings(tool: str, raw: Any, root: Path) -> list[dict[st
 
 
 def read_analyzer_report(tool: str, path: Path, root: Path) -> list[dict[str, Any]]:
-    """Read JSON, mypy JSON lines, or Cppcheck XML; fail closed on format errors."""
+    """Read JSON, mypy JSON lines, or Cppcheck XML; fail closed on format errors.
+
+    Raises:
+        ValueError: If an analyzer report has an unsupported XML declaration, invalid Cppcheck XML,
+            XML, or an unrecognized Vulture diagnostic.
+    """
     text = path.read_text()
     if tool == "mypy":
         raw: Any = [json.loads(line) for line in text.splitlines() if line.strip()]

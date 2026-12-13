@@ -33,6 +33,7 @@ DEFAULT_COVERAGE = ROOT / "evidence/research/tick_quote_coverage"
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
@@ -41,6 +42,11 @@ def sha256(path: Path) -> str:
 
 
 def verify_packet_checksums(packet: Path) -> None:
+    """Verify a packet's files against its checksum manifest.
+
+    Raises:
+        ValueError: If the checksum manifest is missing or a file's checksum does not match.
+    """
     sums = packet / "OUTPUT_SHA256SUMS"
     if not sums.exists():
         raise ValueError(f"missing checksum manifest: {sums}")
@@ -120,6 +126,11 @@ def _normalize_raw_row(
 def _combine_edge_examples(
     first: list[dict[str, Any]], last: deque[dict[str, Any]]
 ) -> list[dict[str, Any]]:
+    """Combine the first and last audit examples into one list keyed by source row.
+
+    Raises:
+        ValueError: If an example has no stable source-row identity.
+    """
     merged: list[dict[str, Any]] = []
     seen: set[int] = set()
     for row in [*first, *list(last)]:
@@ -143,7 +154,11 @@ def scan_raw_tick_source(
     train_end_date_exclusive: str,
     context_minutes: set[str],
 ) -> dict[str, Any]:
-    """Stream raw MT5 export once and retain bounded audit examples."""
+    """Stream raw MT5 export once and retain bounded audit examples.
+
+    Raises:
+        ValueError: If the raw tick header is not an MT5 header or a row is malformed.
+    """
     flag_counts: Counter[str] = Counter()
     first_one_sided: list[dict[str, Any]] = []
     last_one_sided: deque[dict[str, Any]] = deque(maxlen=10)
@@ -247,6 +262,11 @@ def scan_raw_tick_source(
 
 
 def _anchor_time(row: pd.Series) -> pd.Timestamp:
+    """Return the auditable event time of one outcome sample.
+
+    Raises:
+        ValueError: If the sample lacks an auditable event time.
+    """
     for column in (
         "exit_time_tickbook",
         "fill_time_tickbook",
@@ -272,6 +292,15 @@ def tickbook_context(
     samples: pd.DataFrame,
     expected_tickbook_sha256: str,
 ) -> tuple[dict[str, Any], str]:
+    """Return the production TickBook context for the samples and verify its identity.
+
+    Returns:
+        The context dict and the TickBook digest.
+
+    Raises:
+        ValueError: If the production training TickBook is unavailable or its digest differs from
+            from the paired replay.
+    """
     cfg = load_config(config_path=config_path)
     book = build_tick_books(cfg, symbols=[symbol], datasets=["training"]).get(symbol)
     if book is None or len(book) == 0:
@@ -311,6 +340,19 @@ def build_audit(
     coverage_dir: Path,
     output_dir: Path,
 ) -> dict[str, Any]:
+    """Build the quote coverage sensitivity audit and write its evidence.
+
+    Returns:
+        The audit summary dict.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already exists.
+        ValueError: If a proposal or coverage hash differs from its manifest, proposal IDs are not
+            not unique, the stratified samples
+            are insufficient, the raw tick input differs from the strict coverage evidence, the
+            streamed training-row count differs
+            from the manifest, or the raw audit has fewer than 20 examples of a required kind.
+    """
     if output_dir.exists():
         raise FileExistsError(f"output dir already exists: {output_dir}")
     for packet in (strict_dir, count_checked_dir, tickbook_only_dir, proposal_dir, coverage_dir):
@@ -349,6 +391,11 @@ def build_audit(
         raise ValueError("proposal ledger IDs must be unique")
 
     def joined(frame: pd.DataFrame) -> pd.DataFrame:
+        """Join outcome rows to their proposal metadata.
+
+        Raises:
+            ValueError: If an outcome cannot be joined to its proposal metadata.
+        """
         out = frame.merge(proposals, on="proposal_id", how="left", validate="many_to_one")
         if out["entry_type"].isna().any():
             raise ValueError("outcome cannot be joined to proposal metadata")
@@ -555,6 +602,7 @@ def build_audit(
 
 
 def main() -> None:
+    """Build the quote coverage sensitivity audit from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--strict-outcomes", type=Path, required=True)
@@ -566,6 +614,7 @@ def main() -> None:
     args = parser.parse_args()
 
     def resolve(path: Path) -> Path:
+        """Resolve ``path`` against the repository root when it is relative."""
         return path if path.is_absolute() else ROOT / path
 
     report = build_audit(

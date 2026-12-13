@@ -73,7 +73,11 @@ def worker_capacity_budget(
     quota_cpus: int | None = None,
     reserve_mib: int = 512,
 ) -> dict[str, Any]:
-    """Size workers conservatively; unknown RAM admits one worker, not unlimited work."""
+    """Size workers conservatively; unknown RAM admits one worker, not unlimited work.
+
+    Raises:
+        ValueError: If the worker budget is invalid.
+    """
     if min(requested, worker_mib, affinity_cpus) < 1 or reserve_mib < 0:
         raise ValueError("Invalid worker budget")
     cpu = min(requested, affinity_cpus, quota_cpus or affinity_cpus)
@@ -116,7 +120,11 @@ def discover_worker_capacity(
 
 
 def quality_cache_key(lock: Path, profile: str, tool_versions: dict[str, str]) -> str:
-    """Separate CPU/GPU/analyzer caches by lock, ABI, platform and actual tool versions."""
+    """Separate CPU/GPU/analyzer caches by lock, ABI, platform and actual tool versions.
+
+    Raises:
+        ValueError: If the profile or actual tool versions are missing.
+    """
     if not profile or not tool_versions or any(not v for v in tool_versions.values()):
         raise ValueError("Cache identity requires a profile and actual tool versions")
     payload = {
@@ -134,7 +142,11 @@ def quality_cache_key(lock: Path, profile: str, tool_versions: dict[str, str]) -
 def schedule_resource_waves(
     groups: dict[str, tuple[float, int]], workers: int, memory_mib: int
 ) -> list[list[str]]:
-    """Plan duration-balanced waves, respecting per-group memory and concurrent limits."""
+    """Plan duration-balanced waves, respecting per-group memory and concurrent limits.
+
+    Raises:
+        ValueError: If the scheduling capacity, a group duration, or a memory estimate is invalid.
+    """
     if workers < 1 or memory_mib < 1:
         raise ValueError("Invalid scheduling capacity")
     for seconds, ram in groups.values():
@@ -155,7 +167,11 @@ def schedule_resource_waves(
 
 
 def accelerator_capability() -> dict[str, Any]:
-    """Identify real CUDA or ROCm hardware and exercise a small device computation."""
+    """Identify real CUDA or ROCm hardware and exercise a small device computation.
+
+    Raises:
+        RuntimeError: If the accelerator smoke computation fails.
+    """
     try:
         import torch
     except ImportError:

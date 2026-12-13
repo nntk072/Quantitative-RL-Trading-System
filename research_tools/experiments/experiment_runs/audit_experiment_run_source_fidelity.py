@@ -24,6 +24,11 @@ def _sha256(path: Path) -> str | None:
 
 
 def _repo_root(experiment_run_dir: Path) -> Path:
+    """Return the repository root that the experiment run's attempts were recorded against.
+
+    Raises:
+        ValueError: If the experiment run directory is not under the expected run layout.
+    """
     for parent in (experiment_run_dir, *experiment_run_dir.parents):
         if (parent / ".git").exists():
             return parent
@@ -33,6 +38,18 @@ def _repo_root(experiment_run_dir: Path) -> Path:
 
 
 def build_audit(experiment_run_dir: Path) -> dict[str, Any]:
+    """Audit the source-hash inventories of every attempt in an experiment run.
+
+    Args:
+        experiment_run_dir: Experiment run directory that holds ``runs/attempts``.
+
+    Returns:
+        The audit dict with one row per attempt.
+
+    Raises:
+        ValueError: If no attempt provenance file exists, or none records a valid source-hash
+            inventory.
+    """
     experiment_run_dir = experiment_run_dir.resolve()
     root = _repo_root(experiment_run_dir)
     attempts = sorted(
@@ -126,6 +143,7 @@ def build_audit(experiment_run_dir: Path) -> dict[str, Any]:
 
 
 def render_markdown(audit: dict[str, Any]) -> str:
+    """Render a source-fidelity audit as a Markdown report."""
     lines = [
         "# Experiment run source-fidelity audit",
         "",
@@ -159,6 +177,15 @@ def render_markdown(audit: dict[str, Any]) -> str:
 
 
 def main() -> int:
+    """Write the source-fidelity audit for an experiment run as JSON and Markdown.
+
+    Returns:
+        ``0`` after both outputs are written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the attempts cannot be audited (from ``build_audit``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", type=Path, required=True)
     parser.add_argument("--out-stem", type=Path, default=None)

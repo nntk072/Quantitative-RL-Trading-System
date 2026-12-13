@@ -48,6 +48,7 @@ from training.setup.tick_execution_preflight import (  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -56,6 +57,7 @@ def sha256_file(path: Path) -> str:
 
 
 def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
+    """Return the SHA-256 hex digest of an array's dtype, shape, and bytes."""
     digest = hashlib.sha256()
     for array in arrays:
         contiguous = np.ascontiguousarray(array)
@@ -66,6 +68,11 @@ def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
 
 
 def tickbook_from_cache(path: Path) -> TickBook:
+    """Load the TickBook from a cache file.
+
+    Raises:
+        ValueError: If the cache lacks a required array or its arrays are inconsistent.
+    """
     frame = pd.read_parquet(path)
     required = {"ts_ns", "bid", "ask"}
     if not required.issubset(frame.columns):
@@ -80,6 +87,7 @@ def tickbook_from_cache(path: Path) -> TickBook:
 
 
 def m1_from_source(cfg: Any, symbol: str) -> pd.DataFrame:
+    """Load the M1 bars from a source file and return them as a frame indexed by minute."""
     training_data = cfg.data.datasets.training
     raw_dir = (ROOT / str(training_data.raw_dir)).resolve()
     source = (raw_dir / str(training_data.m1_files[symbol])).resolve()
@@ -120,6 +128,14 @@ def audit_symbol(
     latency_ms: float,
     max_quote_wait_ms: int,
 ) -> dict[str, Any]:
+    """Audit tick execution coverage for one symbol.
+
+    Returns:
+        The per-symbol coverage record.
+
+    Raises:
+        FileNotFoundError: If the training M1 or tick cache is missing.
+    """
     training_data = cfg.data.datasets.training
     raw_dir = (ROOT / str(training_data.raw_dir)).resolve()
     cache_dir = (ROOT / str(cfg.data.cache_dir) / "training").resolve()
@@ -227,6 +243,11 @@ def audit_symbol(
 
 
 def main() -> int:
+    """Write the tick execution coverage audit from the command line.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--latency-ms", type=float, default=30.0)

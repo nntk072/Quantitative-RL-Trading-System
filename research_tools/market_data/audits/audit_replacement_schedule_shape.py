@@ -1,3 +1,5 @@
+"""Audit replacement M1 schedule shape: NY-session days and intraday gaps."""
+
 from __future__ import annotations
 
 import json
@@ -13,6 +15,7 @@ OUT = ROOT / "outputs/data_refresh_20261017/replacement_schedule_shape.json"
 
 
 def main() -> None:
+    """Check the replacement schedule shape and write its evidence from the command line."""
     report: dict[str, object] = {}
     for symbol in ("US100.cash", "US500.cash"):
         path = CACHE / f"{symbol}_M1_v2-full-day.parquet"

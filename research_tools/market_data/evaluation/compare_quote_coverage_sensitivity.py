@@ -53,6 +53,7 @@ IDENTICAL_INPUTS = (
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
@@ -61,6 +62,16 @@ def sha256(path: Path) -> str:
 
 
 def load_packet(packet_dir: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Load one replay packet's outcome table after verifying its manifest and hashes.
+
+    Returns:
+        The outcome frame and the replay manifest.
+
+    Raises:
+        ValueError: If the replay is incomplete or noncanonical, its output hash mismatches, or its
+            its row count or status totals do
+            not match the manifest.
+    """
     manifest_path = packet_dir / "outcome_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("status") != "training_conditional_outcomes_with_coverage_dispositions":
@@ -83,7 +94,17 @@ def validate_paired_manifests(
     *,
     packet_label: str,
 ) -> None:
-    """Require every non-coverage replay input to match exactly."""
+    """Check that the strict and alternative replay manifests match on every shared input.
+
+    Args:
+        strict_manifest: Replay manifest of the strict coverage profile.
+        alternative_manifest: Replay manifest of the alternative coverage profile.
+        packet_label: Label of the alternative packet, used in error messages.
+
+    Raises:
+        ValueError: If a required input is missing or differs, the source hash is missing, or the
+            the execution source changed.
+    """
     for key in IDENTICAL_INPUTS:
         if key not in strict_manifest or key not in alternative_manifest:
             raise ValueError(f"paired replay manifest lacks required input {key}: {packet_label}")
@@ -96,7 +117,16 @@ def validate_paired_manifests(
 
 
 def compare_frames(strict: pd.DataFrame, alternative: pd.DataFrame) -> dict[str, Any]:
-    """Fail on changed stable evidence while accounting for censoring transitions."""
+    """Compare strict and alternative outcome frames row by row.
+
+    Returns:
+        The comparison summary.
+
+    Raises:
+        ValueError: If the bracket populations differ, outcome IDs are not unique, the alternative
+            alternative changes the proposal population,
+            a completed strict outcome changes status, or an already-completed outcome changes.
+    """
     if len(strict) != len(alternative):
         raise ValueError("replays have unequal bracket populations")
     if not strict["outcome_id"].is_unique or not alternative["outcome_id"].is_unique:
@@ -178,6 +208,15 @@ def compare_frames(strict: pd.DataFrame, alternative: pd.DataFrame) -> dict[str,
 def compare_packets(
     *, strict_dir: Path, alternative_dirs: list[Path], output_dir: Path
 ) -> dict[str, Any]:
+    """Compare the strict packet against each alternative coverage packet and write the comparison.
+
+    Returns:
+        The comparison dict keyed by profile.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already exists.
+        ValueError: If no alternative profile is given or a profile is duplicated.
+    """
     if output_dir.exists():
         raise FileExistsError(f"output dir already exists: {output_dir}")
     strict, strict_manifest = load_packet(strict_dir)
@@ -220,6 +259,7 @@ def compare_packets(
 
 
 def main() -> None:
+    """Compare quote coverage sensitivity packets from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strict-outcomes", type=Path, required=True)
     parser.add_argument("--alternative-outcomes", type=Path, nargs="+", required=True)
@@ -227,6 +267,7 @@ def main() -> None:
     args = parser.parse_args()
 
     def resolve(path: Path) -> Path:
+        """Resolve ``path`` against the repository root when it is relative."""
         return path if path.is_absolute() else ROOT / path
 
     result = compare_packets(

@@ -274,6 +274,17 @@ def validate_result_manifest(
 
 
 def main() -> int:
+    """Validate one result manifest against its schema and print the outcome as JSON.
+
+    Uses the v2 schema when the manifest declares ``qrl.research_result_manifest.v2`` and the
+    v1 schema otherwise, unless ``--schema`` is given.
+
+    Returns:
+        ``0`` when validation passes, ``1`` when it reports errors.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--schema", type=Path)

@@ -14,7 +14,12 @@ SCHEMA_VERSION = "qrl.task13.action_tape.v1"
 
 
 def _parse_utc(value: Any) -> datetime:
-    """Parse a timezone-aware ISO timestamp and normalize it to UTC."""
+    """Parse a timezone-aware ISO timestamp and normalize it to UTC.
+
+    Raises:
+        ValueError: If the decision time is not a string, is not an ISO timestamp, or lacks a UTC
+            UTC timezone.
+    """
     if not isinstance(value, str):
         raise ValueError("action decision_time_utc must be an ISO timestamp string")
     try:
@@ -27,7 +32,13 @@ def _parse_utc(value: Any) -> datetime:
 
 
 def _validate_action(value: Any, *, index: int) -> int | tuple[float, ...]:
-    """Validate an integer action or finite numeric vector action."""
+    """Validate an integer action or finite numeric vector action.
+
+    Raises:
+        ValueError: If the action is a boolean, a vector contains non-numeric or non-finite values,
+            values, or the action is neither an integer
+            nor a non-empty numeric vector.
+    """
     if isinstance(value, bool):
         raise ValueError(f"action {index} must not be boolean")
     if isinstance(value, int):
@@ -52,7 +63,12 @@ class ActionTape:
 
     @classmethod
     def load(cls, path: Path) -> ActionTape:
-        """Load and validate a versioned JSON action tape, retaining its file hash."""
+        """Load and validate a versioned JSON action tape, retaining its file hash.
+
+        Raises:
+            ValueError: If the tape is not valid JSON, has the wrong schema version or keys, or has
+                has no actions.
+        """
         raw = path.read_bytes()
         try:
             payload = json.loads(raw)
@@ -81,7 +97,12 @@ class ActionTape:
         return cls(tuple(actions), hashlib.sha256(raw).hexdigest())
 
     def next_action(self, decision_time_utc: str | datetime) -> int | list[float]:
-        """Return the next action only when its timestamp matches exactly."""
+        """Return the next action only when its timestamp matches exactly.
+
+        Raises:
+            ValueError: If the tape is exhausted, or the decision timestamp is not timezone-aware
+                timezone-aware UTC, or does not match the next action.
+        """
         cursor = self._cursor[0]
         if cursor >= len(self.actions):
             raise ValueError("action tape is exhausted")
@@ -102,7 +123,11 @@ class ActionTape:
         return list(action) if isinstance(action, tuple) else action
 
     def assert_fully_consumed(self) -> None:
-        """Require every frozen action to have been consumed exactly once."""
+        """Require every frozen action to have been consumed exactly once.
+
+        Raises:
+            ValueError: If any action remains unconsumed.
+        """
         remaining = len(self.actions) - self._cursor[0]
         if remaining:
             raise ValueError(f"action tape has {remaining} unconsumed action(s)")

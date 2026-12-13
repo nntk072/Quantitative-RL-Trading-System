@@ -62,7 +62,11 @@ def build_strategies(bars: pd.DataFrame) -> dict[str, BaseStrategy]:
 def _discrete_signal_actions(
     name: str, bars: pd.DataFrame, *, start_index: int
 ) -> pd.Series | None:
-    """Build exit-capable actions for the precomputed signal-series arms."""
+    """Build exit-capable actions for the precomputed signal-series arms.
+
+    Raises:
+        ValueError: If ``start_index`` is outside the bar series.
+    """
     if name == "macd_histogram":
         targets = macd_baseline(bars)
     elif name == "rsi_mean_reversion":
@@ -106,7 +110,12 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Evaluate baselines on a configured report split and persist metrics."""
+    """Evaluate baselines on a configured report split and persist metrics.
+
+    Raises:
+        SystemExit: If the test split is empty.
+        TypeError: If the bar index is not a ``DatetimeIndex``.
+    """
     args = parse_args()
     bars = pd.read_csv(args.bars_csv, index_col=0, parse_dates=True)
     features = (
@@ -166,6 +175,7 @@ def main() -> None:
             *,
             env: Any = env,
         ) -> Any:
+            """Return the action for one observation, preferring a precomputed signal action."""
             del obs
             if _discrete_actions is not None:
                 return int(_discrete_actions.iloc[env.step_idx])

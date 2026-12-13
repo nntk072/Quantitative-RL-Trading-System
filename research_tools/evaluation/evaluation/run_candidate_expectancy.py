@@ -49,7 +49,11 @@ _STATE: dict[str, Any] = {}
 
 
 def _load_train_inputs(cfg: DictConfig, feature_cache: Path) -> dict[str, Any]:
-    """Load bars, features, and ticks that end at the train split."""
+    """Load bars, features, and ticks that end at the train split.
+
+    Raises:
+        RuntimeError: If the TickBook for a symbol is unavailable or empty.
+    """
     end_date = str(cfg.data.split.train_end)
     end = pd.Timestamp(end_date) + pd.Timedelta(days=1)
     bars = run_pipeline(cfg)[str(cfg.data.primary)]["M1"].sort_index()

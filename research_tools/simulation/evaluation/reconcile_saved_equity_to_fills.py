@@ -47,7 +47,11 @@ def _sha256(path: Path) -> str:
 
 
 def _json_default(value: Any) -> Any:
-    """Convert NumPy scalar values from pandas results to native JSON values."""
+    """Convert NumPy scalar values from pandas results to native JSON values.
+
+    Raises:
+        TypeError: If the value is not JSON-serializable.
+    """
     if hasattr(value, "item"):
         return value.item()
     raise TypeError(f"unsupported JSON value: {type(value).__name__}")
@@ -86,6 +90,16 @@ def _run_report(
     identity_partition: dict[str, Any],
     abs_tolerance: float,
 ) -> dict[str, Any]:
+    """Reconcile one run's saved equity series against its fill ledger.
+
+    Returns:
+        The per-run reconciliation report.
+
+    Raises:
+        ValueError: If the equity columns are unexpected or its timestamps are not timezone-aware,
+            timezone-aware, fill rows have missing or invalid fill
+            times, or fill rows lack position IDs.
+    """
     report = json.loads(report_path.read_text(encoding="utf-8"))
     run_dir = Path(report["inputs"]["equity.csv"]["path"]).parent
     partition = "training" if name.endswith("training") else "testing"
@@ -183,7 +197,6 @@ def _run_report(
                     - p["entry_price"] * p["direction"] * p["size"] * contract_size
                     for p in positions.values()
                 )
-                # Fill events after this bar-close mark are applied below.
                 calculated = cash + open_pnl
 
         else:
@@ -371,6 +384,11 @@ def _run_report(
 def audit_saved_equity_to_fills(
     packet_root: Path, identity_path: Path, output: Path, abs_tolerance: float = 1e-6
 ) -> dict[str, Any]:
+    """Audit the saved equity series of every run against its fills.
+
+    Returns:
+        The audit report dict keyed by run.
+    """
     packet = json.loads((packet_root / "evidence_manifest.json").read_text(encoding="utf-8"))
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
     partitions = {
@@ -423,6 +441,7 @@ def audit_saved_equity_to_fills(
 
 
 def main() -> int:
+    """Reconcile saved equity against fills from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--packet-root",

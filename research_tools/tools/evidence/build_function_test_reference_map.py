@@ -163,6 +163,7 @@ def _qualified_definitions(tree: ast.Module) -> list[tuple[str, str, int]]:
     definitions: list[tuple[str, str, int]] = []
 
     def visit(node: ast.AST, scope: tuple[str, ...] = ()) -> None:
+        """Record each function and class under ``node`` with its fully qualified name."""
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 qualified = (*scope, child.name)
@@ -659,6 +660,14 @@ behavioral contracts, the release test gate, or a measured coverage report.
 
 
 def main() -> int:
+    """Write the function-to-test reference map CSV, package views, and README.
+
+    Returns:
+        ``0`` after the map is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=ROOT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)

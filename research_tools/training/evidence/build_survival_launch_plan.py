@@ -24,6 +24,11 @@ DEFAULT_PROTOCOL = ROOT / "config/research/prospective_research_protocol.yaml"
 
 
 def _resolved_config(config_path: str) -> dict[str, Any]:
+    """Load a resolved arm configuration file.
+
+    Raises:
+        ValueError: If the resolved arm configuration is not a mapping.
+    """
     cfg = load_config(config_path=ROOT / config_path)
     value = OmegaConf.to_container(cfg, resolve=True)
     if not isinstance(value, dict):
@@ -53,6 +58,16 @@ def _without_paths(config: dict[str, Any], paths: tuple[tuple[str, ...], ...]) -
 
 
 def _selection_preflight(protocol: dict[str, Any]) -> dict[str, Any]:
+    """Check that the three arms differ only by their registered interventions.
+
+    Returns:
+        The preflight record.
+
+    Raises:
+        ValueError: If the Q0 control and canonical arms differ outside their intervention, or the
+            the representation B and C
+            arms differ outside completed HTF history.
+    """
     policy = protocol["policy"]
     gate_ii = policy["gate_ii_ablation_configs"]
     arm_paths = {
@@ -256,6 +271,12 @@ def build_launch_plan(
 
 
 def main() -> None:
+    """Build the survival launch plan from the protocol and write it to ``--output``.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the readiness manifest is not a JSON object, or the preflight fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--protocol", type=Path, default=DEFAULT_PROTOCOL)
     parser.add_argument("--output-root", default="outputs/survival_research")

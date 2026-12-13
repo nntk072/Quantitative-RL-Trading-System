@@ -16,7 +16,11 @@ def _write_json(path: Path, value: object) -> None:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Apply an exact explicit node-ID selection without command-line length limits."""
+    """Apply an exact explicit node-ID selection without command-line length limits.
+
+    Raises:
+        pytest.UsageError: If the selected test inventory cannot be collected.
+    """
     selection = os.environ.get("QRL_LOCAL_SELECTION")
     if selection:
         expected = set(json.loads(Path(selection).read_text()))

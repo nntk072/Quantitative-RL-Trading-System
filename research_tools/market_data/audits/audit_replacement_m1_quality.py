@@ -32,6 +32,7 @@ DATA_REBUILD_REPORT = (
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -40,6 +41,14 @@ def sha256(path: Path) -> str:
 
 
 def inventory(path: Path, *, train_end: str, test_start: str) -> dict[str, Any]:
+    """Inventory one MT5 M1 export's coverage and timestamps at the split boundaries.
+
+    Returns:
+        The inventory dict for the export.
+
+    Raises:
+        ValueError: If the export lacks required MT5 M1 columns or has no parseable timestamps.
+    """
     frame = pd.read_csv(path, sep="\t")
     required = [
         "<DATE>",
@@ -115,6 +124,16 @@ def inventory(path: Path, *, train_end: str, test_start: str) -> dict[str, Any]:
 
 
 def build_report() -> dict[str, Any]:
+    """Build the replacement M1 quality report from the named-cache and source reports.
+
+    Returns:
+        The quality report dict.
+
+    Raises:
+        RuntimeError: If a source report did not pass, or the raw M1 source changed since the
+            named-cache rebuild.
+        ValueError: If the named-cache report lacks a raw M1 hash for a symbol.
+    """
     cfg = OmegaConf.load(ROOT / "config/base/default.yaml")
     train_end = str(cfg.data.split.train_end)
     test_start = str(cfg.data.split.test_start)
@@ -211,6 +230,11 @@ def build_report() -> dict[str, Any]:
 
 
 def main() -> None:
+    """Write the replacement M1 quality evidence from the command line.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args()

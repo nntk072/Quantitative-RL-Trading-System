@@ -27,7 +27,6 @@ FEATURE_READINGS = [
     ("vwap_dist", "Distance to VWAP"),
 ]
 
-# Legacy v102 price-level columns: slot 1 is the newest swing.
 LEGACY_SWING_READINGS = [
     ("swing_high_1", "Newest swing high (price)"),
     ("swing_high_2", "Second newest swing high (price)"),

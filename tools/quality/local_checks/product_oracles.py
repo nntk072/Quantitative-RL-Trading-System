@@ -169,7 +169,11 @@ def oracle_fill_and_drawdown(data: bytes) -> None:
 
 
 def oracle_artifact_and_config(data: bytes) -> None:
-    """Check artifact identity and fail-closed configuration parsing."""
+    """Check artifact identity and fail-closed configuration parsing.
+
+    Raises:
+        AssertionError: If an unknown optimizer config key is accepted.
+    """
     from artifacts.identity import artifact_id
     from configuration.configuration_loader import load_config
 

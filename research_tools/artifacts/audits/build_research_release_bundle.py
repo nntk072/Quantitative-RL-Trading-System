@@ -32,7 +32,11 @@ REQUIRED_FILES = (
 
 
 def build_release_bundle(root: Path, *, verdict: str) -> dict[str, Any]:
-    """Require every final package component and record its exact bytes."""
+    """Require every final package component and record its exact bytes.
+
+    Raises:
+        ValueError: If ``verdict`` is not one of the three allowed readiness verdicts.
+    """
     allowed = {"READY", "READY WITH SCIENTIFIC LIMITATIONS", "BLOCKED / NEGATIVE RESULT"}
     if verdict not in allowed:
         raise ValueError("invalid final readiness verdict")
@@ -62,6 +66,15 @@ def build_release_bundle(root: Path, *, verdict: str) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Build the release bundle for the verdict and write it as JSON.
+
+    Returns ``0`` when every required file is present and ``1`` otherwise. The payload is
+    printed to stdout in either case.
+
+    Raises:
+        SystemExit: If argument parsing fails, including a verdict outside the allowed choices.
+        ValueError: If ``build_release_bundle`` rejects the verdict.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release-root", type=Path, required=True)
     parser.add_argument(

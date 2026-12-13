@@ -26,6 +26,7 @@ PARITY = PACKET / "configured_timeframe_parity.json"
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -34,6 +35,11 @@ def sha256(path: Path) -> str:
 
 
 def load_json(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain an object.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected JSON object at {path}")
@@ -41,6 +47,11 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def write_period_table(profile: dict[str, Any], path: Path) -> int:
+    """Write the quality profile's period metrics table.
+
+    Raises:
+        ValueError: If the quality profile contains no period metrics.
+    """
     rows: list[dict[str, Any]] = []
     for identity, summary in sorted(profile["quality_counts_by_instrument_role_timeframe"].items()):
         role, instrument, timeframe = identity.split("|", 2)
@@ -69,6 +80,11 @@ def write_period_table(profile: dict[str, Any], path: Path) -> int:
 
 
 def write_coverage_table(parity: dict[str, Any], path: Path) -> int:
+    """Write the timeframe coverage table from the timeframe report.
+
+    Raises:
+        ValueError: If the timeframe report contains no series.
+    """
     rows: list[dict[str, Any]] = []
     for series in parity["timeframes"]:
         coverage = series.get("source_row_coverage", {})
@@ -110,6 +126,7 @@ def write_coverage_table(parity: dict[str, Any], path: Path) -> int:
 
 
 def write_coverage_figure(rows: list[dict[str, Any]], path: Path) -> None:
+    """Write the timeframe coverage figure to ``output_path``."""
     timeframes = ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
     roles = ["training", "testing"]
     symbols = sorted({str(row["symbol"]) for row in rows})
@@ -156,6 +173,7 @@ def write_coverage_figure(rows: list[dict[str, Any]], path: Path) -> None:
 
 
 def write_dictionary(profile: dict[str, Any], path: Path, source_hashes: dict[str, str]) -> None:
+    """Write the data dictionary that describes the exported quality tables."""
     raw_inputs = profile["inputs"]
     roles = sorted({str(item.get("role", "unknown")) for item in raw_inputs})
     timeframe_paths = sorted(
@@ -249,6 +267,11 @@ authoritative venue calendar.
 
 
 def export(root: Path, packet: Path) -> None:
+    """Export the quality tables and figure from the profile and timeframe report.
+
+    Raises:
+        ValueError: If the market data input manifest is not fully verified.
+    """
     profile_path = root / QUALITY
     parity_path = root / PARITY
     profile = load_json(profile_path)
@@ -346,6 +369,7 @@ def export(root: Path, packet: Path) -> None:
 
 
 def main() -> None:
+    """Export the market data quality tables from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--packet", type=Path, default=PACKET)

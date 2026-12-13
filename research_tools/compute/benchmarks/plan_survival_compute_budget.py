@@ -14,6 +14,23 @@ from typing import Any
 
 @dataclass(frozen=True)
 class BudgetRow:
+    """One survival compute-budget row for a single environment count.
+
+    Attributes:
+        n_envs: Number of parallel environments.
+        decisions_per_full_path: Decisions in one full path.
+        minimum_full_paths_per_env: Required full-path coverage per environment.
+        minimum_aggregate_timesteps: Smallest aggregate timestep budget that meets that coverage.
+        supplied_aggregate_timesteps: Budget supplied by the caller, or ``None``.
+        supplied_full_paths_per_env: Full paths per environment implied by the supplied budget, or
+            ``None``.
+        supplied_budget_is_semantically_sufficient: Whether the supplied budget meets the minimum,
+            or ``None`` when no budget was supplied.
+        fps: Measured steps per second, or ``None`` when no measurement was supplied.
+        estimated_wall_seconds_for_minimum: Wall-clock estimate for the minimum budget, or ``None``
+            when ``fps`` is unknown.
+    """
+
     n_envs: int
     decisions_per_full_path: int
     minimum_full_paths_per_env: float
@@ -31,7 +48,11 @@ def full_path_equivalents_per_env(
     n_envs: int,
     decisions_per_full_path: int,
 ) -> float:
-    """Convert SB3 aggregate steps into terminal-signal paths per environment."""
+    """Convert SB3 aggregate steps into terminal-signal paths per environment.
+
+    Raises:
+        ValueError: If ``n_envs`` or ``decisions_per_full_path`` is not a positive integer.
+    """
     for name, value in (
         ("aggregate_timesteps", aggregate_timesteps),
         ("n_envs", n_envs),
@@ -48,7 +69,12 @@ def minimum_aggregate_timesteps(
     decisions_per_full_path: int,
     minimum_full_paths_per_env: float,
 ) -> int:
-    """Return the aggregate step budget required for a terminal-signal path target."""
+    """Return the aggregate step budget required for a terminal-signal path target.
+
+    Raises:
+        ValueError: If ``n_envs`` or ``decisions_per_full_path`` is not a positive integer, or
+            ``minimum_full_paths_per_env`` is not finite and positive.
+    """
     if isinstance(n_envs, bool) or n_envs < 1:
         raise ValueError("n_envs must be a positive integer")
     if isinstance(decisions_per_full_path, bool) or decisions_per_full_path < 1:
@@ -66,7 +92,12 @@ def build_budget_table(
     supplied_aggregate_timesteps: int | None = None,
     fps_by_n_envs: dict[int, float] | None = None,
 ) -> list[BudgetRow]:
-    """Build semantically matched budgets for candidate vector-environment shapes."""
+    """Build semantically matched budgets for candidate vector-environment shapes.
+
+    Raises:
+        ValueError: If ``n_envs_values`` contains duplicates, or a supplied FPS is not finite and
+            positive.
+    """
     if len(set(map(int, n_envs_values))) != len(n_envs_values):
         raise ValueError("n_envs values must be unique")
     rows: list[BudgetRow] = []
@@ -110,6 +141,11 @@ def build_budget_table(
 
 
 def _parse_fps(values: Sequence[str]) -> dict[int, float]:
+    """Parse ``N_ENVS=FPS`` option strings into a mapping from environment count to FPS.
+
+    Raises:
+        ValueError: If an entry has no ``=``, or an environment count is repeated.
+    """
     result: dict[int, float] = {}
     for value in values:
         left, separator, right = value.partition("=")
@@ -123,6 +159,12 @@ def _parse_fps(values: Sequence[str]) -> dict[int, float]:
 
 
 def main() -> None:
+    """Print the survival compute-budget table for the parsed command-line options.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the budget inputs are invalid (from ``build_budget_table``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decisions-per-full-path", type=int, required=True)
     parser.add_argument("--n-envs", type=int, nargs="+", default=[1, 8, 16, 32, 64])

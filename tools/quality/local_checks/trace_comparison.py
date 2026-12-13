@@ -15,7 +15,11 @@ def compare_quality_traces(
     tolerances: dict[str, dict[str, float]],
     path: str = "$",
 ) -> list[dict[str, Any]]:
-    """Compare nested values without treating booleans as numeric or NaN as equality."""
+    """Compare nested values without treating booleans as numeric or NaN as equality.
+
+    Raises:
+        ValueError: If a tolerance is invalid.
+    """
     if isinstance(reference, bool) or isinstance(candidate, bool):
         equal = type(reference) is type(candidate) and reference == candidate
     elif isinstance(reference, (float, int)) and isinstance(candidate, (float, int)):

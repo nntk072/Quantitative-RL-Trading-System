@@ -27,7 +27,11 @@ def _file_sha256(path: Path) -> str:
 
 
 def _source_sha256(root: Path, value: str) -> str:
-    """Hash a declared file or directory, including stable relative names."""
+    """Hash a declared file or directory, including stable relative names.
+
+    Raises:
+        ValueError: If the source path is neither a file nor a directory.
+    """
     path = _repo_path(root, value, "source")
     if path.is_file():
         return _file_sha256(path)

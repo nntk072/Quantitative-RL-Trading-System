@@ -21,6 +21,11 @@ DEFAULT_REPORT = Path(
 
 
 def _parse_time(value: Any) -> datetime:
+    """Parse a timestamp string from a tick trace set.
+
+    Raises:
+        ValueError: If the value is not a string.
+    """
     if not isinstance(value, str):
         raise ValueError("timestamp is not a string")
     return datetime.fromisoformat(value.replace("Z", "+00:00"))

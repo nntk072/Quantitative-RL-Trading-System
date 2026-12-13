@@ -36,7 +36,12 @@ def audit_training_eligibility(
     config_path: Path,
     output_dir: Path,
 ) -> dict[str, Any]:
-    """Write a local-data census of NY/session/fill-bar eligibility."""
+    """Write a local-data census of NY/session/fill-bar eligibility.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already exists. Packets are never overwritten.
+        ValueError: If the training M1 bars are empty, unsorted, or contain duplicate timestamps.
+    """
     if output_dir.exists():
         raise FileExistsError(f"refusing to overwrite eligibility packet: {output_dir}")
     cfg = load_config(config_path=config_path)
@@ -167,6 +172,13 @@ def audit_training_eligibility(
 
 
 def main() -> None:
+    """Audit training-action eligibility from the configured defaults and print the summary JSON.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileExistsError: If the output directory already exists (from
+            ``audit_training_eligibility``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

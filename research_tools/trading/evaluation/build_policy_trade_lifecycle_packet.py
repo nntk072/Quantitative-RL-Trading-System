@@ -202,6 +202,11 @@ def write_packet(packet_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Write the policy trade lifecycle packet for ``--packet-dir`` and print its status summary.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--packet-dir",

@@ -50,14 +50,22 @@ ALIASES = {
 
 
 def _mutation_count(value: Any) -> int:
-    """Validate an integer count without accepting booleans."""
+    """Validate an integer count without accepting booleans.
+
+    Raises:
+        ValueError: If a mutation count is negative or not an integer.
+    """
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ValueError("Mutation counts must be nonnegative integers")
     return value
 
 
 def _mutation_counts(raw: dict[str, Any], tool: str) -> dict[str, int | None]:
-    """Read known status counters, preserving unknown counters as null."""
+    """Read known status counters, preserving unknown counters as null.
+
+    Raises:
+        ValueError: If a mutation summary is unsupported.
+    """
     keys = {
         "killed": "caught" if tool == "cargo-mutants" else "killed",
         "survived": "missed" if tool == "cargo-mutants" else "survived",
@@ -77,7 +85,11 @@ def _mutation_counts(raw: dict[str, Any], tool: str) -> dict[str, int | None]:
 
 
 def parse_mutmut_results(text: str) -> dict[str, str]:
-    """Parse per-mutant status lines, refusing duplicate or unknown records."""
+    """Parse per-mutant status lines, refusing duplicate or unknown records.
+
+    Raises:
+        ValueError: If a result line is unrecognized or a mutant identifier repeats.
+    """
     rows: dict[str, str] = {}
     for line in text.splitlines():
         if not line.strip():
@@ -99,7 +111,12 @@ def summarize_mutation_results(
     complete: bool,
     mutants: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Keep raw counts, verified status counts and denominator qualifications separate."""
+    """Keep raw counts, verified status counts and denominator qualifications separate.
+
+    Raises:
+        ValueError: If the mutation tool is unsupported, reported statuses exceed the total, the
+            per-mutant inventory does not reconcile with the summary, or a status mismatches.
+    """
     if tool not in {"mutmut", "cargo-mutants"}:
         raise ValueError("Unsupported mutation tool")
     counts = _mutation_counts(raw, tool)
@@ -144,7 +161,11 @@ def summarize_mutation_results(
 def import_mutation_results(
     report: Path, tool: str, scope: dict[str, Any], complete: bool, details: Path | None = None
 ) -> dict[str, Any]:
-    """Import a report; never infer execution completeness from a JSON file alone."""
+    """Import a report; never infer execution completeness from a JSON file alone.
+
+    Raises:
+        ValueError: If a per-mutant import is not from a supported mutmut results text report.
+    """
     raw = json.loads(report.read_text())
     mutants = parse_mutmut_results(details.read_text()) if details and tool == "mutmut" else None
     if details and tool != "mutmut":

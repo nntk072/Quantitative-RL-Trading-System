@@ -38,7 +38,14 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """List, validate, plan, or run focused registered study checks."""
+    """List, validate, plan, or run focused registered study checks.
+
+    Raises:
+        StudyCatalogError: If the inventory selection is ambiguous or names an unknown module or
+            study.
+        StudyAuditError: If the audit command is given ``--module`` or no ``--study``, or is given
+            ``--dry-run``, which audits do not support.
+    """
     args = _parser().parse_args(argv)
     root = args.root.resolve() if args.root else repository_root(__file__)
     try:

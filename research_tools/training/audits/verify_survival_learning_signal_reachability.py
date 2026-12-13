@@ -31,7 +31,13 @@ def terminal_gae(
     gamma: float = 1.0,
     gae_lambda: float = 1.0,
 ) -> NDArray[np.float64]:
-    """Compute zero-value GAE for one terminal synthetic trajectory."""
+    """Compute zero-value GAE for one terminal synthetic trajectory.
+
+    Raises:
+        ValueError: If the reward trajectory has fewer than two entries, is not one-dimensional, or
+            or contains nonfinite
+            values.
+    """
     if rewards.ndim != 1 or rewards.size < 2:
         raise ValueError("synthetic trajectory requires at least two rewards")
     if not np.isfinite(rewards).all():
@@ -45,7 +51,12 @@ def terminal_gae(
 
 
 def clipped_policy_gradient(advantage: float) -> float:
-    """Return one synthetic PPO clipped-loss gradient magnitude."""
+    """Return one synthetic PPO clipped-loss gradient magnitude.
+
+    Raises:
+        ValueError: If the advantage is nonfinite or zero, the synthetic PPO gradient is
+            unavailable, or it is nonfinite.
+    """
     if not math.isfinite(advantage) or advantage == 0.0:
         raise ValueError("advantage must be finite and non-zero")
     logit = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
@@ -69,7 +80,13 @@ def clipped_policy_gradient(advantage: float) -> float:
 
 
 def build_report(config_path: Path, *, path_length: int = 8) -> dict[str, Any]:
-    """Validate current survival config and synthetic signal propagation."""
+    """Validate current survival config and synthetic signal propagation.
+
+    Raises:
+        ValueError: If ``path_length`` is below two, the reward mode is not ``survival``, or PPO
+            does not use ``gamma=1``
+            and ``gae_lambda=1``.
+    """
     if path_length < 2:
         raise ValueError("path_length must be at least two")
     cfg = OmegaConf.load(config_path)

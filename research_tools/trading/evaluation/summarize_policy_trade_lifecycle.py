@@ -41,6 +41,11 @@ def _timestamp(value: str | None) -> datetime | None:
 
 
 def _read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    """Read a CSV file and return its header with its rows as dicts.
+
+    Raises:
+        ValueError: If the file has no header row.
+    """
     with path.open(newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
         if reader.fieldnames is None:
@@ -609,7 +614,12 @@ def _cashflow_equity_reconciliation(
 
 
 def summarize_trade_lifecycle(run_dir: Path) -> dict[str, Any]:
-    """Build a descriptive, position-ID-based reconciliation from recorded CSVs."""
+    """Build a descriptive, position-ID-based reconciliation from recorded CSVs.
+
+    Raises:
+        FileNotFoundError: If required lifecycle inputs are missing.
+        ValueError: If more than one payout file exists, or a ledger lacks required columns.
+    """
     paths = {name: run_dir / name for name in ("trades.csv", "fills.csv", "positions.csv")}
     missing = [str(path) for path in paths.values() if not path.is_file()]
     if missing:
@@ -1078,6 +1088,16 @@ def _render_markdown(report: dict[str, Any]) -> str:
 
 
 def write_report(run_dir: Path, output_dir: Path) -> dict[str, Any]:
+    """Write the trade lifecycle summary for a run into ``output_dir``.
+
+    Returns:
+        The summary dict that was written.
+
+    Raises:
+        FileNotFoundError: If required lifecycle inputs are missing (from
+            ``summarize_trade_lifecycle``).
+        ValueError: If a ledger is invalid (from ``summarize_trade_lifecycle``).
+    """
     report = summarize_trade_lifecycle(run_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     json_path = output_dir / "selected_policy_trade_lifecycle.json"
@@ -1106,6 +1126,12 @@ def write_report(run_dir: Path, output_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Summarize the trade lifecycle of ``--run-dir`` and write the report.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the run's ledgers are invalid (from ``write_report``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--run-dir", type=Path, required=True, help="Directory containing the three source CSVs"

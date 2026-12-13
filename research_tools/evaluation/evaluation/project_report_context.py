@@ -122,6 +122,7 @@ def _sha256(path: Path) -> str | None:
 
 def _git_identity(root: Path) -> dict[str, Any]:
     def git(*args: str) -> str | None:
+        """Run a Git command and return its stripped output, or ``None`` when it fails."""
         try:
             result = subprocess.run(
                 ["git", "-C", str(root), *args],

@@ -152,6 +152,19 @@ def _episode_coverage(attempt_dir: Path) -> dict[str, Any]:
 
 
 def reconcile_experiment_run(experiment_run_dir: Path) -> dict[str, Any]:
+    """Reconcile each job's attempts against the experiment run manifest.
+
+    Args:
+        experiment_run_dir: Experiment run directory that holds ``experiment_run.json``.
+
+    Returns:
+        A reconciliation report with one entry per run.
+
+    Raises:
+        ValueError: If the experiment run manifest is missing or invalid, or a job's attempt records
+            records do not
+            reconcile with it.
+    """
     experiment_run_dir = experiment_run_dir.resolve()
     experiment_run = _read_json(experiment_run_dir / "experiment_run.json")
     if experiment_run is None:
@@ -295,6 +308,15 @@ def reconcile_experiment_run(experiment_run_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Reconcile one experiment run, write the report to ``--output``, and print a summary.
+
+    Returns:
+        ``0`` after the report is printed.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the experiment run cannot be reconciled (from ``reconcile_experiment_run``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

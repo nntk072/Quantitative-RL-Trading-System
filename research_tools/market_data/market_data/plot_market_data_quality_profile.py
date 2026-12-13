@@ -24,7 +24,11 @@ def _sha256(path: Path) -> str:
 
 
 def monthly_tick_quote_rows(profile: dict[str, Any], profile_sha256: str) -> list[dict[str, Any]]:
-    """Summarize missing required quote sides per tick file and source-wall month."""
+    """Summarize missing required quote sides per tick file and source-wall month.
+
+    Raises:
+        ValueError: If a tick file's monthly quality counts are inconsistent.
+    """
     rows: list[dict[str, Any]] = []
     for record in profile.get("inputs", []):
         if record.get("kind") != "tick":
@@ -69,6 +73,11 @@ def monthly_tick_quote_rows(profile: dict[str, Any], profile_sha256: str) -> lis
 
 
 def _write_csv_exclusive(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Write ``rows`` as CSV to ``path`` without overwriting an existing file.
+
+    Raises:
+        FileExistsError: If ``path`` already exists.
+    """
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,6 +106,12 @@ def _plot_monthly_tick_completeness(
     profile_path: Path,
     profile_sha256: str,
 ) -> None:
+    """Plot monthly tick completeness to ``output``.
+
+    Raises:
+        ValueError: If the profile contains no monthly tick quality records.
+        FileExistsError: If ``output`` already exists.
+    """
     import matplotlib.pyplot as plt
 
     groups = sorted({(row["source_role"], row["instrument"]) for row in rows})
@@ -137,6 +152,13 @@ def _plot_monthly_tick_completeness(
 
 
 def build_quality_outputs(profile_path: Path, csv_path: Path, figure_path: Path) -> int:
+    """Build the CSV table and completeness figure from a market data quality profile.
+
+    Raises:
+        ValueError: If the profile schema is unsupported or it contains no tick files with monthly
+            monthly quality counts.
+        FileExistsError: If an output file already exists.
+    """
     profile_bytes = profile_path.read_bytes()
     profile = json.loads(profile_bytes)
     if profile.get("schema") != "qrl.market_data_quality_profile.v2":
@@ -160,6 +182,7 @@ def build_quality_outputs(profile_path: Path, csv_path: Path, figure_path: Path)
 
 
 def main() -> int:
+    """Plot the market data quality profile from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, type=Path, help="v2 market quality JSON")
     parser.add_argument("--csv-out", required=True, type=Path, help="new monthly summary CSV")

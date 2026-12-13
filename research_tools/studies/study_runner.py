@@ -18,6 +18,12 @@ class StudyRunnerError(ValueError):
 
 
 def _resolve_report_dir(root: Path, output_dir: str | Path) -> Path:
+    """Resolve a new check-report directory under ``logs/agents/architect``.
+
+    Raises:
+        StudyRunnerError: If the path is outside ``logs/agents/architect``, does not match the
+            ``<YYYYMMDD>_<task_slug>`` layout, or already exists.
+    """
     candidate = Path(output_dir).expanduser()
     if not candidate.is_absolute():
         candidate = root / candidate
@@ -50,6 +56,7 @@ def _plan_steps(
     empirical_not_run: set[str] = set()
 
     def include(study_id: str) -> None:
+        """Add a study and its enabled prerequisites to the run set, recording blocked ones."""
         study = studies[study_id]
         if study["type"] == "empirical":
             empirical_not_run.add(study_id)
@@ -73,6 +80,7 @@ def _plan_steps(
     visited: set[str] = set()
 
     def visit(study_id: str) -> None:
+        """Append a study after its prerequisites, visiting each study once."""
         if study_id in visited:
             return
         for prerequisite_id in studies[study_id].get("prerequisites", []):
@@ -104,6 +112,12 @@ def _plan_steps(
 
 
 def _select_studies(plan: dict[str, Any], module_id: str | None, study_id: str | None) -> list[str]:
+    """Return the IDs of the studies selected by a module or a study, validating the selection.
+
+    Raises:
+        StudyRunnerError: If the module or study is unknown, the study is empirical, or it is
+            disabled.
+    """
     studies = {study["id"]: study for module in plan["modules"] for study in module["studies"]}
     if module_id is not None:
         modules = {module["id"] for module in plan["modules"]}
@@ -139,7 +153,14 @@ def run_study_checks(
     dry_run: bool = False,
     output_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Run declared pytest checks for selected enabled non-empirical studies."""
+    """Run declared pytest checks for selected enabled non-empirical studies.
+
+    Raises:
+        StudyRunnerError: If both a module and a study are selected, no enabled non-empirical study
+            study is
+            requested, an audit tool is unregistered, or the selection or output directory is
+            invalid.
+    """
     if module_id is not None and study_id is not None:
         raise StudyRunnerError("select either a module or a study")
     repo = Path(root).resolve()

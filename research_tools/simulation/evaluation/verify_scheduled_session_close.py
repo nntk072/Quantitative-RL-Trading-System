@@ -38,6 +38,11 @@ def _same_number(left: Any, right: Any, *, tolerance: float = 1e-9) -> bool:
 
 
 def verify(report_path: Path) -> dict[str, Any]:
+    """Verify a scheduled session close against its scheduled sources.
+
+    Returns:
+        The verification report dict.
+    """
     report = json.loads(report_path.read_text(encoding="utf-8"))
     checks: dict[str, bool] = {
         "schema_and_scenario_supported": report.get("schema_version") == 1
@@ -87,6 +92,7 @@ def verify(report_path: Path) -> dict[str, Any]:
         latency_limit = float(scenario["randomized_fill_latency_ms"])
 
         def valid_close(event: dict[str, Any], *, latency_limit: Any = latency_limit) -> bool:
+            """Return whether a close record is valid for its session."""
             if not event:
                 return False
             submitted = pd.Timestamp(event["order_submission_time"])
@@ -158,6 +164,11 @@ def verify(report_path: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Verify a scheduled session close from the command line.
+
+    Raises:
+        SystemExit: If verification does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", nargs="?", type=Path, default=ROOT / DEFAULT_REPORT)
     parser.add_argument("--out", type=Path)

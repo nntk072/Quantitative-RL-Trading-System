@@ -83,7 +83,11 @@ def _classifications(fields: set[str]) -> list[str]:
 
 
 def scan_archive_contents(root: Path) -> dict[str, Any]:
-    """Inspect a bounded prefix of text members in ZIPs below ``root``."""
+    """Inspect a bounded prefix of text members in ZIPs below ``root``.
+
+    Raises:
+        NotADirectoryError: If ``root`` is not a directory.
+    """
     resolved_root = root.expanduser().resolve(strict=True)
     if not resolved_root.is_dir():
         raise NotADirectoryError(resolved_root)
@@ -247,6 +251,15 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
 
 
 def main() -> int:
+    """Scan archives under ``--root`` for trace-content prefixes and write the report JSON.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        NotADirectoryError: If ``--root`` is not a directory.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)

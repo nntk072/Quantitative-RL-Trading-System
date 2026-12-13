@@ -112,6 +112,11 @@ AUDIT_TOOL_REGISTRY: dict[str, AuditToolDefinition] = {
 
 
 def _study_by_id(plan: Mapping[str, Any], study_id: str) -> dict[str, Any]:
+    """Return the study record with the given ID from the plan.
+
+    Raises:
+        StudyAuditError: If no study has this ID.
+    """
     for module in plan["modules"]:
         for study in module["studies"]:
             if study["id"] == study_id:
@@ -131,6 +136,22 @@ def _resolve_output_dir(
     study_id: str,
     output_dir: str | Path | None,
 ) -> Path:
+    """Resolve the audit output directory: a new single-level directory in the agent log tree.
+
+    Args:
+        root: Repository root.
+        tool: Audit tool whose default output name is used when ``output_dir`` is ``None``.
+        study_id: Study ID, used to build the default output name.
+        output_dir: Explicit output directory, or ``None`` for the default.
+
+    Returns:
+        The resolved output directory, which does not yet exist.
+
+    Raises:
+        StudyAuditError: If the path is outside ``logs/agents/<canonical_role_id>``, is not a single
+            directory name, does not match the ``<YYYYMMDD>_<task_slug>`` pattern, or already
+            exists.
+    """
     candidate = (
         _default_output_dir(root, tool, study_id)
         if output_dir is None
@@ -166,6 +187,12 @@ def run_study_audit(
 
     Audit outputs are confined to the canonical role's task-log directory and
     are never written to durable evidence paths by this runner.
+
+    Raises:
+        StudyAuditError: If the study is not an enabled audit study, the audit tool is unregistered
+            unregistered or
+            has an invalid resource class, a CPU-node tool runs outside a Slurm job, or the output
+            directory is invalid or already exists.
     """
     repo = Path(root).resolve()
     plan = build_study_plan(repo, master_path)

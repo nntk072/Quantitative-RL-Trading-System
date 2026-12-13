@@ -27,7 +27,11 @@ MAX_GIT_SOURCE_BLOB_BYTES = 32 * 1024 * 1024
 
 
 def _sha256(path: Path) -> tuple[str, int]:
-    """Hash a file and reject changes to its identity or size during the read."""
+    """Hash a file and reject changes to its identity or size during the read.
+
+    Raises:
+        OSError: If the file's identity or size changed during the read.
+    """
     before = path.stat()
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -70,7 +74,11 @@ def _resolve_path(value: Any, root: Path, archive_root: Path) -> tuple[Path | No
 
 
 def _snapshot_sources(path: Path) -> dict[str, str]:
-    """Return verified path/hash pairs from a previously verified snapshot ZIP."""
+    """Return verified path/hash pairs from a previously verified snapshot ZIP.
+
+    Raises:
+        ValueError: If the source snapshot has no file-hash mapping.
+    """
     with zipfile.ZipFile(path, "r") as archive:
         manifest = json.loads(archive.read("source_manifest.json"))
     files = manifest.get("files")
@@ -268,7 +276,12 @@ def verify_provenance_dag_bytes(
     root: Path = ROOT,
     archive_root: Path = ARCHIVE_ROOT,
 ) -> dict[str, Any]:
-    """Rehash every declared file node and verify each complete source snapshot."""
+    """Rehash every declared file node and verify each complete source snapshot.
+
+    Raises:
+        ValueError: If the DAG schema is unsupported, its ``nodes`` are not a list, a source
+            snapshot archive hash differs from its record, or a node fails verification.
+    """
     dag_path = dag_path.resolve()
     dag = json.loads(dag_path.read_text(encoding="utf-8"))
     if dag.get("schema") != "research-provenance-dag-v1":
@@ -535,6 +548,14 @@ def verify_provenance_dag_bytes(
 
 
 def main() -> int:
+    """Verify the provenance DAG against archive bytes and write the report JSON.
+
+    Returns:
+        ``0`` when the report status is ``"verified"``, otherwise ``1``.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dag", type=Path, default=DEFAULT_DAG)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)

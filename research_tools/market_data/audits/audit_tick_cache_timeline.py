@@ -32,7 +32,11 @@ def _logical_hash(*arrays: np.ndarray[Any, Any]) -> str:
 
 
 def audit_tick_cache(path: Path) -> dict[str, Any]:
-    """Read a cache and report its interval, integrity summaries, and content hash."""
+    """Read a cache and report its interval, integrity summaries, and content hash.
+
+    Raises:
+        ValueError: If the cache lacks required columns or contains no ticks.
+    """
     frame = pd.read_parquet(path, columns=["ts_ns", "bid", "ask"])
     missing = {"ts_ns", "bid", "ask"}.difference(frame.columns)
     if missing:
@@ -92,6 +96,7 @@ def audit_caches(paths: list[Path]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Audit the tick cache timeline from the command line and return its exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path, required=True)

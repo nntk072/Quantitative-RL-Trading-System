@@ -87,7 +87,11 @@ def resolve_oos_frames(
     cfg_train_end: str | None,
     cfg_test_start: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return OOS bars/features, optionally slicing via train/test dates."""
+    """Return OOS bars/features, optionally slicing via train/test dates.
+
+    Raises:
+        SystemExit: If the out-of-sample slice is empty.
+    """
     end = train_end or cfg_train_end
     start = test_start or cfg_test_start
     if end and start:

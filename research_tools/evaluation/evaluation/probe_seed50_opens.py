@@ -28,6 +28,7 @@ FULL = Path("outputs/20260920_210733_rl_train_seed50")
 
 
 def make_env(cfg, bars, feat):
+    """Build a probe environment for one configuration, bar set, and feature set."""
     strategy, strategy_reward, strategy_weight = strategy_from_cfg(cfg)
     risk_frac_range, rr_ratio_range = strategy_risk_ranges(cfg)
     return TradingEnv(
@@ -61,6 +62,7 @@ def make_env(cfg, bars, feat):
 
 
 def probe(run: Path, bars, feat, n_steps=2000):
+    """Step the probe environment for up to ``n_steps`` and return its open-position summary."""
     cfg = OmegaConf.load(run / "config.yaml")
     model = PPO.load(str(run / "model" / "ppo_final"), device="cuda")
     env = make_env(cfg, bars, feat)
@@ -101,6 +103,7 @@ def probe(run: Path, bars, feat, n_steps=2000):
 
 
 def main():
+    """Run the seed-50 open-position probe and print the result."""
     cfg = load_config(
         config_path="config/features/full_po3_mtf.yaml",
         overrides=[
@@ -114,7 +117,6 @@ def main():
     frames = run_pipeline(cfg, force=False)
     primary_sym = cfg.data.primary
     primary_m1 = frames[primary_sym]["M1"]
-    # secondary
     sec = cfg.data.get("secondary")
     secondary_m1 = frames[sec]["M1"] if sec else None
     train_end, _ = get_split_config(cfg)
@@ -128,7 +130,6 @@ def main():
         cache_dir=Path(cfg.data.cache_dir),
         symbol=str(primary_sym),
     )
-    # short NY slice from train
     bars = primary_m1.iloc[:5000]
     feat = features.reindex(bars.index).fillna(0)
     probe(MVP, bars, feat)

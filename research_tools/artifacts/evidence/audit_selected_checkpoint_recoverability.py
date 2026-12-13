@@ -21,6 +21,7 @@ SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``, read in 8 MiB chunks."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
@@ -29,7 +30,11 @@ def sha256(path: Path) -> str:
 
 
 def stable_sha256(path: Path) -> str:
-    """Hash a checkpoint only when its identity and size stay stable while read."""
+    """Hash a checkpoint only when its identity and size stay stable while read.
+
+    Raises:
+        RuntimeError: If the file's device, inode, size, or mtime changed while it was hashed.
+    """
     before = path.stat()
     digest = sha256(path)
     after = path.stat()
@@ -53,7 +58,13 @@ def build_report(
     freeze_path: Path,
     archive_root: Path = DEFAULT_ARCHIVE_ROOT,
 ) -> dict[str, Any]:
-    """Hash only ZIP candidates matching each frozen variant and seed."""
+    """Hash only ZIP candidates matching each frozen variant and seed.
+
+    Raises:
+        FileNotFoundError: If ``archive_root`` is not a directory.
+        ValueError: If the freeze file has an unsupported schema, does not contain exactly the
+            control and treatment runs, or holds a malformed run record or checkpoint identity.
+    """
     started = time.perf_counter()
     freeze_path = freeze_path.resolve()
     archive_root = archive_root.resolve()
@@ -166,6 +177,16 @@ def build_report(
 
 
 def main() -> int:
+    """Write the checkpoint recoverability report for the freeze file to a new output path.
+
+    Returns:
+        ``0`` after the report is written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the output path is not inside the repository root.
+        FileExistsError: If the output already exists. Evidence is never overwritten.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--freeze", type=Path, required=True)
     parser.add_argument("--archive-root", type=Path, default=DEFAULT_ARCHIVE_ROOT)

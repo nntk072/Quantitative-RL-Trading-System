@@ -24,7 +24,16 @@ def merge_reports(
     *,
     expected_cutoff_count: int = len(DEFAULT_CUTOFFS),
 ) -> dict[str, Any]:
-    """Merge reports only when shard identity and group coverage are exact."""
+    """Merge reports only when shard identity and group coverage are exact.
+
+    Raises:
+        ValueError: If no shard report is given, shards disagree on their shard count, metadata,
+            audit-script hash, or input
+            files, the shard indices are missing, duplicated, or out of range, a feature-builder
+            group is duplicated or has an
+            incomplete or different cutoff set, or the merged groups differ from
+            ``expected_groups``.
+    """
     if not reports:
         raise ValueError("at least one shard report is required")
     count_values = {
@@ -164,6 +173,15 @@ def merge_reports(
 
 
 def main() -> int:
+    """Merge the shard reports named on the command line and write the merged report.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        ValueError: If the shard reports cannot be merged (from ``merge_reports``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--inventory",

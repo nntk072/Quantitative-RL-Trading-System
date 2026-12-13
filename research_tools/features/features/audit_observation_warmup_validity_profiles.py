@@ -154,6 +154,7 @@ def _build_regeneration_command(
     """Build a shell-safe command for regenerating this exact packet."""
 
     def display_path(path: Path) -> str:
+        """Return ``path`` relative to the repository root when possible, otherwise as given."""
         try:
             return path.relative_to(ROOT).as_posix()
         except ValueError:
@@ -276,7 +277,12 @@ def run_inventory(
     cache_root: Path,
     workers: int,
 ) -> dict[str, Any]:
-    """Run each distinct observation contract once and write aggregate evidence."""
+    """Run each distinct observation contract once and write aggregate evidence.
+
+    Raises:
+        ValueError: If ``workers`` is less than 1.
+        FileExistsError: If ``output_dir`` exists and is not empty.
+    """
     if workers < 1:
         raise ValueError("workers must be at least 1")
     if output_dir.exists() and any(output_dir.iterdir()):
@@ -435,6 +441,7 @@ def run_inventory(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the warm-up validity profile inventory and return its exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)

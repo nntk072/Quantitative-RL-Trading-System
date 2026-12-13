@@ -1,4 +1,4 @@
-"""Aggregate RL run metrics and check the Gate G3 criteria.
+"""Aggregate RL run metrics and check the gate criteria.
 
 Reads run reports under --runs-dir in either of two schemas:
   - ``metrics.json`` from ``scripts/train_rl.py`` — ``in_sample`` /
@@ -101,14 +101,18 @@ def _display(value: float | None, precision: int) -> str:
 
 
 def main() -> None:
-    """Load all run reports, print a table and evaluate Gate G3."""
+    """Load all run reports, print a table and evaluate the gate.
+
+    Raises:
+        SystemExit: If no ``metrics.json`` or ``training_log.json`` is found under the runs
+            directory.
+    """
     args = parse_args()
     runs_dir = Path(args.runs_dir)
     reports = iter_reports(runs_dir)
     if not reports:
         raise SystemExit(f"no metrics.json or training_log.json found under {runs_dir}")
 
-        # Normalize every run into a common row: name/algo/arch/vae + oos block.
     rows: list[dict[str, Any]] = []
     for run_dir, report in reports:
         is_flat = _is_flat_log(run_dir)

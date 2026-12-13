@@ -118,6 +118,16 @@ def _reconciliation_is_clean(report: Any) -> bool:
 
 
 def _read_manifest(run_dir: Path) -> dict[str, Any]:
+    """Read and validate the reanalysis manifest of a deterministic replay.
+
+    Returns:
+        The parsed manifest.
+
+    Raises:
+        ValueError: If the manifest is not an object, is not a historical reanalysis, is not
+            deterministic, lacks complete
+            implementation, runtime, or hash-seed provenance, or has an invalid legacy field.
+    """
     path = run_dir / "reanalysis_manifest.json"
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -449,6 +459,18 @@ def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
 
 
 def _read_train_only_screen(directory: Path) -> dict[str, Any]:
+    """Read and validate one train-only replay screen.
+
+    Returns:
+        The parsed screen.
+
+    Raises:
+        ValueError: If the screen is malformed, incomplete, evaluated the test split, is not a
+            deterministic replay, lacks an
+            integer execution seed or identity fields, has no passing reconciliation, or its ledgers
+            or row counts are
+            invalid.
+    """
     path = directory / "train_only_screen.json"
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -690,7 +712,11 @@ def _train_only_source_errors(
 
 
 def compare_train_only_replays(first_dir: Path, second_dir: Path) -> dict[str, Any]:
-    """Compare immutable train-only replay ledgers without evaluating test data."""
+    """Compare immutable train-only replay ledgers without evaluating test data.
+
+    Raises:
+        ValueError: If the two replay directories are the same.
+    """
     first, second = first_dir.resolve(), second_dir.resolve()
     if first == second:
         raise ValueError("train-only replay directories must be distinct")
@@ -758,6 +784,14 @@ def write_report(report: dict[str, Any], output: Path) -> None:
 
 
 def main() -> int:
+    """Compare two deterministic replays and write the comparison.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=Path, help="First deterministic reanalysis directory")
     parser.add_argument("second", type=Path, help="Second deterministic reanalysis directory")

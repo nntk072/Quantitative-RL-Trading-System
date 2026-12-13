@@ -29,7 +29,11 @@ def rebase_repository_root_expressions(
     target_path: Path,
     root: Path,
 ) -> str:
-    """Adjust indexed ``__file__`` parents after moving a script into a package."""
+    """Adjust indexed ``__file__`` parents after moving a script into a package.
+
+    Raises:
+        MigrationPlanError: If a target path escapes the repository.
+    """
     repository = root.resolve()
     legacy = legacy_path.resolve()
     target = target_path.resolve()
@@ -40,7 +44,11 @@ def rebase_repository_root_expressions(
     target_index = len(target.relative_to(repository).parent.parts)
 
     def check_root(index_text: str, source_path: Path, expression: str) -> None:
-        """Verify a legacy root expression resolves to this repository."""
+        """Verify a legacy root expression resolves to this repository.
+
+        Raises:
+            MigrationPlanError: If a root expression is invalid.
+        """
         index = int(index_text)
         if index >= len(source_path.parents) or source_path.parents[index] != repository:
             raise MigrationPlanError(
@@ -70,7 +78,12 @@ def rebase_repository_root_expressions(
 
 
 def rebase_research_module_imports(source: str, module_targets: dict[str, str]) -> str:
-    """Point imports between moved scripts at their research-tools modules."""
+    """Point imports between moved scripts at their research-tools modules.
+
+    Raises:
+        MigrationPlanError: If a legacy module is outside ``scripts.research``, or the Python target
+            target module is invalid.
+    """
     updated = source
     for old_module, target_module in sorted(module_targets.items(), key=lambda item: -len(item[0])):
         if not old_module.startswith("scripts.research."):
@@ -89,7 +102,11 @@ def rebase_research_module_imports(source: str, module_targets: dict[str, str]) 
 
 
 def python_compatibility_wrapper(target: str, repository_root_index: int) -> str:
-    """Build a small import-compatible wrapper that preserves direct CLI use."""
+    """Build a small import-compatible wrapper that preserves direct CLI use.
+
+    Raises:
+        MigrationPlanError: If the Python target module is invalid.
+    """
     if re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+", target) is None:
         raise MigrationPlanError(f"invalid Python target module: {target}")
     return f'''from __future__ import annotations
@@ -121,7 +138,11 @@ else:
 
 
 def shell_compatibility_wrapper(target_relative_path: str) -> str:
-    """Build a shell wrapper that forwards all arguments and exit status."""
+    """Build a shell wrapper that forwards all arguments and exit status.
+
+    Raises:
+        MigrationPlanError: If the shell target is not a relative single-line path.
+    """
     if Path(target_relative_path).is_absolute() or "\n" in target_relative_path:
         raise MigrationPlanError("shell target must be a relative single-line path")
     return f"""#!/usr/bin/env bash
@@ -132,7 +153,12 @@ exec "$SCRIPT_DIR/{target_relative_path}" "$@"
 
 
 def _target_path(root: Path, target: str, entrypoint: str) -> Path:
-    """Resolve a migration target and reject paths that escape the repository."""
+    """Resolve a migration target and reject paths that escape the repository.
+
+    Raises:
+        MigrationPlanError: If a shell target does not end in ``.sh``, a Python target module is
+            invalid, or a target path escapes the repository.
+    """
     if entrypoint == "shell":
         path = root / target
         if path.suffix != ".sh":
@@ -158,6 +184,11 @@ def migrate_research_scripts(
 
     Existing target files and dirty legacy files are rejected. A dry run
     reports every planned path without writing any source or configuration.
+
+    Raises:
+        MigrationPlanError: If the manifest or a script entry is invalid, a path escapes the
+            repository, a source or target is duplicated, missing, or existing, an entrypoint has
+            the wrong type, a source cannot be parsed, or legacy paths are not clean.
     """
     import yaml
 

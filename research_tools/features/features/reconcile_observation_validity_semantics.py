@@ -31,6 +31,8 @@ STREAM_PREFIXES = ("M1_", "M3_", "M5_", "M10_", "M15_", "M30_", "H1_", "H4_", "D
 
 
 class FeatureContract(TypedDict):
+    """Contract of one emitted observation feature: its family, timing, and validity fields."""
+
     normalized_feature: str
     producer_function: str
     source_path: str | None
@@ -430,6 +432,7 @@ def _load_csv(path: Path) -> tuple[list[dict[str, str]], bytes]:
 
 
 def normalize_feature_name(feature: str) -> str:
+    """Return the feature name without its runtime prefixes, for matching the contract table."""
     for prefix in STREAM_PREFIXES:
         if feature.startswith(prefix):
             return feature[len(prefix) :]
@@ -437,6 +440,7 @@ def normalize_feature_name(feature: str) -> str:
 
 
 def resolve_feature_contract(feature: str) -> FeatureContract | None:
+    """Return the contract for ``feature``, or ``None`` when no contract matches it."""
     normalized = normalize_feature_name(feature)
     for pattern, function, source_path, missingness, validity_signal in FEATURE_RULES:
         if re.search(pattern, normalized):
@@ -451,6 +455,11 @@ def resolve_feature_contract(feature: str) -> FeatureContract | None:
 
 
 def _parse_matrix(matrix_rows: list[dict[str, str]]) -> dict[str, dict[str, str]]:
+    """Index the feature-source matrix rows by function name.
+
+    Raises:
+        ValueError: If a feature-source function appears more than once in the matrix.
+    """
     result: dict[str, dict[str, str]] = {}
     for row in matrix_rows:
         if row.get("record_type") != "public_feature_function_candidate":
@@ -464,6 +473,7 @@ def _parse_matrix(matrix_rows: list[dict[str, str]]) -> dict[str, dict[str, str]
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:
+    """Write ``payload`` to ``path`` atomically through a temporary file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
@@ -482,6 +492,16 @@ def build_report(
     matrix_path: Path = DEFAULT_MATRIX,
     output_dir: Path = DEFAULT_OUTPUT,
 ) -> dict[str, Any]:
+    """Reconcile the observation-validity triage counts against the feature-source matrix.
+
+    Returns:
+        The reconciliation report dict.
+
+    Raises:
+        ValueError: If a triage row's counts are invalid or inconsistent, or the triage rows
+            reference unmapped features, missing
+            source contracts, or source-path mismatches.
+    """
     triage_rows, triage_bytes = _load_csv(triage_path)
     matrix_rows, matrix_bytes = _load_csv(matrix_path)
     source_contracts = _parse_matrix(matrix_rows)
@@ -609,6 +629,7 @@ def build_report(
 
 
 def main() -> None:
+    """Build the observation-validity reconciliation and write it to the output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--triage", type=Path, default=DEFAULT_TRIAGE)
     parser.add_argument("--feature-matrix", type=Path, default=DEFAULT_MATRIX)

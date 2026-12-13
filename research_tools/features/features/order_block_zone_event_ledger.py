@@ -46,7 +46,12 @@ def _training_slice(frame: pd.DataFrame, start: str, end: str) -> pd.DataFrame:
 
 
 def _validate_scalar_projection(ledger: pd.DataFrame, scalar: pd.DataFrame) -> None:
-    """Require selected per-zone events to reproduce scalar retest pulses."""
+    """Require selected per-zone events to reproduce scalar retest pulses.
+
+    Raises:
+        AssertionError: If the selected events disagree with the scalar retest pulses or the scalar
+            scalar source origins.
+    """
     for side in ("bull", "bear"):
         selected = ledger.loc[ledger["side"].eq(side) & ledger["selected_by_scalar"]]
         expected = scalar.loc[scalar[f"ob_{side}_retest"].gt(0.0)]
@@ -62,7 +67,11 @@ def _validate_scalar_projection(ledger: pd.DataFrame, scalar: pd.DataFrame) -> N
 def _collision_table(
     ledger: pd.DataFrame, bars_by_timeframe: dict[str, pd.DataFrame]
 ) -> pd.DataFrame:
-    """Return same-timeframe, same-row, same-direction multi-zone confirmations."""
+    """Return same-timeframe, same-row, same-direction multi-zone confirmations.
+
+    Raises:
+        AssertionError: If a scalar collision selects more than one zone.
+    """
     rows: list[dict[str, Any]] = []
     columns = [
         "timeframe",
@@ -139,7 +148,11 @@ def _retest_event_counts(
     scalar_counts: dict[str, int],
     collisions: pd.DataFrame,
 ) -> dict[str, int]:
-    """Separate scalar-unselected events from same-row collision suppression."""
+    """Separate scalar-unselected events from same-row collision suppression.
+
+    Raises:
+        AssertionError: If the selected zone events do not reconcile with the scalar retest pulses.
+    """
     scalar_pulses = sum(scalar_counts.values())
     selected_events = int(ledger["selected_by_scalar"].sum())
     if selected_events != scalar_pulses:
@@ -158,7 +171,12 @@ def _retest_event_counts(
 
 
 def _input_identity(cfg: DictConfig, symbol: str) -> dict[str, str]:
-    """Require local training M1 data to match the pinned raw-data manifest."""
+    """Require local training M1 data to match the pinned raw-data manifest.
+
+    Raises:
+        ValueError: If a training input is absent from the pinned manifest, or its size or content
+            content differs from it.
+    """
     manifest = json.loads(RAW_MANIFEST.read_text(encoding="utf-8"))
     spec = cfg.data.datasets.training
     relative = (Path(str(spec.raw_dir)) / str(spec.m1_files[symbol])).as_posix()
@@ -192,7 +210,12 @@ def build_ledger(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build a training-only per-zone order-block retest packet."""
+    """Build a training-only per-zone order-block retest packet.
+
+    Raises:
+        ValueError: If the configured training-only M1 input is empty.
+        FileExistsError: If ``output_dir`` exists and is not empty.
+    """
     source_hashes = _source_hashes()
     cfg.data.cache_dir = str(ROOT / "cache/order_block_zone_event_ledger")
     datasets = run_pipeline(cfg, datasets=["training"])
@@ -316,7 +339,7 @@ def build_ledger(
 
 
 def main() -> None:
-    """Run the configured local training-only event audit."""
+    """Build the order-block zone event ledger into its output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

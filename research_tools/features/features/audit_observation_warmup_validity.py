@@ -194,7 +194,11 @@ def build_audit_from_config(
     cache_dir: Path,
     regeneration_command: str,
 ) -> dict[str, Any]:
-    """Audit a resolved runtime config without serializing it through YAML."""
+    """Audit a resolved runtime config without serializing it through YAML.
+
+    Raises:
+        ValueError: If the configured training interval contains no M1 rows.
+    """
     cfg.data.cache_dir = str(cache_dir)
     datasets, ticks = _load_training_inputs(cfg)
     primary_symbol = str(cfg.data.primary)
@@ -350,6 +354,7 @@ def build_audit_from_config(
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the observation warm-up validity audit and return its exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

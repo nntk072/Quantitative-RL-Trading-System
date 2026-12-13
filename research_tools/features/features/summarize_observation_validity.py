@@ -38,6 +38,11 @@ REQUIRED_COLUMNS = {
 
 
 def _parse_bool(value: str, *, field: str) -> bool:
+    """Parse a ``true`` or ``false`` CSV field.
+
+    Raises:
+        ValueError: If the field is neither ``true`` nor ``false``.
+    """
     normalized = value.strip().lower()
     if normalized not in {"true", "false"}:
         raise ValueError(f"{field} must be true or false, got {value!r}")
@@ -45,6 +50,15 @@ def _parse_bool(value: str, *, field: str) -> bool:
 
 
 def _parse_row(row: dict[str, str], *, row_number: int) -> dict[str, Any]:
+    """Parse and validate one observation-validity CSV row.
+
+    Raises:
+        ValueError: If a count is not a non-negative integer, the finite and non-finite counts or
+            or the leading and interior counts do
+            not sum, the finite-zero count exceeds the finite count, the profile IDs are not a JSON
+            list of strings, or the group,
+            timeframe, or feature is blank.
+    """
     parsed: dict[str, Any] = dict(row)
     for column in (
         "sampled_rows",
@@ -90,7 +104,11 @@ def _parse_row(row: dict[str, str], *, row_number: int) -> dict[str, Any]:
 
 
 def summarize_rows(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
-    """Aggregate one observation-validity row per profile-group/feature key."""
+    """Aggregate one observation-validity row per profile-group/feature key.
+
+    Raises:
+        ValueError: If a profile-group feature key repeats.
+    """
     aggregates: dict[tuple[str, str], dict[str, Any]] = {}
     seen: set[tuple[str, str, str]] = set()
     for row_number, raw in enumerate(rows, start=2):
@@ -179,6 +197,7 @@ def summarize_rows(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
+    """Write ``data`` to ``path`` atomically through a temporary file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
@@ -193,6 +212,12 @@ def _atomic_write(path: Path, data: bytes) -> None:
 
 
 def build_report(input_path: Path, output_dir: Path) -> dict[str, Any]:
+    """Summarize an observation-validity CSV and write the report to ``output_dir``.
+
+    Raises:
+        ValueError: If the input is missing required columns, or a row is invalid (from
+            ``_parse_row``).
+    """
     input_bytes = input_path.read_bytes()
     input_sha256 = hashlib.sha256(input_bytes).hexdigest()
     with io.StringIO(input_bytes.decode("utf-8"), newline="") as stream:
@@ -298,6 +323,7 @@ def build_report(input_path: Path, output_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Summarize the observation-validity CSV from the command line and write the report."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

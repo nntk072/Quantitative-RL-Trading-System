@@ -46,6 +46,16 @@ def _parse_wall_clock(frame: pd.DataFrame) -> pd.Series:
 def build_coverage_audit(
     *, config_path: Path, output_dir: Path, symbol: str | None = None
 ) -> dict[str, Any]:
+    """Audit tick quote coverage against the training M1 minutes for one symbol.
+
+    Returns:
+        The coverage audit dict.
+
+    Raises:
+        ValueError: If the training M1 and tick files are not configured for the symbol, the
+            training interval has no M1 rows, or
+            the M1 index is not unique.
+    """
     cfg = load_config(config_path=config_path)
     dataset = cfg.data.datasets.training
     selected_symbol = symbol or str(cfg.data.primary)
@@ -176,6 +186,11 @@ def build_coverage_audit(
 
 
 def main() -> None:
+    """Write the tick quote coverage audit from the command line.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

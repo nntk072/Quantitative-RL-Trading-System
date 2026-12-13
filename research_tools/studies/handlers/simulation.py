@@ -10,7 +10,11 @@ from typing import Any
 
 
 def run_parity_checks(root: Path, study: Mapping[str, Any], output_dir: Path) -> dict[str, Any]:
-    """Execute declared simulator parity pytest paths as one bounded process."""
+    """Execute declared simulator parity pytest paths as one bounded process.
+
+    Raises:
+        ValueError: If the study does not register pytest paths for the parity checks.
+    """
     checks = study.get("checks")
     if (
         not isinstance(checks, list)

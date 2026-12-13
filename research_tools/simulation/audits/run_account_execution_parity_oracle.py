@@ -410,7 +410,11 @@ def run_stratified_parity_suite(scenarios_per_stratum: int = 24) -> dict[str, An
 
 
 def build_worked_real_trade_example(config_path: Path) -> dict[str, Any]:
-    """Generate one deterministic real-data trade trace on US100.cash without outcome selection."""
+    """Generate one deterministic real-data trade trace on US100.cash without outcome selection.
+
+    Raises:
+        RuntimeError: If the real-data trace lacks the training NY bars or TickBook.
+    """
     cfg = load_config(config_path=config_path)
     data = run_pipeline(cfg, datasets=["training"])
     sym = str(cfg.data.primary)
