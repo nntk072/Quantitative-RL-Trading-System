@@ -44,11 +44,16 @@ def volume_matches_symbol(symbol_info: object, volume: float) -> bool:
 def filling_type(symbol_info: object) -> int | None:
     """Choose a fill policy permitted by current symbol execution metadata.
 
+    Request and instant execution modes always map to fill-or-kill. Market
+    execution accepts fill-or-kill or immediate-or-cancel. Exchange execution
+    accepts those two and falls back to return.
+
     Args:
         symbol_info: Broker-provided execution and filling flags.
 
     Returns:
-        A permitted MT5 fill constant, or ``None`` if metadata is unsupported.
+        A permitted MT5 fill constant, or ``None`` if the metadata is missing,
+        non-integral, negative, or describes an unsupported execution mode.
     """
     filling = getattr(symbol_info, "filling_mode", None)
     execution = getattr(symbol_info, "trade_exemode", None)

@@ -8,18 +8,22 @@ class TradingData(ABC):
 
     @abstractmethod
     def get_data(self) -> pd.DataFrame:
-        """Fetch market bars for the adapter's configured symbol.
+        """Fetch the latest bars for the adapter's configured symbol.
+
+        Implementations return rows in chronological order, one per bar, with
+        at least ``open``, ``high``, ``low`` and ``close`` columns. An empty
+        frame means that no bars are available.
 
         Returns:
-            DataFrame returned by ``get_data``.
+            Bar frame ordered oldest to newest.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
     @abstractmethod
     def get_symbol(self) -> str:
-        """Return the symbol configured for this data source.
+        """Return the broker symbol that this data source serves.
 
         Returns:
-            Text returned by ``get_symbol``.
+            Broker symbol name.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body

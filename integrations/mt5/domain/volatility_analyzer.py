@@ -9,9 +9,10 @@ from integrations.mt5.domain.mt5_connection import ensure_mt5_logged_in
 
 
 class VolatilityAnalyzer:
-    """Analyze symbol volatility using ATR and related metrics.
+    """Rank MetaTrader symbols by ATR-based and return-based volatility.
 
-    Ranks symbols by volatility to identify the most volatile trading opportunities.
+    Each symbol gets a composite score that ``select_top_volatile_symbols`` uses
+    to pick the most volatile candidates.
     """
 
     def __init__(
@@ -23,15 +24,19 @@ class VolatilityAnalyzer:
         atr_period: int = 14,
         lookback_period: int = 20,
     ):
-        """Initialize the volatility analyzer.
+        """Log in to the terminal and store the ATR and lookback settings.
 
         Args:
-            login: MT5 account login
-            server: MT5 server name
-            password: MT5 account password
-            terminal_path: Path to MT5 terminal executable
-            atr_period: Period for ATR calculation (default: 14)
-            lookback_period: Number of periods to look back for volatility calculation (default: 20)
+            login: MT5 account login.
+            server: MT5 server name.
+            password: MT5 account password.
+            terminal_path: Path to the MetaTrader terminal executable.
+            atr_period: Number of true-range values averaged into each ATR value.
+            lookback_period: Number of trailing ATR values averaged into the reported ATR.
+
+        Raises:
+            ValueError: If ``login`` is not an integer account number.
+            RuntimeError: If the terminal fails to initialize or the login is rejected.
         """
         self.login = login
         self.server = server
@@ -48,13 +53,20 @@ class VolatilityAnalyzer:
         )
 
     def calculate_atr(self, df: pd.DataFrame) -> float:
-        """Calculate Average True Range (ATR) for the given dataframe.
+        """Compute the average true range over the trailing lookback window.
+
+        True range is the maximum of ``high - low``, ``|high - previous close|``,
+        and ``|low - previous close|``. Each ATR value is a simple moving average
+        of ``atr_period`` true-range values, not Wilder smoothing. The result is
+        the mean of the last ``lookback_period`` ATR values, or of all of them
+        when fewer exist.
 
         Args:
-            df: DataFrame with OHLC data
+            df: Bar frame with ``high``, ``low``, and ``close`` columns, oldest first.
 
         Returns:
-            Average ATR value over the lookback period
+            Mean ATR in price units. ``0.0`` when ``df`` has fewer than
+            ``atr_period + 1`` rows.
         """
         if len(df) < self.atr_period + 1:
             return 0.0
@@ -63,7 +75,6 @@ class VolatilityAnalyzer:
         low = df["low"].values
         close = df["close"].values
 
-        # Calculate True Range
         tr_list = []
         for i in range(1, len(df)):
             tr1 = high[i] - low[i]
@@ -72,13 +83,11 @@ class VolatilityAnalyzer:
             tr = max(tr1, tr2, tr3)
             tr_list.append(tr)
 
-        # Calculate ATR as simple moving average of TR
         atr_values = []
         for i in range(self.atr_period - 1, len(tr_list)):
             atr = np.mean(tr_list[i - self.atr_period + 1 : i + 1])
             atr_values.append(atr)
 
-            # Return average ATR over lookback period
         return float(
             np.mean(atr_values[-self.lookback_period :])
             if len(atr_values) >= self.lookback_period
@@ -88,22 +97,43 @@ class VolatilityAnalyzer:
     def calculate_volatility_metrics(
         self, symbol: str, timeframe: int = mt5.TIMEFRAME_H1
     ) -> dict[str, Any] | None:
-        """Calculate volatility metrics for a symbol.
+        """Fetch recent bars for one symbol and compute its volatility metrics.
+
+        Reads 1000 bars from MetaTrader position 0, which is the bar still
+        forming, so the newest bar is incomplete. Returns ``None`` when the
+        symbol cannot be selected, has no data, has fewer than
+        ``atr_period + lookback_period`` bars, or any step raises. Failures are
+        logged, not raised.
+
+        The returned dictionary has these keys:
+
+        - ``symbol``: the input symbol.
+        - ``atr``: the ATR from ``calculate_atr``, in price units.
+        - ``atr_percentage``: ``atr`` as a percentage of the current price.
+        - ``volatility``: sample standard deviation of simple close-to-close
+          returns, multiplied by ``sqrt(252)``. The 252 assumes daily returns, so
+          on intraday timeframes this is not an annualized volatility.
+        - ``price_range``: ``(max high - min low)`` over the bars, as a percentage
+          of the mean close.
+        - ``current_price``: mid of bid and ask, or the last close when no tick is available.
+        - ``score``: ``atr_percentage * 0.6 + volatility * 0.4``. The weights are
+          hard-coded and belong in configuration. ``volatility`` is a return
+          fraction while ``atr_percentage`` is in percent, so the second term
+          contributes little to the score.
 
         Args:
-            symbol: Trading symbol
-            timeframe: MT5 timeframe
+            symbol: Trading symbol.
+            timeframe: MetaTrader ``TIMEFRAME_*`` constant for the bars.
 
         Returns:
-            Dictionary with volatility metrics
+            Dictionary of the metrics above, or ``None`` when no metrics can be computed.
         """
         try:
-            # Select symbol
             if not mt5.symbol_select(symbol, True):
                 logger.warning(f"Symbol {symbol} not available")
                 return None
 
-                # Get historical data
+            # Warning: position 0 is the bar still forming, so ATR and returns include it.
             rates = mt5.copy_rates_from_pos(symbol, timeframe, 0, 1000)
             if rates is None or len(rates) == 0:
                 logger.warning(f"No data available for {symbol}")
@@ -116,21 +146,17 @@ class VolatilityAnalyzer:
                 logger.warning(f"Insufficient data for {symbol}")
                 return None
 
-                # Calculate ATR
             atr = self.calculate_atr(df)
 
-            # Calculate price range volatility (standard deviation of returns)
             returns = df["close"].pct_change().dropna()
-            volatility = returns.std() * np.sqrt(252) if len(returns) > 0 else 0.0  # Annualized
+            # Warning: sqrt(252) assumes one return per day. Intraday bars understate the scale.
+            volatility = returns.std() * np.sqrt(252) if len(returns) > 0 else 0.0
 
-            # Calculate price range percentage
             price_range = (df["high"].max() - df["low"].min()) / df["close"].mean() * 100
 
-            # Get current price
             tick = mt5.symbol_info_tick(symbol)
             current_price = (tick.bid + tick.ask) / 2 if tick else df["close"].iloc[-1]
 
-            # Normalize ATR by price (ATR percentage)
             atr_percentage = (atr / current_price * 100) if current_price > 0 else 0.0
 
             return {
@@ -140,7 +166,8 @@ class VolatilityAnalyzer:
                 "volatility": volatility,
                 "price_range": price_range,
                 "current_price": current_price,
-                "score": atr_percentage * 0.6 + volatility * 0.4,  # Combined score
+                # Warning: 0.6/0.4 are hard-coded weights and belong in configuration.
+                "score": atr_percentage * 0.6 + volatility * 0.4,
             }
         except Exception as e:
             logger.error(f"Error calculating volatility for {symbol}: {e}")
@@ -149,14 +176,17 @@ class VolatilityAnalyzer:
     def rank_symbols_by_volatility(
         self, symbols: list[str], timeframe: int = mt5.TIMEFRAME_H1
     ) -> list[dict[str, Any]]:
-        """Rank symbols by volatility (highest first).
+        """Compute metrics for each symbol and sort by score, highest first.
+
+        Symbols whose metrics are ``None`` are left out of the result.
 
         Args:
-            symbols: List of symbols to analyze
-            timeframe: MT5 timeframe for analysis
+            symbols: Symbols to analyze.
+            timeframe: MetaTrader ``TIMEFRAME_*`` constant used for every symbol.
 
         Returns:
-            List of symbol metrics sorted by volatility score (highest first)
+            Metric dictionaries from ``calculate_volatility_metrics``, sorted by
+            ``score`` in descending order.
         """
         results = []
 
@@ -165,7 +195,6 @@ class VolatilityAnalyzer:
             if metrics:
                 results.append(metrics)
 
-                # Sort by combined score (highest volatility first)
         results.sort(key=lambda x: x["score"], reverse=True)
 
         return results
@@ -177,20 +206,21 @@ class VolatilityAnalyzer:
         min_volatility_threshold: float = 0.0,
         timeframe: int = mt5.TIMEFRAME_H1,
     ) -> list[str]:
-        """Select top N most volatile symbols.
+        """Return up to ``max_symbols`` symbols whose score meets the threshold, highest first.
+
+        Logs the selection and the top metrics at INFO level.
 
         Args:
-            symbols: List of symbols to analyze
-            max_symbols: Maximum number of symbols to select (default: 3)
-            min_volatility_threshold: Minimum volatility score threshold
-            timeframe: MT5 timeframe for analysis
+            symbols: Symbols to analyze.
+            max_symbols: Maximum number of symbols to return.
+            min_volatility_threshold: Minimum ``score`` a symbol needs to be selected.
+            timeframe: MetaTrader ``TIMEFRAME_*`` constant used for the analysis.
 
         Returns:
-            List of top volatile symbol names
+            Selected symbol names, possibly fewer than ``max_symbols`` or empty.
         """
         ranked = self.rank_symbols_by_volatility(symbols, timeframe)
 
-        # Filter by threshold and take top N
         filtered = [r["symbol"] for r in ranked if r["score"] >= min_volatility_threshold]
         selected = filtered[:max_symbols]
 
@@ -204,13 +234,15 @@ class VolatilityAnalyzer:
         return selected
 
     def get_symbol_info(self, symbol: str) -> dict[str, Any] | None:
-        """Get basic information about a symbol.
+        """Return the broker metadata for a symbol.
 
         Args:
-            symbol: Trading symbol
+            symbol: Trading symbol.
 
         Returns:
-            Dictionary with symbol information
+            Dictionary with ``symbol``, ``name``, ``description``, ``currency_base``,
+            ``currency_profit``, ``trade_mode``, ``visible``, and ``select``, or
+            ``None`` when the symbol is unknown or the lookup raises.
         """
         try:
             symbol_info = mt5.symbol_info(symbol)
@@ -232,5 +264,10 @@ class VolatilityAnalyzer:
             return None
 
     def __del__(self) -> None:
-        """Cleanup MT5 connection."""
+        """Call ``mt5.shutdown()`` when the analyzer is garbage collected.
+
+        Warning: ``mt5.shutdown()`` closes the terminal connection for the whole
+        process. Other analyzers and managers that share it are affected when
+        this object is collected.
+        """
         mt5.shutdown()

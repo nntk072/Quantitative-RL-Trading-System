@@ -19,13 +19,20 @@ __all__ = list(_PUBLIC_EXPORTS)
 
 
 def __getattr__(name: str) -> Any:
-    """Import platform-dependent implementations on explicit use only.
+    """Resolve a public MetaTrader adapter lazily, importing its module on first access.
+
+    Importing this package does not import the ``MetaTrader5`` bindings. The
+    resolved object is cached in the module globals so later lookups bypass
+    this hook.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
+        name: Public export name, one of the keys of ``_PUBLIC_EXPORTS``.
 
     Returns:
-        Result of import platform-dependent implementations on explicit use only.
+        The resolved class or function exported under ``name``.
+
+    Raises:
+        AttributeError: If ``name`` is not a public export of this package.
     """
     target = _PUBLIC_EXPORTS.get(name)
     if target is None:
@@ -37,9 +44,9 @@ def __getattr__(name: str) -> Any:
 
 
 def __dir__() -> list[str]:
-    """Process the requested value.
+    """List module attributes together with the lazily exported names.
 
     Returns:
-        Values returned by ``__dir__``, in the declared order.
+        Sorted attribute names, including every entry in ``__all__``.
     """
     return sorted((*globals(), *__all__))

@@ -9,10 +9,13 @@ from integrations.mt5.risk_configuration import DEFAULT_MAX_TOTAL_RISK, DEFAULT_
 
 
 class RiskManager:
-    """Manage risk across multiple trading positions.
+    """Size MT5 positions from stop distance and risk budget, and gate entries on portfolio risk.
 
-    Calculates position sizes based on volatility and risk parameters.
-    Ensures total exposure doesn't exceed risk limits.
+    Sizing divides the risk budget by the per-lot stop risk plus a modeled
+    execution reserve. Entry checks compare the proposed risk, plus the reserve,
+    with per-symbol and aggregate limits. Open positions count at their broker
+    stop risk. A position without a usable stop counts as unknown, and any
+    unknown position makes the entry check refuse.
     """
 
     @property
@@ -48,12 +51,14 @@ class RiskManager:
         execution_slippage_points: float = 0.0,
         commission_per_lot: float = 0.0,
     ):
-        """Initialize the risk manager.
+        """Store the risk limits and execution-cost model.
 
         Args:
-            risk_per_symbol: Maximum risk per symbol as percentage of account balance (default: 1%)
-            max_total_risk: Maximum stop risk plus reserve across positions (default: 2%)
-            risk_per_symbol_usd_cap: Optional per-symbol ceiling for stop risk plus reserve.
+            risk_per_symbol: Per-symbol risk budget as a fraction of account balance.
+                The default ``0.01`` is 1%.
+            max_total_risk: Aggregate stop risk plus reserve as a fraction of balance.
+                The default ``0.02`` is 2%.
+            risk_per_symbol_usd_cap: Optional absolute per-symbol ceiling in account currency.
             execution_slippage_points: Adverse stop-slippage reserve in price points.
             commission_per_lot: Commission in account currency per lot per side.
         """
@@ -79,6 +84,10 @@ class RiskManager:
 
         Returns:
             Remaining modeled execution costs per lot in account currency.
+
+        Raises:
+            ValueError: If the tick size or tick value is not a positive finite number,
+                if a cost input is negative or non-finite, or if a cost input is boolean.
         """
         tick_size = float(getattr(symbol_info, "trade_tick_size", 0.0))
         tick_value = float(getattr(symbol_info, "trade_tick_value", 0.0))
@@ -128,10 +137,11 @@ class RiskManager:
         return reserve
 
     def get_account_balance(self) -> float:
-        """Get current account balance.
+        """Read the account balance from the terminal.
 
         Returns:
-            Account balance in account currency
+            Balance in account currency. ``0.0`` when the account info is missing,
+            non-numeric, or the call raises. Callers treat zero as unavailable.
         """
         try:
             account_info = mt5.account_info()
@@ -148,10 +158,11 @@ class RiskManager:
             return 0.0
 
     def get_account_equity(self) -> float:
-        """Get current account equity (balance + floating P/L).
+        """Read the account equity (balance plus floating P/L) from the terminal.
 
         Returns:
-            Account equity in account currency
+            Equity in account currency. ``0.0`` when the account info is missing,
+            non-numeric, or the call raises.
         """
         try:
             account_info = mt5.account_info()
@@ -169,15 +180,15 @@ class RiskManager:
 
     @staticmethod
     def _position_value(position: Any, name: str, default: Any = None) -> Any:
-        """Process value.
+        """Read a field from a position given as a dict, a named tuple, or an object.
 
         Args:
-            position: Position used by the operation described above.
-            name: Name used to identify the requested file, artifact, or item.
-            default: Default used by the operation described above.
+            position: Position record to read from.
+            name: Field name, such as ``symbol``, ``volume``, or ``sl``.
+            default: Value returned when the field is missing.
 
         Returns:
-            Result of process value.
+            The field value, or ``default``.
         """
         if isinstance(position, dict):
             return position.get(name, default)
@@ -188,14 +199,25 @@ class RiskManager:
 
     @staticmethod
     def _symbol_risk_units(symbol_info: Any, stop_loss_pips: float) -> tuple[float, float, float]:
-        """Return price distance, tick size and tick value for the configured stop.
+        """Convert the configured stop distance into a price distance and tick units.
+
+        One pip is ``10`` ticks for symbols with 3 or 5 digits and one tick
+        otherwise. The price distance is ``stop_loss_pips * tick_size * pip_ticks``.
+        Every caller that sizes, checks, or places a stop must use this conversion
+        so the broker stop matches the sized risk.
 
         Args:
-            symbol_info: Symbol info used by the operation described above.
-            stop_loss_pips: Numeric value used for the stop loss pips.
+            symbol_info: Broker symbol metadata with ``trade_tick_size``,
+                ``trade_tick_value``, and ``digits``.
+            stop_loss_pips: Stop distance in pips. Must be positive.
 
         Returns:
-            Values returned by ``_symbol_risk_units``, in the declared order.
+            Tuple of (price_distance, tick_size, tick_value).
+
+        Raises:
+            ValueError: If the tick size, tick value, or stop distance is boolean,
+                non-finite, or non-positive, if ``digits`` is boolean, or if ``digits``
+                is negative.
         """
         tick_size = float(getattr(symbol_info, "trade_tick_size", 0.0))
         tick_value = float(getattr(symbol_info, "trade_tick_value", 0.0))
@@ -220,16 +242,18 @@ class RiskManager:
 
     @staticmethod
     def _position_stop_risk(position: Any) -> float | None:
-        """Estimate an open position's dollar risk to its broker-side stop.
+        """Estimate an open position's account-currency risk to its broker-side stop.
 
-        A missing stop or incomplete broker metadata is unknown risk. Callers
-        must fail closed instead of substituting floating P/L for stop risk.
+        The risk is ``|open_price - sl| / tick_size * tick_value * volume``. A missing
+        stop or incomplete broker metadata is unknown risk. Callers must fail
+        closed instead of substituting floating P/L for stop risk.
 
         Args:
-            position: Position used by the operation described above.
+            position: Position record with ``symbol``, ``volume``, ``price_open``,
+                and ``sl`` fields.
 
         Returns:
-            Result of estimate an open position's dollar risk to its broker-side stop.
+            Stop risk in account currency, or ``None`` when it cannot be determined.
         """
         symbol = RiskManager._position_value(position, "symbol")
         volume = RiskManager._position_value(position, "volume")
@@ -272,16 +296,24 @@ class RiskManager:
         risk_amount: float | None = None,
         volatility_multiplier: float = 1.0,
     ) -> float:
-        """Calculate position size based on stop loss and risk amount.
+        """Size a position in lots so its stop risk plus execution reserve fits the budget.
+
+        The budget is ``risk_amount`` (default: ``risk_per_symbol * balance``),
+        capped by ``risk_per_symbol_usd_cap`` when set, then divided by
+        ``volatility_multiplier``. The per-lot cost is the stop risk plus the
+        entry and exit reserve. The raw size is rounded down to the symbol's
+        volume step and clamped to its maximum. Returns ``0.0`` on any validation
+        failure, on a missing terminal response, or on an exception. Errors are
+        logged, not raised. A raw size below the minimum volume also returns ``0.0``.
 
         Args:
-            symbol: Trading symbol
-            stop_loss_pips: Stop loss in pips (or points for non-forex)
-            risk_amount: Amount to risk (if None, uses risk_per_symbol * balance)
-            volatility_multiplier: Multiplier to adjust for volatility; higher values reduce size.
+            symbol: Trading symbol.
+            stop_loss_pips: Stop distance in pips. See ``_symbol_risk_units``.
+            risk_amount: Account-currency budget. ``None`` uses the default above.
+            volatility_multiplier: Divisor for the budget. Values above 1 reduce size.
 
         Returns:
-            Position size in lots
+            Position size in lots, aligned to the symbol's volume step.
         """
         try:
             if (
@@ -301,24 +333,20 @@ class RiskManager:
             ):
                 logger.warning("Invalid configured risk limits for %s", symbol)
                 return 0.0
-            # Select symbol
             if not mt5.symbol_select(symbol, True):
                 logger.error(f"Symbol {symbol} not available")
                 return 0.0
 
-                # Get symbol info
             symbol_info = mt5.symbol_info(symbol)
             if symbol_info is None:
                 logger.error(f"Failed to get symbol info for {symbol}")
                 return 0.0
 
-                # Get current price
             tick = mt5.symbol_info_tick(symbol)
             if tick is None:
                 logger.error(f"Failed to get tick for {symbol}")
                 return 0.0
 
-                # Calculate risk amount if not provided
             if risk_amount is None:
                 balance = self.get_account_balance()
                 risk_amount = balance * self.risk_per_symbol
@@ -340,14 +368,13 @@ class RiskManager:
                 logger.warning(f"Invalid risk amount or volatility multiplier for {symbol}")
                 return 0.0
 
-                # Adjust risk amount by volatility multiplier and use the same
-                # stop-distance conversion as order placement and risk checking.
+            # Invariant: the stop distance must come from _symbol_risk_units, the same conversion
+            # used by calculate_stop_loss_price and check_risk_limits, so sizing matches the stop.
             adjusted_risk = float(risk_amount) / float(volatility_multiplier)
             if self.risk_per_symbol_usd_cap is not None:
                 adjusted_risk = min(adjusted_risk, float(self.risk_per_symbol_usd_cap))
             price_diff, tick_size, tick_value = self._symbol_risk_units(symbol_info, stop_loss_pips)
 
-            # Calculate position size
             stop_risk_per_lot = (price_diff / tick_size) * tick_value
             reserve_per_lot = self._execution_reserve_per_lot(symbol_info, include_entry_costs=True)
             risk_per_lot = stop_risk_per_lot + reserve_per_lot
@@ -374,8 +401,8 @@ class RiskManager:
                 logger.warning(f"Risk budget cannot support minimum volume for {symbol}")
                 return 0.0
 
-                # Round down so broker volume quantization cannot increase planned
-                # stop risk beyond the configured cash budget.
+            # Warning: round down, never to nearest. Rounding up would let volume quantization
+            # push the planned stop risk above the configured cash budget.
             capped_size = min(raw_size, max_lot)
             min_volume = Decimal(str(min_lot))
             volume_step = Decimal(str(lot_step))
@@ -397,15 +424,23 @@ class RiskManager:
     def calculate_stop_loss_price(
         self, symbol: str, position_type: int, stop_loss_pips: float
     ) -> float:
-        """Build the broker-side SL using the same distance used for sizing.
+        """Return the broker-side stop price, using the same distance as sizing.
+
+        A BUY stop is the current ask minus the distance. A SELL stop is the
+        current bid plus the distance. The price is rounded to the symbol's digits.
 
         Args:
-            symbol: Text or path value identifying the symbol.
-            position_type: Numeric value used for the position type.
-            stop_loss_pips: Numeric value used for the stop loss pips.
+            symbol: Trading symbol.
+            position_type: ``mt5.ORDER_TYPE_BUY`` or ``mt5.ORDER_TYPE_SELL``.
+            stop_loss_pips: Stop distance in pips. See ``_symbol_risk_units``.
 
         Returns:
-            Numeric result returned by ``calculate_stop_loss_price``.
+            Stop price in the symbol's quote currency.
+
+        Raises:
+            ValueError: If the symbol is not selectable, the symbol or quote is missing,
+                a boolean value appears in the metadata or quote, the order type is
+                unsupported, or the resulting stop price is not positive and finite.
         """
         if not mt5.symbol_select(symbol, True):
             raise ValueError(f"Symbol {symbol} not available")
@@ -436,13 +471,28 @@ class RiskManager:
         return float(round(stop_price, digits))
 
     def get_total_exposure(self, symbols: list[str] | None = None) -> dict[str, Any]:
-        """Get stop risk and modeled execution reserve across open positions.
+        """Summarize open-position stop risk, execution reserve, and P/L.
+
+        Stop risk and reserve are summed only over positions whose both values
+        are known. Each position with an unknown value adds 1 to
+        ``risk_unknown_positions`` and is left out of the risk totals. Volume and
+        profit are summed over all selected positions.
+
+        A failed ``positions_get``, or any exception while reading the positions,
+        returns zeroed totals with ``query_failed`` set to True and
+        ``risk_unknown_positions`` set to 1. Callers must treat that as unknown
+        risk, not as zero.
 
         Args:
-            symbols: Optional list of symbols to filter by
+            symbols: Optional symbol filter. ``None`` or an empty list selects all positions.
 
         Returns:
-            Exposure metrics keep broker-stop risk separate from execution reserve.
+            Dictionary with ``total_positions``, ``total_volume``, ``total_profit``,
+            ``total_open_risk``, ``total_open_execution_reserve``,
+            ``total_open_risk_with_reserve``, ``risk_unknown_positions``,
+            ``query_failed``, and ``symbols``. ``symbols`` maps each symbol to its
+            ``positions``, ``volume``, ``profit``, ``open_risk``,
+            ``execution_reserve``, and ``risk_with_reserve``.
         """
         try:
             positions = mt5.positions_get()
@@ -549,15 +599,26 @@ class RiskManager:
     def check_risk_limits(
         self, symbol: str, proposed_position_size: float, stop_loss_pips: float
     ) -> tuple[bool, str]:
-        """Check if proposed position would exceed risk limits.
+        """Decide whether a proposed entry fits the per-symbol and aggregate risk limits.
+
+        Checks run in this order, and the first failure decides the result:
+
+        1. Balance is positive and finite. Configured limits and the proposed
+           size are valid.
+        2. Proposed stop risk plus reserve is at most ``risk_per_symbol`` of
+           balance, or at most the USD cap when that is lower.
+        3. No open position has unknown stop risk, and the existing risk plus
+           the proposed risk is at most ``max_total_risk`` of balance.
+
+        Any exception returns ``(False, message)``. The method never raises.
 
         Args:
-            symbol: Trading symbol
-            proposed_position_size: Proposed position size in lots
-            stop_loss_pips: Stop loss in pips
+            symbol: Trading symbol.
+            proposed_position_size: Proposed volume in lots.
+            stop_loss_pips: Stop distance in pips. See ``_symbol_risk_units``.
 
         Returns:
-            Tuple of (is_allowed, reason_message)
+            Tuple of (is_allowed, reason_message).
         """
         try:
             balance = self.get_account_balance()
@@ -586,7 +647,6 @@ class RiskManager:
             ):
                 return False, "Configured absolute per-symbol risk cap is invalid"
 
-                # Calculate risk for this position
             symbol_info = mt5.symbol_info(symbol)
             if symbol_info is None:
                 return False, f"Symbol {symbol} not found"
@@ -603,7 +663,6 @@ class RiskManager:
             if self.risk_per_symbol_usd_cap is not None:
                 position_limit_usd = min(position_limit_usd, float(self.risk_per_symbol_usd_cap))
 
-            # Check per-symbol risk limit
             if position_risk_with_reserve > position_limit_usd:
                 return (
                     False,
@@ -613,7 +672,6 @@ class RiskManager:
                     f"(${position_limit_usd:.2f}; {position_risk_percent:.2%} of balance)",
                 )
 
-                # Check total risk across all positions
             exposure = self.get_total_exposure()
             if exposure.get("query_failed") or exposure.get("risk_unknown_positions", 0):
                 return False, "Existing position stop risk is unknown; refusing additional exposure"
@@ -640,16 +698,20 @@ class RiskManager:
             return False, f"Error checking risk limits: {e}"
 
     def get_volatility_multiplier(self, atr_percentage: float, base_atr: float = 1.0) -> float:
-        """Calculate the volatility multiplier for position sizing.
+        """Return the sizing multiplier for an ATR percentage, clamped to 0.5 through 2.0.
 
-        Higher volatility = smaller position size.
+        The raw value is ``base_atr / max(atr_percentage, 0.1)``. A higher ATR gives
+        a smaller multiplier, which divides the risk budget and so shrinks the
+        position. A zero ``base_atr`` is replaced by 1.0. The 0.1 floor and the
+        0.5 and 2.0 clamp bounds are hard-coded and belong in configuration.
 
         Args:
-            atr_percentage: ATR as percentage of price
-            base_atr: Base ATR percentage for normalization (default: 1.0%)
+            atr_percentage: ATR as a percentage of price, in percent units.
+            base_atr: Reference ATR percentage. The default ``1.0`` is 1%.
 
         Returns:
-            Multiplier (typically 0.5 to 2.0)
+            Multiplier from 0.5 to 2.0. Returns ``0.0`` for boolean, non-numeric,
+            non-finite, or negative input, which makes sizing fail closed.
         """
         if self._is_boolean_number(atr_percentage) or self._is_boolean_number(base_atr):
             logger.warning("Boolean ATR input cannot determine a safe position-size multiplier")
@@ -671,11 +733,8 @@ class RiskManager:
         if base_value == 0.0:
             base_value = 1.0
 
-            # If ATR is higher than base, reduce position size
-            # If ATR is lower than base, increase position size (up to 2x)
         multiplier = base_value / max(atr_value, 0.1)
 
-        # Clamp between 0.5 and 2.0
         multiplier = max(0.5, min(2.0, multiplier))
 
         return multiplier

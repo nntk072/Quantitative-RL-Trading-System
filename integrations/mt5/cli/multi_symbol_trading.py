@@ -1,7 +1,16 @@
-"""Live multi-symbol trading application for the MetaTrader integration.
+"""Multi-symbol MetaTrader application: select volatile symbols and run the robot on a schedule.
 
-This script implements live trading with 1-3 high volatility symbols using
-multiple strategies: Crossover, SMC (Smart Money Concepts), and Trend Breakout.
+Importing this module runs ``load_dotenv()`` and ``configure_logging()``, and
+reads the environment variables below into module constants. Configuration
+comes from the environment: ``MT5_TERMINAL_PATH``, ``LOGIN``, ``PASSWORD``,
+``SERVER``, ``TRADING_INTERVAL_MINUTES`` (default 60), ``MAX_SYMBOLS`` (default
+2), ``STRATEGY_TYPE`` (``crossover``, ``smc``, ``trend_breakout``, or
+``combined``; the default is ``combined``), and ``PAPER_TRADING`` (anything but
+``false`` means paper). Symbols and volatility settings come from
+``config/symbols_config.yaml``.
+
+Only paper trading is allowed. ``initialize_trading_system`` raises when
+``PAPER_TRADING`` is false.
 """
 
 import argparse
@@ -33,24 +42,22 @@ from integrations.mt5.robot.multi_symbol_robot import MultiSymbolRobot
 load_dotenv()
 configure_logging()
 
-# MT5 Configuration
 TERMINAL_PATH = os.getenv("MT5_TERMINAL_PATH", r"C:\Program Files\MetaTrader 5\terminal64.exe")
 LOGIN = os.getenv("LOGIN", "")
 PASSWORD = os.getenv("PASSWORD", "")
 SERVER = os.getenv("SERVER", "")
 
-# Trading Configuration
 TRADING_INTERVAL_MINUTES = int(os.getenv("TRADING_INTERVAL_MINUTES", "60"))
 MAX_SYMBOLS = int(os.getenv("MAX_SYMBOLS", "2"))
-STRATEGY_TYPE = os.getenv("STRATEGY_TYPE", "combined")  # crossover, smc, trend_breakout, combined
+STRATEGY_TYPE = os.getenv("STRATEGY_TYPE", "combined")
 PAPER_TRADING = os.getenv("PAPER_TRADING", "true").strip().lower() != "false"
 
 
 def load_config() -> dict[str, Any]:
-    """Load configuration from YAML file.
+    """Load ``config/symbols_config.yaml`` from the repository root.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Parsed YAML mapping. Empty when the file is missing or empty.
     """
     repository_root = Path(__file__).resolve().parents[3]
     config_path = repository_root / "config" / "symbols_config.yaml"
@@ -66,39 +73,47 @@ def load_config() -> dict[str, Any]:
 
 
 def get_symbol_candidates(config: dict[str, Any]) -> list[str]:
-    """Get symbol candidates from config.
+    """Collect the unique symbols from every list-valued ``symbol_categories`` entry.
+
+    Non-list category values are ignored. The first occurrence of each symbol
+    sets its position, so the order follows the category order in the config.
 
     Args:
-        config: Configuration values used by this operation.
+        config: Parsed symbols configuration.
 
     Returns:
-        Values returned by ``get_symbol_candidates``, in the declared order.
+        De-duplicated symbol names, in first-seen order. Empty when the config
+        has no ``symbol_categories``.
     """
     candidates = []
 
     if "symbol_categories" in config:
         categories = config["symbol_categories"]
 
-        # Add symbols from all categories
         for _, symbols in categories.items():
             if isinstance(symbols, list):
                 candidates.extend(symbols)
 
-                # Remove duplicates
     candidates = list(dict.fromkeys(candidates))
 
     return candidates
 
 
 def select_volatile_symbols(candidates: list[str], max_symbols: int = 3) -> list[str]:
-    """Select top volatile symbols.
+    """Pick the most volatile candidates, or fall back to the first candidates on error.
+
+    Reads ``volatility_config.min_volatility_threshold`` (default 0.5) from the
+    config, then calls ``VolatilityAnalyzer.select_top_volatile_symbols``. If the
+    analysis raises, the error is logged and the first ``max_symbols`` candidates
+    are returned unranked, with no volatility check. The robot then trades them.
 
     Args:
-        candidates: Items supplied for the candidates, in input order.
-        max_symbols: Numeric value used for the max symbols.
+        candidates: Candidate symbols, in preference order.
+        max_symbols: Maximum number of symbols to return.
 
     Returns:
-        Values returned by ``select_volatile_symbols``, in the declared order.
+        Selected symbols. The list is empty when no candidate meets the threshold,
+        and ``initialize_trading_system`` then raises.
     """
     logger.info(f"Analyzing volatility for {len(candidates)} symbol candidates...")
 
@@ -107,12 +122,10 @@ def select_volatile_symbols(candidates: list[str], max_symbols: int = 3) -> list
             login=LOGIN, server=SERVER, password=PASSWORD, terminal_path=TERMINAL_PATH
         )
 
-        # Get volatility config
         config = load_config()
         volatility_config = config.get("volatility_config", {})
         min_threshold = volatility_config.get("min_volatility_threshold", 0.5)
 
-        # Select top volatile symbols
         selected = analyzer.select_top_volatile_symbols(
             symbols=candidates, max_symbols=max_symbols, min_volatility_threshold=min_threshold
         )
@@ -121,19 +134,19 @@ def select_volatile_symbols(candidates: list[str], max_symbols: int = 3) -> list
 
     except Exception as e:
         logger.exception(f"Error selecting volatile symbols: {e}")
-        # Fallback to first few candidates
         return candidates[:max_symbols]
 
 
 def create_strategy(data_source: MT5Data, strategy_type: str) -> TradingStrategy:
-    """Create strategy instance based on type.
+    """Instantiate the strategy named by ``strategy_type`` for one data source.
 
     Args:
-        data_source: Data source used by the operation described above.
-        strategy_type: Text or path value identifying the strategy type.
+        data_source: Data source the strategy reads.
+        strategy_type: One of ``"crossover"``, ``"smc"``, ``"trend_breakout"``, or
+            ``"combined"``. Any other value logs a warning and selects ``combined``.
 
     Returns:
-        Result of create strategy instance based on type.
+        A strategy instance.
     """
     if strategy_type == "crossover":
         return CrossOverStrategy(data_source)
@@ -149,10 +162,21 @@ def create_strategy(data_source: MT5Data, strategy_type: str) -> TradingStrategy
 
 
 def initialize_trading_system() -> MultiSymbolRobot:
-    """Initialize the complete trading system.
+    """Build the symbol manager, strategies, risk manager, trader, and robot from configuration.
+
+    Steps: read the candidates, select volatile symbols, create the symbol
+    manager on the configured timeframe, refresh volatility metrics, create one
+    strategy per symbol that has a data source, then build the risk manager
+    (``trading_config`` keys ``risk_per_symbol`` and ``max_total_risk``, with
+    fallbacks of 0.02 and 0.05) and the robot in the ``PAPER_TRADING`` mode.
 
     Returns:
-        Result of initialize the complete trading system.
+        A configured ``MultiSymbolRobot`` in paper mode.
+
+    Raises:
+        RuntimeError: If ``PAPER_TRADING`` is false. Live trading is not available
+            until training-equivalent account-loss guardrails exist.
+        ValueError: If the config lists no symbol candidates, or no symbols are selected.
     """
     if not PAPER_TRADING:
         raise RuntimeError(
@@ -166,7 +190,6 @@ def initialize_trading_system() -> MultiSymbolRobot:
 
     config = load_config()
 
-    # Get symbol candidates
     candidates = get_symbol_candidates(config)
     if not candidates:
         logger.error("No symbol candidates found in config")
@@ -174,7 +197,6 @@ def initialize_trading_system() -> MultiSymbolRobot:
 
     logger.info(f"Found {len(candidates)} symbol candidates")
 
-    # Select volatile symbols
     selected_symbols = select_volatile_symbols(candidates, MAX_SYMBOLS)
     if not selected_symbols:
         logger.error("No symbols selected")
@@ -182,7 +204,6 @@ def initialize_trading_system() -> MultiSymbolRobot:
 
     logger.info(f"Selected {len(selected_symbols)} symbols: {selected_symbols}")
 
-    # Get timeframe from config
     volatility_config = config.get("volatility_config", {})
     timeframe_str = volatility_config.get("timeframe", "H1")
     timeframe_map = {
@@ -196,7 +217,6 @@ def initialize_trading_system() -> MultiSymbolRobot:
     }
     timeframe = timeframe_map.get(timeframe_str, mt5.TIMEFRAME_H1)
 
-    # Initialize symbol manager
     symbol_manager = MultiSymbolManager(
         login=LOGIN,
         server=SERVER,
@@ -206,13 +226,11 @@ def initialize_trading_system() -> MultiSymbolRobot:
         timeframe=timeframe,
     )
 
-    # Update volatility metrics
     analyzer = VolatilityAnalyzer(
         login=LOGIN, server=SERVER, password=PASSWORD, terminal_path=TERMINAL_PATH
     )
     symbol_manager.update_volatility_metrics(analyzer)
 
-    # Create strategies for each symbol
     strategies: dict[str, TradingStrategy] = {}
     for symbol in selected_symbols:
         data_source = symbol_manager.get_data_source(symbol)
@@ -220,17 +238,14 @@ def initialize_trading_system() -> MultiSymbolRobot:
             strategies[symbol] = create_strategy(data_source, STRATEGY_TYPE)
             logger.info(f"Created {STRATEGY_TYPE} strategy for {symbol}")
 
-            # Initialize risk manager
     trading_config = config.get("trading_config", {})
     risk_per_symbol = trading_config.get("risk_per_symbol", 0.02)
     max_total_risk = trading_config.get("max_total_risk", 0.05)
 
     risk_manager = RiskManager(risk_per_symbol=risk_per_symbol, max_total_risk=max_total_risk)
 
-    # Initialize trader
     trader = MT5Trader()
 
-    # Initialize robot
     robot = MultiSymbolRobot(
         symbol_manager=symbol_manager,
         trader=trader,
@@ -254,15 +269,19 @@ def initialize_trading_system() -> MultiSymbolRobot:
 
 
 class TradingSystem:
-    """Manages the trading system lifecycle."""
+    """Own the robot instance and the scheduler that runs its trading cycles."""
 
     def __init__(self) -> None:
-        """Initialize TradingSystem and its owned state."""
+        """Create an empty system with a ``sched`` scheduler on wall-clock time."""
         self.robot_instance: MultiSymbolRobot | None = None
         self.scheduler = sched.scheduler(time.time, time.sleep)
 
     def run_trading_cycle(self) -> None:
-        """Run a single trading cycle."""
+        """Run one robot cycle and log its status.
+
+        Logs an error and returns when the robot is not initialized. Exceptions
+        are logged and not raised, so the scheduler keeps running.
+        """
         try:
             logger.info("=" * 80)
             logger.info(f"Starting trading cycle at {time.strftime('%Y-%m-%d %H:%M:%S')}")
@@ -272,10 +291,8 @@ class TradingSystem:
                 logger.error("Robot not initialized")
                 return
 
-                # Execute trading
             self.robot_instance.trade()
 
-            # Log status
             status = self.robot_instance.get_status()
             logger.info(
                 f"Status: {status['total_positions']} positions, "
@@ -289,38 +306,54 @@ class TradingSystem:
             logger.exception(f"Error in trading cycle: {e}")
 
     def schedule_trading(self) -> None:
-        """Schedule the next trading cycle."""
+        """Run one cycle, then queue the next one ``TRADING_INTERVAL_MINUTES`` later.
+
+        The next run is queued after the current cycle finishes, so a slow cycle
+        delays every later cycle.
+        """
         self.run_trading_cycle()
         self.scheduler.enter(TRADING_INTERVAL_MINUTES * 60, 1, self.schedule_trading)
 
     def start_scheduler(self) -> None:
-        """Start the trading scheduler."""
+        """Start the scheduler loop in a daemon thread.
+
+        The first cycle is queued at zero delay. The thread is marked daemon, so
+        it does not keep the process alive.
+
+        Returns:
+            The started daemon thread. The annotation is ``None``, so callers
+            should not depend on the value.
+        """
         self.scheduler.enter(0, 1, self.schedule_trading)
         t = threading.Thread(target=self.scheduler.run, daemon=True)
         t.start()
         return t  # type: ignore[return-value]
 
     def start(self, *, once: bool = False) -> None:
-        """Start the trading system.
+        """Initialize the system, run a first cycle, and optionally keep trading on a schedule.
+
+        When ``once`` is true, the method returns after the first cycle. Otherwise
+        it starts the scheduler thread and blocks until Ctrl+C. Initialization
+        and other unexpected errors are logged and re-raised.
 
         Args:
-            once: Whether to enable or require the once.
+            once: If True, run a single trading cycle and return without starting the scheduler.
+
+        Raises:
+            Exception: Any error from ``initialize_trading_system`` or from the
+                start-up path is logged as fatal and then re-raised.
         """
         try:
-            # Initialize trading system
             self.robot_instance = initialize_trading_system()
 
-            # Run initial trading cycle
             logger.info("Running initial trading cycle...")
             self.run_trading_cycle()
             if once:
                 return
 
-                # Start scheduler
             logger.info(f"Starting scheduler (every {TRADING_INTERVAL_MINUTES} minutes)...")
             self.start_scheduler()
 
-            # Keep main thread alive
             logger.info("Trading system is running. Press Ctrl+C to stop.")
             try:
                 while True:
@@ -334,7 +367,7 @@ class TradingSystem:
 
 
 def main() -> None:
-    """Run one trading cycle or start the recurring scheduler."""
+    """Parse ``--once``, then run one cycle or start the recurring scheduler."""
     parser = argparse.ArgumentParser(description="Run multi-symbol MT5 trading.")
     parser.add_argument("--once", action="store_true", help="Run one cycle and exit.")
     args = parser.parse_args()

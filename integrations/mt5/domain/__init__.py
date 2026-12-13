@@ -1,3 +1,9 @@
+"""MetaTrader domain implementations: data sources, strategies, risk, and execution.
+
+Importing this package imports the ``MetaTrader5`` bindings. Import the
+``integrations.mt5`` package instead when the broker dependency must stay lazy.
+"""
+
 from integrations.mt5.domain.data_sources.mt5_data import MT5Data
 from integrations.mt5.domain.multi_symbol_manager import MultiSymbolManager
 from integrations.mt5.domain.risk_manager import RiskManager

@@ -5,65 +5,66 @@ from integrations.mt5.domain.signal import Signal
 
 
 class SMCStrategy(TradingStrategy):
-    """Smart Money Concepts (SMC) Strategy.
+    """Smart Money Concepts strategy built on order blocks, fair value gaps, and swing structure.
 
-    This strategy identifies:
-    - Order Blocks (supply/demand zones)
-    - Liquidity zones (stop hunts)
-    - Market structure breaks
-    - Fair Value Gaps (FVG)
+    Implemented components:
+
+    - Order blocks: a large-bodied candle whose next bar has a small range.
+    - Fair value gaps (FVG): a three-bar price gap.
+    - Market structure: a count of higher or lower highs and lows over recent rolling windows.
+    - EMA confirmation: 9- and 21-period exponential averages of the close.
+
+    Liquidity zones are not implemented.
     """
 
     def __init__(
         self, trading_data: TradingData, order_block_periods: int = 20, fvg_lookback: int = 3
     ) -> None:
-        """Initialize SMC Strategy.
+        """Store the data source and the lookback windows used by the signal rules.
 
         Args:
-            trading_data: Data source for trading
-            order_block_periods: Number of periods to look back for order blocks
-            fvg_lookback: Number of periods to look back for Fair Value Gaps
+            trading_data: Data source that supplies the bars.
+            order_block_periods: Number of trailing bars that count as recent order blocks.
+                Also the first bar index scanned for order blocks.
+            fvg_lookback: Number of trailing bars that count as recent fair value gaps.
         """
         self.data = trading_data
         self.order_block_periods = order_block_periods
         self.fvg_lookback = fvg_lookback
 
     def identify_order_blocks(self, df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
-        """Identify bullish and bearish order blocks.
+        """Flag bullish and bearish order-block candles.
 
-        Order blocks are areas where institutional traders placed large orders.
-        - Bullish order block: Strong bullish candle followed by consolidation
-        - Bearish order block: Strong bearish candle followed by consolidation
+        A bullish block is a bullish candle (close above open) whose body is more
+        than 60% of its high-low range, and whose next bar has a range below 50%
+        of that candle's range. A bearish block is the mirror image with a bearish
+        candle. Bars with a zero range are never flagged. The scan starts at
+        index ``order_block_periods``, and the last bar is never flagged because
+        it has no next bar.
 
         Args:
-            df: Input DataFrame supplying the rows used by this calculation.
+            df: Bar frame with ``open``, ``high``, ``low``, and ``close`` columns.
 
         Returns:
-            Tuple of (bullish_blocks, bearish_blocks) as boolean series
+            Tuple of (bullish_blocks, bearish_blocks) as boolean series aligned to ``df.index``.
         """
         bullish_blocks = pd.Series([False] * len(df), index=df.index)
         bearish_blocks = pd.Series([False] * len(df), index=df.index)
 
         for i in range(self.order_block_periods, len(df)):
-            # Look for strong bullish candle
             if df.iloc[i]["close"] > df.iloc[i]["open"]:
                 body_size = abs(df.iloc[i]["close"] - df.iloc[i]["open"])
                 candle_range = df.iloc[i]["high"] - df.iloc[i]["low"]
 
-                # Strong bullish candle (body > 60% of range)
-                # Check if followed by consolidation or small moves
                 if (body_size > 0.6 * candle_range and candle_range > 0) and i < len(df) - 1:
                     next_candle_range = df.iloc[i + 1]["high"] - df.iloc[i + 1]["low"]
                     if next_candle_range < 0.5 * candle_range:
                         bullish_blocks.iloc[i] = True
 
-                        # Look for strong bearish candle
             if df.iloc[i]["close"] < df.iloc[i]["open"]:
                 body_size = abs(df.iloc[i]["close"] - df.iloc[i]["open"])
                 candle_range = df.iloc[i]["high"] - df.iloc[i]["low"]
 
-                # Strong bearish candle (body > 60% of range)
-                # Check if followed by consolidation
                 if (body_size > 0.6 * candle_range and candle_range > 0) and i < len(df) - 1:
                     next_candle_range = df.iloc[i + 1]["high"] - df.iloc[i + 1]["low"]
                     if next_candle_range < 0.5 * candle_range:
@@ -72,17 +73,20 @@ class SMCStrategy(TradingStrategy):
         return bullish_blocks, bearish_blocks
 
     def identify_fair_value_gaps(self, df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
-        """Identify bullish and bearish Fair Value Gaps (FVG).
+        """Flag bullish and bearish three-bar fair value gaps.
 
-        FVG occurs when there's a gap between candles that gets filled later.
-        - Bullish FVG: Gap between low of previous candle and high of next candle
-        - Bearish FVG: Gap between high of previous candle and low of next candle
+        For the middle bar at index ``i``, a bullish FVG requires both the middle
+        bar's low and the next bar's low to sit above the previous bar's high.
+        That leaves an empty price band between the previous high and the next low.
+        A bearish FVG is the mirror image, using the previous low and the next high.
+        The flag is set on the middle bar. The scan covers indices 1 through
+        ``len(df) - 2``, so the first and last bars are never flagged.
 
         Args:
-            df: Input DataFrame supplying the rows used by this calculation.
+            df: Bar frame with ``high`` and ``low`` columns.
 
         Returns:
-            Tuple of (bullish_fvg, bearish_fvg) as boolean series
+            Tuple of (bullish_fvg, bearish_fvg) as boolean series aligned to ``df.index``.
         """
         bullish_fvg = pd.Series([False] * len(df), index=df.index)
         bearish_fvg = pd.Series([False] * len(df), index=df.index)
@@ -95,43 +99,45 @@ class SMCStrategy(TradingStrategy):
             next_high = df.iloc[i + 1]["high"]
             next_low = df.iloc[i + 1]["low"]
 
-            # Bullish FVG: gap between prev_low and next_high
             if next_low > prev_high and curr_low > prev_high:
                 bullish_fvg.iloc[i] = True
 
-                # Bearish FVG: gap between prev_high and next_low
             if next_high < prev_low and curr_high < prev_low:
                 bearish_fvg.iloc[i] = True
 
         return bullish_fvg, bearish_fvg
 
     def identify_market_structure(self, df: pd.DataFrame) -> str:
-        """Identify market structure (trend direction).
+        """Classify recent swing structure as bullish, bearish, or neutral.
+
+        The high and low series are each smoothed with a 5-bar rolling max and
+        min. Over the last 10 smoothed values, bullish needs at least 3 higher
+        highs and at least 3 higher lows among the 9 consecutive comparisons.
+        Bearish needs the same count of lower highs and lower lows. Anything else
+        is neutral. The check is a count of comparisons. It does not detect
+        confirmed structure breaks.
 
         Args:
-            df: Input DataFrame supplying the rows used by this calculation.
+            df: Bar frame with ``high`` and ``low`` columns.
 
         Returns:
-            'bullish', 'bearish', or 'neutral'
+            ``"bullish"``, ``"bearish"``, or ``"neutral"``. Frames shorter than 20 bars
+            are neutral.
         """
         if len(df) < 20:
             return "neutral"
 
-            # Use higher highs and higher lows for bullish
-            # Use lower highs and lower lows for bearish
         highs = df["high"].rolling(window=5).max()
         lows = df["low"].rolling(window=5).min()
 
         recent_highs = highs.iloc[-10:].values
         recent_lows = lows.iloc[-10:].values
 
-        # Check for higher highs
         higher_highs = sum(
             recent_highs[i] > recent_highs[i - 1] for i in range(1, len(recent_highs))
         )
         higher_lows = sum(recent_lows[i] > recent_lows[i - 1] for i in range(1, len(recent_lows)))
 
-        # Check for lower highs
         lower_highs = sum(
             recent_highs[i] < recent_highs[i - 1] for i in range(1, len(recent_highs))
         )
@@ -145,10 +151,24 @@ class SMCStrategy(TradingStrategy):
             return "neutral"
 
     def signal(self) -> tuple[str, Signal]:
-        """Generate trading signal based on SMC concepts.
+        """Return BUY or SELL from order blocks or FVGs, structure, and EMA position.
+
+        Evaluated in this order on the last bar of the frame from ``get_data``
+        (see ``MT5Data.get_data``, where that bar is still forming):
+
+        1. BUY when structure is bullish, a bullish block or FVG falls in the recent
+           windows, and the close is above the 9-period EMA. Only the fast EMA is
+           checked, not the 21-period EMA.
+        2. SELL when structure is bearish, a bearish block or FVG falls in the recent
+           windows, and the close is not above the 9-period EMA.
+        3. BUY when the 9-period EMA crosses above the 21-period EMA on the last bar and
+           a bullish block or FVG is recent.
+        4. SELL when the 9-period EMA crosses below the 21-period EMA on the last bar and
+           a bearish block or FVG is recent.
 
         Returns:
-            Tuple of (symbol, signal)
+            Tuple of (symbol, signal). NONE when the frame has fewer than
+            ``order_block_periods + 5`` bars or no rule matches.
         """
         df: pd.DataFrame = self.data.get_data()
 
@@ -156,44 +176,35 @@ class SMCStrategy(TradingStrategy):
             symbol = self.data.get_symbol()
             return symbol, Signal.NONE
 
-            # Identify order blocks
         bullish_blocks, bearish_blocks = self.identify_order_blocks(df)
 
-        # Identify Fair Value Gaps
         bullish_fvg, bearish_fvg = self.identify_fair_value_gaps(df)
 
-        # Identify market structure
         market_structure = self.identify_market_structure(df)
 
-        # Calculate EMA for trend confirmation
         ema_fast = df["close"].ewm(span=9, adjust=False).mean()
         ema_slow = df["close"].ewm(span=21, adjust=False).mean()
 
-        # Recent order blocks and FVGs
         recent_bullish_blocks = bullish_blocks.iloc[-self.order_block_periods :].any()
         recent_bearish_blocks = bearish_blocks.iloc[-self.order_block_periods :].any()
         recent_bullish_fvg = bullish_fvg.iloc[-self.fvg_lookback :].any()
         recent_bearish_fvg = bearish_fvg.iloc[-self.fvg_lookback :].any()
 
-        # Current price position
         current_price = df["close"].iloc[-1]
         price_above_ema_fast = current_price > ema_fast.iloc[-1]
 
         symbol = self.data.get_symbol()
 
-        # Buy signal: Bullish structure + bullish order block/FVG + price above EMAs
         if market_structure == "bullish" and (
             (recent_bullish_blocks or recent_bullish_fvg) and price_above_ema_fast
         ):
             return symbol, Signal.BUY
 
-            # Sell signal: Bearish structure + bearish order block/FVG + price below EMAs
         if market_structure == "bearish" and (
             (recent_bearish_blocks or recent_bearish_fvg) and not price_above_ema_fast
         ):
             return symbol, Signal.SELL
 
-            # Additional confirmation: EMA crossover
         if (ema_fast.iloc[-1] > ema_slow.iloc[-1] and ema_fast.iloc[-2] <= ema_slow.iloc[-2]) and (
             recent_bullish_blocks or recent_bullish_fvg
         ):

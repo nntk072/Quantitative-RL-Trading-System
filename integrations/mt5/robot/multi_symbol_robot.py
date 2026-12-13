@@ -12,7 +12,8 @@ from integrations.mt5.domain.signal import Signal
 class MultiSymbolRobot:
     """Trade multiple symbols through configured strategies and adapters.
 
-    Supports different strategies (Crossover, SMC, Trend Breakout, Combined) per symbol.
+    Each symbol has its own strategy. Orders go through a ``Trader`` adapter.
+    Paper mode, the default, only logs what it would do.
     """
 
     def __init__(
@@ -24,16 +25,20 @@ class MultiSymbolRobot:
         stop_loss_pips: float = 50.0,
         paper_trading: bool = True,
     ):
-        """Initialize Multi-Symbol Robot.
+        """Store the collaborators and validate the trading mode.
 
         Args:
-            symbol_manager: MultiSymbolManager instance
-            trader: Trader instance for executing trades
-            strategies: Dictionary mapping symbol names to TradingStrategy instances
-            risk_manager: RiskManager instance
-            stop_loss_pips: Default stop loss in pips
+            symbol_manager: Manager that supplies volatility metrics per symbol.
+            trader: Trader adapter used to query and change positions.
+            strategies: Mapping from broker symbol to the strategy that trades it.
+            risk_manager: Risk manager used for sizing and pre-trade checks.
+            stop_loss_pips: Stop-loss distance passed to sizing and stop-price calculation.
             paper_trading: When True (the safe default), every signal and intended
                 order is logged but no orders are placed with the broker.
+
+        Raises:
+            ValueError: If ``paper_trading`` is False and the risk manager does not
+                report training-equivalent account-loss guardrails.
         """
         if not paper_trading and not bool(
             getattr(risk_manager, "supports_training_account_loss_guardrails", False)
@@ -56,28 +61,33 @@ class MultiSymbolRobot:
         )
 
     def calculate_position_size(self, symbol: str, volatility_multiplier: float = 1.0) -> float:
-        """Calculate position size for a symbol based on risk management.
+        """Size a position from the risk manager, scaled by the symbol's volatility.
+
+        When ``volatility_multiplier`` equals ``1.0`` and volatility metrics exist
+        for ``symbol``, the multiplier is replaced by the value derived from the
+        metrics' ``atr_percentage``. Otherwise the supplied value is used as given.
 
         Args:
-            symbol: Trading symbol
-            volatility_multiplier: Multiplier based on volatility
+            symbol: Trading symbol.
+            volatility_multiplier: Divisor applied to the risk budget. Values above
+                1.0 reduce size. The default ``1.0`` also means "derive it from volatility".
 
         Returns:
-            Position size in lots
+            Position size in lots, or ``0.0`` when sizing fails or is not positive.
+            Errors are logged, not raised.
         """
         try:
-            # Get volatility metrics
             volatility_metrics = self.symbol_manager.get_volatility_metrics(symbol)
 
             if volatility_metrics:
                 atr_percentage = volatility_metrics.get("atr_percentage", 1.0)
-                # Calculate volatility multiplier if not provided
+                # Warning: 1.0 is the sentinel for "derive from volatility" and also the default.
+                # An explicit 1.0 is replaced by the ATR-derived multiplier whenever metrics exist.
                 if volatility_multiplier == 1.0:
                     volatility_multiplier = self.risk_manager.get_volatility_multiplier(
                         atr_percentage
                     )
 
-                    # Calculate position size
             position_size = self.risk_manager.calculate_position_size(
                 symbol=symbol,
                 stop_loss_pips=self.stop_loss_pips,
@@ -91,38 +101,42 @@ class MultiSymbolRobot:
             return 0.0
 
     def check_risk_before_trade(self, symbol: str, position_size: float) -> tuple[bool, str]:
-        """Check risk limits before opening a position.
+        """Check the proposed entry against the risk manager's limits.
 
         Args:
-            symbol: Trading symbol
-            position_size: Proposed position size
+            symbol: Trading symbol.
+            position_size: Proposed position size in lots.
 
         Returns:
-            Tuple of (is_allowed, reason_message)
+            Tuple of (is_allowed, reason_message) from ``RiskManager.check_risk_limits``.
         """
         return self.risk_manager.check_risk_limits(symbol, position_size, self.stop_loss_pips)
 
     def trade_symbol(self, symbol: str) -> None:
-        """Execute trading logic for a single symbol.
+        """Evaluate one symbol's strategy and close or open positions as the signal requires.
+
+        A BUY closes open sells, refuses the entry if any sell remains open
+        after a live close, and opens a long only when no long is open. SELL
+        mirrors this. NONE changes nothing. Live entries are refused unless the
+        risk manager reports the training-equivalent guardrails. Any exception
+        is logged and the method returns.
 
         Args:
-            symbol: Trading symbol to trade
+            symbol: Trading symbol to trade. It must be a key of ``strategies``,
+                otherwise the call logs a warning and returns.
         """
         try:
-            # Get strategy for this symbol
             strategy = self.strategies.get(symbol)
             if strategy is None:
                 logger.warning(f"No strategy found for {symbol}")
                 return
 
-                # Get signal from strategy
             logger.info(f"Checking signals for {symbol}")
             signal_symbol, signal = strategy.signal()
 
             if signal_symbol != symbol:
                 logger.warning(f"Strategy returned different symbol: {signal_symbol} vs {symbol}")
 
-            # Process buy signal.
             if signal == Signal.BUY:
                 total_sell, _ = self.trader.get_opened_positions(
                     symbol, mt5.ORDER_TYPE_SELL, magic_number=self.magic_number
@@ -166,7 +180,6 @@ class MultiSymbolRobot:
                         )
                         return
 
-                    # Calculate position size
                     position_size = self.calculate_position_size(symbol)
                     if position_size <= 0.0:
                         logger.warning(
@@ -177,7 +190,6 @@ class MultiSymbolRobot:
                         symbol, mt5.ORDER_TYPE_BUY, self.stop_loss_pips
                     )
 
-                    # Check risk limits
                     is_allowed, reason = self.check_risk_before_trade(symbol, position_size)
                     if not is_allowed:
                         logger.warning(f"Trade not allowed for {symbol}: {reason}")
@@ -197,7 +209,7 @@ class MultiSymbolRobot:
                         f"{self.name} buy position",
                         self.magic_number,
                         sl=stop_price,
-                        tp=None,  # Take profit can be calculated based on ATR
+                        tp=None,
                     )
 
                     if result is None:
@@ -218,7 +230,6 @@ class MultiSymbolRobot:
                 else:
                     logger.info(f"Buy position already exists for {symbol}")
 
-            # Process sell signal.
             elif signal == Signal.SELL:
                 total_buy, _ = self.trader.get_opened_positions(
                     symbol, mt5.ORDER_TYPE_BUY, magic_number=self.magic_number
@@ -262,7 +273,6 @@ class MultiSymbolRobot:
                         )
                         return
 
-                    # Calculate position size
                     position_size = self.calculate_position_size(symbol)
                     if position_size <= 0.0:
                         logger.warning(
@@ -273,7 +283,6 @@ class MultiSymbolRobot:
                         symbol, mt5.ORDER_TYPE_SELL, self.stop_loss_pips
                     )
 
-                    # Check risk limits
                     is_allowed, reason = self.check_risk_before_trade(symbol, position_size)
                     if not is_allowed:
                         logger.warning(f"Trade not allowed for {symbol}: {reason}")
@@ -314,7 +323,6 @@ class MultiSymbolRobot:
                 else:
                     logger.info(f"Sell position already exists for {symbol}")
 
-            # No signal.
             elif signal == Signal.NONE:
                 logger.info(f"No trading signal for {symbol}")
 
@@ -322,12 +330,15 @@ class MultiSymbolRobot:
             logger.exception(f"Error trading {symbol}: {e}")
 
     def trade(self) -> None:
-        """Execute trading logic for all symbols."""
+        """Log account and exposure, then run ``trade_symbol`` for every configured symbol.
+
+        Failures in one symbol are logged and do not stop the remaining symbols.
+        Account and exposure data are logged only when the terminal returns them.
+        """
         logger.info("=" * 80)
         logger.info(f"Starting trading cycle for {len(self.strategies)} symbols")
         logger.info("=" * 80)
 
-        # Get account info
         account_info = mt5.account_info()
         if account_info:
             logger.info(
@@ -336,7 +347,6 @@ class MultiSymbolRobot:
                 f"Margin: ${account_info.margin:.2f}"
             )
 
-            # Get current exposure
         exposure = self.risk_manager.get_total_exposure()
         logger.info(
             f"Current exposure: {exposure['total_positions']} positions, "
@@ -344,7 +354,6 @@ class MultiSymbolRobot:
             f"Floating P/L: ${exposure['total_profit']:.2f}"
         )
 
-        # Trade each symbol
         for symbol in self.strategies:
             try:
                 self.trade_symbol(symbol)
@@ -357,10 +366,13 @@ class MultiSymbolRobot:
         logger.info("")
 
     def get_status(self) -> dict[str, Any]:
-        """Get current status of the robot.
+        """Return the symbol list, exposure totals, and account figures.
 
         Returns:
-            Dictionary with robot status information
+            Dictionary with ``symbols``, ``total_positions``, ``total_volume``,
+            ``total_profit``, ``symbol_exposure``, ``account_balance``, and
+            ``account_equity``. Balance and equity are ``0.0`` when the terminal
+            returns no account information.
         """
         exposure = self.risk_manager.get_total_exposure()
         account_info = mt5.account_info()
