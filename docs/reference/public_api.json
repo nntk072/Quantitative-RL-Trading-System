@@ -34864,7 +34864,7 @@
       "name": "_active_target_slots",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 23,
+      "source_line": 19,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34876,7 +34876,7 @@
       "name": "_advance_management_modes",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 109,
+      "source_line": 105,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34888,7 +34888,7 @@
       "name": "_apply_tp_management",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 156,
+      "source_line": 152,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34900,7 +34900,7 @@
       "name": "_default_sl_mode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 59,
+      "source_line": 55,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34912,7 +34912,7 @@
       "name": "_record_target_slot",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 283,
+      "source_line": 279,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34924,7 +34924,7 @@
       "name": "_tick_touch_quote",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 355,
+      "source_line": 351,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34960,7 +34960,7 @@
       "name": "_finite_feature",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 40,
+      "source_line": 36,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -34972,7 +34972,7 @@
       "name": "_tick_touch_execution",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 398,
+      "source_line": 375,
       "source_module": "simulation.backtest.protective_management",
       "source_path": "simulation/backtest/protective_management.py"
     },
@@ -37120,7 +37120,7 @@
       "name": "MultiSymbolNativeEpisode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 896,
+      "source_line": 960,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -37168,7 +37168,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 940,
+      "source_line": 1004,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
