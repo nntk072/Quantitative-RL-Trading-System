@@ -130,6 +130,7 @@ def _env() -> TradingEnv:
         agent_entry_execution=True,
         scheduled_session_closes={close_date: "23:59"},
         session_start="00:00",
+        open_manipulation_bars=0,
         tickbook=_tickbook(bars),
     )
 

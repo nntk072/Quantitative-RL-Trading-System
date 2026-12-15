@@ -232,6 +232,7 @@ def _enabled_env(*, signal: bool) -> TradingEnv:
                 candidate_geometry_actions=True,
                 agent_entry_execution=True,
                 strategy_actions=True,
+                open_manipulation_bars=0,
             )
             env.reset(seed=42)
             return env

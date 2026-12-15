@@ -109,6 +109,9 @@ class _Gate(ActionIntentRuntimeMixin, DiagnosticsRuntimeMixin):
                 )
             self.entry_state_machine = machine
 
+    def _session_cap(self, _session_id: int) -> int:
+        return int(self.max_entries_per_session)
+
     def _decode_action(self, action: Any, feat_row: Any) -> tuple[int, float, float, str]:
         return self._decoded
 

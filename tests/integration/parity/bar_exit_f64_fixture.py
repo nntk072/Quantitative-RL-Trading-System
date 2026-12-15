@@ -47,6 +47,7 @@ class _Stand(SimpleNamespace):
 for _name in (
     "_exit_side_bar_range",
     "_stop_fill_quote",
+    "_untriggered_level_execution",
     "_untriggered_level_quote",
     "_sl_tp_fill_quote",
     "_tick_fill_mode",

@@ -1,6 +1,6 @@
 """Cross-language fixture for the entry-idea zone construction of ``native/decisioning``.
 
-This covers ``features.context.entry_ideas._zone_contexts`` (NATIVE-DECISIONING item 5). The
+This covers ``features.context.entry_ideas.zone_contexts`` (NATIVE-DECISIONING item 5). The
 committed ``tests/fixtures/parity/native/decisioning/entry_idea_zones_v1.json`` records, for each case, the
 row, the side, the ideas and timeframes, and the zones that the Python reference returns. The
 ideas and timeframes come from the public ``entry_idea_context`` on seeded random rows, plus
@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 from decisioning.trade_setup import TRADE_SETUP_IDEAS
-from features.context.entry_ideas import _zone_contexts, entry_idea_context
+from features.context.entry_ideas import entry_idea_context, zone_contexts
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURE = (
@@ -226,7 +226,7 @@ def _case(
 ) -> dict[str, Any]:
     try:
         zones: list[dict[str, Any]] | None = [
-            _normalize(zone) for zone in _zone_contexts(_series(row), ideas, timeframes, side)
+            _normalize(zone) for zone in zone_contexts(_series(row), ideas, timeframes, side)
         ]
     except (KeyError, OverflowError):
         zones = None
@@ -387,7 +387,7 @@ def test_public_entry_idea_context_zones_are_the_zone_construction() -> None:
             context = entry_idea_context(series, direction)
             public = entry_idea_context(series, direction, include_zones=True)["zones"]
             try:
-                private = _zone_contexts(
+                private = zone_contexts(
                     series,
                     list(context["ideas"]),
                     {idea: list(values) for idea, values in context["timeframes"].items()},
@@ -411,7 +411,7 @@ def test_fixture_covers_the_po3_gap_refusals_and_the_defaults() -> None:
 def test_python_reference_raises_overflow_for_an_infinite_po3_time() -> None:
     row = _po3_row(5.0, po3_ifvg_time_ns=float("inf"))
     try:
-        _zone_contexts(_series(row), ["po3"], {"po3": ["M5"]}, "long")
+        zone_contexts(_series(row), ["po3"], {"po3": ["M5"]}, "long")
     except OverflowError:
         return
     raise AssertionError("an infinite PO3 time must raise OverflowError in the reference")
@@ -421,6 +421,6 @@ def test_python_reference_keeps_time_beyond_i64_that_native_refuses() -> None:
     # Recorded divergence: the native step refuses a PO3 time outside the i64 nanosecond range.
     # The reference keeps the arbitrary-precision integer and returns the zone.
     row = _po3_row(5.0, po3_ifvg_time_ns=1e30)
-    zones = _zone_contexts(_series(row), ["po3"], {"po3": ["M5"]}, "long")
+    zones = zone_contexts(_series(row), ["po3"], {"po3": ["M5"]}, "long")
     confirmation = [zone for zone in zones if zone["family"] == "ifvg"]
     assert confirmation[0]["start_time_ns"] == int(1e30) > 2**63

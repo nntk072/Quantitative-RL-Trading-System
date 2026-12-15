@@ -6,12 +6,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100101.83493555547,
+    "balance_after": 100104.78993555547,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 101.83493555546593,
-    "price": 20018.90995504969
+    "pnl": 104.78993555546593,
+    "price": 20019.40995504969
    },
    "name": "composed_exit_0",
    "size": 5.91,
@@ -126,12 +126,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.28307037368,
+    "balance_after": 99881.64094796861,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.71692962631755,
-    "price": 19978.207439790505
+    "pnl": -118.35905203139461,
+    "price": 19981.652089129748
    },
    "name": "composed_exit_3",
    "size": 5.91,
@@ -291,12 +291,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99863.65038975899,
+    "balance_after": 99886.3755867392,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -136.34961024101958,
-    "price": 19978.608001446224
+    "pnl": -113.62441326079869,
+    "price": 19982.453212441185
    },
    "name": "composed_exit_6",
    "size": 5.91,
@@ -336,12 +336,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99868.44787111762,
+    "balance_after": 99895.97054945647,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -131.55212888238322,
-    "price": 19979.41975802129
+    "pnl": -104.02945054352597,
+    "price": 19984.076725591316
    },
    "name": "composed_exit_7",
    "size": 5.91,
@@ -432,12 +432,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.44245048483,
+    "balance_after": 99897.95970819089,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.55754951517713,
-    "price": 19979.588045562272
+    "pnl": -102.04029180911377,
+    "price": 19984.41330067328
    },
    "name": "composed_exit_9",
    "size": 5.91,
@@ -519,12 +519,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100105.5985190711,
+    "balance_after": 100108.55351907111,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 105.59851907110846,
-    "price": 20019.54677121139
+    "pnl": 108.55351907110845,
+    "price": 20020.04677121139
    },
    "name": "composed_exit_11",
    "size": 5.91,
@@ -558,12 +558,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.07638607062,
+    "balance_after": 99881.22757936247,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.92361392938557,
-    "price": 19978.17246782721
+    "pnl": -118.77242063753067,
+    "price": 19981.58214520316
    },
    "name": "composed_exit_12",
    "size": 5.91,
@@ -663,12 +663,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100078.37624126597,
+    "balance_after": 100107.92624126597,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 78.37624126596667,
-    "price": 20014.940632834885
+    "pnl": 107.92624126596668,
+    "price": 20019.940632834885
    },
    "name": "composed_exit_14",
    "size": 5.91,
@@ -837,12 +837,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99866.74455181442,
+    "balance_after": 99892.56391085008,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -133.25544818558313,
-    "price": 19979.131548325317
+    "pnl": -107.43608914992576,
+    "price": 19983.50030619937
    },
    "name": "composed_exit_17",
    "size": 5.91,
@@ -879,12 +879,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.65185009535,
+    "balance_after": 99898.37850741194,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.34814990464992,
-    "price": 19979.623476968452
+    "pnl": -101.62149258805934,
+    "price": 19984.484163485642
    },
    "name": "composed_exit_18",
    "size": 5.91,
@@ -915,12 +915,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100106.75304091042,
+    "balance_after": 100109.70804091042,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 106.75304091041912,
-    "price": 20019.742121776417
+    "pnl": 109.70804091041911,
+    "price": 20020.242121776417
    },
    "name": "composed_exit_19",
    "size": 5.91,
@@ -969,12 +969,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99868.31485585475,
+    "balance_after": 99895.70451893074,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -131.68514414524765,
-    "price": 19979.397251208622
+    "pnl": -104.29548106925482,
+    "price": 19984.03171196598
    },
    "name": "composed_exit_20",
    "size": 5.91,
@@ -1005,12 +1005,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100076.94825437249,
+    "balance_after": 100106.49825437248,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 76.9482543724811,
-    "price": 20014.699010687087
+    "pnl": 106.4982543724811,
+    "price": 20019.699010687087
    },
    "name": "composed_exit_21",
    "size": 5.91,
@@ -1263,12 +1263,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100106.73960763095,
+    "balance_after": 100109.69460763095,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 106.7396076309542,
-    "price": 20019.739848801888
+    "pnl": 109.6946076309542,
+    "price": 20020.239848801888
    },
    "name": "composed_exit_26",
    "size": 5.91,
@@ -1377,12 +1377,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.30404571372,
+    "balance_after": 99881.68289864871,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.6959542862687,
-    "price": 19978.210988917417
+    "pnl": -118.31710135129688,
+    "price": 19981.65918738357
    },
    "name": "composed_exit_28",
    "size": 5.91,
@@ -1425,12 +1425,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100107.33114488302,
+    "balance_after": 100110.28614488302,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 107.33114488301887,
-    "price": 20019.839939707483
+    "pnl": 110.28614488301886,
+    "price": 20020.339939707483
    },
    "name": "composed_exit_29",
    "size": 5.91,
@@ -1473,12 +1473,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99866.55018837421,
+    "balance_after": 99892.17518396965,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -133.44981162579413,
-    "price": 19979.09866111039
+    "pnl": -107.82481603034779,
+    "price": 19983.43453176952
    },
    "name": "composed_exit_30",
    "size": 5.91,
@@ -1668,12 +1668,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.11609575021,
+    "balance_after": 99897.30699872167,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.88390424978542,
-    "price": 19979.532824794995
+    "pnl": -102.69300127833034,
+    "price": 19984.302859138726
    },
    "name": "composed_exit_34",
    "size": 5.91,
@@ -1758,12 +1758,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100077.03073853743,
+    "balance_after": 100106.58073853742,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 77.03073853742586,
-    "price": 20014.712967398584
+    "pnl": 106.58073853742586,
+    "price": 20019.712967398584
    },
    "name": "composed_exit_36",
    "size": 5.91,
@@ -1797,12 +1797,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100108.37516044981,
+    "balance_after": 100111.33016044981,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 108.37516044980624,
-    "price": 20020.01659208765
+    "pnl": 111.33016044980624,
+    "price": 20020.51659208765
    },
    "name": "composed_exit_37",
    "size": 5.91,
@@ -1848,12 +1848,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100077.41485605706,
+    "balance_after": 100106.96485605706,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 77.41485605706814,
-    "price": 20014.777961902753
+    "pnl": 106.96485605706813,
+    "price": 20019.777961902753
    },
    "name": "composed_exit_38",
    "size": 5.91,
@@ -1959,12 +1959,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.41525062549,
+    "balance_after": 99889.90530847224,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.58474937450384,
-    "price": 19978.906624266278
+    "pnl": -110.09469152776721,
+    "price": 19983.050458081292
    },
    "name": "composed_exit_40",
    "size": 5.91,
@@ -2022,12 +2022,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99863.49553587828,
+    "balance_after": 99886.0658789778,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -136.50446412172082,
-    "price": 19978.581799435953
+    "pnl": -113.93412102220114,
+    "price": 19982.400808420643
    },
    "name": "composed_exit_41",
    "size": 5.91,
@@ -2064,12 +2064,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99863.21134896323,
+    "balance_after": 99885.4975051477,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -136.78865103677472,
-    "price": 19978.533713663524
+    "pnl": -114.50249485230896,
+    "price": 19982.304636875786
    },
    "name": "composed_exit_42",
    "size": 5.91,
@@ -2202,12 +2202,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100071.12937924446,
+    "balance_after": 100100.67937924445,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 71.12937924445797,
-    "price": 20013.71442944715
+    "pnl": 100.67937924445796,
+    "price": 20018.71442944715
    },
    "name": "composed_exit_45",
    "size": 5.91,
@@ -2262,12 +2262,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100076.24354676573,
+    "balance_after": 100105.79354676574,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 76.24354676574043,
-    "price": 20014.57977082131
+    "pnl": 105.79354676574043,
+    "price": 20019.57977082131
    },
    "name": "composed_exit_46",
    "size": 5.91,
@@ -2307,12 +2307,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100076.72068557337,
+    "balance_after": 100106.27068557337,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 76.72068557336512,
-    "price": 20014.660504968117
+    "pnl": 106.27068557336511,
+    "price": 20019.660504968117
    },
    "name": "composed_exit_47",
    "size": 5.91,
@@ -2343,12 +2343,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99870.0515414947,
+    "balance_after": 99899.17789021063,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -129.9484585053035,
-    "price": 19979.691106646853
+    "pnl": -100.82210978936652,
+    "price": 19984.619422842443
    },
    "name": "composed_exit_48",
    "size": 5.91,
@@ -2460,12 +2460,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99894.38991958916,
+    "balance_after": 99894.66464639957,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -105.61008041083602,
-    "price": 19983.809275529165
+    "pnl": -105.33535360043156,
+    "price": 19983.855760607068
    },
    "name": "composed_exit_50",
    "size": 5.91,
@@ -2496,12 +2496,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100107.24014203511,
+    "balance_after": 100110.19514203511,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 107.2401420351099,
-    "price": 20019.82454159447
+    "pnl": 110.1951420351099,
+    "price": 20020.32454159447
    },
    "name": "composed_exit_51",
    "size": 5.91,
@@ -2553,12 +2553,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99860.14745254975,
+    "balance_after": 99879.36971232072,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -139.85254745025682,
-    "price": 19978.01528787444
+    "pnl": -120.63028767927317,
+    "price": 19981.26778529762
    },
    "name": "composed_exit_52",
    "size": 5.91,
@@ -2610,12 +2610,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.65487885248,
+    "balance_after": 99890.3845649262,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.3451211475254,
-    "price": 19978.947170497577
+    "pnl": -109.6154350738103,
+    "price": 19983.13155054389
    },
    "name": "composed_exit_53",
    "size": 5.91,
@@ -2655,12 +2655,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99868.10234889685,
+    "balance_after": 99895.27950501494,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -131.89765110314949,
-    "price": 19979.361294024544
+    "pnl": -104.72049498505847,
+    "price": 19983.959797597825
    },
    "name": "composed_exit_54",
    "size": 5.91,
@@ -2691,12 +2691,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.71807911589,
+    "balance_after": 99882.51096545301,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.2819208841152,
-    "price": 19978.28104533064
+    "pnl": -117.48903454698994,
+    "price": 19981.79930021002
    },
    "name": "composed_exit_55",
    "size": 5.91,
@@ -2727,12 +2727,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99867.33821333859,
+    "balance_after": 99893.75123389841,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -132.6617866614126,
-    "price": 19979.231998667816
+    "pnl": -106.24876610158469,
+    "price": 19983.70120688437
    },
    "name": "composed_exit_56",
    "size": 5.91,
@@ -2775,12 +2775,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.15507493963,
+    "balance_after": 99897.38495710048,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.84492506037583,
-    "price": 19979.539420258516
+    "pnl": -102.61504289951118,
+    "price": 19984.31605006577
    },
    "name": "composed_exit_57",
    "size": 5.91,
@@ -2817,12 +2817,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.66974326727,
+    "balance_after": 99898.41429375578,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.3302567327286,
-    "price": 19979.626504577915
+    "pnl": -101.58570624421671,
+    "price": 19984.490218704566
    },
    "name": "composed_exit_58",
    "size": 5.91,
@@ -2853,12 +2853,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.01965649087,
+    "balance_after": 99897.11412020297,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.98034350913534,
-    "price": 19979.51650681541
+    "pnl": -102.88587979703021,
+    "price": 19984.270223179556
    },
    "name": "composed_exit_59",
    "size": 5.91,
@@ -2898,12 +2898,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99867.4984537198,
+    "balance_after": 99894.07171466087,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -132.50154628018956,
-    "price": 19979.259112099495
+    "pnl": -105.9282853391386,
+    "price": 19983.755433747727
    },
    "name": "composed_exit_60",
    "size": 5.91,
@@ -2952,12 +2952,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100098.75446098359,
+    "balance_after": 100101.70946098359,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 98.75446098358498,
-    "price": 20018.388724157663
+    "pnl": 101.70946098358498,
+    "price": 20018.888724157663
    },
    "name": "composed_exit_61",
    "size": 5.91,
@@ -3003,12 +3003,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100071.74642549157,
+    "balance_after": 100101.29642549156,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 71.74642549156252,
-    "price": 20013.81883659556
+    "pnl": 101.29642549156252,
+    "price": 20018.81883659556
    },
    "name": "composed_exit_62",
    "size": 5.91,
@@ -3102,12 +3102,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.60296065001,
+    "balance_after": 99898.28072852126,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.39703934998894,
-    "price": 19979.615204642676
+    "pnl": -101.71927147873743,
+    "price": 19984.46761883409
    },
    "name": "composed_exit_64",
    "size": 5.91,
@@ -3240,12 +3240,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100097.5857361916,
+    "balance_after": 100100.5407361916,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 97.58573619159478,
-    "price": 20018.190970385753
+    "pnl": 100.54073619159477,
+    "price": 20018.690970385753
    },
    "name": "composed_exit_67",
    "size": 5.91,
@@ -3330,12 +3330,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100071.51002050702,
+    "balance_after": 100101.06002050702,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 71.51002050702093,
-    "price": 20013.778835752153
+    "pnl": 101.06002050702092,
+    "price": 20018.778835752153
    },
    "name": "composed_exit_69",
    "size": 5.91,
@@ -3375,12 +3375,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99862.43889704513,
+    "balance_after": 99883.9526013115,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -137.56110295487426,
-    "price": 19978.40301113931
+    "pnl": -116.04739868850804,
+    "price": 19982.04323182736
    },
    "name": "composed_exit_70",
    "size": 5.91,
@@ -3426,12 +3426,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99863.4367799617,
+    "balance_after": 99885.94836714464,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -136.56322003830223,
-    "price": 19978.571857656498
+    "pnl": -114.051632855364,
+    "price": 19982.380924861733
    },
    "name": "composed_exit_71",
    "size": 5.91,
@@ -3483,12 +3483,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100102.40014454052,
+    "balance_after": 100105.35514454052,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 102.40014454052202,
-    "price": 20019.00559108777
+    "pnl": 105.35514454052202,
+    "price": 20019.50559108777
    },
    "name": "composed_exit_72",
    "size": 5.91,
@@ -3639,12 +3639,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99859.50315506071,
+    "balance_after": 99878.08111734266,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -140.49684493928854,
-    "price": 19977.906269686788
+    "pnl": -121.91888265733658,
+    "price": 19981.049748922313
    },
    "name": "composed_exit_75",
    "size": 5.91,
@@ -3702,12 +3702,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100071.7551749832,
+    "balance_after": 100101.3051749832,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 71.75517498319849,
-    "price": 20013.820317051
+    "pnl": 101.30517498319848,
+    "price": 20018.820317051
    },
    "name": "composed_exit_76",
    "size": 5.91,
@@ -3750,12 +3750,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99859.9763923302,
+    "balance_after": 99879.02759188163,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -140.02360766980215,
-    "price": 19977.986343674856
+    "pnl": -120.97240811836382,
+    "price": 19981.20989689845
    },
    "name": "composed_exit_77",
    "size": 5.91,
@@ -3798,12 +3798,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99868.62153427866,
+    "balance_after": 99896.31787577856,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -131.37846572133483,
-    "price": 19979.44914265091
+    "pnl": -103.68212422142919,
+    "price": 19984.135494850554
    },
    "name": "composed_exit_78",
    "size": 5.91,
@@ -3849,12 +3849,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100081.10200763824,
+    "balance_after": 100110.65200763824,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 81.10200763824189,
-    "price": 20015.401845419026
+    "pnl": 110.65200763824188,
+    "price": 20020.401845419026
    },
    "name": "composed_exit_79",
    "size": 5.91,
@@ -3900,12 +3900,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99894.75213253639,
+    "balance_after": 99895.38907229401,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -105.24786746361053,
-    "price": 19983.870563675904
+    "pnl": -104.61092770598057,
+    "price": 19983.978336900545
    },
    "name": "composed_exit_80",
    "size": 5.91,
@@ -4053,12 +4053,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.35088322389,
+    "balance_after": 99881.77657366902,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.64911677611002,
-    "price": 19978.21891404604
+    "pnl": -118.22342633097956,
+    "price": 19981.675037640816
    },
    "name": "composed_exit_83",
    "size": 5.91,
@@ -4110,12 +4110,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100076.12095403152,
+    "balance_after": 100105.67095403152,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 76.12095403152139,
-    "price": 20014.55902754987
+    "pnl": 105.6709540315214,
+    "price": 20019.55902754987
    },
    "name": "composed_exit_84",
    "size": 5.91,
@@ -4278,12 +4278,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100081.3264111575,
+    "balance_after": 100110.8764111575,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 81.32641115750245,
-    "price": 20015.43981555765
+    "pnl": 110.87641115750245,
+    "price": 20020.43981555765
    },
    "name": "composed_exit_87",
    "size": 5.91,
@@ -4353,12 +4353,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99867.35697303254,
+    "balance_after": 99893.78875328632,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -132.64302696745673,
-    "price": 19979.23517289691
+    "pnl": -106.21124671367295,
+    "price": 19983.70755534256
    },
    "name": "composed_exit_89",
    "size": 5.91,
@@ -4494,12 +4494,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100100.38839862001,
+    "balance_after": 100103.34339862001,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 100.38839862001227,
-    "price": 20018.665194146906
+    "pnl": 103.34339862001227,
+    "price": 20019.165194146906
    },
    "name": "composed_exit_92",
    "size": 5.91,
@@ -4806,12 +4806,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100077.90972865136,
+    "balance_after": 100107.45972865136,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 77.90972865135653,
-    "price": 20014.86169669028
+    "pnl": 107.45972865135653,
+    "price": 20019.86169669028
    },
    "name": "composed_exit_98",
    "size": 5.91,
@@ -4869,12 +4869,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99864.03010562784,
+    "balance_after": 99887.13501847693,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -135.96989437215484,
-    "price": 19978.67225117023
+    "pnl": -112.86498152306922,
+    "price": 19982.581711889194
    },
    "name": "composed_exit_99",
    "size": 5.91,
@@ -4926,12 +4926,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.96136669518,
+    "balance_after": 99890.99754061158,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.038633304826,
-    "price": 19978.99902969262
+    "pnl": -109.00245938841152,
+    "price": 19983.235268933975
    },
    "name": "composed_exit_100",
    "size": 5.91,
@@ -4986,12 +4986,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100071.4337977983,
+    "balance_after": 100100.9837977983,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 71.43379779829341,
-    "price": 20013.765938508714
+    "pnl": 100.98379779829342,
+    "price": 20018.765938508714
    },
    "name": "composed_exit_101",
    "size": 5.91,
@@ -5097,12 +5097,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100082.1474051122,
+    "balance_after": 100111.69740511221,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 82.1474051122071,
-    "price": 20015.578731624435
+    "pnl": 111.6974051122071,
+    "price": 20020.578731624435
    },
    "name": "composed_exit_103",
    "size": 5.91,
@@ -5145,12 +5145,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99862.01835958251,
+    "balance_after": 99883.11152638624,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -137.98164041749624,
-    "price": 19978.33185420824
+    "pnl": -116.888473613752,
+    "price": 19981.90091796522
    },
    "name": "composed_exit_104",
    "size": 5.91,
@@ -5199,12 +5199,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99866.00984105583,
+    "balance_after": 99891.0944893329,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -133.9901589441703,
-    "price": 19979.0072317841
+    "pnl": -108.9055106671001,
+    "price": 19983.251673116938
    },
    "name": "composed_exit_105",
    "size": 5.91,
@@ -5304,12 +5304,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100073.92115489785,
+    "balance_after": 100103.47115489785,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 73.92115489785392,
-    "price": 20014.186811114392
+    "pnl": 103.47115489785392,
+    "price": 20019.186811114392
    },
    "name": "composed_exit_107",
    "size": 5.91,
@@ -5469,12 +5469,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99863.97350427198,
+    "balance_after": 99887.02181576521,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -136.0264957280153,
-    "price": 19978.662673952655
+    "pnl": -112.9781842347901,
+    "price": 19982.562557454046
    },
    "name": "composed_exit_110",
    "size": 5.91,
@@ -5514,12 +5514,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99867.62057037847,
+    "balance_after": 99894.31594797818,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -132.37942962153136,
-    "price": 19979.279774816696
+    "pnl": -105.68405202182221,
+    "price": 19983.79675918213
    },
    "name": "composed_exit_111",
    "size": 5.91,
@@ -5619,12 +5619,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.75639273578,
+    "balance_after": 99890.5875926928,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.24360726422006,
-    "price": 19978.964347127578
+    "pnl": -109.41240730719962,
+    "price": 19983.165903803892
    },
    "name": "composed_exit_113",
    "size": 5.91,
@@ -5757,12 +5757,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100098.68813999476,
+    "balance_after": 100101.64313999476,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 98.6881399947624,
-    "price": 20018.377502332143
+    "pnl": 101.6431399947624,
+    "price": 20018.877502332143
    },
    "name": "composed_exit_116",
    "size": 5.91,
@@ -5850,12 +5850,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99896.30529636466,
+    "balance_after": 99898.49539995057,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -103.69470363533874,
-    "price": 19984.133366354123
+    "pnl": -101.504600049437,
+    "price": 19984.503942256983
    },
    "name": "composed_exit_118",
    "size": 5.91,
@@ -5898,12 +5898,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.10349524689,
+    "balance_after": 99897.28179771503,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.896504753104,
-    "price": 19979.530692730135
+    "pnl": -102.71820228496756,
+    "price": 19984.298595009008
    },
    "name": "composed_exit_119",
    "size": 5.91,
@@ -6066,12 +6066,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100070.93974798064,
+    "balance_after": 100100.48974798064,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 70.93974798063384,
-    "price": 20013.68234293889
+    "pnl": 100.48974798063384,
+    "price": 20018.68234293889
    },
    "name": "composed_exit_122",
    "size": 5.91,
@@ -6159,12 +6159,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100079.5105538608,
+    "balance_after": 100109.0605538608,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 79.51055386081043,
-    "price": 20015.132563900002
+    "pnl": 109.06055386081043,
+    "price": 20020.132563900002
    },
    "name": "composed_exit_124",
    "size": 5.91,
@@ -6237,12 +6237,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99860.20068354582,
+    "balance_after": 99879.47617431286,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -139.7993164541894,
-    "price": 19978.02429481117
+    "pnl": -120.52382568713831,
+    "price": 19981.285799171077
    },
    "name": "composed_exit_126",
    "size": 5.91,
@@ -6363,12 +6363,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99894.96874611873,
+    "balance_after": 99895.8222994587,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -105.03125388126868,
-    "price": 19983.907215720294
+    "pnl": -104.17770054129687,
+    "price": 19984.051640989324
    },
    "name": "composed_exit_129",
    "size": 5.91,
@@ -6405,12 +6405,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99866.20758747801,
+    "balance_after": 99891.48998217729,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -133.7924125219803,
-    "price": 19979.040691415605
+    "pnl": -108.51001782272012,
+    "price": 19983.318592379946
    },
    "name": "composed_exit_130",
    "size": 5.91,
@@ -6465,12 +6465,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100081.08601255601,
+    "balance_after": 100110.636012556,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 81.08601255600752,
-    "price": 20015.399138975332
+    "pnl": 110.63601255600751,
+    "price": 20020.399138975332
    },
    "name": "composed_exit_131",
    "size": 5.91,
@@ -6501,12 +6501,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.15107455071,
+    "balance_after": 99897.37695632267,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.8489254492844,
-    "price": 19979.53874337376
+    "pnl": -102.62304367732831,
+    "price": 19984.314696296256
    },
    "name": "composed_exit_132",
    "size": 5.91,
@@ -6555,12 +6555,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99859.05630959316,
+    "balance_after": 99877.18742640754,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -140.94369040684754,
-    "price": 19977.830661316642
+    "pnl": -122.81257359245457,
+    "price": 19980.898532182022
    },
    "name": "composed_exit_133",
    "size": 5.91,
@@ -6597,12 +6597,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99868.14928729665,
+    "balance_after": 99895.37338181453,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -131.85071270335393,
-    "price": 19979.36923622417
+    "pnl": -104.62661818546738,
+    "price": 19983.97568199708
    },
    "name": "composed_exit_134",
    "size": 5.91,
@@ -6654,12 +6654,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.04658796759,
+    "balance_after": 99881.16798315643,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.95341203240565,
-    "price": 19978.167425847005
+    "pnl": -118.83201684357083,
+    "price": 19981.572061242747
    },
    "name": "composed_exit_135",
    "size": 5.91,
@@ -6708,12 +6708,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.19742491728,
+    "balance_after": 99889.46965705582,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.80257508271552,
-    "price": 19978.869767124448
+    "pnl": -110.53034294419056,
+    "price": 19982.976743797633
    },
    "name": "composed_exit_136",
    "size": 5.91,
@@ -6750,12 +6750,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.28915169541,
+    "balance_after": 99881.65311061207,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.71084830458676,
-    "price": 19978.208468778954
+    "pnl": -118.34688938793305,
+    "price": 19981.654147106645
    },
    "name": "composed_exit_137",
    "size": 5.91,
@@ -7167,12 +7167,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100071.85162028614,
+    "balance_after": 100101.40162028614,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 71.85162028613274,
-    "price": 20013.836636053187
+    "pnl": 101.40162028613275,
+    "price": 20018.836636053187
    },
    "name": "composed_exit_145",
    "size": 5.91,
@@ -7224,12 +7224,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99866.05387832395,
+    "balance_after": 99891.18256386914,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -133.94612167605024,
-    "price": 19979.014683098503
+    "pnl": -108.81743613086,
+    "price": 19983.266575745743
    },
    "name": "composed_exit_146",
    "size": 5.91,
@@ -7281,12 +7281,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100081.24250675678,
+    "balance_after": 100110.79250675677,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 81.24250675677719,
-    "price": 20015.42561853553
+    "pnl": 110.79250675677719,
+    "price": 20020.42561853553
    },
    "name": "composed_exit_147",
    "size": 5.91,
@@ -7545,12 +7545,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99864.0254669347,
+    "balance_after": 99887.12574109065,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -135.9745330652955,
-    "price": 19978.671466281372
+    "pnl": -112.87425890935054,
+    "price": 19982.58014211148
    },
    "name": "composed_exit_152",
    "size": 5.91,
@@ -7587,12 +7587,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99895.61354565523,
+    "balance_after": 99897.1118985317,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -104.3864543447718,
-    "price": 19984.016318856757
+    "pnl": -102.88810146830315,
+    "price": 19984.26984726225
    },
    "name": "composed_exit_153",
    "size": 5.91,
@@ -7680,12 +7680,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99861.09222300144,
+    "balance_after": 99881.25925322411,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -138.9077769985622,
-    "price": 19978.175147510938
+    "pnl": -118.74074677588396,
+    "price": 19981.587504570613
    },
    "name": "composed_exit_155",
    "size": 5.91,
@@ -7926,12 +7926,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100106.06083871433,
+    "balance_after": 100109.01583871433,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 106.06083871433428,
-    "price": 20019.62499788537
+    "pnl": 109.01583871433428,
+    "price": 20020.12499788537
    },
    "name": "composed_exit_160",
    "size": 5.91,
@@ -7965,12 +7965,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99862.35942975484,
+    "balance_after": 99883.79366673093,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -137.64057024515398,
-    "price": 19978.3895648973
+    "pnl": -116.20633326906747,
+    "price": 19982.01633934334
    },
    "name": "composed_exit_161",
    "size": 5.91,
@@ -8004,12 +8004,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100074.89186982933,
+    "balance_after": 100104.44186982933,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 74.89186982933323,
-    "price": 20014.351060679786
+    "pnl": 104.44186982933323,
+    "price": 20019.351060679786
    },
    "name": "composed_exit_162",
    "size": 5.91,
@@ -8109,12 +8109,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100100.70196009775,
+    "balance_after": 100103.65696009775,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 100.70196009774708,
-    "price": 20018.71825023451
+    "pnl": 103.65696009774707,
+    "price": 20019.21825023451
    },
    "name": "composed_exit_164",
    "size": 5.91,
@@ -8205,12 +8205,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100072.60857549876,
+    "balance_after": 100102.15857549876,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 72.60857549875494,
-    "price": 20013.964716461414
+    "pnl": 102.15857549875494,
+    "price": 20018.964716461414
    },
    "name": "composed_exit_166",
    "size": 5.91,
@@ -8247,12 +8247,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.70020951598,
+    "balance_after": 99890.47522625323,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.2997904840096,
-    "price": 19978.954840660608
+    "pnl": -109.52477374677873,
+    "price": 19983.146890869953
    },
    "name": "composed_exit_167",
    "size": 5.91,
@@ -8412,12 +8412,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100097.89316879619,
+    "balance_after": 100100.84816879618,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 97.89316879618255,
-    "price": 20018.242989438982
+    "pnl": 100.84816879618255,
+    "price": 20018.742989438982
    },
    "name": "composed_exit_170",
    "size": 5.91,
@@ -8640,12 +8640,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99860.93955262238,
+    "balance_after": 99880.95391246601,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -139.06044737761883,
-    "price": 19978.14931495949
+    "pnl": -119.0460875339972,
+    "price": 19981.535839467717
    },
    "name": "composed_exit_174",
    "size": 5.91,
@@ -8802,12 +8802,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99865.29642320162,
+    "balance_after": 99889.6676536245,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -134.70357679836889,
-    "price": 19978.886518103187
+    "pnl": -110.3323463754973,
+    "price": 19983.01024575511
    },
    "name": "composed_exit_177",
    "size": 5.91,
@@ -9126,12 +9126,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.40974766365,
+    "balance_after": 99897.89430254855,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.59025233634205,
-    "price": 19979.582512089994
+    "pnl": -102.10569745144363,
+    "price": 19984.402233728724
    },
    "name": "composed_exit_183",
    "size": 5.91,
@@ -9264,12 +9264,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100079.91413999228,
+    "balance_after": 100109.46413999228,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 79.9141399922832,
-    "price": 20015.20085258553
+    "pnl": 109.46413999228321,
+    "price": 20020.20085258553
    },
    "name": "composed_exit_186",
    "size": 5.91,
@@ -9321,12 +9321,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99869.38362424316,
+    "balance_after": 99897.84205570756,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -130.6163757568435,
-    "price": 19979.57809188348
+    "pnl": -102.15794429244649,
+    "price": 19984.393393315695
    },
    "name": "composed_exit_187",
    "size": 5.91,
@@ -9378,12 +9378,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100075.45368180852,
+    "balance_after": 100105.00368180852,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 75.45368180852373,
-    "price": 20014.44612192838
+    "pnl": 105.00368180852372,
+    "price": 20019.44612192838
    },
    "name": "composed_exit_188",
    "size": 5.91,
@@ -9465,12 +9465,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99866.52308262857,
+    "balance_after": 99892.12097247837,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -133.47691737143495,
-    "price": 19979.09407468981
+    "pnl": -107.8790275216294,
+    "price": 19983.425358928354
    },
    "name": "composed_exit_190",
    "size": 5.91,
@@ -9528,12 +9528,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99894.31096495794,
+    "balance_after": 99894.50673713713,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -105.68903504205814,
-    "price": 19983.795916031497
+    "pnl": -105.49326286287578,
+    "price": 19983.82904161173
    },
    "name": "composed_exit_191",
    "size": 5.91,
@@ -9582,12 +9582,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99896.48313397144,
+    "balance_after": 99898.85107516413,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -103.51686602855786,
-    "price": 19984.163457319737
+    "pnl": -101.14892483587522,
+    "price": 19984.56412418821
    },
    "name": "composed_exit_192",
    "size": 5.91,
@@ -9621,12 +9621,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 99868.38616460741,
+    "balance_after": 99895.84713643607,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "stop_close",
-    "pnl": -131.61383539258682,
-    "price": 19979.409316987414
+    "pnl": -104.15286356393314,
+    "price": 19984.055843523565
    },
    "name": "composed_exit_193",
    "size": 5.91,
@@ -9681,12 +9681,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100107.85461832679,
+    "balance_after": 100110.80961832679,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 107.85461832679506,
-    "price": 20019.928513894247
+    "pnl": 110.80961832679506,
+    "price": 20020.428513894247
    },
    "name": "composed_exit_194",
    "size": 5.91,
@@ -9960,12 +9960,12 @@
    "entry_ns": 1736173860000000000,
    "entry_price": 20001.679001487006,
    "expected": {
-    "balance_after": 100106.7010510025,
+    "balance_after": 100109.6560510025,
     "balance_before": 100000.0,
     "closed": true,
     "kind": "tp_close",
-    "pnl": 106.70105100249508,
-    "price": 20019.73332483768
+    "pnl": 109.65605100249508,
+    "price": 20020.23332483768
    },
    "name": "composed_exit_199",
    "size": 5.91,

@@ -325,6 +325,7 @@ def _trade_setup_env(flags: dict[str, bool], allow_ema: bool) -> Any:
         strategy=PO3IFVGStrategy(enforce_gate=False),
         obs_window=10,
         trade_setup_actions=True,
+        open_manipulation_bars=0,
         allow_agent_sl_mode=flags["has_sl_mode"],
         allow_agent_tp_mode=flags["has_tp_mode"],
         allow_multi_tp=flags["has_multi_tp"],
