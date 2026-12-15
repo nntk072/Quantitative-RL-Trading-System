@@ -334,7 +334,7 @@ def test_facade_refuses_unsupported_main_features_by_name() -> None:
     reasons = facade.refusals(env)
     assert "reset_start_mode_random_session" in reasons
     assert facade.TRADE_PATTERN_FILTER in reasons
-    assert facade.MAX_ROOM_RISK_FRAC in reasons
+    assert facade.MAX_ROOM_RISK_FRAC not in reasons
     clean = SimpleNamespace(
         reset_start_mode="first_bar",
         trade_pattern_filter=False,

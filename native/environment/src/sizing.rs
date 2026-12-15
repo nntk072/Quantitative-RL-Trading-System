@@ -157,6 +157,8 @@ pub struct RiskPolicy {
     /// Fraction of the current equity that is the per-trade limit (`percent_equity` mode, Python
     /// `FTMOGuardrails.risk_per_trade_limit_for`). When set, it replaces `guardrail_per_trade_limit_usd`.
     pub guardrail_per_trade_fraction: Option<f64>,
+    /// Share of remaining daily/account capacity that caps one trade's risk limit when positive.
+    pub max_room_risk_frac: f64,
 }
 
 /// Inputs of the risk budget: the mode, the account state and the configured limits.

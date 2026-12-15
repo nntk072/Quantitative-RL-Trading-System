@@ -645,6 +645,7 @@ impl PyTradingEnvironment {
             max_loss_per_trade_usd: required(policy, "max_loss_per_trade_usd")?,
             guardrail_per_trade_limit_usd: required(policy, "guardrail_per_trade_limit_usd")?,
             guardrail_per_trade_fraction: optional(policy, "guardrail_per_trade_fraction")?,
+            max_room_risk_frac: optional::<f64>(policy, "max_room_risk_frac")?.unwrap_or(0.0),
         };
         self.inner.set_risk_policy(policy).map_err(to_py_err)
     }

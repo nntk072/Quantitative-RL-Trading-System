@@ -1,28 +1,31 @@
-# Blocker inventory (main-native, 2026-11-26)
+# Blocker inventory (main-native)
 
-Every package is blocked. Each entry names the cause and the authorization or resource it needs. Full detail is in work_package_ledger.json.
+Generated from work_package_ledger.json on head 73755edd (128 commits ahead of origin/main).
+Do not edit by hand; regenerate with generate_reports.py.
 
-## Needs an owner decision
-- SEMANTIC-ORACLE: candidate defects C1 (invalid fill direction maps to bid) and C2 (slippage_points not applied) in trading/execution/costs.py. Decide: fix the source or the docstring.
-- PRODUCTION gate (LIVE-CONTRACT, PRODUCTION-CONTROL-PLANE, OPERABILITY): approval to start production work. Mock and paper mode only.
-- FINAL-PRODUCT-APPLICATION: product gate approval.
-- SCIENTIFIC-RELEASE: authorization and frozen design for any 20M campaign.
-- RESOURCE-RUNTIME R2: per-worker RAM field in the request contract (experiment runner).
+Packages: 35. accepted 17, partial 18, active 0, blocked 0, rejected_with_evidence 0, not_applicable_with_evidence 0.
 
-## Needs an allocation
-- NATIVE-TOOLCHAIN: aarch64 wheel on a GH200 node (Slurm, one srun).
-- BASELINE-AUDIT: feature and learning mutation tests, integration subset (8-CPU run).
-- PERFORMANCE-BASELINE, LEARNER-OPTIMIZATION, FEATURE-KERNELS, SHARED-DATA-ABI, INTEGRATED-BENCHMARK: benchmark allocations (GPU for learner work).
-- RESOURCE-RUNTIME online items O1 to O3: GH200 interactive allocation.
+Every package that is not accepted, with its exact remaining need from the ledger.
 
-## Missing input data
-- SEMANTIC-ORACLE, DATA-SCHEMAS: captured broker events are not in the tree. Not fabricated.
-- DATA-SCHEMAS: full source CSVs cover 2026 and were excluded by decision; the reconciliation needs an approved pre-2026 window.
+## partial
 
-## Implementation not yet written (no external blocker)
-- NATIVE-DOMAIN: property tests, differential traces, serialization, account and risk state.
-- CAUSAL-FEATURE-GRAPH, DATA-INGESTION, DATA-QUERY, NATIVE-EXECUTION, NATIVE-DECISIONING, NATIVE-ENVIRONMENT, BATCHED-ENVIRONMENT, ROLLOUT-BUFFERS, EXECUTION-DAG, EXPERIMENT-CATALOG, ARTIFACT-STORE, RESULT-REGISTRY, EVALUATION-ENGINE, RESEARCH-STATISTICS, EVIDENCE-GENERATION, LEARNER-CONTRACT, ENGINE-REUSE-TRIAL, PERFORMANCE-POLICY, QUALITY-AND-SECURITY.
-
-## Per-package authorization or resource
-
-The authoritative field is `authorization_or_resource` in planning/native_modernization/work_package_ledger.json. Each of the 35 entries has one. The grouping above is a summary of those fields.
+| Package | Gate | Remaining need (authorization_or_resource) |
+|---|---|---|
+| PERFORMANCE-BASELINE | BENCH | GPU benchmark allocation for full learner/PPO throughput baseline. |
+| NATIVE-TOOLCHAIN | OFFLINE | Slurm CPU allocation on a GH200 aarch64 node for the aarch64 wheel build. |
+| ENGINE-REUSE-TRIAL | OFFLINE/BENCH | Optional Nautilus multi-lane comparator benchmark if owner still requires side-by-side comparison. |
+| DATA-SCHEMAS | OFFLINE | Full pre-2026 56M-row tick reconciliation and US100/US500 session calendar export (full CSVs excluded from git). |
+| DATA-INGESTION | OFFLINE/BENCH | Full pre-2026 source CSV set for full-scale cold/warm I/O and RAM parity. |
+| FEATURE-KERNELS | OFFLINE/BENCH | Full-window pre-2026 feature kernel check on real market data root. |
+| NATIVE-EXECUTION | OFFLINE | Captured broker execution report export for real-latency stress comparison. |
+| NATIVE-ENVIRONMENT | OFFLINE/BENCH | Optional porting of remaining named refusals (trade_pattern_filter, non-sequential reset_start_mode_*). |
+| LEARNER-OPTIMIZATION | OFFLINE/BENCH | GPU allocation and profiling before enabling conditional CUDA graphs or torch.compile. |
+| RESOURCE-RUNTIME | OFFLINE/BENCH | GH200 interactive allocation for online O1-O3 GPU runtime checks. |
+| RESEARCH-STATISTICS | OFFLINE | Independent read-only review of final research claims on frozen post-sync campaign. |
+| EVIDENCE-GENERATION | OFFLINE | Production qrl.evidence_manifest.v1 manifests from an owner-named training campaign. |
+| INTEGRATED-BENCHMARK | BENCH | GPU benchmark allocation and owner approval for 2M-transition integrated runs. |
+| SCIENTIFIC-RELEASE | OFFLINE | Owner authorization and frozen design for 20M multi-seed GPU campaign. |
+| LIVE-CONTRACT | PRODUCTION | Owner approval required to enable live broker connectivity beyond paper/mock mode. |
+| PRODUCTION-CONTROL-PLANE | PRODUCTION | Owner approval for PostgreSQL/Alembic production control-plane deployment. |
+| OPERABILITY | PRODUCTION | Owner approval for production telemetry/alerting deployment. |
+| FINAL-PRODUCT-APPLICATION | PRODUCT | Owner approval for product stage UI/API deployment. |
