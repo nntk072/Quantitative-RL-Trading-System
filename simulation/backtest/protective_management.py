@@ -8,12 +8,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from market_data.loading.ticks import (
-    TickExecutionUnavailable,
-    nearest_exit_tick_quote,
-    nearest_exit_tick_quote_with_time,
-)
-from trading.execution import Broker, Position, protective_level_fill_quote
+from market_data.loading.ticks import TickExecutionUnavailable, nearest_exit_tick_quote_with_time
+from trading.execution import Broker, Position
 from trading.positions import reorder_remaining_targets, target_close_size
 
 from .accounting import _record_close
@@ -373,26 +369,7 @@ def _tick_touch_quote(
     Returns:
         Executable ``(bid, ask)`` quote selected for the protective exit.
     """
-    book = settings.tickbook
-    if book is None:
-        return protective_level_fill_quote(direction, level, settings.cost_model)
-    quote = nearest_exit_tick_quote(
-        book,
-        pd.Timestamp(bar_time),
-        direction,
-        level,
-        bar_minutes=max(1, int(round(bar_duration.total_seconds() / 60.0))),
-        earliest_time=entry_time,
-        max_gap_ns=settings.max_tick_quote_wait_ms * 1_000_000,
-    )
-    if quote is None:
-        return protective_level_fill_quote(direction, level, settings.cost_model)
-    bid, ask = quote
-    exit_price = bid if direction == 1 else ask
-    tick_is_worse = exit_price <= level if direction == 1 else exit_price >= level
-    if not tick_is_worse:
-        return protective_level_fill_quote(direction, level, settings.cost_model)
-    return quote
+    return _tick_touch_execution(settings, bar_time, direction, level, entry_time, bar_duration)[0]
 
 
 def _tick_touch_execution(

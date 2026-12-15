@@ -201,3 +201,31 @@ def test_trade_setup_market_entries_match_production_step_by_step(
         values[indices["target"]] = float(rng.uniform(-1, 1))
         actions.append(values)
     assert _equity_mismatches(reference, native, actions) == []
+
+
+def test_discrete_bar_mode_observations_match_production_and_space() -> None:
+    bars = _bars(1)
+    features = _discrete_features(bars)
+    reference = _env(False, bars, features)
+    native = _env(True, bars, features)
+    py_obs, _ = reference.reset(seed=1)
+    nat_obs, _ = native.reset(seed=1)
+    assert native.observation_space.contains(nat_obs)
+    assert set(nat_obs.keys()) == set(py_obs.keys())
+    for key in py_obs:
+        assert nat_obs[key].shape == py_obs[key].shape
+        assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
+
+    for step in range(20):
+        action = 1 if step == 0 else 0
+        py_obs, _, py_done, py_trunc, _ = reference.step(action)
+        nat_obs, _, nat_done, nat_trunc, _ = native.step(action)
+        assert py_done == nat_done
+        assert py_trunc == nat_trunc
+        if nat_done or nat_trunc:
+            break
+        assert native.observation_space.contains(nat_obs)
+        assert set(nat_obs.keys()) == set(py_obs.keys())
+        for key in py_obs:
+            assert nat_obs[key].shape == py_obs[key].shape
+            assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)

@@ -724,6 +724,10 @@ class NativeEpisode:
         self._sizing = (low, high, rr_low, rr_high)
         width = int(np.asarray(env._features_arr).shape[1])
         self._width = 2 * width if bool(getattr(env, "feature_validity_channels", False)) else width
+        obs_arr = getattr(env, "_obs_features_arr", None)
+        self._project_obs_seq = obs_arr is not None and list(
+            getattr(env, "_obs_columns", [])
+        ) != list(getattr(env, "_features_cols", []))
 
     def _arrays(self, observation: Any) -> dict[str, np.ndarray[Any, Any]]:
         """The native observation as the Python environment's observation arrays.
@@ -735,11 +739,71 @@ class NativeEpisode:
             Observation arrays keyed as in the Python environment.
         """
         obs_window = int(self.env.obs_window)
+        if not self._project_obs_seq:
+            return {
+                "seq": np.asarray(observation["seq"], dtype=np.float32).reshape(
+                    obs_window, self._width
+                ),
+                "seq_mask": np.asarray(observation["seq_mask"], dtype=np.float32),
+                "account": np.asarray(observation["account"], dtype=np.float32),
+            }
+        from decisioning.observations import pad_observation_window
+        from simulation.environment.observations.schema import (
+            _prepare_rolling_window_with_cache,
+            prepare_observation_feature_channels,
+        )
+
+        env = self.env
+        prev_idx = getattr(env, "step_idx", None)
+        env.step_idx = self._index
+        try:
+            start_idx = int(env._session_seq_start())
+            if (
+                bool(getattr(env, "mtf", False)) or bool(getattr(env, "trade_setup_actions", False))
+            ) and env._m1_idx.size:
+                seq, _ = _prepare_rolling_window_with_cache(
+                    env._obs_features_arr,
+                    start_idx,
+                    self._index,
+                    obs_window,
+                    columns=env._m1_idx,
+                    include_validity=bool(env.feature_validity_channels),
+                    cache_key="m1",
+                    cache=env._m1_prepared_observation_cache,
+                )
+            elif bool(getattr(env, "mtf", False)) or bool(
+                getattr(env, "trade_setup_actions", False)
+            ):
+                seq = env._obs_features_arr[start_idx : self._index]
+                seq = np.zeros((seq.shape[0], 1), dtype=np.float32)
+                seq.fill(np.nan)
+                seq = prepare_observation_feature_channels(
+                    seq, include_validity=bool(env.feature_validity_channels)
+                )
+            elif not getattr(env, "_obs_columns", []):
+                seq = env._obs_features_arr[start_idx : self._index]
+                seq = np.full_like(seq, np.nan, dtype=np.float32)
+                seq = prepare_observation_feature_channels(
+                    seq, include_validity=bool(env.feature_validity_channels)
+                )
+            else:
+                seq, _ = _prepare_rolling_window_with_cache(
+                    env._obs_features_arr,
+                    start_idx,
+                    self._index,
+                    obs_window,
+                    columns=None,
+                    include_validity=bool(env.feature_validity_channels),
+                    cache_key="m1",
+                    cache=env._m1_prepared_observation_cache,
+                )
+            seq, seq_mask = pad_observation_window(seq, obs_window)
+        finally:
+            if prev_idx is not None:
+                env.step_idx = prev_idx
         return {
-            "seq": np.asarray(observation["seq"], dtype=np.float32).reshape(
-                obs_window, self._width
-            ),
-            "seq_mask": np.asarray(observation["seq_mask"], dtype=np.float32),
+            "seq": seq,
+            "seq_mask": seq_mask,
             "account": np.asarray(observation["account"], dtype=np.float32),
         }
 
