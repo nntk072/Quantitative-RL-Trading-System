@@ -1,7 +1,7 @@
 {
  "ledger": "DATA-INGESTION full CSV-to-Parquet parity (pre-2026 training window)",
- "peak_rss_mb": 619.65234375,
- "pipeline_seconds": 11.553,
+ "peak_rss_mb": 650.24609375,
+ "pipeline_seconds": 9.831,
  "reconciliation_rows_in_window": 351432,
  "returned_frames": {
   "US100.cash/D1": {

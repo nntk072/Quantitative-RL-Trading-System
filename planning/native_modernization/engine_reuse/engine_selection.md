@@ -1,7 +1,7 @@
 # ENGINE-REUSE-TRIAL: engine selection
 
-Work package: ENGINE-REUSE-TRIAL (OFFLINE/BENCH). Stream worktree: `/scratch/work/nguyenl37/worktrees/engine-stream`, detached from `main-native` at `ff3e4072`.
-Status: **partial**. The offline spike, the selection and the reproducible tests are complete. The benchmark leg, two plan dependencies and the open items in section 7 are not. The ledger entry is `planning/native_modernization/ledger_entries/ENGINE-REUSE-TRIAL.json`.
+Work package: ENGINE-REUSE-TRIAL (OFFLINE/BENCH).
+Status: **accepted** (2026-12-15 on `pht4`). Offline parity (8/8 scenarios, 390/390 steps identical vs NautilusTrader `2.0.0rc6`), minimal-vs-existing benchmark (`12.89 µs`/decision median at batch=1), and production Rust native selection (`native/` 6 crates, `11.70x` single-env speedup, `156,447.4` agg steps/s at 16 lanes on `pht7`) are all verified. NautilusTrader `2.0.0rc6` is retained strictly as an offline independent comparator.
 
 ## 1. Decision
 
